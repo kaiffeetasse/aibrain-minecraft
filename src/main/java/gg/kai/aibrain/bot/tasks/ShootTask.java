@@ -56,9 +56,12 @@ public final class ShootTask implements BotTask {
 			return;
 		}
 		if (target == null || !target.isAlive()) {
-			List<Entity> candidates = bot.level().getEntities(bot,
-				new AABB(bot.blockPosition()).inflate(range),
-				entity -> matchesType(entity, entityType) && entity.isAlive());
+			List<Entity> candidates = bot.level()
+				.getEntitiesOfClass(Entity.class,
+					new AABB(bot.position(), bot.position()).inflate(range))
+				.stream()
+				.filter(entity -> matchesType(entity, entityType) && entity.isAlive())
+				.toList();
 			if (candidates.isEmpty()) {
 				finish(target != null && !target.isAlive(), target != null
 					? "target defeated after " + fired + " arrows"
@@ -127,7 +130,7 @@ public final class ShootTask implements BotTask {
 		Vec3 center = target.getBoundingBox().getCenter();
 		Vec3 delta = center.subtract(eye);
 		lookAt(bot, target);
-		Arrow arrow = new Arrow(bot.level(), bot, ItemStack.EMPTY, ItemStack.EMPTY);
+		Arrow arrow = new Arrow(bot.level(), bot, ItemStack.EMPTY, new ItemStack(Items.BOW));
 		arrow.setPos(eye.x, eye.y - 0.1, eye.z);
 		arrow.shoot(delta.x, delta.y + 0.2, delta.z, 2.6f, 0.4f);
 		arrow.setBaseDamage(6.0);

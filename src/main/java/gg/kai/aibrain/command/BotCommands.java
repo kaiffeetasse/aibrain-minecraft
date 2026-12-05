@@ -78,6 +78,20 @@ public final class BotCommands {
 					context.getSource().sendSuccess(() -> Component.literal(line), false);
 					return 1;
 				}))
+			.then(Commands.literal("shoot")
+				.then(Commands.argument("type", StringArgumentType.string())
+					.executes(context -> {
+						String type = StringArgumentType.getString(context, "type");
+						if (!type.contains(":")) {
+							type = "minecraft:" + type;
+						}
+						gg.kai.aibrain.bot.TaskManager.submit(
+							new gg.kai.aibrain.bot.tasks.ShootTask(type, 6, 24));
+						String target = type;
+						context.getSource().sendSuccess(
+							() -> Component.literal("shoot task started: " + target), false);
+						return 1;
+					})))
 			.then(Commands.literal("status")
 				.executes(context -> status(context.getSource())))
 			.then(Commands.literal("guide")
