@@ -12,10 +12,15 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import net.minecraft.world.item.ItemStack;
+
 import gg.kai.aibrain.AIBrainMod;
+import gg.kai.aibrain.config.AIBrainConfig;
 
 /**
  * Spawns and owns exactly one virtual player. The spawn sequence follows the
@@ -26,6 +31,10 @@ public final class BotManager {
 	private static MinecraftServer server;
 	private static AIBrainPlayer bot;
 	private static String botName = "AIBrain";
+	private static int respawnAtTick = -1;
+	private static Vec3 respawnPos;
+	private static ServerLevel respawnLevel;
+	private static final List<ItemStack> savedInventory = new ArrayList<>();
 
 	private BotManager() {
 	}
@@ -110,6 +119,42 @@ public final class BotManager {
 
 	public static void onBotDied(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
 		AIBrainMod.LOGGER.info("Virtual player '{}' died: {}", player.getGameProfile().name(), source.getLocalizedDeathMessage(player).getString());
+		if (!AIBrainConfig.autoRespawn() || bot == null || server == null) {
+			return;
+		}
+		// A dead ServerPlayer is a corpse: no movement, no tasks. Remember where
+		// it died and what it carried, then rebuild it a couple of seconds later.
+		savedInventory.clear();
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (!stack.isEmpty()) {
+				savedInventory.add(stack.copy());
+			}
+		}
+		respawnPos = player.position();
+		respawnLevel = player.level();
+		respawnAtTick = server.getTickCount() + 40;
+		AIBrainMod.LOGGER.info("Auto-respawn scheduled in 40 ticks at {}", respawnPos);
+	}
+
+	/** Runs every server tick; rebuilds the virtual player after a death. */
+	public static void tick(MinecraftServer tickingServer) {
+		if (respawnAtTick < 0 || tickingServer.getTickCount() < respawnAtTick) {
+			return;
+		}
+		respawnAtTick = -1;
+		Vec3 position = respawnPos != null ? respawnPos
+			: Vec3.atBottomCenterOf(tickingServer.overworld().getRespawnData().globalPos().pos());
+		ServerLevel level = respawnLevel != null ? respawnLevel : tickingServer.overworld();
+		String name = bot != null ? bot.getGameProfile().name() : botName;
+		AIBrainPlayer fresh = spawn(tickingServer, level, position, 0.0f, 0.0f, name);
+		for (ItemStack stack : savedInventory) {
+			fresh.getInventory().add(stack);
+		}
+		savedInventory.clear();
+		fresh.setHealth(20.0f);
+		fresh.getFoodData().setFoodLevel(20);
+		AIBrainMod.LOGGER.info("Auto-respawned '{}' at {}", name, position);
 	}
 
 	private static String sanitizeName(String name) {

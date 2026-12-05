@@ -28,6 +28,7 @@ public final class AIBrainMod implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STARTED.register(BotManager::onServerStarted);
 		ServerLifecycleEvents.SERVER_STOPPING.register(BotManager::onServerStopping);
 		ServerTickEvents.END_SERVER_TICK.register(TaskManager::tick);
+		ServerTickEvents.END_SERVER_TICK.register(BotManager::tick);
 		ServerTickEvents.END_SERVER_TICK.register(gg.kai.aibrain.agent.AgentController::tick);
 		LOGGER.info("AIBrain Companion initialized (Minecraft 26.3, server-side)");
 	}

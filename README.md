@@ -43,6 +43,7 @@ Minecraft 26.3 Fabric server, drives it over RCON and asserts world state.
 | Fight a summoned zombie until dead, verified via entity query | task 3/3 |
 | Research the chest recipe on minecraft.wiki, then craft a table, use it, craft and place a chest | task 4/4 |
 | Defeat skeletons, collect bones, tame a wolf | tame 3/3 |
+| Die and come back: auto-respawn keeps the inventory | respawn verified |
 | Write a reusable skill to disk, injected into later prompts | skill JSON on disk |
 
 Example of a real run (DeepSeek):
