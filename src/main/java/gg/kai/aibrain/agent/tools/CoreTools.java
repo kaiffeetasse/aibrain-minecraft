@@ -45,6 +45,13 @@ public final class CoreTools {
 	private CoreTools() {
 	}
 
+	/** Set when find_entities returned nothing; used to stop blind wandering. */
+	private static boolean entitySearchEmpty = false;
+
+	public static void resetSearchGuard() {
+		entitySearchEmpty = false;
+	}
+
 	public static void register(ToolRegistry registry) {
 		registry.register(stateTool());
 		registry.register(scanTool());
@@ -66,6 +73,8 @@ public final class CoreTools {
 		registry.register(interactEntityTool());
 		registry.register(collectItemsTool());
 		registry.register(findEntitiesTool());
+		registry.register(enterPortalTool());
+		registry.register(shootTool());
 		registry.register(finishTool());
 	}
 
@@ -185,8 +194,15 @@ public final class CoreTools {
 			"Walks a computed path to a block position (max 128 blocks per call). Returns arrived=false "
 				+ "with a reason when the goal is unreachable, so chain shorter moves if needed.",
 			schema(properties, "x", "y", "z"),
-			(bot, args) -> ToolCallResult.action(new MoveToTask(new BlockPos(
-				reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z")))));
+			(bot, args) -> {
+				BlockPos goal = new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z"));
+				double distance = Math.sqrt(goal.distSqr(bot.blockPosition()));
+				if (entitySearchEmpty && distance > 24.0) {
+					return ToolCallResult.error("the last find_entities call found nothing; refusing to travel "
+						+ distance + " blocks to a guess. Search another entity type or call finish with success=false.");
+				}
+				return ToolCallResult.action(new MoveToTask(goal));
+			});
 	}
 
 	private static AgentTool mineTool() {
@@ -691,8 +707,34 @@ public final class CoreTools {
 				json.addProperty("ok", true);
 				json.addProperty("count", entities.size());
 				json.add("entities", entities);
+				entitySearchEmpty = entities.isEmpty();
 				return ToolCallResult.immediate(json.toString());
 			});
+	}
+
+	private static AgentTool enterPortalTool() {
+		JsonObject properties = props("radius", integer("Search radius for a nether portal, default 8"));
+		return ToolRegistry.tool("enter_portal",
+			"Walks into a nether portal and waits until the dimension changes. Returns the new dimension "
+				+ "and position, or fails when no portal is in range.",
+			schema(properties),
+			(bot, args) -> ToolCallResult.action(new gg.kai.aibrain.bot.tasks.EnterPortalTask(
+				args.has("radius") ? args.get("radius").getAsDouble() : 8.0)));
+	}
+
+	private static AgentTool shootTool() {
+		JsonObject properties = props(
+			"type", string("Entity type id, e.g. minecraft:blaze"),
+			"arrows", integer("Maximum arrows to fire, default 6"),
+			"range", integer("Search range in blocks, default 24"));
+		return ToolRegistry.tool("shoot",
+			"Ranged attack with a bow. Use it for flying targets such as blazes, phantoms or ghasts. "
+				+ "It aims and charges automatically and needs a bow plus arrows in the inventory.",
+			schema(properties, "type"),
+			(bot, args) -> ToolCallResult.action(new gg.kai.aibrain.bot.tasks.ShootTask(
+				args.get("type").getAsString(),
+				args.has("arrows") ? args.get("arrows").getAsInt() : 6,
+				args.has("range") ? args.get("range").getAsDouble() : 24.0)));
 	}
 
 	// --- helpers ------------------------------------------------------------

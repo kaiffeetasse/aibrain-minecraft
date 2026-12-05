@@ -35,6 +35,7 @@ public final class BotManager {
 	private static Vec3 respawnPos;
 	private static ServerLevel respawnLevel;
 	private static final List<ItemStack> savedInventory = new ArrayList<>();
+	private static final List<ItemStack> lastKnownInventory = new ArrayList<>();
 
 	private BotManager() {
 	}
@@ -131,14 +132,37 @@ public final class BotManager {
 				savedInventory.add(stack.copy());
 			}
 		}
+		if (savedInventory.isEmpty()) {
+			// Vanilla clears the inventory on death before this callback runs;
+			// fall back to the snapshot taken while the bot was still alive.
+			for (ItemStack stack : lastKnownInventory) {
+				savedInventory.add(stack.copy());
+			}
+		}
 		respawnPos = player.position();
 		respawnLevel = player.level();
 		respawnAtTick = server.getTickCount() + 40;
 		AIBrainMod.LOGGER.info("Auto-respawn scheduled in 40 ticks at {}", respawnPos);
 	}
 
-	/** Runs every server tick; rebuilds the virtual player after a death. */
+	/** Runs every server tick; rebinds after a dimension change and respawns after death. */
 	public static void tick(MinecraftServer tickingServer) {
+		if (bot != null && bot.isRemoved()) {
+			ServerPlayer byName = tickingServer.getPlayerList().getPlayerByName(botName);
+			if (byName instanceof AIBrainPlayer rebound) {
+				bot = rebound;
+				AIBrainMod.LOGGER.info("Rebound virtual player '{}' after removal", botName);
+			}
+		}
+		if (bot != null && tickingServer.getTickCount() % 20 == 0) {
+			lastKnownInventory.clear();
+			for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+				ItemStack stack = bot.getInventory().getItem(slot);
+				if (!stack.isEmpty()) {
+					lastKnownInventory.add(stack.copy());
+				}
+			}
+		}
 		if (respawnAtTick < 0 || tickingServer.getTickCount() < respawnAtTick) {
 			return;
 		}

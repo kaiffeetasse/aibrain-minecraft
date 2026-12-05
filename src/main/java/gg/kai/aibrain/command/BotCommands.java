@@ -80,6 +80,22 @@ public final class BotCommands {
 				}))
 			.then(Commands.literal("status")
 				.executes(context -> status(context.getSource())))
+			.then(Commands.literal("guide")
+				.then(Commands.argument("query", StringArgumentType.greedyString())
+					.executes(context -> {
+						String query = StringArgumentType.getString(context, "query");
+						var hits = gg.kai.aibrain.memory.GuideStore.search(query, null, 5);
+						if (hits.isEmpty()) {
+							context.getSource().sendFailure(Component.literal("Keine Guides zu: " + query));
+							return 0;
+						}
+						String text = hits.stream()
+							.map(guide -> guide.id() + " | " + guide.title())
+							.reduce((a, b) -> a + "\n" + b)
+							.orElse("");
+						context.getSource().sendSuccess(() -> Component.literal(text), false);
+						return 1;
+					})))
 			.then(Commands.literal("selftest")
 				.executes(context -> {
 					if (!BotManager.isSpawned()) {
