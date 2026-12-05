@@ -453,3 +453,35 @@ WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
 [00:23:43] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 98, 134, -25
 [00:23:43] [Server thread/INFO]: WalkTask arrived at 100, 134, -25 in 4 ticks
 [00:23:43] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[100.1,134.5,-24.5],"goal":[98,134,-25],"ticks":4}
+[00:23:44] [Server thread/INFO]: Tool move_to {"x":98,"y":134,"z":-25} -> task
+[00:23:44] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 98, 134, -25
+[00:23:44] [Server thread/INFO]: WalkTask arrived at 100, 134, -25 in 1 ticks
+[00:23:44] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[100.1,134.5,-24.5],"goal":[98,134,-25],"ticks":1}
+[00:23:45] [Server thread/INFO]: Tool mine_block {"x":99,"y":134,"z":-25} -> task
+[00:23:46] [Server thread/INFO]: MineBlockTask broke 99, 134, -25 in 1 ticks
+[00:23:46] [Server thread/INFO]: Task finished: mine[99, 134, -25] -> OK {"ok":true,"block":"99, 134, -25","pos":[99,134,-25],"ticks":1}
+[00:23:46] [Server thread/INFO]: Tool mine_block {"x":99,"y":135,"z":-25} -> immediate
+[00:23:46] [Server thread/INFO]: Tool mine_block {"x":98,"y":134,"z":-25} -> task
+[00:23:47] [Server thread/INFO]: MineBlockTask broke 98, 134, -25 in 1 ticks
+[00:23:47] [Server thread/INFO]: Task finished: mine[98, 134, -25] -> OK {"ok":true,"block":"98, 134, -25","pos":[98,134,-25],"ticks":1}
+[00:23:47] [Server thread/INFO]: Tool mine_block {"x":98,"y":135,"z":-25} -> immediate
+[00:23:48] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":99,"y":133,"z":-25} -> task
+[00:23:48] [Server thread/INFO]: PlaceBlockTask ok: position already occupied by Block{minecraft:dirt}
+[00:23:48] [Server thread/INFO]: Task finished: place[99, 133, -25: position already occupied by Block{minecraft:dirt}] -> OK {"ok":true,"pos":[99,133,-25],"detail":"position already occupied by Block{minecraft:dirt}"}
+[00:23:48] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":98,"y":133,"z":-25} -> task
+[00:23:48] [Server thread/INFO]: PlaceBlockTask ok: position already occupied by Block{minecraft:dirt}
+[00:23:48] [Server thread/INFO]: Task finished: place[98, 133, -25: position already occupied by Block{minecraft:dirt}] -> OK {"ok":true,"pos":[98,133,-25],"detail":"position already occupied by Block{minecraft:dirt}"}
+[00:23:48] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:23:48] [RCON Client /127.0.0.1 #8/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[00:23:49] [Server thread/INFO]: Tool move_to {"x":98,"y":134,"z":-25} -> task
+[00:23:49] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 98, 134, -25
+[00:23:49] [Server thread/INFO]: WalkTask arrived at 100, 134, -25 in 1 ticks
+[00:23:49] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[100.1,134.5,-24.5],"goal":[98,134,-25],"ticks":1}
+[00:23:51] [Server thread/INFO]: Tool mine_block {"x":100,"y":134,"z":-24} -> task
+[00:23:51] [Server thread/INFO]: MineBlockTask broke 100, 134, -24 in 1 ticks
+[00:23:51] [Server thread/INFO]: Task finished: mine[100, 134, -24] -> OK {"ok":true,"block":"100, 134, -24","pos":[100,134,-24],"ticks":1}
+[00:23:51] [Server thread/INFO]: Tool mine_block {"x":99,"y":134,"z":-24} -> task
+[00:23:52] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:23:52] [Server thread/INFO]: System chat: [AIBrain] Task cancelled.
+[00:23:52] [Server thread/INFO]: Agent task cancelled
+[00:23:52] [RCON Client /127.0.0.1 #9/INFO]: Thread RCON Client /127.0.0.1 shutting down

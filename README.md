@@ -179,6 +179,20 @@ default keeps the bot inside normal survival rules.
 
 ## Tests
 
+Neben den Einzeltests (`scripts/survival_test.py`, `scripts/blaze_test.py`, `scripts/tame_test.py`)
+gibt es ein Stundenlabor: `scripts/lab.py` spielt ein Szenario aus dem Backlog, prüft das Ergebnis
+unabhängig über RCON und schreibt `state/runs.jsonl` sowie `docs/PROGRESS.md`. Der Cronjob
+„AIBrain Stundenlabor" läuft jede Stunde, behebt bei einem Fehlschlag genau eine Ursache und ergänzt
+danach ein neues, ungetestetes Szenario. Erkenntnisse sammeln sich in `docs/LEARNINGS.md`, der
+Mod-Vergleich steht in `docs/MOD_RESEARCH.md`.
+
+```bash
+python3 scripts/lab.py --list      # Szenarien
+python3 scripts/lab.py --status    # Fortschritt
+python3 scripts/lab.py --next      # nächstes offenes Szenario spielen
+```
+
+
 ```bash
 ./gradlew test                                          # A* unit tests
 python3 scripts/live_test.py                            # spawn/place/mine/pickup/move
