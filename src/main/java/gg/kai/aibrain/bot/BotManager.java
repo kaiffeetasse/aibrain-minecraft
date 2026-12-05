@@ -72,6 +72,15 @@ public final class BotManager {
 		server = targetServer;
 		botName = sanitizeName(name);
 
+		// A restart clears our static handle but leaves the player in the list,
+		// so spawn must clean up every stale instance of this name first.
+		for (ServerPlayer stale : java.util.List.copyOf(targetServer.getPlayerList().getPlayers())) {
+			if (stale.getScoreboardName().equalsIgnoreCase(botName)) {
+				targetServer.getPlayerList().remove(stale);
+				AIBrainMod.LOGGER.info("Removed stale virtual player '{}'", botName);
+			}
+		}
+
 		UUID uuid = UUIDUtil.createOfflinePlayerUUID(botName);
 		GameProfile profile = new GameProfile(uuid, botName);
 		ClientInformation information = ClientInformation.createDefault();
