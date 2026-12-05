@@ -1,0 +1,125 @@
+package gg.kai.aibrain.bot;
+
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Set;
+import java.util.UUID;
+
+import gg.kai.aibrain.AIBrainMod;
+
+/**
+ * Spawns and owns exactly one virtual player. The spawn sequence follows the
+ * proven Carpet approach: create a ServerPlayer, place it through PlayerList
+ * with a socket-less Connection, then position it.
+ */
+public final class BotManager {
+	private static MinecraftServer server;
+	private static AIBrainPlayer bot;
+	private static String botName = "AIBrain";
+
+	private BotManager() {
+	}
+
+	public static void initialize() {
+		// No-op hook kept for symmetry with the mod initializer.
+	}
+
+	public static void onServerStarted(MinecraftServer startedServer) {
+		server = startedServer;
+	}
+
+	public static void onServerStopping(MinecraftServer stoppingServer) {
+		remove();
+		server = null;
+	}
+
+	public static AIBrainPlayer getBot() {
+		return bot;
+	}
+
+	public static String getBotName() {
+		return botName;
+	}
+
+	public static boolean isSpawned() {
+		return bot != null && !bot.isRemoved() && bot.level().getServer() != null;
+	}
+
+	public static AIBrainPlayer spawn(MinecraftServer targetServer, ServerLevel level, Vec3 position, float yaw, float pitch, String name) {
+		if (isSpawned()) {
+			remove();
+		}
+		server = targetServer;
+		botName = sanitizeName(name);
+
+		UUID uuid = UUIDUtil.createOfflinePlayerUUID(botName);
+		GameProfile profile = new GameProfile(uuid, botName);
+		ClientInformation information = ClientInformation.createDefault();
+
+		AIBrainPlayer player = new AIBrainPlayer(targetServer, level, profile, information);
+		player.setAfterSpawn(() -> player.snapTo(position.x, position.y, position.z, yaw, pitch));
+
+		CommonListenerCookie cookie = new CommonListenerCookie(profile, 0, information, false);
+		targetServer.getPlayerList().placeNewPlayer(new FakeConnection(), player, cookie);
+		player.runAfterSpawn();
+
+		player.stopRiding();
+		player.teleportTo(level, position.x, position.y, position.z, Set.of(), yaw, pitch, true);
+		player.setHealth(20.0F);
+		player.getFoodData().setFoodLevel(20);
+		player.getFoodData().setSaturation(5.0F);
+		player.reviveAfterSpawn();
+		player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+		player.getAbilities().flying = false;
+		player.onUpdateAbilities();
+		player.showAllSkinLayers();
+
+		targetServer.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, player));
+		bot = player;
+		AIBrainMod.LOGGER.info("Spawned virtual player '{}' at {} {} {} in {}", botName, position.x, position.y, position.z, level.dimension().identifier());
+		return player;
+	}
+
+	public static boolean remove() {
+		if (bot == null) {
+			return false;
+		}
+		AIBrainPlayer removed = bot;
+		bot = null;
+		try {
+			removed.connection.disconnect(net.minecraft.network.chat.Component.literal("AIBrain removed"));
+		} catch (Exception exception) {
+			AIBrainMod.LOGGER.warn("Could not disconnect virtual player cleanly", exception);
+		}
+		if (!removed.isRemoved()) {
+			removed.discard();
+		}
+		AIBrainMod.LOGGER.info("Removed virtual player '{}'", removed.getGameProfile().name());
+		return true;
+	}
+
+	public static void onBotDied(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
+		AIBrainMod.LOGGER.info("Virtual player '{}' died: {}", player.getGameProfile().name(), source.getLocalizedDeathMessage(player).getString());
+	}
+
+	private static String sanitizeName(String name) {
+		if (name == null || name.isBlank()) {
+			return "AIBrain";
+		}
+		String cleaned = name.trim().replaceAll("[^A-Za-z0-9_]", "_");
+		if (cleaned.length() > 16) {
+			cleaned = cleaned.substring(0, 16);
+		}
+		return cleaned.isBlank() ? "AIBrain" : cleaned;
+	}
+}

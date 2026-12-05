@@ -1,0 +1,20 @@
+AIBrain Companion
+Copyright (c) 2026 kaiffeetasse
+
+This project is licensed under the MIT License (see LICENSE).
+
+Third-party inspiration and API references:
+
+- Carpet Mod (https://github.com/gnembon/fabric-carpet), MIT License,
+  Copyright (c) 2020 gnembon. The fake-player technique (ServerPlayer +
+  FakeClientConnection + PlayerList.placeNewPlayer) was studied and
+  reimplemented for Minecraft 26.3. No Carpet source files are included.
+- Voyager (https://github.com/MineDojo/Voyager), MIT License. Conceptual
+  inspiration for the persistent skill library and self-reflection loop.
+- Mindcraft (https://github.com/mindcraft-bots/mindcraft), MIT License.
+  Conceptual inspiration for the LLM tool loop.
+- mc_aiplayer (https://github.com/zoyluoblue/mc_aiplayer), MIT License.
+  Conceptual inspiration for separating LLM intent from deterministic tasks.
+
+Minecraft is a trademark of Mojang Synergies AB / Microsoft. This project is
+not affiliated with or endorsed by Mojang or Microsoft.

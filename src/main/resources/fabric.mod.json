@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "aibrain",
+	"version": "${version}",
+	"name": "AIBrain Companion",
+	"description": "A real server-side virtual player driven by an LLM. Give natural-language tasks; it plans, acts, researches and learns.",
+	"authors": [
+		"kaiffeetasse"
+	],
+	"contact": {
+		"homepage": "https://github.com/kaiffeetasse/minecraft-aibrain",
+		"sources": "https://github.com/kaiffeetasse/minecraft-aibrain",
+		"issues": "https://github.com/kaiffeetasse/minecraft-aibrain/issues"
+	},
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"gg.kai.aibrain.AIBrainMod"
+		]
+	},
+	"mixins": [
+		"aibrain.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

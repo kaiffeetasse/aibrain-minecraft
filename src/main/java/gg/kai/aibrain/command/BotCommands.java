@@ -1,0 +1,93 @@
+package gg.kai.aibrain.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.phys.Vec3;
+
+import gg.kai.aibrain.bot.AIBrainPlayer;
+import gg.kai.aibrain.bot.BotManager;
+
+public final class BotCommands {
+	private BotCommands() {
+	}
+
+	public static void register() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+	}
+
+	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(Commands.literal("aibrain")
+			.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
+			.then(Commands.literal("spawn")
+				.executes(context -> spawn(context.getSource(), "AIBrain"))
+				.then(Commands.argument("name", StringArgumentType.word())
+					.executes(context -> spawn(context.getSource(), StringArgumentType.getString(context, "name")))))
+			.then(Commands.literal("remove")
+				.executes(context -> {
+					boolean removed = BotManager.remove();
+					context.getSource().sendSuccess(() -> Component.literal(removed ? "AIBrain entfernt." : "Kein AIBrain aktiv."), true);
+					return removed ? 1 : 0;
+				}))
+			.then(Commands.literal("status")
+				.executes(context -> status(context.getSource())))
+			.then(Commands.literal("selftest")
+				.executes(context -> {
+					if (!BotManager.isSpawned()) {
+						context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+						return 0;
+					}
+					gg.kai.aibrain.bot.TaskManager.submit(new gg.kai.aibrain.bot.tasks.SelfTestTask());
+					context.getSource().sendSuccess(() -> Component.literal("AIBrain-Selbsttest gestartet (deterministisch, ohne LLM)."), true);
+					return 1;
+				}))
+			.then(Commands.literal("stop")
+				.executes(context -> {
+					context.getSource().sendSuccess(() -> Component.literal("AIBrain: Stopp ist noch nicht verdrahtet."), false);
+					return 0;
+				}))
+			.then(Commands.literal("task")
+				.then(Commands.argument("text", StringArgumentType.greedyString())
+					.executes(context -> {
+						context.getSource().sendSuccess(() -> Component.literal("AIBrain: Agent ist noch nicht verdrahtet."), false);
+						return 0;
+					})))
+		);
+	}
+
+	private static int spawn(CommandSourceStack source, String name) {
+		ServerLevel level = source.getLevel();
+		Vec3 position = source.getPosition();
+		AIBrainPlayer player = BotManager.spawn(source.getServer(), level, position, source.getRotation().y, source.getRotation().x, name);
+		source.sendSuccess(() -> Component.literal("AIBrain '" + player.getGameProfile().name() + "' gespawnt bei "
+			+ String.format("%.1f %.1f %.1f", position.x, position.y, position.z)
+			+ " in " + level.dimension().identifier()), true);
+		return 1;
+	}
+
+	private static int status(CommandSourceStack source) {
+		if (!BotManager.isSpawned()) {
+			source.sendSuccess(() -> Component.literal("Kein AIBrain aktiv."), false);
+			return 0;
+		}
+		AIBrainPlayer bot = BotManager.getBot();
+		String text = String.format(
+			"AIBrain '%s' | Pos %.1f %.1f %.1f | HP %.1f | Food %d | Dim %s | Mode %s | Task %s | Last %s",
+			bot.getGameProfile().name(),
+			bot.getX(), bot.getY(), bot.getZ(),
+			bot.getHealth(),
+			bot.getFoodData().getFoodLevel(),
+			bot.level().dimension().identifier(),
+			bot.gameMode.getGameModeForPlayer().getName(),
+			gg.kai.aibrain.bot.TaskManager.currentStatus(),
+			gg.kai.aibrain.bot.TaskManager.lastResult()
+		);
+		source.sendSuccess(() -> Component.literal(text), false);
+		return 1;
+	}
+}

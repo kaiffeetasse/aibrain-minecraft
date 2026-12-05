@@ -1,0 +1,33 @@
+package gg.kai.aibrain;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import gg.kai.aibrain.bot.BotManager;
+import gg.kai.aibrain.bot.TaskManager;
+import gg.kai.aibrain.command.BotCommands;
+import gg.kai.aibrain.config.AIBrainConfig;
+
+/**
+ * Server-side entry point. AIBrain deliberately contains no client code and no
+ * renderer: the companion is a real ServerPlayer, so it also works on a
+ * headless dedicated server.
+ */
+public final class AIBrainMod implements ModInitializer {
+	public static final String MOD_ID = "aibrain";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	@Override
+	public void onInitialize() {
+		AIBrainConfig.load();
+		BotManager.initialize();
+		BotCommands.register();
+		ServerLifecycleEvents.SERVER_STARTED.register(BotManager::onServerStarted);
+		ServerLifecycleEvents.SERVER_STOPPING.register(BotManager::onServerStopping);
+		ServerTickEvents.END_SERVER_TICK.register(TaskManager::tick);
+		LOGGER.info("AIBrain Companion initialized (Minecraft 26.3, server-side)");
+	}
+}

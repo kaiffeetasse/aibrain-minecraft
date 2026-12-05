@@ -1,0 +1,154 @@
+package gg.kai.aibrain.bot;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Deterministic, server-side actions for the virtual player. The LLM never
+ * edits movement or world state directly; it only chooses these primitives.
+ */
+public final class BotActions {
+	private BotActions() {
+	}
+
+	public static void lookAt(AIBrainPlayer bot, Vec3 target) {
+		Vec3 eye = bot.getEyePosition();
+		double dx = target.x - eye.x;
+		double dy = target.y - eye.y;
+		double dz = target.z - eye.z;
+		double horizontal = Math.sqrt(dx * dx + dz * dz);
+		float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+		float pitch = (float) (-Math.toDegrees(Math.atan2(dy, horizontal)));
+		bot.setYRot(yaw);
+		bot.setXRot(pitch);
+		bot.setYHeadRot(yaw);
+	}
+
+	/** Moves one step toward a target. Returns true when within reach. */
+	public static boolean moveStep(AIBrainPlayer bot, Vec3 target, double speed) {
+		Vec3 current = bot.position();
+		double dx = target.x - current.x;
+		double dz = target.z - current.z;
+		double distance = Math.sqrt(dx * dx + dz * dz);
+		if (distance <= 0.35) {
+			return true;
+		}
+		lookAt(bot, target);
+		double step = Math.min(speed, distance);
+		double nextX = current.x + dx / distance * step;
+		double nextZ = current.z + dz / distance * step;
+		double nextY = current.y;
+
+		BlockPos feet = BlockPos.containing(nextX, nextY + 0.1, nextZ);
+		BlockPos head = feet.above();
+		Level level = bot.level();
+		boolean blocked = !isPassable(level, feet) || !isPassable(level, head);
+		if (blocked) {
+			BlockPos stepUp = feet.above();
+			if (isPassable(level, stepUp) && isPassable(level, stepUp.above())) {
+				nextY += 1.0;
+			} else {
+				return false;
+			}
+		}
+
+		bot.setPos(nextX, nextY, nextZ);
+		bot.setDeltaMovement(0.0, 0.0, 0.0);
+		bot.setOnGround(true);
+		return distance - step <= 0.35;
+	}
+
+	public static boolean isPassable(Level level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return state.getCollisionShape(level, pos).isEmpty();
+	}
+
+	public static void startMining(AIBrainPlayer bot, BlockPos pos) {
+		lookAt(bot, Vec3.atCenterOf(pos));
+		int maxY = bot.level().getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ());
+		gg.kai.aibrain.AIBrainMod.LOGGER.info(
+			"startMining pos={} dist={} inRange={} mayInteract={} restricted={} hand={} state={}",
+			pos,
+			Math.sqrt(bot.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos))),
+			bot.isWithinBlockInteractionRange(pos, 1.0),
+			bot.level().mayInteract(bot, pos),
+			bot.blockActionRestricted(bot.level(), pos, bot.gameMode.getGameModeForPlayer()),
+			bot.getMainHandItem(),
+			bot.level().getBlockState(pos)
+		);
+		bot.gameMode.handleBlockBreakAction(pos, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
+			Direction.UP, Math.max(maxY, pos.getY() + 1), 0);
+	}
+
+	public static void stopMining(AIBrainPlayer bot, BlockPos pos) {
+		bot.gameMode.handleBlockBreakAction(pos, ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK,
+			Direction.UP, pos.getY() + 1, 0);
+	}
+
+	public static int findItemSlot(AIBrainPlayer bot, Item item) {
+		for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = bot.getInventory().getItem(slot);
+			if (!stack.isEmpty() && stack.is(item)) {
+				return slot;
+			}
+		}
+		return -1;
+	}
+
+	public static int countItem(AIBrainPlayer bot, Item item) {
+		int count = 0;
+		for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = bot.getInventory().getItem(slot);
+			if (!stack.isEmpty() && stack.is(item)) {
+				count += stack.getCount();
+			}
+		}
+		return count;
+	}
+
+	/** Places the currently selected item against the block below target. */
+	public static boolean placeBlock(AIBrainPlayer bot, BlockPos target) {
+		BlockPos support = target.below();
+		Level level = bot.level();
+		if (!isPassable(level, target)) {
+			return false;
+		}
+		ItemStack stack = bot.getInventory().getSelectedItem();
+		if (stack.isEmpty()) {
+			return false;
+		}
+		lookAt(bot, Vec3.atCenterOf(target));
+		Vec3 hit = Vec3.atCenterOf(support).add(0.0, 0.5, 0.0);
+		BlockHitResult result = new BlockHitResult(hit, Direction.UP, support, false);
+		bot.gameMode.useItemOn(bot, level, stack, InteractionHand.MAIN_HAND, result);
+		return true;
+	}
+
+	public static void pickupNearbyItems(AIBrainPlayer bot, double radius) {
+		List<ItemEntity> items = bot.level().getEntitiesOfClass(ItemEntity.class, bot.getBoundingBox().inflate(radius));
+		for (ItemEntity item : items) {
+			if (item.isAlive()) {
+				item.playerTouch(bot);
+			}
+		}
+	}
+
+	public static Direction facing(AIBrainPlayer bot, BlockPos pos) {
+		Vec3 eye = bot.getEyePosition();
+		Vec3 center = Vec3.atCenterOf(pos);
+		Vec3 delta = center.subtract(eye);
+		return Direction.getNearest((int) Math.round(delta.x), (int) Math.round(delta.y), (int) Math.round(delta.z), null);
+	}
+}
