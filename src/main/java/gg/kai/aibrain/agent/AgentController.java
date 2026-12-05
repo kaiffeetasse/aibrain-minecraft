@@ -49,6 +49,7 @@ public final class AgentController {
 	private static long actionDeadline;
 	private static boolean finishedByTool;
 	private static String finalSummary;
+	private static boolean finalSuccess;
 	private static String lastResult = "agent idle";
 
 	private AgentController() {
@@ -113,9 +114,10 @@ public final class AgentController {
 	}
 
 	/** Called by the finish tool. */
-	public static void complete(String summary) {
+	public static void complete(String summary, boolean success) {
 		finishedByTool = true;
 		finalSummary = summary;
+		finalSuccess = success;
 	}
 
 	public static void tick(MinecraftServer server) {
@@ -266,7 +268,11 @@ public final class AgentController {
 
 			if (finishedByTool) {
 				appendToolResult(callId, result.json() == null ? "{\"ok\":true}" : result.json());
-				finishAgent(finalSummary == null ? "done" : finalSummary);
+				if (finalSuccess) {
+					finishAgent(finalSummary == null ? "done" : finalSummary);
+				} else {
+					fail(finalSummary == null ? "task reported incomplete" : finalSummary);
+				}
 				return;
 			}
 			if (result.task() != null) {
@@ -414,8 +420,10 @@ public final class AgentController {
 			- Never claim success you did not observe.
 
 			FINISH
-			Call finish exactly once, with a short factual summary of what you did, what you
-			verified, and any remaining blocker. After finish the task is over.
+			Call finish exactly once with two fields: success and summary.
+			Set success=false whenever any requested stage is incomplete, a tool failed and was
+			not recovered, or you could not verify a claim. Name the blocker in the summary.
+			Only set success=true when every requested outcome was verified with a tool.
 
 			RESEARCH AND LEARNING
 			- web_search, fetch_url and github_file are available when you need documentation:

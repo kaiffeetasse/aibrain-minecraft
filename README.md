@@ -42,6 +42,7 @@ Minecraft 26.3 Fabric server, drives it over RCON and asserts world state.
 | Chest deposit/withdraw, contents verified via NBT | task 4/4 |
 | Fight a summoned zombie until dead, verified via entity query | task 3/3 |
 | Research the chest recipe on minecraft.wiki, then craft a table, use it, craft and place a chest | task 4/4 |
+| Defeat skeletons, collect bones, tame a wolf | tame 3/3 |
 | Write a reusable skill to disk, injected into later prompts | skill JSON on disk |
 
 Example of a real run (DeepSeek):
@@ -78,7 +79,7 @@ Research: `web_search`, `fetch_url`, `github_file` (allowlist, size limit, cache
 Learning: `save_skill`, `list_skills`, `recall_skills`, `remember`, `recall` — stored as JSON under
 `config/aibrain/`.
 
-Control: `chat`, `finish`.
+Control: `chat`, `finish` (requires a success flag, so an incomplete task cannot be reported as done).
 
 ## Web console
 

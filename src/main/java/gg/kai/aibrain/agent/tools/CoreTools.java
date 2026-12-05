@@ -270,16 +270,19 @@ public final class CoreTools {
 	private static AgentTool finishTool() {
 		JsonObject properties = props(
 			"summary", string("Short factual summary of what was achieved and any blocker"));
+		properties.add("success", bool("true only when every requested outcome was verified with a tool"));
 		return ToolRegistry.tool("finish",
 			"Ends the task. Call exactly once when the goal is reached or you are truly blocked. "
-				+ "Only state facts you verified with tools.",
-			schema(properties, "summary"),
+				+ "success=false whenever a requested stage is incomplete; never claim unverified work.",
+			schema(properties, "summary", "success"),
 			(bot, args) -> {
 				String summary = args.get("summary").getAsString();
-				AgentController.complete(summary);
+				boolean success = args.has("success") && args.get("success").getAsBoolean();
+				AgentController.complete(summary, success);
 				JsonObject json = new JsonObject();
 				json.addProperty("ok", true);
 				json.addProperty("finished", true);
+				json.addProperty("success", success);
 				return ToolCallResult.immediate(json.toString());
 			});
 	}
