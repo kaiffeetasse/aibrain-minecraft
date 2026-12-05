@@ -38,6 +38,11 @@ Minecraft 26.3 Fabric server, drives it over RCON and asserts world state.
 | Mine a specific coordinate, walk to the drop, collect it | actions 5/5 |
 | LLM agent loop: observe → plan → act → verify → finish | task 5/5 |
 | Build a 3-block wall from natural language, verified block-by-block in the world | task 5/5 |
+| Craft planks and a crafting table from logs, place it, verify | task 3/3 |
+| Chest deposit/withdraw, contents verified via NBT | task 4/4 |
+| Fight a summoned zombie until dead, verified via entity query | task 3/3 |
+| Research the chest recipe on minecraft.wiki, then craft a table, use it, craft and place a chest | task 4/4 |
+| Write a reusable skill to disk, injected into later prompts | skill JSON on disk |
 
 Example of a real run (DeepSeek):
 
@@ -53,8 +58,25 @@ Tool scan_blocks {"block":"minecraft:oak_planks","radius":8}
 Tool finish {...}
 ```
 
-Not implemented yet (tracked in `PLAN.md`): crafting, containers, combat, block interaction,
-web/wiki/GitHub research tools, persistent skill library, multi-bot support.
+## Tools
+
+Observation: `get_state`, `scan_blocks` (id or tag, histogram without filter), `inventory`, `list_mods`.
+
+Movement: `move_to` (A*, 128-block limit, stuck detection).
+
+World: `mine_block`, `mine_nearest` (N blocks, nearest first, collects drops), `place_block`,
+`use_block` (doors, buttons, levers, tables, mod machines), `attack` (melee with vanilla cooldown),
+`container` (deposit/withdraw with item filter).
+
+Items: `craft` (real recipe manager, shape-checked, 3x3 needs a nearby crafting table), `eat`,
+`equip`, `drop`.
+
+Research: `web_search`, `fetch_url`, `github_file` (allowlist, size limit, cache, off-thread).
+
+Learning: `save_skill`, `list_skills`, `recall_skills`, `remember`, `recall` — stored as JSON under
+`config/aibrain/`.
+
+Control: `chat`, `finish`.
 
 ## Requirements
 

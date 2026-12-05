@@ -245,15 +245,20 @@ def scenario_actions(server: Server, checks: Checks) -> None:
     checks.check("dirt drop was collected", after_dirt > before_dirt, f"dirt {before_dirt}->{after_dirt}")
 
 
-def wait_agent_done(server: Server, timeout: float = 300.0) -> dict:
-    """Waits until AgentController reports a final OK/FAIL line."""
+def wait_agent_done(server: Server, timeout: float = 420.0) -> dict:
+    """Waits until the agent reports idle with a final OK/FAIL result."""
     deadline = time.time() + timeout
-    status: dict = {}
+    status: dict = {"last": "", "agent": ""}
     while time.time() < deadline:
-        status = parse_status(server.cmd("aibrain status"))
-        last = str(status.get("last", ""))
-        if last.startswith("OK agent:") or last.startswith("FAIL agent:"):
-            return status
+        raw = server.cmd("aibrain agent").strip()
+        status["agent"] = raw
+        parts = [part.strip() for part in raw.split("||")]
+        if len(parts) >= 3:
+            state = parts[0].replace("AGENT", "").strip()
+            last = "||".join(parts[2:]).strip()
+            status["last"] = last
+            if state == "idle" and (last.startswith("OK agent:") or last.startswith("FAIL agent:")):
+                return status
         time.sleep(1.5)
     return status
 
@@ -263,13 +268,29 @@ def block_matches(server: Server, x: int, y: int, z: int, block: str) -> bool:
     return "Test passed" in raw or "passed" in raw.lower()
 
 
-def scenario_task(server: Server, checks: Checks, task: str, give: str = "", expect: list[str] | None = None) -> None:
+def count_container(server: Server, x: int, y: int, z: int, item: str) -> int:
+    raw = server.cmd(f"data get block {x} {y} {z} Items")
+    total = 0
+    for compound in _top_level_compounds(raw):
+        id_match = re.search(r'id:\s*"([^"]+)"', compound)
+        count_match = re.search(r'count:\s*(\d+)', compound)
+        if id_match and count_match and id_match.group(1) == item:
+            total += int(count_match.group(1))
+    return total
+
+
+def scenario_task(server: Server, checks: Checks, task: str, give: str = "", expect: list[str] | None = None,
+                  pre: list[str] | None = None, no_entity: list[str] | None = None,
+                  expect_chest: list[str] | None = None) -> None:
     print(f"\n== scenario: agent task '{task}' ==")
     server.cmd(f"aibrain spawn {BOT}")
     time.sleep(1.0)
     if give:
         print(server.cmd(f"give {BOT} {give}").strip())
         time.sleep(0.5)
+    for command in pre or []:
+        print(server.cmd(command).strip())
+    time.sleep(0.5)
     print(server.cmd(f"aibrain task {task}").strip())
     status = wait_agent_done(server, timeout=420)
     last = str(status.get("last", ""))
@@ -286,6 +307,16 @@ def scenario_task(server: Server, checks: Checks, task: str, give: str = "", exp
         ok = block_matches(server, int(x), int(y), int(z), block.strip())
         checks.check(f"world contains {block.strip()} at {x},{y},{z}", ok)
 
+    for entity_id in no_entity or []:
+        raw = server.cmd(f"execute if entity @e[type={entity_id}]")
+        gone = "Test passed" not in raw and "passed" not in raw.lower()
+        checks.check(f"no {entity_id} left alive", gone, raw.strip()[:80])
+
+    for spec in expect_chest or []:
+        x, y, z, item, count = spec.split(",")
+        actual = count_container(server, int(x), int(y), int(z), item.strip())
+        checks.check(f"container at {x},{y},{z} holds {count}x {item.strip()}", actual == int(count), f"actual={actual}")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -294,6 +325,9 @@ def main() -> int:
     parser.add_argument("--task", default="")
     parser.add_argument("--give", default="", help="Items to give the bot before the task, e.g. 'minecraft:oak_planks 8'")
     parser.add_argument("--expect", action="append", default=[], help="x,y,z,blockid that must exist after the task")
+    parser.add_argument("--pre", action="append", default=[], help="RCON command to run before the task (e.g. summon)")
+    parser.add_argument("--no-entity", action="append", default=[], help="entity id that must not exist after the task")
+    parser.add_argument("--expect-chest", action="append", default=[], help="x,y,z,item,count that a container must hold")
     parser.add_argument("--keep-server", action="store_true")
     parser.add_argument("--log", default=str(ROOT / "testserver" / "live_test.log"))
     args = parser.parse_args()
@@ -320,7 +354,7 @@ def main() -> int:
         elif args.scenario == "actions":
             scenario_actions(server, checks)
         else:
-            scenario_task(server, checks, args.task, args.give, args.expect)
+            scenario_task(server, checks, args.task, args.give, args.expect, args.pre, args.no_entity, args.expect_chest)
     finally:
         if not args.keep_server:
             print("== stopping server ==")

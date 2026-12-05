@@ -53,6 +53,13 @@ public final class CoreTools {
 		registry.register(mineNearestTool());
 		registry.register(placeTool());
 		registry.register(chatTool());
+		registry.register(craftTool());
+		registry.register(containerTool());
+		registry.register(attackTool());
+		registry.register(useBlockTool());
+		registry.register(eatTool());
+		registry.register(equipTool());
+		registry.register(dropTool());
 		registry.register(finishTool());
 	}
 
@@ -269,6 +276,270 @@ public final class CoreTools {
 				json.addProperty("finished", true);
 				return ToolCallResult.immediate(json.toString());
 			});
+	}
+
+	private static AgentTool craftTool() {
+		JsonObject properties = props(
+			"item", string("Item id to craft, e.g. minecraft:oak_planks"),
+			"count", integer("How many to craft, default 1, max 64"));
+		return ToolRegistry.tool("craft",
+			"Crafts an item from the real recipe list using items in the inventory. Checks the shape against "
+				+ "the recipe, consumes exactly the ingredients and reports how many were made.",
+			schema(properties, "item"),
+			(bot, args) -> {
+				Item item = resolveItem(args.get("item").getAsString().trim());
+				if (item == null) {
+					return ToolCallResult.error("unknown item: " + args.get("item").getAsString());
+				}
+				int count = Math.max(1, Math.min(64, optInt(args, "count", 1)));
+				return ToolCallResult.immediate(gg.kai.aibrain.bot.CraftingHelper.craft(bot, item, count).toString());
+			});
+	}
+
+	private static AgentTool containerTool() {
+		JsonObject properties = props(
+			"x", integer("Container block x"),
+			"y", integer("Container block y"),
+			"z", integer("Container block z"),
+			"action", string("deposit or withdraw"));
+		properties.add("item", string("Optional item id filter, e.g. minecraft:cobblestone"));
+		properties.add("count", integer("Maximum items to move, default 64"));
+		return ToolRegistry.tool("container",
+			"Moves items between the bot and a chest/barrel at the given position. action=deposit puts items "
+				+ "in, action=withdraw takes them out. Optional item filter and count.",
+			schema(properties, "x", "y", "z", "action"),
+			(bot, args) -> {
+				BlockPos pos = new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z"));
+				String action = args.get("action").getAsString().trim().toLowerCase();
+				Item filter = args.has("item") && !args.get("item").getAsString().isBlank()
+					? resolveItem(args.get("item").getAsString().trim()) : null;
+				int limit = Math.max(1, Math.min(2304, optInt(args, "count", 64)));
+				var blockEntity = bot.level().getBlockEntity(pos);
+				if (!(blockEntity instanceof net.minecraft.world.Container container)) {
+					return ToolCallResult.error("no container block at " + pos.toShortString());
+				}
+				int moved = action.equals("deposit")
+					? deposit(bot, container, filter, limit)
+					: withdraw(bot, container, filter, limit);
+				JsonObject json = new JsonObject();
+				json.addProperty("ok", moved > 0);
+				json.addProperty("moved", moved);
+				json.addProperty("action", action);
+				json.addProperty("pos", pos.toShortString());
+				if (moved == 0) {
+					json.addProperty("error", "nothing matched or no space");
+				}
+				return ToolCallResult.immediate(json.toString());
+			});
+	}
+
+	private static AgentTool attackTool() {
+		JsonObject properties = props(
+			"target", string("Entity id like minecraft:zombie, or 'hostile' for any monster"),
+			"count", integer("How many to defeat, default 1"));
+		return ToolRegistry.tool("attack",
+			"Fights the nearest matching entity: walks into reach and hits on the vanilla attack cooldown "
+				+ "until the requested number is defeated.",
+			schema(properties),
+			(bot, args) -> {
+				String target = args.has("target") ? args.get("target").getAsString().trim() : "hostile";
+				boolean hostiles = target.isBlank() || "hostile".equalsIgnoreCase(target) || "any".equalsIgnoreCase(target);
+				int count = Math.max(1, Math.min(32, optInt(args, "count", 1)));
+				return ToolCallResult.action(new gg.kai.aibrain.bot.tasks.AttackTask(hostiles ? "" : target, hostiles, count));
+			});
+	}
+
+	private static AgentTool useBlockTool() {
+		JsonObject properties = props(
+			"x", integer("Block x"),
+			"y", integer("Block y"),
+			"z", integer("Block z"));
+		return ToolRegistry.tool("use_block",
+			"Right-clicks a block as a player would: opens doors, presses buttons, flips levers, uses "
+				+ "crafting tables, beds and mod machines that respond to interaction.",
+			schema(properties, "x", "y", "z"),
+			(bot, args) -> {
+				BlockPos pos = new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z"));
+				if (!bot.isWithinBlockInteractionRange(pos, 1.0)) {
+					return ToolCallResult.error("block out of reach, use move_to first");
+				}
+				net.minecraft.core.Direction face = BotActions.facing(bot, pos);
+				net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(
+					net.minecraft.world.phys.Vec3.atCenterOf(pos), face, pos, false);
+				BotActions.lookAt(bot, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+				var result = bot.gameMode.useItemOn(bot, bot.level(), bot.getMainHandItem(),
+					net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+				JsonObject json = new JsonObject();
+				json.addProperty("ok", result.consumesAction());
+				json.addProperty("result", result.toString());
+				json.addProperty("block", BuiltInRegistries.BLOCK
+					.getKey(bot.level().getBlockState(pos).getBlock()).toString());
+				return ToolCallResult.immediate(json.toString());
+			});
+	}
+
+	private static AgentTool eatTool() {
+		return ToolRegistry.tool("eat",
+			"Eats food from the inventory until hunger is restored or no food is left.",
+			schema(props(), new String[0]),
+			(bot, args) -> {
+				int eaten = 0;
+				for (int pass = 0; pass < 8 && bot.getFoodData().getFoodLevel() < 20; pass++) {
+					int slot = -1;
+					for (int i = 0; i < bot.getInventory().getContainerSize(); i++) {
+						ItemStack stack = bot.getInventory().getItem(i);
+						if (!stack.isEmpty() && stack.has(net.minecraft.core.component.DataComponents.FOOD)) {
+							slot = i;
+							break;
+						}
+					}
+					if (slot < 0) {
+						break;
+					}
+					bot.getInventory().setSelectedSlot(slot < 9 ? slot : bot.getInventory().getSelectedSlot());
+					ItemStack stack = bot.getInventory().getItem(slot);
+					stack.finishUsingItem(bot.level(), bot);
+					if (stack.isEmpty()) {
+						bot.getInventory().setItem(slot, ItemStack.EMPTY);
+					}
+					eaten++;
+				}
+				JsonObject json = new JsonObject();
+				json.addProperty("ok", eaten > 0);
+				json.addProperty("eaten", eaten);
+				json.addProperty("food", bot.getFoodData().getFoodLevel());
+				if (eaten == 0) {
+					json.addProperty("error", bot.getFoodData().getFoodLevel() >= 20 ? "not hungry" : "no food in inventory");
+				}
+				return ToolCallResult.immediate(json.toString());
+			});
+	}
+
+	private static AgentTool equipTool() {
+		JsonObject properties = props("item", string("Item id to hold, e.g. minecraft:iron_sword"));
+		return ToolRegistry.tool("equip",
+			"Puts an item from the inventory into the main hand (swapping from the backpack if needed).",
+			schema(properties, "item"),
+			(bot, args) -> {
+				Item item = resolveItem(args.get("item").getAsString().trim());
+				if (item == null) {
+					return ToolCallResult.error("unknown item: " + args.get("item").getAsString());
+				}
+				boolean ok = InventoryTools.select(bot, item);
+				JsonObject json = new JsonObject();
+				json.addProperty("ok", ok);
+				json.addProperty("held", InventoryTools.heldItem(bot));
+				if (!ok) {
+					json.addProperty("error", "item not in inventory");
+				}
+				return ToolCallResult.immediate(json.toString());
+			});
+	}
+
+	private static AgentTool dropTool() {
+		JsonObject properties = props(
+			"item", string("Item id to drop"),
+			"count", integer("How many, default 1"));
+		return ToolRegistry.tool("drop",
+			"Drops items from the inventory at the bot's feet.",
+			schema(properties, "item"),
+			(bot, args) -> {
+				Item item = resolveItem(args.get("item").getAsString().trim());
+				if (item == null) {
+					return ToolCallResult.error("unknown item: " + args.get("item").getAsString());
+				}
+				int count = Math.max(1, Math.min(256, optInt(args, "count", 1)));
+				int dropped = 0;
+				for (int slot = 0; slot < bot.getInventory().getContainerSize() && dropped < count; slot++) {
+					ItemStack stack = bot.getInventory().getItem(slot);
+					if (stack.isEmpty() || !stack.is(item)) {
+						continue;
+					}
+					int take = Math.min(stack.getCount(), count - dropped);
+					ItemStack part = stack.copy();
+					part.setCount(take);
+					bot.spawnAtLocation(bot.level(), part);
+					stack.shrink(take);
+					if (stack.isEmpty()) {
+						bot.getInventory().setItem(slot, ItemStack.EMPTY);
+					}
+					dropped += take;
+				}
+				JsonObject json = new JsonObject();
+				json.addProperty("ok", dropped > 0);
+				json.addProperty("dropped", dropped);
+				if (dropped == 0) {
+					json.addProperty("error", "item not in inventory");
+				}
+				return ToolCallResult.immediate(json.toString());
+			});
+	}
+
+	private static int deposit(AIBrainPlayer bot, net.minecraft.world.Container container, Item filter, int limit) {
+		int moved = 0;
+		for (int slot = 0; slot < bot.getInventory().getContainerSize() && moved < limit; slot++) {
+			ItemStack stack = bot.getInventory().getItem(slot);
+			if (stack.isEmpty() || (filter != null && !stack.is(filter))) {
+				continue;
+			}
+			int take = Math.min(stack.getCount(), limit - moved);
+			ItemStack part = stack.copy();
+			part.setCount(take);
+			int inserted = insert(container, part);
+			if (inserted > 0) {
+				stack.shrink(inserted);
+				if (stack.isEmpty()) {
+					bot.getInventory().setItem(slot, ItemStack.EMPTY);
+				}
+				moved += inserted;
+			}
+		}
+		container.setChanged();
+		return moved;
+	}
+
+	private static int insert(net.minecraft.world.Container container, ItemStack stack) {
+		int inserted = 0;
+		for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) {
+			for (int slot = 0; slot < container.getContainerSize() && !stack.isEmpty(); slot++) {
+				ItemStack existing = container.getItem(slot);
+				if (pass == 0 && !existing.isEmpty() && ItemStack.isSameItemSameComponents(existing, stack)) {
+					int space = existing.getMaxStackSize() - existing.getCount();
+					int move = Math.min(space, stack.getCount());
+					if (move > 0) {
+						existing.grow(move);
+						stack.shrink(move);
+						container.setItem(slot, existing);
+						inserted += move;
+					}
+				} else if (pass == 1 && existing.isEmpty()) {
+					ItemStack copy = stack.copy();
+					container.setItem(slot, copy);
+					inserted += copy.getCount();
+					stack.setCount(0);
+				}
+			}
+		}
+		return inserted;
+	}
+
+	private static int withdraw(AIBrainPlayer bot, net.minecraft.world.Container container, Item filter, int limit) {
+		int moved = 0;
+		for (int slot = 0; slot < container.getContainerSize() && moved < limit; slot++) {
+			ItemStack stack = container.getItem(slot);
+			if (stack.isEmpty() || (filter != null && !stack.is(filter))) {
+				continue;
+			}
+			int take = Math.min(stack.getCount(), limit - moved);
+			ItemStack part = stack.copy();
+			part.setCount(take);
+			if (bot.getInventory().add(part)) {
+				container.removeItem(slot, take);
+				moved += take;
+			}
+		}
+		container.setChanged();
+		return moved;
 	}
 
 	// --- helpers ------------------------------------------------------------

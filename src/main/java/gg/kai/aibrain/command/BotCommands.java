@@ -70,6 +70,14 @@ public final class BotCommands {
 								context.getSource().sendSuccess(() -> Component.literal("AIBrain baut Block bei " + target.toShortString()), true);
 								return 1;
 							})))))
+			.then(Commands.literal("agent")
+				.executes(context -> {
+					String line = "AGENT " + (gg.kai.aibrain.agent.AgentController.isBusy() ? "busy" : "idle")
+						+ " || " + gg.kai.aibrain.agent.AgentController.status()
+						+ " || " + gg.kai.aibrain.agent.AgentController.lastResult();
+					context.getSource().sendSuccess(() -> Component.literal(line), false);
+					return 1;
+				}))
 			.then(Commands.literal("status")
 				.executes(context -> status(context.getSource())))
 			.then(Commands.literal("selftest")

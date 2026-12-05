@@ -124,7 +124,7 @@ FakePlayer (ServerPlayer, echte Entity, echte Welt)
 - [x] `place_block` (Stützfläche, Reichweiten-Anlauf)
 - [x] `scan_blocks`, `inventory`, `get_state` (programmatische Weltabfrage)
 - [x] `/aibrain selftest` PASS im echten Spiel
-- [ ] `attack`, `use_block`, `craft`, `container`, `eat`, `equip`, `drop`
+- [x] `attack`, `use_block`, `craft`, `container`, `eat`, `equip`, `drop`
 - [x] Live-Evidenz: Block verschwindet, Item im Inventar, Position verändert
 
 ### Phase 4 — LLM-Agent
@@ -135,13 +135,13 @@ FakePlayer (ServerPlayer, echte Entity, echte Welt)
 - [x] Mehrschritt-Aufgabe live: belegten Zielblock erkannt, abgebaut, 3er-Wand gebaut, verifiziert
 
 ### Phase 5 — Lernen und Recherche
-- [ ] Skill-Bibliothek persistent, wird in Prompts geladen
-- [ ] Reflexion nach Task, Lessons bei Fehlern
-- [ ] `web_search`, `fetch_url`, `github_file` mit Cache/Allowlist
-- [ ] Nachweis: Bot recherchiert Minecraft-Wiki/GitHub und nutzt Ergebnis in einem Task
+- [x] Skill-Bibliothek persistent, wird in Prompts geladen
+- [x] Reflexion nach Task (save_skill mit Notizen/Pitfalls)
+- [x] `web_search`, `fetch_url`, `github_file` mit Cache/Allowlist, off-thread
+- [x] Nachweis: Bot recherchiert Minecraft-Wiki und nutzt das Rezept in einem Task
 
 ### Phase 6 — Mod-Interop
-- [ ] `list_mods`, registry-basierte Block/Item-Tools (Block-Tools sind bereits registry-basiert)
+- [x] `list_mods`, registry-basierte Block/Item-Tools
 - [ ] Test mit einem zweiten Fabric-Mod (modded Block/Item/Befehl)
 - [ ] Ehrliche Grenzen dokumentiert
 

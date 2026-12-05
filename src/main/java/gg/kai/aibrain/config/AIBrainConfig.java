@@ -110,6 +110,26 @@ public final class AIBrainConfig {
 		return root.has("llm") ? root.getAsJsonObject("llm") : new JsonObject();
 	}
 
+	private static JsonObject research() {
+		return root.has("research") ? root.getAsJsonObject("research") : new JsonObject();
+	}
+
+	public static String researchSearxngUrl() {
+		return research().has("searxngUrl") ? research().get("searxngUrl").getAsString() : "";
+	}
+
+	public static String researchAllowDomains() {
+		return research().has("allowDomains") ? research().get("allowDomains").getAsString() : "";
+	}
+
+	public static int researchMaxBytes() {
+		return research().has("maxBytes") ? research().get("maxBytes").getAsInt() : 20000;
+	}
+
+	public static int researchTimeoutSeconds() {
+		return research().has("timeoutSeconds") ? research().get("timeoutSeconds").getAsInt() : 20;
+	}
+
 	public static String baseUrl() {
 		return llm().has("baseUrl") ? llm().get("baseUrl").getAsString() : DEFAULT_BASE_URL;
 	}
