@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #f5f2ea;
+  --color-surface: #fffdf8;
+  --color-ink: #16181d;
+  --color-ink-soft: #4f5560;
+  --color-ink-dim: #646b78;
+  --color-line: #e0dbd0;
+  --color-accent: #b3362a;
+  --color-ok: #1f7a4d;
+  --color-warn: #b06a1f;
+  --font-sans: var(--font-space-grotesk);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: #b3362a;
+  color: #fffdf8;
+}
+
+.mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus is visible and uses the accent, never the browser default halo. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.trace-line {
+  display: grid;
+  grid-template-columns: 14px 128px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 12.5px;
+}
+
+.trace-line:last-child {
+  border-bottom: 0;
+}
+
+.marker {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--color-accent);
+  display: inline-block;
+  transform: translateY(-1px);
+}
+
+.marker-ok {
+  background: var(--color-ok);
+}
+
+.marker-idle {
+  background: var(--color-ink-dim);
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+}
