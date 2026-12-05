@@ -41,3 +41,7 @@ replay_*.log
 
 # local test server runtime (jars, world, logs)
 testserver/
+
+# python
+__pycache__/
+*.pyc
