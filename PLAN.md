@@ -152,6 +152,14 @@ FakePlayer (ServerPlayer, echte Entity, echte Welt)
 - [x] GitHub-Repo öffentlich, README, Lizenz, Topics
 - [ ] Abschlussbericht mit schwierigen End-to-End-Aufgaben
 
+### Phase 8 — Web-Service
+- [x] Next.js-16-App mit Landing und Konsole (eigenes Design, kein Template-Look)
+- [x] RCON-Client in TypeScript, Status- und Command-API mit Allowlist
+- [x] Live-Nachweis: Task aus dem Browser → Agent → Welt (2 Dirt abgebaut)
+- [x] Docker-Image und Compose mit Traefik-Labels
+- [ ] Deployment öffentlich verifizieren (aibrain.kai.gg)
+- [ ] Skill-Bibliothek und Inventar im Dashboard anzeigen (Mod-Endpunkt nötig)
+
 ## 6. Teststrategie (keine Annahmen)
 
 1. **Unit-Tests** (JUnit 6): Config, Prompt-Bau, Tool-JSON, Skill-Store, HTML-Extraktion, Pfadfindung auf synthetischem Grid.

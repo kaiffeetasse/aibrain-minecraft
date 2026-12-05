@@ -1,0 +1,22 @@
+services:
+  aibrain-web:
+    build: .
+    container_name: aibrain-web
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.aibrain.rule=Host(`aibrain.kai.gg`)"
+      - "traefik.http.routers.aibrain.entrypoints=websecure"
+      - "traefik.http.routers.aibrain.tls.certresolver=myresolver"
+      - "traefik.http.services.aibrain.loadbalancer.server.port=3000"
+    networks:
+      - web
+
+networks:
+  web:
+    external: true

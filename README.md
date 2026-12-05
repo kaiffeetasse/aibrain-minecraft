@@ -80,6 +80,43 @@ Learning: `save_skill`, `list_skills`, `recall_skills`, `remember`, `recall` —
 
 Control: `chat`, `finish`.
 
+## Web console
+
+`web/` is a Next.js 16 app with two surfaces: a landing page and a console that talks to the
+Minecraft server over RCON (no extra mod port, no client install).
+
+```bash
+cd web
+pnpm install
+pnpm dev --port 3100            # http://127.0.0.1:3100
+```
+
+Environment for the service:
+
+```bash
+AIBRAIN_RCON_HOST=127.0.0.1
+AIBRAIN_RCON_PORT=25575
+AIBRAIN_RCON_PASSWORD=...       # from server.properties
+AIBRAIN_WEB_TOKEN=...           # optional: required for /api/command
+```
+
+Routes: `/` landing, `/dashboard` console, `/api/status` parsed RCON state, `/api/command`
+allowlisted RCON commands with an optional `x-aibrain-token` header.
+
+The console was verified against a live server: a task submitted from the browser ran through
+RCON into the agent and mined two dirt blocks, and the result was read back from the game.
+
+### Deploy (Docker + Traefik)
+
+```bash
+cd web
+docker build -t aibrain-web .
+docker compose up -d
+```
+
+`compose.yaml` expects the external `web` network and a Traefik setup with the `myresolver`
+certificate resolver. A running deployment lives at https://aibrain.kai.gg.
+
 ## Requirements
 
 - Minecraft Java **26.3** (unobfuscated, Java 25)
