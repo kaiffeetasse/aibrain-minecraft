@@ -1,7 +1,14 @@
 package gg.kai.aibrain.bot;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.MinecraftServer;
@@ -14,8 +21,11 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import net.minecraft.world.item.ItemStack;
 
@@ -36,6 +46,7 @@ public final class BotManager {
 	private static ServerLevel respawnLevel;
 	private static final List<ItemStack> savedInventory = new ArrayList<>();
 	private static final List<ItemStack> lastKnownInventory = new ArrayList<>();
+	private static final Gson GSON = new Gson();
 
 	private BotManager() {
 	}
@@ -94,6 +105,7 @@ public final class BotManager {
 
 		player.stopRiding();
 		player.teleportTo(level, position.x, position.y, position.z, Set.of(), yaw, pitch, true);
+		restoreInventoryFromDisk(player, botName);
 		player.setHealth(20.0F);
 		player.getFoodData().setFoodLevel(20);
 		player.getFoodData().setSaturation(5.0F);
@@ -114,6 +126,7 @@ public final class BotManager {
 			return false;
 		}
 		AIBrainPlayer removed = bot;
+		saveInventoryToDisk(removed);
 		bot = null;
 		try {
 			removed.connection.disconnect(net.minecraft.network.chat.Component.literal("AIBrain removed"));
@@ -125,6 +138,61 @@ public final class BotManager {
 		}
 		AIBrainMod.LOGGER.info("Removed virtual player '{}'", removed.getGameProfile().name());
 		return true;
+	}
+
+	/** Inventory survives a restart: written on remove, read on spawn. */
+	private static Path inventoryPath(String name) {
+		return FabricLoader.getInstance().getConfigDir().resolve("aibrain").resolve(name + "-inventory.json");
+	}
+
+	public static void saveInventoryToDisk(AIBrainPlayer player) {
+		try {
+			JsonObject root = new JsonObject();
+			root.addProperty("name", player.getScoreboardName());
+			JsonArray items = new JsonArray();
+			for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+				ItemStack stack = player.getInventory().getItem(slot);
+				if (stack.isEmpty()) {
+					continue;
+				}
+				JsonObject entry = new JsonObject();
+				entry.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+				entry.addProperty("count", stack.getCount());
+				items.add(entry);
+			}
+			root.add("items", items);
+			Path path = inventoryPath(player.getScoreboardName());
+			Files.createDirectories(path.getParent());
+			Files.writeString(path, GSON.toJson(root));
+			AIBrainMod.LOGGER.info("Saved {} inventory stacks for '{}'", items.size(), player.getScoreboardName());
+		} catch (Exception error) {
+			AIBrainMod.LOGGER.warn("Could not save inventory: {}", error.toString());
+		}
+	}
+
+	public static void restoreInventoryFromDisk(AIBrainPlayer player, String name) {
+		try {
+			Path path = inventoryPath(name);
+			if (!Files.isRegularFile(path)) {
+				return;
+			}
+			JsonObject root = GSON.fromJson(Files.readString(path), JsonObject.class);
+			JsonArray items = root.getAsJsonArray("items");
+			int restored = 0;
+			for (var element : items) {
+				JsonObject entry = element.getAsJsonObject();
+				Identifier id = Identifier.parse(entry.get("id").getAsString());
+				Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id);
+				if (item.isEmpty()) {
+					continue;
+				}
+				player.getInventory().add(new ItemStack(item.get(), entry.get("count").getAsInt()));
+				restored++;
+			}
+			AIBrainMod.LOGGER.info("Restored {} inventory stacks for '{}'", restored, name);
+		} catch (Exception error) {
+			AIBrainMod.LOGGER.warn("Could not restore inventory: {}", error.toString());
+		}
 	}
 
 	public static void onBotDied(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {

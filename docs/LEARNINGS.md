@@ -24,6 +24,19 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Fix:** `WalkTask` prüft die echte Distanz zum Ziel und scheitert, wenn mehr als zwei Blöcke fehlen.
 - **Beleg:** Nach dem Fix lief der Bot von x=96.0 nach x=88.0 (acht Blöcke West) und meldete korrekt Erfolg.
 
+## 2026-12-06 · Collect meldete Erfolg ohne Item
+
+- **Erkenntnis:** `collect_items` lief 30 Sekunden in den Timeout und gab `ok:true` zurück, auch wenn nichts aufgesammelt wurde — der Agent wiederholte dieselbe hoffnungslose Suche.
+- **Ursache:** Keine Fortschrittsprüfung; `finish()` setzte immer `ok:true`.
+- **Fix:** Drops, die 80 Ticks nicht näher kommen, werden übersprungen (`skipping unreachable drop`); `ok` hängt jetzt am Inventar-Delta (`gained`) und wird sonst `false` mit `unreachable`.
+- **Beleg:** Log „CollectItemsTask ok after 179 ticks: unreachable drops skipped" statt 600 Ticks Timeout.
+
+## 2026-12-06 · Inventar überlebt Neustart
+
+- **Erkenntnis:** Nach `aibrain remove` + `aibrain spawn` war das Inventar leer.
+- **Fix:** `BotManager.remove()` speichert nach `config/aibrain/<name>-inventory.json`, `spawn()` lädt für denselben Namen.
+- **Beleg:** 3 Erde → remove → Datei mit `minecraft:dirt ×3` → spawn → NBT wieder `3 × minecraft:dirt`.
+
 ## 2026-12-06 · Aufgabe fiel aus dem Kontextfenster
 
 - **Erkenntnis:** Der Agent beendete den Auftrag „6 Stämme → Holzschwert" mit `OK` und der Begründung „No explicit task was given", obwohl er zuvor Stämme abgebaut hatte. Ergebnis: 6 Stämme im Inventar, 0 Stöcke, kein Schwert.

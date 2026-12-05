@@ -3,15 +3,14 @@
 Offene Punkte, die das Stundenlabor abarbeitet. Reihenfolge = Priorität.
 Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den obersten Punkt.
 
-## 1. Collect-Schleifen bei unerreichbaren Drops
+## 1. Collect-Schleifen bei unerreichbaren Drops — erledigt 2026-12-06
 
 - **Beobachtung:** Im Lauf `wood-to-sword` (bestanden) lief `collect` dreimal in den Timeout
-  (`collect[ticks=188] … [ticks=588]`), weil Drops hinter einem Hindernis lagen. Der Bot hat die
-  restlichen Schritte mit Suchen verbracht, statt weiterzucraften.
-- **Ziel:** `collect_items` gibt nach zwei erfolglosen Anläufen auf, überspringt den Drop und meldet
-  ihn als „unerreichbar" — statt in eine neue Collect-Runde zu gehen.
-- **Prüfung:** Szenario, bei dem ein Drop absichtlich unerreichbar liegt (z. B. hinter Glas), muss
-  innerhalb von 30 Sekunden mit `ok:false, reason:"unreachable"` enden.
+  (`collect[ticks=188] … [ticks=588]`), weil Drops hinter einem Hindernis lagen.
+- **Fix:** `CollectItemsTask` merkt sich Drops, die 80 Ticks lang nicht näher kommen, überspringt sie
+  und meldet `ok:false` mit `unreachable`, wenn das Inventar nicht gewachsen ist.
+- **Beleg:** Log „skipping unreachable drop minecraft:dirt at 98, 134, -32" und Abschluss nach 179
+  Ticks (vorher 600), plus Test mit einem Drop in einem Obsidian-Käfig.
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 
@@ -21,14 +20,13 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   `move_to` mehr als 8 Blöcke entfernt geplant werden; der Agent soll craften.
 - **Prüfung:** Im Szenario `wood-to-sword` soll die Crafting-Phase vor Schritt 20 beginnen.
 
-## 3. Inventar überlebt keinen Serverneustart
+## 3. Inventar überlebt keinen Serverneustart — erledigt 2026-12-06
 
-- **Beobachtung:** `aibrain spawn` erzeugt einen neuen Spieler mit leerem Inventar; erspielte Sachen
-  sind nach einem Neustart weg.
-- **Ziel:** Inventar beim Entfernen/Stoppen in `config/aibrain/<name>-inventory.json` sichern und beim
-  Spawn wiederherstellen (nur für denselben Namen).
-- **Prüfung:** Szenario `inventory-persist`: Item aufnehmen, Server neu starten, Bot spawnen, Item
-  muss noch da sein.
+- **Beobachtung:** `aibrain spawn` erzeugt einen neuen Spieler mit leerem Inventar.
+- **Fix:** `BotManager.remove()` schreibt das Inventar nach `config/aibrain/<name>-inventory.json`,
+  `spawn()` liest es für denselben Namen wieder ein.
+- **Beleg:** 3 Erde abgebaut → `aibrain remove` → Datei `{"items":[{"id":"minecraft:dirt","count":3}]}`
+  → `aibrain spawn` → NBT zeigt wieder `3 × minecraft:dirt`.
 
 ## 4. Guides für Drittmods
 
