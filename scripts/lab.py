@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Hourly self-improvement lab for the AIBrain bot.
+
+Each run picks one small, verifiable scenario, lets the agent play it on the
+survival server, checks the outcome over RCON, and records the result. The
+markdown progress file is regenerated from the run log, so what happened is
+always traceable.
+
+Usage:
+  python3 scripts/lab.py --status
+  python3 scripts/lab.py --next
+  python3 scripts/lab.py --id mine-stone-pickaxe
+  python3 scripts/lab.py --list
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from rcon import run
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE = ROOT / "state"
+RUNS = STATE / "runs.jsonl"
+PROGRESS = ROOT / "docs" / "PROGRESS.md"
+SERVER_DIR = ROOT / "testserver-survival"
+BOT = "AIBrain"
+PORT = int(os.environ.get("AIBRAIN_SURVIVAL_RCON_PORT", "25576"))
+PASSWORD = os.environ.get("AIBRAIN_RCON_PASSWORD", "aibrain-test")
+
+
+# --- rcon helpers ---------------------------------------------------------
+
+def cmd(command: str, timeout: float = 15.0) -> str:
+    try:
+        return run("127.0.0.1", PORT, PASSWORD, command, timeout)
+    except Exception as error:  # noqa: BLE001
+        return f"RCON error: {error}"
+
+
+def online() -> bool:
+    return "RCON error" not in cmd("list", timeout=5.0)
+
+
+def inventory() -> dict[str, int]:
+    raw = cmd(f"data get entity {BOT} Inventory")
+    items: dict[str, int] = {}
+    for entry in re.findall(r"\{[^{}]*\}", raw):
+        match = re.search(r'id: "([^"]+)"', entry)
+        if not match:
+            continue
+        count = re.search(r"count: (\d+)", entry)
+        items[match.group(1)] = items.get(match.group(1), 0) + (int(count.group(1)) if count else 1)
+    return items
+
+
+def position() -> tuple[float, float, float] | None:
+    raw = cmd(f"data get entity {BOT} Pos")
+    match = re.search(r"\[(-?[\d.]+)d, (-?[\d.]+)d, (-?[\d.]+)d\]", raw)
+    return (float(match.group(1)), float(match.group(2)), float(match.group(3))) if match else None
+
+
+def entity_near(entity_type: str, radius: int) -> bool:
+    out = cmd(f"execute if entity @e[type={entity_type},distance=..{radius}] run say found")
+    return "found" in out
+
+
+def block_is(x: int, y: int, z: int, block: str) -> bool:
+    out = cmd(f"execute if block {x} {y} {z} {block} run say yes")
+    return "yes" in out
+
+
+# --- scenario checks ------------------------------------------------------
+
+def check_items(*wanted: tuple[str, int]):
+    def run_check() -> tuple[bool, str]:
+        inv = inventory()
+        missing = [f"{name}>={count} (have {inv.get(name, 0)})" for name, count in wanted
+                   if inv.get(name, 0) < count]
+        return (not missing, "all present" if not missing else "missing: " + ", ".join(missing))
+    return run_check
+
+
+def check_any_item(*names: str, minimum: int = 1):
+    def run_check() -> tuple[bool, str]:
+        inv = inventory()
+        for name in names:
+            if inv.get(name, 0) >= minimum:
+                return True, f"{name} x{inv[name]}"
+        return False, f"none of {', '.join(names)}"
+    return run_check
+
+
+def check_no_mob(entity_type: str, radius: int):
+    def run_check() -> tuple[bool, str]:
+        near = entity_near(entity_type, radius)
+        return (not near, "none nearby" if not near else f"{entity_type} still within {radius}")
+    return run_check
+
+
+def check_position_moved(start: tuple[float, float, float] | None, minimum: float):
+    def run_check() -> tuple[bool, str]:
+        now = position()
+        if now is None or start is None:
+            return False, "position unknown"
+        moved = ((now[0] - start[0]) ** 2 + (now[2] - start[2]) ** 2) ** 0.5
+        return moved >= minimum, f"moved {moved:.1f} blocks"
+    return run_check
+
+
+# --- scenarios ------------------------------------------------------------
+
+SCENARIOS: list[dict] = [
+    {
+        "id": "wood-to-sword",
+        "title": "Stämme per Hand → Holzschwert",
+        "goal": "Ohne Hilfsmittel 6 Stämme abbauen und daraus ein Holzschwert craften.",
+        "task": "Play legitimately with no cheats: chop 6 logs by hand, craft planks, a crafting table, "
+                "sticks and a wooden sword. Report exact inventory counts.",
+        "checks": [("sticks", check_items(("minecraft:stick", 4))),
+                   ("sword", check_any_item("minecraft:wooden_sword", "minecraft:stone_sword")),
+                   ("wood", check_any_item("minecraft:oak_log", "minecraft:dark_oak_log",
+                                           "minecraft:birch_log", "minecraft:spruce_log",
+                                           "minecraft:oak_planks", "minecraft:dark_oak_planks"))],
+        "timeout": 900,
+    },
+    {
+        "id": "wooden-pickaxe-stone",
+        "title": "Holzspitzhacke → 5 Stein",
+        "goal": "Holzspitzhacke craften und damit 5 Bruchstein abbauen (Werkzeugpflicht verstehen).",
+        "task": "Craft a wooden pickaxe (3 planks + 2 sticks) and mine 5 stone blocks into cobblestone. "
+                "If you lack wood, chop a tree first. Report the cobblestone count.",
+        "checks": [("pickaxe", check_any_item("minecraft:wooden_pickaxe")),
+                   ("cobblestone", check_items(("minecraft:cobblestone", 5)))],
+        "timeout": 1200,
+    },
+    {
+        "id": "shelter-night",
+        "title": "Unterschlupf bauen",
+        "goal": "Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben.",
+        "task": "Build a small closed shelter (walls at least 3 blocks high, a roof, one entrance you can "
+                "close) near your position, then stay inside until morning. Use build_box.",
+        "checks": [("alive", lambda: ("HP 0" not in cmd("aibrain status"), cmd("aibrain status").split("HP ")[1][:5] if "HP " in cmd("aibrain status") else "?"))],
+        "timeout": 1200,
+    },
+    {
+        "id": "kill-zombie-drops",
+        "title": "Zombie töten und Drops holen",
+        "goal": "Einen Zombie im Nahkampf besiegen und den Drop einsammeln.",
+        "task": "Wait for or find a hostile zombie/skeleton, kill it in melee, and collect its drop. "
+                "Report the drops you carry.",
+        "setup": ["time set night"],
+        "checks": [("drops", check_any_item("minecraft:rotten_flesh", "minecraft:bone"))],
+        "timeout": 1200,
+    },
+    {
+        "id": "torch-light",
+        "title": "Kohle, Stöcke, Fackeln",
+        "goal": "Kohle abbauen und daraus 4 Fackeln craften und setzen.",
+        "task": "Mine coal ore (needs a pickaxe), craft 4 torches (coal + stick) and place two of them.",
+        "checks": [("torch", check_any_item("minecraft:torch", minimum=2))],
+        "timeout": 1500,
+    },
+    {
+        "id": "furnace-smelt",
+        "title": "Ofen bauen und Erz schmelzen",
+        "goal": "Ofen craften, Erz abbauen und zu Barren schmelzen.",
+        "task": "Craft a furnace, mine iron ore with a stone pickaxe, smelt it into an iron ingot and "
+                "report the ingot count.",
+        "checks": [("ingot", check_any_item("minecraft:iron_ingot"))],
+        "timeout": 1800,
+    },
+    {
+        "id": "bow-from-spider",
+        "title": "Bogen aus Spinnenseide",
+        "goal": "Spinnen töten, Faden sammeln und daraus einen Bogen craften.",
+        "task": "Kill spiders until you have 3 string, then craft a bow (3 string + 3 sticks). "
+                "Report your bow and arrow counts.",
+        "setup": ["time set night"],
+        "checks": [("bow", check_any_item("minecraft:bow"))],
+        "timeout": 1800,
+    },
+    {
+        "id": "fish-with-rod",
+        "title": "Angel bauen und fischen",
+        "goal": "Angelrute craften und einen Fisch fangen.",
+        "task": "Craft a fishing rod (3 sticks + 2 string), find water, and catch at least one fish. "
+                "Report what you caught.",
+        "checks": [("fish", check_any_item("minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish"))],
+        "timeout": 1800,
+    },
+    {
+        "id": "farm-wheat",
+        "title": "Weizen anbauen",
+        "goal": "Feldfrüchte ernten, Samen pflanzen und Weizen ernten.",
+        "task": "Get seeds (break grass), till soil with a hoe, plant the seeds near water and wait for "
+                "wheat to grow, then harvest it.",
+        "checks": [("wheat", check_any_item("minecraft:wheat", "minecraft:wheat_seeds"))],
+        "timeout": 2400,
+    },
+]
+
+
+# --- runner ---------------------------------------------------------------
+
+def ensure_server(wait_seconds: int = 120) -> bool:
+    if online():
+        return True
+    print("server down, starting testserver-survival …")
+    env = dict(os.environ)
+    env_file = Path.home() / ".hermes" / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text().splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                key, value = line.split("=", 1)
+                env.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+    subprocess.Popen(
+        ["bash", "-lc", "exec ~/.local/jdk-25/bin/java -Xms1G -Xmx2G -jar fabric-server-launch.jar nogui"],
+        cwd=SERVER_DIR, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    deadline = time.time() + wait_seconds
+    while time.time() < deadline:
+        time.sleep(5)
+        if online():
+            return True
+    return False
+
+
+def load_runs() -> list[dict]:
+    if not RUNS.is_file():
+        return []
+    runs = []
+    for line in RUNS.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line:
+            try:
+                runs.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return runs
+
+
+def append_run(record: dict) -> None:
+    STATE.mkdir(exist_ok=True)
+    with RUNS.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def scenario_status(runs: list[dict]) -> dict[str, dict]:
+    status: dict[str, dict] = {}
+    for run in runs:
+        status[run["id"]] = run
+    return status
+
+
+def next_scenario(runs: list[dict]) -> dict | None:
+    passed = {run["id"] for run in runs if run.get("passed")}
+    for scenario in SCENARIOS:
+        if scenario["id"] not in passed:
+            return scenario
+    return None
+
+
+def wait_for_agent(timeout: int) -> str:
+    deadline = time.time() + timeout
+    idle = 0
+    while time.time() < deadline:
+        time.sleep(10)
+        agent = cmd("aibrain agent")
+        print("  …", agent.strip()[:110])
+        if "AGENT idle" in agent:
+            idle += 1
+            if idle >= 2:
+                break
+        else:
+            idle = 0
+    return cmd("aibrain agent")
+
+
+def run_scenario(scenario: dict) -> dict:
+    print(f"\n=== {scenario['id']}: {scenario['title']} ===")
+    print("  goal:", scenario["goal"])
+    if not ensure_server():
+        record = {"id": scenario["id"], "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                  "passed": False, "reason": "server unreachable", "checks": []}
+        append_run(record)
+        return record
+
+    print(" ", cmd("aibrain spawn").strip()[:90])
+    time.sleep(3)
+    for command in scenario.get("setup", []):
+        cmd(command)
+    start = position()
+
+    print(" ", cmd(f"aibrain task {scenario['task']}").strip()[:120])
+    final = wait_for_agent(scenario.get("timeout", 900))
+
+    results = []
+    for name, check in scenario["checks"]:
+        try:
+            ok, detail = check()
+        except Exception as error:  # noqa: BLE001
+            ok, detail = False, f"check error: {error}"
+        results.append({"name": name, "ok": ok, "detail": detail})
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name} — {detail}")
+
+    passed = all(item["ok"] for item in results)
+    record = {
+        "id": scenario["id"],
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "passed": passed,
+        "checks": results,
+        "agent": final.strip()[-400:],
+        "inventory": inventory(),
+        "position": position(),
+        "start": start,
+    }
+    append_run(record)
+    return record
+
+
+def write_progress() -> None:
+    runs = load_runs()
+    status = scenario_status(runs)
+    passed = sum(1 for scenario in SCENARIOS if status.get(scenario["id"], {}).get("passed"))
+    lines = [
+        "# Fortschritt",
+        "",
+        f"Stand: {time.strftime('%Y-%m-%d %H:%M')} · {passed}/{len(SCENARIOS)} Szenarien bestanden",
+        "",
+        "| Szenario | Ziel | Status | Letzter Lauf | Ergebnis |",
+        "|---|---|---|---|---|",
+    ]
+    for scenario in SCENARIOS:
+        last = status.get(scenario["id"])
+        if not last:
+            state, when, detail = "offen", "–", "noch nie gelaufen"
+        else:
+            state = "bestanden" if last.get("passed") else "offen"
+            when = last.get("ts", "–").replace("T", " ")
+            failed = [item["name"] for item in last.get("checks", []) if not item["ok"]]
+            detail = "alle Prüfungen grün" if last.get("passed") else "offen: " + ", ".join(failed)
+            if last.get("reason"):
+                detail = last["reason"]
+        lines.append(f"| `{scenario['id']}` | {scenario['goal']} | {state} | {when} | {detail} |")
+
+    lines += ["", "## Letzte Läufe", ""]
+    for record in runs[-10:][::-1]:
+        mark = "PASS" if record.get("passed") else "FAIL"
+        lines.append(f"- {record.get('ts', '?').replace('T', ' ')} · `{record['id']}` · {mark}"
+                     f" · {', '.join(item['name'] + ('✓' if item['ok'] else '✗') for item in record.get('checks', []))}")
+    PROGRESS.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"\nprogress written to {PROGRESS}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--next", action="store_true")
+    parser.add_argument("--id")
+    parser.add_argument("--status", action="store_true")
+    parser.add_argument("--list", action="store_true")
+    args = parser.parse_args()
+
+    runs = load_runs()
+    status = scenario_status(runs)
+
+    if args.list:
+        for scenario in SCENARIOS:
+            last = status.get(scenario["id"], {})
+            mark = "PASS" if last.get("passed") else ("open" if last else "new")
+            print(f"{mark:4} {scenario['id']:22} {scenario['title']}")
+        return 0
+
+    if args.status:
+        write_progress()
+        print(PROGRESS.read_text(encoding="utf-8")[:1200])
+        return 0
+
+    scenario = None
+    if args.id:
+        scenario = next((item for item in SCENARIOS if item["id"] == args.id), None)
+        if scenario is None:
+            print(f"unknown scenario: {args.id}", file=sys.stderr)
+            return 2
+    elif args.next:
+        scenario = next_scenario(runs)
+        if scenario is None:
+            print("all scenarios passed — add a new one to scripts/lab.py")
+            write_progress()
+            return 0
+    else:
+        parser.print_help()
+        return 1
+
+    record = run_scenario(scenario)
+    write_progress()
+    print("\nRESULT:", "PASS" if record.get("passed") else "FAIL")
+    return 0 if record.get("passed") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

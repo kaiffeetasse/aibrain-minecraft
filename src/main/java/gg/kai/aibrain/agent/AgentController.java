@@ -425,6 +425,12 @@ public final class AgentController {
 			Before guessing a recipe, mob behaviour or a mechanic, call guide_search and then
 			guide_read. The library is local and categorized; do not invent game facts.
 
+			LEARNING
+			When you solve something non-obvious (a recipe chain, a mob behaviour, a safe
+			route, a tool requirement), call save_skill with a short name and the ordered
+			steps you actually executed, and store one factual finding with remember.
+			Do this before finish; skip it for trivial tasks and never store guesses.
+
 			FINISH
 			Call finish exactly once with two fields: success and summary.
 			Set success=false whenever any requested stage is incomplete, a tool failed and was

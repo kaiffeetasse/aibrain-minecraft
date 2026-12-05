@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Activity,
   ArrowLeft,
   Bot,
   CircleStop,
-  Crosshair,
+  Heart,
   KeyRound,
-  Loader2,
+  MapPin,
   Play,
+  Plus,
   RefreshCw,
   Terminal,
   Trash2,
+  Utensils,
 } from "lucide-react";
 
 type Status = {
@@ -35,35 +38,36 @@ type Status = {
 
 type HistoryEntry = { at: string; command: string; ok: boolean; output: string };
 
-const EXAMPLES = [
-  "Mine 8 oak logs near you and report the count",
-  "Build a 3x3 plank platform at 20 -60 20 and verify it",
-  "Craft a chest and place it at 22 -60 22",
-];
-
 const EMPTY: Status = {
   online: false,
   agentState: "unknown",
-  agentDetail: "connecting",
+  agentDetail: "",
   lastResult: "",
   bot: null,
   rcon: { host: "127.0.0.1", port: 25575, configured: false },
 };
 
-function stateLabel(state: Status["agentState"]): { text: string; className: string } {
-  switch (state) {
-    case "idle":
-      return { text: "idle", className: "text-ink-soft" };
-    case "thinking":
-      return { text: "thinking", className: "text-accent" };
-    case "acting":
-      return { text: "acting", className: "text-accent" };
-    case "busy":
-      return { text: "busy", className: "text-accent" };
-    default:
-      return { text: "offline", className: "text-ink-dim" };
-  }
-}
+const STATE_LABEL: Record<Status["agentState"], string> = {
+  idle: "bereit",
+  thinking: "denkt",
+  acting: "handelt",
+  busy: "beschäftigt",
+  unknown: "unbekannt",
+};
+
+const SCENARIOS: { label: string; task: string }[] = [
+  { label: "Holz → Schwert", task: "Chop 6 logs by hand, craft planks, a crafting table, sticks and a wooden sword. Report the counts." },
+  { label: "Spitzhacke → Stein", task: "Craft a wooden pickaxe and mine 5 stone blocks into cobblestone. Report the cobblestone count." },
+  { label: "Zombie jagen", task: "Find a hostile zombie or skeleton, kill it in melee and collect its drop." },
+  { label: "Bogen bauen", task: "Kill spiders for 3 string, craft a bow with 3 sticks, and report your bow count." },
+  { label: "Fackeln", task: "Mine coal ore with a pickaxe, craft 4 torches and place two of them." },
+];
+
+const EXAMPLES = [
+  "Mine 8 oak logs near you and report the count",
+  "Build a 3x3 plank platform at 20 -60 20 and verify it",
+  "Craft a chest and place it at 22 -60 22",
+];
 
 export default function Dashboard() {
   const [status, setStatus] = useState<Status>(EMPTY);
@@ -76,8 +80,8 @@ export default function Dashboard() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("aibrain_token");
-    if (saved) setToken(saved);
+    const savedToken = window.localStorage.getItem("aibrain_token");
+    if (savedToken) setToken(savedToken);
     const savedHistory = window.localStorage.getItem("aibrain_history");
     if (savedHistory) {
       try {
@@ -99,7 +103,7 @@ export default function Dashboard() {
       setStatus(data);
       setUpdatedAt(Date.now());
     } catch {
-      setStatus((current) => ({ ...current, online: false, agentDetail: "status request failed" }));
+      setStatus((current) => ({ ...current, online: false, agentDetail: "Statusabfrage fehlgeschlagen" }));
     }
   }, []);
 
@@ -131,12 +135,12 @@ export default function Dashboard() {
               at: new Date().toLocaleTimeString("de-DE", { hour12: false }),
               command: label ?? command,
               ok: data.ok,
-              output: data.ok ? (data.output ?? "") : (data.error ?? "unknown error"),
+              output: data.ok ? (data.output ?? "") : (data.error ?? "unbekannter Fehler"),
             },
             ...entries,
           ].slice(0, 40),
         );
-        if (!data.ok) setNotice(data.error ?? "command failed");
+        if (!data.ok) setNotice(data.error ?? "Befehl fehlgeschlagen");
         await refresh();
       } catch (error) {
         setNotice(error instanceof Error ? error.message : String(error));
@@ -147,40 +151,34 @@ export default function Dashboard() {
     [refresh, token],
   );
 
-  const saveToken = () => {
-    window.localStorage.setItem("aibrain_token", token);
-    setNotice(token ? "Token saved in this browser" : "Token cleared");
-  };
-
-  const state = stateLabel(status.agentState);
   const bot = status.bot;
   const agentBusy = status.agentState !== "idle" && status.agentState !== "unknown";
   const secondsAgo = updatedAt ? Math.max(0, Math.round((Date.now() - updatedAt) / 1000)) : null;
   const resultState = status.lastResult.startsWith("FAIL")
-    ? { label: "failed", className: "text-accent" }
+    ? { label: "fehlgeschlagen", className: "text-accent" }
     : status.lastResult.startsWith("OK")
-      ? { label: "verified", className: "text-ok" }
-      : { label: "no result", className: "text-ink-dim" };
+      ? { label: "bestätigt", className: "text-ok" }
+      : { label: "kein Ergebnis", className: "text-ink-dim" };
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b hairline bg-surface">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8">
-          <div className="flex items-center gap-4">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-5 sm:px-8">
+          <div className="flex items-center gap-3">
             <Link href="/" className="inline-flex items-center gap-1.5 text-[13px] text-ink-soft hover:text-ink">
               <ArrowLeft size={14} strokeWidth={1.5} /> AIBrain
             </Link>
             <span className="h-4 w-px bg-[var(--color-line)]" />
-            <span className="text-[14px] font-medium">Console</span>
+            <span className="text-[14px] font-medium">Konsole</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <span className="mono hidden text-[11.5px] text-ink-dim sm:inline">
-              rcon {status.rcon.host}:{status.rcon.port}
+              {status.rcon.host}:{status.rcon.port}
             </span>
             <span className="inline-flex items-center gap-2 text-[12.5px]">
               <span className={`marker ${status.online ? "marker-ok" : "marker-idle"}`} aria-hidden />
               <span className={status.online ? "text-ink" : "text-ink-dim"}>
-                {status.online ? "server reachable" : "offline"}
+                {status.online ? "online" : "offline"}
               </span>
             </span>
             <button
@@ -188,217 +186,235 @@ export default function Dashboard() {
               className="inline-flex h-8 items-center gap-1.5 border hairline bg-surface px-2.5 text-[12px] text-ink-soft transition-colors hover:text-ink"
               type="button"
             >
-              <RefreshCw size={13} strokeWidth={1.5} /> Refresh
+              <RefreshCw size={13} strokeWidth={1.5} /> Neu laden
             </button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1440px] flex-1 gap-0 px-0 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="border-b hairline px-5 py-6 sm:px-8 lg:border-b-0 lg:border-r lg:px-6">
-          <div className="text-[11.5px] font-medium text-ink-dim">Virtual player</div>
-          <div className="mt-2 flex items-center gap-2">
-            <Bot size={15} strokeWidth={1.5} className="text-ink-soft" />
-            <span className="text-[14px] font-medium">{bot?.name ?? "not spawned"}</span>
-          </div>
-          <div className="mt-3 space-y-1.5 text-[12.5px]">
-            <div className="flex justify-between">
-              <span className="text-ink-dim">state</span>
-              <span className={state.className}>{state.text}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-dim">mode</span>
-              <span className="mono">{bot?.mode || "—"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-dim">health</span>
-              <span className="mono">{bot ? bot.health.toFixed(1) : "—"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-dim">food</span>
-              <span className="mono">{bot ? bot.food : "—"}</span>
-            </div>
-          </div>
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-6 sm:px-8">
+        {notice && (
+          <div className="mb-4 border-l-2 border-accent bg-surface px-3 py-2 text-[12.5px] text-ink-soft">{notice}</div>
+        )}
 
-          <div className="mt-5 border-t hairline pt-4">
-            <div className="text-[11.5px] font-medium text-ink-dim">Position</div>
-            <div className="mono mt-1.5 text-[12.5px]">
-              {bot ? bot.pos.map((value) => value.toFixed(1)).join("  ") : "—  —  —"}
+        {/* Vier klare Statuskacheln */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="border hairline bg-surface p-4">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-ink-dim">
+              <Activity size={12} strokeWidth={1.5} /> Agent
             </div>
-            <div className="mono mt-1 text-[11px] text-ink-dim">{bot?.dimension || ""}</div>
+            <div className={`mt-1.5 text-[19px] font-medium ${agentBusy ? "text-accent" : ""}`}>
+              {STATE_LABEL[status.agentState]}
+            </div>
+            <div className="mono mt-0.5 truncate text-[11px] text-ink-dim">{status.agentDetail || "—"}</div>
           </div>
-
-          <div className="mt-5 border-t hairline pt-4">
-            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink-dim">
-              <KeyRound size={12} strokeWidth={1.5} /> Control token
+          <div className="border hairline bg-surface p-4">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-ink-dim">
+              <Heart size={12} strokeWidth={1.5} /> Leben
+              <Utensils size={11} strokeWidth={1.5} className="ml-1" /> Hunger
             </div>
-            <input
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-              placeholder="optional"
-              className="mono mt-2 h-8 w-full border hairline bg-paper px-2 text-[12px] outline-none placeholder:text-ink-dim"
-              type="password"
-            />
-            <button
-              onClick={saveToken}
-              className="mt-2 h-8 w-full border hairline text-[12px] text-ink-soft transition-colors hover:text-ink"
-              type="button"
-            >
-              Save in browser
-            </button>
-            <p className="mt-2 text-[11px] leading-snug text-ink-dim">
-              Only needed when AIBRAIN_WEB_TOKEN is set on the service.
-            </p>
+            <div className="mono mt-1.5 text-[19px] font-medium">
+              {bot ? `${bot.health.toFixed(0)} · ${bot.food}` : "—"}
+            </div>
+            <div className="mono mt-0.5 text-[11px] text-ink-dim">{bot ? bot.mode : "kein Spieler"}</div>
           </div>
-        </aside>
-
-        <main className="px-5 py-6 sm:px-8">
-          {notice && (
-            <div className="mb-4 border-l-2 border-accent bg-surface px-3 py-2 text-[12.5px] text-ink-soft">
-              {notice}
+          <div className="border hairline bg-surface p-4">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-ink-dim">
+              <MapPin size={12} strokeWidth={1.5} /> Position
             </div>
-          )}
+            <div className="mono mt-1.5 text-[15px] font-medium">
+              {bot ? bot.pos.map((value) => value.toFixed(0)).join(" ") : "—"}
+            </div>
+            <div className="mono mt-0.5 text-[11px] text-ink-dim">
+              {bot ? bot.dimension.replace("minecraft:", "") : "—"}
+            </div>
+          </div>
+          <div className="border hairline bg-surface p-4">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-ink-dim">
+              <Bot size={12} strokeWidth={1.5} /> Aufgabe
+            </div>
+            <div className="mt-1.5 truncate text-[13.5px] font-medium">{bot?.task || "keine"}</div>
+            <div className="mono mt-0.5 truncate text-[11px] text-ink-dim">{bot?.name ?? "nicht gespawnt"}</div>
+          </div>
+        </div>
 
-          <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="border hairline bg-surface">
-              <div className="flex items-center justify-between border-b hairline px-4 py-3">
-                <div className="flex items-center gap-2 text-[13px] font-medium">
-                  <Crosshair size={14} strokeWidth={1.5} className="text-ink-soft" /> Task
-                </div>
-                <span className={`mono text-[11px] ${agentBusy ? "text-accent" : "text-ink-dim"}`}>
-                  {agentBusy ? status.agentDetail || "running" : "ready"}
-                </span>
-              </div>
-              <div className="p-4">
-                <textarea
-                  value={task}
-                  onChange={(event) => setTask(event.target.value)}
-                  rows={4}
-                  placeholder="Describe the job. Coordinates, block ids and counts make it deterministic."
-                  className="w-full resize-y border hairline bg-paper px-3 py-2 text-[13.5px] leading-relaxed outline-none placeholder:text-ink-dim"
-                />
-                <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          {/* Steuerung */}
+          <section>
+            <h2 className="text-[13px] font-medium text-ink-dim">Neue Aufgabe</h2>
+            <div className="mt-2 border hairline bg-surface">
+              <textarea
+                value={task}
+                onChange={(event) => setTask(event.target.value)}
+                rows={3}
+                placeholder="Beschreibe die Aufgabe. Koordinaten, Blocknamen und Mengen machen sie eindeutig."
+                className="w-full resize-none bg-transparent px-4 py-3 text-[13.5px] leading-relaxed outline-none placeholder:text-ink-dim"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t hairline px-4 py-2.5">
+                <div className="flex flex-wrap gap-1.5">
                   {EXAMPLES.map((example) => (
                     <button
                       key={example}
                       onClick={() => setTask(example)}
-                      className="border hairline px-2 py-1 text-[11.5px] text-ink-soft transition-colors hover:text-ink"
                       type="button"
+                      className="border hairline px-2 py-0.5 text-[11px] text-ink-soft transition-colors hover:text-ink"
                     >
-                      {example}
+                      {example.length > 34 ? `${example.slice(0, 34)}…` : example}
                     </button>
                   ))}
                 </div>
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => send(`aibrain task ${task.trim()}`, `aibrain task “${task.trim()}”`)}
-                    disabled={!task.trim() || !status.online || agentBusy || busy !== null}
-                    className="inline-flex h-9 items-center gap-2 bg-ink px-3.5 text-[13px] font-medium text-surface transition-colors hover:bg-[#2b2f38] disabled:opacity-40"
-                    type="button"
-                  >
-                    {busy?.startsWith("aibrain task") ? (
-                      <Loader2 size={14} className="animate-spin" strokeWidth={1.75} />
-                    ) : (
-                      <Play size={14} strokeWidth={1.75} />
-                    )}
-                    Run task
-                  </button>
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => send("aibrain stop", "aibrain stop")}
                     disabled={!status.online || !agentBusy || busy !== null}
-                    title={agentBusy ? "Cancel the running task" : "No task is running"}
-                    className="inline-flex h-9 items-center gap-2 border border-[var(--color-accent)] px-3 text-[13px] text-accent transition-colors hover:bg-[#f7e9e6] disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1.5 border hairline px-2.5 text-[12px] text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
                     type="button"
                   >
-                    <CircleStop size={14} strokeWidth={1.5} /> Stop
-                  </button>
-                  <span className="mx-1 h-5 w-px bg-[var(--color-line)]" />
-                  <button
-                    onClick={() => send("aibrain spawn ConsoleBot", "aibrain spawn ConsoleBot")}
-                    disabled={!status.online || busy !== null}
-                    className="inline-flex h-9 items-center gap-2 px-2 text-[12.5px] text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
-                    type="button"
-                  >
-                    Spawn player
+                    <CircleStop size={12} strokeWidth={1.5} /> Stopp
                   </button>
                   <button
-                    onClick={() => {
-                      if (window.confirm("Remove the virtual player from the server?")) {
-                        send("aibrain remove", "aibrain remove");
-                      }
-                    }}
-                    disabled={!status.online || busy !== null}
-                    className="inline-flex h-9 items-center gap-2 px-2 text-[12.5px] text-ink-dim transition-colors hover:text-accent disabled:opacity-40"
+                    onClick={() => send(`aibrain task ${task.trim()}`, `aibrain task “${task.trim()}”`)}
+                    disabled={!task.trim() || !status.online || agentBusy || busy !== null}
+                    className="inline-flex h-8 items-center gap-1.5 bg-ink px-3 text-[12px] font-medium text-surface transition-colors hover:bg-[#2b2f38] disabled:opacity-40"
                     type="button"
                   >
-                    <Trash2 size={14} strokeWidth={1.5} /> Remove
+                    <Play size={12} strokeWidth={1.75} /> Starten
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="border hairline bg-surface">
-              <div className="flex items-center justify-between border-b hairline px-4 py-3">
-                <span className="text-[13px] font-medium">Last result</span>
-                <span className={`mono text-[11px] ${resultState.className}`}>{resultState.label}</span>
+            <h2 className="mt-5 text-[13px] font-medium text-ink-dim">Szenarien (ein Klick)</h2>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {SCENARIOS.map((scenario) => (
+                <button
+                  key={scenario.label}
+                  onClick={() => send(`aibrain task ${scenario.task}`, scenario.label)}
+                  disabled={!status.online || agentBusy || busy !== null}
+                  type="button"
+                  className="border hairline bg-surface px-3 py-1.5 text-[12px] text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
+                >
+                  {scenario.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-[12px]">
+              <button
+                onClick={() => send("aibrain spawn ConsoleBot", "aibrain spawn ConsoleBot")}
+                disabled={!status.online || busy !== null}
+                type="button"
+                className="inline-flex h-8 items-center gap-1.5 border hairline px-2.5 text-ink-soft hover:text-ink disabled:opacity-40"
+              >
+                <Plus size={12} strokeWidth={1.5} /> Spieler spawnen
+              </button>
+              <button
+                onClick={() => {
+                  if (window.confirm("Virtuellen Spieler vom Server entfernen?")) {
+                    send("aibrain remove", "aibrain remove");
+                  }
+                }}
+                disabled={!status.online || busy !== null}
+                type="button"
+                className="inline-flex h-8 items-center gap-1.5 border hairline px-2.5 text-ink-dim hover:text-accent disabled:opacity-40"
+              >
+                <Trash2 size={12} strokeWidth={1.5} /> Entfernen
+              </button>
+            </div>
+
+            <div className="mt-4 border hairline bg-surface px-3 py-2.5">
+              <label className="flex items-center gap-2 text-[11.5px] text-ink-dim">
+                <KeyRound size={12} strokeWidth={1.5} /> Control-Token
+                <input
+                  value={token}
+                  onChange={(event) => setToken(event.target.value)}
+                  placeholder="optional"
+                  type="password"
+                  className="mono ml-auto h-7 w-40 border hairline bg-paper px-2 text-[11.5px] outline-none placeholder:text-ink-dim"
+                />
+                <button
+                  onClick={() => {
+                    window.localStorage.setItem("aibrain_token", token);
+                    setNotice(token ? "Token in diesem Browser gespeichert" : "Token geleert");
+                  }}
+                  type="button"
+                  className="h-7 border hairline px-2 text-[11.5px] text-ink-soft hover:text-ink"
+                >
+                  Speichern
+                </button>
+              </label>
+            </div>
+          </section>
+
+          {/* Live */}
+          <section>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[13px] font-medium text-ink-dim">Live</h2>
+              <span className="mono text-[11px] text-ink-dim">
+                {status.online ? `aktualisiert vor ${secondsAgo ?? 0}s` : "getrennt"}
+              </span>
+            </div>
+            <div className="mt-2 border hairline bg-surface">
+              <div className="border-b hairline px-4 py-2.5">
+                <div className="text-[11.5px] text-ink-dim">aktueller Schritt</div>
+                <div className="mono mt-1 min-h-[18px] text-[12px]">{status.agentDetail || "—"}</div>
               </div>
-              <div className="px-4 py-3">
-                <p className="mono max-h-[210px] overflow-y-auto whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-ink-soft">
+              <div className="px-4 py-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="text-[11.5px] text-ink-dim">letztes Ergebnis</div>
+                  <span className={`mono text-[11px] ${resultState.className}`}>{resultState.label}</span>
+                </div>
+                <p className="mono mt-1 max-h-[260px] overflow-y-auto whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-ink-soft">
                   {status.lastResult && status.lastResult !== "agent idle"
                     ? status.lastResult
                     : status.online
-                      ? "no task completed yet"
-                      : status.error ?? "not connected"}
+                      ? "noch kein Lauf abgeschlossen"
+                      : status.error ?? "nicht verbunden"}
                 </p>
               </div>
-              <div className="border-t hairline px-4 py-3">
-                <div className="flex items-center justify-between text-[11.5px] text-ink-dim">
-                  <span>RCON</span>
-                  <span className="mono">{status.rcon.configured ? "configured" : "no password"}</span>
-                </div>
-                <div className="mt-1 flex items-center justify-between text-[11.5px] text-ink-dim">
-                  <span>auto refresh</span>
-                  <span className="mono">3 s · updated {secondsAgo ?? 0}s ago</span>
-                </div>
-              </div>
             </div>
+            <p className="mt-3 text-[11.5px] leading-relaxed text-ink-dim">
+              Das Stundenlabor spielt automatisch neue Szenarien und schreibt sie nach{" "}
+              <span className="mono">docs/PROGRESS.md</span>.
+            </p>
           </section>
+        </div>
 
-          <section className="mt-4 border hairline bg-surface">
-            <div className="flex items-center justify-between border-b hairline px-4 py-3">
-              <div className="flex items-center gap-2 text-[13px] font-medium">
-                <Terminal size={14} strokeWidth={1.5} className="text-ink-soft" /> Session commands
-              </div>
-              <button
-                onClick={() => setHistory([])}
-                className="text-[11.5px] text-ink-dim transition-colors hover:text-ink"
-                type="button"
-              >
-                clear
-              </button>
+        {/* Verlauf */}
+        <section className="mt-6 border hairline bg-surface">
+          <div className="flex items-center justify-between border-b hairline px-4 py-2.5">
+            <div className="flex items-center gap-2 text-[13px] font-medium">
+              <Terminal size={13} strokeWidth={1.5} className="text-ink-soft" /> Verlauf dieser Sitzung
             </div>
-            <div className="max-h-[320px] overflow-y-auto px-4 py-2">
-              {history.length === 0 && (
-                <p className="py-6 text-center text-[12.5px] text-ink-dim">
-                  Commands you send from this browser appear here and survive a reload.
-                </p>
-              )}
-              {history.map((entry, index) => (
-                <div className="border-b hairline py-2.5 last:border-b-0" key={`${entry.at}-${index}`}>
-                  <div className="flex items-baseline gap-2">
-                    <span className={`marker ${entry.ok ? "marker-ok" : "marker"}`} aria-hidden />
-                    <span className="mono text-[11px] text-ink-dim">{entry.at}</span>
-                    <span className="mono truncate text-[12px]">{entry.command}</span>
-                  </div>
-                  <p className="mono ml-[18px] mt-1 whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-ink-soft">
-                    {entry.output || "—"}
-                  </p>
+            <button
+              onClick={() => setHistory([])}
+              className="text-[11.5px] text-ink-dim transition-colors hover:text-ink"
+              type="button"
+            >
+              leeren
+            </button>
+          </div>
+          <div className="max-h-[260px] overflow-y-auto px-4 py-2">
+            {history.length === 0 && (
+              <p className="py-5 text-center text-[12px] text-ink-dim">
+                Befehle aus diesem Browser erscheinen hier und überleben einen Reload.
+              </p>
+            )}
+            {history.map((entry, index) => (
+              <div className="border-b hairline py-2 last:border-b-0" key={`${entry.at}-${index}`}>
+                <div className="flex items-baseline gap-2">
+                  <span className={`marker ${entry.ok ? "marker-ok" : "marker"}`} aria-hidden />
+                  <span className="mono text-[11px] text-ink-dim">{entry.at}</span>
+                  <span className="mono truncate text-[11.5px]">{entry.command}</span>
                 </div>
-              ))}
-            </div>
-          </section>
-        </main>
-      </div>
+                <p className="mono ml-[18px] mt-1 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-ink-soft">
+                  {entry.output || "—"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

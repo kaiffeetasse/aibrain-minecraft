@@ -1,0 +1,455 @@
+Starting net.fabricmc.loader.impl.game.minecraft.BundlerClassPathCapture
+[00:18:03] [main/INFO]: Loading Minecraft 26.3 with Fabric Loader 0.20.1
+[00:18:03] [main/INFO]: Mappings not present!
+[00:18:04] [main/INFO]: Loading 44 mods:
+	- aibrain 0.1.0
+	- fabric-api 0.169.0+26.3
+	   |-- fabric-advancement-api-v1 1.0.4+12f409e25d
+	   |-- fabric-api-base 2.1.1+83db0abb5d
+	   |-- fabric-api-lookup-api-v1 2.0.27+3434d6d95d
+	   |-- fabric-biome-api-v1 20.2.3+423307765d
+	   |-- fabric-block-api-v1 3.1.3+12f409e25d
+	   |-- fabric-block-getter-api-v2 2.0.12+ac417a8a5d
+	   |-- fabric-command-api-v2 3.1.5+12f409e25d
+	   |-- fabric-content-registries-v0 15.0.10+74ed1ea55d
+	   |-- fabric-convention-tags-v2 4.10.8+187b64905d
+	   |-- fabric-crash-report-info-v1 1.0.9+fcdff87f5d
+	   |-- fabric-creative-tab-api-v1 5.0.25+12f409e25d
+	   |-- fabric-data-attachment-api-v1 2.2.38+af2d4d095d
+	   |-- fabric-data-generation-api-v1 27.4.6+187b64905d
+	   |-- fabric-debug-api-v1 1.0.8+5af7744b5d
+	   |-- fabric-dimensions-v1 5.1.23+12f409e25d
+	   |-- fabric-entity-events-v1 6.0.7+12f409e25d
+	   |-- fabric-events-interaction-v0 5.3.13+12f409e25d
+	   |-- fabric-game-rule-api-v1 4.0.13+3434d6d95d
+	   |-- fabric-item-api-v1 14.8.4+12f409e25d
+	   |-- fabric-lifecycle-events-v1 4.1.12+12f409e25d
+	   |-- fabric-loot-api-v3 4.0.12+12f409e25d
+	   |-- fabric-menu-api-v1 2.0.34+ed66f0a35d
+	   |-- fabric-message-api-v1 7.1.3+12f409e25d
+	   |-- fabric-mod-protocol-api-v1 1.0.2+35b73b605d
+	   |-- fabric-networking-api-v1 6.4.4+12f409e25d
+	   |-- fabric-object-builder-api-v1 24.1.16+12f409e25d
+	   |-- fabric-particles-v1 5.0.31+12f409e25d
+	   |-- fabric-permission-api-v1 1.0.11+fcdff87f5d
+	   |-- fabric-recipe-api-v1 10.0.15+12f409e25d
+	   |-- fabric-registry-sync-v0 8.0.8+12f409e25d
+	   |-- fabric-rendering-fluids-v1 6.0.9+3434d6d95d
+	   |-- fabric-resource-conditions-api-v1 6.2.3+fd3b1d565d
+	   |-- fabric-resource-loader-v0 3.3.30+4fc5413f5d
+	   |-- fabric-resource-loader-v1 3.1.3+67333dbc5d
+	   |-- fabric-serialization-api-v1 2.0.10+bb0d41e65d
+	   |-- fabric-tag-api-v1 2.1.14+fcdff87f5d
+	   |-- fabric-transfer-api-v1 8.0.30+c8357e785d
+	   \-- fabric-transitive-access-wideners-v1 8.1.19+e2f63d3e5d
+	- fabricloader 0.20.1
+	   \-- mixinextras 0.5.5
+	- java 25
+	- minecraft 26.3
+[00:18:04] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/kai/workspace/minecraft-aibrain/testserver-survival/libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=SERVER
+[00:18:04] [main/INFO]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.sun.jna.Native in an unnamed module (file:/home/kai/workspace/minecraft-aibrain/testserver-survival/libraries/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.joml.MemUtil$MemUtilUnsafe (file:/home/kai/workspace/minecraft-aibrain/testserver-survival/libraries/org/joml/joml/1.10.9/joml-1.10.9.jar)
+WARNING: Please consider reporting this to the maintainers of class org.joml.MemUtil$MemUtilUnsafe
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[00:18:11] [main/INFO]: Loaded 51 guides from ./config/aibrain/guides
+[00:18:11] [main/INFO]: AIBrain Companion initialized (Minecraft 26.3, server-side)
+[00:18:11] [main/INFO]: Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[00:18:12] [Worker-Main-4/INFO]: Loaded 1866 advancements
+[00:18:12] [main/INFO]: Applied 0 biome modifications to 0 of 67 new biomes in 1.185 ms
+[00:18:12] [Server thread/INFO]: Starting minecraft server version 26.3
+[00:18:12] [Server thread/INFO]: Loading properties
+[00:18:12] [Server thread/INFO]: Default game type: SURVIVAL
+[00:18:12] [Server thread/INFO]: Generating keypair
+[00:18:13] [Server thread/INFO]: Starting Minecraft server on *:25566
+[00:18:13] [Server thread/WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[00:18:13] [Server thread/WARN]: The server will make no attempt to authenticate usernames. Beware.
+[00:18:13] [Server thread/WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[00:18:13] [Server thread/WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[00:18:13] [Server thread/INFO]: Preparing level "world-survival"
+[00:18:13] [Server thread/INFO]: Loading 0 persistent chunks...
+[00:18:13] [Server thread/INFO]: Preparing spawn area: 100%
+[00:18:13] [Server thread/INFO]: Time elapsed: 96 ms
+[00:18:13] [Server thread/INFO]: Done (0.427s)! For help, type "help"
+[00:18:13] [Server thread/INFO]: Starting remote control listener
+[00:18:13] [Server thread/INFO]: Thread RCON Listener started
+[00:18:13] [Server thread/INFO]: RCON running on 0.0.0.0:25576
+[00:18:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world-survival]'/minecraft:overworld
+[00:18:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world-survival]'/minecraft:the_nether
+[00:18:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world-survival]'/minecraft:the_end
+[00:18:46] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:18:46] [Server thread/INFO]: AIBrain[local] logged in with entity id 1 at (0.0, 0.0, 0.0)
+[00:18:46] [Server thread/INFO]: System chat: AIBrain joined the game
+[00:18:46] [Server thread/INFO]: Spawned virtual player 'AIBrain' at 96.0 145.0 -32.0 in minecraft:overworld
+[00:18:46] [RCON Client /127.0.0.1 #2/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[00:18:49] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:18:49] [RCON Client /127.0.0.1 #3/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[00:18:49] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:18:49] [Server thread/INFO]: Agent task started: You start with nothing and no cheats. Play legitimately: 1) find a tree, chop at least 6 logs by hand; 2) craft planks, a crafting table, place it, craft 8 sticks and a wooden sword; 3) hunt 2 hostile mobs (zombie or skeleton) and collect their drops. Use guide_search if you are unsure about recipes. Report exact inventory counts. (model deepseek-chat, 34 tools)
+[00:18:49] [RCON Client /127.0.0.1 #4/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[00:18:50] [Server thread/INFO]: Tool get_state {} -> immediate
+[00:18:51] [Server thread/INFO]: Tool scan_blocks {"block":"#minecraft:logs","radius":24,"limit":10} -> immediate
+[00:18:52] [Server thread/INFO]: Tool move_to {"x":99,"y":140,"z":-32} -> task
+[00:18:52] [Server thread/INFO]: MoveToTask: planned 9 waypoints to 99, 140, -32
+[00:18:56] [Server thread/WARN]: WalkTask failed: stuck at 97, 135, -31 heading to waypoint 1
+[00:18:56] [Server thread/INFO]: Task finished: walk[1/9: stuck at 97, 135, -31 heading to waypoint 1] -> FAIL {"arrived":false,"error":"stuck at 97, 135, -31 heading to waypoint 1"}
+[00:18:57] [Server thread/INFO]: Tool get_state {} -> immediate
+[00:18:58] [Server thread/INFO]: Tool mine_nearest {"block":"#minecraft:logs","count":6,"radius":24} -> task
+[00:19:01] [Server thread/INFO]: MineBlockTask broke 99, 137, -33 in 1 ticks
+[00:19:04] [Server thread/INFO]: MineBlockTask broke 99, 136, -28 in 1 ticks
+[00:19:04] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:19:04] [RCON Client /127.0.0.1 #5/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[00:19:07] [Server thread/INFO]: MineBlockTask broke 98, 138, -33 in 1 ticks
+[00:19:10] [Server thread/INFO]: MineBlockTask broke 99, 138, -32 in 1 ticks
+[00:19:13] [Server thread/INFO]: MineBlockTask broke 99, 137, -28 in 1 ticks
+[00:19:16] [Server thread/INFO]: MineBlockTask broke 99, 138, -33 in 1 ticks
+[00:19:16] [Server thread/INFO]: MineNearestTask ok: mined 6 #minecraft:logs
+[00:19:16] [Server thread/INFO]: Task finished: mine_nearest[#minecraft:logs 6/6: mined 6 #minecraft:logs] -> OK {"ok":true,"mined":6,"wanted":6,"block":"#minecraft:logs","detail":"mined 6 #minecraft:logs"}
+[00:19:17] [Server thread/INFO]: Tool inventory {} -> immediate
+[00:19:18] [Server thread/INFO]: Tool mine_nearest {"block":"#minecraft:logs","count":2,"radius":24} -> task
+[00:19:21] [Server thread/INFO]: MineBlockTask broke 98, 139, -32 in 1 ticks
+[00:19:24] [Server thread/INFO]: MineBlockTask broke 100, 136, -28 in 1 ticks
+[00:19:24] [Server thread/INFO]: MineNearestTask ok: mined 2 #minecraft:logs
+[00:19:24] [Server thread/INFO]: Task finished: mine_nearest[#minecraft:logs 2/2: mined 2 #minecraft:logs] -> OK {"ok":true,"mined":2,"wanted":2,"block":"#minecraft:logs","detail":"mined 2 #minecraft:logs"}
+[00:19:24] [Server thread/INFO]: Tool inventory {} -> immediate
+[00:19:25] [Server thread/INFO]: Tool craft {"item":"minecraft:dark_oak_planks","count":28} -> immediate
+[00:19:26] [Server thread/INFO]: Tool craft {"item":"minecraft:crafting_table","count":1} -> immediate
+[00:19:27] [Server thread/INFO]: Tool place_block {"x":98,"y":135,"z":-31,"item":"minecraft:crafting_table"} -> task
+[00:19:27] [Server thread/INFO]: PlaceBlockTask ok: position already occupied by Block{minecraft:crafting_table}
+[00:19:27] [Server thread/INFO]: Task finished: place[98, 135, -31: position already occupied by Block{minecraft:crafting_table}] -> OK {"ok":true,"pos":[98,135,-31],"detail":"position already occupied by Block{minecraft:crafting_table}"}
+[00:19:28] [Server thread/INFO]: Tool craft {"count":8,"item":"minecraft:stick"} -> immediate
+[00:19:29] [Server thread/INFO]: Tool craft {"count":1,"item":"minecraft:wooden_sword"} -> immediate
+[00:19:29] [Server thread/INFO]: Tool inventory {} -> immediate
+[00:19:30] [Server thread/INFO]: Tool equip {"item":"minecraft:wooden_sword"} -> immediate
+[00:19:31] [Server thread/INFO]: Tool find_entities {"radius":64,"type":"hostile"} -> immediate
+[00:19:32] [Server thread/INFO]: Tool get_state {} -> immediate
+[00:19:33] [Server thread/INFO]: Tool find_entities {"radius":64} -> immediate
+[00:19:34] [Server thread/INFO]: Tool guide_search {"query":"find hostile mobs spawn night cave"} -> immediate
+[00:19:35] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:cave_air","limit":10,"radius":24} -> immediate
+[00:19:36] [Server thread/INFO]: Tool find_entities {"radius":64,"type":"minecraft:zombie"} -> immediate
+[00:19:37] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:stone","limit":5,"radius":8} -> immediate
+[00:19:38] [Server thread/INFO]: Tool mine_block {"x":97,"y":134,"z":-31} -> task
+[00:19:39] [Server thread/INFO]: MineBlockTask broke 97, 134, -31 in 1 ticks
+[00:19:39] [Server thread/INFO]: Task finished: mine[97, 134, -31] -> OK {"ok":true,"block":"97, 134, -31","pos":[97,134,-31],"ticks":1}
+[00:19:40] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:cave_air","limit":10,"radius":24} -> immediate
+[00:19:41] [Server thread/INFO]: Tool mine_block {"x":97,"y":133,"z":-31} -> task
+[00:19:42] [Server thread/INFO]: MineBlockTask broke 97, 133, -31 in 1 ticks
+[00:19:42] [Server thread/INFO]: Task finished: mine[97, 133, -31] -> OK {"ok":true,"block":"97, 133, -31","pos":[97,133,-31],"ticks":1}
+[00:19:43] [Server thread/INFO]: Tool move_to {"x":110,"y":135,"z":-20} -> task
+[00:19:43] [Server thread/INFO]: MoveToTask: planned 14 waypoints to 110, 135, -20
+[00:19:48] [Server thread/WARN]: WalkTask failed: stuck at 100, 136, -29 heading to waypoint 5
+[00:19:48] [Server thread/INFO]: Task finished: walk[5/14: stuck at 100, 136, -29 heading to waypoint 5] -> FAIL {"arrived":false,"error":"stuck at 100, 136, -29 heading to waypoint 5"}
+[00:19:49] [Server thread/INFO]: Tool find_entities {"radius":64,"type":"hostile"} -> immediate
+[00:19:50] [Server thread/INFO]: Tool mine_block {"x":100,"y":135,"z":-28} -> task
+[00:19:51] [Server thread/INFO]: MineBlockTask broke 100, 135, -28 in 1 ticks
+[00:19:51] [Server thread/INFO]: Task finished: mine[100, 135, -28] -> OK {"ok":true,"block":"100, 135, -28","pos":[100,135,-28],"ticks":1}
+[00:19:53] [Server thread/INFO]: Tool mine_block {"x":100,"y":134,"z":-28} -> task
+[00:19:53] [Server thread/INFO]: MineBlockTask broke 100, 134, -28 in 1 ticks
+[00:19:53] [Server thread/INFO]: Task finished: mine[100, 134, -28] -> OK {"ok":true,"block":"100, 134, -28","pos":[100,134,-28],"ticks":1}
+[00:19:54] [Server thread/INFO]: Tool guide_read {"id":"mobs/zombie","max_chars":1500} -> immediate
+[00:19:56] [Server thread/INFO]: Tool move_to {"x":100,"y":136,"z":-28} -> task
+[00:19:56] [Server thread/INFO]: MoveToTask: planned 1 waypoints to 100, 136, -28
+[00:19:56] [Server thread/INFO]: WalkTask arrived at 100, 136, -29 in 1 ticks
+[00:19:56] [Server thread/INFO]: Task finished: walk[1/1] -> OK {"arrived":true,"pos":[100.7,136.0,-28.1],"goal":[100,136,-28],"ticks":1}
+[00:19:57] [Server thread/INFO]: Tool mine_block {"x":100,"y":135,"z":-28} -> immediate
+[00:19:58] [Server thread/INFO]: Tool mine_block {"x":100,"y":135,"z":-28} -> immediate
+[00:19:59] [Server thread/INFO]: Tool get_state {} -> immediate
+[00:20:00] [Server thread/INFO]: Tool mine_block {"x":100,"y":135,"z":-29} -> task
+[00:20:01] [Server thread/INFO]: MineBlockTask broke 100, 135, -29 in 1 ticks
+[00:20:01] [Server thread/INFO]: Task finished: mine[100, 135, -29] -> OK {"ok":true,"block":"100, 135, -29","pos":[100,135,-29],"ticks":1}
+[00:20:02] [Server thread/INFO]: Tool mine_block {"x":100,"y":134,"z":-29} -> task
+[00:20:03] [Server thread/INFO]: MineBlockTask broke 100, 134, -29 in 1 ticks
+[00:20:03] [Server thread/INFO]: Task finished: mine[100, 134, -29] -> OK {"ok":true,"block":"100, 134, -29","pos":[100,134,-29],"ticks":1}
+[00:20:04] [Server thread/INFO]: Tool mine_block {"x":100,"y":133,"z":-29} -> task
+[00:20:05] [Server thread/INFO]: MineBlockTask broke 100, 133, -29 in 1 ticks
+[00:20:05] [Server thread/INFO]: Task finished: mine[100, 133, -29] -> OK {"ok":true,"block":"100, 133, -29","pos":[100,133,-29],"ticks":1}
+[00:20:07] [Server thread/INFO]: Tool find_entities {"radius":64,"type":"hostile"} -> immediate
+[00:20:08] [Server thread/INFO]: Tool mine_block {"x":100,"y":132,"z":-29} -> task
+[00:20:16] [Server thread/INFO]: MineBlockTask broke 100, 132, -29 in 1 ticks
+[00:20:16] [Server thread/INFO]: Task finished: mine[100, 132, -29] -> OK {"ok":true,"block":"100, 132, -29","pos":[100,132,-29],"ticks":1}
+[00:20:17] [Server thread/INFO]: Tool move_to {"x":100,"y":131,"z":-29} -> task
+[00:20:17] [Server thread/INFO]: MoveToTask: planned 5 waypoints to 100, 131, -29
+[00:20:21] [Server thread/WARN]: WalkTask failed: stuck at 100, 136, -29 heading to waypoint 2
+[00:20:21] [Server thread/INFO]: Task finished: walk[2/5: stuck at 100, 136, -29 heading to waypoint 2] -> FAIL {"arrived":false,"error":"stuck at 100, 136, -29 heading to waypoint 2"}
+[00:20:22] [Server thread/INFO]: Tool find_entities {"radius":64} -> immediate
+[00:20:24] [Server thread/INFO]: Tool move_to {"x":105,"y":136,"z":-25} -> task
+[00:20:24] [Server thread/INFO]: MoveToTask: planned 5 waypoints to 105, 136, -25
+[00:20:28] [Server thread/WARN]: WalkTask failed: stuck at 100, 136, -29 heading to waypoint 1
+[00:20:28] [Server thread/INFO]: Task finished: walk[1/5: stuck at 100, 136, -29 heading to waypoint 1] -> FAIL {"arrived":false,"error":"stuck at 100, 136, -29 heading to waypoint 1"}
+[00:20:29] [Server thread/INFO]: Tool scan_blocks {"limit":15,"radius":4} -> immediate
+[00:20:31] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:cave_air","limit":10,"radius":24} -> immediate
+[00:20:32] [Server thread/INFO]: Tool move_to {"x":102,"y":136,"z":-27} -> task
+[00:20:32] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 102, 136, -27
+[00:20:36] [Server thread/WARN]: WalkTask failed: stuck at 100, 136, -29 heading to waypoint 1
+[00:20:36] [Server thread/INFO]: Task finished: walk[1/2: stuck at 100, 136, -29 heading to waypoint 1] -> FAIL {"arrived":false,"error":"stuck at 100, 136, -29 heading to waypoint 1"}
+[00:20:37] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:air","limit":20,"radius":3} -> immediate
+[00:20:38] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":100,"y":135,"z":-29} -> task
+[00:20:38] [Server thread/INFO]: PlaceBlockTask ok: placed Block{minecraft:dirt} at 100, 135, -29
+[00:20:38] [Server thread/INFO]: Task finished: place[100, 135, -29: placed Block{minecraft:dirt} at 100, 135, -29] -> OK {"ok":true,"pos":[100,135,-29],"detail":"placed Block{minecraft:dirt} at 100, 135, -29"}
+[00:20:39] [Server thread/INFO]: Tool move_to {"x":105,"y":136,"z":-25} -> task
+[00:20:39] [Server thread/INFO]: MoveToTask: planned 5 waypoints to 105, 136, -25
+[00:20:43] [Server thread/WARN]: WalkTask failed: stuck at 100, 136, -29 heading to waypoint 1
+[00:20:43] [Server thread/INFO]: Task finished: walk[1/5: stuck at 100, 136, -29 heading to waypoint 1] -> FAIL {"arrived":false,"error":"stuck at 100, 136, -29 heading to waypoint 1"}
+[00:20:44] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:dark_oak_log","limit":5,"radius":3} -> immediate
+[00:20:45] [Server thread/INFO]: Tool mine_block {"x":100,"y":136,"z":-27} -> task
+[00:20:49] [Server thread/INFO]: MineBlockTask broke 100, 136, -27 in 1 ticks
+[00:20:49] [Server thread/INFO]: Task finished: mine[100, 136, -27] -> OK {"ok":true,"block":"100, 136, -27","pos":[100,136,-27],"ticks":1}
+[00:20:49] [Server thread/INFO]: Tool move_to {"x":105,"y":136,"z":-25} -> task
+[00:20:49] [Server thread/INFO]: MoveToTask: planned 5 waypoints to 105, 136, -25
+[00:20:53] [Server thread/WARN]: WalkTask failed: stuck at 100, 136, -29 heading to waypoint 1
+[00:20:53] [Server thread/INFO]: Task finished: walk[1/5: stuck at 100, 136, -29 heading to waypoint 1] -> FAIL {"arrived":false,"error":"stuck at 100, 136, -29 heading to waypoint 1"}
+[00:20:54] [Server thread/INFO]: Tool mine_block {"x":100,"y":137,"z":-28} -> task
+[00:20:57] [Server thread/INFO]: MineBlockTask broke 100, 137, -28 in 1 ticks
+[00:20:57] [Server thread/INFO]: Task finished: mine[100, 137, -28] -> OK {"ok":true,"block":"100, 137, -28","pos":[100,137,-28],"ticks":1}
+[00:20:58] [Server thread/INFO]: Tool move_to {"x":105,"y":136,"z":-25} -> task
+[00:20:58] [Server thread/INFO]: MoveToTask: planned 5 waypoints to 105, 136, -25
+[00:20:59] [Server thread/INFO]: WalkTask arrived at 104, 136, -25 in 18 ticks
+[00:20:59] [Server thread/INFO]: Task finished: walk[5/5] -> OK {"arrived":true,"pos":[104.1,136.5,-24.9],"goal":[105,136,-25],"ticks":18}
+[00:21:00] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:cave_air","limit":10,"radius":24} -> immediate
+[00:21:02] [Server thread/INFO]: Tool find_entities {"radius":64,"type":"hostile"} -> immediate
+[00:21:04] [Server thread/INFO]: Tool mine_block {"x":105,"y":135,"z":-25} -> task
+[00:21:04] [Server thread/INFO]: MineBlockTask broke 105, 135, -25 in 1 ticks
+[00:21:04] [Server thread/INFO]: Task finished: mine[105, 135, -25] -> OK {"ok":true,"block":"105, 135, -25","pos":[105,135,-25],"ticks":1}
+[00:21:05] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:21:05] [RCON Client /127.0.0.1 #6/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[00:21:06] [Server thread/INFO]: Tool mine_block {"x":105,"y":134,"z":-25} -> task
+[00:21:06] [Server thread/INFO]: MineBlockTask broke 105, 134, -25 in 1 ticks
+[00:21:06] [Server thread/INFO]: Task finished: mine[105, 134, -25] -> OK {"ok":true,"block":"105, 134, -25","pos":[105,134,-25],"ticks":1}
+[00:21:07] [Server thread/INFO]: Tool move_to {"x":105,"y":134,"z":-25} -> task
+[00:21:07] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 105, 134, -25
+[00:21:07] [Server thread/INFO]: WalkTask arrived at 105, 136, -25 in 5 ticks
+[00:21:07] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[105.2,136.0,-24.6],"goal":[105,134,-25],"ticks":5}
+[00:21:09] [Server thread/INFO]: Tool move_to {"x":105,"y":135,"z":-25} -> task
+[00:21:09] [Server thread/INFO]: MoveToTask: planned 1 waypoints to 105, 135, -25
+[00:21:09] [Server thread/INFO]: WalkTask arrived at 105, 136, -25 in 1 ticks
+[00:21:09] [Server thread/INFO]: Task finished: walk[1/1] -> OK {"arrived":true,"pos":[105.2,136.0,-24.6],"goal":[105,135,-25],"ticks":1}
+[00:21:12] [Server thread/INFO]: Tool mine_block {"x":106,"y":135,"z":-25} -> task
+[00:21:13] [Server thread/INFO]: MineBlockTask broke 106, 135, -25 in 1 ticks
+[00:21:13] [Server thread/INFO]: Task finished: mine[106, 135, -25] -> OK {"ok":true,"block":"106, 135, -25","pos":[106,135,-25],"ticks":1}
+[00:21:14] [Server thread/INFO]: Tool mine_block {"x":106,"y":134,"z":-25} -> task
+[00:21:14] [Server thread/INFO]: MineBlockTask broke 106, 134, -25 in 1 ticks
+[00:21:14] [Server thread/INFO]: Task finished: mine[106, 134, -25] -> OK {"ok":true,"block":"106, 134, -25","pos":[106,134,-25],"ticks":1}
+[00:21:15] [Server thread/INFO]: Tool move_to {"x":106,"y":134,"z":-25} -> task
+[00:21:15] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 106, 134, -25
+[00:21:15] [Server thread/INFO]: WalkTask arrived at 106, 134, -25 in 4 ticks
+[00:21:15] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[106.1,134.5,-24.5],"goal":[106,134,-25],"ticks":4}
+[00:21:16] [Server thread/INFO]: Tool mine_block {"x":107,"y":133,"z":-25} -> task
+[00:21:17] [Server thread/INFO]: MineBlockTask broke 107, 133, -25 in 1 ticks
+[00:21:17] [Server thread/INFO]: Task finished: mine[107, 133, -25] -> OK {"ok":true,"block":"107, 133, -25","pos":[107,133,-25],"ticks":1}
+[00:21:18] [Server thread/INFO]: Tool mine_block {"x":107,"y":132,"z":-25} -> task
+[00:21:26] [Server thread/INFO]: MineBlockTask broke 107, 132, -25 in 1 ticks
+[00:21:26] [Server thread/INFO]: Task finished: mine[107, 132, -25] -> OK {"ok":true,"block":"107, 132, -25","pos":[107,132,-25],"ticks":1}
+[00:21:27] [Server thread/INFO]: Tool move_to {"x":107,"y":132,"z":-25} -> task
+[00:21:27] [Server thread/WARN]: MoveToTask: no path from 106, 134, -25 to 107, 132, -25
+[00:21:27] [Server thread/INFO]: Task finished: planning to 107, 132, -25 -> FAIL {"arrived":false,"error":"no path from 106, 134, -25 to 107, 132, -25"}
+[00:21:28] [Server thread/INFO]: Tool move_to {"x":107,"y":133,"z":-25} -> task
+[00:21:28] [Server thread/INFO]: MoveToTask: planned 1 waypoints to 107, 133, -25
+[00:21:28] [Server thread/INFO]: WalkTask arrived at 106, 134, -25 in 1 ticks
+[00:21:28] [Server thread/INFO]: Task finished: walk[1/1] -> OK {"arrived":true,"pos":[106.1,134.5,-24.5],"goal":[107,133,-25],"ticks":1}
+[00:21:30] [Server thread/INFO]: Tool mine_nearest {"block":"minecraft:dirt","count":16,"radius":6} -> task
+[00:21:31] [Server thread/INFO]: MineBlockTask broke 106, 133, -25 in 1 ticks
+[00:21:32] [Server thread/INFO]: MineBlockTask broke 106, 134, -26 in 1 ticks
+[00:21:33] [Server thread/INFO]: MineBlockTask broke 106, 134, -24 in 1 ticks
+[00:21:33] [Server thread/INFO]: MineBlockTask broke 107, 134, -25 in 1 ticks
+[00:21:34] [Server thread/INFO]: MineBlockTask broke 105, 133, -25 in 1 ticks
+[00:21:35] [Server thread/INFO]: MineBlockTask broke 106, 133, -26 in 1 ticks
+[00:21:36] [Server thread/INFO]: MineBlockTask broke 106, 133, -24 in 1 ticks
+[00:21:37] [Server thread/INFO]: MineBlockTask broke 105, 134, -26 in 1 ticks
+[00:21:37] [Server thread/INFO]: MineBlockTask broke 105, 134, -24 in 1 ticks
+[00:21:38] [Server thread/INFO]: MineBlockTask broke 107, 134, -26 in 1 ticks
+[00:21:39] [Server thread/INFO]: MineBlockTask broke 107, 134, -24 in 1 ticks
+[00:21:40] [Server thread/INFO]: MineBlockTask broke 105, 133, -26 in 1 ticks
+[00:21:41] [Server thread/INFO]: MineBlockTask broke 105, 133, -24 in 1 ticks
+[00:21:41] [Server thread/INFO]: MineBlockTask broke 107, 133, -26 in 1 ticks
+[00:21:42] [Server thread/INFO]: MineBlockTask broke 107, 133, -24 in 1 ticks
+[00:21:43] [Server thread/INFO]: MineBlockTask broke 104, 134, -25 in 1 ticks
+[00:21:43] [Server thread/INFO]: MineNearestTask ok: mined 16 minecraft:dirt
+[00:21:43] [Server thread/INFO]: Task finished: mine_nearest[minecraft:dirt 16/16: mined 16 minecraft:dirt] -> OK {"ok":true,"mined":16,"wanted":16,"block":"minecraft:dirt","detail":"mined 16 minecraft:dirt"}
+[00:21:44] [Server thread/INFO]: Tool inventory {} -> immediate
+[00:21:47] [Server thread/INFO]: Tool build_box {"block":"minecraft:dirt","hollow":true,"x1":105,"x2":107,"y1":133,"y2":136,"z1":-26,"z2":-24} -> task
+[00:21:48] [Server thread/INFO]: BuildBoxTask ok: placed 23 blocks, skipped 11 already filled
+[00:21:48] [Server thread/INFO]: Task finished: build[105, 133, -26..107, 136, -24 hollow 23 placed: placed 23 blocks, skipped 11 already filled] -> OK {"ok":true,"placed":23,"skipped":11,"box":"105, 133, -26..107, 136, -24 hollow","detail":"placed 23 blocks, skipped 11 already filled"}
+[00:21:49] [Server thread/INFO]: Tool get_state {} -> immediate
+[00:21:51] [Server thread/INFO]: Tool mine_nearest {"block":"minecraft:dirt","count":24,"radius":8} -> task
+[00:21:52] [Server thread/INFO]: MineBlockTask broke 106, 133, -25 in 1 ticks
+[00:21:53] [Server thread/INFO]: MineBlockTask broke 106, 134, -26 in 1 ticks
+[00:21:54] [Server thread/INFO]: MineBlockTask broke 106, 134, -24 in 1 ticks
+[00:21:55] [Server thread/INFO]: MineBlockTask broke 107, 134, -25 in 1 ticks
+[00:21:55] [Server thread/INFO]: MineBlockTask broke 105, 133, -25 in 1 ticks
+[00:21:56] [Server thread/INFO]: MineBlockTask broke 106, 133, -26 in 1 ticks
+[00:21:57] [Server thread/INFO]: MineBlockTask broke 106, 133, -24 in 1 ticks
+[00:21:58] [Server thread/INFO]: MineBlockTask broke 107, 133, -25 in 1 ticks
+[00:21:59] [Server thread/INFO]: MineBlockTask broke 105, 134, -26 in 1 ticks
+[00:21:59] [Server thread/INFO]: MineBlockTask broke 105, 134, -24 in 1 ticks
+[00:22:00] [Server thread/INFO]: MineBlockTask broke 107, 134, -26 in 1 ticks
+[00:22:01] [Server thread/INFO]: MineBlockTask broke 107, 134, -24 in 1 ticks
+[00:22:02] [Server thread/INFO]: MineBlockTask broke 105, 133, -26 in 1 ticks
+[00:22:03] [Server thread/INFO]: MineBlockTask broke 105, 133, -24 in 1 ticks
+[00:22:03] [Server thread/INFO]: MineBlockTask broke 107, 133, -26 in 1 ticks
+[00:22:04] [Server thread/INFO]: MineBlockTask broke 107, 133, -24 in 1 ticks
+[00:22:05] [Server thread/INFO]: MineBlockTask broke 106, 134, -27 in 1 ticks
+[00:22:06] [Server thread/INFO]: MineBlockTask broke 106, 134, -23 in 1 ticks
+[00:22:07] [Server thread/INFO]: MineBlockTask broke 108, 134, -25 in 1 ticks
+[00:22:07] [Server thread/INFO]: MineBlockTask broke 104, 133, -25 in 1 ticks
+[00:22:08] [Server thread/INFO]: MineBlockTask broke 106, 133, -27 in 1 ticks
+[00:22:09] [Server thread/INFO]: MineBlockTask broke 106, 133, -23 in 1 ticks
+[00:22:10] [Server thread/INFO]: MineBlockTask broke 105, 135, -24 in 1 ticks
+[00:22:11] [Server thread/INFO]: MineBlockTask broke 108, 133, -25 in 1 ticks
+[00:22:11] [Server thread/INFO]: MineNearestTask ok: mined 24 minecraft:dirt
+[00:22:11] [Server thread/INFO]: Task finished: mine_nearest[minecraft:dirt 24/24: mined 24 minecraft:dirt] -> OK {"ok":true,"mined":24,"wanted":24,"block":"minecraft:dirt","detail":"mined 24 minecraft:dirt"}
+[00:22:12] [Server thread/INFO]: Tool build_box {"block":"minecraft:dirt","hollow":true,"x1":108,"x2":112,"y1":133,"y2":136,"z1":-27,"z2":-23} -> task
+[00:22:13] [Server thread/INFO]: BuildBoxTask failed: no path to 112, 136, -25
+[00:22:13] [Server thread/INFO]: Task finished: build[108, 133, -27..112, 136, -23 hollow 10 placed: no path to 112, 136, -25] -> FAIL {"ok":false,"placed":10,"skipped":59,"box":"108, 133, -27..112, 136, -23 hollow","detail":"no path to 112, 136, -25"}
+[00:22:15] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:dirt","limit":40,"radius":8} -> immediate
+[00:22:16] [Server thread/INFO]: Tool inventory {} -> immediate
+[00:22:18] [Server thread/INFO]: Tool get_state {} -> immediate
+[00:22:20] [Server thread/INFO]: Tool get_state {} -> immediate
+[00:22:22] [Server thread/INFO]: Tool find_entities {"radius":64} -> immediate
+[00:22:26] [Server thread/INFO]: Tool move_to {"x":112,"y":136,"z":-20} -> task
+[00:22:26] [Server thread/WARN]: MoveToTask: no path from 106, 134, -25 to 112, 136, -20
+[00:22:26] [Server thread/INFO]: Task finished: planning to 112, 136, -20 -> FAIL {"arrived":false,"error":"no path from 106, 134, -25 to 112, 136, -20"}
+[00:22:27] [Server thread/INFO]: Tool mine_block {"x":107,"y":134,"z":-25} -> immediate
+[00:22:28] [Server thread/INFO]: Tool move_to {"x":109,"y":134,"z":-25} -> task
+[00:22:28] [Server thread/WARN]: MoveToTask: no path from 106, 134, -25 to 109, 134, -25
+[00:22:28] [Server thread/INFO]: Task finished: planning to 109, 134, -25 -> FAIL {"arrived":false,"error":"no path from 106, 134, -25 to 109, 134, -25"}
+[00:22:29] [Server thread/INFO]: Tool scan_blocks {"block":"minecraft:dirt","limit":20,"radius":2} -> immediate
+[00:22:31] [Server thread/INFO]: Tool mine_block {"x":106,"y":136,"z":-25} -> immediate
+[00:22:33] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":106,"y":133,"z":-25} -> task
+[00:22:33] [Server thread/INFO]: PlaceBlockTask ok: placed Block{minecraft:dirt} at 106, 133, -25
+[00:22:33] [Server thread/INFO]: Task finished: place[106, 133, -25: placed Block{minecraft:dirt} at 106, 133, -25] -> OK {"ok":true,"pos":[106,133,-25],"detail":"placed Block{minecraft:dirt} at 106, 133, -25"}
+[00:22:34] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":107,"y":133,"z":-25} -> task
+[00:22:34] [Server thread/INFO]: PlaceBlockTask ok: placed Block{minecraft:dirt} at 107, 133, -25
+[00:22:34] [Server thread/INFO]: Task finished: place[107, 133, -25: placed Block{minecraft:dirt} at 107, 133, -25] -> OK {"ok":true,"pos":[107,133,-25],"detail":"placed Block{minecraft:dirt} at 107, 133, -25"}
+[00:22:35] [Server thread/INFO]: Tool move_to {"x":107,"y":134,"z":-25} -> task
+[00:22:35] [Server thread/INFO]: MoveToTask: planned 1 waypoints to 107, 134, -25
+[00:22:35] [Server thread/INFO]: WalkTask arrived at 106, 134, -25 in 1 ticks
+[00:22:35] [Server thread/INFO]: Task finished: walk[1/1] -> OK {"arrived":true,"pos":[106.1,134.5,-24.5],"goal":[107,134,-25],"ticks":1}
+[00:22:38] [Server thread/INFO]: Tool move_to {"x":105,"y":134,"z":-25} -> task
+[00:22:38] [Server thread/INFO]: MoveToTask: planned 1 waypoints to 105, 134, -25
+[00:22:38] [Server thread/INFO]: WalkTask arrived at 106, 134, -25 in 1 ticks
+[00:22:38] [Server thread/INFO]: Task finished: walk[1/1] -> OK {"arrived":true,"pos":[106.1,134.5,-24.5],"goal":[105,134,-25],"ticks":1}
+[00:22:39] [Server thread/INFO]: Tool scan_blocks {"limit":40,"radius":1} -> immediate
+[00:22:41] [Server thread/INFO]: Tool move_to {"x":110,"y":134,"z":-25} -> task
+[00:22:41] [Server thread/WARN]: MoveToTask: no path from 106, 134, -25 to 110, 134, -25
+[00:22:41] [Server thread/INFO]: Task finished: planning to 110, 134, -25 -> FAIL {"arrived":false,"error":"no path from 106, 134, -25 to 110, 134, -25"}
+[00:22:43] [Server thread/INFO]: Tool mine_block {"x":106,"y":134,"z":-26} -> immediate
+[00:22:45] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":106,"y":133,"z":-26} -> task
+[00:22:45] [Server thread/INFO]: PlaceBlockTask ok: placed Block{minecraft:dirt} at 106, 133, -26
+[00:22:45] [Server thread/INFO]: Task finished: place[106, 133, -26: placed Block{minecraft:dirt} at 106, 133, -26] -> OK {"ok":true,"pos":[106,133,-26],"detail":"placed Block{minecraft:dirt} at 106, 133, -26"}
+[00:22:45] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":105,"y":133,"z":-25} -> task
+[00:22:45] [Server thread/INFO]: PlaceBlockTask ok: placed Block{minecraft:dirt} at 105, 133, -25
+[00:22:45] [Server thread/INFO]: Task finished: place[105, 133, -25: placed Block{minecraft:dirt} at 105, 133, -25] -> OK {"ok":true,"pos":[105,133,-25],"detail":"placed Block{minecraft:dirt} at 105, 133, -25"}
+[00:22:45] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":106,"y":133,"z":-24} -> task
+[00:22:45] [Server thread/INFO]: PlaceBlockTask ok: placed Block{minecraft:dirt} at 106, 133, -24
+[00:22:45] [Server thread/INFO]: Task finished: place[106, 133, -24: placed Block{minecraft:dirt} at 106, 133, -24] -> OK {"ok":true,"pos":[106,133,-24],"detail":"placed Block{minecraft:dirt} at 106, 133, -24"}
+[00:22:47] [Server thread/INFO]: Tool move_to {"x":106,"y":134,"z":-26} -> task
+[00:22:47] [Server thread/INFO]: MoveToTask: planned 1 waypoints to 106, 134, -26
+[00:22:47] [Server thread/INFO]: WalkTask arrived at 106, 134, -25 in 1 ticks
+[00:22:47] [Server thread/INFO]: Task finished: walk[1/1] -> OK {"arrived":true,"pos":[106.1,134.5,-24.5],"goal":[106,134,-26],"ticks":1}
+[00:22:48] [Server thread/INFO]: Tool mine_block {"x":106,"y":134,"z":-24} -> immediate
+[00:22:50] [Server thread/INFO]: Tool move_to {"x":100,"y":136,"z":-28} -> task
+[00:22:50] [Server thread/WARN]: MoveToTask: no path from 106, 134, -25 to 100, 136, -28
+[00:22:50] [Server thread/INFO]: Task finished: planning to 100, 136, -28 -> FAIL {"arrived":false,"error":"no path from 106, 134, -25 to 100, 136, -28"}
+[00:22:52] [RCON Listener #1/INFO]: Thread RCON Client /127.0.0.1 started
+[00:22:52] [RCON Client /127.0.0.1 #7/INFO]: Thread RCON Client /127.0.0.1 shutting down
+[00:22:52] [Server thread/INFO]: Tool move_to {"x":107,"y":134,"z":-25} -> task
+[00:22:52] [Server thread/INFO]: MoveToTask: planned 1 waypoints to 107, 134, -25
+[00:22:52] [Server thread/INFO]: WalkTask arrived at 106, 134, -25 in 1 ticks
+[00:22:52] [Server thread/INFO]: Task finished: walk[1/1] -> OK {"arrived":true,"pos":[106.1,134.5,-24.5],"goal":[107,134,-25],"ticks":1}
+[00:22:53] [Server thread/INFO]: Tool get_state {} -> immediate
+[00:22:56] [Server thread/INFO]: Tool mine_block {"x":106,"y":135,"z":-25} -> immediate
+[00:22:58] [Server thread/INFO]: Tool move_to {"x":106,"y":134,"z":-27} -> task
+[00:22:58] [Server thread/INFO]: MoveToTask: planned 3 waypoints to 106, 134, -27
+[00:23:02] [Server thread/WARN]: WalkTask failed: stuck at 105, 134, -25 heading to waypoint 2
+[00:23:02] [Server thread/INFO]: Task finished: walk[2/3: stuck at 105, 134, -25 heading to waypoint 2] -> FAIL {"arrived":false,"error":"stuck at 105, 134, -25 heading to waypoint 2"}
+[00:23:04] [Server thread/INFO]: Tool mine_block {"x":105,"y":134,"z":-25} -> immediate
+[00:23:04] [Server thread/INFO]: Tool mine_block {"x":105,"y":135,"z":-25} -> immediate
+[00:23:05] [Server thread/INFO]: Tool move_to {"x":103,"y":134,"z":-25} -> task
+[00:23:05] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 103, 134, -25
+[00:23:10] [Server thread/WARN]: WalkTask failed: stuck at 105, 134, -25 heading to waypoint 1
+[00:23:10] [Server thread/INFO]: Task finished: walk[1/2: stuck at 105, 134, -25 heading to waypoint 1] -> FAIL {"arrived":false,"error":"stuck at 105, 134, -25 heading to waypoint 1"}
+[00:23:11] [Server thread/INFO]: Tool mine_block {"x":105,"y":134,"z":-24} -> immediate
+[00:23:11] [Server thread/INFO]: Tool mine_block {"x":105,"y":134,"z":-26} -> immediate
+[00:23:11] [Server thread/INFO]: Tool mine_block {"x":104,"y":134,"z":-25} -> immediate
+[00:23:13] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":104,"y":133,"z":-25} -> task
+[00:23:13] [Server thread/INFO]: PlaceBlockTask ok: placed Block{minecraft:dirt} at 104, 133, -25
+[00:23:13] [Server thread/INFO]: Task finished: place[104, 133, -25: placed Block{minecraft:dirt} at 104, 133, -25] -> OK {"ok":true,"pos":[104,133,-25],"detail":"placed Block{minecraft:dirt} at 104, 133, -25"}
+[00:23:14] [Server thread/INFO]: Tool move_to {"x":104,"y":134,"z":-25} -> task
+[00:23:14] [Server thread/INFO]: MoveToTask: planned 1 waypoints to 104, 134, -25
+[00:23:14] [Server thread/INFO]: WalkTask arrived at 105, 134, -25 in 1 ticks
+[00:23:14] [Server thread/INFO]: Task finished: walk[1/1] -> OK {"arrived":true,"pos":[105.1,134.5,-24.6],"goal":[104,134,-25],"ticks":1}
+[00:23:17] [Server thread/INFO]: Tool move_to {"x":103,"y":134,"z":-25} -> task
+[00:23:17] [Server thread/WARN]: MoveToTask: no path from 105, 134, -25 to 103, 134, -25
+[00:23:17] [Server thread/INFO]: Task finished: planning to 103, 134, -25 -> FAIL {"arrived":false,"error":"no path from 105, 134, -25 to 103, 134, -25"}
+[00:23:19] [Server thread/INFO]: Tool mine_block {"x":103,"y":134,"z":-25} -> task
+[00:23:20] [Server thread/INFO]: MineBlockTask broke 103, 134, -25 in 1 ticks
+[00:23:20] [Server thread/INFO]: Task finished: mine[103, 134, -25] -> OK {"ok":true,"block":"103, 134, -25","pos":[103,134,-25],"ticks":1}
+[00:23:21] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":103,"y":133,"z":-25} -> task
+[00:23:21] [Server thread/INFO]: PlaceBlockTask ok: position already occupied by Block{minecraft:dirt}
+[00:23:21] [Server thread/INFO]: Task finished: place[103, 133, -25: position already occupied by Block{minecraft:dirt}] -> OK {"ok":true,"pos":[103,133,-25],"detail":"position already occupied by Block{minecraft:dirt}"}
+[00:23:22] [Server thread/INFO]: Tool move_to {"x":103,"y":134,"z":-25} -> task
+[00:23:22] [Server thread/WARN]: MoveToTask: no path from 105, 134, -25 to 103, 134, -25
+[00:23:22] [Server thread/INFO]: Task finished: planning to 103, 134, -25 -> FAIL {"arrived":false,"error":"no path from 105, 134, -25 to 103, 134, -25"}
+[00:23:23] [Server thread/INFO]: Tool mine_block {"x":104,"y":135,"z":-25} -> task
+[00:23:24] [Server thread/INFO]: MineBlockTask broke 104, 135, -25 in 1 ticks
+[00:23:24] [Server thread/INFO]: Task finished: mine[104, 135, -25] -> OK {"ok":true,"block":"104, 135, -25","pos":[104,135,-25],"ticks":1}
+[00:23:25] [Server thread/INFO]: Tool move_to {"x":103,"y":134,"z":-25} -> task
+[00:23:25] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 103, 134, -25
+[00:23:25] [Server thread/INFO]: WalkTask arrived at 104, 134, -25 in 2 ticks
+[00:23:25] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[104.8,134.5,-24.6],"goal":[103,134,-25],"ticks":2}
+[00:23:26] [Server thread/INFO]: Tool move_to {"x":102,"y":134,"z":-25} -> task
+[00:23:26] [Server thread/WARN]: MoveToTask: no path from 104, 134, -25 to 102, 134, -25
+[00:23:26] [Server thread/INFO]: Task finished: planning to 102, 134, -25 -> FAIL {"arrived":false,"error":"no path from 104, 134, -25 to 102, 134, -25"}
+[00:23:27] [Server thread/INFO]: Tool mine_block {"x":103,"y":135,"z":-25} -> task
+[00:23:28] [Server thread/INFO]: MineBlockTask broke 103, 135, -25 in 1 ticks
+[00:23:28] [Server thread/INFO]: Task finished: mine[103, 135, -25] -> OK {"ok":true,"block":"103, 135, -25","pos":[103,135,-25],"ticks":1}
+[00:23:28] [Server thread/INFO]: Tool mine_block {"x":102,"y":134,"z":-25} -> task
+[00:23:29] [Server thread/INFO]: MineBlockTask broke 102, 134, -25 in 1 ticks
+[00:23:29] [Server thread/INFO]: Task finished: mine[102, 134, -25] -> OK {"ok":true,"block":"102, 134, -25","pos":[102,134,-25],"ticks":1}
+[00:23:29] [Server thread/INFO]: Tool mine_block {"x":102,"y":135,"z":-25} -> task
+[00:23:30] [Server thread/INFO]: MineBlockTask broke 102, 135, -25 in 1 ticks
+[00:23:30] [Server thread/INFO]: Task finished: mine[102, 135, -25] -> OK {"ok":true,"block":"102, 135, -25","pos":[102,135,-25],"ticks":1}
+[00:23:31] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":102,"y":133,"z":-25} -> task
+[00:23:31] [Server thread/INFO]: PlaceBlockTask ok: position already occupied by Block{minecraft:dirt}
+[00:23:31] [Server thread/INFO]: Task finished: place[102, 133, -25: position already occupied by Block{minecraft:dirt}] -> OK {"ok":true,"pos":[102,133,-25],"detail":"position already occupied by Block{minecraft:dirt}"}
+[00:23:32] [Server thread/INFO]: Tool move_to {"x":102,"y":134,"z":-25} -> task
+[00:23:32] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 102, 134, -25
+[00:23:32] [Server thread/INFO]: WalkTask arrived at 103, 134, -25 in 4 ticks
+[00:23:32] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[104.0,134.5,-24.5],"goal":[102,134,-25],"ticks":4}
+[00:23:34] [Server thread/INFO]: Tool mine_block {"x":101,"y":134,"z":-25} -> task
+[00:23:34] [Server thread/INFO]: MineBlockTask broke 101, 134, -25 in 1 ticks
+[00:23:34] [Server thread/INFO]: Task finished: mine[101, 134, -25] -> OK {"ok":true,"block":"101, 134, -25","pos":[101,134,-25],"ticks":1}
+[00:23:34] [Server thread/INFO]: Tool mine_block {"x":101,"y":135,"z":-25} -> task
+[00:23:35] [Server thread/INFO]: MineBlockTask broke 101, 135, -25 in 1 ticks
+[00:23:35] [Server thread/INFO]: Task finished: mine[101, 135, -25] -> OK {"ok":true,"block":"101, 135, -25","pos":[101,135,-25],"ticks":1}
+[00:23:35] [Server thread/INFO]: Tool mine_block {"x":100,"y":134,"z":-25} -> task
+[00:23:36] [Server thread/INFO]: MineBlockTask broke 100, 134, -25 in 1 ticks
+[00:23:36] [Server thread/INFO]: Task finished: mine[100, 134, -25] -> OK {"ok":true,"block":"100, 134, -25","pos":[100,134,-25],"ticks":1}
+[00:23:36] [Server thread/INFO]: Tool mine_block {"x":100,"y":135,"z":-25} -> immediate
+[00:23:38] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":101,"y":133,"z":-25} -> task
+[00:23:38] [Server thread/INFO]: PlaceBlockTask ok: position already occupied by Block{minecraft:dirt}
+[00:23:38] [Server thread/INFO]: Task finished: place[101, 133, -25: position already occupied by Block{minecraft:dirt}] -> OK {"ok":true,"pos":[101,133,-25],"detail":"position already occupied by Block{minecraft:dirt}"}
+[00:23:38] [Server thread/INFO]: Tool place_block {"item":"minecraft:dirt","x":100,"y":133,"z":-25} -> task
+[00:23:38] [Server thread/INFO]: PlaceBlockTask ok: position already occupied by Block{minecraft:dirt}
+[00:23:38] [Server thread/INFO]: Task finished: place[100, 133, -25: position already occupied by Block{minecraft:dirt}] -> OK {"ok":true,"pos":[100,133,-25],"detail":"position already occupied by Block{minecraft:dirt}"}
+[00:23:38] [Server thread/INFO]: Tool move_to {"x":100,"y":134,"z":-25} -> task
+[00:23:39] [Server thread/INFO]: MoveToTask: planned 3 waypoints to 100, 134, -25
+[00:23:39] [Server thread/INFO]: WalkTask arrived at 102, 134, -25 in 8 ticks
+[00:23:39] [Server thread/INFO]: Task finished: walk[3/3] -> OK {"arrived":true,"pos":[102.0,134.5,-24.5],"goal":[100,134,-25],"ticks":8}
+[00:23:40] [Server thread/INFO]: Tool move_to {"x":100,"y":134,"z":-25} -> task
+[00:23:40] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 100, 134, -25
+[00:23:40] [Server thread/INFO]: WalkTask arrived at 102, 134, -25 in 1 ticks
+[00:23:40] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[102.0,134.5,-24.5],"goal":[100,134,-25],"ticks":1}
+[00:23:41] [Server thread/INFO]: Tool move_to {"x":99,"y":134,"z":-25} -> task
+[00:23:41] [Server thread/INFO]: MoveToTask: planned 3 waypoints to 99, 134, -25
+[00:23:41] [Server thread/INFO]: WalkTask arrived at 100, 134, -25 in 5 ticks
+[00:23:41] [Server thread/INFO]: Task finished: walk[3/3] -> OK {"arrived":true,"pos":[100.9,134.5,-24.5],"goal":[99,134,-25],"ticks":5}
+[00:23:42] [Server thread/INFO]: Tool move_to {"x":98,"y":134,"z":-25} -> task
+[00:23:43] [Server thread/INFO]: MoveToTask: planned 2 waypoints to 98, 134, -25
+[00:23:43] [Server thread/INFO]: WalkTask arrived at 100, 134, -25 in 4 ticks
+[00:23:43] [Server thread/INFO]: Task finished: walk[2/2] -> OK {"arrived":true,"pos":[100.1,134.5,-24.5],"goal":[98,134,-25],"ticks":4}
