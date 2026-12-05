@@ -125,19 +125,24 @@ public final class BotManager {
 		}
 		// A dead ServerPlayer is a corpse: no movement, no tasks. Remember where
 		// it died and what it carried, then rebuild it a couple of seconds later.
-		savedInventory.clear();
+		// Vanilla clears the inventory on death before this callback runs, so the
+		// live inventory is often empty here. Never throw away a known-good
+		// snapshot just because the corpse is empty.
+		List<ItemStack> snapshot = new ArrayList<>();
 		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
 			ItemStack stack = player.getInventory().getItem(slot);
 			if (!stack.isEmpty()) {
-				savedInventory.add(stack.copy());
+				snapshot.add(stack.copy());
 			}
 		}
-		if (savedInventory.isEmpty()) {
-			// Vanilla clears the inventory on death before this callback runs;
-			// fall back to the snapshot taken while the bot was still alive.
+		if (snapshot.isEmpty()) {
 			for (ItemStack stack : lastKnownInventory) {
-				savedInventory.add(stack.copy());
+				snapshot.add(stack.copy());
 			}
+		}
+		if (!snapshot.isEmpty() || savedInventory.isEmpty()) {
+			savedInventory.clear();
+			savedInventory.addAll(snapshot);
 		}
 		respawnPos = player.position();
 		respawnLevel = player.level();
@@ -172,10 +177,22 @@ public final class BotManager {
 		ServerLevel level = respawnLevel != null ? respawnLevel : tickingServer.overworld();
 		String name = bot != null ? bot.getGameProfile().name() : botName;
 		AIBrainPlayer fresh = spawn(tickingServer, level, position, 0.0f, 0.0f, name);
+		if (fresh == null) {
+			// Keep the snapshot: a later attempt should still restore the items.
+			AIBrainMod.LOGGER.warn("Respawn of '{}' failed, keeping {} saved stacks", name, savedInventory.size());
+			return;
+		}
 		for (ItemStack stack : savedInventory) {
 			fresh.getInventory().add(stack);
 		}
 		savedInventory.clear();
+		lastKnownInventory.clear();
+		for (int slot = 0; slot < fresh.getInventory().getContainerSize(); slot++) {
+			ItemStack stack = fresh.getInventory().getItem(slot);
+			if (!stack.isEmpty()) {
+				lastKnownInventory.add(stack.copy());
+			}
+		}
 		fresh.setHealth(20.0f);
 		fresh.getFoodData().setFoodLevel(20);
 		AIBrainMod.LOGGER.info("Auto-respawned '{}' at {}", name, position);

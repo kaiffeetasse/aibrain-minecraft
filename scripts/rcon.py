@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import socket
 import struct
 import sys
@@ -45,8 +46,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("command")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=25575)
-    parser.add_argument("--password", default="aibrain-test")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("AIBRAIN_RCON_PORT", "25575")))
+    parser.add_argument("--password", default=os.environ.get("AIBRAIN_RCON_PASSWORD", "aibrain-test"))
     args = parser.parse_args()
     try:
         print(run(args.host, args.port, args.password, args.command))

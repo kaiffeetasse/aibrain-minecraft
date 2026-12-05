@@ -1,0 +1,1393 @@
+Recipe book – Minecraft Wiki 
+ Recipe book 
+ From Minecraft Wiki 
+ (Redirected from Crafting/Recipe book ) 
+ Jump to navigation 
+ Jump to search 
+ This article is about the GUI system used to show previously-unlocked recipes to the player.&#32;&#32; For the item that unlocks recipes for a player, see Knowledge Book . 
+ The crafting recipe book, as it appears in the Java Edition Survival inventory screen. 
+ The recipe book is a mechanic in Minecraft that serves as a catalog of recipes and as a crafting, smelting, and banner patterning guide.
+ Contents 
+ 1 Java Edition 
+ 2 Bedrock Edition 
+ 2.1 Crafting 
+ 2.2 Smelting 
+ 3 Unlocking 
+ 3.1 Crafting recipes 
+ 3.2 Smelting recipes 
+ 3.3 Stonecutter recipes 
+ 4 Sounds 
+ 4.1 Recipe toast 
+ 5 Data values 
+ 5.1 Player data 
+ 6 History 
+ 6.1 Development 
+ 6.2 Java Edition 
+ 6.3 Bedrock Edition 
+ 7 Issues 
+ 8 Gallery 
+ 8.1 Screenshots 
+ 8.2 Development images 
+ 8.2.1 Java Edition 
+ 8.2.2 Bedrock Edition 
+ 8.2.2.1 Screenshots 
+ 8.2.2.2 Videos 
+ 9 Trivia 
+ 10 References 
+ 11 Navigation 
+ Java Edition [ edit | edit source ] 
+ The recipe book can be displayed in inventory , crafting table , furnace , blast furnace and smoker . The player must enter the GUI and press the knowledge book icon; the recipe book then opens to the left.
+ Recipes are stored in several different tabs:
+ Crafting Table and Inventory 
+ – the first, topmost tab contains every unlocked recipe. 
+ – the second tab contains utility items, tools , weapons and armor . 
+ – the third tab contains building materials. 
+ – the fourth tab contains food , ingredients, and miscellaneous things. 
+ – the fifth tab contains redstone materials. 
+ Furnace 
+ – the first, topmost tab contains every unlocked recipe. 
+ – the second tab contains food items. 
+ – the third tab contains building and decorative materials. 
+ – the fourth tab contains miscellaneous things. 
+ Blast Furnace 
+ – the first, topmost tab contains every unlocked recipe. 
+ – the second tab contains the smelting recipe for redstone ore . &#91; 1 &#93; 
+ – the third tab contains smelted ores and recipes for recycling iron, gold, and chainmail gear. 
+ Smoker 
+ – the first, topmost tab contains every unlocked recipe. 
+ – the second tab contains food items. 
+ Interacting an item in the recipe book shows all the patterns. 
+ Clicking on an item in the list displays its recipe in the grid. The item can then be crafted if the materials are available; otherwise, the button containing the item is highlighted red. Each click shows alternate patterns for the same crafting recipe, if there are several patterns (for example, each click on a banner crafting recipe shows all the possible banners using different colored wools ). Right-clicking the item shows all the alternate patterns.
+ Shift-clicking an item in the list puts all available materials in the crafting grid.
+ The button in the top right corner of the recipe book toggles between "Show all" and "Show craftable"; the latter displays only recipes for which the player has the necessary materials in their inventory. The top-left corner also contains a search bar to further narrow the list.
+ There are also recipes for campfires and stonecutters , but they do not have a recipe book interface.
+ Specific category tabs can be hidden from the recipe book if there are no known recipes for the particular tab; however, the search tab always remains visible, even if there are no known recipes.
+ The recipe book as it appears in the survival inventory screen. 
+ The recipe book as it appears in the crafting table screen. 
+ The recipe book as it appears in the furnace screen. 
+ The recipe book as it appears in the blast furnace screen. 
+ The recipe book as it appears in the smoker screen. 
+ Bedrock Edition [ edit | edit source ] 
+ The recipe book can be displayed in the inventory , crafting table , furnace , blast furnace , and smoker in Survival mode. The player must enter the GUI, which opens the book by default.
+ Crafting [ edit | edit source ] 
+ Crafting recipes are stored in several different tabs. The tabs contain matching items from each tab of the Creative inventory , so an item found in a particular tab in Creative can also be found in its equivalent tab in the recipe book, provided it has a recipe.
+ The tabs are as follows:
+ Construction – contains building materials. 
+ Equipment – contains tools, weapons, and armor. 
+ Items – contains ore items and miscellaneous things. 
+ Nature – contains nature-related materials and food. 
+ All – contains every unlocked recipe, with a search bar to filter on name. 
+ Clicking on an item in the list puts all available materials in the crafting grid, displaying the recipe. The item can then be crafted if the materials are available; otherwise, the button containing the item is highlighted red. Right-clicking the item automatically crafts it, and pressing ⇧ Shift crafts all items based on how many materials the player has in their inventory.
+ The button in the top right corner of the recipe book toggles between "All" and "Craftable"; the latter displays only recipes for which the player has the necessary materials in their inventory.
+ The recipe book as it appears in the survival inventory screen. 
+ The recipe book as it appears in the crafting table screen. 
+ Smelting [ edit | edit source ] 
+ Smelting recipes are stored in tabs similar to crafting recipes, but these cannot be found in the Creative inventory.
+ The tabs are as follows:
+ Food – contains food items. 
+ Blocks – contains building and decorative materials. 
+ Items – contains miscellaneous items. 
+ All – contains every recipe, with a search bar to filter on name. 
+ Clicking on an item in the list puts all available materials in the top smelting slot. The item can then be smelted if the materials are available; otherwise, the button containing the item is highlighted red.
+The button in the top right corner of the recipe book toggles between "All" and "Smeltable"/"Smokable"; the latter displays only recipes for which the player has the necessary materials in their inventory. 
+ The recipe book in the furnace screen 
+ The recipe book in the blast furnace screen 
+ The recipe book in the smoker screen 
+ Unlocking [ edit | edit source ] 
+ The toast that pops up when new recipes are unlocked. 
+ The player must unlock recipes before using them in the recipe book. Recipes are unlocked upon meeting certain criteria; while for most recipes, one must hold a specific item, there are a few exceptions (for instance, boats are unlocked by touching water, whereas chests are unlocked after filling ten inventory slots). Once a recipe has been unlocked, the player is alerted of it via a notification that appears in the top right-hand corner of the screen, and the recipe becomes accessible through its relevant interface (inventory, crafting table, furnace, et cetera).
+ By default, the player does not need the recipes to craft a specific item; if they know a recipe without it being unlocked, they can insert the required items into the interface manually. However, if doLimitedCrafting is set to true , a recipe must be unlocked in order to craft a specific item at all.
+ Recipes can be granted or retracted by force, either through use of the / recipe command or a knowledge book . 
+ In Bedrock Edition , if recipesUnlock is set to false while creating a world, the player can view all recipes.
+ Crafting recipes [ edit | edit source ] 
+ Crafting recipe result
+ Unlocking criteria
+ Crafting Table 
+ Start a new world.
+ Block of Iron 
+ Bucket 
+ Hopper 
+ Iron Armor 
+ Iron Axe 
+ Iron Bars 
+ Iron Hoe 
+ Iron Nugget 
+ Iron Pickaxe 
+ Iron Shovel 
+ Iron Sword 
+ Iron Spear 
+ Lodestone 
+ Minecart 
+ Shears 
+ Shield 
+ Smithing Table 
+ Have an iron ingot 
+ Block of Gold 
+ Gold Nugget 
+ Golden Apple 
+ Golden Armor 
+ Golden Axe 
+ Golden Hoe 
+ Golden Pickaxe 
+ Golden Shovel 
+ Golden Sword 
+ Golden Spear 
+ Have a gold ingot 
+ Block of Diamond 
+ Diamond Armor 
+ Diamond Axe 
+ Diamond Hoe 
+ Diamond Pickaxe 
+ Diamond Shovel 
+ Diamond Sword 
+ Diamond Spear 
+ Jukebox 
+ Have a diamond 
+ Block of Redstone 
+ Clock 
+ Compass 
+ Dropper 
+ Note Block 
+ Piston 
+ Redstone Torch 
+ Target Block 
+ Have redstone dust 
+ Buttons 
+ Doors 
+ Pressure Plates 
+ Slabs 
+ Stairs 
+ Trapdoors 
+ Walls 
+ Have the appropriate block or item
+ Furnace 
+ Stone Axe 
+ Stone Hoe 
+ Stone Pickaxe 
+ Stone Shovel 
+ Stone Sword 
+ Stone Spear 
+ Have blackstone , cobblestone , or cobbled deepslate 
+ Block of Quartz 
+ Redstone Comparator 
+ Diorite 
+ Granite 
+ Daylight Detector 
+ Observer 
+ Have nether quartz 
+ Ladder 
+ Wooden Axe 
+ Wooden Hoe 
+ Wooden Pickaxe 
+ Wooden Shovel 
+ Wooden Sword 
+ Wooden Spear 
+ Have a stick 
+ Bow 
+ Fishing Rod 
+ Lead 
+ Loom 
+ Tripwire Hook 
+ White Wool 
+ Have string 
+ Minecart with Chest 
+ Minecart with Furnace 
+ Minecart with Hopper 
+ Minecart with TNT 
+ Rail 
+ Have a minecart 
+ Block of Amethyst 
+ Spyglass 
+ Tinted Glass 
+ Calibrated Sculk Sensor 
+ Have an amethyst shard 
+ Eye of Ender 
+ Fire Charge 
+ Magma Cream 
+ Have blaze powder 
+ Book and Quill 
+ Bookshelf 
+ Lectern 
+ Chiseled Bookshelf 
+ Have a book 
+ Glass Bottle 
+ Glass Pane 
+ Stained Glass 
+ Have glass 
+ Bundle 
+ Have Leather or String 
+ Dyed Bundles 
+ Dyed Candles 
+ Dyed Beds 
+ Dyed Wool 
+ Dyed Wool Slabs 
+ Dyed Wool Stairs 
+ Dyed Carpets 
+ Dyed Cushions 
+ Dyed Harnesses 
+ Have the appropriate dye 
+ Cushions from wool slabs 
+ Have the appropriate wool slab 
+ Item Frame 
+ Leather Armor 
+ Leather Horse Armor 
+ Saddle 
+ Have leather 
+ Glistering Melon Slice 
+ Melon 
+ Melon Seeds 
+ Have a melon slice 
+ Barrel 
+ Stick from planks 
+ Have planks 
+ Fence Gates 
+ Signs 
+ Wooden Fences 
+ Have the appropriate planks 
+ Dark Prismarine 
+ Prismarine 
+ Prismarine Bricks 
+ Have a prismarine shard 
+ Activator Rail 
+ Detector Rail 
+ Powered Rail 
+ Have a rail 
+ Slime Block 
+ Sticky Piston 
+ Have a slimeball 
+ Banners from wool 
+ Beds from wool 
+ Carpets from wool 
+ Have the appropriate wool 
+ Scaffolding 
+ Stick from bamboo 
+ Block of Bamboo 
+ Have bamboo 
+ Beetroot Soup 
+ Red Dye from beetroot 
+ Have a beetroot 
+ Gray Dye 
+ Light Gray Dye from black and white dye 
+ Have black dye or white dye 
+ Blaze Powder 
+ Brewing Stand 
+ Have a blaze rod 
+ Anvil 
+ Iron Ingot from block of iron 
+ Have a block of iron 
+ Chiseled Quartz Block 
+ Quartz Pillar 
+ Have a block of quartz , a chiseled quartz block , or a quartz pillar 
+ Bone Block 
+ White Dye from bone meal 
+ Have bone meal 
+ Bricks 
+ Flower Pot 
+ Have a brick 
+ Brown Dye 
+ Cookie 
+ Have cocoa beans 
+ Cut Copper 
+ Waxed Copper 
+ Copper Bulb 
+ Have the appropriate block of copper 
+ Copper Chest 
+ Have a copper chest 
+ Block of Copper 
+ Copper Armor 
+ Copper Axe 
+ Copper Hoe 
+ Copper Pickaxe 
+ Copper Shovel 
+ Copper Sword 
+ Copper Spear 
+ Copper Trapdoor 
+ Copper Bars 
+ Lightning Rod 
+ Brush 
+ Copper Nugget 
+ Have a copper ingot 
+ Copper Chain 
+ Have a copper ingot or a copper nugget 
+ Copper Lantern 
+ Have a copper torch 
+ Andesite 
+ Polished Diorite 
+ Have diorite 
+ End Crystal 
+ Ender Chest 
+ Have an eye of ender 
+ Golden Carrot 
+ Gold Ingot from gold nuggets 
+ Have a gold nugget 
+ Glowstone 
+ Spectral Arrow 
+ Have glowstone dust 
+ Simple Firework Rocket 
+ TNT 
+ Have gunpowder 
+ Honey Block 
+ Sugar from honey bottle 
+ Have a honey bottle 
+ Beehive 
+ Honeycomb Block 
+ Have a honeycomb 
+ Iron Chain 
+ Lantern 
+ Have an iron ingot or an iron nugget 
+ Blue Dye from lapis lazuli 
+ Block of Lapis Lazuli 
+ Have lapis lazuli 
+ Nether Wart Block 
+ Red Nether Bricks 
+ Have nether wart 
+ Block of Netherite 
+ Have a netherite ingot 
+ Banner Pattern Flower 
+ Light Gray Dye from oxeye daisy 
+ Have an oxeye daisy 
+ Book 
+ Cartography Table 
+ Have paper 
+ Polished Blackstone Bricks 
+ Have polished blackstone 
+ Chiseled Polished Blackstone 
+ Have polished blackstone slab 
+ End Rod 
+ Purpur Block 
+ Have a popped chorus fruit 
+ Snow 
+ Snow Block 
+ Have a snowball 
+ Stone Bricks 
+ Stonecutter 
+ Have stone 
+ Paper 
+ Sugar from sugar cane 
+ Have sugar cane 
+ Bread 
+ Hay Bale 
+ Have wheat 
+ Composter 
+ Barrel 
+ Have wooden slabs 
+ Oak Boat 
+ Spruce Boat 
+ Birch Boat 
+ Jungle Boat 
+ Dark Oak Boat 
+ Acacia Boat 
+ Mangrove Boat 
+ Cherry Boat 
+ Bamboo Raft 
+ Pale Oak Boat 
+ Be in water 
+ Boat with Chest 
+ Have a boat 
+ Chest 
+ Have ten slots occupied in the inventory 
+ Magenta Dye from allium 
+ Have an allium 
+ Polished Andesite 
+ Have andesite 
+ Light Gray Dye from azure bluet 
+ Have an azure bluet 
+ Polished Basalt 
+ Have basalt 
+ Polished Blackstone 
+ Have blackstone 
+ Coal 
+ Have a block of coal 
+ Diamond 
+ Have a block of diamond 
+ Emerald 
+ Have a block of emerald 
+ Gold Ingot from gold block 
+ Have a block of gold 
+ Netherite Ingot from netherite block 
+ Have a block of netherite 
+ Redstone Dust 
+ Have a block of redstone 
+ Quartz Bricks 
+ Have a block of quartz 
+ Magenta Dye from blue, red, and pink dye 
+ Have blue dye , pink dye , or red dye 
+ Magenta Dye from blue, red, and white dye 
+ Have blue dye , red dye , or white dye 
+ Cyan Dye 
+ Have blue dye or green dye 
+ Purple Dye 
+ Have blue dye or red dye 
+ Light Blue Dye from blue and white dye 
+ Have blue dye or white dye 
+ Light Blue Dye from blue orchid 
+ Have a blue orchid 
+ Bone Meal from bone 
+ Have a bone 
+ Bone Meal from bone block 
+ Have a bone block 
+ Dispenser 
+ Have a bow 
+ Mushroom Stew 
+ Have a bowl , mushroom , or mushroom stew 
+ Carrot on a Stick 
+ Have a carrot 
+ Jack o'Lantern 
+ Have a carved pumpkin 
+ Pumpkin Pie 
+ Have a carved pumpkin or pumpkin 
+ Campfire 
+ Have charcoal , coal , or a stick 
+ Chiseled Red Sandstone 
+ Have chiseled red sandstone , cut red sandstone , or red sandstone 
+ Clay 
+ Have a clay ball 
+ Block of Coal 
+ Have coal 
+ Lever 
+ Have cobblestone 
+ Map 
+ Have a compass 
+ Copper Ingot from block of copper 
+ Have a block of copper 
+ Rabbit Stew 
+ Have a cooked rabbit 
+ Blue Dye from cornflower 
+ Have a cornflower 
+ Banner Pattern Creeper 
+ Have a creeper head 
+ Respawn Anchor 
+ Have crying obsidian 
+ Yellow Dye from dandelion 
+ Have a dandelion 
+ Dried Kelp Block 
+ Have dried kelp 
+ Dried Kelp 
+ Have a dried kelp block 
+ Stained Glass Pane from glass pane 
+ Have a glass pane or the appropriate dye 
+ Cake 
+ Have an egg 
+ Block of Emerald 
+ Have an emerald 
+ Banner Pattern Thing 
+ Have an enchanted golden apple 
+ End Stone Bricks 
+ Have end stone 
+ Arrow 
+ Have a feather or flint 
+ Fletching Table 
+ Have flint 
+ Flint and Steel 
+ Have flint or obsidian 
+ Smoker 
+ Have a furnace 
+ Redstone Lamp 
+ Have glowstone 
+ Polished Granite 
+ Have granite 
+ Coarse Dirt 
+ Have gravel 
+ Concrete Powder 
+ Have gravel or sand 
+ Light Gray Dye from gray and white dye 
+ Have gray dye or white dye 
+ Lime Dye 
+ Have green dye or white dye 
+ Wheat 
+ Have a hay bale 
+ Conduit 
+ Have a heart of the sea or nautilus shell 
+ Honey Bottle 
+ Have a honey block 
+ Candle 
+ Have a honeycomb or string 
+ Packed Ice 
+ Have ice 
+ Black Dye from ink sac 
+ Have an ink sac 
+ Crossbow 
+ Have an iron ingot , string , or a tripwire hook 
+ Iron Ingot from iron nuggets 
+ Have an iron nugget 
+ Lapis Lazuli 
+ Have a block of lapis lazuli 
+ Magenta Dye from lilac 
+ Have a lilac 
+ White Dye from lily of the valley 
+ Have a lily of the valley 
+ Hyphae or Wood 
+ Have the appropriate log or stem 
+ Planks 
+ Have an item from the appropriate log , block of bamboo or stem item tag .
+ Magma Block 
+ Have magma cream 
+ Mossy Cobblestone 
+ Mossy Stone Bricks 
+ Have a moss block or vines 
+ Bowl 
+ Have a mushroom or mushroom stew 
+ Nether Bricks 
+ Have a nether brick 
+ Nether Brick Fence 
+ Have nether bricks 
+ Chiseled Nether Bricks 
+ Have nether brick slab 
+ Beacon 
+ Have a nether star 
+ Netherite Ingot from netherite scrap 
+ Have netherite scrap 
+ Enchanting Table 
+ Have obsidian 
+ Orange Dye from orange tulip 
+ Have an orange tulip 
+ Blue Ice 
+ Have packed ice 
+ Pink Dye from peony 
+ Have a peony 
+ Magenta Dye from pink and purple dye 
+ Have pink dye or purple dye 
+ Pink Dye from pink tulip 
+ Have a pink tulip 
+ Red Dye from poppy 
+ Have a poppy 
+ Sea Lantern 
+ Have prismarine crystals 
+ Pumpkin Seeds 
+ Have a pumpkin 
+ Purpur Pillar 
+ Have a purpur block 
+ Leather 
+ Have a rabbit hide 
+ Orange Dye from red and yellow dye 
+ Have red dye or yellow dye 
+ Pink Dye from red and white dye 
+ Have red dye or white dye 
+ Red Sandstone 
+ Have red sand 
+ Cut Red Sandstone 
+ Have red sandstone 
+ Redstone Repeater 
+ Have a redstone torch 
+ Red Dye from red tulip 
+ Have a red tulip 
+ Red Dye from rose bush 
+ Have a rose bush 
+ Sandstone 
+ Have sand 
+ Cut Sandstone 
+ Have sandstone 
+ Chiseled Sandstone 
+ Have a sandstone slab 
+ Turtle Shell 
+ Have a turtle scute 
+ Shulker Box 
+ Have a shulker shell 
+ Slimeball 
+ Have a slime block 
+ Blast Furnace 
+ Have smooth stone 
+ Armor Stand 
+ Have a smooth stone slab 
+ Soul Lantern 
+ Have a soul torch 
+ Soul Torch 
+ Have soul sand or soul soil 
+ Fermented Spider Eye 
+ Have a spider eye 
+ Stained Glass Pane from stained glass 
+ Have the appropriate stained glass 
+ Soul Campfire 
+ Have soul sand or soul soil 
+ Chiseled Stone Bricks 
+ Have stone bricks 
+ Chiseled Cinnabar 
+ Have a cinnabar slab 
+ Torch 
+ Have a stone pickaxe 
+ Grindstone 
+ Have a stone slab 
+ Stripped Wood or Stripped Hyphae 
+ Have the appropriate stripped log or stripped stem 
+ Yellow Dye from sunflower 
+ Have a sunflower 
+ Stained Terracotta 
+ Have terracotta 
+ Trapped Chest 
+ Have a tripwire hook 
+ Warped Fungus on a Stick 
+ Have a warped fungus 
+ Golden Dandelion 
+ Have a dandelion or a gold nugget 
+ Name Tag 
+ Have paper , a gold nugget , a copper nugget or an iron nugget 
+ Cauldron 
+ Have a water bucket 
+ Light Gray Dye from white tulip 
+ Have a white tulip 
+ Black Dye from wither rose 
+ Have a wither rose 
+ Banner Pattern Skull 
+ Have a wither skeleton skull 
+ Banner Pattern Field Masoned 
+ Have bricks 
+ Banner Pattern Bordure Indented 
+ Have vines 
+ Painting 
+ Have wool 
+ Empty Map 
+ Have compass 
+ Suspicious Stew 
+ Have any small flower 
+ Dyed Shulker Box 
+ Have any shulker box 
+ Glow Item Frame 
+ Have item frame or glow ink sac 
+ Moss Carpet 
+ Have moss block 
+ Block of Raw Copper 
+ Block of Raw Gold 
+ Block of Raw Iron 
+ Have the appropriate raw metal 
+ Raw Copper 
+ Raw Gold 
+ Raw Iron 
+ Have the appropriate block of raw metal 
+ Dripstone Block 
+ Have pointed dripstone 
+ Muddy Mangrove Roots 
+ Have mangrove roots 
+ Packed Mud 
+ Have mud 
+ Mud Bricks 
+ Have packed mud 
+ Mud Brick Stairs 
+ Mud Brick Slab 
+ Mud Brick Wall 
+ Have mud bricks 
+ Music Disc 5 
+ Have a disc fragment 
+ Recovery Compass 
+ Have echo shard 
+ Bamboo Mosaic 
+ Have bamboo slab 
+ Hanging Signs 
+ Have the appropriate stripped log , block of stripped bamboo , or stripped stem 
+ Decorated Pot 
+ Have any Pottery Sherd or Brick 
+ Smithing Template 
+ Have the matching Smithing Template 
+ Wolf Armor 
+ Have armadillo scute 
+ Crafter 
+ Have a dropper 
+ Wind Charge 
+ Have breeze rod 
+ Mace 
+ Have breeze rod or heavy core 
+ Pale Moss Carpet 
+ Have pale moss block 
+ Block of Resin 
+ Have a resin clump 
+ Resin Clump 
+ Have block of resin 
+ Resin Bricks 
+ Have a resin brick 
+ Resin Brick Slab 
+ Resin Brick Stairs 
+ Resin Brick Wall 
+ Have resin bricks 
+ Chiseled Resin Bricks 
+ Have a resin brick slab 
+ Creaking Heart 
+ Have block of resin 
+ Harnesses from wool, glass, and leather 
+ Have a dried ghast 
+ Dried Ghast 
+ Have ghast tear 
+ Copper Torch 
+ Have copper nugget 
+ Shelves 
+ Have the appropriate stripped log , block of stripped bamboo , or stripped stem 
+ Smelting recipes [ edit | edit source ] 
+ Smelting result
+ Blast furnace recipe
+ Smoker & campfire recipe
+ Unlocking criteria
+ Stone 
+ No
+ No
+ Have cobblestone 
+ Smooth Stone 
+ No
+ No
+ Have stone 
+ Cracked Stone Bricks 
+ No
+ No
+ Have stone bricks 
+ Deepslate 
+ No
+ No
+ Have cobbled deepslate 
+ Cracked Deepslate Bricks 
+ No
+ No
+ Have deepslate bricks 
+ Cracked Deepslate Tiles 
+ No
+ No
+ Have deepslate tiles 
+ Smooth Sandstone 
+ No
+ No
+ Have sandstone 
+ Smooth Red Sandstone 
+ No
+ No
+ Have red sandstone 
+ Cracked Nether Bricks 
+ No
+ No
+ Have nether bricks 
+ Smooth Basalt 
+ No
+ No
+ Have basalt 
+ Cracked Polished Blackstone Bricks 
+ No
+ No
+ Have polished blackstone bricks 
+ Smooth Quartz 
+ No
+ No
+ Have block of quartz 
+ Terracotta 
+ No
+ No
+ Have clay 
+ Glazed Terracotta 
+ No
+ No
+ Have respective terracotta 
+ Glass 
+ No
+ No
+ Have sand or red sand 
+ Sponge 
+ No
+ No
+ Have wet sponge 
+ Redstone Dust 
+ Yes
+ No
+ Have redstone ore or deepslate redstone ore 
+ Baked Potato 
+ No
+ Yes
+ Have a potato 
+ Dried Kelp 
+ No
+ Yes
+ Have kelp 
+ Steak 
+ No
+ Yes
+ Have raw beef 
+ Cooked Porkchop 
+ No
+ Yes
+ Have raw porkchop 
+ Cooked Mutton 
+ No
+ Yes
+ Have raw mutton 
+ Cooked Chicken 
+ No
+ Yes
+ Have raw chicken 
+ Cooked Rabbit 
+ No
+ Yes
+ Have raw rabbit 
+ Cooked Cod 
+ No
+ Yes
+ Have raw cod 
+ Cooked Salmon 
+ No
+ Yes
+ Have raw salmon 
+ Coal 
+ Yes
+ No
+ Have coal ore or deepslate coal ore 
+ Charcoal 
+ No
+ No
+ Have a flammable log , wood , stripped log , or stripped wood variant
+ Emerald 
+ Yes
+ No
+ Have emerald ore or deepslate emerald ore 
+ Lapis Lazuli 
+ Yes
+ No
+ Have lapis lazuli ore or deepslate lapis lazuli ore 
+ Diamond 
+ Yes
+ No
+ Have diamond ore or deepslate diamond ore 
+ Nether Quartz 
+ Yes
+ No
+ Have nether quartz ore 
+ Iron Nugget 
+ Yes
+ No
+ Have chainmail armor , iron armor , iron axe , iron hoe , iron horse armor , iron nautilus armor , iron pickaxe , iron shovel , iron sword , or iron spear 
+ Copper Nugget 
+ Yes
+ No
+ Have copper armor , copper axe , copper hoe , copper horse armor , copper nautilus armor , copper pickaxe , copper shovel , copper sword , or copper spear 
+ Gold Nugget 
+ Yes
+ No
+ Have golden armor , golden axe , golden hoe , golden horse armor , golden nautilus armor , golden pickaxe , golden shovel , golden sword , or golden spear 
+ Iron Ingot 
+ Yes
+ No
+ Have iron ore or deepslate iron ore 
+ Copper Ingot 
+ Yes
+ No
+ Have copper ore or deepslate copper ore 
+ Gold Ingot 
+ Yes
+ No
+ Have gold ore , deepslate gold ore , or nether gold ore 
+ Netherite Scrap 
+ Yes
+ No
+ Have ancient debris 
+ Popped Chorus Fruit 
+ No
+ No
+ Have chorus fruit 
+ Lime Dye 
+ No
+ No
+ Have sea pickle 
+ Green Dye 
+ No
+ No
+ Have a cactus 
+ Brick 
+ No
+ No
+ Have a clay ball 
+ Nether Brick 
+ No
+ No
+ Have netherrack 
+ Resin Brick 
+ No
+ No
+ Have a resin clump 
+ Leaf Litter 
+ No
+ No
+ Have any leaves 
+ Stonecutter recipes [ edit | edit source ] 
+ Stonecutter result
+ Unlocking criteria
+ Stairs 
+ Slabs 
+ Walls 
+ Have the respective block
+ Stone Bricks 
+ Stone Brick Stairs 
+ Stone Brick Slab 
+ Stone Brick Wall 
+ Chiseled Stone Bricks 
+ Have stone 
+ Chiseled Stone Bricks 
+ Have stone bricks 
+ Polished Granite 
+ Polished Granite Stairs 
+ Polished Granite Slab 
+ Have granite 
+ Polished Diorite 
+ Polished Diorite Stairs 
+ Polished Diorite Slab 
+ Have diorite 
+ Polished Andesite 
+ Polished Andesite Stairs 
+ Polished Andesite Slab 
+ Have andesite 
+ Chiseled Deepslate 
+ Polished Deepslate 
+ Polished Deepslate Stairs 
+ Polished Deepslate Slab 
+ Polished Deepslate Wall 
+ Deepslate Bricks 
+ Deepslate Brick Stairs 
+ Deepslate Brick Slab 
+ Deepslate Brick Wall 
+ Deepslate Tiles 
+ Deepslate Tile Stairs 
+ Deepslate Tile Slab 
+ Deepslate Tile Wall 
+ Have cobbled deepslate 
+ Deepslate Bricks 
+ Deepslate Brick Stairs 
+ Deepslate Brick Slab 
+ Deepslate Brick Wall 
+ Deepslate Tiles 
+ Deepslate Tile Stairs 
+ Deepslate Tile Slab 
+ Deepslate Tile Wall 
+ Have polished deepslate 
+ Deepslate Tiles 
+ Deepslate Tile Stairs 
+ Deepslate Tile Slab 
+ Deepslate Tile Wall 
+ Have deepslate bricks 
+ Chiseled Tuff 
+ Polished Tuff 
+ Polished Tuff Stairs 
+ Polished Tuff Slab 
+ Polished Tuff Wall 
+ Tuff Bricks 
+ Tuff Brick Stairs 
+ Tuff Brick Slab 
+ Tuff Brick Wall 
+ Chiseled Tuff Bricks 
+ Have tuff 
+ Tuff Bricks 
+ Tuff Brick Stairs 
+ Tuff Brick Slab 
+ Tuff Brick Wall 
+ Chiseled Tuff Bricks 
+ Have polished tuff 
+ Chiseled Tuff Bricks 
+ Have tuff bricks 
+ Chiseled Resin Bricks 
+ Have Resin Bricks 
+ Chiseled Sandstone 
+ Cut Sandstone 
+ Cut Sandstone Slab 
+ Have sandstone 
+ Chiseled Red Sandstone 
+ Cut Red Sandstone 
+ Cut Red Sandstone Slab 
+ Have red sandstone 
+ Chiseled Cinnabar 
+ Polished Cinnabar 
+ Polished Cinnabar Stairs 
+ Polished Cinnabar Slab 
+ Polished Cinnabar Wall 
+ Cinnabar Bricks 
+ Cinnabar Brick Stairs 
+ Cinnabar Brick Slab 
+ Cinnabar Brick Wall 
+ Have cinnabar 
+ Cinnabar Bricks 
+ Cinnabar Brick Stairs 
+ Cinnabar Brick Slab 
+ Cinnabar Brick Wall 
+ Have polished cinnabar 
+ Chiseled Sulfur 
+ Polished Sulfur 
+ Polished Sulfur Stairs 
+ Polished Sulfur Slab 
+ Polished Sulfur Wall 
+ Sulfur Bricks 
+ Sulfur Brick Stairs 
+ Sulfur Brick Slab 
+ Sulfur Brick Wall 
+ Have sulfur 
+ Sulfur Bricks 
+ Sulfur Brick Stairs 
+ Sulfur Brick Slab 
+ Sulfur Brick Wall 
+ Have polished sulfur 
+ Chiseled Nether Bricks 
+ Have nether bricks 
+ Polished Basalt 
+ Have basalt 
+ Chiseled Polished Blackstone 
+ Polished Blackstone 
+ Polished Blackstone Stairs 
+ Polished Blackstone Slab 
+ Polished Blackstone Wall 
+ Polished Blackstone Bricks 
+ Polished Blackstone Brick Stairs 
+ Polished Blackstone Brick Slab 
+ Polished Blackstone Brick Wall 
+ Have blackstone 
+ Chiseled Polished Blackstone 
+ Polished Blackstone Bricks 
+ Polished Blackstone Brick Stairs 
+ Polished Blackstone Brick Slab 
+ Polished Blackstone Brick Wall 
+ Have polished blackstone 
+ End Stone Bricks 
+ End Stone Brick Stairs 
+ End Stone Brick Slab 
+ End Stone Brick Wall 
+ Have end stone 
+ Purpur Pillar 
+ Have purpur block 
+ Chiseled Quartz Block 
+ Quartz Bricks 
+ Quartz Pillar 
+ Have block of quartz 
+ (Waxed) Chiseled Copper 
+ (Waxed) Copper Grate 
+ (Waxed) Cut Copper 
+ (Waxed) Cut Copper Stairs 
+ (Waxed) Cut Copper Slab 
+ Have (waxed) block of copper (the respective variant)
+ (Waxed) Chiseled Copper 
+ Have (waxed) cut copper (the respective variant)
+ Sounds [ edit | edit source ] 
+ Recipe toast [ edit | edit source ] 
+ Java Edition :
+ Sounds Sound Closed captions Source Description Identifier Translation key Volume Pitch Attenuation distance None &#x200b; &#91; sound 1 &#93; &#x200b; UI When a recipe is unlocked ui .toast .in None &#x200b; &#91; sound 1 &#93; &#x200b; 0.4 1.0 16 None &#x200b; &#91; sound 1 &#93; &#x200b; UI When a recipe toast finishes ui .toast .out None &#x200b; &#91; sound 1 &#93; &#x200b; 0.4 1.0 16 
+ ↑ a b c d &#x200b; MC-200463 &#x200b; 
+ Bedrock Edition :
+ Sounds Sound Closed captions Source Description Identifier Translation key Volume Pitch None &#x200b; &#91; sound 1 &#93; &#x200b; UI When a recipe is unlocked random .toast_recipe_unlocking_in None &#x200b; &#91; sound 1 &#93; &#x200b; 1.0 1.0 None &#x200b; &#91; sound 1 &#93; &#x200b; UI When a recipe toast finishes random .toast_recipe_unlocking_out None &#x200b; &#91; sound 1 &#93; &#x200b; 1.0 1.0 
+ ↑ a b c d &#x200b; MCPE-242193 &#x200b; 
+ Data values [ edit | edit source ] 
+ Player data [ edit | edit source ] 
+ [NBT Compound / JSON Object] Player.dat root tag
+ [NBT Compound / JSON Object] &#160;recipeBook 
+ [NBT List / JSON Array] &#160;recipes A list of all recipes the player has seen.
+ [String] : the name of a recipe, for instance minecraft:gold_nugget or minecraft:gold_ingot_from_nuggets 
+ [NBT List / JSON Array] &#160;toBeDisplayed A list of all recipes the player has unlocked, but not viewed in the crafting helper yet.
+ [String] : the name of a recipe, for instance minecraft:gold_nugget or minecraft:gold_ingot_from_nuggets 
+ [Byte] &#160;isFilteringCraftable : 1 or 0 ( true / false ). True if the player has enabled the "Show Craftable" feature in the crafting recipe book. 
+ [Byte] &#160;isGuiOpen : 1 or 0 ( true / false ). True if the player has the crafting recipe book GUI open. 
+ [Byte] &#160;isFurnaceFilteringCraftable : 1 or 0 ( true / false ). True if the player has enabled the "Show Smeltable" feature in the smelting recipe book. 
+ [Byte] &#160;isFurnaceGuiOpen : 1 or 0 ( true / false ). True if the player has the smelting recipe book GUI open. 
+ [Byte] &#160;isBlastingFurnaceFilteringCraftable : 1 or 0 ( true / false ). True if the player has enabled the "Show Blastable" feature in the blasting recipe book. 
+ [Byte] &#160;isBlastingFurnaceGuiOpen : 1 or 0 ( true / false ). True if the player has the blasting recipe book GUI open. 
+ [Byte] &#160;isSmokerFilteringCraftable : 1 or 0 ( true / false ). True if the player has enabled the "Show Smokable" feature in the smoking recipe book. 
+ [Byte] &#160;isSmokerGuiOpen : 1 or 0 ( true / false ). True if the player has the smoking recipe book GUI open. 
+ History [ edit | edit source ] 
+ Development [ edit | edit source ] 
+ October 30, 2015 
+ Developers discussed the possibility of a recipe book during a Pocket Edition / Windows 10 Edition Q&A livestream. September 25, 2016 
+ At MINECON 2016 , Tommaso Checchi explained the need for a recipe book while discussing the unification of the desktop and pocket platforms. March 23, 2017 
+ Maria Lemón revealed the new recipe book feature. 
+ Java Edition [ edit | edit source ] 
+ Java Edition 1.12 17w13a 
+ Added the recipe book.
+ The recipe book in the crafting table contains five tabs. Tabs for specific categories are hidden if there are no known recipes for that tab, except the search tab, which is always visible.
+ The first tab contains all craftable items. 
+ The second tab contains all craftable items that are found in the Tools and Combat tab in Creative. 
+ The third tab contains all craftable items within the Building Blocks tab in Creative. 
+ The fourth tab contains all craftable items found in the Decorations , Transportation , Miscellaneous , Food , and Brewing tabs in Creative. 
+ The fifth tab contains all craftable items within the Redstone tab in Creative. 17w14a 
+ Changed the icon on the trigger button from a standard book to a knowledge book .
+ Added a shift-click ability to the recipe book that puts all available materials in the crafting grid.
+ Added a new pop-up notification that appears when new recipes are unlocked.
+ Added an easter egg that appears when searching for "excitedze" within the recipe book. 17w15a 
+ The icon in the pop-up notification now quickly cycles through all recipes that were unlocked. 17w17a 
+ Optimized the recipe book.
+ Added the toBeDisplayed NBT tag, which stores recipe names that the player has unlocked, but not viewed in the crafting helper yet (used for the animation for new recipes). 17w18a 
+ Optimized recipe book, fixing several issues with the "Show craftable" option.
+ The word that triggers the easter egg is now "excitedze" rather than "excited". pre1 
+ Further optimizations to the recipe book. pre3 
+ Optimized recipe searching. pre6 
+ Further optimizations to searching, especially while using mods. release 
+ Added sliding sounds for the notification that appears when recipes are unlocked. 1.13 18w06a 
+ Recipe book icon now is a separate file, it's stored in the recipe_button.png.
+ Added a recipe book for the furnace.
+ The first tab contains all smeltable items. 
+ The second tab contains all smeltable items that can be eaten. 
+ The third tab contains all smeltable items that can be placed as a block. 
+ The fourth tab contains all smeltable items that are inedible and cannot be placed as a block. 1.16 20w09a 
+ Stained glass pane recipes now unlock only when the player has the same color of stained glass in their inventory. Pre-release 1 
+ Smithing Tables now have a recipe book with currently no function. 1.17 20w45a 
+ Simple firework rockets with one gunpowder can now be crafted using the recipe book. 20w48a 
+ The chiseled nether bricks recipe is now unlocked by having a nether brick slab instead of a nether bricks block. 21w03a 
+ The chiseled polished blackstone crafting recipe is now unlocked by having a polished blackstone slab, instead of polished blackstone. 21w16a 
+ The recipes for stonecutting diorite into polished diorite slabs and stairs now unlocks when the player has diorite as opposed to polished diorite . 1.19.3 ? 
+ Due to changes in the Creative inventory, the recipe book in the crafting table no longer has matching tabs that correlate directly to specific tabs within the Creative inventory.
+ Recipe book categories are now defined for each recipe individually in the default datapack. Pre-release 3 
+ Updated the icon texture on the trigger button. 1.19.4 23w07a 
+ The crafting table recipe is now unlocked immediately upon creating a new world. 
+ The crossbow and soul campfire recipes are no longer unlocked by sticks . 1.19.4 Experiment Update 1.20 1.19.4-pre1 
+ The recipe for the decorated pot made of all bricks can now be found in the recipe book. 1.20 23w12a 
+ The recipe for the decorated pot is now available without using the "Update 1.20" experimental datapack. 1.20.2 Pre-release 1 
+ The recipe book search now match the beginning of any word in the item's name. 
+ All recipes, including those that have not been unlocked, now appear in search results. Pre-release 2 
+ Reverted changes in the previous pre-release. 1.21.2 24w34a 
+ The recipe book now repeats the last selected recipe when a "selected" key is pressed (space or either enter key). 24w38a 
+ Shulker Box coloring recipes are now shown in the recipe book. 24w40a 
+ Dyeing recipe for bundles are now unlocked when dyes are obtained instead of undyed bundle. 1.21.6 pre3 
+ The recipe unlock sounds are now controlled by the "UI" source. 
+ Bedrock Edition [ edit | edit source ] 
+ Bedrock Edition 1.2.0 beta 1.2.0.2 
+ Added the recipe book.
+ The recipe book contains the following tabs: Construction , Equipment , Items , Nature , and All . All craftable items in each tab can be found in the same equivalent tab in both the recipe book and the Creative inventory. beta 1.2.0.15 
+ Added a button for how to use the recipe book. beta 1.2.0.25 
+ Added a button to open/close the recipe book. 1.20.10 Experiment Recipe Unlocking Preview 1.20.10.21 
+ Recipes are now unlocked when the player collect materials for it. 
+ A new notification appears when the player find a new crafting material. 1.20.30 Experiment Recipe Unlocking Preview 1.20.20.20 
+ Updated the recipe notification sound to match Java Edition . 
+ The duration of the recipe notifications are now calculated based on how many recipes are unlocked. 1.20.30 Preview 1.20.20.21 
+ The new recipe unlocking system and its features are now available without using the "Recipe Unlocking" experimental toggle. 
+ Added the game rule recipesUnlock , which now enables the new recipe unlocking system. 
+ The recipe book search now match the beginning of any word in the item's name. 
+ All recipes, including those that have not been unlocked, now appear in search results. Preview 1.20.30.22 
+ The recipesUnlock game rule is now set to true by default. 26.10 Experiment Furnace Recipe Book Preview 26.10.24 
+ Added a recipe book for smelting recipes. 26.20 Experiment Furnace Recipe Book Preview 26.20.21 
+ Added a recipe unlocking system for smelting recipes. 26.30 Preview 26.30.27 
+ Implemented all features from the "Furnace Recipe Book" experiment in vanilla gameplay. 
+ Issues [ edit | edit source ] 
+ Issues relating to "Recipe book" are maintained on the bug tracker . Issues should be reported and viewed there .
+ Gallery [ edit | edit source ] 
+ Screenshots [ edit | edit source ] 
+ Using the "show craftable" option 
+ Using the search feature to narrow the list to items containing only "stone" 
+ Development images [ edit | edit source ] 
+ Java Edition [ edit | edit source ] 
+ First look at the recipe book. Note the unused icon. Image tweeted by Maria Lemón 
+ First look at smelting recipes in the recipe book 
+ Another unused recipe book icon 
+ Bedrock Edition [ edit | edit source ] 
+ Screenshots [ edit | edit source ] 
+ An early look of the old inventory and recipe book screen &#91; 2 &#93; 
+ An early look of the new inventory screen &#91; 3 &#93; 
+ An early look of the inventory, workbench , and recipe book screen &#91; 4 &#93; 
+ An early look of the old crafting recipe screen &#91; 5 &#93; 
+ An early look of the old locked crafting recipe screen &#91; 5 &#93; 
+ An early look of the new recipe book screen &#91; 6 &#93; 
+ An early look of the new locked recipe book screen &#91; 6 &#93; 
+ An early look of the recipe book on input field &#91; 7 &#93; 
+ An early look of the recipe book on icon &#91; 8 &#93; 
+ Videos [ edit | edit source ] 
+ An early look of the old crafting on toggle and recipe book screen &#91; 9 &#93; 
+ An early look of the new crafting on book toggle and recipe book screen &#91; 10 &#93; 
+ Trivia [ edit | edit source ] 
+ In Java Edition , if the player searches for " excitedze " in the recipe book, the language switches to Pirate Speak. &#91; 11 &#93; 
+ This is a reference to "ExcitedZE", an alias used by Maria Lemón , whose avatar is a pirate. 
+ References [ edit | edit source ] 
+ ↑ MC-144900 &#160;&#8211;&#160;The redstone ore(s) to redstone dust smelting recipe is in a different tab than all other material and ore recipes 
+ ↑ "It looks like this with all the extra screens, but keep in mind it likely is broken because it has not been updated for a long time. (Note: Don't upload to minecraft wiki, broken screens there will cause confusion)" – @nipitare_ on X (formerly Twitter), June 23, 2026 
+ ↑ "Updated player inventory OreUI screen" – @nipitare_ on X (formerly Twitter), October 20, 2026 
+ ↑ "Do not worry the placment is the same as current screens," – @nipitare_ on X (formerly Twitter), June 10, 2026 
+ ↑ a b "New OreUI crafting recipe screen in #Minecraft First image is unlocked recipes, second one locked ones Note: Amount of rows might be inaccurate and don't worry about bread." – @nipitare_ on X (formerly Twitter), September 9, 2025 
+ ↑ a b "Updated recipe book and crafting table screens in OreUI." – @nipitare_ on X (formerly Twitter), June 9, 2026 
+ ↑ "Recipe book and anvil have gotten their own input field textures in OreUI." – @nipitare_ on X (formerly Twitter), June 23, 2026 
+ ↑ "OreUI recipe book screen has recived it's categories" – @nipitare_ on X (formerly Twitter), July 7, 2026 
+ ↑ "Recipe book can now be toggled in OreUI" – @nipitare_ on X (formerly Twitter), September 2, 2026 
+ ↑ "Recipe book has gotten, it's own open and close animation, alongside with craftable recipes button getting a texture in OreUI" – @nipitare_ on X (formerly Twitter), October 13, 2026 
+ ↑ "Might've found the other easter egg" – u/konwboj on Reddit, April 8, 2017 
+ Navigation [ edit | edit source ] 
+ v 
+ t 
+ e Gameplay 
+ General mechanics 
+ Add-ons 
+ Attribute 
+ Block offset 
+ Commands 
+ Distance 
+ Effect 
+ Explosion 
+ Game rules 
+ Interaction range 
+ Inventory 
+ Creative inventory 
+ Saved Hotbars 
+ Generated loot 
+ Hitbox 
+ Multiplayer 
+ Servers 
+ Server list 
+ Realms 
+ Splitscreen 
+ Friends List 
+ Oxidation 
+ Rarity 
+ Legacy 
+ Redstone circuits 
+ Conductivity 
+ Rotation 
+ Snowlogging 
+ Social 
+ South-east rule 
+ Spawn protection 
+ Tiers 
+ Vibration 
+ Waterlogging 
+ Technical mechanics 
+ Anvil mechanics 
+ Legacy 
+ Black entities 
+ Enchanting table mechanics 
+ Redstone mechanics 
+ Village mechanics 
+ Legacy 
+ Survival 
+ Achievements 
+ Advancements 
+ Archaeology 
+ Armor materials 
+ Bartering 
+ Block conversion 
+ Breaking 
+ Instant mining 
+ Breeding 
+ Brewing 
+ Cooking 
+ Crafting 
+ 2×2 grid 
+ Recipe book 
+ Death 
+ Dual wielding 
+ Difficulty 
+ Durability 
+ Enchantment 
+ Experience 
+ Farming 
+ Fishing 
+ Health 
+ Healing 
+ Food 
+ Hunger 
+ Saturation 
+ Item repair 
+ Mob conversion 
+ Mob spawning 
+ Mob types 
+ Ominous Event 
+ Ominous Trial 
+ Raid 
+ Patrol 
+ Raid captain 
+ Renewability 
+ Renewable 
+ Non-renewable 
+ Smelting 
+ Smithing 
+ World spawn 
+ Taming 
+ Trading 
+ Workstations 
+ Zombie siege 
+ Combat 
+ Damage 
+ Knockback 
+ Melee attack 
+ Attack damage 
+ Attack cooldown 
+ Attack range 
+ Special attack 
+ Ranged attack 
+ Projectile damage 
+ Charge time 
+ Shield blocking 
+ Drops 
+ Mob infighting 
+ Geared mobs 
+ Mob fleeing 
+ Use cooldown 
+ More 
+ Environment
+ Biomes 
+ Daylight cycle 
+ Dimensions 
+ Seeds 
+ Structures 
+ Weather 
+ World generation 
+ More 
+ Movement 
+ Crawling 
+ Flying 
+ Gliding 
+ Jumping 
+ Lying 
+ Riding 
+ Sitting 
+ Sneaking 
+ Sprinting 
+ Swimming 
+ Teleportation 
+ Walking 
+ User interface 
+ Action bar 
+ Bossbar 
+ Chat 
+ Death messages 
+ Font 
+ Game mode switcher 
+ Heads-up display 
+ Language 
+ Narrator 
+ Locator Bar 
+ Scoreboard 
+ Toasts 
+ Tutorial hints 
+ Tooltip 
+ Visuals
+ Emote 
+ Error 
+ Light 
+ Resource pack 
+ Skins 
+ Character 
+ Skin pack 
+ Third-person view 
+ Graphics 
+ Removed
+ Sword blocking 
+ Materials 
+ Unintended
+ Update suppression 
+ Duplication 
+ Retrieved from " https://minecraft.wiki/w/Recipe_book?oldid=3903295 " 
+ Category : Gameplay Hidden categories: Pages with sound tables Pages with Java sound tables Pages with Bedrock sound tables Unknown Java version history 
+ Navigation menu 
+ Personal tools 
+ Create account Log in 
+ associated-pages 
+ Page Talk 
+ English 
+ Views 
+ Read Edit Edit source View history 
+ More 
+ Search 
+ Navigation 
+ How to help Recent changes Random page in Minecraft in Dungeons in Dungeons II in Legends in Earth in Story Mode in Tutorial in Movie Wiki Discord 
+ Wiki community 
+ Community portal Wiki forum Projects Wiki rules Style guide Notability Sandbox Admin noticeboard 
+ Franchise 
+ Minecraft Minecraft Dungeons A Minecraft Movie Minecraft Legends Minecraft: Story Mode Minecraft Earth 
+ Recent versions 
+ Java Edition Latest: 26.3 Dev: 26.4-rc-1 Upcoming: 26.4 Bedrock Edition Latest: 26.66 Preview: 27.0.20 Upcoming: 26.70 Upcoming: 27.0 
+ Useful pages 
+ Trading Brewing Enchantments Mobs Blocks Items Crafting Smelting Tutorials Resource packs Redstone circuits 
+ Useful pages 
+ Weapons Enchanting Armor Artifacts Missions 
+ Useful pages 
+ Weapons Enchanting Armor Artifact 
+ Useful pages 
+ Friendly units Piglins Resources Biomes Structures Lost Legends 
+ Tools 
+ What links here Related changes Printable version Permanent link Page information Special pages View buckets 
+ In other languages 
+ Deutsch Español Français 日本語 한국어 Nederlands Português Русский 中文 
+ This page was last edited on 17 November 2026, at 22:41. 
+ Content on this site is licensed under CC BY-NC-SA 3.0 unless otherwise noted; additional terms may apply . Not an official Minecraft website. We are not associated with Mojang or Microsoft. 
+ Privacy policy 
+ About Minecraft Wiki 
+ Disclaimers 
+ Terms of Use 
+ Contact Weird Gloop 
+ Mobile view

@@ -69,8 +69,14 @@ Movement: `move_to` (A*, 128-block limit, stuck detection).
 
 World: `mine_block`, `mine_nearest` (N blocks, nearest first, collects drops), `place_block`,
 `build_box` (floor/walls/roof in one deterministic pass), `use_block` (doors, buttons, levers, tables,
-mod machines), `attack` (melee with vanilla cooldown), `container` (deposit/withdraw with item filter),
+mod machines), `attack` (melee with vanilla cooldown), `shoot` (bow, arrows spawned like BowItem,
+one arrow consumed per shot), `container` (deposit/withdraw with item filter),
 `collect_items` (walk to drops and pick them up), `interact_entity` (tame/feed/shear, reports tamed).
+
+Guides: `guide_search`, `guide_read` — 51 categorized wiki guides (survival, combat, mobs, nether,
+progression, farming, redstone, building, animals) under `config/aibrain/guides`, also reachable
+in-game with `/aibrain guide <query>`. Built by `scripts/fetch_guides.py` from minecraft.wiki
+(CC BY-NC-SA); the agent is told to consult them instead of inventing mechanics.
 
 Items: `craft` (real recipe manager, shape-checked, 3x3 needs a nearby crafting table), `ensure_item`
 (inventory → block source → mob drop), `eat`, `equip`, `drop`.

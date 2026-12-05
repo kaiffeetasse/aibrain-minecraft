@@ -22,6 +22,7 @@ public final class MineNearestTask implements BotTask {
 	private final int searchRadius;
 	private int mined;
 	private int ticks;
+	private int currentSince;
 	private MineBlockTask current;
 	private boolean done;
 	private boolean failed;
@@ -50,6 +51,10 @@ public final class MineNearestTask implements BotTask {
 			fail("timeout after mining " + mined + "/" + wanted + " " + label);
 			return;
 		}
+		if (current != null && ticks - currentSince > 400) {
+			fail("stuck mining " + label + " for 20s, aborting");
+			return;
+		}
 
 		if (current == null) {
 			BlockPos target = BlockScan.nearest(bot.level(), bot.blockPosition(), searchRadius, filter);
@@ -61,7 +66,15 @@ public final class MineNearestTask implements BotTask {
 				}
 				return;
 			}
+			BlockState state = bot.level().getBlockState(target);
+			if (!canHarvest(bot, state)) {
+				// Never spin on a block the current inventory cannot drop.
+				fail("cannot mine " + label + " at " + target.toShortString()
+					+ ": no correct tool in inventory (needs a pickaxe for stone/ores)");
+				return;
+			}
 			current = new MineBlockTask(target);
+			currentSince = ticks;
 		}
 
 		current.tick(bot);
@@ -89,6 +102,20 @@ public final class MineNearestTask implements BotTask {
 
 	private void fail(String why) {
 		finish(false, why);
+	}
+
+	/** True when some inventory stack can actually drop this block. */
+	private static boolean canHarvest(AIBrainPlayer bot, BlockState state) {
+		if (!state.requiresCorrectToolForDrops()) {
+			return true;
+		}
+		for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+			var stack = bot.getInventory().getItem(slot);
+			if (!stack.isEmpty() && stack.isCorrectToolForDrops(state)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override

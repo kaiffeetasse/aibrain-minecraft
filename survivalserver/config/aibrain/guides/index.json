@@ -1,0 +1,649 @@
+{
+  "generated": "2026-12-05",
+  "guides": [
+    {
+      "id": "survival/tutorials-beginner-s-guide",
+      "title": "Tutorials/Beginner's guide",
+      "category": "survival",
+      "keywords": [
+        "start",
+        "first day",
+        "survival",
+        "basics"
+      ],
+      "summary": "This is a beginner's guide to help you start out in Minecraft and learn the basics of Survival mode. It assumes that you are playing in Java Edition, in Normal difficulty. Note that game mechanics in Java Edition may differ from those in Be",
+      "chars": 12000
+    },
+    {
+      "id": "survival/hunger",
+      "title": "Hunger",
+      "category": "survival",
+      "keywords": [
+        "food",
+        "eat",
+        "saturation",
+        "starvation"
+      ],
+      "summary": "Food refers to consumable items that, when eaten, restore hunger and saturation points, sometimes giving status effects. == Eating == Eating is the process of consuming food items. Eating a food item requires holding use, and takes an amo",
+      "chars": 7440
+    },
+    {
+      "id": "survival/health",
+      "title": "Health",
+      "category": "survival",
+      "keywords": [
+        "heal",
+        "damage",
+        "regeneration",
+        "death"
+      ],
+      "summary": "Health is the fundamental condition that an entity needs to survive. Health can be recovered by healing, through natural regeneration, or by using status effects. == Regaining health == Players can recover health naturally by having their",
+      "chars": 3121
+    },
+    {
+      "id": "survival/crafting",
+      "title": "Crafting",
+      "category": "survival",
+      "keywords": [
+        "recipe",
+        "craft",
+        "planks",
+        "sticks"
+      ],
+      "summary": "Crafting is the process of constructing tools, items, and blocks in Minecraft that can be performed via the inventory, a crafting table, or automatically using a crafter. == Crafting system == === Manual crafting === Players in Survival",
+      "chars": 5019
+    },
+    {
+      "id": "survival/chest",
+      "title": "Chest",
+      "category": "survival",
+      "keywords": [
+        "storage",
+        "container",
+        "deposit"
+      ],
+      "summary": "A chest is a block used to store items. A large chest (or \"double chest\") is the combination of two adjacent chests, and can store twice as many items. == Obtaining == === Breaking === A chest can be broken using anything, but an axe is t",
+      "chars": 10780
+    },
+    {
+      "id": "survival/furnace",
+      "title": "Furnace",
+      "category": "survival",
+      "keywords": [
+        "smelt",
+        "fuel",
+        "cook",
+        "ore"
+      ],
+      "summary": "A furnace is a block with two functions: it can be used for either smelting or cooking, by placing fuel and an appropriate item inside together. == Obtaining == === Breaking === A furnace can be picked up using any pickaxe. If mined witho",
+      "chars": 4817
+    },
+    {
+      "id": "survival/armor",
+      "title": "Armor",
+      "category": "survival",
+      "keywords": [
+        "protection",
+        "helmet",
+        "chestplate",
+        "leggings",
+        "boots"
+      ],
+      "summary": "Armor is a category of items that provide players and mobs with some amount of protection from common types of damage. These items include helmets, chestplates, leggings, and boots, which can be placed in designated slots in a player's inve",
+      "chars": 12000
+    },
+    {
+      "id": "survival/tool",
+      "title": "Tool",
+      "category": "survival",
+      "keywords": [
+        "pickaxe",
+        "axe",
+        "shovel",
+        "hoe",
+        "durability"
+      ],
+      "summary": "A tool is an item used by the player while held to perform actions faster and more efficiently, to gather materials not obtainable by hand, or to perform completely new actions. Tools don't stack in the inventory, and can also be repaired;",
+      "chars": 3592
+    },
+    {
+      "id": "combat/tutorials-combat",
+      "title": "Tutorials/Combat",
+      "category": "combat",
+      "keywords": [
+        "fight",
+        "attack",
+        "pvp",
+        "tactics"
+      ],
+      "summary": "Combat is a very important aspect of Minecraft, whether it's defeating the ender dragon, killing creepers for gunpowder, or trying to win a PvP match. This page lists some of the best ways to kill each hostile and neutral mob in the game, a",
+      "chars": 12000
+    },
+    {
+      "id": "combat/bow",
+      "title": "Bow",
+      "category": "combat",
+      "keywords": [
+        "bow",
+        "arrow",
+        "shoot",
+        "ranged",
+        "charge"
+      ],
+      "summary": "A bow is a ranged weapon that can fire arrows, tipped arrows, and spectral arrows.‌[Java Edition only] The damage and range of fired arrows depend on the arrow type, enchantments on the bow, and how long the use button is held before relea",
+      "chars": 6925
+    },
+    {
+      "id": "combat/sword",
+      "title": "Sword",
+      "category": "combat",
+      "keywords": [
+        "sword",
+        "melee",
+        "damage",
+        "sweep"
+      ],
+      "summary": "A sword is a tiered melee weapon that can be swung to deal damage and can break blocks such as cobwebs, leaves, and bamboo more quickly. In Java Edition, it has the special ability to perform sweep attacks, which damage nearby entities and",
+      "chars": 4972
+    },
+    {
+      "id": "combat/shield",
+      "title": "Shield",
+      "category": "combat",
+      "keywords": [
+        "shield",
+        "block",
+        "parry"
+      ],
+      "summary": "A shield is a defensive tool that can be used to block damage from melee attacks, ranged attacks and explosions. Shields are temporarily disabled when hit by an axe or attacked by a warden using its melee attack while blocking, and certain",
+      "chars": 6396
+    },
+    {
+      "id": "combat/damage",
+      "title": "Damage",
+      "category": "combat",
+      "keywords": [
+        "damage",
+        "critical",
+        "armor",
+        "reduction"
+      ],
+      "summary": "Damage is the reduction of an entity's health. == Health == Players and mobs have a number of health points that are reduced when they receive damage. When health reaches zero, the player or mob dies. Health is stored internally as a floa",
+      "chars": 12000
+    },
+    {
+      "id": "combat/crossbow",
+      "title": "Crossbow",
+      "category": "combat",
+      "keywords": [
+        "crossbow",
+        "multishot",
+        "piercing"
+      ],
+      "summary": "A crossbow is a ranged weapon that can load and fire arrows, arrow variants, and firework rockets. Holding use loads it and it remains loaded until it is fired, after which it can be loaded again. == Obtaining == === Crafting === === Gen",
+      "chars": 7645
+    },
+    {
+      "id": "combat/trident",
+      "title": "Trident",
+      "category": "combat",
+      "keywords": [
+        "trident",
+        "riptide",
+        "loyalty"
+      ],
+      "summary": "A trident is a weapon that can be used to perform melee attacks, or be thrown as a projectile that is not slowed down by water. It cannot be crafted, and is only obtainable as a rare drop from trident-wielding drowned, as well as from vault",
+      "chars": 10777
+    },
+    {
+      "id": "mobs/blaze",
+      "title": "Blaze",
+      "category": "mobs",
+      "keywords": [
+        "blaze",
+        "blaze rod",
+        "fireball",
+        "nether"
+      ],
+      "summary": "A blaze is a fiery hostile mob found in Nether fortresses and is the only source of blaze rods. It attacks by shooting volleys of three small fireballs or by performing melee attacks at close range, and it often floats upward while targetin",
+      "chars": 8483
+    },
+    {
+      "id": "mobs/skeleton",
+      "title": "Skeleton",
+      "category": "mobs",
+      "keywords": [
+        "skeleton",
+        "bones",
+        "arrows",
+        "bow"
+      ],
+      "summary": "Skeletons are common undead hostile mobs that perform ranged attacks with a bow, shooting arrows from a distance. They are most commonly found in the Overworld at night or in dark locations, but also spawn in the Nether in soul sand valleys",
+      "chars": 12000
+    },
+    {
+      "id": "mobs/zombie",
+      "title": "Zombie",
+      "category": "mobs",
+      "keywords": [
+        "zombie",
+        "rotten flesh",
+        "night"
+      ],
+      "summary": "A zombie is a common undead hostile mob that deals melee damage and is a source of rotten flesh, which it drops upon death. == Spawning == === Natural generation === Zombies may spawn in the Overworld in groups of 4 in Java Edition or in",
+      "chars": 12000
+    },
+    {
+      "id": "mobs/creeper",
+      "title": "Creeper",
+      "category": "mobs",
+      "keywords": [
+        "creeper",
+        "explosion",
+        "gunpowder"
+      ],
+      "summary": "A creeper is a common hostile mob that quietly approaches a player, hisses, and explodes if the player remains near. Creeper explosions can destroy blocks and deal massive amounts of damage, which can be completely blocked using a shield or",
+      "chars": 12000
+    },
+    {
+      "id": "mobs/enderman",
+      "title": "Enderman",
+      "category": "mobs",
+      "keywords": [
+        "enderman",
+        "ender pearl",
+        "teleport"
+      ],
+      "summary": "An enderman is a neutral mob found in all three dimensions that has a chance of dropping ender pearls when it is killed. It becomes hostile to players that damage it or look directly at its face, using its arms to attack. Endermen teleport",
+      "chars": 12000
+    },
+    {
+      "id": "mobs/spider",
+      "title": "Spider",
+      "category": "mobs",
+      "keywords": [
+        "spider",
+        "string",
+        "eyes"
+      ],
+      "summary": "A spider is a neutral wall-climbing arthropod (arachnid) that attacks players on sight in dark areas by jumping and biting them. Spiders drop string and spider eyes upon death. == Spawning == Spiders can spawn in the Overworld at a light l",
+      "chars": 6827
+    },
+    {
+      "id": "mobs/witch",
+      "title": "Witch",
+      "category": "mobs",
+      "keywords": [
+        "witch",
+        "potion",
+        "redstone"
+      ],
+      "summary": "Witches are hostile mobs that use potions in combat, using various splash potions for offense and drinkable potions for defense or self-support. == Spawning == A witch may spawn in the Overworld above opaque blocks at a light level of 0 i",
+      "chars": 8404
+    },
+    {
+      "id": "mobs/piglin",
+      "title": "Piglin",
+      "category": "mobs",
+      "keywords": [
+        "piglin",
+        "barter",
+        "gold",
+        "nether"
+      ],
+      "summary": "A piglin is a neutral mob found in the Nether. It is hostile to players unless they wear at least one piece of golden armor. It can be given gold ingots to barter for various items. It wields either a golden sword, a golden spear, or a cros",
+      "chars": 12000
+    },
+    {
+      "id": "mobs/ghast",
+      "title": "Ghast",
+      "category": "mobs",
+      "keywords": [
+        "ghast",
+        "fireball",
+        "nether"
+      ],
+      "summary": "Ghasts are large, floating, ghost-like hostile mobs found in the Nether, and are the only source of ghast tears. Ghasts wander aimlessly and shoot explosive fireballs at players, which can be hit back to kill them instantly upon direct impa",
+      "chars": 7532
+    },
+    {
+      "id": "nether/nether-portal",
+      "title": "Nether portal",
+      "category": "nether",
+      "keywords": [
+        "portal",
+        "obsidian",
+        "flint and steel",
+        "dimension"
+      ],
+      "summary": "A Nether portal is a manufactured structure made of obsidian that acts as a gateway between the Overworld and Nether dimensions. == Creation == The Nether portal is built as a vertical, rectangular frame of obsidian (4×5 minimum, 23×23 ma",
+      "chars": 12000
+    },
+    {
+      "id": "nether/nether-fortress",
+      "title": "Nether fortress",
+      "category": "nether",
+      "keywords": [
+        "fortress",
+        "nether brick",
+        "blaze spawner",
+        "wither skeleton"
+      ],
+      "summary": "A Nether fortress is an uncommon large structure made of Nether bricks found in the Nether, consisting of bridges, corridors, and towers. Nether fortresses are the only place where wither skeletons and blazes spawn. They also contain Nether",
+      "chars": 6863
+    },
+    {
+      "id": "nether/blaze-rod",
+      "title": "Blaze Rod",
+      "category": "nether",
+      "keywords": [
+        "blaze rod",
+        "brewing",
+        "powder"
+      ],
+      "summary": "A blaze rod is an item obtained by killing blazes. It is required to craft brewing stands and blaze powder, which is required to fuel brewing stands and craft eyes of ender. == Obtaining == === Mob loot === Java Edition:Bedrock Edition:",
+      "chars": 1028
+    },
+    {
+      "id": "nether/netherite",
+      "title": "Netherite",
+      "category": "nether",
+      "keywords": [
+        "netherite",
+        "ancient debris",
+        "upgrade"
+      ],
+      "summary": "Netherite is a metal alloy from the Nether, used primarily to upgrade diamond gear. Netherite items are more powerful and durable than diamond, and in dropped item form are resistant to fire and lava. Blocks of netherite are also unbreakabl",
+      "chars": 2089
+    },
+    {
+      "id": "nether/tutorials-nether-survival",
+      "title": "Tutorials/Nether survival",
+      "category": "nether",
+      "keywords": [
+        "nether",
+        "lava",
+        "survive"
+      ],
+      "summary": "This tutorial provides useful survival tips when going to the Nether, whether you want to just visit or make a more permanent base there. This tutorial also explains how to beat the game by starting in the Nether with nothing. == Introduct",
+      "chars": 12000
+    },
+    {
+      "id": "progression/enchanting",
+      "title": "Enchanting",
+      "category": "progression",
+      "keywords": [
+        "enchant",
+        "lapis",
+        "table",
+        "levels"
+      ],
+      "summary": "Enchantments are properties that modify certain items by enhancing their existing effects or granting additional ones. Enchanted items usually display an animated purple glint. == Obtaining == Enchanting table An enchanting table can be u",
+      "chars": 8365
+    },
+    {
+      "id": "progression/anvil",
+      "title": "Anvil",
+      "category": "progression",
+      "keywords": [
+        "anvil",
+        "repair",
+        "combine",
+        "rename"
+      ],
+      "summary": "An anvil is a gravity-affected utility block used to rename items, combine enchantments and repair items without losing the enchantments. An anvil has limited durability, and as it is used or dropped too far, gradually becomes a chipped anv",
+      "chars": 11341
+    },
+    {
+      "id": "progression/brewing",
+      "title": "Brewing",
+      "category": "progression",
+      "keywords": [
+        "potion",
+        "brewing stand",
+        "blaze powder"
+      ],
+      "summary": "Brewing is the process of creating potions, splash potions, lingering potions, and medicine‌[Minecraft Education only] by adding different ingredients to water bottles and other potions in a brewing stand. == Brewing equipment == == Ingr",
+      "chars": 6314
+    },
+    {
+      "id": "progression/eye-of-ender",
+      "title": "Eye of Ender",
+      "category": "progression",
+      "keywords": [
+        "stronghold",
+        "end portal",
+        "ender eye"
+      ],
+      "summary": "An eye of ender is a craftable item that can be thrown in the Overworld to show the direction of the nearest stronghold, which may break the eye. 12 eyes of ender are required to activate a stronghold's End portal (which may generate with s",
+      "chars": 4827
+    },
+    {
+      "id": "progression/stronghold",
+      "title": "Stronghold",
+      "category": "progression",
+      "keywords": [
+        "stronghold",
+        "end portal",
+        "silverfish"
+      ],
+      "summary": "A stronghold is an underground structure in the Overworld, and is the only place where an End portal can be found. Strongholds can be located by using an eye of ender. == Generation == A stronghold can be found by the player by throwing e",
+      "chars": 6637
+    },
+    {
+      "id": "farming/farming",
+      "title": "Farming",
+      "category": "farming",
+      "keywords": [
+        "farm",
+        "crops",
+        "harvest",
+        "irrigation"
+      ],
+      "summary": "Farming refers to the systematic production of renewable resources. The technique is typically used to get blocks, food, experience and other desired items. Specific types of farming are listed below. == Automation == Farms can be classifi",
+      "chars": 7024
+    },
+    {
+      "id": "farming/wheat",
+      "title": "Wheat",
+      "category": "farming",
+      "keywords": [
+        "wheat",
+        "seeds",
+        "bread"
+      ],
+      "summary": "Wheat is an item primarily obtained by harvesting fully-grown wheat crops. It is used for crafting as well as to feed certain animals. == Obtaining == === Farming === When a fully-grown wheat crop is harvested, it drops 1 wheat and 1 to",
+      "chars": 2587
+    },
+    {
+      "id": "farming/carrot",
+      "title": "Carrot",
+      "category": "farming",
+      "keywords": [
+        "carrot",
+        "food",
+        "farm"
+      ],
+      "summary": "Carrots are a food item obtained from carrot crops that can be consumed, used to plant carrot crops, or used as a crafting ingredient. Carrot crops are planted in farmland and used to grow carrots. == Obtaining == === Breaking === Fully",
+      "chars": 3873
+    },
+    {
+      "id": "farming/iron-golem",
+      "title": "Iron Golem",
+      "category": "farming",
+      "keywords": [
+        "iron golem",
+        "iron farm",
+        "village"
+      ],
+      "summary": "An iron golem is a buildable neutral mob that attacks monsters with its arms, knocking them into the air. Iron golems are spawned by villagers to patrol and protect their villages. Iron golems spawned by villagers will retaliate against pla",
+      "chars": 12000
+    },
+    {
+      "id": "farming/villager-trading",
+      "title": "Villager trading",
+      "category": "farming",
+      "keywords": [
+        "trade",
+        "emerald",
+        "villager",
+        "profession"
+      ],
+      "summary": "Trading is a gameplay mechanic that allows players to exchange emeralds for items, and vice versa, with villagers and wandering traders. Trading can allow the acquisition of items that would otherwise be difficult or impossible to obtain, s",
+      "chars": 12000
+    },
+    {
+      "id": "redstone/redstone",
+      "title": "Redstone",
+      "category": "redstone",
+      "keywords": [
+        "redstone",
+        "signal",
+        "circuit"
+      ],
+      "summary": "Redstone may refer to: == Minecraft == Redstone Dust, a mineral that can transmit redstone power when placed as a block. Redstone mechanics Redstone Torch Redstone Repeater Redstone Comparator Redstone Ore Deepslate Redstone Ore Block of R",
+      "chars": 2433
+    },
+    {
+      "id": "redstone/redstone-circuits",
+      "title": "Redstone circuits",
+      "category": "redstone",
+      "keywords": [
+        "logic",
+        "repeater",
+        "comparator"
+      ],
+      "summary": "A redstone circuit is a build that primarily focuses on dealing with logic and redstone signals using redstone. Circuits can be used to transmit redstone signals, perform operations with logic gates, store information, shorten and lengthen",
+      "chars": 12000
+    },
+    {
+      "id": "redstone/piston",
+      "title": "Piston",
+      "category": "redstone",
+      "keywords": [
+        "piston",
+        "sticky",
+        "door",
+        "farm"
+      ],
+      "summary": "A piston is a block capable of pushing most entities and blocks when given a redstone signal. Some blocks cannot be moved, break when pushed or have other interactions with pistons. A piston can move up to twelve blocks at once. == Obtaini",
+      "chars": 10727
+    },
+    {
+      "id": "redstone/observer",
+      "title": "Observer",
+      "category": "redstone",
+      "keywords": [
+        "observer",
+        "detect",
+        "clock"
+      ],
+      "summary": "An observer is a block that emits a quick redstone pulse from its output side whenever its \"face\" detects that the block, fluid, or air directly in front of it has changed. == Obtaining == === Breaking === An observer requires a pickaxe t",
+      "chars": 3768
+    },
+    {
+      "id": "building/shelter",
+      "title": "Shelter",
+      "category": "building",
+      "keywords": [
+        "shelter",
+        "house",
+        "safe",
+        "night"
+      ],
+      "summary": "Shelters are created by players to essentially pass the night and fend off mobs. A list of shelter design and tutorials are as follows. == Types of shelters to consider == A mountain hideout A floating house A small dirt shack (good for t",
+      "chars": 12000
+    },
+    {
+      "id": "building/block",
+      "title": "Block",
+      "category": "building",
+      "keywords": [
+        "blocks",
+        "materials",
+        "placement"
+      ],
+      "summary": "Blocks are the basic units of a structure in Minecraft that make up the game's world. Many blocks can be collected and placed anywhere, and can also be used as helpful resources. == Behavior == Blocks are arranged in a 3-dimensional grid",
+      "chars": 6145
+    },
+    {
+      "id": "building/lighting",
+      "title": "Lighting",
+      "category": "building",
+      "keywords": [
+        "light",
+        "torch",
+        "spawn proof"
+      ],
+      "summary": "Light (or lighting) is a game mechanic that affects visibility, mob spawning, and the growth of some plants. There are three aspects of Minecraft's lighting system: light level, internal light level, and rendered brightness. == Light level",
+      "chars": 12000
+    },
+    {
+      "id": "animals/wolf",
+      "title": "Wolf",
+      "category": "animals",
+      "keywords": [
+        "wolf",
+        "tame",
+        "bones",
+        "dog",
+        "collar"
+      ],
+      "summary": "A wolf is a neutral mob that can be tamed using bones. Tamed wolves defend their owners against attackers and can assist in combat. Adult wolves can also be equipped with wolf armor, but only if tamed. == Spawning == Wild wolves spawn natu",
+      "chars": 12000
+    },
+    {
+      "id": "animals/taming",
+      "title": "Taming",
+      "category": "animals",
+      "keywords": [
+        "tame",
+        "animal",
+        "horse",
+        "wolf",
+        "cat"
+      ],
+      "summary": "Taming is a mechanic that allows the player to domesticate a wild mob. == List of mobs == === Tameable === For riding after being tamed Horse Zombie Horse Skeleton Horse‌[JE only] Donkey Mule Llama Trader Llama Nautilus Zombie Nautilus P",
+      "chars": 2861
+    },
+    {
+      "id": "animals/horse",
+      "title": "Horse",
+      "category": "animals",
+      "keywords": [
+        "horse",
+        "ride",
+        "saddle",
+        "tame"
+      ],
+      "summary": "A horse is a passive mob that can be ridden when tamed and saddled, and can wear horse armor. Different horses have different running speeds, jump heights, and health points, and these attributes can be inherited and improved through breedi",
+      "chars": 12000
+    },
+    {
+      "id": "animals/cat",
+      "title": "Cat",
+      "category": "animals",
+      "keywords": [
+        "cat",
+        "tame",
+        "ocelot",
+        "creeper"
+      ],
+      "summary": "A cat is a passive mob found in villages and swamp huts. They can be tamed. Creepers and phantoms are afraid of them. == Spawning == === Natural spawning === In Java Edition, cats can spawn every 1200 ticks (1 minute). A random player is",
+      "chars": 12000
+    },
+    {
+      "id": "animals/fishing",
+      "title": "Fishing",
+      "category": "animals",
+      "keywords": [
+        "fish",
+        "rod",
+        "food",
+        "treasure"
+      ],
+      "summary": "Fishing is the use of a fishing rod to obtain items, usually fish. == Catching fish == To fish, the player must use a fishing rod to cast the line into a body of water. The player's position does not matter; the player can be in the water",
+      "chars": 8605
+    }
+  ]
+}
