@@ -84,14 +84,29 @@ public final class BotCommands {
 				}))
 			.then(Commands.literal("stop")
 				.executes(context -> {
-					context.getSource().sendSuccess(() -> Component.literal("AIBrain: Stopp ist noch nicht verdrahtet."), false);
-					return 0;
+					boolean cancelled = gg.kai.aibrain.agent.AgentController.isBusy();
+					gg.kai.aibrain.agent.AgentController.cancel();
+					gg.kai.aibrain.bot.TaskManager.clear();
+					context.getSource().sendSuccess(() -> Component.literal(
+						cancelled ? "AIBrain: Aufgabe abgebrochen." : "AIBrain: nichts zu stoppen."), true);
+					return 1;
 				}))
 			.then(Commands.literal("task")
 				.then(Commands.argument("text", StringArgumentType.greedyString())
 					.executes(context -> {
-						context.getSource().sendSuccess(() -> Component.literal("AIBrain: Agent ist noch nicht verdrahtet."), false);
-						return 0;
+						if (!BotManager.isSpawned()) {
+							context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+							return 0;
+						}
+						String task = StringArgumentType.getString(context, "text");
+						boolean started = gg.kai.aibrain.agent.AgentController.submit(task);
+						if (!started) {
+							context.getSource().sendFailure(Component.literal(
+								"AIBrain konnte die Aufgabe nicht starten: " + gg.kai.aibrain.agent.AgentController.status()));
+							return 0;
+						}
+						context.getSource().sendSuccess(() -> Component.literal("AIBrain-Agent gestartet: " + task), true);
+						return 1;
 					})))
 		);
 	}

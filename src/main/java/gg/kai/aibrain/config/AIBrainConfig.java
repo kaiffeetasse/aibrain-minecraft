@@ -131,6 +131,11 @@ public final class AIBrainConfig {
 		return agent.has("maxSteps") ? agent.get("maxSteps").getAsInt() : 24;
 	}
 
+	public static int maxHistoryMessages() {
+		JsonObject agent = root.has("agent") ? root.getAsJsonObject("agent") : new JsonObject();
+		return agent.has("maxHistoryMessages") ? agent.get("maxHistoryMessages").getAsInt() : 40;
+	}
+
 	public static boolean autoRespawn() {
 		JsonObject agent = root.has("agent") ? root.getAsJsonObject("agent") : new JsonObject();
 		return !agent.has("autoRespawn") || agent.get("autoRespawn").getAsBoolean();

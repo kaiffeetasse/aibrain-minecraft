@@ -1,9 +1,133 @@
-# Example Mod
+# AIBrain — an LLM-driven virtual player for Minecraft 26.3
 
-## Setup
+Server-side Fabric mod that spawns a **real `ServerPlayer`** and lets a language model control it
+through deterministic tools. No screen, no keystrokes, no vision model: the agent reads the world
+through the server API and acts through game methods, one tick at a time.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+```
+player/console ──/aibrain task "..."──▶ AgentController
+                                          │  think  (OpenAI-compatible LLM, async)
+                                          ▼
+                                     ToolRegistry
+                                          │  act    (deterministic Java, server thread)
+                                          ▼
+                                     AIBrainPlayer  (real entity, real inventory, real world)
+```
+
+## Why this design is fast
+
+| Typical approach | AIBrain |
+|---|---|
+| Screenshot → vision model → mouse/keyboard | Block positions and inventories read directly from the server |
+| Client-side input simulation (Mineflayer/Baritone) | Server-side `ServerPlayer`, no network round-trip |
+| Guessing what happened | Every tool returns structured JSON that the model must verify |
+
+A* pathfinding, break-progress maths and inventory operations run as plain Java on the server
+thread, so one action costs ticks, not seconds of model latency.
+
+## Status (verified live, not aspirational)
+
+Live evidence is produced by `scripts/live_test.py`, which builds the mod, starts a real
+Minecraft 26.3 Fabric server, drives it over RCON and asserts world state.
+
+| Capability | Evidence |
+|---|---|
+| Spawn a virtual player that appears in `/list` with health, inventory, survival mode | selftest 7/7 |
+| Place a block, mine it with the **auto-selected correct tool**, pick up the drop, walk | selftest 7/7 |
+| A* pathfinding over terrain, arrival position checked by RCON | actions 5/5 |
+| Mine a specific coordinate, walk to the drop, collect it | actions 5/5 |
+| LLM agent loop: observe → plan → act → verify → finish | task 5/5 |
+| Build a 3-block wall from natural language, verified block-by-block in the world | task 5/5 |
+
+Example of a real run (DeepSeek):
+
+```
+Tool get_state {}
+Tool inventory {}
+Tool scan_blocks {"radius":8,"limit":40}
+Tool move_to {"x":6,"y":-60,"z":6}
+Tool place_block {"x":6,"y":-60,"z":6,"item":"minecraft:oak_planks"}
+Tool place_block {"x":6,"y":-59,"z":6,"item":"minecraft:oak_planks"}
+Tool place_block {"x":6,"y":-58,"z":6,"item":"minecraft:oak_planks"}
+Tool scan_blocks {"block":"minecraft:oak_planks","radius":8}
+Tool finish {...}
+```
+
+Not implemented yet (tracked in `PLAN.md`): crafting, containers, combat, block interaction,
+web/wiki/GitHub research tools, persistent skill library, multi-bot support.
+
+## Requirements
+
+- Minecraft Java **26.3** (unobfuscated, Java 25)
+- Fabric Loader **0.20.1**, Fabric API **0.169.0+26.3**
+- Java **25** to build and run
+
+## Build
+
+```bash
+export JAVA_HOME="$HOME/.local/jdk-25"    # or any JDK 25
+./gradlew build                            # -> build/libs/aibrain-0.1.0.jar
+```
+
+## Install
+
+1. Put `aibrain-0.1.0.jar` and Fabric API into the server's `mods/` directory.
+2. Provide an API key through the environment (never in the config file):
+
+```bash
+export AIBRAIN_API_KEY=...        # or DEEPSEEK_API_KEY
+```
+
+3. Start the server. A config file is created at `config/aibrain.json`.
+
+## Commands
+
+```
+/aibrain spawn [name]            spawn the virtual player at your position
+/aibrain remove                  remove it
+/aibrain status                  position, health, task and agent state
+/aibrain selftest                deterministic in-game test (no LLM)
+/aibrain goto <x> <y> <z>        A* pathfinding to a block position
+/aibrain mine <x> <y> <z>        break that block and collect the drop
+/aibrain task <natural language> run the LLM agent
+/aibrain stop                    cancel the running task
+```
+
+## Configuration (`config/aibrain.json`)
+
+```json
+{
+  "profile": "strict_survival",
+  "llm": { "baseUrl": "https://api.deepseek.com", "model": "deepseek-chat",
+           "maxTokens": 4096, "temperature": 0.2, "timeoutSeconds": 120 },
+  "agent": { "maxSteps": 24, "maxHistoryMessages": 40, "autoRespawn": true }
+}
+```
+
+Any OpenAI-compatible endpoint works (OpenAI, DeepSeek, Groq, vLLM, Ollama, OpenRouter) by changing
+`baseUrl` and `model`. `profile: "operator"` is reserved for the future `run_command` tool; the
+default keeps the bot inside normal survival rules.
+
+## Tests
+
+```bash
+./gradlew test                                          # A* unit tests
+python3 scripts/live_test.py                            # spawn/place/mine/pickup/move
+python3 scripts/live_test.py --scenario actions          # pathfinding + targeted mining
+python3 scripts/live_test.py --scenario task \
+  --give "minecraft:oak_planks 8" \
+  --task "Build a wall of 3 oak planks at x=6, z=6 ..." \
+  --expect "6,-60,6,minecraft:oak_planks"                # full LLM run + RCON assertions
+```
+
+The harness refuses to report success without reading the result back from the running game.
+
+## Attribution
+
+- Fake-player technique studied from [Carpet](https://github.com/gnembon/fabric-carpet) (MIT).
+- Architecture inspired by Voyager (skill library) and Mindcraft (LLM + tool loop); no code copied.
+- Not affiliated with Mojang or Microsoft. "Minecraft" is a trademark of Mojang Synergies AB.
 
 ## License
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+MIT — see `LICENSE`.

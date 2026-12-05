@@ -245,16 +245,46 @@ def scenario_actions(server: Server, checks: Checks) -> None:
     checks.check("dirt drop was collected", after_dirt > before_dirt, f"dirt {before_dirt}->{after_dirt}")
 
 
-def scenario_task(server: Server, checks: Checks, task: str) -> None:
+def wait_agent_done(server: Server, timeout: float = 300.0) -> dict:
+    """Waits until AgentController reports a final OK/FAIL line."""
+    deadline = time.time() + timeout
+    status: dict = {}
+    while time.time() < deadline:
+        status = parse_status(server.cmd("aibrain status"))
+        last = str(status.get("last", ""))
+        if last.startswith("OK agent:") or last.startswith("FAIL agent:"):
+            return status
+        time.sleep(1.5)
+    return status
+
+
+def block_matches(server: Server, x: int, y: int, z: int, block: str) -> bool:
+    raw = server.cmd(f"execute if block {x} {y} {z} {block}")
+    return "Test passed" in raw or "passed" in raw.lower()
+
+
+def scenario_task(server: Server, checks: Checks, task: str, give: str = "", expect: list[str] | None = None) -> None:
     print(f"\n== scenario: agent task '{task}' ==")
     server.cmd(f"aibrain spawn {BOT}")
     time.sleep(1.0)
-    previous = str(parse_status(server.cmd("aibrain status")).get("last", "no task yet"))
-    print(server.cmd(f'aibrain task "{task}"').strip())
-    status = wait_task_done(server, previous, timeout=300)
+    if give:
+        print(server.cmd(f"give {BOT} {give}").strip())
+        time.sleep(0.5)
+    print(server.cmd(f"aibrain task {task}").strip())
+    status = wait_agent_done(server, timeout=420)
     last = str(status.get("last", ""))
-    checks.check("task finished", status.get("task") == "idle", str(status.get("task")))
-    checks.check("task reported success", last.startswith("OK"), last)
+    checks.check("agent reached a final state", last.startswith("OK agent:") or last.startswith("FAIL agent:"), last)
+    checks.check("agent reported success", last.startswith("OK agent:"), last)
+
+    trace = [line for line in server.log_text().splitlines() if "Tool " in line or "Agent " in line]
+    print("--- agent trace (last 12) ---")
+    for line in trace[-12:]:
+        print("  " + line.split("]: ", 1)[-1][:200])
+
+    for spec in expect or []:
+        x, y, z, block = spec.split(",")
+        ok = block_matches(server, int(x), int(y), int(z), block.strip())
+        checks.check(f"world contains {block.strip()} at {x},{y},{z}", ok)
 
 
 def main() -> int:
@@ -262,6 +292,8 @@ def main() -> int:
     parser.add_argument("--no-build", action="store_true")
     parser.add_argument("--scenario", default="selftest", choices=["selftest", "actions", "task"])
     parser.add_argument("--task", default="")
+    parser.add_argument("--give", default="", help="Items to give the bot before the task, e.g. 'minecraft:oak_planks 8'")
+    parser.add_argument("--expect", action="append", default=[], help="x,y,z,blockid that must exist after the task")
     parser.add_argument("--keep-server", action="store_true")
     parser.add_argument("--log", default=str(ROOT / "testserver" / "live_test.log"))
     args = parser.parse_args()
@@ -288,7 +320,7 @@ def main() -> int:
         elif args.scenario == "actions":
             scenario_actions(server, checks)
         else:
-            scenario_task(server, checks, args.task)
+            scenario_task(server, checks, args.task, args.give, args.expect)
     finally:
         if not args.keep_server:
             print("== stopping server ==")

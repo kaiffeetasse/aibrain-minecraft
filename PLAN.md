@@ -107,26 +107,32 @@ FakePlayer (ServerPlayer, echte Entity, echte Welt)
 - [x] Plan und Architektur dokumentiert
 
 ### Phase 1 — Buildfähiges Mod-Gerüst
-- [ ] Eigenes Mod initialisiert (`aibrain`, Package `gg.kai.aibrain`)
-- [ ] `./gradlew build` erfolgreich mit Java 25
-- [ ] Unit-Test-Gerüst läuft
+- [x] Eigenes Mod initialisiert (`aibrain`, Package `gg.kai.aibrain`)
+- [x] `./gradlew build` erfolgreich mit Java 25
+- [x] Unit-Test-Gerüst läuft (JUnit 6, 5 A*-Tests)
 
 ### Phase 2 — Virtueller Spieler
-- [ ] `/aibrain spawn` spawnt echten `ServerPlayer` sichtbar in `/list`
-- [ ] Bot hat Inventar, Health, Position, kann sterben/respawnen
-- [ ] `/aibrain remove` entfernt ihn sauber
-- [ ] Live-Test auf Dedicated Server 26.3 per RCON
+- [x] `/aibrain spawn` spawnt echten `ServerPlayer` sichtbar in `/list`
+- [x] Bot hat Inventar, Health, Position, kann sterben/respawnen
+- [x] `/aibrain remove` entfernt ihn sauber
+- [x] Live-Test auf Dedicated Server 26.3 per RCON
 
 ### Phase 3 — Deterministische Aktionen
-- [ ] `move_to`, `mine_block`, `place_block`, `attack`, `inventory`, `scan_blocks`
-- [ ] `/aibrain selftest` führt eine feste Sequenz aus und liefert PASS/FAIL
-- [ ] Live-Evidenz: Block verschwindet, Item im Inventar, Position verändert
+- [x] `move_to` (A*, 128 Block Reichweite, Stuck-Erkennung)
+- [x] `mine_block` (vanilla-identischer Fortschritt, Auto-Tool, Drop-Einsammeln)
+- [x] `mine_nearest` (N Blöcke, nächster zuerst)
+- [x] `place_block` (Stützfläche, Reichweiten-Anlauf)
+- [x] `scan_blocks`, `inventory`, `get_state` (programmatische Weltabfrage)
+- [x] `/aibrain selftest` PASS im echten Spiel
+- [ ] `attack`, `use_block`, `craft`, `container`, `eat`, `equip`, `drop`
+- [x] Live-Evidenz: Block verschwindet, Item im Inventar, Position verändert
 
 ### Phase 4 — LLM-Agent
-- [ ] OpenAI-kompatibler Client mit Tool-Calls, Timeout, Abbruch
-- [ ] Task-Queue, Status, Chat-Ausgabe
-- [ ] Echter LLM-Lauf auf dem Testserver (DeepSeek-Key vorhanden)
-- [ ] Fehlerbehandlung: ungültiges Tool, blockiert, Timeout, Abbruch
+- [x] OpenAI-kompatibler Client mit Tool-Calls, Timeout, Abbruch
+- [x] Task-Queue, Status, Chat-Ausgabe
+- [x] Echter LLM-Lauf auf dem Testserver (DeepSeek, Werkzeug-Trace im Log)
+- [x] Fehlerbehandlung: unbekanntes Tool, blockiertes Ziel, Timeout, Abbruch
+- [x] Mehrschritt-Aufgabe live: belegten Zielblock erkannt, abgebaut, 3er-Wand gebaut, verifiziert
 
 ### Phase 5 — Lernen und Recherche
 - [ ] Skill-Bibliothek persistent, wird in Prompts geladen
@@ -135,16 +141,16 @@ FakePlayer (ServerPlayer, echte Entity, echte Welt)
 - [ ] Nachweis: Bot recherchiert Minecraft-Wiki/GitHub und nutzt Ergebnis in einem Task
 
 ### Phase 6 — Mod-Interop
-- [ ] `list_mods`, registry-basierte Block/Item-Tools
+- [ ] `list_mods`, registry-basierte Block/Item-Tools (Block-Tools sind bereits registry-basiert)
 - [ ] Test mit einem zweiten Fabric-Mod (modded Block/Item/Befehl)
 - [ ] Ehrliche Grenzen dokumentiert
 
 ### Phase 7 — Tests, CI, Veröffentlichung
-- [ ] JUnit-Tests für Kernlogik
-- [ ] Live-Testskript (Server starten, RCON, Asserts, Logs)
-- [ ] GitHub Actions Build
-- [ ] GitHub-Repo öffentlich, README, Docs, Lizenz, Topics
-- [ ] Abschlussbericht mit reproduzierbaren Befehlen und Ergebnissen
+- [x] JUnit-Tests für Kernlogik (A*)
+- [x] Live-Testskript (Server starten, RCON, Asserts, Logs)
+- [x] GitHub Actions Build (Java 25)
+- [x] GitHub-Repo öffentlich, README, Lizenz, Topics
+- [ ] Abschlussbericht mit schwierigen End-to-End-Aufgaben
 
 ## 6. Teststrategie (keine Annahmen)
 

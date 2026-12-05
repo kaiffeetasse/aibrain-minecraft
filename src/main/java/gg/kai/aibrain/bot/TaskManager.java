@@ -11,6 +11,7 @@ import gg.kai.aibrain.AIBrainMod;
 public final class TaskManager {
 	private static final Deque<BotTask> QUEUE = new ArrayDeque<>();
 	private static BotTask current;
+	private static BotTask lastFinished;
 	private static String lastResult = "no task yet";
 
 	private TaskManager() {
@@ -41,11 +42,16 @@ public final class TaskManager {
 			return;
 		}
 		if (current.isDone()) {
+			lastFinished = current;
 			String payload = current.resultJson();
 			lastResult = (current.isFailed() ? "FAIL " : "OK ") + (payload != null ? payload : current.status());
 			AIBrainMod.LOGGER.info("Task finished: {} -> {}", current.status(), lastResult);
 			current = null;
 		}
+	}
+
+	public static BotTask lastFinishedTask() {
+		return lastFinished;
 	}
 
 	public static boolean isBusy() {
