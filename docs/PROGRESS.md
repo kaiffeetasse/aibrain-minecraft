@@ -1,10 +1,10 @@
 # Fortschritt
 
-Stand: 2026-12-06 00:21 · 0/9 Szenarien bestanden
+Stand: 2026-12-06 00:26 · 0/9 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
-| `wood-to-sword` | Ohne Hilfsmittel 6 Stämme abbauen und daraus ein Holzschwert craften. | offen | – | noch nie gelaufen |
+| `wood-to-sword` | Ohne Hilfsmittel 6 Stämme abbauen und daraus ein Holzschwert craften. | offen | 2026-12-06 00:26:37 | offen: sticks, sword |
 | `wooden-pickaxe-stone` | Holzspitzhacke craften und damit 5 Bruchstein abbauen (Werkzeugpflicht verstehen). | offen | – | noch nie gelaufen |
 | `shelter-night` | Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben. | offen | – | noch nie gelaufen |
 | `kill-zombie-drops` | Einen Zombie im Nahkampf besiegen und den Drop einsammeln. | offen | – | noch nie gelaufen |
@@ -16,3 +16,4 @@ Stand: 2026-12-06 00:21 · 0/9 Szenarien bestanden
 
 ## Letzte Läufe
 
+- 2026-12-06 00:26:37 · `wood-to-sword` · FAIL · sticks✗, sword✗, wood✓

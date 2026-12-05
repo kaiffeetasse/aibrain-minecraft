@@ -195,21 +195,32 @@ public final class AgentController {
 		requestDeadline = System.currentTimeMillis() + (AIBrainConfig.timeoutSeconds() + 15) * 1000L;
 	}
 
+	private static String roleOf(JsonObject message) {
+		return message.has("role") ? message.get("role").getAsString() : "";
+	}
+
 	private static List<JsonObject> trimmedHistory() {
 		int limit = Math.max(8, AIBrainConfig.maxHistoryMessages());
 		if (history.size() <= limit) {
 			return history;
 		}
-		List<JsonObject> trimmed = new ArrayList<>(history.subList(history.size() - limit, history.size()));
+		// The system prompt and the original task message are pinned: dropping
+		// them made the model answer "no explicit task was given" mid-run.
+		List<JsonObject> trimmed = new ArrayList<>();
+		trimmed.add(history.getFirst());
+		int start = 1;
+		if (history.size() > 1 && "user".equals(roleOf(history.get(1)))) {
+			trimmed.add(history.get(1));
+			start = 2;
+		}
+		int budget = Math.max(4, limit - trimmed.size());
+		int from = Math.max(start, history.size() - budget);
+		List<JsonObject> tail = new ArrayList<>(history.subList(from, history.size()));
 		// Never start the window with an orphan tool result.
-		while (!trimmed.isEmpty() && "tool".equals(trimmed.getFirst().has("role")
-			? trimmed.getFirst().get("role").getAsString() : "")) {
-			trimmed.removeFirst();
+		while (!tail.isEmpty() && "tool".equals(roleOf(tail.getFirst()))) {
+			tail.removeFirst();
 		}
-		// Keep the system prompt first.
-		if (!trimmed.isEmpty() && !"system".equals(trimmed.getFirst().get("role").getAsString())) {
-			trimmed.addFirst(history.getFirst());
-		}
+		trimmed.addAll(tail);
 		return trimmed;
 	}
 

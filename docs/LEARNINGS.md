@@ -24,6 +24,13 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Fix:** `WalkTask` prüft die echte Distanz zum Ziel und scheitert, wenn mehr als zwei Blöcke fehlen.
 - **Beleg:** Nach dem Fix lief der Bot von x=96.0 nach x=88.0 (acht Blöcke West) und meldete korrekt Erfolg.
 
+## 2026-12-06 · Aufgabe fiel aus dem Kontextfenster
+
+- **Erkenntnis:** Der Agent beendete den Auftrag „6 Stämme → Holzschwert" mit `OK` und der Begründung „No explicit task was given", obwohl er zuvor Stämme abgebaut hatte. Ergebnis: 6 Stämme im Inventar, 0 Stöcke, kein Schwert.
+- **Ursache:** `trimmedHistory()` schnitt bei vollem Kontextfenster die ursprüngliche Aufgaben-Nachricht weg; übrig blieben Systemprompt und die letzten Tool-Ergebnisse.
+- **Fix:** Systemprompt und Aufgaben-Nachricht werden gepinnt, nur der Verlauf dazwischen rollt (`roleOf`-Hilfsmethode, Tail beginnt nie mit einem verwaisten Tool-Ergebnis).
+- **Beleg:** erneuter Lauf von `wood-to-sword` nach dem Deploy.
+
 ## 2026-12-05 · Werkzeugpflicht
 
 - **Erkenntnis:** `mine_nearest` lief bei Stein ohne Spitzhacke eine Stunde auf `0/40`.
