@@ -90,6 +90,13 @@ public final class WalkTask implements BotTask {
 	}
 
 	private void finish(AIBrainPlayer bot) {
+		double distance = Math.sqrt(bot.blockPosition().distSqr(goal));
+		if (distance > 2.0) {
+			// A collapsed path must never be reported as an arrival.
+			fail(String.format("stopped %.1f blocks from the goal at %s", distance,
+				bot.blockPosition().toShortString()));
+			return;
+		}
 		done = true;
 		result = String.format("{\"arrived\":true,\"pos\":[%.1f,%.1f,%.1f],\"goal\":[%d,%d,%d],\"ticks\":%d}",
 			bot.getX(), bot.getY(), bot.getZ(), goal.getX(), goal.getY(), goal.getZ(), ticks);
