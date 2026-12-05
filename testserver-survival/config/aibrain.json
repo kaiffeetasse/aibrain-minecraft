@@ -8,7 +8,7 @@
     "timeoutSeconds": 150
   },
   "agent": {
-    "maxSteps": 60,
+    "maxSteps": 200,
     "maxHistoryMessages": 80,
     "autoRespawn": true,
     "chatPrefix": "[AIBrain]"

@@ -45,3 +45,8 @@ testserver/
 # python
 __pycache__/
 *.pyc
+testserver-survival/logs/
+testserver-survival/world*/
+testserver-survival/usercache.json
+testserver-survival/config/aibrain.json
+testserver-survival/crash-reports/
