@@ -1,0 +1,11 @@
+{
+  "name": "chop_logs_craft_wooden_sword",
+  "when_to_use": "When starting from scratch with no tools and needing logs, planks, crafting table, sticks and a wooden sword.",
+  "steps": [
+    "[\"get_state to find position and whether on ground\",\"scan_blocks #minecraft:logs radius 24 to locate trees; prefer trunks whose base y is at or below bot y (reachable by walking)\",\"move_to the tree base; if stuck, move to a nearby reachable spot within ~2 blocks of a log\",\"mine_block each log column bottom-up (mine_block x,y,z)\",\"collect_items radius 6 to pick up drops (drops may not auto-collect)\",\"repeat until 6 logs in inventory (verify with inventory)\",\"craft minecraft:oak_planks count 24 (1 log \u003d 4 planks)\",\"craft minecraft:crafting_table count 1\",\"craft minecraft:stick count 4\",\"craft minecraft:wooden_sword count 1\",\"inventory to verify final counts\"]"
+  ],
+  "notes": "mine_nearest can fail with \u0027no path\u0027 when the bot is on leaves/floating; fall to solid ground first. mine_block drops are not always auto-collected - call collect_items. Crafting planks with count\u003d24 may report crafted\u003d6 but still yields 24 planks (it processes per-log).",
+  "success": 1,
+  "failures": 0,
+  "updated": 1796513394192
+}
