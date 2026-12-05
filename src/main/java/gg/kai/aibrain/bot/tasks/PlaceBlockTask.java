@@ -83,6 +83,25 @@ public final class PlaceBlockTask implements BotTask {
 		}
 
 		attempts++;
+		if (tryPlaceAt(bot, target, item)) {
+			finish(true, "placed " + bot.level().getBlockState(target).getBlock() + " at " + target.toShortString());
+			return;
+		}
+		if (attempts > 40) {
+			finish(false, "no supporting face allowed placement at " + target.toShortString());
+		}
+	}
+
+	/** One placement attempt at a target block. Returns true when the world changed. */
+	public static boolean tryPlaceAt(AIBrainPlayer bot, BlockPos target, Item item) {
+		ServerLevel level = bot.level();
+		BlockState current = level.getBlockState(target);
+		if (!current.isAir() && !current.canBeReplaced()) {
+			return false;
+		}
+		if (!InventoryTools.select(bot, item)) {
+			return false;
+		}
 		ItemStack stack = bot.getMainHandItem();
 		for (Direction direction : Direction.values()) {
 			BlockPos support = target.relative(direction);
@@ -96,15 +115,11 @@ public final class PlaceBlockTask implements BotTask {
 			BlockHitResult hit = new BlockHitResult(hitPoint, face, support, false);
 			BotActions.lookAt(bot, Vec3.atCenterOf(target));
 			bot.gameMode.useItemOn(bot, level, stack, InteractionHand.MAIN_HAND, hit);
-			BlockState after = level.getBlockState(target);
-			if (!after.isAir()) {
-				finish(true, "placed " + after.getBlock() + " at " + target.toShortString());
-				return;
+			if (!level.getBlockState(target).isAir()) {
+				return true;
 			}
 		}
-		if (attempts > 40) {
-			finish(false, "no supporting face allowed placement at " + target.toShortString());
-		}
+		return false;
 	}
 
 	private void finish(boolean ok, String message) {

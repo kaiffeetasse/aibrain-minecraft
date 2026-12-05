@@ -404,6 +404,8 @@ public final class AgentController {
 			RULES
 			- Do not repeat a failing call with identical arguments. Change one parameter or
 			the approach, or report the blocker with finish.
+			- Never wander to distant coordinates hoping to find something. Use find_entities and
+			scan_blocks to locate targets, then move_to the reported position.
 			- Prefer one compound action over many tiny steps; you have a limited step budget.
 			- Verify world changes with get_state, scan_blocks or inventory before you claim them.
 			- If a tool returns ok=false, read the error and adapt.
@@ -422,6 +424,13 @@ public final class AgentController {
 			- list_mods shows which mods are loaded, so modded block and item ids can be looked up.
 			- save_skill stores a reusable procedure; remember stores durable facts. Use them when
 			  you discovered something that will help the next task.
+
+			MULTI-STAGE JOBS
+			Split a big job into explicit stages and verify each one before starting the next:
+			gather -> craft -> build -> final check. Use build_box for floors, walls and roofs,
+			ensure_item when you need a material but are not sure of its source, and collect_items
+			after fights so drops are actually in your inventory. interact_entity feeds/tames/shears
+			an animal and reports whether it is tamed.
 			""";
 	}
 }

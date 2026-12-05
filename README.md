@@ -60,16 +60,18 @@ Tool finish {...}
 
 ## Tools
 
-Observation: `get_state`, `scan_blocks` (id or tag, histogram without filter), `inventory`, `list_mods`.
+Observation: `get_state`, `scan_blocks` (id or tag, histogram without filter), `inventory`, `list_mods`,
+`find_entities` (positions, distance, tamed state).
 
 Movement: `move_to` (A*, 128-block limit, stuck detection).
 
 World: `mine_block`, `mine_nearest` (N blocks, nearest first, collects drops), `place_block`,
-`use_block` (doors, buttons, levers, tables, mod machines), `attack` (melee with vanilla cooldown),
-`container` (deposit/withdraw with item filter).
+`build_box` (floor/walls/roof in one deterministic pass), `use_block` (doors, buttons, levers, tables,
+mod machines), `attack` (melee with vanilla cooldown), `container` (deposit/withdraw with item filter),
+`collect_items` (walk to drops and pick them up), `interact_entity` (tame/feed/shear, reports tamed).
 
-Items: `craft` (real recipe manager, shape-checked, 3x3 needs a nearby crafting table), `eat`,
-`equip`, `drop`.
+Items: `craft` (real recipe manager, shape-checked, 3x3 needs a nearby crafting table), `ensure_item`
+(inventory → block source → mob drop), `eat`, `equip`, `drop`.
 
 Research: `web_search`, `fetch_url`, `github_file` (allowlist, size limit, cache, off-thread).
 

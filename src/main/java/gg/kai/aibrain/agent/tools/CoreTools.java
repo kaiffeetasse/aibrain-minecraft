@@ -31,6 +31,7 @@ import gg.kai.aibrain.bot.tasks.MoveToTask;
 import gg.kai.aibrain.bot.tasks.PlaceBlockTask;
 import gg.kai.aibrain.util.BlockScan;
 
+import static gg.kai.aibrain.agent.ToolRegistry.bool;
 import static gg.kai.aibrain.agent.ToolRegistry.integer;
 import static gg.kai.aibrain.agent.ToolRegistry.props;
 import static gg.kai.aibrain.agent.ToolRegistry.schema;
@@ -60,6 +61,11 @@ public final class CoreTools {
 		registry.register(eatTool());
 		registry.register(equipTool());
 		registry.register(dropTool());
+		registry.register(buildBoxTool());
+		registry.register(ensureItemTool());
+		registry.register(interactEntityTool());
+		registry.register(collectItemsTool());
+		registry.register(findEntitiesTool());
 		registry.register(finishTool());
 	}
 
@@ -540,6 +546,150 @@ public final class CoreTools {
 		}
 		container.setChanged();
 		return moved;
+	}
+
+	private static AgentTool buildBoxTool() {
+		JsonObject properties = props(
+			"x1", integer("First corner x"),
+			"y1", integer("First corner y"),
+			"z1", integer("First corner z"));
+		properties.add("x2", integer("Second corner x"));
+		properties.add("y2", integer("Second corner y"));
+		properties.add("z2", integer("Second corner z"));
+		properties.add("block", string("Block item id to build with, e.g. minecraft:oak_planks"));
+		properties.add("hollow", bool("true builds only the outer shell, false fills the whole box"));
+		return ToolRegistry.tool("build_box",
+			"Builds a solid or hollow box between two corners, bottom layer first, nearest block first, "
+				+ "verifying every placement. Use it for floors, walls, roofs and simple houses instead of "
+				+ "placing blocks one by one.",
+			schema(properties, "x1", "y1", "z1", "x2", "y2", "z2", "block"),
+			(bot, args) -> {
+				Item item = resolveItem(args.get("block").getAsString().trim());
+				if (item == null) {
+					return ToolCallResult.error("unknown block item: " + args.get("block").getAsString());
+				}
+				if (InventoryTools.count(bot, item) <= 0) {
+					return ToolCallResult.error("no " + args.get("block").getAsString() + " in inventory; craft or gather it first");
+				}
+				boolean hollow = args.has("hollow") && args.get("hollow").getAsBoolean();
+				return ToolCallResult.action(new gg.kai.aibrain.bot.tasks.BuildBoxTask(
+					new BlockPos(reqInt(args, "x1"), reqInt(args, "y1"), reqInt(args, "z1")),
+					new BlockPos(reqInt(args, "x2"), reqInt(args, "y2"), reqInt(args, "z2")),
+					item, hollow));
+			});
+	}
+
+	private static AgentTool ensureItemTool() {
+		JsonObject properties = props(
+			"item", string("Item id to obtain, e.g. minecraft:bone"),
+			"count", integer("How many, default 1"));
+		return ToolRegistry.tool("ensure_item",
+			"Obtains N items using a deterministic source plan: inventory, then the block that drops it, "
+				+ "then the mob that drops it. Use it when you need a material but do not want to guess "
+				+ "where it comes from.",
+			schema(properties, "item"),
+			(bot, args) -> {
+				Item item = resolveItem(args.get("item").getAsString().trim());
+				if (item == null) {
+					return ToolCallResult.error("unknown item: " + args.get("item").getAsString());
+				}
+				int count = Math.max(1, Math.min(64, optInt(args, "count", 1)));
+				return ToolCallResult.action(new gg.kai.aibrain.bot.tasks.EnsureItemTask(item, count));
+			});
+	}
+
+	private static AgentTool interactEntityTool() {
+		JsonObject properties = props(
+			"entity", string("Entity id, e.g. minecraft:wolf"),
+			"item", string("Optional item to hold while interacting, e.g. minecraft:bone"));
+		return ToolRegistry.tool("interact_entity",
+			"Right-clicks the nearest entity of a type, e.g. feeding a bone to a wolf to tame it, "
+				+ "shearing a sheep or breeding animals. The bot must already be within 3 blocks.",
+			schema(properties, "entity"),
+			(bot, args) -> {
+				String typeId = args.get("entity").getAsString().trim();
+				List<net.minecraft.world.entity.Entity> found = bot.level().getEntities(bot,
+					bot.getBoundingBox().inflate(8.0),
+					entity -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals(typeId));
+				if (found.isEmpty()) {
+					return ToolCallResult.error("no " + typeId + " within 8 blocks");
+				}
+				net.minecraft.world.entity.Entity nearest = found.getFirst();
+				for (net.minecraft.world.entity.Entity entity : found) {
+					if (entity.distanceTo(bot) < nearest.distanceTo(bot)) {
+						nearest = entity;
+					}
+				}
+				if (nearest.distanceTo(bot) > 3.5) {
+					return ToolCallResult.error("nearest " + typeId + " is " + round(nearest.distanceTo(bot))
+						+ " blocks away; move_to its position first");
+				}
+				if (args.has("item") && !args.get("item").getAsString().isBlank()) {
+					Item item = resolveItem(args.get("item").getAsString().trim());
+					if (item == null || !InventoryTools.select(bot, item)) {
+						return ToolCallResult.error("item not available: " + args.get("item").getAsString());
+					}
+				}
+				BotActions.lookAt(bot, nearest.position().add(0.0, nearest.getBbHeight() * 0.5, 0.0));
+				var result = bot.interactOn(nearest, net.minecraft.world.InteractionHand.MAIN_HAND,
+					nearest.position().add(0.0, nearest.getBbHeight() * 0.5, 0.0));
+				JsonObject json = new JsonObject();
+				json.addProperty("ok", result.consumesAction());
+				json.addProperty("result", result.toString());
+				json.addProperty("entity", typeId);
+				json.addProperty("distance", round(nearest.distanceTo(bot)));
+				if (nearest instanceof net.minecraft.world.entity.TamableAnimal tamable) {
+					json.addProperty("tamed", tamable.isTame());
+					json.addProperty("owner", tamable.getOwner() == null ? "" : tamable.getOwner().getName().getString());
+				}
+				return ToolCallResult.immediate(json.toString());
+			});
+	}
+
+	private static AgentTool collectItemsTool() {
+		JsonObject properties = props("radius", integer("Search radius in blocks, default 8"));
+		return ToolRegistry.tool("collect_items",
+			"Walks to dropped items within the radius and picks them up, e.g. bones after a fight or "
+				+ "drops from a broken block.",
+			schema(properties),
+			(bot, args) -> ToolCallResult.action(new gg.kai.aibrain.bot.tasks.CollectItemsTask(
+				args.has("radius") ? args.get("radius").getAsDouble() : 8.0)));
+	}
+
+	private static AgentTool findEntitiesTool() {
+		JsonObject properties = props("type", string("Optional entity id, e.g. minecraft:wolf"));
+		properties.add("radius", integer("Search radius in blocks, default 32, max 64"));
+		return ToolRegistry.tool("find_entities",
+			"Lists entities around the bot with exact positions and distance. Use this instead of walking "
+				+ "around when you need to locate a mob.",
+			schema(properties),
+			(bot, args) -> {
+				String typeId = args.has("type") ? args.get("type").getAsString().trim() : "";
+				int radius = Math.max(4, Math.min(64, optInt(args, "radius", 32)));
+				JsonArray entities = new JsonArray();
+				for (net.minecraft.world.entity.Entity entity : bot.level().getEntities(bot,
+					bot.getBoundingBox().inflate(radius),
+					candidate -> typeId.isEmpty()
+						|| BuiltInRegistries.ENTITY_TYPE.getKey(candidate.getType()).toString().equals(typeId))) {
+					if (entity == bot) {
+						continue;
+					}
+					JsonObject entry = new JsonObject();
+					entry.addProperty("type", BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+					entry.add("pos", numbers(entity.getX(), entity.getY(), entity.getZ()));
+					entry.addProperty("distance", round(entity.distanceTo(bot)));
+					entry.addProperty("alive", entity.isAlive());
+					if (entity instanceof net.minecraft.world.entity.TamableAnimal tamable) {
+						entry.addProperty("tamed", tamable.isTame());
+					}
+					entities.add(entry);
+				}
+				JsonObject json = new JsonObject();
+				json.addProperty("ok", true);
+				json.addProperty("count", entities.size());
+				json.add("entities", entities);
+				return ToolCallResult.immediate(json.toString());
+			});
 	}
 
 	// --- helpers ------------------------------------------------------------
