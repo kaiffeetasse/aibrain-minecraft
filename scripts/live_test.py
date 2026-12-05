@@ -235,6 +235,9 @@ def scenario_actions(server: Server, checks: Checks) -> None:
         checks.check("bot physically reached the goal", False, "no position")
 
     before_dirt = count_inventory(server, "minecraft:dirt")
+    server.cmd("setblock 10 -61 8 minecraft:dirt")
+    time.sleep(0.5)
+    checks.check("test block prepared", block_matches(server, 10, -61, 8, "minecraft:dirt"))
     previous = str(parse_status(server.cmd("aibrain status")).get("last", ""))
     print(server.cmd("aibrain mine 10 -61 8").strip())
     status = wait_task_done(server, previous, timeout=180)

@@ -103,13 +103,17 @@ public final class MineBlockTask implements BotTask {
 	private void collect(AIBrainPlayer bot) {
 		List<net.minecraft.world.entity.item.ItemEntity> drops = bot.level()
 			.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bot.getBoundingBox().inflate(8.0));
-		if (ticks > 200) {
+		if (ticks > 240) {
 			finish(false, "timeout collecting drops");
 			return;
 		}
 		if (drops.isEmpty()) {
-			collected = BotActions.countAllItems(bot);
-			finish(true, null);
+			// Item entities are indexed a tick after they spawn: do not give up
+			// on the first empty poll.
+			if (ticks > 30) {
+				collected = BotActions.countAllItems(bot);
+				finish(true, null);
+			}
 			return;
 		}
 		net.minecraft.world.entity.item.ItemEntity nearest = drops.getFirst();
@@ -118,15 +122,11 @@ public final class MineBlockTask implements BotTask {
 				nearest = drop;
 			}
 		}
-		if (nearest.position().distanceTo(bot.position()) <= 1.6) {
+		if (nearest.position().distanceTo(bot.position()) <= 2.0) {
 			BotActions.pickupNearbyItems(bot, 3.0);
-			if (ticks > 5) {
-				collected = BotActions.countAllItems(bot);
-				finish(true, null);
-			}
-			return;
+		} else {
+			BotActions.stepToward(bot, nearest.position(), 0.3);
 		}
-		BotActions.stepToward(bot, nearest.position(), 0.3);
 	}
 
 	private void finish(boolean ok, String why) {
