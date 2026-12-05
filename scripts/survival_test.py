@@ -36,13 +36,14 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 def inventory(port: int) -> dict[str, int]:
     raw = cmd(f"data get entity {BOT} Inventory", port)
     items: dict[str, int] = {}
-    for match in re.finditer(r'id: "([^"]+)",?\s*count: (\d+)', raw):
-        items[match.group(1)] = items.get(match.group(1), 0) + int(match.group(2))
-    for match in re.finditer(r'id: "([^"]+)"', raw):
-        items.setdefault(match.group(1), 1)
-    # NBT prints count before id in some versions
-    for match in re.finditer(r'count: (\d+),?\s*Slot: \d+b, id: "([^"]+)"', raw):
-        items[match.group(2)] = items.get(match.group(2), 0) + int(match.group(1))
+    # Entries look like {count: 2, Slot: 0b, id: "minecraft:dirt"} in any order,
+    # with optional component compounds that must not confuse the parser.
+    for entry in re.findall(r"\{[^{}]*\}", raw):
+        match = re.search(r'id: "([^"]+)"', entry)
+        if not match:
+            continue
+        count = re.search(r"count: (\d+)", entry)
+        items[match.group(1)] = items.get(match.group(1), 0) + (int(count.group(1)) if count else 1)
     return items
 
 
