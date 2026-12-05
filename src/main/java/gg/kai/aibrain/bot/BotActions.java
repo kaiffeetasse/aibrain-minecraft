@@ -38,36 +38,58 @@ public final class BotActions {
 
 	/** Moves one step toward a target. Returns true when within reach. */
 	public static boolean moveStep(AIBrainPlayer bot, Vec3 target, double speed) {
+		return stepToward(bot, target, speed);
+	}
+
+	/**
+	 * Kinematic step with block-collision checks: walks, steps up one block and
+	 * drops from ledges. Returns true when the target is reached.
+	 */
+	public static boolean stepToward(AIBrainPlayer bot, Vec3 target, double speed) {
+		Level level = bot.level();
 		Vec3 current = bot.position();
 		double dx = target.x - current.x;
 		double dz = target.z - current.z;
 		double distance = Math.sqrt(dx * dx + dz * dz);
-		if (distance <= 0.35) {
+		if (distance <= 0.25 && Math.abs(target.y - current.y) <= 1.0) {
 			return true;
 		}
 		lookAt(bot, target);
-		double step = Math.min(speed, distance);
-		double nextX = current.x + dx / distance * step;
-		double nextZ = current.z + dz / distance * step;
+		double step = Math.min(speed, Math.max(distance, 1.0e-4));
+		double ux = distance > 1.0e-6 ? dx / distance : 0.0;
+		double uz = distance > 1.0e-6 ? dz / distance : 0.0;
+		double nextX = current.x + ux * step;
+		double nextZ = current.z + uz * step;
 		double nextY = current.y;
 
 		BlockPos feet = BlockPos.containing(nextX, nextY + 0.1, nextZ);
 		BlockPos head = feet.above();
-		Level level = bot.level();
-		boolean blocked = !isPassable(level, feet) || !isPassable(level, head);
-		if (blocked) {
+		if (!isPassable(level, feet) || !isPassable(level, head)) {
 			BlockPos stepUp = feet.above();
 			if (isPassable(level, stepUp) && isPassable(level, stepUp.above())) {
 				nextY += 1.0;
 			} else {
 				return false;
 			}
+		} else if (isPassable(level, feet.below())) {
+			// No ground under the next position: drop, but land on the first
+			// solid block instead of sinking into it.
+			double descend = Math.min(0.5, Math.max(0.0, current.y - target.y));
+			if (descend <= 0.0) {
+				descend = 0.5;
+			}
+			nextY = current.y - descend;
+			BlockPos landing = BlockPos.containing(nextX, nextY + 0.1, nextZ);
+			if (!isPassable(level, landing)) {
+				nextY = landing.getY() + 1.0;
+			}
 		}
 
 		bot.setPos(nextX, nextY, nextZ);
 		bot.setDeltaMovement(0.0, 0.0, 0.0);
 		bot.setOnGround(true);
-		return distance - step <= 0.35;
+		bot.resetFallDistance();
+		return false;
 	}
 
 	public static boolean isPassable(Level level, BlockPos pos) {
@@ -150,5 +172,14 @@ public final class BotActions {
 		Vec3 center = Vec3.atCenterOf(pos);
 		Vec3 delta = center.subtract(eye);
 		return Direction.getNearest((int) Math.round(delta.x), (int) Math.round(delta.y), (int) Math.round(delta.z), null);
+	}
+
+	/** Total number of items carried, used to detect successful pickups. */
+	public static int countAllItems(AIBrainPlayer bot) {
+		int total = 0;
+		for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+			total += bot.getInventory().getItem(slot).getCount();
+		}
+		return total;
 	}
 }

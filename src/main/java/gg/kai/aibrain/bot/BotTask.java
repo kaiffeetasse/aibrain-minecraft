@@ -16,4 +16,9 @@ public interface BotTask {
 
 	default void cancel(AIBrainPlayer bot) {
 	}
+
+	/** Structured result for the agent loop; null while work is running. */
+	default String resultJson() {
+		return null;
+	}
 }

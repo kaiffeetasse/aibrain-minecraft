@@ -183,6 +183,11 @@ public final class SelfTestTask implements BotTask {
 	}
 
 	@Override
+	public String resultJson() {
+		return detail.isBlank() ? status() : "selftest: " + detail;
+	}
+
+	@Override
 	public void cancel(AIBrainPlayer bot) {
 		breaker.cancel(bot);
 	}

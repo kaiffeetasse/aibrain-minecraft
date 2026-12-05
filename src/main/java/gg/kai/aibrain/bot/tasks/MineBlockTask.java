@@ -1,0 +1,203 @@
+package gg.kai.aibrain.bot.tasks;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+import gg.kai.aibrain.AIBrainMod;
+import gg.kai.aibrain.bot.AIBrainPlayer;
+import gg.kai.aibrain.bot.BlockBreaker;
+import gg.kai.aibrain.bot.BotActions;
+import gg.kai.aibrain.bot.BotTask;
+import gg.kai.aibrain.bot.Navigator;
+
+/**
+ * Walks into reach of a block, breaks it with the best available tool and
+ * collects the drop. Everything is driven by block positions, never by pixels.
+ */
+public final class MineBlockTask implements BotTask {
+	private enum Phase { REACH, COLLECT }
+
+	private final BlockPos target;
+	private final BlockBreaker breaker = new BlockBreaker();
+	private Phase phase = Phase.REACH;
+	private WalkTask walk;
+	private boolean done;
+	private boolean failed;
+	private String result;
+	private String reason = "";
+	private int ticks;
+	private int collected;
+
+	public MineBlockTask(BlockPos target) {
+		this.target = target.immutable();
+	}
+
+	@Override
+	public void tick(AIBrainPlayer bot) {
+		if (done) {
+			return;
+		}
+		ticks++;
+		ServerLevel level = bot.level();
+
+		if (level.getBlockState(target).isAir()) {
+			BotActions.pickupNearbyItems(bot, 3.0);
+			collected = BotActions.countAllItems(bot);
+			finish(true, null);
+			return;
+		}
+		if (ticks > 2400) {
+			finish(false, "timeout mining " + target.toShortString());
+			return;
+		}
+		if (phase == Phase.COLLECT) {
+			collect(bot);
+			return;
+		}
+
+		if (!bot.isWithinBlockInteractionRange(target, 1.0)) {
+			if (walk == null) {
+				BlockPos stand = findStandSpot(level, target);
+				if (stand == null) {
+					finish(false, "no standable spot next to " + target.toShortString());
+					return;
+				}
+				List<Vec3> path = Navigator.findPath(level, bot.blockPosition(), stand);
+				if (path == null) {
+					finish(false, "no path to " + stand.toShortString());
+					return;
+				}
+				walk = new WalkTask(path, stand);
+			}
+			walk.tick(bot);
+			if (walk.isDone()) {
+				if (walk.isFailed()) {
+					finish(false, "could not reach block: " + walk.status());
+				} else {
+					walk = null;
+				}
+			}
+			return;
+		}
+
+		if (breaker.target() == null && !breaker.start(bot, target)) {
+			finish(false, "cannot break block: " + breaker.error());
+			return;
+		}
+		if (breaker.tick(bot)) {
+			if (breaker.isFailed()) {
+				finish(false, "break failed: " + breaker.error());
+				return;
+			}
+			phase = Phase.COLLECT;
+			ticks = 0;
+			return;
+		}
+	}
+
+	/** Walks to the dropped items and picks them up like a player would. */
+	private void collect(AIBrainPlayer bot) {
+		List<net.minecraft.world.entity.item.ItemEntity> drops = bot.level()
+			.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bot.getBoundingBox().inflate(8.0));
+		if (ticks > 200) {
+			finish(false, "timeout collecting drops");
+			return;
+		}
+		if (drops.isEmpty()) {
+			collected = BotActions.countAllItems(bot);
+			finish(true, null);
+			return;
+		}
+		net.minecraft.world.entity.item.ItemEntity nearest = drops.getFirst();
+		for (net.minecraft.world.entity.item.ItemEntity drop : drops) {
+			if (drop.position().distanceToSqr(bot.position()) < nearest.position().distanceToSqr(bot.position())) {
+				nearest = drop;
+			}
+		}
+		if (nearest.position().distanceTo(bot.position()) <= 1.6) {
+			BotActions.pickupNearbyItems(bot, 3.0);
+			if (ticks > 5) {
+				collected = BotActions.countAllItems(bot);
+				finish(true, null);
+			}
+			return;
+		}
+		BotActions.stepToward(bot, nearest.position(), 0.3);
+	}
+
+	private void finish(boolean ok, String why) {
+		done = true;
+		failed = !ok;
+		reason = why == null ? "" : why;
+		result = String.format(
+			"{\"ok\":%s,\"block\":\"%s\",\"pos\":[%d,%d,%d],\"ticks\":%d%s}",
+			ok,
+			target.toShortString(),
+			target.getX(), target.getY(), target.getZ(),
+			ticks,
+			ok ? "" : ",\"error\":\"" + reason.replace("\"", "'") + "\""
+		);
+		if (ok) {
+			AIBrainMod.LOGGER.info("MineBlockTask broke {} in {} ticks", target.toShortString(), ticks);
+		} else {
+			AIBrainMod.LOGGER.warn("MineBlockTask failed: {}", reason);
+		}
+	}
+
+	/** A standable block adjacent to the target, preferring the same height. */
+	public static BlockPos findStandSpot(ServerLevel level, BlockPos target) {
+		for (int dy = 0; dy >= -1; dy--) {
+			for (Direction direction : Direction.Plane.HORIZONTAL) {
+				BlockPos candidate = target.offset(direction.getStepX(), dy, direction.getStepZ());
+				if (isStandable(level, candidate)) {
+					return candidate;
+				}
+			}
+		}
+		if (isStandable(level, target.above())) {
+			return target.above();
+		}
+		return null;
+	}
+
+	public static boolean isStandable(ServerLevel level, BlockPos pos) {
+		BlockPos below = pos.below();
+		boolean ground = !level.getBlockState(below).getCollisionShape(level, below).isEmpty();
+		boolean free = level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+			&& level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty();
+		return ground && free;
+	}
+
+	@Override
+	public boolean isDone() {
+		return done;
+	}
+
+	@Override
+	public boolean isFailed() {
+		return failed;
+	}
+
+	@Override
+	public String status() {
+		return "mine[" + target.toShortString() + (reason.isBlank() ? "" : ": " + reason) + "]";
+	}
+
+	@Override
+	public String resultJson() {
+		return result;
+	}
+
+	@Override
+	public void cancel(AIBrainPlayer bot) {
+		breaker.cancel(bot);
+		if (walk != null) {
+			walk.cancel(bot);
+		}
+		done = true;
+	}
+}

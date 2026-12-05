@@ -217,6 +217,34 @@ def scenario_selftest(server: Server, checks: Checks) -> None:
         checks.check("bot actually moved", False, "no position in status")
 
 
+def scenario_actions(server: Server, checks: Checks) -> None:
+    print("\n== scenario: pathfinding + targeted mining ==")
+    server.cmd(f"aibrain spawn {BOT}")
+    time.sleep(1.0)
+
+    previous = str(parse_status(server.cmd("aibrain status")).get("last", "no task yet"))
+    print(server.cmd("aibrain goto 8 -60 8").strip())
+    status = wait_task_done(server, previous, timeout=180)
+    last = str(status.get("last", ""))
+    checks.check("pathfinding reported arrival", '"arrived":true' in last, last)
+    pos = status.get("pos")
+    if pos:
+        distance = ((pos[0] - 8.5) ** 2 + (pos[2] - 8.5) ** 2) ** 0.5
+        checks.check("bot physically reached the goal", distance <= 2.5, f"distance={distance:.2f} pos={pos}")
+    else:
+        checks.check("bot physically reached the goal", False, "no position")
+
+    before_dirt = count_inventory(server, "minecraft:dirt")
+    previous = str(parse_status(server.cmd("aibrain status")).get("last", ""))
+    print(server.cmd("aibrain mine 10 -61 8").strip())
+    status = wait_task_done(server, previous, timeout=180)
+    last = str(status.get("last", ""))
+    checks.check("mining task reported success", '"ok":true' in last, last)
+    checks.check("block is gone in the world", block_at(server, 10, -61, 8) == "air")
+    after_dirt = count_inventory(server, "minecraft:dirt")
+    checks.check("dirt drop was collected", after_dirt > before_dirt, f"dirt {before_dirt}->{after_dirt}")
+
+
 def scenario_task(server: Server, checks: Checks, task: str) -> None:
     print(f"\n== scenario: agent task '{task}' ==")
     server.cmd(f"aibrain spawn {BOT}")
@@ -232,7 +260,7 @@ def scenario_task(server: Server, checks: Checks, task: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-build", action="store_true")
-    parser.add_argument("--scenario", default="selftest", choices=["selftest", "task"])
+    parser.add_argument("--scenario", default="selftest", choices=["selftest", "actions", "task"])
     parser.add_argument("--task", default="")
     parser.add_argument("--keep-server", action="store_true")
     parser.add_argument("--log", default=str(ROOT / "testserver" / "live_test.log"))
@@ -257,6 +285,8 @@ def main() -> int:
         print("server ready")
         if args.scenario == "selftest":
             scenario_selftest(server, checks)
+        elif args.scenario == "actions":
+            scenario_actions(server, checks)
         else:
             scenario_task(server, checks, args.task)
     finally:

@@ -1,10 +1,12 @@
 package gg.kai.aibrain.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permissions;
@@ -34,6 +36,40 @@ public final class BotCommands {
 					context.getSource().sendSuccess(() -> Component.literal(removed ? "AIBrain entfernt." : "Kein AIBrain aktiv."), true);
 					return removed ? 1 : 0;
 				}))
+			.then(Commands.literal("goto")
+				.then(Commands.argument("x", IntegerArgumentType.integer())
+					.then(Commands.argument("y", IntegerArgumentType.integer())
+						.then(Commands.argument("z", IntegerArgumentType.integer())
+							.executes(context -> {
+								if (!BotManager.isSpawned()) {
+									context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+									return 0;
+								}
+								BlockPos goal = new BlockPos(
+									IntegerArgumentType.getInteger(context, "x"),
+									IntegerArgumentType.getInteger(context, "y"),
+									IntegerArgumentType.getInteger(context, "z"));
+								gg.kai.aibrain.bot.TaskManager.submit(new gg.kai.aibrain.bot.tasks.MoveToTask(goal));
+								context.getSource().sendSuccess(() -> Component.literal("AIBrain läuft zu " + goal.toShortString()), true);
+								return 1;
+							})))))
+			.then(Commands.literal("mine")
+				.then(Commands.argument("x", IntegerArgumentType.integer())
+					.then(Commands.argument("y", IntegerArgumentType.integer())
+						.then(Commands.argument("z", IntegerArgumentType.integer())
+							.executes(context -> {
+								if (!BotManager.isSpawned()) {
+									context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+									return 0;
+								}
+								BlockPos target = new BlockPos(
+									IntegerArgumentType.getInteger(context, "x"),
+									IntegerArgumentType.getInteger(context, "y"),
+									IntegerArgumentType.getInteger(context, "z"));
+								gg.kai.aibrain.bot.TaskManager.submit(new gg.kai.aibrain.bot.tasks.MineBlockTask(target));
+								context.getSource().sendSuccess(() -> Component.literal("AIBrain baut Block bei " + target.toShortString()), true);
+								return 1;
+							})))))
 			.then(Commands.literal("status")
 				.executes(context -> status(context.getSource())))
 			.then(Commands.literal("selftest")
