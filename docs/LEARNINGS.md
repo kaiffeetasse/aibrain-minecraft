@@ -3,6 +3,70 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-06 · macOS: „Plugin not found" war ein TLS-Proxy
+
+- **Erkenntnis:** Gradle meldete `Plugin net.fabricmc.fabric-loom 1.19.7 not found`, obwohl das Artefakt existiert.
+- **Ursache:** Die Firma bricht TLS mit einer eigenen Root-CA auf, und diese fehlt im Truststore des JDK. Gradle meldet den Handshake-Fehler als „nicht gefunden".
+- **Fix:** `scripts/mac/make_truststore.sh "<CN>"` baut `.local/certs/truststore.p12`, `scripts/mac/env.sh` setzt `JAVA_TOOL_OPTIONS`. Für die Container erzeugt das Skript ein `docker-compose.override.yml`.
+- **Beleg:** Danach baut `gw . build` grün.
+
+## 2026-12-06 · Loom 1.19.7 braucht Gradle auf JVM 25, und die Shell lief unter Rosetta
+
+- **Erkenntnis:** `requires JVM 25, build uses Java 21`. Ein vorbelegtes `JAVA_HOME` zeigte auf openjdk@21. Außerdem startete Gradle als x86_64.
+- **Fix:** `env.sh` pinnt JDK 25 (`AIBRAIN_JAVA_HOME`) und ruft `arch -arm64 ./gradlew` auf.
+
+## 2026-12-06 · Python 3.13+ lehnt die Proxy-CA ab
+
+- **Erkenntnis:** Im Connector-Image (Ubuntu 26.04, Python 3.14) scheiterte jeder Download mit `Missing Authority Key Identifier`.
+- **Ursache:** Seit Python 3.13 gilt `VERIFY_X509_STRICT`, und die Firmen-CA erfüllt das nicht.
+- **Fix:** Die Strenge nicht abschalten. Client, Assets und Fabric-Libraries einmalig auf dem Host mit Python 3.12 und `SSL_CERT_FILE=.local/certs/ca-bundle.pem` holen. Der Container bekommt sie als Bind-Mount.
+
+## 2026-12-06 · MC 26.3 (SDL3) unter Xvfb braucht EGL
+
+- **Erkenntnis:** Der Client stürzte mit `Couldn't find matching GLX visual` ab.
+- **Fix:** `SDL_VIDEO_FORCE_EGL=1` in Kombination mit Mesa llvmpipe.
+- **Zusatz:** Nach `docker compose restart` blieb `/tmp/.X99-lock` liegen. Xvfb startete dann nicht, und SDL meldete `No available video device`. Der Entrypoint löscht den Lock jetzt und wartet auf den X-Socket (819b385).
+
+## 2026-12-06 · Kein linux-arm64 für den Client
+
+- **Erkenntnis:** Mojang liefert die LWJGL-Natives für 26.3 nur für linux-x86_64.
+- **Fix:** Der Connector-Container läuft mit `platform: linux/amd64` unter Rosetta.
+
+## 2026-12-06 · itzg-Whitelist scheitert an Bot-Namen
+
+- **Erkenntnis:** `WHITELIST=headlessbot` brach ab, weil es kein Mojang-Konto gibt. Echte Namen bekämen auf einem Offline-Server zudem die falsche UUID.
+- **Fix:** `scripts/offline_users.py` schreibt `whitelist.json` und `ops.json` mit `nameUUIDFromBytes("OfflinePlayer:"+name)`. Beleg: Für Notch ergibt sich `b50ad385-829d-3141-a216-7e7d7539ba7f`.
+
+## 2026-12-06 · Selftest: zwei falsche Ergebnisse
+
+- **Erkenntnis:** Platzieren scheiterte mit „timeout placing block", wenn das Ziel keine Stütze hatte. Das Aufsammeln meldete PASS, obwohl das Item nie ankam.
+- **Fix:** `SelfTestTask.chooseTarget` verlangt eine passierbare Zelle über festem Grund. Das Aufsammeln wartet, bis der Zähler mindestens den Startwert erreicht, und scheitert nach 60 Ticks.
+- **Beleg:** `/aibrain selftest` meldet 7/7, das Inventar ist per RCON geprüft.
+
+## 2026-12-06 · Spielerdaten überleben den Serverneustart
+
+- **Erkenntnis:** Das Inventar eines Bot-Namens überlebt Container-Neustarts, weil es in `world/players/data/<uuid>.dat` liegt. Ein Survival-Lauf mit demselben Namen startet deshalb nicht leer.
+- **Fix:** `survival_test.py` vergibt pro Lauf einen frischen Namen (`Surv%d%H%M`) und bricht ab, wenn das Startinventar nicht leer ist.
+- **Zusatz:** Auch der Tod wird gespeichert. Ein toter Connector-Bot verbindet sich mit Health 0 neu und bleibt tot (Auto-Respawn ist Task 7).
+
+## 2026-12-06 · Jede achsparallele Stufe hoch blieb hängen
+
+- **Erkenntnis:** `move_to` meldete `stuck at … heading to waypoint`, obwohl Stufe und Kopfraum frei waren. Reproduziert per RCON: `tp` auf 6.5 66 1.5, dann `goto 6 67 3`.
+- **Ursache:** `stepToward` hebt den Bot erst, wenn der Mittelpunkt in der Stufenzelle liegt. Die Hitbox-Prüfung `fits()` (seit 15dada4) verweigert den Schritt aber schon 0,3 Blöcke vorher. Das Zentrieren setzte den Bot dann auf dieselbe Stelle zurück.
+- **Fix:** `resolveStepY` hebt den Bot, sobald die Hitbox die Stufe berührt und der Wegpunkt höher liegt. Das gilt nur, wenn die Zellen-Logik y nicht schon verändert hat (4d51844).
+- **Beleg:** Im Korridor mit Stufe meldet `goto 206 101 201` arrived nach 21 Ticks.
+
+## 2026-12-06 · Der Connector grub vom Server abgelehnte Blöcke endlos
+
+- **Erkenntnis:** `continueDestroyBlock` sagt den Abbruch im Client voraus. Der Block ist lokal sofort Luft, der Pfad wird neu geplant und der Timeout beginnt von vorn. Lehnt der Server den Abbau ab (Spawn-Schutz), kehrt der Block zurück, und der Bot gräbt für immer.
+- **Fix:** `DigGuard` zählt frische Grabversuche je Position und Ziel. Beim vierten Versuch kommt `dig timeout at x,y,z`. Die Zähler werden nur zurückgesetzt, wenn das Ziel endet oder wechselt (194445f, 1e04ec9).
+
+## 2026-12-06 · Remote-Erfolg nur aus dem Weltzustand
+
+- **Erkenntnis:** Das `InteractionResult` des Clients und ein Luftblock beweisen nichts. `mine_block` auf Luft meldete „mined", und `place` auf Gras setzte den Block eine Zelle tiefer.
+- **Fix:** `mined` heißt jetzt: vorher fest gesehen und 5 Ticks lang Luft. `placed` heißt: `getBlockState(target).is(expected)` nach 5 Ticks. Beim Klicken wird geschlichen (ed8f59a).
+- **Beleg:** Im Remote-Modus meldet RCON für 203,100,201 erst Luft, dann oak_planks, und das Inventar von `headlessbot` passt jeweils.
+
 ## 2026-12-05 · Bogen-Angriff serverseitig
 
 - **Erkenntnis:** `releaseUsingItem()` löst bei einem rein serverseitigen Spieler nichts aus; es wird kein Pfeil gespawnt und kein Pfeil verbraucht.
