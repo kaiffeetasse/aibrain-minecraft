@@ -1,5 +1,11 @@
 # AIBrain Companion — Plan
 
+> **Status (2026-12-06):** siehe [docs/HANDOVER.md](docs/HANDOVER.md) für den aktuellen
+> Stand, [docs/TODO.md](docs/TODO.md) für die nächsten Schritte und
+> [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) für offene Fehler. Dieses Dokument ist der
+> ursprüngliche Plan; Phasen können teilweise überholt sein.
+
+
 Stand: 2026-12-05. Dieser Plan ist die verbindliche Arbeitsgrundlage und wird nach jeder Phase mit echter Evidenz aktualisiert.
 
 ## 1. Ziel

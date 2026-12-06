@@ -72,3 +72,7 @@ testserver-via/
 fabricloader.log
 logs/
 connector/launch.sh
+
+# local test servers are runtime only (jars, libraries, worlds); recreate from docs/HANDOVER.md
+testserver-survival/
+survivalserver/

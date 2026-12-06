@@ -1,0 +1,145 @@
+# TODO und Ideen
+
+> Stand 2026-12-06. Priorisiert nach Nutzen für das Projektziel: „Ein Agent, der
+> alles kann, was ein Spieler kann — auf eigenen und fremden Servern, schnell und
+> nachweisbar."
+> Jede Aufgabe nennt ein **Abnahmekriterium (AC)**, das unabhängig prüfbar ist.
+
+## Definition of Done (Projektregel)
+
+Eine Aufgabe ist fertig, wenn
+
+1. der Code gebaut ist (`./gradlew build` bzw. `connector/mod`-Build),
+2. ein **Live-Test** das Verhalten belegt (RCON/NBT/Weltzustand, nicht die Agenten-Antwort),
+3. `docs/PROGRESS.md` oder `state/runs.jsonl` den Lauf enthält,
+4. neue Erkenntnisse in `docs/LEARNINGS.md` stehen und
+5. `docs/CAPABILITIES.md` / `KNOWN_ISSUES.md` aktualisiert sind.
+
+---
+
+## P0 — als Nächstes (nächste 1–2 Sitzungen)
+
+### P0-1 · Survival-Komplettlauf verifizieren
+**Warum:** Letzter großer Lauf ist gescheitert; der Fix ist gebaut, aber ungeprüft.
+**Wie:** `python3 scripts/lab.py --next` bzw. `python3 scripts/survival_test.py`; Log und
+`state/runs.jsonl` auswerten; bei Fehlschlag Ursache isolieren (nicht mehrere Fixes
+gleichzeitig).
+**AC:** Ein Lauf ohne `/give`, `/summon`, `/fill` endet mit `PASS`; Inventar per
+`data get entity` belegt; `docs/PROGRESS.md` aktualisiert.
+
+### P0-2 · Graben im Connector-Pathfinder
+**Warum:** Ohne Graben ist der Client in Wald/Hügel nutzlos (Known Issue #1).
+**Wie:** `Pathfinder` um Kanten erweitern, deren Block `getDestroyProgress > 0` hat
+(Kosten 5); beim Erreichen `continueDestroyBlock`; Pfad nach 1–2 Blöcken neu planen.
+**AC:** Bot läuft 20 Blöcke durch ein bewaldetes Gebiet, ohne manuell gegraben zu haben;
+`/state` endet mit `arrived`, ein RCON-Blockcheck belegt den Durchbruch.
+
+### P0-3 · Connector als Körper für den AIBrain-Agenten
+**Warum:** Zwei Gehirne (Java-Agent und Python-Agent) sind Duplikation. Ziel: derselbe
+Agent, zwei Körper.
+**Wie:** Im Server-Mod ein `BodyBackend`-Interface: `LocalBody` (ServerPlayer) und
+`RemoteBody` (HTTP an `127.0.0.1:18799`). Tools `move_to`, `mine_block`, `place_block`,
+`get_state` wählen das Backend per Config (`body: local|remote`).
+**AC:** `/aibrain task "…"` mit `body: remote` löst Aktionen im headless Client aus,
+verifiziert per Connector-API **und** RCON.
+
+---
+
+## P1 — kurzfristig (nächste Wochen)
+
+### P1-1 · Microsoft-Login für Online-Mode-Server
+Device-Code-Flow, Token-Cache, `--accessToken`/`--uuid`/`--userType msa`.
+**AC:** Join auf einem `online-mode=true`-Server; `/list` zeigt den Namen; Rejoin ohne
+neuen Login.
+
+### P1-2 · Connector: Kampf und Inventar
+`/attack` (nächste Entity, Cooldown), `/use` (Entity/Block), `/inventory`, `/equip`,
+`/drop`.
+**AC:** Zombie im Client getötet (Entity-Query leer), Inventar-API zeigt die Drops.
+
+### P1-3 · Multi-Client-Verwaltung
+Ein kleiner Manager (Python) startet/stoppt Clients, vergibt Ports, prüft `/state`,
+schreibt Logs; Grundlage für „Server-IP im Web eingeben".
+**AC:** Zwei Clients parallel auf zwei Servern, beide steuerbar, sauber beendbar.
+
+### P1-4 · Web: Session-Formular
+Eingabe von Server-IP/Port/Name → Manager startet Client → Statusanzeige (online, Pos.,
+Health) → Task-Eingabe.
+**AC:** Über die Web-Konsole gestarteter Client joint und führt einen Task aus;
+Status aktuallisiert sich ohne Reload.
+
+### P1-5 · Reproduzierbare Labor-Läufe
+Frische Welt pro Lauf (Template kopieren oder `/fill`-Reset), Seed fixieren.
+**AC:** Drei Läufe desselben Szenarios liefern dasselbe Ergebnis.
+
+### P1-6 · Guides für Drittmods
+`list_mods` → pro Mod eine Quelle (Modrinth-Beschreibung, GitHub-README/-Wiki) laden,
+kategorisieren, cachen; `guide_search` durchsucht auch Mod-Guides.
+**AC:** Frage zu einem Block aus einer installierten Testmod wird aus deren Doku
+beantwortet, Quelle im Ergebnis.
+
+---
+
+## P2 — Ideen und größere Vorhaben
+
+### Selbstverbesserung / Lernen
+- **Skill-Statistik:** Erfolgsquote je Skill (Anwendungen/Erfolge) speichern und im
+  Prompt nur Skills mit guter Quote priorisieren.
+- **Reflexion:** Nach jedem Fehlschlag automatisch eine kurze Lehre in `LEARNINGS.md`
+  und als Skill-Kandidat speichern (bisher manuell).
+- **Curriculum:** Das Stundenlabor wählt das nächste Szenario nach größtem
+  Fähigkeitsloch (Abdeckung der Capability-Matrix), nicht nach Liste.
+- **Trace→Skill:** Erfolgreiche Tool-Sequenzen automatisch zu einem benannten Skill
+  zusammenfassen (Voyager-Prinzip), inkl. Vorbedingungen.
+- **Retrieval:** Skills nach Task-Ähnlichkeit (Embedding oder Stichwort-Overlap)
+  auswählen statt alle in den Prompt zu hängen.
+
+### Fähigkeiten
+- **Handel/Dörfer:** Villager-Interaktion, Handelsfenster.
+- **Redstone:** Schaltungen setzen und testen (Hebel, Druckplatte, Tür, Kolben).
+- **Landwirtschaft:** Felder anlegen, ernten, nachpflanzen, Tiere züchten.
+- **Angeln:** Rute, Wurf, rechtzeitiges Einholen.
+- **Nether/End:** Portale sicher bauen, Ressourcen sammeln, Rückweg.
+- **Schlafen:** Bett bauen/benutzen, Nacht überspringen.
+- **Karten/Koordinaten:** Wege merken, Basislager wiederfinden.
+- **Mod-Interop:** Energie/Maschinen (z. B. Create, Mekanism) über Block-Entities
+  erkennen, `use_block` mit Slots; Rezepte aus Mod-JSON lesen.
+
+### Connector
+- **Performance:** kleine Auflösung, VSync aus, Renderdistanz minimal; VirGL/GPU.
+- **Mehrere Bots:** gemeinsamer Asset-Ordner, ein Prozess pro Bot, Port-Pool.
+- **Reconnect-Härte:** Kick/Disconnect-Gründe auswerten, Backoff, Whitelist-Hinweis.
+- **Screenshot-Endpoint** (nur zur Diagnose, nicht als Steuerung) — bewusst kein
+  Vision-Loop.
+
+### Betrieb und Qualität
+- **CI:** GitHub Actions für `./gradlew build test` und Lint der Python-Skripte.
+- **Release:** versionierte Jars, Installationsanleitung, Modrinth/CurseForge-Upload.
+- **Persistenz:** Inventar und Position über Neustarts (Known Issue #4).
+- **Sicherheit:** Token-Pflicht für alle Web-Endpunkte, Rate-Limits, Audit-Log.
+- **Kosten:** Token-Verbrauch pro Aufgabe messen und im Dashboard anzeigen.
+- **Serverregeln:** Erkennung, ob ein Server Bots verbietet (MOTD/Regeln), Warnung
+  statt stiller Umgehung.
+
+---
+
+## Offene Entscheidungen
+
+1. **Login-Strategie:** eigener Microsoft-Account pro Bot oder ein Account mit
+   mehreren Sessions? (Technisch: je Client ein Token.)
+2. **Hosting:** Connector-Clients lokal beim Nutzer oder zentral auf einem Server mit
+   GPU? (Kosten vs. Latenz.)
+3. **Rechtliches:** Bots auf fremden Servern sind oft verboten — Zustimmung des
+   Serverbetreibers einholen, im Web sichtbar machen.
+4. **Ein Gehirn oder zwei?** P0-3 entscheidet, ob der Java-Agent bleibt oder ein
+   gemeinsamer Python-Agent beide Körper steuert.
+
+---
+
+## Wie man eine Aufgabe übernimmt
+
+1. Issue/Backlog-Eintrag wählen (`docs/BACKLOG.md` oder oben).
+2. `docs/HANDOVER.md` §4 lesen und die Umgebung starten.
+3. Kleinsten Test schreiben, der das gewünschte Verhalten prüft (live, per RCON).
+4. Fix implementieren, Test grün, Dokumentation aktualisieren.
+5. Commit mit `kaiffeetasse <qyp@web.de>`; keine Secrets, keine Weltdaten committen.

@@ -1,0 +1,261 @@
+# Übergabe — AIBrain (Minecraft 26.3)
+
+> **Stand:** 2026-12-06 · Commit `9734ad5` (+ dieses Dokument)
+> **Zweck:** Dieses Dokument ist der Einstiegspunkt. Wer das Projekt, den Autor oder die
+> bisherigen Sitzungen nicht kennt, soll hiermit den Stand verstehen, alles starten und
+> weiterbauen können. Details stehen in den verlinkten Dokumenten.
+
+---
+
+## 1. Was das Projekt ist
+
+Ein LLM steuert einen **echten Minecraft-Spieler**: es liest die Welt programmatisch
+(Blockpositionen, Inventar, Entities — **kein Vision-Modell**, keine simulierten
+Tastatureingaben) und handelt über deterministische Werkzeuge. Jedes Werkzeug liefert
+JSON; der Agent muss Ergebnisse prüfen, bevor er Erfolg meldet.
+
+Es gibt **zwei Körper** für denselben Denkansatz:
+
+| Körper | Wo | Einsatz | Status |
+|---|---|---|---|
+| **A. Server-Mod** `AIBrain` | `src/main/java` | eigene Server (Fabric wird installiert) | weit entwickelt, viele Fähigkeiten live verifiziert |
+| **B. Connector** | `connector/mod` + `scripts/launch_fabric.py` | **fremde, unmodifizierte Server** | lauffähig: Join, A*-Laufen, Abbauen, LLM-Steuerung |
+
+Körper A spawnt einen `ServerPlayer` direkt im Server (schnell, volle API).
+Körper B startet einen **echten 26.3-Client headless** (Xvfb + Mesa) und gibt ihm eine
+lokale HTTP-API — damit ist kein Server-Zugriff nötig.
+
+---
+
+## 2. Repo-Karte
+
+| Pfad | Inhalt |
+|---|---|
+| `src/main/java/gg/kai/aibrain/` | Server-Mod: Entrypoint, `AgentController` (LLM-Loop), `ToolRegistry`, Tools, Tasks (A*, Mining, Bauen, Kampf), Memory/Research |
+| `src/main/resources/` | `fabric.mod.json`, Mixins |
+| `src/test/java/` | Unit-Tests (A*-Grid, 5 Tests) |
+| `connector/mod/` | Fabric-**Client**-Mod `aibrain-connector`: HTTP-API, Auto-Connect, A*-Pathfinder |
+| `connector/` | heruntergeladener 26.3-Client, Libraries, Assets, Natives (~700 MB, **nicht im Repo**) |
+| `connector/client/` | Fabric-Client-Installation (Loader 0.20.1, Fabric API, Mod-Jar in `mods/`) |
+| `scripts/` | Test- und Betriebsskripte (siehe unten) |
+| `guides/` bzw. `testserver-survival/config/aibrain/guides/` | 51 kategorisierte Wiki-Guides (CC BY-NC-SA) |
+| `web/` | Next.js-16-Konsole (Landing + Dashboard über RCON) |
+| `testserver*/`, `survivalserver/` | lokale Testserver (Welten, Mods, Configs; **Welten nicht versioniert**) |
+| `docs/` | Diese Übergabe + Backlog, Learnings, Fortschritt, Fähigkeiten, Connector-Doku |
+| `state/runs.jsonl` | Labor-Historie (jeder Lauf, Ergebnis, Prüfungen) |
+
+### Skripte
+
+| Skript | Zweck |
+|---|---|
+| `scripts/live_test.py` | Baut Mod, startet Server, führt Szenarien aus, prüft per RCON (`selftest`, `actions`, `task`) |
+| `scripts/lab.py` | Stundenlabor: spielt ein Szenario aus dem Backlog, prüft unabhängig, schreibt `state/runs.jsonl` + `docs/PROGRESS.md` |
+| `scripts/survival_test.py` | Kompletter Survival-Lauf ohne Cheats |
+| `scripts/tame_test.py`, `scripts/blaze_test.py` | Spezialtests (Taming, Portal + Fernkampf) |
+| `scripts/rcon.py` | Minimaler RCON-Client (`AIBRAIN_RCON_PORT=… python3 scripts/rcon.py "list"`) |
+| `scripts/connector_spike.py` | Lädt Client-Jar, Libraries, Assets nach `connector/` |
+| `scripts/launch_fabric.py` | Startet den Fabric-Client headless mit Mod, Auto-Connect, API-Port |
+| `scripts/connector_agent.py` | LLM-Agent, der den Connector-Client über HTTP steuert (mit `--verify`) |
+| `scripts/connector_cli.py`, `scripts/connector_up.sh` | Ältere, einfache Connector-Helfer (funktionieren, aber ohne A*) |
+| `scripts/fetch_guides.py` | Baut die Guide-Bibliothek aus minecraft.wiki |
+
+---
+
+## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Server-Mod (Körper A)
+
+| Fähigkeit | Beleg |
+|---|---|
+| Virtueller Spieler erscheint in `/list`, Survival, Inventar | Selftest 7/7 |
+| Laufen (A*), Block setzen, mit richtigem Werkzeug abbauen, Drop einsammeln | Selftest 7/7 |
+| Bauen aus natürlicher Sprache (Wand, Hütte) | 5/5 Weltprüfungen |
+| Crafting (2×2/3×3, Rezeptmanager) | 3/3 |
+| Truhe befüllen/leeren (NBT-geprüft) | 4/4 |
+| Nahkampf (Zombie, Skelette) | 3/3 |
+| Fernkampf (Bogen, Blaze nach 6 Pfeilen tot) | `target_health 0.0` |
+| Portal-Reise in den Nether | Dimension + Position geprüft |
+| Wolf zähmen | NBT `Owner` + `Sitting:1b` |
+| Wiki-Recherche → Craft → Place | 4/4 |
+| Skill-Memory (JSON, in Prompt injiziert) | Dateien unter `config/aibrain/skills` |
+| Fackeln aus Kohle craften und setzen | Labor `torch-light` PASS (20:02) |
+| Labor-Szenarien | **5/9 bestanden** (`docs/PROGRESS.md`, wird von `lab.py` erzeugt) |
+| Unit-Tests | 5/5 (`./gradlew test`) |
+
+**Offen:** Der große Survival-Komplettlauf ist zuletzt **gescheitert** (Bot steckte in
+einem unterirdischen Raum). Die Ursache ist gefixt (`WalkTask` prüft jetzt die echte
+Distanz), der Lauf wurde danach **nicht wiederholt**. Das ist die erste Aufgabe für den
+Nächsten (siehe `docs/TODO.md`).
+
+### Connector (Körper B)
+
+| Fähigkeit | Beleg |
+|---|---|
+| Echter 26.3-Client joint headless | Serverliste: `headlessbot, AIBrain` |
+| Status/Position/Health über API | `{"inGame":true,"pos":[203.6,101.0,203.9],…}` |
+| A*-Laufen mit Step-Up | 14 Blöcke diagonal in ~4 s (`path 20`) |
+| Block abbauen | Stein → `minecraft:air`, RCON-Gegenprobe bestanden |
+| LLM steuert Client | 2 Aufgaben (nah/fern) mit `--verify` → beide `PASS` |
+
+**Offen:** kein Graben durch Wände (Wald = `no path`), kein Kampf, kein Microsoft-Login
+für Online-Mode-Server.
+
+### Web
+
+Next.js-Konsole gebaut und live getestet (Task über Browser → RCON → Agent → Welt).
+Produktion: <https://aibrain.kai.gg>. Lokal: `pnpm dev --port 3100`.
+
+### Automatisierung
+
+Hermes-Cronjob **„AIBrain Stundenlabor"** (`cbe2160c3223`, jede Stunde, Status `ok`):
+spielt ein Szenario, behebt bei Fehlschlag eine Ursache, ergänzt ein neues Szenario.
+
+---
+
+## 4. Schnellstart auf einem frischen Rechner
+
+Voraussetzungen: Linux, JDK **25**, Python 3.10+, Node/pnpm (nur Web), Internet.
+
+```bash
+git clone https://github.com/kaiffeetasse/aibrain-minecraft.git
+cd aibrain-minecraft
+export JAVA_HOME="$HOME/.local/jdk-25"     # oder beliebiges JDK 25
+./gradlew build                            # -> build/libs/aibrain-0.1.0.jar
+```
+
+### A. Server-Mod lokal testen
+
+```bash
+cd testserver-survival
+set -a && . ~/.hermes/.env && set +a       # AIBRAIN_API_KEY / DEEPSEEK_API_KEY
+cp ../build/libs/aibrain-0.1.0.jar mods/aibrain.jar
+java -Xms1G -Xmx2G -jar fabric-server-launch.jar nogui
+```
+
+Der Server hört auf **25566**, RCON auf **25576** (Passwort in `server.properties`).
+Im Spiel oder per RCON:
+
+```
+/aibrain spawn
+/aibrain task "Baue eine 3x3-Hütte und überlebe die Nacht"
+/aibrain agent          # Status + letztes Ergebnis
+/aibrain selftest       # deterministisch, ohne LLM
+```
+
+Ohne `AIBRAIN_API_KEY` meldet der Agent ehrlich `no API key` — das ist kein Bug.
+
+### B. Connector (fremder Server)
+
+```bash
+Xvfb :99 -screen 0 1280x720x24 &
+python3 scripts/connector_spike.py                 # einmalig: Client + Assets (~700 MB)
+# Fabric-Client installieren (Loader 0.20.1) und Fabric API 0.169.0+26.3 nach connector/client/mods
+cd connector/mod && ../../gradlew build && cp build/libs/aibrain-connector-0.1.0.jar ../client/mods/
+cd ../..
+python3 scripts/launch_fabric.py --server <host:port> --port 18799 --username <Name>
+curl -s http://127.0.0.1:18799/state
+python3 scripts/connector_agent.py --task "Break the stone at 202 100 202" --verify "air:202,100,202"
+```
+
+Wichtig: Der Name muss exakt zur Whitelist passen (Groß-/Kleinschreibung!).
+Für Online-Mode-Server fehlt noch der Microsoft-Login (siehe Known Issues).
+
+### C. Web-Konsole
+
+```bash
+cd web && pnpm install && pnpm dev --port 3100
+# Env: AIBRAIN_RCON_HOST, AIBRAIN_RCON_PORT, AIBRAIN_RCON_PASSWORD, optional AIBRAIN_WEB_TOKEN
+```
+
+### D. Tests
+
+```bash
+./gradlew test                                     # Unit
+python3 scripts/live_test.py --scenario selftest   # baut + startet Server + prüft
+python3 scripts/lab.py --status                    # Labor-Fortschritt
+python3 scripts/lab.py --next                      # nächstes Szenario spielen
+```
+
+---
+
+## 5. Betriebsfakten dieser Maschine
+
+| Sache | Wert |
+|---|---|
+| JDK | `/home/kai/.local/jdk-25` (25.0.5.1) |
+| Aktiver Testserver | `testserver-survival/` — Port **25566**, RCON **25576**, offline-mode, Whitelist an |
+| Weiterer Server | `testserver-via/` — Port **25567** (ViaVersion-Experiment, läuft) |
+| Flache Welt | `testserver/` — Port 25565 (derzeit nicht gestartet) |
+| Connector-Client | Prozess `KnotClient`, API **127.0.0.1:18799**, ~1,8 GB RSS, `DISPLAY=:99` |
+| Xvfb | `:99`, 1280×720×24 |
+| Mod-Jar | `build/libs/aibrain-0.1.0.jar` → `testserver-survival/mods/aibrain.jar` |
+| Welt/Konfig | `testserver-survival/config/aibrain.json`, `config/aibrain/` (Skills, Memory, Guides, Inventar) |
+| API-Keys | `~/.hermes/.env` (`DEEPSEEK_API_KEY` oder `AIBRAIN_API_KEY`) — **nie committen** |
+| Web-Admin-Token | `~/.secrets/aibrain-web-admin.txt` — **nie committen** |
+| RCON-Passwort | in `testserver-survival/server.properties` — **nie committen** |
+| Produktion Web | `152.53.237.118:/home/server/aibrain`, Container `aibrain-web`, <https://aibrain.kai.gg> |
+| Cron | Hermes-Job `cbe2160c3223` „AIBrain Stundenlabor", stündlich |
+
+**Stolperfalle:** Serverstarts ohne `set -a && . ~/.hermes/.env` laufen, aber der Agent
+hat keinen API-Key. Immer zuerst die Env laden.
+
+---
+
+## 6. Wie man Behauptungen prüft (Projektregel)
+
+Grundsatz: **Eine Agenten-Antwort ist kein Beweis.** Jede Fähigkeit wird unabhängig
+gegengeprüft — per RCON, NBT oder Weltzustand.
+
+Bewährte Proben:
+
+```bash
+# Blockzustand: nur so ist "air" wirklich air
+python3 scripts/rcon.py "fill 216 100 215 216 100 215 minecraft:glass replace minecraft:air"
+# -> "Successfully filled 1 block(s)" heißt: war Luft
+
+# Inventar
+python3 scripts/rcon.py "data get entity AIBrain Inventory"
+
+# Entities
+python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..16] run say found"
+```
+
+**Fallen, die schon zu Fehlschlüssen geführt haben** (Details in `docs/LEARNINGS.md`):
+
+- `say` liefert über RCON keine Antwort → taugt nicht als Existenzbeweis.
+- `fill … air replace air` ist immer „No blocks were filled" → unbrauchbar als Probe.
+- `data get block` funktioniert nur bei Block-Entities.
+- Mehrfaches `aibrain spawn` erzeugte Doppelgänger; Inventarabfragen trafen den falschen.
+- `--server`/`--port` werden vom 26.3-Client **ignoriert**; `--quickPlayMultiplayer`
+  wird stillschweigend verworfen. Auto-Connect macht das Mod.
+- Ein einzelner PASS in `state/runs.jsonl` kann veraltet sein — `lab.py --next`
+  überspringt bestandene Szenarien.
+
+---
+
+## 7. Wo man weiterliest
+
+| Dokument | Inhalt |
+|---|---|
+| **[docs/TODO.md](TODO.md)** | Priorisierte nächste Aufgaben mit Abnahmekriterien |
+| **[docs/KNOWN_ISSUES.md](KNOWN_ISSUES.md)** | Bekannte Fehler, Ursachen, Workarounds |
+| `docs/CAPABILITIES.md` | Fähigkeitsmatrix des Server-Mods |
+| `docs/CONNECTOR.md` | Connector-Architektur, API, Prototypen-Bewertung |
+| `docs/BACKLOG.md` | Offene und erledigte Probleme (deutsch, chronologisch) |
+| `docs/LEARNINGS.md` | Jede Fehlannahme mit Ursache und Fix |
+| `docs/PROGRESS.md` | Labor-Szenarien und letzte Läufe — **wird von `lab.py` erzeugt**, nicht manuell editieren |
+| `PLAN.md` | Ursprünglicher Plan, Phasen, Abnahmekriterien |
+| `web/README.md` | Web-Konsole |
+
+---
+
+## 8. Drei konkrete erste Aufgaben
+
+1. **Survival-Lauf wiederholen** (Blockade verifizieren oder widerlegen):
+   `python3 scripts/lab.py --next` bzw. `scripts/survival_test.py` — Ergebnis in
+   `docs/PROGRESS.md` und `state/runs.jsonl` prüfen.
+2. **Graben im Connector**: Pathfinder soll abbrechbare Blöcke mit Kosten erlauben,
+   damit der Client auch durch Wald kommt (Details in `docs/KNOWN_ISSUES.md` #1).
+3. **Connector als Körper für den Agenten**: Die Tools des Server-Mods (`move_to`,
+   `mine_block`, …) sollen optional an die Connector-HTTP-API proxyen — dann kann
+   derselbe Agent auf fremden Servern spielen.

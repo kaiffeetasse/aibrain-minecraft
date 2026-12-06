@@ -1,0 +1,276 @@
+# Known Issues
+
+> Stand 2026-12-06. Sortiert nach Schwere. Jeder Eintrag nennt Symptom, Ursache,
+> Workaround und den nächsten sinnvollen Schritt. Dateien sind relativ zum Repo-Root.
+
+## Übersicht
+
+| # | Problem | Bereich | Schwere |
+|---|---|---|---|
+| 1 | Connector findet keinen Weg durch Wald/Hügel (kein Graben) | Connector | hoch |
+| 2 | Survival-Komplettlauf blockiert (Bot steckt unterirdisch) | Server-Mod | hoch |
+| 3 | Kein Microsoft-Login → keine Online-Mode-Server | Connector | hoch |
+| 4 | Inventar überlebt Serverneustart nicht | Server-Mod | mittel |
+| 5 | Kein Kampf/Inventar/Crafting im Connector | Connector | mittel |
+| 6 | Ein Client = ein JVM, ~1,8 GB RSS, Software-Rendering | Connector | mittel |
+| 7 | Step-Budget (Default 60) zu klein für Survival-Aufgaben | Server-Mod | mittel |
+| 8 | Pathfinding: Portale, Lava, 1-Block-Lücken | Server-Mod | mittel |
+| 9 | Guides decken keine Drittmods ab | Beide | mittel |
+| 10 | Labor-Läufe nicht reproduzierbar (Weltzustand) | Tests | mittel |
+| 11 | Whitelist ist namenssensitiv (Groß-/Kleinschreibung) | Connector | niedrig |
+| 12 | Port 8799 ist auf dieser Maschine belegt | Connector | niedrig |
+| 13 | `quickPlayMultiplayer` wird ignoriert | Connector | niedrig |
+| 14 | Client-Assets ~670 MB pro Installation | Connector | niedrig |
+| 15 | Alte Welten laden gespeicherte Monster nicht | Server-Mod | niedrig |
+| 16 | `place_block` hämmert ohne Stützfläche | Server-Mod | niedrig |
+| 17 | `inventory`-Tool zeigt nach `drop` veraltete Zahlen | Server-Mod | niedrig |
+| 18 | Serverstart ohne `.env` → Agent hat keinen Key | Betrieb | niedrig |
+| 19 | ViaVersion-Brücke für Protokoll-Bots funktioniert nicht | Forschung | niedrig |
+
+---
+
+## 1. Connector: kein Weg durch Wald oder Hügel
+
+**Symptom:** `{"detail":"no path to BlockPos{…}"}`. Der Client steht, bewegt sich nicht.
+
+**Ursache:** `connector/mod/src/main/java/gg/kai/connector/Pathfinder.java` behandelt nur
+begehbare Knoten (Luft über festem Block, Step-Up 1, Drop 3). Blätter, Holz und Erde sind
+fest → der A* findet keinen Durchgang.
+
+**Workaround:** Offene Flächen, Plattformen oder bereits gegrabene Gänge nutzen.
+Einzelne Blöcke lassen sich mit `/mine` entfernen und der Pfad danach neu berechnen.
+
+**Nächster Schritt:** Grab-Kosten einführen: Blöcke mit `getDestroyProgress > 0` als
+passierbar markieren (Kosten z. B. 5), beim Ablaufen den Block abbauen, Pfad nach
+Fortschritt neu planen. Abnahmekriterium: Bot läuft 20 Blöcke durch einen Wald.
+Vorbild: Baritone `allowBreak` / Altoclef.
+
+---
+
+## 2. Survival-Komplettlauf blockiert
+
+**Symptom (zuletzt):** `FAIL agent: Blocked: the bot became stuck in a small underground
+room (~119,132,-9) … move_to returns arrived=true with ticks:1`.
+
+**Ursache:** `WalkTask.finish` meldete „angekommen", wenn der Pathfinder aufgab. Der Fix
+prüft jetzt die echte Distanz (`> 2.0` → `fail`), wurde aber **nicht mehr live verifiziert**.
+
+**Workaround:** Keiner nötig — Fix ist gebaut (`build/libs/aibrain-0.1.0.jar`, Commit
+`ebf5873`-Umfeld). Nur der Lauf fehlt.
+
+**Nächster Schritt:** `python3 scripts/lab.py --next` oder
+`python3 scripts/survival_test.py` und Ergebnis in `state/runs.jsonl` prüfen.
+Abnahmekriterium: kompletter Lauf ohne Cheats, Inventar am Ende per NBT belegt.
+
+---
+
+## 3. Connector: kein Microsoft-Login
+
+**Symptom:** Auf `online-mode=true`-Servern schlägt der Join fehl (401 /
+„Invalid session"). Nur `online-mode=false` funktioniert.
+
+**Ursache:** `scripts/launch_fabric.py` übergibt `--accessToken 0`; der Device-Code-Flow
+(Microsoft) ist nicht implementiert.
+
+**Workaround:** Lokale Testserver mit `online-mode=false` betreiben.
+
+**Nächster Schritt:** Microsoft-OAuth-Gerätecode (Azure-App-ID der Öffentlichkeit,
+`client_id` z. B. der bekannten Launcher-ID), Token in `connector/client/` cachen,
+`--accessToken`/`--uuid`/`--userType msa` an den Client geben. Der Link kann dem Nutzer
+per Telegram geschickt werden (Device-Code-Flow). Abnahme: Join auf einem
+Online-Mode-Server, `/list` zeigt den Namen.
+
+---
+
+## 4. Inventar überlebt Serverneustart nicht
+
+**Symptom:** Nach Neustart ist der virtuelle Spieler leer.
+
+**Ursache:** Der `ServerPlayer` wird beim Spawn neu erzeugt; es gibt zwar
+`config/aibrain/AIBrain-inventory.json`, aber kein garantiertes Laden beim Start.
+
+**Workaround:** Inventar vor Neustart per `/aibrain`-Tool oder manuell sichern.
+
+**Nächster Schritt:** Beim Spawn Inventar aus der JSON laden, beim Entfernen/Stoppen
+schreiben; Test: Items geben, Server neu starten, Inventar per NBT vergleichen.
+
+---
+
+## 5. Connector: kein Kampf, kein Inventar, kein Crafting
+
+**Symptom:** Nur `/state`, `/block`, `/goto`, `/move`, `/mine`, `/place`, `/chat`, `/stop`.
+
+**Ursache:** Bewusst minimal gehalten (erster lauffähiger Prototyp).
+
+**Nächster Schritt:** `/attack` (nächste Entity, Linksklick mit Cooldown), `/use`
+(Rechtsklick auf Entity/Block), `/inventory` (Client-Inventar), `/drop`, `/equip`.
+Crafting im Client ist aufwendig (Rezeptbuch-Pakete) — erst nach Kampf/Inventar.
+
+---
+
+## 6. Ein Client = ein JVM, hoher Verbrauch
+
+**Symptom:** ~1,8 GB RSS pro Client, CPU-Last durch llvmpipe; mehrere Bots skalieren
+linear.
+
+**Ursache:** Echter Client rendert (Software-OpenGL). Kein Server-Player wie bei Körper A.
+
+**Workaround:** `-Xmx2G` reicht; nicht mehr als 2–3 Clients parallel auf dieser Maschine.
+
+**Nächster Schritt:** Prüfen, ob Rendering reduziert werden kann (kleine Auflösung,
+`--width 320 --height 240`, VSync aus), GPU/VirGL auf Servern mit Grafikkarte.
+Abnahme: < 1 GB RSS bei stabiler Bewegung.
+
+---
+
+## 7. Step-Budget zu klein
+
+**Symptom:** Agent bricht mitten in mehrstufigen Aufgaben ab.
+
+**Ursache:** `agent.maxSteps` Default 60; Survival braucht ~200.
+
+**Workaround:** In `config/aibrain.json` `"maxSteps": 200` setzen.
+
+**Nächster Schritt:** Aufgabe in Teilziele zerlegen oder Default anheben, sobald
+Token-Kosten gemessen sind.
+
+---
+
+## 8. Pathfinding-Grenzen (Server-Mod)
+
+**Symptom:** Bot kommt an Portalen, Lavakanten und 1-Block-Lücken nicht weiter.
+
+**Ursache:** Einfacher A* ohne Gefahrenmodell; Portale sind keine begehbaren Knoten.
+
+**Workaround:** `enter_portal` baut eine Ankunftsplattform und teleportiert; für Lava
+manuell umleiten.
+
+**Nächster Schritt:** Gefahrenkosten (Lava, Kaktus, Feuer), Sprung über 1-Block-Lücken,
+Portalblöcke als Kanten mit Ziel-Dimension.
+
+---
+
+## 9. Guides nur für Vanilla
+
+**Symptom:** `/aibrain guide <modblock>` findet nichts; der Agent rät bei Drittmods.
+
+**Ursache:** `scripts/fetch_guides.py` lädt nur minecraft.wiki.
+
+**Workaround:** `research`-Tools (`fetch_url`, `github_file`) für Mod-Wikis nutzen.
+
+**Nächster Schritt:** Mod-Erkennung (`list_mods` existiert) → pro Mod eine Quelle
+konfigurieren (Modrinth-Beschreibung, GitHub-Wiki/README) und cachen.
+
+---
+
+## 10. Labor-Läufe nicht reproduzierbar
+
+**Symptom:** Dasselbe Szenario besteht mal und mal nicht.
+
+**Ursache:** Die Testwelt verändert sich zwischen Läufen (Gebäude, gegrabene Löcher,
+Mobs), kein frischer Seed pro Lauf.
+
+**Workaround:** `lab.py --next` überspringt bestandene Szenarien; bei Bedarf Welt
+zurücksetzen.
+
+**Nächster Schritt:** Pro Lauf eine frische Welt aus einem Template kopieren oder
+`/fill`-Reset; Seed fixieren. Abnahme: 3 Läufe hintereinander mit gleichem Ergebnis.
+
+---
+
+## 11. Whitelist ist namenssensitiv
+
+**Symptom:** `You are not white-listed on this server!` obwohl der Name eingetragen ist.
+
+**Ursache:** Offline-UUIDs hängen am exakten Namen; `HeadlessBot` ≠ `headlessbot`.
+
+**Workaround:** Client mit exakt dem Namen aus `whitelist.json` starten
+(`--username headlessbot`).
+
+---
+
+## 12. Port 8799 belegt
+
+**Symptom:** `BindException: Address already in use` im Client-Log, API antwortet nicht.
+
+**Ursache:** Auf dieser Maschine läuft `sqlite_web` auf 8799.
+
+**Workaround:** `--port 18799` (aktueller Standard).
+
+---
+
+## 13. `quickPlayMultiplayer` wird ignoriert
+
+**Symptom:** Client startet, joint aber nicht.
+
+**Ursache:** 26.3 verwirft den Parameter stillschweigend (ebenso `--server`/`--port`).
+
+**Workaround:** Auto-Connect im Mod (`-Dconnector.server=host:port`), implementiert in
+`ConnectorClient.maybeAutoConnect()`.
+
+---
+
+## 14. Client-Assets pro Installation
+
+**Symptom:** ~670 MB pro `connector/`-Kopie.
+
+**Ursache:** Assets + Libraries werden pro Spike-Lauf geladen.
+
+**Workaround:** Ein gemeinsames `connector/` für alle Sessions; nur `--port`/`--username`
+variieren (geht derzeit nicht parallel, siehe #6).
+
+**Nächster Schritt:** Asset-Ordner teilen (`--assetsDir` auf gemeinsamen Pfad).
+
+---
+
+## 15. Alte Welten laden gespeicherte Monster nicht
+
+**Symptom:** `Skipping Entity with id …` im Log; Mobs fehlen.
+
+**Ursache:** Welt aus einer älteren Version/Mod-Konstellation.
+
+**Workaround:** Neue Welt für Mob-Tests, Entities neu spawnen.
+
+---
+
+## 16. `place_block` ohne Stützfläche
+
+**Symptom:** Tool hämmert ~40 Ticks, ohne dass etwas passiert.
+
+**Ursache:** Kein Nachbarblock als Fläche; Platzierung ist unmöglich.
+
+**Nächster Schritt:** Vorab prüfen, ob ein Nachbar eine Fläche bietet, sonst sofort
+`fail` mit klarer Meldung (Backlog #3).
+
+---
+
+## 17. `inventory` nach `drop` veraltet
+
+**Symptom:** Angezeigte Mengen stimmen nach dem Ablegen nicht.
+
+**Ursache:** Client-/Server-Inventar-Sync-Timing.
+
+**Workaround:** Kurz warten oder `get_state` erneut abfragen.
+
+---
+
+## 18. Serverstart ohne `.env`
+
+**Symptom:** `FAIL agent: no API key (set AIBRAIN_API_KEY or DEEPSEEK_API_KEY)`.
+
+**Ursache:** Key kommt nur aus der Umgebung.
+
+**Workaround:** `set -a && . ~/.hermes/.env && set +a` vor dem Start.
+
+---
+
+## 19. ViaVersion-Brücke für Protokoll-Bots
+
+**Symptom:** 1.21.6-Bot wird von einem 26.3-Server mit ViaVersion abgelehnt
+(„Outdated client! Please use 26.3").
+
+**Ursache:** Der Status-Ping meldet 26.3; die Client-Lib bricht ab, bevor ViaVersion
+übersetzen kann. Zusätzlich World-Lock-Probleme im Testserver.
+
+**Fazit:** Protokoll-Bots sind für 26.3 keine Option (minecraft-data kennt Protokoll 777,
+minecraft-protocol nicht). Nicht weiter verfolgen, solange der echte Client funktioniert.

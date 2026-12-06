@@ -27,6 +27,10 @@ import gg.kai.aibrain.bot.Navigator;
 public final class BuildBoxTask implements BotTask {
 	private final Deque<BlockPos> queue = new ArrayDeque<>();
 	private final List<BlockPos> allPositions = new ArrayList<>();
+	/** Shell cells the bot could not reach at all (no stand spot beside them). */
+	private final List<BlockPos> unreachable = new ArrayList<>();
+	/** Shell cells it stood next to but could not place into (no supporting face). */
+	private final List<BlockPos> unplaced = new ArrayList<>();
 	private final Item item;
 	private final String label;
 	private final int minX;
@@ -178,12 +182,18 @@ public final class BuildBoxTask implements BotTask {
 				BlockPos stand = MineBlockTask.findStandSpot(bot.level(), current, this::standsInBox);
 				if (stand == null) {
 					skipped++;
+					unreachable.add(current);
+					AIBrainMod.LOGGER.info("BuildBoxTask unreachable cell {}: no standable spot beside it", current.toShortString());
 					current = null;
 					return;
 				}
 				List<Vec3> path = Navigator.findPath(bot.level(), bot.blockPosition(), stand);
 				if (path == null) {
-					finish(bot, "no path to " + current.toShortString());
+					skipped++;
+					unreachable.add(current);
+					AIBrainMod.LOGGER.info("BuildBoxTask unreachable cell {}: no path to stand spot {}",
+						current.toShortString(), stand.toShortString());
+					current = null;
 					return;
 				}
 				walk = new WalkTask(path, stand);
@@ -206,6 +216,7 @@ public final class BuildBoxTask implements BotTask {
 			placed++;
 		} else {
 			skipped++;
+			unplaced.add(current);
 			AIBrainMod.LOGGER.debug("BuildBoxTask could not place at {}", current);
 		}
 		current = null;
@@ -278,8 +289,8 @@ public final class BuildBoxTask implements BotTask {
 				if (!state.isAir() && !state.canBeReplaced()) {
 					return "the site is covered: " + above.toShortString() + " above the roof would be "
 						+ net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock())
-						+ ", so the box would sit inside the terrain; pick a spot with open sky"
-						+ " (raise y1 or move away from the slope)";
+						+ ", so the box would sit inside the terrain"
+						+ suggestBuildSite(bot, minX, maxX, minY, maxY, minZ, maxZ);
 				}
 			}
 		}
@@ -312,6 +323,66 @@ public final class BuildBoxTask implements BotTask {
 				+ " or build a smaller box; nothing was placed.";
 		}
 		return null;
+	}
+
+	/**
+	 * Concrete alternative site for a refused box: same footprint, same y range,
+	 * shifted by at most 8 blocks, with open sky above the roof and a stand spot
+	 * beside the base that the navigator can actually reach from the bot.
+	 *
+	 * Measured 2026-12-06: "pick a spot with open sky (raise y1 or move away
+	 * from the slope)" left the model guessing and the next run failed the same
+	 * way, so a refusal now names one coordinate pair it can feed back in.
+	 */
+	private static String suggestBuildSite(AIBrainPlayer bot, int minX, int maxX, int minY, int maxY,
+			int minZ, int maxZ) {
+		int width = maxX - minX;
+		int depth = maxZ - minZ;
+		BlockPos feet = bot.blockPosition();
+		for (int radius = 1; radius <= 8; radius++) {
+			for (int dx = -radius; dx <= radius; dx++) {
+				for (int dz = -radius; dz <= radius; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+						continue;
+					}
+					int sx = minX + dx;
+					int sz = minZ + dz;
+					if (feet.getX() >= sx && feet.getX() <= sx + width
+						&& feet.getY() >= minY && feet.getY() <= maxY
+						&& feet.getZ() >= sz && feet.getZ() <= sz + depth) {
+						continue;
+					}
+					boolean sky = true;
+					for (int x = sx; x <= sx + width && sky; x++) {
+						for (int z = sz; z <= sz + depth; z++) {
+							BlockState state = bot.level().getBlockState(new BlockPos(x, maxY + 1, z));
+							if (!state.isAir() && !state.canBeReplaced()) {
+								sky = false;
+								break;
+							}
+						}
+					}
+					if (!sky) {
+						continue;
+					}
+					BlockPos stand = MineBlockTask.findStandSpot(bot.level(), new BlockPos(sx, minY, sz));
+					if (stand == null
+						|| Math.abs(stand.getX() - feet.getX()) > 8
+						|| Math.abs(stand.getZ() - feet.getZ()) > 8) {
+						continue;
+					}
+					if (Navigator.findPath(bot.level(), feet, stand) == null) {
+						continue;
+					}
+					return " — try the same box at " + sx + " " + minY + " " + sz + " .. "
+						+ (sx + width) + " " + maxY + " " + (sz + depth)
+						+ " instead (open sky over the roof, stand spot " + stand.toShortString()
+						+ " reachable from here)";
+				}
+			}
+		}
+		return " — no shifted site with open sky was reachable within 8 blocks;"
+			+ " move to open ground first, then call build_box again";
 	}
 
 	/** True when these feet coordinates are inside the box volume itself. */
@@ -352,12 +423,23 @@ public final class BuildBoxTask implements BotTask {
 		List<BlockPos> gaps = gaps(bot);
 		done = true;
 		failed = !gaps.isEmpty();
-		reason = failed
+		StringBuilder note = new StringBuilder();
+		if (!unreachable.isEmpty()) {
+			note.append(" · unreachable (no stand spot): ").append(firstGaps(unreachable))
+				.append(" — set these yourself with place_block from an adjacent cell");
+		}
+		if (!unplaced.isEmpty()) {
+			note.append(" · not placed (no supporting face): ").append(firstGaps(unplaced))
+				.append(" — attach them to a neighbouring block, not into open air");
+		}
+		reason = (failed
 			? message + " · " + gaps.size() + " gap(s) left: " + firstGaps(gaps)
-			: message;
+			: message) + note;
 		result = "{\"ok\":" + !failed + ",\"placed\":" + placed + ",\"skipped\":" + skipped
 			+ ",\"gaps\":" + gaps.size() + ",\"gapPositions\":\"" + firstGaps(gaps)
 			+ "\",\"blockedBySelf\":" + blockedSelf + ",\"box\":\"" + label
+			+ "\",\"unreachable\":\"" + firstGaps(unreachable)
+			+ "\",\"unplaced\":\"" + firstGaps(unplaced)
 			+ "\",\"detail\":\"" + reason.replace("\"", "'") + "\"}";
 		AIBrainMod.LOGGER.info("BuildBoxTask {}: {}", failed ? "failed" : "ok", reason);
 	}

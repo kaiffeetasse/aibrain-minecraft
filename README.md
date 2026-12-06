@@ -4,6 +4,11 @@ Server-side Fabric mod that spawns a **real `ServerPlayer`** and lets a language
 through deterministic tools. No screen, no keystrokes, no vision model: the agent reads the world
 through the server API and acts through game methods, one tick at a time.
 
+> **New to this repo?** Start with [docs/HANDOVER.md](docs/HANDOVER.md) — it explains both
+> bodies, how to build and run everything, and how claims are verified.
+> Then read [docs/TODO.md](docs/TODO.md) (next steps, with acceptance criteria) and
+> [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (what does not work yet and why).
+
 ```
 player/console ──/aibrain task "..."──▶ AgentController
                                           │  think  (OpenAI-compatible LLM, async)
@@ -64,18 +69,28 @@ Tool finish {...}
 
 The server mod above needs install rights. For everything else there is a real
 Minecraft 26.3 client, started headless under Xvfb with a Fabric control mod that
-exposes a local HTTP API — verified live: join, walk (including a one-block step),
-chat and break a block, each confirmed independently over RCON.
+exposes a local HTTP API.
+
+Verified live: the client joins (`list` → `headlessbot, AIBrain`), walks 14 blocks over
+an A* path in ~4 s, breaks a block (independently confirmed over RCON), and an LLM agent
+(`scripts/connector_agent.py`) completes tasks through it with a hard `--verify` step.
 
 ```bash
-scripts/connector_up.sh <host:port> [username] [api-port]
-scripts/connector_cli.py state | move x y z | mine x y z | chat "..." | stop
+Xvfb :99 -screen 0 1280x720x24 &
+python3 scripts/connector_spike.py                # once: client, libraries, assets (~700 MB)
+python3 scripts/launch_fabric.py --server <host:port> --port 18799 --username <name>
+curl -s http://127.0.0.1:18799/state
+
+python3 scripts/connector_agent.py \
+  --task "Break the stone block at 202 100 202" --verify "air:202,100,202"
 ```
 
-Rejected alternatives are documented with measurements in
-[docs/CONNECTOR.md](docs/CONNECTOR.md): mineflayer/minecraft-protocol has no 26.3
-protocol (777), MCProtocolLib stops at 1.21.x, and ViaBackwards on a Fabric 26.3
-server still kicks a 1.21.6 client.
+API: `/state`, `/block`, `/debug`, `/goto` (A*), `/move`, `/mine`, `/place`, `/chat`, `/stop`.
+Setup details, measurements and limits are in [docs/CONNECTOR.md](docs/CONNECTOR.md).
+
+Rejected alternatives are documented there with measurements: mineflayer/minecraft-protocol
+has no 26.3 protocol (777), MCProtocolLib stops at 1.21.x, and ViaVersion on a Fabric 26.3
+server still rejects a 1.21.6 client.
 
 ## Tools
 

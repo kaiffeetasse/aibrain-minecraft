@@ -1,0 +1,11 @@
+{
+  "name": "mine_coal_craft_torches_in_plank_structure",
+  "when_to_use": "Bot is boxed inside a solid plank structure with coal drops nearby, move_to returns \u0027no path\u0027, and inventory is full of junk drops.",
+  "steps": [
+    "[\"get_state and scan_blocks planks/stone to map the pocket: floor y, headroom y+1\",\"mine_block the head-level (y+1) planks in the direction of travel - \u0027no path\u0027 is usually missing headroom, not missing floor\",\"mine_block the feet-level planks along the corridor, then move_to step by step\",\"if collect_items reports inventory_full, drop big junk stacks (leaf_litter, dirt, saplings) then immediately mine_block a coal_ore directly - mine_block collects its own drop and avoids the junk re-collect loop\",\"craft minecraft:torch count 4 (1 coal + 1 stick each)\",\"place_block torch on top of a solid floor block at y+1, twice\",\"verify with scan_blocks minecraft:torch\"]"
+  ],
+  "notes": "Dropped junk gets instantly re-collected when standing on it, so drop-then-collect loops forever. mine_block on a coal_ore is the reliable way to gain coal when inventory is full: free one slot, then mine_block the ore. \u0027no path\u0027 inside a plank mass \u003d missing headroom at y+1; mine those planks.",
+  "success": 1,
+  "failures": 0,
+  "updated": 1796583725975
+}
