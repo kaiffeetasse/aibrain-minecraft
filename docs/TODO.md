@@ -19,6 +19,11 @@ Eine Aufgabe ist fertig, wenn
 
 ## P0 — als Nächstes (nächste 1–2 Sitzungen)
 
+### P0-0 · Cron zieht vorher immer den neuesten Stand — **erledigt 2026-12-06**
+`scripts/sync_repo.sh` (stash → `git pull --rebase --autostash` → stash pop) ist
+Schritt 0 im Cronjob `cbe2160c3223`. Beleg: Skript lief mit `HEAD 33e0b9a -> 33e0b9a`,
+Exit 0; Job-Prompt enthält den Schritt.
+
 ### P0-1 · Survival-Komplettlauf verifizieren
 **Warum:** Letzter großer Lauf ist gescheitert; der Fix ist gebaut, aber ungeprüft.
 **Wie:** `python3 scripts/lab.py --next` bzw. `python3 scripts/survival_test.py`; Log und
@@ -42,6 +47,15 @@ Agent, zwei Körper.
 `get_state` wählen das Backend per Config (`body: local|remote`).
 **AC:** `/aibrain task "…"` mit `body: remote` löst Aktionen im headless Client aus,
 verifiziert per Connector-API **und** RCON.
+
+### P0-4 · `shelter-night` grün bekommen
+**Warum:** Einziges Szenario, das schon bestand und jetzt reproduzierbar offen ist
+(23 Läufe, letzter 20:17: `walls closed 2/4`, Bot stand außerhalb; Known Issue #20).
+**Wie:** Nach dem Schließen der Hülle muss der Bot auf die Innenzelle laufen
+(`build_box` → `move_to` Mittelzelle), Step-Budget ≥ 250; den Check nicht aufweichen —
+er misst genau das, was „Unterschlupf" bedeutet.
+**AC:** Drei Läufe hintereinander PASS mit `walls closed ≥3/4` und Bot-Position auf der
+Mittelzelle; `state/runs.jsonl` enthält die drei Läufe.
 
 ---
 

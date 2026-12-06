@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-06 · Commit `9734ad5` (+ dieses Dokument)
+> **Stand:** 2026-12-06, abends · letzter Commit siehe `git log -1` (`33e0b9a` + Doku-Update)
 > **Zweck:** Dieses Dokument ist der Einstiegspunkt. Wer das Projekt, den Autor oder die
 > bisherigen Sitzungen nicht kennt, soll hiermit den Stand verstehen, alles starten und
 > weiterbauen können. Details stehen in den verlinkten Dokumenten.
@@ -62,6 +62,21 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-06, 20:15–20:30
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build grün | `./gradlew build` | Exit 0 |
+| Beide Körper gleichzeitig online | `rcon.py "list"` (Port 25576) | `2 of a max of 20 players online: AIBrain, headlessbot` |
+| Connector-Status | `curl :18799/state` | `inGame:true`, `pos:[100.77,145.0,-28.5]`, `health:20`, `onGround:true` |
+| Connector bewegt sich auf Befehl | `curl ":18799/move?x=110&y=145&z=-28.5"` | `pos` danach `[106.70,142.17,-28.5]`, Detail `walking 3.3 blocks to (110.0, 145.0, -28.5)` |
+| Labor-Fortschritt | `python3 scripts/lab.py --status` | **5/9 bestanden**; offen: `shelter-night` (zuletzt 20:17 FAIL), `furnace-smelt`, `bow-from-spider`, `fish-with-rod` (nie gelaufen) |
+| Whitelist-Falle bestätigt | Client mit `HeadlessBot` | Kick „You are not white-listed", obwohl `headlessbot` eingetragen ist → namenssensitiv |
+
+**Was das *nicht* belegt:** Der Connector ist nur auf unserem eigenen, unmodifizierten
+Testserver (`online-mode=false`) geprüft. Ein Online-Mode-Server, Kampf im Connector
+und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
 
 ### Server-Mod (Körper A)
 
@@ -176,6 +191,16 @@ python3 scripts/lab.py --status                    # Labor-Fortschritt
 python3 scripts/lab.py --next                      # nächstes Szenario spielen
 ```
 
+### E. Vor jedem automatisierten Lauf: pullen
+
+```bash
+scripts/sync_repo.sh          # stasht lokale Änderungen, `git pull --rebase`, spielt sie zurück
+```
+
+Der Stundenlabor-Cronjob führt das als Schritt 0 aus. Grund: Läufe auf einem veralteten
+Stand „beweisen" Verhalten, das im Repo längst gefixt ist (z. B. der Step-Up-Fix).
+Exit 1 bedeutet Pull-Konflikt → Lauf abbrechen, nicht weiterarbeiten.
+
 ---
 
 ## 5. Betriebsfakten dieser Maschine
@@ -194,7 +219,7 @@ python3 scripts/lab.py --next                      # nächstes Szenario spielen
 | Web-Admin-Token | `~/.secrets/aibrain-web-admin.txt` — **nie committen** |
 | RCON-Passwort | in `testserver-survival/server.properties` — **nie committen** |
 | Produktion Web | `152.53.237.118:/home/server/aibrain`, Container `aibrain-web`, <https://aibrain.kai.gg> |
-| Cron | Hermes-Job `cbe2160c3223` „AIBrain Stundenlabor", stündlich |
+| Cron | Hermes-Job `cbe2160c3223` „AIBrain Stundenlabor", stündlich; **Schritt 0 ist `scripts/sync_repo.sh`** (pull vor jedem Lauf) |
 
 **Stolperfalle:** Serverstarts ohne `set -a && . ~/.hermes/.env` laufen, aber der Agent
 hat keinen API-Key. Immer zuerst die Env laden.
@@ -257,11 +282,11 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 
 ## 8. Drei konkrete erste Aufgaben
 
-1. **Survival-Lauf wiederholen** (Blockade verifizieren oder widerlegen):
-   `python3 scripts/lab.py --next` bzw. `scripts/survival_test.py` — Ergebnis in
-   `docs/PROGRESS.md` und `state/runs.jsonl` prüfen.
-2. **Graben im Connector**: Pathfinder soll abbrechbare Blöcke mit Kosten erlauben,
-   damit der Client auch durch Wald kommt (Details in `docs/KNOWN_ISSUES.md` #1).
+1. **`shelter-night` grün bekommen** (einziger Rückfall, Known Issue #20):
+   `python3 scripts/lab.py --next`; der Bot muss nach dem Bau durch die Tür auf die
+   Innenzelle laufen. Erwartung: `walls closed ≥3/4`, `alive` grün.
+2. **Survival-Lauf wiederholen** (Blockade verifizieren oder widerlegen):
+   `scripts/survival_test.py` — Ergebnis in `docs/PROGRESS.md` und `state/runs.jsonl` prüfen.
 3. **Connector als Körper für den Agenten**: Die Tools des Server-Mods (`move_to`,
    `mine_block`, …) sollen optional an die Connector-HTTP-API proxyen — dann kann
-   derselbe Agent auf fremden Servern spielen.
+   derselbe Agent auf fremden Servern spielen (TODO P0-3).

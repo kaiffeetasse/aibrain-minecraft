@@ -10,7 +10,7 @@
 | 1 | Connector findet keinen Weg durch Wald/Hügel (kein Graben) | Connector | hoch |
 | 2 | Survival-Komplettlauf blockiert (Bot steckt unterirdisch) | Server-Mod | hoch |
 | 3 | Kein Microsoft-Login → keine Online-Mode-Server | Connector | hoch |
-| 4 | Inventar überlebt Serverneustart nicht | Server-Mod | mittel |
+| 4 | ~~Inventar überlebt Serverneustart nicht~~ **behoben** | Server-Mod | – |
 | 5 | Kein Kampf/Inventar/Crafting im Connector | Connector | mittel |
 | 6 | Ein Client = ein JVM, ~1,8 GB RSS, Software-Rendering | Connector | mittel |
 | 7 | Step-Budget (Default 60) zu klein für Survival-Aufgaben | Server-Mod | mittel |
@@ -26,6 +26,8 @@
 | 17 | `inventory`-Tool zeigt nach `drop` veraltete Zahlen | Server-Mod | niedrig |
 | 18 | Serverstart ohne `.env` → Agent hat keinen Key | Betrieb | niedrig |
 | 19 | ViaVersion-Brücke für Protokoll-Bots funktioniert nicht | Forschung | niedrig |
+| 20 | `shelter-night`: Bot steht nach dem Bau außerhalb der Hütte | Server-Mod | mittel |
+| 21 | Connector landet nach Reconnect am Weltspawn | Connector | niedrig |
 
 ---
 
@@ -82,17 +84,21 @@ Online-Mode-Server, `/list` zeigt den Namen.
 
 ---
 
-## 4. Inventar überlebt Serverneustart nicht
+## 4. ~~Inventar überlebt Serverneustart nicht~~ — behoben am 2026-12-06
 
-**Symptom:** Nach Neustart ist der virtuelle Spieler leer.
+**Ehemaliges Symptom:** Nach Neustart war der virtuelle Spieler leer.
 
-**Ursache:** Der `ServerPlayer` wird beim Spawn neu erzeugt; es gibt zwar
-`config/aibrain/AIBrain-inventory.json`, aber kein garantiertes Laden beim Start.
+**Ursache:** Der `ServerPlayer` wurde beim Spawn neu erzeugt, ohne das Inventar zu sichern.
 
-**Workaround:** Inventar vor Neustart per `/aibrain`-Tool oder manuell sichern.
+**Fix (im Code, verifiziert):**
+`BotManager.remove()` schreibt `config/aibrain/<name>-inventory.json`
+(`saveInventoryToDisk`), `BotManager.spawn()` liest sie wieder ein
+(`restoreInventoryFromDisk`, aufgerufen in Zeile 118). Belegter Test: 3 Erde ins
+Inventar → `aibrain remove` → JSON `{"items":[{"id":"minecraft:dirt","count":3}]}` →
+`aibrain spawn` → NBT `[{count: 3, id: "minecraft:dirt"}]`.
 
-**Nächster Schritt:** Beim Spawn Inventar aus der JSON laden, beim Entfernen/Stoppen
-schreiben; Test: Items geben, Server neu starten, Inventar per NBT vergleichen.
+**Grenze:** Gesichert wird nur beim expliziten Remove/Spawn, nicht bei einem harten
+Serverabsturz (kein Shutdown-Hook). Wer das braucht: `ServerLifecycleEvents.SERVER_STOPPING`.
 
 ---
 
@@ -274,3 +280,39 @@ variieren (geht derzeit nicht parallel, siehe #6).
 
 **Fazit:** Protokoll-Bots sind für 26.3 keine Option (minecraft-data kennt Protokoll 777,
 minecraft-protocol nicht). Nicht weiter verfolgen, solange der echte Client funktioniert.
+
+---
+
+## 20. `shelter-night`: Bot steht nach dem Bau außerhalb der Hütte
+
+**Symptom:** `shelter`-Check FAIL, z. B. `roof=closed at 96,131,-28 · above roof=open ·
+walls closed 2/4 (W,E)` — Dach und zwei Wände sind da, aber die Prüfung steht am Rand
+oder vor der Tür. Der Agent lief dabei in `step limit reached (200)` (Lauf 20:17).
+
+**Ursache:** Der Check verlangt, dass der Bot **in der Hütte** steht: Dach bei `y+2`
+geschlossen, `y+3` offen, mindestens 3 der 4 Nachbarzellen auf Augenhöhe (`y+1`)
+geschlossen. `build_box` baut die Hülle um den Bot, aber der Bot tritt danach nicht
+zuverlässig durch die Tür auf die Mittelzelle; mit `maxSteps` 200 endet der Lauf vorher.
+
+**Workaround:** Keiner — der Task-Text verlangt jetzt explizit „walk in through the door
+and stand on the middle cell {x} {y} {z}". Umsetzung im Agenten steht noch aus.
+
+**Nächster Schritt:** `build_box` soll nach dem Schließen der Hülle selbst auf die
+Innenzelle laufen (oder der Agent einen `move_to`-Pfad dorthin bekommen), und
+`shelter-night` braucht ein Step-Budget ≥ 250. Abnahme: drei Läufe hintereinander PASS
+mit `walls closed 4/4` oder `3/4` und Bot-Innenposition.
+
+---
+
+## 21. Connector landet nach Reconnect am Weltspawn
+
+**Symptom:** Nach einem Reconnect springt `pos` von der zuletzt gelaufenen Position auf
+den Weltspawn (gemessen: `[100.77,145.0,-28.5]` → `[203.58,101.0,203.94]`).
+
+**Ursache:** Der Client tritt als neuer Spieler ein; die Position kommt vom Server-Spawn,
+nicht aus einem gespeicherten Zustand. Das Mod merkt sich keine Position.
+
+**Workaround:** Nach jedem Reconnect mit `/move` neu positionieren.
+
+**Nächster Schritt:** Optional `lastPos` in `connector/client/config` persistieren und
+nach dem Join einmal `/move` dorthin; für fremde Server nur, wenn erlaubt.

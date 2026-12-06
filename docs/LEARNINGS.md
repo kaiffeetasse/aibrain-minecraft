@@ -424,3 +424,27 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Fix/Regel:** Server nie „nur so" starten — entweder `lab.py` starten lassen (es prüft `online()` und
   startet bei Bedarf mit Env) oder die Variablen selbst exportieren. Nach jedem manuellen Neustart zuerst
   `aibrain agent` prüfen, bevor ein Szenario läuft.
+
+## 2026-12-06 · Headless-Connector: vier Stolpersteine bis zum Join
+
+- **Erkenntnis:** Ein echter 26.3-Client joint nur, wenn (a) `fabric.gameJarPath` gesetzt ist,
+  (b) Fabric API im `mods`-Ordner liegt, (c) der Name **exakt** der Whitelist entspricht und
+  (d) der API-Port frei ist. Jeder dieser Punkte sieht wie ein anderer Fehler aus.
+- **Belege:**
+  (a) ohne Property: `No game providers` / Client startet ins Menü, kein Join;
+  (b) ohne Fabric API: Mod lädt nicht, `[connector] control API` fehlt im Log;
+  (c) Client `HeadlessBot` gegen Whitelist `headlessbot` → Server: `You are not white-listed!`,
+      `whitelist add HeadlessBot` meldet trotzdem „already whitelisted" (Eintrag ist lowercase);
+  (d) Ports 8798/8799 gehören hier anderen Diensten → `BindException`, danach probiert der
+      Client endlos neu; `--port 18799` funktioniert.
+- **Regel:** Vor dem Start `scripts/sync_repo.sh` laufen lassen, Port mit `ss -ltn` prüfen,
+  `testserver-survival/whitelist.json` lesen und **denselben** String als `--username` nutzen.
+  Erfolg ist erst `list` mit beiden Spielern **und** `{"inGame":true}` belegt.
+
+## 2026-12-06 · Zwei Laborläufe schrieben denselben Lauf doppelt
+
+- **Erkenntnis:** Ein abgebrochener Lauf (kein API-Key) pollte weiter RCON; ein zweiter Start
+  bewertete seine Checks gegen dessen Welt und schrieb eine Sekunde später einen Duplikat-Eintrag.
+- **Fix:** `state/lab.lock` (PID) in `scripts/lab.py::acquire_run_lock`, zusätzlich wird ein Lauf
+  mit `no API key` als Infrastruktur gewertet und **nicht** in `runs.jsonl` geschrieben.
+- **Regel:** Ein Szenario-Ergebnis zählt nur mit eigenem Lock und gestartetem Agenten.
