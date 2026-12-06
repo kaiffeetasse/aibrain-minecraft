@@ -82,3 +82,4 @@ survivalserver/
 .env
 docker-compose.override.yml
 docker/mc-data/
+.superpowers/
