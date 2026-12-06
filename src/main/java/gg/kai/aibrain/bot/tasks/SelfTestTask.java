@@ -56,9 +56,10 @@ public final class SelfTestTask implements BotTask {
 			"give " + bot.getGameProfile().name() + " minecraft:oak_log 4");
 		server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
 			"give " + bot.getGameProfile().name() + " minecraft:iron_axe 1");
-		target = bot.blockPosition().offset(2, 0, 0);
-		if (!BotActions.isPassable(bot.level(), target) || !BotActions.isPassable(bot.level(), target.below())) {
-			target = bot.blockPosition().offset(-2, 0, 0);
+		target = chooseTarget(bot.blockPosition(), pos -> BotActions.isPassable(bot.level(), pos));
+		if (target == null) {
+			fail("no free spot with solid support 2 blocks around " + bot.blockPosition());
+			return;
 		}
 		if (BotActions.findItemSlot(bot, Items.OAK_LOG) < 0) {
 			fail("no oak_log in inventory after give");
@@ -70,6 +71,22 @@ public final class SelfTestTask implements BotTask {
 		startZ = bot.getZ();
 		phase = Phase.PLACE;
 		ticks = 0;
+	}
+
+	/**
+	 * First spot two blocks away that is free AND has a solid block below it to
+	 * place against. The old fallback was inverted (it left a spot because its
+	 * support was solid) and failed on any slope.
+	 */
+	static BlockPos chooseTarget(BlockPos origin, java.util.function.Predicate<BlockPos> passable) {
+		int[][] offsets = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+		for (int[] o : offsets) {
+			BlockPos candidate = origin.offset(o[0], 0, o[1]);
+			if (passable.test(candidate) && !passable.test(candidate.below())) {
+				return candidate;
+			}
+		}
+		return null;
 	}
 
 	private void place(AIBrainPlayer bot) {
@@ -114,9 +131,16 @@ public final class SelfTestTask implements BotTask {
 	}
 
 	private void pickup(AIBrainPlayer bot) {
+		// The drop spawns with a pickup delay (~10 ticks); a single attempt right
+		// after the break never succeeded, and the old count check (>= 1) hid it.
 		BotActions.pickupNearbyItems(bot, 3.0);
-		phase = Phase.MOVE;
-		ticks = 0;
+		if (BotActions.countItem(bot, Items.OAK_LOG) >= startCount) {
+			phase = Phase.MOVE;
+			ticks = 0;
+		} else if (ticks > 60) {
+			fail("drop not picked up within 60 ticks (oak_log " + startCount + "->"
+				+ BotActions.countItem(bot, Items.OAK_LOG) + ")");
+		}
 	}
 
 	private void move(AIBrainPlayer bot) {
@@ -146,8 +170,8 @@ public final class SelfTestTask implements BotTask {
 			fail(String.format("moved only %.2f blocks", moved));
 			return;
 		}
-		if (endCount < 1) {
-			fail("oak_log was not picked up (count " + endCount + ")");
+		if (endCount < startCount) {
+			fail("oak_log was not picked up (" + startCount + "->" + endCount + ")");
 			return;
 		}
 		detail = String.format("placed+mined oak_log at %s with %s, moved %.2f blocks, oak_log %d->%d",

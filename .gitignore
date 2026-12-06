@@ -80,3 +80,5 @@ survivalserver/
 # local machine state (truststores, secrets)
 .local/
 .env
+docker-compose.override.yml
+docker/mc-data/
