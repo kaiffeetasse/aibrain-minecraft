@@ -54,6 +54,32 @@ public final class AgentController {
 	private static String finalSummary;
 	private static boolean finalSuccess;
 	private static String lastResult = "agent idle";
+	/** Millis when the bot went missing, 0 while it is present. */
+	private static long missingSince;
+	/** Set once the agent waited for a respawn; consumed when the bot is back. */
+	private static boolean waitedForRespawn;
+	private static boolean deathNoticePending;
+
+	enum MissingBot { WAIT, FAIL }
+
+	static MissingBot onMissingBot(boolean respawnPending, long waitedMillis) {
+		return respawnPending && waitedMillis <= 10_000L ? MissingBot.WAIT : MissingBot.FAIL;
+	}
+
+	static String deathResult(String deathMessage, double x, double y, double z) {
+		JsonObject json = new JsonObject();
+		json.addProperty("ok", false);
+		json.addProperty("died", true);
+		json.addProperty("error", String.format(java.util.Locale.ROOT,
+			"bot died: %s; respawned at %.1f, %.1f, %.1f (inventory restored)", deathMessage, x, y, z));
+		return json.toString();
+	}
+
+	private static void resetWait() {
+		missingSince = 0;
+		waitedForRespawn = false;
+		deathNoticePending = false;
+	}
 
 	private AgentController() {
 	}
@@ -80,6 +106,7 @@ public final class AgentController {
 		sameCallCount = 0;
 		finishedByTool = false;
 		finalSummary = null;
+		resetWait();
 		history.clear();
 		gg.kai.aibrain.agent.tools.CoreTools.resetSearchGuard();
 		history.add(message("system", systemPrompt() + gg.kai.aibrain.memory.SkillStore.promptBlock(task)));
@@ -101,6 +128,7 @@ public final class AgentController {
 		}
 		TaskManager.clear();
 		state = State.IDLE;
+		resetWait();
 		pendingCalls = new ArrayList<>();
 		lastResult = "FAIL agent: cancelled";
 		broadcast("[AIBrain] Task cancelled.");
@@ -133,8 +161,27 @@ public final class AgentController {
 		long now = System.currentTimeMillis();
 		AIBrainPlayer bot = BotManager.getBot();
 		if (bot == null || bot.isRemoved()) {
+			if (missingSince == 0) {
+				missingSince = now;
+			}
+			if (onMissingBot(BotManager.respawnPending(), now - missingSince) == MissingBot.WAIT) {
+				waitedForRespawn = true;
+				return;
+			}
 			fail("virtual player disappeared");
 			return;
+		}
+		missingSince = 0;
+		if (waitedForRespawn) {
+			waitedForRespawn = false;
+			String died = deathResult(BotManager.lastDeathMessage(), bot.getX(), bot.getY(), bot.getZ());
+			if (state == State.ACTING) {
+				TaskManager.clear();
+				appendToolResult(died);
+				advance();
+				return;
+			}
+			deathNoticePending = true;
 		}
 
 		switch (state) {
@@ -193,6 +240,14 @@ public final class AgentController {
 		JsonArray messages = new JsonArray();
 		for (JsonObject message : trimmedHistory()) {
 			messages.add(message);
+		}
+		if (deathNoticePending) {
+			deathNoticePending = false;
+			AIBrainPlayer current = BotManager.getBot();
+			if (current != null) {
+				history.add(message("user", "[event] " + deathResult(BotManager.lastDeathMessage(),
+					current.getX(), current.getY(), current.getZ())));
+			}
 		}
 		state = State.THINKING;
 		pending = CLIENT.chat(messages, REGISTRY.schemas());
@@ -369,6 +424,7 @@ public final class AgentController {
 
 	private static void fail(String reason) {
 		state = State.IDLE;
+		resetWait();
 		pendingCalls = new ArrayList<>();
 		pending = null;
 		lastResult = "FAIL agent: " + reason;
