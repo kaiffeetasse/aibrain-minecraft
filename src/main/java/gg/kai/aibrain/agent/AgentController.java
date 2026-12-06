@@ -43,6 +43,8 @@ public final class AgentController {
 	private static final List<JsonObject> history = new ArrayList<>();
 	private static String taskText = "";
 	private static int step;
+	private static String lastCallSignature = "";
+	private static int sameCallCount;
 	private static CompletableFuture<JsonObject> pending;
 	private static long requestDeadline;
 	private static List<JsonObject> pendingCalls = new ArrayList<>();
@@ -74,6 +76,8 @@ public final class AgentController {
 		}
 		taskText = task;
 		step = 0;
+		lastCallSignature = "";
+		sameCallCount = 0;
 		finishedByTool = false;
 		finalSummary = null;
 		history.clear();
@@ -257,12 +261,28 @@ public final class AgentController {
 		processCalls(bot);
 	}
 
+	private static boolean repeatsWithoutProgress(String signature) {
+		if (signature.equals(lastCallSignature)) {
+			sameCallCount++;
+		} else {
+			lastCallSignature = signature;
+			sameCallCount = 1;
+		}
+		return sameCallCount >= 4;
+	}
+
 	private static void processCalls(AIBrainPlayer bot) {
 		while (callIndex < pendingCalls.size()) {
 			JsonObject call = pendingCalls.get(callIndex);
 			String callId = call.has("id") ? call.get("id").getAsString() : "call_" + callIndex;
 			String name = call.getAsJsonObject("function").get("name").getAsString();
 			JsonObject args = parseArguments(call.getAsJsonObject("function").get("arguments"));
+			if (repeatsWithoutProgress(name + " " + args)) {
+				// A degenerated model can repeat one call until the step budget ends
+				// (measured 2026-12-06: 160 steps of "move_to 96,135,-32").
+				fail("agent is looping: the same call (" + name + ") repeated four times without progress");
+				return;
+			}
 			AgentTool tool = REGISTRY.get(name);
 			if (tool == null) {
 				appendToolResult(callId, "{\"ok\":false,\"error\":\"unknown tool: " + name + "\"}");

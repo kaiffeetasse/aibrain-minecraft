@@ -104,11 +104,16 @@ public final class BuildBoxTask implements BotTask {
 		}
 		int midX = (minX + maxX) / 2;
 		int midZ = (minZ + maxZ) / 2;
+		// Two cells wide: a clientless player cannot thread a one-block gap
+		// reliably (measured 2026-12-06: it stood 0.1 blocks outside and move_to
+		// reported "no path" forever). Exactly two cells, never the whole wall.
+		int second = midX + 1 <= maxX ? midX + 1 : midX - 1;
+		int secondZ = midZ + 1 <= maxZ ? midZ + 1 : midZ - 1;
 		return switch (side) {
-			case "n" -> z == minZ && x == midX;
-			case "s" -> z == maxZ && x == midX;
-			case "w" -> x == minX && z == midZ;
-			case "e" -> x == maxX && z == midZ;
+			case "n" -> z == minZ && (x == midX || x == second);
+			case "s" -> z == maxZ && (x == midX || x == second);
+			case "w" -> x == minX && (z == midZ || z == secondZ);
+			case "e" -> x == maxX && (z == midZ || z == secondZ);
 			default -> false;
 		};
 	}

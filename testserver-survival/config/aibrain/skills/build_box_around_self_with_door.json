@@ -1,0 +1,11 @@
+{
+  "name": "build_box_around_self_with_door",
+  "when_to_use": "Task asks to build a hollow shelter around your own position with one build_box call and a door.",
+  "steps": [
+    "[\"get_state: check whether your feet are inside the requested box - build_box refuses with \u0027you are standing inside the box\u0027\",\"if inside, move_to a cell just outside the footprint (e.g. one block past the max x)\",\"call build_box once with the requested corners, hollow:true and the door side\",\"if ok:false with gaps\u003e0, read gapPositions and place_block each gap cell individually (roof cells usually have a solid neighbour to attach to)\",\"move_to the interior cell through the door gap\",\"verify with scan_blocks on the build material at radius 4: floor, walls and roof layers all present\"]"
+  ],
+  "notes": "build_box placed 19 and skipped 11 of a 3x3x4 hollow shell (26 shell cells) and left 2 roof gaps; two place_block calls closed them. Stepping out first avoided the blockedBySelf refusal entirely.",
+  "success": 1,
+  "failures": 0,
+  "updated": 1796577121006
+}
