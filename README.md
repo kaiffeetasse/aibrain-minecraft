@@ -8,6 +8,7 @@ through the server API and acts through game methods, one tick at a time.
 > bodies, how to build and run everything, and how claims are verified.
 > Then read [docs/TODO.md](docs/TODO.md) (next steps, with acceptance criteria) and
 > [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (what does not work yet and why).
+> Long-term goals and product direction: [docs/VISION.md](docs/VISION.md).
 
 ```
 player/console ──/aibrain task "..."──▶ AgentController
