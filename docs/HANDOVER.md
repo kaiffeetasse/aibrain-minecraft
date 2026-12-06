@@ -199,6 +199,12 @@ python3 scripts/lab.py --next                      # nächstes Szenario spielen
 **Stolperfalle:** Serverstarts ohne `set -a && . ~/.hermes/.env` laufen, aber der Agent
 hat keinen API-Key. Immer zuerst die Env laden.
 
+**Repo-Größe:** Ein Clone ist ~138 MB, weil **ältere Commits** die Server-Jars
+(`server.jar`, 26 MB, `server-26.3.jar`) enthalten. Seit Commit `fdf1dce` sind
+`testserver*/` und `survivalserver/` nicht mehr getrackt (nur noch lokal). Wer die
+Historie verkleinern will: `git filter-repo --path testserver-survival --path survivalserver --invert-paths`
+und force-pushen — nur mit Zustimmung aller Beteiligten.
+
 ---
 
 ## 6. Wie man Behauptungen prüft (Projektregel)
