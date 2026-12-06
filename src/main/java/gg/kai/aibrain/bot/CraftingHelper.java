@@ -149,8 +149,14 @@ public final class CraftingHelper {
 		set.accept(b, first);
 	}
 
+	/** Without a table only the 2x2 inventory grid is available, as in vanilla. */
+	static boolean fitsInventoryGrid(int width, int height) {
+		return width <= 2 && height <= 2;
+	}
+
 	private static Plan findPlan(AIBrainPlayer bot, Item wanted) {
 		ServerLevel level = bot.level();
+		boolean table = tableNearby(bot, 4);
 		for (RecipeHolder<?> holder : level.getServer().getRecipeManager().getRecipes()) {
 			if (!(holder.value() instanceof CraftingRecipe recipe)) {
 				continue;
@@ -162,12 +168,12 @@ public final class CraftingHelper {
 			IntList slots = info.slotsToIngredientIndex();
 			List<Ingredient> ingredients = info.ingredients();
 			int slotsCount = slots.size();
-			if (slotsCount > 4 && !tableNearby(bot, 4)) {
-				continue;
-			}
 			for (int[] grid : GRIDS) {
 				int width = grid[0];
 				int height = grid[1];
+				if (!table && !fitsInventoryGrid(width, height)) {
+					continue;
+				}
 				if (width * height < slotsCount) {
 					continue;
 				}
@@ -328,13 +334,15 @@ public final class CraftingHelper {
 		return BuiltInRegistries.ITEM.getKey(item).toString();
 	}
 
-	/** True when a recipe for this item exists but only with a 3x3 grid. */
+	/** True when a recipe for this item exists but only with a grid larger than 2x2. */
 	private static boolean requiresTable(AIBrainPlayer bot, Item wanted) {
 		ServerLevel level = bot.level();
 		for (RecipeHolder<?> holder : level.getServer().getRecipeManager().getRecipes()) {
-			if (holder.value() instanceof CraftingRecipe recipe
-				&& recipe.placementInfo().slotsToIngredientIndex().size() > 4) {
+			if (holder.value() instanceof CraftingRecipe recipe) {
 				for (int[] grid : GRIDS) {
+					if (fitsInventoryGrid(grid[0], grid[1])) {
+						continue;
+					}
 					if (grid[0] * grid[1] < recipe.placementInfo().slotsToIngredientIndex().size()) {
 						continue;
 					}
