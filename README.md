@@ -60,6 +60,23 @@ Tool scan_blocks {"block":"minecraft:oak_planks","radius":8}
 Tool finish {...}
 ```
 
+## Playing on servers we do not own (headless connector)
+
+The server mod above needs install rights. For everything else there is a real
+Minecraft 26.3 client, started headless under Xvfb with a Fabric control mod that
+exposes a local HTTP API — verified live: join, walk (including a one-block step),
+chat and break a block, each confirmed independently over RCON.
+
+```bash
+scripts/connector_up.sh <host:port> [username] [api-port]
+scripts/connector_cli.py state | move x y z | mine x y z | chat "..." | stop
+```
+
+Rejected alternatives are documented with measurements in
+[docs/CONNECTOR.md](docs/CONNECTOR.md): mineflayer/minecraft-protocol has no 26.3
+protocol (777), MCProtocolLib stops at 1.21.x, and ViaBackwards on a Fabric 26.3
+server still kicks a 1.21.6 client.
+
 ## Tools
 
 Observation: `get_state`, `scan_blocks` (id or tag, histogram without filter), `inventory`, `list_mods`,
