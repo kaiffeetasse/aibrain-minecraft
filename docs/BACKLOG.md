@@ -108,6 +108,11 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   - **Offen bleibt:** der Agent muss die benannten Zellen auch tatsächlich per `place_block` nachsetzen
     (bisher hat kein Szenariolauf diesen Zweig erreicht); Messgröße dafür ist ein `build_box`-Ergebnis
     mit `unreachable` ≠ leer, auf das im selben Lauf `place_block`-Aufrufe auf genau diese Zellen folgen.
+- **Neu 21:20 — `shelter-night` wieder PASS, mit einem einzigen `build_box`-Aufruf:** Lauf 21:20:08
+  (30 Schritte, `runs.jsonl`): laut Agentenbericht ein `build_box`-Aufruf auf 95,136,-33 .. 97,139,-31
+  hollow mit Tür; unabhängig per RCON geprüft: `roof=closed at 96,139,-32 · above roof=open · walls 3/4 (W,E,N)`,
+  `alive HP 20`. Damit ist der Dauerfehlschlag „Dach bleibt offen / Bot mauert sich ein" in diesem Lauf
+  nicht reproduzierbar. Die Punkte (a)/(b) sind belegt, offen bleibt nur der Nachsetz-Zweig (siehe oben).
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 
@@ -125,14 +130,23 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   Craft-Aufruf), obwohl Planken und Bruchstein im Inventar lagen. Der Punkt ist damit nicht nur ein
   Crafting-, sondern ein „Inventar → Handlung"-Problem.
 
-## 3. `place_block` hämmert 40 Ticks gegen eine fehlende Stützfläche
+## 3. ~~`place_block` hämmert 40 Ticks gegen eine fehlende Stützfläche~~ — erledigt 2026-12-06 21:26
 
 - **Beobachtung:** 45 × `PlaceBlockTask failed: no supporting face allowed placement at 96, 143, -32` im
   Lauf 03:24, jedes Mal die volle `attempts > 40`-Schleife.
 - **Ursache:** `PlaceBlockTask.tick()` prüft nicht, ob überhaupt ein Nachbar mit Kollisionsfläche existiert;
-  es wiederholt denselben hoffnungslosen Versuch 40-mal.
-- **Ziel:** Wenn kein Nachbar eine Kollisionsfläche hat, sofort `failed` mit „no support"; wenn sich die
-  Welt zwischen zwei Versuchen nicht ändert, nach ≤ 3 Versuchen aufgeben.
+  es wiederholt denselben hoffnungslosen Versuch 40-mal und nennt im Ergebnis keinen Grund.
+- **Fix:** `hasSolidNeighbour()` prüft vor dem ersten Versuch alle sechs Nachbarn; sind alle Luft/nicht
+  solide, endet der Task **im selben Tick** mit „no supporting face near … all six neighbours are air or
+  non-solid … choose a cell directly next to a solid block". Zusätzlich bricht der Task nach
+  **3 Versuchen ohne Weltänderung** ab und nennt die Nachbarn samt Block-IDs (`neighbourSignature()`),
+  statt auf den 40-Versuche-Backstop zu warten.
+- **Beleg (Ende-zu-Ende, neuer Build 21:21):** Zielzelle `96 142 -32` (alle 7 Zellen inkl. Nachbarn vorher
+  per RCON als Luft bestätigt) → Log `21:24:10 Tool place_block … -> task` und **in derselben Sekunde**
+  `PlaceBlockTask failed: no supporting face near 96, 142, -32: all six neighbours are air or non-solid …`;
+  Agent gab das JSON wörtlich weiter, kein Blockverbrauch. Positivkontrolle `99 131 -34` (Luft, darunter
+  fester Boden) → `{"ok":true,"changed":true,…}` und RCON `execute if block 99 131 -34 minecraft:dirt`
+  bestätigt den Block; Testblock danach per `setblock … air` entfernt.
 
 ## 4. ~~`kill-zombie-drops` gräbt statt zu suchen~~ — erledigt 2026-12-06 18:56
 

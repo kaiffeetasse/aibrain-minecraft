@@ -448,3 +448,23 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Fix:** `state/lab.lock` (PID) in `scripts/lab.py::acquire_run_lock`, zusätzlich wird ein Lauf
   mit `no API key` als Infrastruktur gewertet und **nicht** in `runs.jsonl` geschrieben.
 - **Regel:** Ein Szenario-Ergebnis zählt nur mit eigenem Lock und gestartetem Agenten.
+
+## 2026-12-06 · `place_block` scheiterte 40-mal stumm an einer Zelle ohne Stützfläche
+
+- **Erkenntnis:** Ein Ziel, dessen sechs Nachbarn alle Luft sind, lässt sich nie platzieren — Vanilla
+  braucht eine angeklickte Fläche. `PlaceBlockTask` probierte trotzdem 40 Ticks und meldete nur
+  „no supporting face allowed placement at …", ohne zu sagen, warum.
+- **Ursache:** Der Task prüfte erst **im** Platzierungsversuch (`tryPlaceAt` → `continue` bei leerer
+  Kollisionsfläche), nie davor; der Fehlerpfad war ein reiner Zähler-Backstop.
+- **Fix:** `hasSolidNeighbour()` als Vorprüfung (alle sechs Nachbarn ohne Kollision → sofort
+  `ok:false` mit Erklärung und Handlungsanweisung) und `neighbourSignature()` + Abbruch nach
+  3 Versuchen ohne Weltänderung, inklusive der sechs Nachbar-Blöcke im Text.
+- **Beleg:** RCON bestätigte vorher 7 Luft-Zellen; `place_block` auf `96 142 -32` endete im Log
+  **in derselben Sekunde** (21:24:10) mit der neuen Meldung, kein Blockverbrauch. Positivkontrolle
+  `99 131 -34` (Luft über festem Boden) → `{"ok":true,"changed":true,…}`, RCON sieht dort
+  `minecraft:dirt`.
+- **Prüfmuster für solche Fehlerpfade:** Ein Fehlerfall lässt sich ohne LLM-Zufall messen, wenn man die
+  Zielzelle vorher per `execute if block … minecraft:air run time query gametime` bestätigt (leere
+  Antwort = Block ist nicht Luft) und dann eine **einmalige** Agenten-Aufgabe stellt; die Zeitdifferenz
+  zwischen `Tool place_block … -> task` und `PlaceBlockTask failed` im Log zeigt, ob die Schleife
+  wirklich abgekürzt wurde.
