@@ -19,18 +19,6 @@ class DigGuardTest {
 	}
 
 	@Test
-	void enteringTheStepClearsItsBlocks() {
-		DigGuard guard = new DigGuard();
-		for (int i = 0; i < 3; i++) {
-			guard.tryDig(FEET);
-			guard.tryDig(FEET.above());
-		}
-		guard.entered(FEET);
-		assertTrue(guard.tryDig(FEET));
-		assertTrue(guard.tryDig(FEET.above()));
-	}
-
-	@Test
 	void countsArePerBlock() {
 		DigGuard guard = new DigGuard();
 		for (int i = 0; i < 3; i++) {

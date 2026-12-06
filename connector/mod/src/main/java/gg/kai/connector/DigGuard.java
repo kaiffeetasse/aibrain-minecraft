@@ -7,6 +7,8 @@ import net.minecraft.core.BlockPos;
 
 /**
  * Counts how often the path follower starts digging the same block for the current goal.
+ * Counts only reset when the goal ends or changes: client-side position and block state
+ * are both predictions, so "the bot walked through it" is no proof the server agreed.
  *
  * <p>The client predicts a break locally, so a block the server rejects (spawn
  * protection, claims, reach) turns to air, the path is replanned, and the block
@@ -20,12 +22,6 @@ final class DigGuard {
 	/** Record a fresh dig of {@code pos}; false once it was already dug {@link #MAX_ATTEMPTS} times. */
 	boolean tryDig(BlockPos pos) {
 		return attempts.merge(pos, 1, Integer::sum) <= MAX_ATTEMPTS;
-	}
-
-	/** The bot stood at {@code feet}, so its feet and head blocks really are open. */
-	void entered(BlockPos feet) {
-		attempts.remove(feet);
-		attempts.remove(feet.above());
 	}
 
 	/** A new goal (or none): forget all counts. */

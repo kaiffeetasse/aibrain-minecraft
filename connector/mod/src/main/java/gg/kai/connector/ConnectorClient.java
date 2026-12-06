@@ -365,7 +365,6 @@ public final class ConnectorClient implements ClientModInitializer {
 				Vec3 delta = center.subtract(player.position());
 				double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 				if (horizontal < 0.9) {
-					digGuard.entered(waypoint);
 					pathIndex++;
 				} else {
 					float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
