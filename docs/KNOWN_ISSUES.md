@@ -1,16 +1,16 @@
 # Known Issues
 
-> Stand 2026-12-06. Sortiert nach Schwere. Jeder Eintrag nennt Symptom, Ursache,
+> Stand 2026-12-06 (abends, Branch `mac-docker-setup`). Sortiert nach Schwere. Jeder Eintrag nennt Symptom, Ursache,
 > Workaround und den nächsten sinnvollen Schritt. Dateien sind relativ zum Repo-Root.
 
 ## Übersicht
 
 | # | Problem | Bereich | Schwere |
 |---|---|---|---|
-| 1 | Connector findet keinen Weg durch Wald/Hügel (kein Graben) | Connector | hoch |
-| 2 | Survival-Komplettlauf blockiert (Bot steckt unterirdisch) | Server-Mod | hoch |
+| 1 | ~~Connector findet keinen Weg durch Wald/Hügel~~ — behoben (Graben, P0-2) | Connector | erledigt |
+| 2 | Survival-Komplettlauf noch nicht 6/6 (Lauf 5: 4/6, Agent bricht bei Bot-Tod ab) | Server-Mod | hoch |
 | 3 | Kein Microsoft-Login → keine Online-Mode-Server | Connector | hoch |
-| 4 | Inventar überlebt Serverneustart nicht | Server-Mod | mittel |
+| 4 | ~~Inventar überlebt Serverneustart nicht~~ — veraltet, Spielerdaten bleiben | Server-Mod | erledigt |
 | 5 | Kein Kampf/Inventar/Crafting im Connector | Connector | mittel |
 | 6 | Ein Client = ein JVM, ~1,8 GB RSS, Software-Rendering | Connector | mittel |
 | 7 | Step-Budget (Default 60) zu klein für Survival-Aufgaben | Server-Mod | mittel |
@@ -26,41 +26,52 @@
 | 17 | `inventory`-Tool zeigt nach `drop` veraltete Zahlen | Server-Mod | niedrig |
 | 18 | Serverstart ohne `.env` → Agent hat keinen Key | Betrieb | niedrig |
 | 19 | ViaVersion-Brücke für Protokoll-Bots funktioniert nicht | Forschung | niedrig |
+| 20 | Remote-Körper: Inventar, Crafting, Kampf und Zustand bleiben lokal | Beide | mittel |
+| 21 | Graben ignoriert Spielerbauten und Block-Entities | Beide | mittel |
 
 ---
 
-## 1. Connector: kein Weg durch Wald oder Hügel
+## 1. Connector: kein Weg durch Wald oder Hügel — behoben (2026-12-06)
 
-**Symptom:** `{"detail":"no path to BlockPos{…}"}`. Der Client steht, bewegt sich nicht.
+**Fix:**
+- `Pathfinder` plant Grab-Kanten (Kosten 5 je Block) über das `Terrain`-Interface.
+- Er gräbt Kopfraum für Stufen hoch und plant Drops nur noch, wenn der Körper sie wirklich ausführen kann.
+- Der Client baut vor dem Schritt ab und plant danach neu.
+- `DigGuard` beendet das Graben eines vom Server abgelehnten Blocks nach 3 Versuchen mit `dig timeout`.
+- Ein Fortschritts-Timeout pro Knoten beendet Hüpfschleifen mit `stuck at …`.
+- Commits fb87739, 194445f, 1e04ec9, d3a43d3, b258693.
 
-**Ursache:** `connector/mod/src/main/java/gg/kai/connector/Pathfinder.java` behandelt nur
-begehbare Knoten (Luft über festem Block, Step-Up 1, Drop 3). Blätter, Holz und Erde sind
-fest → der A* findet keinen Durchgang.
+**Beleg (RCON):**
+- Tunnel durch einen Hügel: 17/17 Zellen sind Luft.
+- Durchbruch im Forest-Biom: Ein geschlossener Ring aus Stamm, Blättern und Erde ohne Weg außen herum. `/goto` gräbt `-11,72,37` (oak_log) und meldet `arrived`. Der Block ist Luft, der Stamm liegt im Inventar.
+- 20 Blöcke Waldlauf ohne Hindernis: `arrived`.
 
-**Workaround:** Offene Flächen, Plattformen oder bereits gegrabene Gänge nutzen.
-Einzelne Blöcke lassen sich mit `/mine` entfernen und der Pfad danach neu berechnen.
-
-**Nächster Schritt:** Grab-Kosten einführen: Blöcke mit `getDestroyProgress > 0` als
-passierbar markieren (Kosten z. B. 5), beim Ablaufen den Block abbauen, Pfad nach
-Fortschritt neu planen. Abnahmekriterium: Bot läuft 20 Blöcke durch einen Wald.
-Vorbild: Baritone `allowBreak` / Altoclef.
+**Rest:** Es gibt keine Grab-Kante nach unten und keine Treppe aus einer Grube; der Connector gräbt nur auf gleicher Höhe und für Kopfraum.
 
 ---
 
 ## 2. Survival-Komplettlauf blockiert
 
-**Symptom (zuletzt):** `FAIL agent: Blocked: the bot became stuck in a small underground
-room (~119,132,-9) … move_to returns arrived=true with ticks:1`.
+**Stand 2026-12-06 (Docker, DeepSeek):** noch nicht bestanden. `scripts/survival_test.py` prüft
+per RCON/NBT, nicht über die Agentenantwort.
 
-**Ursache:** `WalkTask.finish` meldete „angekommen", wenn der Pathfinder aufgab. Der Fix
-prüft jetzt die echte Distanz (`> 2.0` → `fail`), wurde aber **nicht mehr live verifiziert**.
+| Lauf | Jar | Ergebnis | Woran es scheiterte |
+|---|---|---|---|
+| 2 | vor Task 5 | 5/6 | Schwert fehlt |
+| 3 | 2c1fda6 | 3/6 | Bot fiel in eine Grube und kam nicht heraus |
+| 4 | 92c76cc | 5/6 | Schwert fehlt; Schacht bis y47 gegraben, kein Aufstieg (vor `digUp`) |
+| 5 | ad80dd6 | 4/6 | Zombie tötete den Bot beim Holzhacken; Agent brach 1 s vor dem Auto-Respawn ab (`virtual player disappeared`), danach starb der untätige Bot 8-mal am Spawn |
 
-**Workaround:** Keiner nötig — Fix ist gebaut (`build/libs/aibrain-0.1.0.jar`, Commit
-`ebf5873`-Umfeld). Nur der Lauf fehlt.
+**Behoben auf dem Weg:** Stufe hoch trotz Hitbox (Task 5), Graben und Aufstieg aus Gruben
+im Server-Navigator (Task 6). Der alte `WalkTask`-Fehlalarm („arrived" bei Aufgabe) ist
+nicht mehr aufgetreten.
 
-**Nächster Schritt:** `python3 scripts/lab.py --next` oder
-`python3 scripts/survival_test.py` und Ergebnis in `state/runs.jsonl` prüfen.
-Abnahmekriterium: kompletter Lauf ohne Cheats, Inventar am Ende per NBT belegt.
+**Offen:** Task 8 (Agent wartet den Respawn ab und meldet den Tod ans Modell). Der
+untätige Bot wehrt sich nicht und kann am Spawn in eine Todesschleife geraten, wenn
+dort nachts ein Zombie steht (`lastSafePos` bleibt am Spawn).
+
+**Nächster Schritt:** Survival-Lauf 6 nach Task 8. Abnahme: 6/6 ohne Cheats, Inventar am
+Ende per NBT belegt.
 
 ---
 
@@ -82,17 +93,13 @@ Online-Mode-Server, `/list` zeigt den Namen.
 
 ---
 
-## 4. Inventar überlebt Serverneustart nicht
+## 4. Inventar überlebt Serverneustart nicht — veraltet
 
-**Symptom:** Nach Neustart ist der virtuelle Spieler leer.
-
-**Ursache:** Der `ServerPlayer` wird beim Spawn neu erzeugt; es gibt zwar
-`config/aibrain/AIBrain-inventory.json`, aber kein garantiertes Laden beim Start.
-
-**Workaround:** Inventar vor Neustart per `/aibrain`-Tool oder manuell sichern.
-
-**Nächster Schritt:** Beim Spawn Inventar aus der JSON laden, beim Entfernen/Stoppen
-schreiben; Test: Items geben, Server neu starten, Inventar per NBT vergleichen.
+**Beleg 2026-12-06:** Im Docker-Server bleiben Inventar **und Tod** eines Spielernamens über
+Container-Neustarts erhalten (`world/players/data/<uuid>.dat`). Ein Survival-Lauf mit
+altem Namen startete deshalb mit Inventar. `survival_test.py` vergibt jetzt pro Lauf
+einen frischen Namen und bricht ab, wenn das Startinventar nicht leer ist. Ein toter
+Connector-Bot respawnt jetzt selbst (`detail:"respawned"`).
 
 ---
 
@@ -274,3 +281,33 @@ variieren (geht derzeit nicht parallel, siehe #6).
 
 **Fazit:** Protokoll-Bots sind für 26.3 keine Option (minecraft-data kennt Protokoll 777,
 minecraft-protocol nicht). Nicht weiter verfolgen, solange der echte Client funktioniert.
+
+---
+
+## 20. Remote-Körper: nur Bewegung, Abbau und Platzieren laufen remote
+
+**Symptom:** Mit `body.mode=remote` wirken `move_to`, `mine_block`, `place_block` und
+`get_state` auf den Connector-Spieler. `inventory`, `craft`, `attack` und `scan_blocks`
+wirken weiter auf den lokalen Fake-Player. Jedes Aktionsergebnis bekommt außerdem
+dessen Position angehängt (`AgentController.withState`). Beleg: Im Remote-Lauf
+craftete der Agent Planken aus dem **lokalen** Inventar.
+
+**Workaround:** Den Remote-Modus nur für Bewegung, Abbau und Platzieren nutzen. Für
+alles andere den lokalen Körper verwenden.
+
+**Nächster Schritt:** `inventory`, `craft` und `attack` über `BodyBackend` führen,
+`withState` an den Körper delegieren. Ohne lokalen Bot darf der AgentController nicht
+scheitern.
+
+## 21. Graben ignoriert Spielerbauten und Block-Entities
+
+**Symptom:** Server-Navigator und Connector planen Grab-Kanten durch jeden abbaubaren
+Block. Eine Wand aus einem Block durch ein Haus ist billiger als ein Umweg von 10
+Blöcken. Truhen (der Inhalt fällt heraus), Betten, Türen und Öfen gehören dazu.
+
+**Workaround:** Auf geteilten Servern den Remote-Modus oder `move_to` nur in freiem
+Gelände nutzen.
+
+**Nächster Schritt:** `breakCost = -1` für Block-Entities, Betten und Türen. Optional
+eine Schutzliste per Konfiguration.
+
