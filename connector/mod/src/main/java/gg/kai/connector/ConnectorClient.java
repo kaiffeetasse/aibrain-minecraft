@@ -20,7 +20,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +42,7 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final String BIND = System.getProperty("connector.bind", "127.0.0.1");
 	/** Give up on a block the path wants dug after this many ticks (10 s). */
 	private static final int DIG_TIMEOUT_TICKS = 200;
+	private static final int HOTBAR_SIZE = 9;
 
 	private static Vec3 walkTarget;
 	private static BlockPos goal;
@@ -52,7 +56,11 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static BlockPos placeTarget;
 	private static BlockPos pendingMine;
 	private static BlockPos pendingPlace;
-	private static String lastDetail = "idle";
+	/**
+	 * Written by the client thread and by the action handlers: /goto, /mine and /place reset it
+	 * before they answer, so a poll after the answer never sees the previous action's result.
+	 */
+	private static volatile String lastDetail = "idle";
 	private static HttpServer server;
 	private static KeyMapping keyForward;
 	private static KeyMapping keyJump;
@@ -148,12 +156,16 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/goto", exchange -> {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
+				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				lastDetail = "goto " + coords(target);
 				client.execute(() -> {
-					goal = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+					goal = target;
 					path = null;
 					walkTarget = null;
+					pendingMine = null;
+					pendingPlace = null;
 					abortDig(client);
-					lastDetail = "goto " + goal;
+					lastDetail = "goto " + coords(target);
 				});
 				respond(exchange, "{\"ok\":true}");
 			});
@@ -163,6 +175,8 @@ public final class ConnectorClient implements ClientModInitializer {
 					walkTarget = null;
 					mineTarget = null;
 					placeTarget = null;
+					pendingMine = null;
+					pendingPlace = null;
 					goal = null;
 					path = null;
 					abortDig(client);
@@ -174,18 +188,41 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/mine", exchange -> {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
+				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				lastDetail = "mine " + coords(target);
 				client.execute(() -> {
-					mineTarget = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
-					lastDetail = "mine " + mineTarget;
+					mineTarget = target;
+					placeTarget = null;
+					pendingMine = null;
+					pendingPlace = null;
+					lastDetail = "mine " + coords(target);
 				});
 				respond(exchange, "{\"ok\":true}");
 			});
 			server.createContext("/place", exchange -> {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
+				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				String item = query.getOrDefault("item", "");
+				if (!item.isBlank()) {
+					String selected = onClientThread(() -> selectHotbar(client(), item));
+					if ("missing".equals(selected)) {
+						respond(exchange, "{\"ok\":false,\"detail\":\"item not in hotbar\"}");
+						return;
+					}
+					if (!"selected".equals(selected)) {
+						respond(exchange, "{\"ok\":false,\"detail\":\"failed to select item: "
+							+ selected.replace("\"", "'") + "\"}");
+						return;
+					}
+				}
+				lastDetail = "place at " + coords(target);
 				client.execute(() -> {
-					placeTarget = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
-					lastDetail = "place at " + placeTarget;
+					placeTarget = target;
+					mineTarget = null;
+					pendingMine = null;
+					pendingPlace = null;
+					lastDetail = "place at " + coords(target);
 				});
 				respond(exchange, "{\"ok\":true}");
 			});
@@ -283,8 +320,8 @@ public final class ConnectorClient implements ClientModInitializer {
 			}
 			if (distance <= 3.5) {
 				if (client.level.getBlockState(mineTarget).isAir()) {
+					lastDetail = "mined " + coords(mineTarget);
 					mineTarget = null;
-					lastDetail = "block broken";
 				} else {
 					lookAt(player, Vec3.atCenterOf(mineTarget));
 					client.gameMode.continueDestroyBlock(mineTarget, Direction.UP);
@@ -306,8 +343,10 @@ public final class ConnectorClient implements ClientModInitializer {
 				Vec3 center = Vec3.atCenterOf(placeTarget);
 				lookAt(player, center);
 				BlockHitResult hit = new BlockHitResult(center, Direction.UP, placeTarget.below(), false);
-				client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-				lastDetail = "placed at " + placeTarget;
+				InteractionResult result = client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+				lastDetail = result.consumesAction()
+					? "placed " + coords(placeTarget)
+					: "failed to place at " + coords(placeTarget);
 				placeTarget = null;
 			}
 		}
@@ -446,6 +485,23 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		digTarget = null;
 		digGuard.reset();
+	}
+
+	/** Select the hotbar slot holding {@code itemId}: "selected", "missing" or "no player". */
+	private static String selectHotbar(Minecraft client, String itemId) {
+		LocalPlayer player = client.player;
+		if (player == null) {
+			return "no player";
+		}
+		String wanted = itemId.contains(":") ? itemId : "minecraft:" + itemId;
+		for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(wanted)) {
+				player.getInventory().setSelectedSlot(slot);
+				return "selected";
+			}
+		}
+		return "missing";
 	}
 
 	private static String coords(BlockPos pos) {
