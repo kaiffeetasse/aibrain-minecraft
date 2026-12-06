@@ -22,6 +22,7 @@ import os
 import platform
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -51,6 +52,8 @@ def download(url: str, target: Path, attempts: int = 4) -> None:
             tmp.replace(target)
             return
         except (OSError, TimeoutError) as error:  # URLError is an OSError
+            if isinstance(error, urllib.error.HTTPError) and error.code < 500:
+                raise  # 4xx will not get better by retrying
             if attempt == attempts:
                 raise
             print(f"  retry {attempt}/{attempts - 1} {target.name}: {error}", flush=True)
