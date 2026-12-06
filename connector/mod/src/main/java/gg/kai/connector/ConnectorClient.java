@@ -17,6 +17,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,6 +49,12 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final int CONFIRM_TICKS = 5;
 	/** Ticks between pressing sneak and clicking, so the server has the sneak state before the click. */
 	private static final int SNEAK_TICKS = 2;
+	/** Give up on a path when the player moves less than this horizontally ... */
+	private static final double STUCK_DISTANCE = 0.05;
+	/** ... for this many ticks (5 s). Hopping in place does not count as progress. */
+	private static final int STUCK_TICKS = 100;
+	/** Ticks between respawn requests while the server has not answered the last one. */
+	private static final int RESPAWN_RETRY_TICKS = 40;
 
 	private static Vec3 walkTarget;
 	private static BlockPos goal;
@@ -82,6 +89,9 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static KeyMapping keyShift;
 	private static Vec3 lastPosition = Vec3.ZERO;
 	private static int stuckTicks;
+	private static int respawnCooldown;
+	/** A player was in the world last tick; false while in menus or connecting. */
+	private static boolean joined;
 	private static volatile String lastBlock;
 
 	@Override
@@ -314,20 +324,37 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null || client.gameMode == null) {
-			walkTarget = null;
-			mineTarget = null;
-			placeTarget = null;
-			resetMineAndPlace();
-			goal = null;
-			path = null;
+			clearTasks();
 			digTarget = null;
-			digGuard.reset();
+			joined = false;
 			return;
 		}
 		if (keyForward == null) {
 			keyForward = client.options.keyUp;
 			keyJump = client.options.keyJump;
 			keyShift = client.options.keyShift;
+		}
+		if (!joined) {
+			joined = true;
+			lastDetail = "idle";
+		}
+
+		// Dead: ask the server to respawn (as the death screen's button does), then close that screen.
+		if (player.isDeadOrDying()) {
+			if (respawnCooldown-- <= 0) {
+				respawnCooldown = RESPAWN_RETRY_TICKS;
+				abortDig(client);
+				clearTasks();
+				releaseKeys(client);
+				player.respawn();
+				lastDetail = "respawned";
+			}
+			return;
+		}
+		respawnCooldown = 0;
+		if (client.gui.screen() instanceof DeathScreen) {
+			// Closing it while dead would only reopen it, so this waits for the living player.
+			client.gui.setScreen(null);
 		}
 
 		// Mining: walk into reach first, then keep breaking until the block is gone.
@@ -466,7 +493,10 @@ public final class ConnectorClient implements ClientModInitializer {
 				Vec3 center = new Vec3(waypoint.getX() + 0.5, player.getY(), waypoint.getZ() + 0.5);
 				Vec3 delta = center.subtract(player.position());
 				double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
-				if (horizontal < 0.9) {
+				// A drop or step-up node counts only once the feet are at its height: at a ledge the
+				// player is already within 0.9 horizontally, and the next step must not start up there.
+				double vertical = player.getY() - waypoint.getY();
+				if (horizontal < 0.9 && vertical > -0.5 && vertical < 1.0) {
 					pathIndex++;
 				} else {
 					float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
@@ -478,13 +508,16 @@ public final class ConnectorClient implements ClientModInitializer {
 			}
 		}
 
-		// Stuck guard: if the player does not move for three seconds, stop honestly.
-		// Standing still while digging is expected; the dig has its own timeout.
+		// Stuck guard: if the player makes no horizontal progress for five seconds, stop honestly.
+		// Only x/z count, so jumping against a wall is still stuck. Standing still while digging
+		// is expected; the dig has its own timeout.
 		Vec3 position = player.position();
-		if (digTarget == null && position.distanceToSqr(lastPosition) < 0.0025
+		double movedX = position.x - lastPosition.x;
+		double movedZ = position.z - lastPosition.z;
+		if (digTarget == null && movedX * movedX + movedZ * movedZ < STUCK_DISTANCE * STUCK_DISTANCE
 			&& (path != null || walkTarget != null)) {
 			stuckTicks++;
-			if (stuckTicks > 60) {
+			if (stuckTicks > STUCK_TICKS) {
 				releaseKeys(client);
 				lastDetail = "stuck at " + position;
 				goal = null;
@@ -539,6 +572,19 @@ public final class ConnectorClient implements ClientModInitializer {
 		client.gameMode.continueDestroyBlock(block, Direction.UP);
 		lastDetail = "digging " + coords(block);
 		return true;
+	}
+
+	/** Drop every movement, mine and place task (not the dig in progress: see {@link #abortDig}). */
+	private static void clearTasks() {
+		walkTarget = null;
+		mineTarget = null;
+		placeTarget = null;
+		pendingMine = null;
+		pendingPlace = null;
+		resetMineAndPlace();
+		goal = null;
+		path = null;
+		digGuard.reset();
 	}
 
 	/** Stop any dig in progress; callers drop or replace the goal, so the attempt counts go too. */

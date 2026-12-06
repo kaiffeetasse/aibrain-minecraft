@@ -115,6 +115,158 @@ class PathfinderTest {
 		assertNull(Pathfinder.find(terrain, START, new BlockPos(10, 1, 0), 256));
 	}
 
+	/**
+	 * The cave edge from the 2026-12-06 live run (z=5 cut, RCON): a tunnel at y=69/70 ends at x=21,
+	 * the next column x=22 is solid at 69/70 and hollow at 66..68, x=23 is hollow at 66/67 and
+	 * x=24 is solid. At z=6, 22/23 are hollow at 66/67 and 22 also at 68. Everything else up to
+	 * y=70 is breakable stone, y>=71 is open sky.
+	 *
+	 * <p>The RCON table stops at x=24. The goal 27,67,5 was a valid /goto target, so x=25..27
+	 * is modelled as a 2-high pocket at y=67/68 on a stone floor.</p>
+	 */
+	private static final class CaveTerrain implements Terrain {
+		private final java.util.Set<BlockPos> air = new java.util.HashSet<>();
+
+		CaveTerrain() {
+			for (int x = 13; x <= 21; x++) {
+				air(x, 69, 5);
+				air(x, 70, 5);
+			}
+			air(22, 68, 5);
+			air(22, 67, 5);
+			air(23, 67, 5);
+			air(22, 66, 5);
+			air(23, 66, 5);
+			air(22, 68, 6);
+			air(22, 67, 6);
+			air(23, 67, 6);
+			air(22, 66, 6);
+			air(23, 66, 6);
+			for (int x = 25; x <= 27; x++) {
+				air(x, 67, 5);
+				air(x, 68, 5);
+			}
+		}
+
+		private void air(int x, int y, int z) {
+			air.add(new BlockPos(x, y, z));
+		}
+
+		private static boolean inBox(BlockPos p) {
+			return p.getX() >= 12 && p.getX() <= 28 && p.getZ() >= 2 && p.getZ() <= 8
+				&& p.getY() >= 60 && p.getY() <= 70;
+		}
+
+		@Override
+		public boolean passable(BlockPos p) {
+			return !inBox(p) || air.contains(p);
+		}
+
+		@Override
+		public boolean supported(BlockPos p) {
+			return !passable(p);
+		}
+
+		@Override
+		public double breakCost(BlockPos p) {
+			return passable(p) ? 0.0 : 5.0;
+		}
+	}
+
+	/**
+	 * Replays {@code path} as a 0.6 x 1.8 player would and returns every transition the
+	 * player cannot perform. Blocks dug earlier on the path count as air afterwards.
+	 */
+	private static List<String> unexecutable(Terrain terrain, List<Pathfinder.Step> path) {
+		java.util.Set<BlockPos> dug = new java.util.HashSet<>();
+		java.util.function.Predicate<BlockPos> free = p -> dug.contains(p) || terrain.passable(p);
+		java.util.function.Predicate<BlockPos> floor = p -> !dug.contains(p) && terrain.supported(p);
+		List<String> problems = new java.util.ArrayList<>();
+		for (int i = 1; i < path.size(); i++) {
+			BlockPos from = path.get(i - 1).feet();
+			Pathfinder.Step step = path.get(i);
+			BlockPos to = step.feet();
+			String edge = i + ": " + from.toShortString() + " -> " + to.toShortString();
+			int dx = Math.abs(to.getX() - from.getX());
+			int dz = Math.abs(to.getZ() - from.getZ());
+			if (dx + dz != 1) {
+				problems.add(edge + ": not a single horizontal move");
+				continue;
+			}
+			for (BlockPos block : step.dig()) {
+				boolean inReach = Math.abs(block.getX() - from.getX()) <= 1 && Math.abs(block.getZ() - from.getZ()) <= 1
+					&& block.getY() >= from.getY() - 1 && block.getY() <= from.getY() + 2;
+				if (!inReach) {
+					problems.add(edge + ": dig " + block.toShortString() + " out of reach from the feet");
+				}
+				if (terrain.breakCost(block) < 0) {
+					problems.add(edge + ": dig " + block.toShortString() + " is unbreakable");
+				}
+				dug.add(block);
+			}
+			int dy = to.getY() - from.getY();
+			BlockPos sideAtStart = new BlockPos(to.getX(), from.getY(), to.getZ());
+			if (dy == 1) {
+				if (!free.test(from.above(2))) {
+					problems.add(edge + ": step up without head room above the start");
+				}
+			} else if (dy < 0) {
+				if (dy < -3) {
+					problems.add(edge + ": drop of " + -dy + " is too deep");
+				}
+				if (!free.test(sideAtStart) || !free.test(sideAtStart.above())) {
+					problems.add(edge + ": drop column is blocked at the start height (feet or head)");
+				}
+				for (int y = from.getY() - 1; y > to.getY(); y--) {
+					if (!free.test(new BlockPos(to.getX(), y, to.getZ()))) {
+						problems.add(edge + ": fall blocked at y=" + y);
+					}
+				}
+			} else if (dy != 0) {
+				problems.add(edge + ": height change " + dy + " is not walkable");
+			}
+			if (!free.test(to) || !free.test(to.above()) || !floor.test(to.below())) {
+				problems.add(edge + ": target is not standable");
+			}
+		}
+		return problems;
+	}
+
+	@Test
+	void caveEdgeFromTunnel() {
+		CaveTerrain terrain = new CaveTerrain();
+		BlockPos start = new BlockPos(21, 69, 5);
+		BlockPos goal = new BlockPos(27, 67, 5);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, start, goal, 256);
+
+		assertNotNull(path, "the cave edge must not end the trip");
+		StringBuilder steps = new StringBuilder("caveEdgeFromTunnel path:");
+		for (Pathfinder.Step step : path) {
+			steps.append("\n  ").append(step.feet().toShortString());
+			if (!step.dig().isEmpty()) {
+				steps.append(" dig ").append(step.dig().stream().map(BlockPos::toShortString).toList());
+			}
+		}
+		System.out.println(steps);
+		assertEquals(start, path.get(0).feet());
+		assertEquals(goal, path.get(path.size() - 1).feet());
+		List<String> problems = unexecutable(terrain, path);
+		assertTrue(problems.isEmpty(), "unexecutable transitions:\n" + String.join("\n", problems) + "\n" + steps);
+	}
+
+	@Test
+	void noStepUpUnderALowCeiling() {
+		// A one-block step at x=5 at the end of a 2-high tunnel (ceiling y=3 up to x=4,
+		// y=4 from x=5 on): standing on the step fits, but the jump hits the ceiling at 4,3.
+		FakeTerrain terrain = new FakeTerrain(0).block(5, 1, 0, -1.0);
+		for (int x = -2; x <= 20; x++) {
+			terrain.block(x, x <= 4 ? 3 : 4, 0, -1.0);
+		}
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, new BlockPos(10, 1, 0), 256);
+
+		assertNull(path, "a step up needs head room above the start block");
+	}
+
 	@Test
 	void goalInsideBlock() {
 		// A two-block tree trunk; the requested goal is the trunk's bottom block.

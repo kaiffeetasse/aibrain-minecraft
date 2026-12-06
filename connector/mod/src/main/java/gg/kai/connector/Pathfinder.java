@@ -23,6 +23,11 @@ import net.minecraft.world.level.Level;
  * the four horizontal directions, each with an optional step up or drop. A
  * same-height neighbour whose feet or head block is solid but breakable is also
  * reachable by digging; that edge costs {@code 1 + sum of break costs}.</p>
+ *
+ * <p>Every edge must be executable by a 0.6 x 1.8 player: a step up needs the block
+ * above the start's head free (the jump), and a drop first moves the body into the
+ * neighbour column at the start height, so feet and head there must be free or are
+ * dug free (both blocks are at most one above the feet) before the fall.</p>
  */
 final class Pathfinder {
 	private static final int MAX_NODES = 12000;
@@ -141,15 +146,22 @@ final class Pathfinder {
 			if (dig != null) {
 				result.add(new Step(side, dig));
 			}
+			// Step up: the jump lifts the head into the block above the start, so it must be free.
 			BlockPos up = side.above();
-			if (walkable(terrain, up)) {
+			if (walkable(terrain, up) && terrain.passable(pos.above(2))) {
 				result.add(new Step(up, NO_DIG));
+				continue;
+			}
+			// Drop: the body first moves into the side column at the current height (feet and
+			// head there must be free, or dug free from here), then falls onto a walkable node.
+			List<BlockPos> clear = clearance(terrain, side);
+			if (clear == null) {
 				continue;
 			}
 			for (int drop = 1; drop <= MAX_DROP; drop++) {
 				BlockPos down = side.below(drop);
 				if (walkable(terrain, down)) {
-					result.add(new Step(down, NO_DIG));
+					result.add(new Step(down, clear));
 					break;
 				}
 				if (!terrain.passable(down)) {
@@ -161,13 +173,10 @@ final class Pathfinder {
 	}
 
 	/**
-	 * Blocks to break so the player can stand at {@code feet} (head first, then feet),
-	 * or null when the spot has no floor or holds a block that must not be broken.
+	 * Solid blocks to break (head first, then feet) so the body fits at {@code feet},
+	 * an empty list when it already fits, or null when a block there must not be broken.
 	 */
-	private static List<BlockPos> digThrough(Terrain terrain, BlockPos feet) {
-		if (!terrain.supported(feet.below())) {
-			return null;
-		}
+	private static List<BlockPos> clearance(Terrain terrain, BlockPos feet) {
 		List<BlockPos> dig = new ArrayList<>(2);
 		for (BlockPos block : List.of(feet.above(), feet)) {
 			if (terrain.passable(block)) {
@@ -178,7 +187,19 @@ final class Pathfinder {
 			}
 			dig.add(block);
 		}
-		return dig.isEmpty() ? null : List.copyOf(dig);
+		return dig.isEmpty() ? NO_DIG : List.copyOf(dig);
+	}
+
+	/**
+	 * Blocks to break so the player can stand at {@code feet} (head first, then feet),
+	 * or null when the spot has no floor or holds a block that must not be broken.
+	 */
+	private static List<BlockPos> digThrough(Terrain terrain, BlockPos feet) {
+		if (!terrain.supported(feet.below())) {
+			return null;
+		}
+		List<BlockPos> dig = clearance(terrain, feet);
+		return dig == null || dig.isEmpty() ? null : dig;
 	}
 
 	static boolean walkable(Level level, BlockPos pos) {
