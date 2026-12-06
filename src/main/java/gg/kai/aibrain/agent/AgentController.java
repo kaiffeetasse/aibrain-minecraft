@@ -237,29 +237,37 @@ public final class AgentController {
 			fail("step limit reached (" + AIBrainConfig.maxSteps() + ")");
 			return;
 		}
-		JsonArray messages = new JsonArray();
-		for (JsonObject message : trimmedHistory()) {
-			messages.add(message);
-		}
+		String notice = null;
 		if (deathNoticePending) {
 			deathNoticePending = false;
 			AIBrainPlayer current = BotManager.getBot();
 			if (current != null) {
-				history.add(message("user", "[event] " + deathResult(BotManager.lastDeathMessage(),
-					current.getX(), current.getY(), current.getZ())));
+				notice = deathResult(BotManager.lastDeathMessage(), current.getX(), current.getY(), current.getZ());
 			}
 		}
+		JsonArray messages = buildRequest(history, notice, Math.max(8, AIBrainConfig.maxHistoryMessages()));
 		state = State.THINKING;
 		pending = CLIENT.chat(messages, REGISTRY.schemas());
 		requestDeadline = System.currentTimeMillis() + (AIBrainConfig.timeoutSeconds() + 15) * 1000L;
+	}
+
+	/** Builds the message array for one request. A death notice is recorded in the history first. */
+	static JsonArray buildRequest(List<JsonObject> history, String deathNotice, int limit) {
+		if (deathNotice != null) {
+			history.add(message("user", "[event] " + deathNotice));
+		}
+		JsonArray messages = new JsonArray();
+		for (JsonObject message : trimmedHistory(history, limit)) {
+			messages.add(message);
+		}
+		return messages;
 	}
 
 	private static String roleOf(JsonObject message) {
 		return message.has("role") ? message.get("role").getAsString() : "";
 	}
 
-	private static List<JsonObject> trimmedHistory() {
-		int limit = Math.max(8, AIBrainConfig.maxHistoryMessages());
+	private static List<JsonObject> trimmedHistory(List<JsonObject> history, int limit) {
 		if (history.size() <= limit) {
 			return history;
 		}
