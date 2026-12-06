@@ -52,3 +52,6 @@ testserver-survival/config/aibrain.json
 testserver-survival/crash-reports/
 survivalserver/
 testserver/*.jar
+
+# hourly lab run logs (state/runs.jsonl is the tracked evidence)
+state/*.log
