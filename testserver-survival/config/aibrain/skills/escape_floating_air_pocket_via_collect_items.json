@@ -4,7 +4,7 @@
   "steps": [
     "[\"get_state to confirm on_ground:false and block_below:air\",\"place_block cobblestone below feet to give support (optional)\",\"mine_block the block below to try to descend (often does not work while frozen)\",\"find_entities type minecraft:item to locate any dropped item below\",\"collect_items radius 12 - this RELOCATES the bot to the drops and it descends to solid ground (on_ground becomes true)\",\"scan_blocks minecraft:stone to locate stone\",\"mine_nearest minecraft:stone count 5\",\"collect_items radius 8 and inventory to verify cobblestone\"]"
   ],
-  "notes": "When the bot is suspended in an air pocket, gravity is not applied and pathfinding fails for all adjacent cells. collect_items is the reliable escape hatch: it teleports the bot toward nearby drops, dropping it onto solid ground. Placing/mining blocks below does NOT make it fall.",
+  "notes": "When the bot is suspended in an air pocket, gravity is not applied and pathfinding can fail for adjacent cells. collect_items is a reliable escape hatch: it relocates the bot toward nearby drops, dropping it onto solid ground. Placing/mining blocks below may not make it fall. Caveat 2026-12-06: the 'stuck / arrived without moving' symptom at 96,144,-32 was caused by goalRadius=1 in the pathfinder (fixed in Navigator with goalRadius 0); only use this skill when move_to honestly reports 'no path', not when it claims arrival without moving.",
   "success": 1,
   "failures": 0,
   "updated": 1796529010952
