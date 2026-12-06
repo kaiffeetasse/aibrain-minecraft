@@ -15,6 +15,7 @@ import re
 import sys
 import time
 
+from mcenv import rcon_settings
 from rcon import run
 
 BOT = "Survivor"
@@ -22,8 +23,9 @@ PASS, FAIL = [], []
 
 
 def cmd(command: str, port: int) -> str:
+    host, _, password = rcon_settings()
     try:
-        return run("127.0.0.1", port, "aibrain-test", command)
+        return run(host, port, password, command)
     except Exception as error:  # noqa: BLE001
         return f"RCON error: {error}"
 
@@ -49,12 +51,12 @@ def inventory(port: int) -> dict[str, int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=25576)
+    parser.add_argument("--port", type=int, default=rcon_settings()[1])
     args = parser.parse_args()
     port = args.port
 
     print("== setup (no cheats: only spawn the virtual player) ==")
-    print(" ", cmd("aibrain spawn", port).strip())
+    print(" ", cmd(f"aibrain spawn {BOT}", port).strip())
     time.sleep(3)
     status = cmd("aibrain status", port)
     print(" ", status.strip())
@@ -74,6 +76,9 @@ def main() -> int:
     while time.time() < deadline:
         time.sleep(15)
         agent = cmd("aibrain agent", port)
+        if "no API key" in agent:
+            print(f"  aborting: agent has no API key ({agent.strip()[:120]})")
+            return 2
         if "AGENT idle" in agent:
             idle_seen += 1
             if idle_seen >= 2:

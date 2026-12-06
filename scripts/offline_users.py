@@ -24,6 +24,8 @@ import sys
 import uuid
 from pathlib import Path
 
+import mcenv  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -32,18 +34,6 @@ def offline_uuid(name: str) -> str:
     digest[6] = (digest[6] & 0x0F) | 0x30  # version 3
     digest[8] = (digest[8] & 0x3F) | 0x80  # IETF variant
     return str(uuid.UUID(bytes=bytes(digest)))
-
-
-def load_env(path: Path) -> dict[str, str]:
-    env: dict[str, str] = {}
-    if path.exists():
-        for line in path.read_text().splitlines():
-            line = line.strip()
-            if line and not line.startswith("#") and "=" in line:
-                key, value = line.split("=", 1)
-                env[key.strip()] = value.strip().strip('"').strip("'")
-    env.update({k: v for k, v in os.environ.items() if k.startswith("AIBRAIN_")})
-    return env
 
 
 def names(raw: str) -> list[str]:
@@ -56,7 +46,7 @@ def main() -> int:
     parser.add_argument("--add", action="append", default=[], help="extra whitelist name")
     args = parser.parse_args()
 
-    env = load_env(ROOT / ".env")
+    env = mcenv.load_env(ROOT)
     white = names(env.get("AIBRAIN_WHITELIST", "AIBrain,headlessbot")) + args.add
     ops = names(env.get("AIBRAIN_OPS", ""))
     white += [o for o in ops if o not in white]
