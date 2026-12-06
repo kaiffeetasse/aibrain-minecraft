@@ -268,6 +268,22 @@ class PathfinderTest {
 	}
 
 	@Test
+	void stepUpUnderLeafDigsHeadroom() {
+		// A one-block step at x=5 with a breakable leaf block right above the head at 4,3:
+		// the jump from 4,1 needs that block gone, and there is no other way round.
+		BlockPos leaf = new BlockPos(4, 3, 0);
+		FakeTerrain terrain = new FakeTerrain(0).block(5, 1, 0, -1.0).block(4, 3, 0, 1.0);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, new BlockPos(10, 1, 0), 256);
+
+		assertNotNull(path, "a breakable block above the head must not block a step up");
+		Pathfinder.Step stepUp = path.stream().filter(step -> step.feet().equals(new BlockPos(5, 2, 0)))
+			.findFirst().orElseThrow();
+		assertEquals(List.of(leaf), stepUp.dig(), "the step up digs its head room first");
+		List<String> problems = unexecutable(terrain, path);
+		assertTrue(problems.isEmpty(), "unexecutable transitions:\n" + String.join("\n", problems));
+	}
+
+	@Test
 	void goalInsideBlock() {
 		// A two-block tree trunk; the requested goal is the trunk's bottom block.
 		BlockPos trunk = new BlockPos(10, 1, 0);

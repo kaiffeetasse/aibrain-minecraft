@@ -53,6 +53,12 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final double STUCK_DISTANCE = 0.05;
 	/** ... for this many ticks (5 s). Hopping in place does not count as progress. */
 	private static final int STUCK_TICKS = 100;
+	/** The distance to the current path node must shrink by this much ... */
+	private static final double PROGRESS_DISTANCE = 0.1;
+	/** ... within this many ticks (5 s, digging excluded), or the path is given up as stuck. */
+	private static final int PROGRESS_TICKS = 100;
+	/** Give up on a path node not reached after this many ticks (10 s), whatever the distance does. */
+	private static final int NODE_TIMEOUT_TICKS = 200;
 	/** Ticks between respawn requests while the server has not answered the last one. */
 	private static final int RESPAWN_RETRY_TICKS = 40;
 
@@ -90,6 +96,11 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static Vec3 lastPosition = Vec3.ZERO;
 	private static int stuckTicks;
 	private static int respawnCooldown;
+	/** Steering ticks spent on the current path node. */
+	private static int nodeTicks;
+	/** Closest the player has come to the current path node, and ticks since that last improved. */
+	private static double bestNodeDistance;
+	private static int progressTicks;
 	/** A player was in the world last tick; false while in menus or connecting. */
 	private static boolean joined;
 	private static volatile String lastBlock;
@@ -463,6 +474,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (goal != null && path == null) {
 			path = Pathfinder.find(client.level, player, player.blockPosition(), goal, 256);
 			pathIndex = 0;
+			resetNodeProgress();
 			if (path == null || path.isEmpty()) {
 				lastDetail = "no path to " + goal;
 				goal = null;
@@ -496,12 +508,27 @@ public final class ConnectorClient implements ClientModInitializer {
 				// A drop or step-up node counts only once the feet are at its height: at a ledge the
 				// player is already within 0.9 horizontally, and the next step must not start up there.
 				double vertical = player.getY() - waypoint.getY();
-				if (horizontal < 0.9 && vertical > -0.5 && vertical < 1.0) {
+				boolean atHeight = vertical > -0.5 && vertical < 1.0;
+				double distance = Math.sqrt(delta.x * delta.x + delta.z * delta.z + vertical * vertical);
+				if (distance < bestNodeDistance - PROGRESS_DISTANCE) {
+					bestNodeDistance = distance;
+					progressTicks = 0;
+				}
+				if (horizontal < 0.9 && atHeight) {
 					pathIndex++;
+					resetNodeProgress();
+				} else if (++nodeTicks > NODE_TIMEOUT_TICKS) {
+					// Hovering over a node at the wrong height (water, an unplanned landing) never
+					// reaches it, and the small moves around it would keep the other guards quiet.
+					giveUpPath(client, String.format("stuck at node %s (feet y=%.2f)", coords(waypoint), player.getY()));
+				} else if (++progressTicks > PROGRESS_TICKS) {
+					giveUpPath(client, String.format("stuck at %.2f,%.2f,%.2f (no progress to node %s)",
+						player.getX(), player.getY(), player.getZ(), coords(waypoint)));
 				} else {
 					float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
 					player.setYRot(yaw);
-					keyForward.setDown(true);
+					// Right over the node but at the wrong height: stop pushing and let it settle.
+					keyForward.setDown(horizontal >= 0.3);
 					keyJump.setDown(player.onGround() && player.horizontalCollision);
 					lastDetail = String.format("path %d/%d (%.1f blocks)", pathIndex, path.size(), horizontal);
 				}
@@ -510,7 +537,8 @@ public final class ConnectorClient implements ClientModInitializer {
 
 		// Stuck guard: if the player makes no horizontal progress for five seconds, stop honestly.
 		// Only x/z count, so jumping against a wall is still stuck. Standing still while digging
-		// is expected; the dig has its own timeout.
+		// is expected; the dig has its own timeout. Path following also has the per-node progress
+		// and timeout checks above, which jitter around a node cannot reset.
 		Vec3 position = player.position();
 		double movedX = position.x - lastPosition.x;
 		double movedZ = position.z - lastPosition.z;
@@ -572,6 +600,22 @@ public final class ConnectorClient implements ClientModInitializer {
 		client.gameMode.continueDestroyBlock(block, Direction.UP);
 		lastDetail = "digging " + coords(block);
 		return true;
+	}
+
+	/** Start counting progress toward a new path node. */
+	private static void resetNodeProgress() {
+		nodeTicks = 0;
+		progressTicks = 0;
+		bestNodeDistance = Double.MAX_VALUE;
+	}
+
+	/** Stop following the path: release the keys and report why. */
+	private static void giveUpPath(Minecraft client, String detail) {
+		releaseKeys(client);
+		lastDetail = detail;
+		goal = null;
+		path = null;
+		digGuard.reset();
 	}
 
 	/** Drop every movement, mine and place task (not the dig in progress: see {@link #abortDig}). */

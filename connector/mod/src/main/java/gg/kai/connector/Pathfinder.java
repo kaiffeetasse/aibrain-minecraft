@@ -25,7 +25,7 @@ import net.minecraft.world.level.Level;
  * reachable by digging; that edge costs {@code 1 + sum of break costs}.</p>
  *
  * <p>Every edge must be executable by a 0.6 x 1.8 player: a step up needs the block
- * above the start's head free (the jump), and a drop first moves the body into the
+ * above the start's head free for the jump (or digs it first when it is breakable), and a drop first moves the body into the
  * neighbour column at the start height, so feet and head there must be free or are
  * dug free (both blocks are at most one above the feet) before the fall.</p>
  */
@@ -146,11 +146,19 @@ final class Pathfinder {
 			if (dig != null) {
 				result.add(new Step(side, dig));
 			}
-			// Step up: the jump lifts the head into the block above the start, so it must be free.
+			// Step up: the jump lifts the head into the block above the start, so it must be
+			// free or dug free first (low leaves in a forest).
 			BlockPos up = side.above();
-			if (walkable(terrain, up) && terrain.passable(pos.above(2))) {
-				result.add(new Step(up, NO_DIG));
-				continue;
+			if (walkable(terrain, up)) {
+				BlockPos headroom = pos.above(2);
+				if (terrain.passable(headroom)) {
+					result.add(new Step(up, NO_DIG));
+					continue;
+				}
+				if (terrain.breakCost(headroom) >= 0) {
+					result.add(new Step(up, List.of(headroom)));
+					continue;
+				}
 			}
 			// Drop: the body first moves into the side column at the current height (feet and
 			// head there must be free, or dug free from here), then falls onto a walkable node.
