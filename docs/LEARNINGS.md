@@ -468,3 +468,15 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Antwort = Block ist nicht Luft) und dann eine **einmalige** Agenten-Aufgabe stellt; die Zeitdifferenz
   zwischen `Tool place_block … -> task` und `PlaceBlockTask failed` im Log zeigt, ob die Schleife
   wirklich abgekürzt wurde.
+
+## 2026-12-06 · Fortschritts-Kopfzeile zählte "jemals bestanden", die Tabelle "letzter Lauf"
+
+- **Erkenntnis:** `docs/PROGRESS.md` meldete `5/9`, während nur vier Zeilen `bestanden` zeigten — und nach
+  einem grünen `shelter-night`-Lauf blieb die Zahl bei `5/9`, obwohl jetzt fünf Zeilen grün sind.
+- **Ursache:** `write_progress()` summierte `scenario_status()[…]["passed"]`, das per **OR über alle Läufe**
+  gesetzt wird; die Zeilen richten sich dagegen nach dem **letzten** Lauf. Ein alter PASS verdeckte damit
+  einen frischen FAIL und machte die Kopfzahl unbrauchbar (sie hat mich zu "6/9" verleitet).
+- **Fix:** Die Kopfzahl zählt jetzt dieselbe Bedingung wie die Tabelle
+  (`status[…]["last"]["passed"]`); Beleg: `grep -c "| bestanden |" docs/PROGRESS.md` = 5 und Kopfzeile
+  `5/9`.
+- **Regel:** Zahlen aus `PROGRESS.md` nur zusammen mit der Zeilenprüfung nennen — oder direkt nachzählen.

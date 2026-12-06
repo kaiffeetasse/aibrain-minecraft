@@ -517,7 +517,13 @@ def run_scenario(scenario: dict) -> dict:
 def write_progress() -> None:
     runs = load_runs()
     status = scenario_status(runs)
-    passed = sum(1 for scenario in SCENARIOS if status.get(scenario["id"], {}).get("passed"))
+    # Count what the table shows: the newest run decides. The any-PASS flag
+    # made the header say 5/9 while only four rows read "bestanden"
+    # (2026-12-06 21:18: shelter-night had an old PASS and a fresh FAIL).
+    passed = sum(
+        1 for scenario in SCENARIOS
+        if status.get(scenario["id"], {}).get("last", {}).get("passed")
+    )
     lines = [
         "# Fortschritt",
         "",
