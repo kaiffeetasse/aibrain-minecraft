@@ -56,3 +56,19 @@ testserver/*.jar
 # hourly lab run logs (state/runs.jsonl is the tracked evidence)
 state/*.log
 state/*.out
+
+# headless connector runtime (client jar, libraries, assets) - rebuilt by scripts/connector_spike.py
+connector/libraries/
+connector/assets/
+connector/natives/
+connector/versions/
+connector/client/
+connector/*.jar
+connector/*.log
+connector/mod/.gradle/
+
+# via test server runtime
+testserver-via/
+fabricloader.log
+logs/
+connector/launch.sh
