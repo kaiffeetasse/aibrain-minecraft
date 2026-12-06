@@ -153,3 +153,39 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Fix:** `next_scenario()` nimmt jetzt denselben `scenario_status()` (letzter Lauf pro ID) wie die Tabelle.
 - **Beleg:** Nach dem Fix startete `--id shelter-night` den offenen Lauf und schrieb `passed:false` als
   jüngsten Datensatz; die Tabelle führt das Szenario wieder als offen.
+
+## 2026-12-06 · Der Bot fiel nicht: ohne Client fehlte die Schwerkraft
+
+- **Erkenntnis:** Nach dem Abgraben des Bodens blieb `AIBrain` bei `97.259,143.5,-30.087` in der Luft
+  hängen — `Pos` und `OnGround` zeigten über Minuten unverändert `143.5` / `1b`, obwohl darunter
+  (`97,143,-30`, `97,142,-30`, … bis `96,130,-30`) nur Luft lag. In dieser Lage antwortete `move_to` auf
+  **jeden** Nachbarblock 12 Minuten lang mit `no path from 96,145,-31 to 96,145,-30`, und
+  `place_block` fand keine Fläche zum Ansetzen. Der Agent verbrannte das ganze Schrittlimit (205 Schritte,
+  0 `build_box`).
+- **Ursache:** `AIBrainPlayer` ist ein `ServerPlayer` ohne Verbindung. Position und Schwerkraft kommen in
+  Vanilla vom Client; ohne Client wurde der Bot nur durch Tasks bewegt und blieb nach dem Entfernen seiner
+  Standfläche in der Luft stehen. Der `Navigator` modelliert dagegen einen Spieler, der auf festem Grund
+  steht (`fallCost` höchstens 3 Blöcke) — deshalb war der Zustand für den Pfadsucher unlösbar.
+- **Fix:** `AIBrainPlayer.tick()` ruft `applyMissingGravity()`: solange unter den Füßen keine
+  Kollisionsfläche liegt, sinkt die Position um 0,5 Blöcke/Tick bis zur ersten festen Fläche
+  (`fallDistance` wird mitgeführt, Sturzschaden ab 3 Blöcken über `causeFallDamage` — auf diesem Server
+  `difficulty Peaceful`, dort greift Vanilla keinen Sturzschaden).
+- **Beleg:** `aibrain spawn` bei `96.0 145.0 -32.0` → zwei Sekunden später `96.0 137.0 -32.0`
+  (Block `96,136,-32` solide), `OnGround 1b`, danach stabil. Wiederholungslauf 06:15: der Bot stieg in den
+  selbst gegrabenen Krater (y=130) und arbeitete dort 204 Schritte lang, statt 12 Minuten gegen `no path`
+  zu laufen.
+
+## 2026-12-06 · Der Agent „verifiziert" einen Unterschlupf, der nicht steht
+
+- **Erkenntnis:** Lauf 06:15 endete mit „Built and verified a closed 3x3x3 shelter … all four walls
+  (x95, x99, z-26, z-30) solid at y130-132, roof (y133) solid dirt — verified by place_block probes
+  returning 'already occupied'". Die unabhängige Prüfung sah `roof=open at 97,132,-29 · walls closed 1/4`.
+- **Ursache:** Die „Probes" des Agenten trafen natürliches Gelände: `PlaceBlockTask` meldet
+  `ok: position already occupied by Block{minecraft:stone|dirt}` für jede Zelle, die schon Stein/Erde ist
+  — auch für Fels außerhalb der Hütte. Der Agent hielt das für Beweis seiner Wände und baute nur die
+  z=-30-Wand (`96..98,130..132,-30`) plus zwei Dachzellen (`97,132,-30`, `99,132,-27/-28`); der Innenraum
+  `97,131/132,-28/-29` blieb Luft.
+- **Fix (offen, Backlog 1):** Bauen muss über `build_box` laufen und die Prüfung muss die Box-Zellen
+  selbst lesen (`scan_blocks`/`BuildBoxTask.gaps`), nicht „already occupied".
+- **Beleg:** `execute if block 97 132 -29 minecraft:air` → wahr; `97,131,-29`, `96,131,-29`, `98,131,-29`
+  ebenfalls Luft, nur `97,131,-30` solide.

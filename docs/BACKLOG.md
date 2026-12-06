@@ -17,6 +17,15 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   queue empty, 2 gaps`. Danach setzt der Agent die Wände manuell, baut sich dabei aus (`no path from 96,145,-28
   to 96,145,-31`) und beendet den Lauf bei z=-28 ohne Dach über dem Kopf: `roof=open at 96,147,-28 · walls 0/4`.
   Der Punkt bleibt offen; neu ist die Teilmessung „erster build_box-Schritt" (66, Ziel < 20).
+- **Neu 06:15 (nach dem Schwerkraft-Fix):** Der Bot erreicht jetzt den Boden (y=130 im selbst gegrabenen
+  Krater) und arbeitet dort, aber `build_box` wird weiter **nie** aufgerufen: er setzt die Wand per
+  Einzel-`place_block` (`96..98,130..132,-30`) und zwei Dachzellen (`97,132,-30`, `99,132,-27/-28`).
+  Danach meldet er „Built and verified … roof (y133) solid dirt" — die Prüfung traf natürlichen Fels
+  (`already occupied by stone/dirt`), nicht die Hütte. Ergebnis: `roof=open at 97,132,-29 · walls 1/4`.
+- **Ziel (verschärft):** (a) Bauen läuft über `build_box`, erster Aufruf vor Schritt 20; (b) Erfolg wird
+  nur über `BuildBoxTask`-`gaps`/`scan_blocks` der **eigenen** Box-Zellen gemeldet, nie über
+  „already occupied" an beliebigen Koordinaten; (c) `PlaceBlockTask` soll `already occupied` nur dann als
+  `ok` melden, wenn der Block dort vom eigenen Bauauftrag stammt.
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 
@@ -79,6 +88,17 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   das bewusste Zurücksetzen für Szenarien mit Werkzeugpflicht (Testaufbau im Lauf dokumentieren).
 
 ## Erledigt
+
+### Fehlende Schwerkraft: Bot blieb nach dem Abgraben in der Luft stehen — erledigt 2026-12-06
+
+- **Beobachtung:** Lauf 05:58 · Bot bei `97.259,143.5,-30.087`, `OnGround 1b`, darunter 14 Blöcke Luft;
+  `move_to` auf den Nachbarblock 12 Minuten lang `no path`, 205 Schritte, 0 `build_box`.
+- **Ursache:** `AIBrainPlayer` ist ein `ServerPlayer` ohne Client — in Vanilla kommt die Bewegung
+  (und damit der Fall) vom Client; der `Navigator` modelliert aber einen Spieler auf festem Grund.
+- **Fix:** `applyMissingGravity()` in `AIBrainPlayer.tick()`: sinkt 0,5 Blöcke/Tick bis zur ersten festen
+  Fläche, führt `fallDistance` mit und wendet ab 3 Blöcken `causeFallDamage` an (Peaceful ⇒ kein Schaden).
+- **Beleg:** `spawn` bei y=145,0 → 2 s später y=137,0 auf Block `96,136,-32`; Wiederholungslauf 06:15
+  arbeitet 204 Schritte auf y=130 statt zu hängen.
 
 ### Prüfungen und Erfolgsmeldungen logen — erledigt 2026-12-06
 
