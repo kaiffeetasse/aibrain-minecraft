@@ -11,6 +11,10 @@ through the server API and acts through game methods, one tick at a time.
 > Long-term goals and product direction: [docs/VISION.md](docs/VISION.md);
 > game-sense curriculum S1–S9: [docs/CURRICULUM.md](docs/CURRICULUM.md).
 
+**Status 2026-12-06:** server mod builds and passes its unit tests; 5 of 9 lab scenarios pass;
+the headless connector joins a real 26.3 server and executes `/move`, `/mine`, `/place`
+(details and evidence: [docs/HANDOVER.md §3](docs/HANDOVER.md)).
+
 ```
 player/console ──/aibrain task "..."──▶ AgentController
                                           │  think  (OpenAI-compatible LLM, async)

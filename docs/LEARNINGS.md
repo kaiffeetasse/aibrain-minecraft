@@ -452,3 +452,159 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Beleg:** 18:45:53 `AttackTask target minecraft:skeleton at 96, 134, -47 (4.8 blocks away)` →
   18:46:03 `AttackTask failed: no hit in 200 ticks; target at … (bot at 92, 132, -45)`: 10 s statt 120 s,
   mit Grund. Im PASS-Lauf 18:56 zwei Zombies mit je 6 Treffern getötet.
+
+## 2026-12-06 · `build_box`-Ablehnung ohne Ziel und stille Lücken — jetzt mit Adresse
+
+- **Erkenntnis:** Der Shelter-Lauf scheiterte wiederholt daran, dass `build_box` entweder grundlos abgelehnt
+  wurde oder Zellen still übersprang (`skipped++`), ohne sie zu nennen; der Agent probierte danach eine
+  zweite Vollbox im selben Loch. Eine Ablehnung ist nur dann nützlich, wenn sie eine **Adresse** enthält.
+- **Ursache (a):** `preflight` sagte bei überdecktem Bauplatz nur „pick a spot with open sky (raise y1 or
+  move away from the slope)" — das Modell riet. **Ursache (b):** `BuildBoxTask` zählte unerreichbare Zellen
+  in `skipped`, verwarf sie aber; ein `Navigator`-`null` brach sogar den ganzen Bau ab.
+- **Fix:** `suggestBuildSite()` liefert eine gleich große Ausweich-Box im 8er-Ring, deren Dachzellen alle
+  Luft sind und deren Standplatz per `findStandSpot`/`findPath` wirklich erreichbar ist (sonst sagt der
+  Text, dass nichts frei ist). Zellen ohne Standplatz landen in `unreachable`, fehlgeschlagene Platzierungen
+  in `unplaced`; beide erscheinen im Log und im Ergebnis-JSON mit dem Hinweis, sie per `place_block`
+  nachzusetzen; ein fehlender Pfad zählt als unerreichbar statt den Lauf zu beenden.
+- **Beleg:** Box `90..92 × 130..132 × -38..-36` → `… try the same box at 88 130 -40 .. 90 132 -38 instead
+  (open sky over the roof, stand spot 88, 131, -40 reachable from here)`; die 9 Dachzellen der Ausweich-Box
+  per `execute if block … air` als Luft bestätigt. 1×1×1-Box auf einer Lufttasche (85,115,-45, Testaufbau
+  per `/setblock`, danach wieder Stein) → `unreachable cell 85, 115, -45: no standable spot beside it` und
+  `queue empty, placed 0 blocks · 1 gap(s) left: 85, 115, -45 · unreachable (no stand spot): 85, 115, -45
+  — set these yourself with place_block from an adjacent cell`.
+- **Nebenfund:** `preflight` verwechselte „steht in einer Wandzelle" mit „teilt eine Koordinate mit einer
+  Box-Ebene": Box `90..92 × 130..132 × -38..-36` wurde für Füße `96 131 -32` abgelehnt, obwohl der Bot
+  sechs Blöcke daneben stand. `shellCell()` prüft nur die sechs Ebenen; der Check läuft jetzt nur über
+  Punkte **innerhalb** der Box (`inside()`), vorher Refusal, nachher erreicht dieselbe Anfrage die echte
+  Covered-Prüfung.
+
+## 2026-12-06 · Manuell gestarteter Survivalserver hat keinen API-Key
+
+- **Erkenntnis:** Ein `lab.py --id shelter-night` direkt nach dem manuellen Neustart brach mit
+  `AIBrain konnte die Aufgabe nicht starten: FAIL agent: no API key (set AIBRAIN_API_KEY or
+  DEEPSEEK_API_KEY)` ab — der Lauf wurde korrekt **nicht** in `runs.jsonl` geschrieben.
+- **Ursache:** `scripts/lab.py::ensure_server()` startet den Server mit den Variablen aus `~/.hermes/.env`;
+  ein von Hand per `java -jar` gestarteter Server erbt diese Umgebung nicht.
+- **Fix/Regel:** Server nie „nur so" starten — entweder `lab.py` starten lassen (es prüft `online()` und
+  startet bei Bedarf mit Env) oder die Variablen selbst exportieren. Nach jedem manuellen Neustart zuerst
+  `aibrain agent` prüfen, bevor ein Szenario läuft.
+
+## 2026-12-06 · Headless-Connector: vier Stolpersteine bis zum Join
+
+- **Erkenntnis:** Ein echter 26.3-Client joint nur, wenn (a) `fabric.gameJarPath` gesetzt ist,
+  (b) Fabric API im `mods`-Ordner liegt, (c) der Name **exakt** der Whitelist entspricht und
+  (d) der API-Port frei ist. Jeder dieser Punkte sieht wie ein anderer Fehler aus.
+- **Belege:**
+  (a) ohne Property: `No game providers` / Client startet ins Menü, kein Join;
+  (b) ohne Fabric API: Mod lädt nicht, `[connector] control API` fehlt im Log;
+  (c) Client `HeadlessBot` gegen Whitelist `headlessbot` → Server: `You are not white-listed!`,
+      `whitelist add HeadlessBot` meldet trotzdem „already whitelisted" (Eintrag ist lowercase);
+  (d) Ports 8798/8799 gehören hier anderen Diensten → `BindException`, danach probiert der
+      Client endlos neu; `--port 18799` funktioniert.
+- **Regel:** Vor dem Start `scripts/sync_repo.sh` laufen lassen, Port mit `ss -ltn` prüfen,
+  `testserver-survival/whitelist.json` lesen und **denselben** String als `--username` nutzen.
+  Erfolg ist erst `list` mit beiden Spielern **und** `{"inGame":true}` belegt.
+
+## 2026-12-06 · Zwei Laborläufe schrieben denselben Lauf doppelt
+
+- **Erkenntnis:** Ein abgebrochener Lauf (kein API-Key) pollte weiter RCON; ein zweiter Start
+  bewertete seine Checks gegen dessen Welt und schrieb eine Sekunde später einen Duplikat-Eintrag.
+- **Fix:** `state/lab.lock` (PID) in `scripts/lab.py::acquire_run_lock`, zusätzlich wird ein Lauf
+  mit `no API key` als Infrastruktur gewertet und **nicht** in `runs.jsonl` geschrieben.
+- **Regel:** Ein Szenario-Ergebnis zählt nur mit eigenem Lock und gestartetem Agenten.
+
+## 2026-12-06 · `place_block` scheiterte 40-mal stumm an einer Zelle ohne Stützfläche
+
+- **Erkenntnis:** Ein Ziel, dessen sechs Nachbarn alle Luft sind, lässt sich nie platzieren — Vanilla
+  braucht eine angeklickte Fläche. `PlaceBlockTask` probierte trotzdem 40 Ticks und meldete nur
+  „no supporting face allowed placement at …", ohne zu sagen, warum.
+- **Ursache:** Der Task prüfte erst **im** Platzierungsversuch (`tryPlaceAt` → `continue` bei leerer
+  Kollisionsfläche), nie davor; der Fehlerpfad war ein reiner Zähler-Backstop.
+- **Fix:** `hasSolidNeighbour()` als Vorprüfung (alle sechs Nachbarn ohne Kollision → sofort
+  `ok:false` mit Erklärung und Handlungsanweisung) und `neighbourSignature()` + Abbruch nach
+  3 Versuchen ohne Weltänderung, inklusive der sechs Nachbar-Blöcke im Text.
+- **Beleg:** RCON bestätigte vorher 7 Luft-Zellen; `place_block` auf `96 142 -32` endete im Log
+  **in derselben Sekunde** (21:24:10) mit der neuen Meldung, kein Blockverbrauch. Positivkontrolle
+  `99 131 -34` (Luft über festem Boden) → `{"ok":true,"changed":true,…}`, RCON sieht dort
+  `minecraft:dirt`.
+- **Prüfmuster für solche Fehlerpfade:** Ein Fehlerfall lässt sich ohne LLM-Zufall messen, wenn man die
+  Zielzelle vorher per `execute if block … minecraft:air run time query gametime` bestätigt (leere
+  Antwort = Block ist nicht Luft) und dann eine **einmalige** Agenten-Aufgabe stellt; die Zeitdifferenz
+  zwischen `Tool place_block … -> task` und `PlaceBlockTask failed` im Log zeigt, ob die Schleife
+  wirklich abgekürzt wurde.
+
+## 2026-12-06 · Fortschritts-Kopfzeile zählte "jemals bestanden", die Tabelle "letzter Lauf"
+
+- **Erkenntnis:** `docs/PROGRESS.md` meldete `5/9`, während nur vier Zeilen `bestanden` zeigten — und nach
+  einem grünen `shelter-night`-Lauf blieb die Zahl bei `5/9`, obwohl jetzt fünf Zeilen grün sind.
+- **Ursache:** `write_progress()` summierte `scenario_status()[…]["passed"]`, das per **OR über alle Läufe**
+  gesetzt wird; die Zeilen richten sich dagegen nach dem **letzten** Lauf. Ein alter PASS verdeckte damit
+  einen frischen FAIL und machte die Kopfzahl unbrauchbar (sie hat mich zu "6/9" verleitet).
+- **Fix:** Die Kopfzahl zählt jetzt dieselbe Bedingung wie die Tabelle
+  (`status[…]["last"]["passed"]`); Beleg: `grep -c "| bestanden |" docs/PROGRESS.md` = 5 und Kopfzeile
+  `5/9`.
+- **Regel:** Zahlen aus `PROGRESS.md` nur zusammen mit der Zeilenprüfung nennen — oder direkt nachzählen.
+
+## 2026-12-06 · Prüfungen beschuldigten das Inventar, wenn der Bot gar nicht mehr da war
+
+- **Erkenntnis:** Ein Lauf ohne Körper kann nicht „kein Drop" bedeuten. `check_any_item` las bei
+  fehlender Entity ein leeres Inventar und meldete `none of minecraft:rotten_flesh, minecraft:bone` —
+  dieselbe Zeile, die auch ein echter Fehlschlag erzeugt. Acht Todes-Läufe wurden so als Szenario-FAIL
+  verbucht, obwohl die Ursache der Spielertod war.
+- **Ursache:** Die Prüfungen kennen nur `data get entity`; fehlt die Entity, ist die Antwort leer und
+  `inventory()` gibt `{}` zurück. Zusätzlich pollte `wait_for_agent()` bis zum vollen Timeout, weil ein
+  verschwundener Bot nie `AGENT idle` meldet.
+- **Fix:** `bot_status()`/`offline_detail()` fragen `aibrain status` (dieselbe Autorität, über die das
+  Labor den Bot startet); alle Inventar-Prüfungen und `check_alive` nennen bei fehlendem Bot
+  `bot offline (<Grund>)`. `wait_for_agent()` bricht nach einem 10-s-Intervall ab. Der Lauf wird als
+  `"infra"` geschrieben, `scenario_status()`/`next_scenario()` ignorieren ihn, PROGRESS zeigt `INFRA`,
+  `lab.py` endet mit `RESULT: INFRA`.
+- **Beleg:** Vorher/nachher mit derselben simulierten Lage (`git show HEAD:scripts/lab.py` gegen den
+  neuen Stand): `none of …` → `bot offline (Kein AIBrain aktiv) — no inventory to judge`. Ende-zu-Ende:
+  Bot 14 s nach Start des `farm-wheat`-Laufs per `aibrain remove` entfernt → Log und Datensatz `INFRA`,
+  `scenario_status()["farm-wheat"]` bleibt leer.
+- **Nebenfund (nicht gefixt, Backlog 14):** `aibrain remove` entfernt nur den Manager-Eintrag; die
+  Spieler-Entity bleibt mit vollem Inventar in der Welt (`list` zeigt sie, `data get entity` liefert
+  36 Stacks, `/kill AIBrain` ändert HP 20 nicht). Prüfungen können also einen Phantom-Körper lesen.
+- **Regel:** Ein Prüfergebnis ist erst dann ein Szenario-Urteil, wenn der Körper existiert; „nichts im
+  Inventar" und „niemand da" müssen verschiedene Texte haben.
+
+## 2026-12-06 · Ein PASS ohne Handlung: absolutes Inventar statt Zuwachs geprüft
+
+- **Erkenntnis:** `wood-to-sword` bestand um 22:33 mit `steps: 13`, `first_craft_step: null` und einem
+  Agentenabbruch („agent is looping: the same call (drop) repeated four times"). Die drei Prüfungen
+  (`sticks`, `sword`, `wood`) waren schon im Startinventar erfüllt (376 Planken, 3 Holzschwerter).
+- **Ursache:** `check_items`/`check_any_item` vergleichen absolute Bestände. Weil das Inventar den
+  Serverneustart überlebt (Backlog 7), ist jedes Produktions-Szenario ohne eine Handlung erfüllbar.
+- **Fix (offen, Backlog 13):** Startinventar je Szenario definieren und `check_gained` (Ende − Start)
+  verwenden; bis dahin ist der Datensatz von 22:33:15 ungültig und nicht als Fortschritt zu zitieren.
+- **Regel:** Ein PASS braucht mindestens eine gemessene Zustandsänderung, die zur Aufgabe gehört
+  (hier: erster `craft`-Schritt vorhanden und Schwert-Zuwachs ≥ 1).
+
+## 2026-12-06 · `find_entities` sagte „nichts da", während der Mob 87 Blöcke entfernt stand
+
+- **Erkenntnis:** `bow-from-spider` 23:43 FAIL nach 295 Schritten: **14 ×** `find_entities(type=spider, radius=64)`
+  → `count 0`, **0** `attack`-Aufrufe, Bot blieb im eigenen Krater (96.9, 125, -10.5). Zeitgleich standen
+  zwei Spinnen in der Welt: `107.5, 129, -96.5` (≈86 Blöcke) und `147.5, 118, 69.5` (≈96 Blöcke) —
+  belegt per RCON `execute as @e[type=minecraft:spider] run data get entity @s Pos`.
+- **Ursache:** Zwei Dinge griffen zusammen. (1) `find_entities` deckelte `radius` auf **64** und antwortete
+  nur `count:0` — kein Hinweis, dass die gesuchte Art überhaupt existiert. (2) Das Flag `entitySearchEmpty`
+  verweigerte danach jedes `move_to` > 24 Blöcke („refusing to travel … to a guess") — also genau die Reise,
+  die zum Mob geführt hätte. Ohne Ziel plante der Agent nur Häppchen und grub stattdessen.
+- **Fix:** `CoreTools.findEntitiesTool` — Radius-Deckel 64 → **128**; findet eine typisierte Suche im Radius
+  nichts, scannt sie bis 192 Blöcke und liefert `nearest_beyond_radius` {`pos`, `block_pos`, `distance`,
+  `direction`} plus `hint` mit Kompassrichtung und Koordinaten. `entitySearchEmpty` bleibt nur wahr, wenn
+  wirklich kein Ziel bekannt ist — der Anti-Wander-Schutz bleibt damit scharf.
+- **Beleg (Ende-zu-Ende, Build 23:47, Serverstart 23:52):** Agent-Aufruf `find_entities(type=minecraft:spider,
+  radius=16)` → `{"ok":true,"radius":16,"count":0,"entities":[],"nearest_beyond_radius":{"type":"minecraft:spider",
+  "pos":[163.0,143.0,-96.2],"block_pos":"163, 143, -97","distance":87.8,"direction":"northeast"},
+  "hint":"no minecraft:spider within 16 blocks; nearest one is 87.8 blocks northeast at 163, 143, -97 — walk
+  there with move_to calls of at most 128 blocks instead of searching in place again"}`.
+  Wächter-Beleg: nach genau dieser Antwort lief `Tool move_to {"x":103,"y":136,"z":-37} -> task` **ohne**
+  Verweigerung (Log 23:50:47). Im Wiederholungslauf 23:53 wurde `find_entities {"type":"minecraft:spider",
+  "radius":96}` akzeptiert (vorher hätte der Deckel 64 daraus still 64 gemacht).
+- **Neuer Fehlschlag im Wiederholungslauf (andere Ursache, nicht in diesem Lauf gefixt):** nach 34 Schritten
+  `AIBrain was slain by Zombie` (23:54:09), danach 12 Tode in Folge, weil der Auto-Respawn am „last safe spot"
+  mitten in der Zombie-Gruppe landete (23:54:21–23:56:03). Backlog 15.
+- **Regel:** „nichts im Suchradius" und „existiert nicht" müssen verschiedene Antworten sein — sonst sperrt
+  der Anti-Wander-Schutz genau die Bewegung, die den Mob erreicht.

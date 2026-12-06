@@ -37,7 +37,7 @@ agent's own summary. "Verified" means an independent check passed in a live serv
    also installs the mod; it exists server-side only.
 5. **Remote body is partial.** With `body.mode=remote` only movement, mining and placing go
    to the connector; inventory, crafting, attack and state tools still act on the local
-   virtual player (KNOWN_ISSUES #20).
+   virtual player (KNOWN_ISSUES #22).
 6. **Survival run not yet 6/6 in Docker.** Run 5 scored 4/6; see KNOWN_ISSUES #2.
 7. **Dependent on the mod.** A truly unmodified vanilla server cannot run a Java agent; the
    bot is a server-side Fabric mod. Gameplay itself uses no commands, no creative mode and no

@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-06 · Commit `9734ad5` (+ dieses Dokument)
+> **Stand:** 2026-12-06, abends · letzter Commit siehe `git log -1` (`33e0b9a` + Doku-Update)
 > **Zweck:** Dieses Dokument ist der Einstiegspunkt. Wer das Projekt, den Autor oder die
 > bisherigen Sitzungen nicht kennt, soll hiermit den Stand verstehen, alles starten und
 > weiterbauen können. Details stehen in den verlinkten Dokumenten.
@@ -63,6 +63,22 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-06, 20:15–20:30
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build grün | `./gradlew build` | Exit 0 |
+| Beide Körper gleichzeitig online | `rcon.py "list"` (Port 25576) | `2 of a max of 20 players online: AIBrain, headlessbot` |
+| Connector-Status | `curl :18799/state` | `inGame:true`, `pos:[100.77,145.0,-28.5]`, `health:20`, `onGround:true` |
+| Connector bewegt sich auf Befehl | `curl ":18799/move?x=110&y=145&z=-28.5"` | `pos` danach `[106.70,142.17,-28.5]`, Detail `walking 3.3 blocks to (110.0, 145.0, -28.5)` |
+| Labor-Fortschritt | `python3 scripts/lab.py --status` | **6/9 bestanden**; offen: `bow-from-spider` (23:43 FAIL: 14 × `find_entities` leer bei 86 Blöcken Abstand; 23:53 nach Radius-Fix erneut FAIL, weil ein Zombie den Bot auf dem Weg tötete — Backlog 15), `fish-with-rod`, `farm-wheat`. Der `wood-to-sword`-Datensatz 22:33 ist **ungültig** (PASS ohne Craft, Startinventar erfüllte alle Prüfungen — Backlog 13) |
+| `find_entities` nennt Ziele jenseits des Radius | Agent-Aufruf 23:50 (Build 23:47) | `{"ok":true,"radius":16,"count":0,…,"nearest_beyond_radius":{"distance":87.8,"direction":"northeast","block_pos":"163, 143, -97"},"hint":"… 87.8 blocks northeast …"}`; danach startete `move_to` ohne Verweigerung (Log 23:50:47) |
+| Whitelist-Falle bestätigt | Client mit `HeadlessBot` | Kick „You are not white-listed", obwohl `headlessbot` eingetragen ist → namenssensitiv |
+
+**Was das *nicht* belegt:** Der Connector ist nur auf unserem eigenen, unmodifizierten
+Testserver (`online-mode=false`) geprüft. Ein Online-Mode-Server, Kampf im Connector
+und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
+
 ### Server-Mod (Körper A)
 
 | Fähigkeit | Beleg |
@@ -79,7 +95,9 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | Wiki-Recherche → Craft → Place | 4/4 |
 | Skill-Memory (JSON, in Prompt injiziert) | Dateien unter `config/aibrain/skills` |
 | Fackeln aus Kohle craften und setzen | Labor `torch-light` PASS (20:02) |
-| Labor-Szenarien | **5/9 bestanden** (`docs/PROGRESS.md`, wird von `lab.py` erzeugt) |
+| Ofen craften, Erz schmelzen | Labor `furnace-smelt` PASS (22:31, `raw_iron` → `iron_ingot x3`) |
+| Lab-Prüfungen unterscheiden Bot-weg von Item-weg | Backlog 10: `bot offline (…)`, Lauf als `INFRA` (Beleg: `farm-wheat` 22:33 mit `aibrain remove`) |
+| Labor-Szenarien | **6/9 bestanden** (`docs/PROGRESS.md`, wird von `lab.py` erzeugt) |
 | Unit-Tests | 5/5 (`./gradlew test`) |
 
 **Offen:** Der große Survival-Komplettlauf ist zuletzt **gescheitert** (Bot steckte in
@@ -195,7 +213,7 @@ curl -s 127.0.0.1:18799/state        # "inGame":true
 - **Körper umschalten:** `"body": {"mode": "remote", "url": "http://connector:18799"}` in
   `docker/mc-data/config/aibrain.json` eintragen, dann `docker compose restart mc`. Ab da
   laufen `move_to`, `mine_block`, `place_block` und `get_state` über den Connector.
-  Inventar, Crafting und Kampf bleiben beim lokalen Bot (siehe KNOWN_ISSUES #20).
+  Inventar, Crafting und Kampf bleiben beim lokalen Bot (siehe KNOWN_ISSUES #22).
 - **Jar-Wechsel:** Die Server-Jar ist eingebunden. Nach `gw . build` folgt
   `docker compose restart mc`. Nie bauen, während der Server von der Jar liest: Das
   liefert eine `ZipException`.
@@ -216,6 +234,16 @@ python3 scripts/lab.py --status                    # Labor-Fortschritt
 python3 scripts/lab.py --next                      # nächstes Szenario spielen
 ```
 
+### E. Vor jedem automatisierten Lauf: pullen
+
+```bash
+scripts/sync_repo.sh          # stasht lokale Änderungen, `git pull --rebase`, spielt sie zurück
+```
+
+Der Stundenlabor-Cronjob führt das als Schritt 0 aus. Grund: Läufe auf einem veralteten
+Stand „beweisen" Verhalten, das im Repo längst gefixt ist (z. B. der Step-Up-Fix).
+Exit 1 bedeutet Pull-Konflikt → Lauf abbrechen, nicht weiterarbeiten.
+
 ---
 
 ## 5. Betriebsfakten dieser Maschine
@@ -234,7 +262,7 @@ python3 scripts/lab.py --next                      # nächstes Szenario spielen
 | Web-Admin-Token | `~/.secrets/aibrain-web-admin.txt` — **nie committen** |
 | RCON-Passwort | in `testserver-survival/server.properties` — **nie committen** |
 | Produktion Web | `152.53.237.118:/home/server/aibrain`, Container `aibrain-web`, <https://aibrain.kai.gg> |
-| Cron | Hermes-Job `cbe2160c3223` „AIBrain Stundenlabor", stündlich |
+| Cron | Hermes-Job `cbe2160c3223` „AIBrain Stundenlabor", stündlich; **Schritt 0 ist `scripts/sync_repo.sh`** (pull vor jedem Lauf) |
 
 **Stolperfalle:** Serverstarts ohne `set -a && . ~/.hermes/.env` laufen, aber der Agent
 hat keinen API-Key. Immer zuerst die Env laden.
@@ -299,11 +327,11 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 
 ## 8. Drei konkrete erste Aufgaben
 
-1. **Survival-Lauf wiederholen** (Blockade verifizieren oder widerlegen):
-   `python3 scripts/lab.py --next` bzw. `scripts/survival_test.py` — Ergebnis in
-   `docs/PROGRESS.md` und `state/runs.jsonl` prüfen.
-2. **Graben im Connector**: Pathfinder soll abbrechbare Blöcke mit Kosten erlauben,
-   damit der Client auch durch Wald kommt (Details in `docs/KNOWN_ISSUES.md` #1).
+1. **`shelter-night` grün bekommen** (einziger Rückfall, Known Issue #20):
+   `python3 scripts/lab.py --next`; der Bot muss nach dem Bau durch die Tür auf die
+   Innenzelle laufen. Erwartung: `walls closed ≥3/4`, `alive` grün.
+2. **Survival-Lauf wiederholen** (Blockade verifizieren oder widerlegen):
+   `scripts/survival_test.py` — Ergebnis in `docs/PROGRESS.md` und `state/runs.jsonl` prüfen.
 3. **Connector als Körper für den Agenten**: Die Tools des Server-Mods (`move_to`,
    `mine_block`, …) sollen optional an die Connector-HTTP-API proxyen — dann kann
-   derselbe Agent auf fremden Servern spielen.
+   derselbe Agent auf fremden Servern spielen (TODO P0-3).

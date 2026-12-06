@@ -705,14 +705,16 @@ public final class CoreTools {
 
 	private static AgentTool findEntitiesTool() {
 		JsonObject properties = props("type", string("Optional entity id, e.g. minecraft:wolf"));
-		properties.add("radius", integer("Search radius in blocks, default 32, max 64"));
+		properties.add("radius", integer("Search radius in blocks, default 32, max 128"));
 		return ToolRegistry.tool("find_entities",
 			"Lists entities around the bot with exact positions and distance. Use this instead of walking "
-				+ "around when you need to locate a mob.",
+				+ "around when you need to locate a mob. When a typed search finds nothing inside the radius, "
+				+ "the answer names the nearest mob of that type beyond it (distance, compass direction, "
+				+ "position) instead of only count 0.",
 			schema(properties),
 			(bot, args) -> {
 				String typeId = args.has("type") ? args.get("type").getAsString().trim() : "";
-				int radius = Math.max(4, Math.min(64, optInt(args, "radius", 32)));
+				int radius = Math.max(4, Math.min(128, optInt(args, "radius", 32)));
 				JsonArray entities = new JsonArray();
 				for (net.minecraft.world.entity.Entity entity : bot.level().getEntities(bot,
 					bot.getBoundingBox().inflate(radius),
@@ -733,11 +735,63 @@ public final class CoreTools {
 				}
 				JsonObject json = new JsonObject();
 				json.addProperty("ok", true);
+				json.addProperty("radius", radius);
 				json.addProperty("count", entities.size());
 				json.add("entities", entities);
-				entitySearchEmpty = entities.isEmpty();
+				// "Nothing within 64 blocks" is not "no mob exists". Measured 2026-12-06 23:40:
+				// 14 find_entities(spider, radius 64) answered count 0 while spiders stood 87 and
+				// 96 blocks away; the empty-search guard below then refused every move_to > 24
+				// blocks, so the agent could never close that gap. A typed search that finds
+				// nothing in range now reports the nearest target further out, which also keeps
+				// the guard honest: it only fires when really nothing of that type is known.
+				nearestBeyondMatch = null;
+				if (entities.isEmpty() && !typeId.isEmpty()) {
+					net.minecraft.world.entity.Entity nearest = null;
+					for (net.minecraft.world.entity.Entity entity : bot.level().getEntities(bot,
+						bot.getBoundingBox().inflate(FAR_SEARCH_RADIUS),
+						candidate -> BuiltInRegistries.ENTITY_TYPE.getKey(candidate.getType()).toString()
+							.equals(typeId))) {
+						if (entity == bot) {
+							continue;
+						}
+						if (nearest == null || entity.distanceTo(bot) < nearest.distanceTo(bot)) {
+							nearest = entity;
+						}
+					}
+					if (nearest != null) {
+						double dx = nearest.getX() - bot.getX();
+						double dz = nearest.getZ() - bot.getZ();
+						JsonObject far = new JsonObject();
+						far.addProperty("type", typeId);
+						far.add("pos", numbers(nearest.getX(), nearest.getY(), nearest.getZ()));
+						far.addProperty("block_pos", nearest.blockPosition().toShortString());
+						far.addProperty("distance", round(nearest.distanceTo(bot)));
+						far.addProperty("direction", compass(dx, dz));
+						json.add("nearest_beyond_radius", far);
+						json.addProperty("hint", "no " + typeId + " within " + radius + " blocks; nearest one is "
+							+ round(nearest.distanceTo(bot)) + " blocks " + compass(dx, dz) + " at "
+							+ nearest.blockPosition().toShortString() + " — walk there with move_to calls of at most "
+							+ "128 blocks instead of searching in place again");
+						nearestBeyondMatch = far;
+					}
+				}
+				entitySearchEmpty = entities.isEmpty() && nearestBeyondMatch == null;
 				return ToolCallResult.immediate(json.toString());
 			});
+	}
+
+	/** Search reach used to point the agent at a typed mob beyond the requested radius. */
+	private static final double FAR_SEARCH_RADIUS = 192.0;
+
+	/** Last far target reported by find_entities; lets move_to lead the bot there. */
+	private static JsonObject nearestBeyondMatch;
+
+	/** Eight-way compass name for a horizontal offset (Minecraft: +x east, +z south). */
+	public static String compass(double dx, double dz) {
+		String[] names = {"east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"};
+		double angle = Math.toDegrees(Math.atan2(dz, dx));
+		int index = (int) Math.round(((angle + 360.0) % 360.0) / 45.0) % 8;
+		return names[index];
 	}
 
 	private static AgentTool enterPortalTool() {

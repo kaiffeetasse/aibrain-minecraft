@@ -10,7 +10,7 @@
 | 1 | ~~Connector findet keinen Weg durch Wald/Hügel~~ — behoben (Graben, P0-2) | Connector | erledigt |
 | 2 | Survival-Komplettlauf noch nicht 6/6 (Lauf 5: 4/6, Agent bricht bei Bot-Tod ab) | Server-Mod | hoch |
 | 3 | Kein Microsoft-Login → keine Online-Mode-Server | Connector | hoch |
-| 4 | ~~Inventar überlebt Serverneustart nicht~~ — veraltet, Spielerdaten bleiben | Server-Mod | erledigt |
+| 4 | ~~Inventar überlebt Serverneustart nicht~~ **behoben** | Server-Mod | – |
 | 5 | Kein Kampf/Inventar/Crafting im Connector | Connector | mittel |
 | 6 | Ein Client = ein JVM, ~1,8 GB RSS, Software-Rendering | Connector | mittel |
 | 7 | Step-Budget (Default 60) zu klein für Survival-Aufgaben | Server-Mod | mittel |
@@ -26,8 +26,10 @@
 | 17 | `inventory`-Tool zeigt nach `drop` veraltete Zahlen | Server-Mod | niedrig |
 | 18 | Serverstart ohne `.env` → Agent hat keinen Key | Betrieb | niedrig |
 | 19 | ViaVersion-Brücke für Protokoll-Bots funktioniert nicht | Forschung | niedrig |
-| 20 | Remote-Körper: Inventar, Crafting, Kampf und Zustand bleiben lokal | Beide | mittel |
-| 21 | Graben ignoriert Spielerbauten und Block-Entities | Beide | mittel |
+| 20 | `shelter-night`: Bot steht nach dem Bau außerhalb der Hütte | Server-Mod | mittel |
+| 21 | Connector landet nach Reconnect am Weltspawn | Connector | niedrig |
+| 22 | Remote-Körper: Inventar, Crafting, Kampf und Zustand bleiben lokal | Beide | mittel |
+| 23 | Graben ignoriert Spielerbauten und Block-Entities | Beide | mittel |
 
 ---
 
@@ -93,13 +95,26 @@ Online-Mode-Server, `/list` zeigt den Namen.
 
 ---
 
-## 4. Inventar überlebt Serverneustart nicht — veraltet
+## 4. ~~Inventar überlebt Serverneustart nicht~~ — behoben am 2026-12-06
 
-**Beleg 2026-12-06:** Im Docker-Server bleiben Inventar **und Tod** eines Spielernamens über
-Container-Neustarts erhalten (`world/players/data/<uuid>.dat`). Ein Survival-Lauf mit
-altem Namen startete deshalb mit Inventar. `survival_test.py` vergibt jetzt pro Lauf
-einen frischen Namen und bricht ab, wenn das Startinventar nicht leer ist. Ein toter
-Connector-Bot respawnt jetzt selbst (`detail:"respawned"`).
+**Ehemaliges Symptom:** Nach Neustart war der virtuelle Spieler leer.
+
+**Ursache:** Der `ServerPlayer` wurde beim Spawn neu erzeugt, ohne das Inventar zu sichern.
+
+**Fix (im Code, verifiziert):**
+`BotManager.remove()` schreibt `config/aibrain/<name>-inventory.json`
+(`saveInventoryToDisk`), `BotManager.spawn()` liest sie wieder ein
+(`restoreInventoryFromDisk`, aufgerufen in Zeile 118). Belegter Test: 3 Erde ins
+Inventar → `aibrain remove` → JSON `{"items":[{"id":"minecraft:dirt","count":3}]}` →
+`aibrain spawn` → NBT `[{count: 3, id: "minecraft:dirt"}]`.
+
+**Grenze:** Gesichert wird nur beim expliziten Remove/Spawn, nicht bei einem harten
+Serverabsturz (kein Shutdown-Hook). Wer das braucht: `ServerLifecycleEvents.SERVER_STOPPING`.
+
+**Beleg Docker (2026-12-06):** Im Docker-Server bleiben Inventar **und Tod** eines
+Spielernamens auch über Container-Neustarts erhalten (`world/players/data/<uuid>.dat`).
+`survival_test.py` vergibt deshalb pro Lauf einen frischen Namen und bricht ab, wenn das
+Startinventar nicht leer ist. Ein toter Connector-Bot respawnt selbst (`detail:"respawned"`).
 
 ---
 
@@ -284,7 +299,43 @@ minecraft-protocol nicht). Nicht weiter verfolgen, solange der echte Client funk
 
 ---
 
-## 20. Remote-Körper: nur Bewegung, Abbau und Platzieren laufen remote
+## 20. `shelter-night`: Bot steht nach dem Bau außerhalb der Hütte
+
+**Symptom:** `shelter`-Check FAIL, z. B. `roof=closed at 96,131,-28 · above roof=open ·
+walls closed 2/4 (W,E)` — Dach und zwei Wände sind da, aber die Prüfung steht am Rand
+oder vor der Tür. Der Agent lief dabei in `step limit reached (200)` (Lauf 20:17).
+
+**Ursache:** Der Check verlangt, dass der Bot **in der Hütte** steht: Dach bei `y+2`
+geschlossen, `y+3` offen, mindestens 3 der 4 Nachbarzellen auf Augenhöhe (`y+1`)
+geschlossen. `build_box` baut die Hülle um den Bot, aber der Bot tritt danach nicht
+zuverlässig durch die Tür auf die Mittelzelle; mit `maxSteps` 200 endet der Lauf vorher.
+
+**Workaround:** Keiner — der Task-Text verlangt jetzt explizit „walk in through the door
+and stand on the middle cell {x} {y} {z}". Umsetzung im Agenten steht noch aus.
+
+**Nächster Schritt:** `build_box` soll nach dem Schließen der Hülle selbst auf die
+Innenzelle laufen (oder der Agent einen `move_to`-Pfad dorthin bekommen), und
+`shelter-night` braucht ein Step-Budget ≥ 250. Abnahme: drei Läufe hintereinander PASS
+mit `walls closed 4/4` oder `3/4` und Bot-Innenposition.
+
+---
+
+## 21. Connector landet nach Reconnect am Weltspawn
+
+**Symptom:** Nach einem Reconnect springt `pos` von der zuletzt gelaufenen Position auf
+den Weltspawn (gemessen: `[100.77,145.0,-28.5]` → `[203.58,101.0,203.94]`).
+
+**Ursache:** Der Client tritt als neuer Spieler ein; die Position kommt vom Server-Spawn,
+nicht aus einem gespeicherten Zustand. Das Mod merkt sich keine Position.
+
+**Workaround:** Nach jedem Reconnect mit `/move` neu positionieren.
+
+**Nächster Schritt:** Optional `lastPos` in `connector/client/config` persistieren und
+nach dem Join einmal `/move` dorthin; für fremde Server nur, wenn erlaubt.
+
+---
+
+## 22. Remote-Körper: nur Bewegung, Abbau und Platzieren laufen remote
 
 **Symptom:** Mit `body.mode=remote` wirken `move_to`, `mine_block`, `place_block` und
 `get_state` auf den Connector-Spieler. `inventory`, `craft`, `attack` und `scan_blocks`
@@ -299,7 +350,7 @@ alles andere den lokalen Körper verwenden.
 `withState` an den Körper delegieren. Ohne lokalen Bot darf der AgentController nicht
 scheitern.
 
-## 21. Graben ignoriert Spielerbauten und Block-Entities
+## 23. Graben ignoriert Spielerbauten und Block-Entities
 
 **Symptom:** Server-Navigator und Connector planen Grab-Kanten durch jeden abbaubaren
 Block. Eine Wand aus einem Block durch ein Haus ist billiger als ein Umweg von 10
@@ -310,4 +361,3 @@ Gelände nutzen.
 
 **Nächster Schritt:** `breakCost = -1` für Block-Entities, Betten und Türen. Optional
 eine Schutzliste per Konfiguration.
-

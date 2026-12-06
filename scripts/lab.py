@@ -83,6 +83,32 @@ def position() -> tuple[float, float, float] | None:
     return (float(match.group(1)), float(match.group(2)), float(match.group(3))) if match else None
 
 
+def bot_status() -> tuple[bool, str]:
+    """Is the lab's virtual player under control right now?
+
+    Backlog 10: after a death (or a lost entity) every inventory/block check
+    answered "none of minecraft:rotten_flesh, minecraft:bone", which reads like
+    a scenario verdict although the bot simply was not there. `aibrain status`
+    is the authority the harness drives the bot with, so its "Kein AIBrain
+    aktiv" (or an unreachable RCON) means "bot offline", never "item missing".
+    """
+    out = " ".join(cmd("aibrain status").split())
+    if "RCON error" in out or not out:
+        return False, "aibrain status unreachable"
+    if "Kein AIBrain aktiv" in out:
+        return False, "Kein AIBrain aktiv"
+    hp = re.search(r"HP ([\d.]+)", out)
+    if hp and float(hp.group(1)) <= 0:
+        return False, f"bot dead (HP {hp.group(1)})"
+    return True, out[:160]
+
+
+def offline_detail() -> str | None:
+    online_now, detail = bot_status()
+    return None if online_now else detail
+
+
+
 def entity_near(entity_type: str, radius: int) -> bool:
     return condition(f"entity @e[type={entity_type},distance=..{radius}]")
 
@@ -112,6 +138,9 @@ def block_open(x: int, y: int, z: int) -> bool:
 
 def check_items(*wanted: tuple[str, int]):
     def run_check() -> tuple[bool, str]:
+        reason = offline_detail()
+        if reason is not None:
+            return False, f"bot offline ({reason}) — no inventory to judge"
         inv = inventory()
         missing = [f"{name}>={count} (have {inv.get(name, 0)})" for name, count in wanted
                    if inv.get(name, 0) < count]
@@ -121,6 +150,9 @@ def check_items(*wanted: tuple[str, int]):
 
 def check_any_item(*names: str, minimum: int = 1):
     def run_check() -> tuple[bool, str]:
+        reason = offline_detail()
+        if reason is not None:
+            return False, f"bot offline ({reason}) — no inventory to judge"
         inv = inventory()
         for name in names:
             if inv.get(name, 0) >= minimum:
@@ -148,8 +180,10 @@ def check_position_moved(start: tuple[float, float, float] | None, minimum: floa
 
 def check_alive():
     def run_check() -> tuple[bool, str]:
-        out = cmd("aibrain status")
-        match = re.search(r"HP ([\d.]+)", out)
+        online_now, detail = bot_status()
+        if not online_now:
+            return False, f"bot offline ({detail})"
+        match = re.search(r"HP ([\d.]+)", detail)
         if not match:
             return False, "no HP in aibrain status"
         hp = float(match.group(1))
@@ -214,7 +248,9 @@ SCENARIOS: list[dict] = [
         "goal": "Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben.",
         "task": "The ground under you is flat. Build a hollow shelter around yourself with ONE build_box call: "
                 "x1={x1} y1={y1} z1={z1} x2={x2} y2={y2} z2={z2} block=minecraft:dirt hollow=true door=s. "
-                "Do not dig. If it refuses, read the reason and fix it. Then stay inside.",
+                "Do not dig. If it refuses, read the reason and fix it. After the shell is closed, walk in "
+                "through the door and stand on the middle cell {x} {y} {z}, then stay there — the door "
+                "cell itself does not count as inside.",
         "setup": ["time set night",
                   "execute at AIBrain run fill ~-4 ~-1 ~-4 ~4 ~-1 ~4 minecraft:dirt",
                   "execute at AIBrain run fill ~-4 ~ ~-4 ~4 ~3 ~4 minecraft:air"],
@@ -312,6 +348,33 @@ def load_runs() -> list[dict]:
     return runs
 
 
+def acquire_run_lock() -> Path | None:
+    """Exactly one lab run at a time.
+
+    Measured 2026-12-06 20:08: a run that had aborted on a missing API key was
+    still polling RCON when a second run started the server; it then evaluated
+    its checks against the *other* run and appended a duplicate record one
+    second later. A pid lockfile makes that impossible.
+    """
+    STATE.mkdir(exist_ok=True)
+    lock = STATE / "lab.lock"
+    if lock.exists():
+        try:
+            pid = int(lock.read_text(encoding="utf-8").strip())
+        except ValueError:
+            pid = 0
+        if pid and Path(f"/proc/{pid}").exists():
+            return None
+        lock.unlink(missing_ok=True)
+    try:
+        handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return None
+    os.write(handle, str(os.getpid()).encode())
+    os.close(handle)
+    return lock
+
+
 def append_run(record: dict) -> None:
     STATE.mkdir(exist_ok=True)
     with RUNS.open("a", encoding="utf-8") as handle:
@@ -321,6 +384,10 @@ def append_run(record: dict) -> None:
 def scenario_status(runs: list[dict]) -> dict[str, dict]:
     status: dict[str, dict] = {}
     for run in runs:
+        # Infrastructure records (bot offline, no API key) say nothing about the
+        # scenario and must not overwrite its state (backlog 10).
+        if run.get("infra"):
+            continue
         entry = status.setdefault(run["id"], {"last": None, "passed": False, "runs": 0})
         entry["last"] = run
         entry["runs"] += 1
@@ -402,6 +469,12 @@ def wait_for_agent(timeout: int) -> str:
     idle = 0
     while time.time() < deadline:
         time.sleep(10)
+        # A vanished bot never reports "AGENT idle"; without this the loop sat
+        # in its full timeout after a death (backlog 10).
+        offline = offline_detail()
+        if offline is not None:
+            print(f"  … bot offline ({offline})")
+            return f"bot offline: {offline}"
         agent = cmd("aibrain agent")
         print("  …", agent.strip()[:110])
         if "AGENT idle" in agent:
@@ -438,6 +511,15 @@ def run_scenario(scenario: dict) -> dict:
     print(" ", cmd(f"aibrain task {task_text}").strip()[:120])
     final = wait_for_agent(scenario.get("timeout", 900))
 
+    # An agent that never started says nothing about the scenario. Measured
+    # 2026-12-06 20:05: a manually started server had no DEEPSEEK_API_KEY, the
+    # task aborted with "no API key", yet checks still ran later and wrote a
+    # scenario FAIL — and a second run produced a duplicate record. Such a run
+    # is infrastructure, not a result: no record, no progress change.
+    if "no API key" in final:
+        print("  INFRA: agent not started (no API key) — no run recorded")
+        return {"id": scenario["id"], "passed": False, "infra": "no API key", "checks": []}
+
     results = []
     for name, check in scenario["checks"]:
         try:
@@ -446,6 +528,26 @@ def run_scenario(scenario: dict) -> dict:
             ok, detail = False, f"check error: {error}"
         results.append({"name": name, "ok": ok, "detail": detail})
         print(f"  [{'PASS' if ok else 'FAIL'}] {name} — {detail}")
+
+    # A lost bot is infrastructure, not a scenario verdict (backlog 10): the
+    # checks would only report "none of ..." for a body that is not there.
+    # The record is written with "infra" so the history keeps the event, but
+    # scenario_status/next_scenario ignore it.
+    offline = offline_detail()
+    if offline is not None:
+        print(f"  INFRA: bot offline ({offline}) — run recorded as infrastructure")
+        record = {
+            "id": scenario["id"],
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "passed": False,
+            "infra": f"bot offline: {offline}",
+            "checks": results,
+            "agent": final.strip()[-400:],
+            "steps": agent_steps_since(log_start)[0],
+            "start": start,
+        }
+        append_run(record)
+        return record
 
     passed = all(item["ok"] for item in results)
     steps, first_craft = agent_steps_since(log_start)
@@ -470,7 +572,13 @@ def run_scenario(scenario: dict) -> dict:
 def write_progress() -> None:
     runs = load_runs()
     status = scenario_status(runs)
-    passed = sum(1 for scenario in SCENARIOS if status.get(scenario["id"], {}).get("passed"))
+    # Count what the table shows: the newest run decides. The any-PASS flag
+    # made the header say 5/9 while only four rows read "bestanden"
+    # (2026-12-06 21:18: shelter-night had an old PASS and a fresh FAIL).
+    passed = sum(
+        1 for scenario in SCENARIOS
+        if status.get(scenario["id"], {}).get("last", {}).get("passed")
+    )
     lines = [
         "# Fortschritt",
         "",
@@ -501,8 +609,9 @@ def write_progress() -> None:
 
     lines += ["", "## Letzte Läufe", ""]
     for record in runs[-10:][::-1]:
-        mark = "PASS" if record.get("passed") else "FAIL"
-        lines.append(f"- {record.get('ts', '?').replace('T', ' ')} · `{record['id']}` · {mark}"
+        mark = "PASS" if record.get("passed") else ("INFRA" if record.get("infra") else "FAIL")
+        detail = f" · {record['infra']}" if record.get("infra") else ""
+        lines.append(f"- {record.get('ts', '?').replace('T', ' ')} · `{record['id']}` · {mark}{detail}"
                      f" · {', '.join(item['name'] + ('✓' if item['ok'] else '✗') for item in record.get('checks', []))}")
     PROGRESS.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\nprogress written to {PROGRESS}")
@@ -547,10 +656,20 @@ def main() -> int:
         parser.print_help()
         return 1
 
-    record = run_scenario(scenario)
-    write_progress()
-    print("\nRESULT:", "PASS" if record.get("passed") else "FAIL")
-    return 0 if record.get("passed") else 1
+    lock = acquire_run_lock()
+    if lock is None:
+        print("another lab.py run is active (state/lab.lock); refusing to start a second one", file=sys.stderr)
+        return 3
+    try:
+        record = run_scenario(scenario)
+        write_progress()
+        if record.get("infra"):
+            print("\nRESULT: INFRA (not counted as a scenario run) —", record["infra"])
+            return 0
+        print("\nRESULT:", "PASS" if record.get("passed") else "FAIL")
+        return 0 if record.get("passed") else 1
+    finally:
+        lock.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

@@ -275,9 +275,17 @@ public final class BuildBoxTask implements BotTask {
 			return "box is larger than 16 blocks on a side; split it into smaller boxes";
 		}
 		BlockPos feet = bot.blockPosition();
-		if (shellCell(feet.getX(), feet.getY(), feet.getZ(), minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide)
-			|| shellCell(feet.above().getX(), feet.above().getY(), feet.above().getZ(),
-				minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide)) {
+		// Only an actual point inside this box can be one of its wall cells.
+		// shellCell() tests the six planes, so without the inside() guard a bot
+		// six blocks away was reported as "standing in a wall cell" whenever it
+		// shared just one coordinate with a plane (measured 2026-12-06: box
+		// 90..92 × 130..132 × -38..-36 refused for feet 96 131 -32).
+		boolean feetIn = inside(feet, minX, maxX, minY, maxY, minZ, maxZ);
+		boolean headIn = inside(feet.above(), minX, maxX, minY, maxY, minZ, maxZ);
+		if ((feetIn && shellCell(feet.getX(), feet.getY(), feet.getZ(),
+				minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide))
+			|| (headIn && shellCell(feet.above().getX(), feet.above().getY(), feet.above().getZ(),
+				minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide))) {
 			return "you are standing in a wall cell (feet " + feet.toShortString()
 				+ "); step one block aside so the shell has no hole there, e.g. move_to "
 				+ (maxX + 2) + " " + feet.getY() + " " + feet.getZ();

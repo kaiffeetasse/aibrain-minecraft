@@ -30,6 +30,8 @@ public final class PlaceBlockTask implements BotTask {
 	private String result;
 	private int ticks;
 	private int attempts;
+	private String lastSignature = "";
+	private int unchangedAttempts;
 
 	public PlaceBlockTask(BlockPos target, Item item) {
 		this.target = target.immutable();
@@ -85,14 +87,63 @@ public final class PlaceBlockTask implements BotTask {
 			return;
 		}
 
+		// A cell whose six neighbours are all air/non-solid can never be filled by
+		// clicking a face: vanilla rejects the use. Retrying that 40 times only
+		// burns time and returns a vague reason (BACKLOG #3, measured 2026-12-06:
+		// 10 calls of 40 attempts each). Say what is wrong immediately instead.
+		if (!hasSolidNeighbour(level, target)) {
+			finish(false, "no supporting face near " + target.toShortString()
+				+ ": all six neighbours are air or non-solid, so nothing can be placed there. "
+				+ "Choose a cell directly next to a solid block (e.g. one level above the ground) first.");
+			return;
+		}
+
 		attempts++;
 		if (tryPlaceAt(bot, target, item)) {
 			finish(true, "placed " + bot.level().getBlockState(target).getBlock() + " at " + target.toShortString());
 			return;
 		}
+		// Same neighbours, same result: stop after three tries and name the
+		// neighbours, instead of waiting for the 40-attempt backstop.
+		String signature = neighbourSignature(level, target);
+		if (signature.equals(lastSignature)) {
+			unchangedAttempts++;
+		} else {
+			lastSignature = signature;
+			unchangedAttempts = 1;
+		}
+		if (unchangedAttempts >= 3) {
+			finish(false, "placement at " + target.toShortString()
+				+ " was refused 3 times with unchanged neighbours (" + signature + ")");
+			return;
+		}
 		if (attempts > 40) {
 			finish(false, "no supporting face allowed placement at " + target.toShortString());
 		}
+	}
+
+	/** True when at least one of the six neighbours can carry an attached block. */
+	private static boolean hasSolidNeighbour(ServerLevel level, BlockPos target) {
+		for (Direction direction : Direction.values()) {
+			BlockPos neighbour = target.relative(direction);
+			if (!level.getBlockState(neighbour).getCollisionShape(level, neighbour).isEmpty()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Compact description of what surrounds the target, for the failure message. */
+	private static String neighbourSignature(ServerLevel level, BlockPos target) {
+		StringBuilder text = new StringBuilder();
+		for (Direction direction : Direction.values()) {
+			if (text.length() > 0) {
+				text.append(' ');
+			}
+			BlockPos neighbour = target.relative(direction);
+			text.append(direction.getName()).append('=').append(level.getBlockState(neighbour).getBlock());
+		}
+		return text.toString();
 	}
 
 	/** One placement attempt at a target block. Returns true when the world changed. */
