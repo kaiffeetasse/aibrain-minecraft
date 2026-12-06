@@ -14,6 +14,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.OptionalDouble;
+import java.util.function.DoublePredicate;
 
 /**
  * Deterministic, server-side actions for the virtual player. The LLM never
@@ -90,7 +92,16 @@ public final class BotActions {
 			}
 		}
 
-		if (!fits(bot, nextX, nextY, nextZ)) {
+		// The hitbox (0.6 wide) reaches a step block 0.3 before the centre
+		// does, so the cell logic above still sees level ground. Step up here
+		// when the planner wants to go up, instead of falling into the
+		// centring fallback, which lands on the same blocked position.
+		final double fitX = nextX;
+		final double fitZ = nextZ;
+		OptionalDouble resolvedY = resolveStepY(nextY, target.y, y -> fits(bot, fitX, y, fitZ));
+		if (resolvedY.isPresent()) {
+			nextY = resolvedY.getAsDouble();
+		} else if (!fits(bot, nextX, nextY, nextZ)) {
 			// The step is kinematically applied, so nothing keeps the 0.6-wide
 			// box inside one cell. Off-centre in a 1x1 shaft it overlaps the
 			// wall and vanilla suffocates the bot inside a cell that reads as
@@ -109,6 +120,20 @@ public final class BotActions {
 		bot.setOnGround(true);
 		bot.resetFallDistance();
 		return false;
+	}
+
+	/**
+	 * Picks the Y for a step: the current level when the hitbox fits there,
+	 * one block up when it does not and the target lies above, else empty.
+	 */
+	static OptionalDouble resolveStepY(double currentY, double targetY, DoublePredicate fitsAtY) {
+		if (fitsAtY.test(currentY)) {
+			return OptionalDouble.of(currentY);
+		}
+		if (targetY > currentY + 0.5 && fitsAtY.test(currentY + 1.0)) {
+			return OptionalDouble.of(currentY + 1.0);
+		}
+		return OptionalDouble.empty();
 	}
 
 	/** True when the player's real hitbox has no collision at this position. */
