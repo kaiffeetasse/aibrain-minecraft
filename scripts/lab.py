@@ -328,7 +328,10 @@ def append_run(record: dict) -> None:
 def scenario_status(runs: list[dict]) -> dict[str, dict]:
     status: dict[str, dict] = {}
     for run in runs:
-        status[run["id"]] = run
+        entry = status.setdefault(run["id"], {"last": None, "passed": False, "runs": 0})
+        entry["last"] = run
+        entry["runs"] += 1
+        entry["passed"] = entry["passed"] or bool(run.get("passed"))
     return status
 
 
@@ -459,16 +462,19 @@ def write_progress() -> None:
         "|---|---|---|---|---|",
     ]
     for scenario in SCENARIOS:
-        last = status.get(scenario["id"])
-        if not last:
+        entry = status.get(scenario["id"])
+        if not entry:
             state, when, detail = "offen", "–", "noch nie gelaufen"
         else:
-            state = "bestanden" if last.get("passed") else "offen"
+            last = entry["last"]
+            state = "bestanden" if entry["passed"] else "offen"
             when = last.get("ts", "–").replace("T", " ")
             failed = [item["name"] for item in last.get("checks", []) if not item["ok"]]
-            detail = "alle Prüfungen grün" if last.get("passed") else "offen: " + ", ".join(failed)
+            detail = "alle Prüfungen grün" if last.get("passed") else "zuletzt offen: " + ", ".join(failed)
             if last.get("reason"):
                 detail = last["reason"]
+            if entry["runs"] > 1:
+                detail += f" ({entry['runs']} Läufe)"
         lines.append(f"| `{scenario['id']}` | {scenario['goal']} | {state} | {when} | {detail} |")
 
     lines += ["", "## Letzte Läufe", ""]
