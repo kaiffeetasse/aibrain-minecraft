@@ -3,6 +3,7 @@ package gg.kai.aibrain.bot;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
@@ -12,9 +13,11 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Crafts through the real recipe manager: the same recipe, the same
@@ -34,6 +37,39 @@ public final class CraftingHelper {
 	public static JsonObject craft(AIBrainPlayer bot, Item item, int count) {
 		ServerLevel level = bot.level();
 		Plan plan = findPlan(bot, item);
+		BlockPos placedTable = null;
+		if (plan == null && requiresTable(bot, item) && !tableNearby(bot, 4)) {
+			int tableSlot = BotActions.findItemSlot(bot, Blocks.CRAFTING_TABLE.asItem());
+			if (tableSlot < 0) {
+				return error("nothing craftable into " + id(item)
+					+ " with the current inventory (this recipe needs a crafting table within 4 blocks"
+					+ "; craft minecraft:crafting_table first)");
+			}
+			String failure = null;
+			int selected = bot.getInventory().getSelectedSlot();
+			try {
+				BlockPos spot = chooseTableSpot(bot.blockPosition(),
+					pos -> BotActions.isPassable(level, pos),
+					pos -> !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
+				if (spot == null) {
+					failure = "no free spot next to the bot";
+				} else if (!InventoryTools.select(bot, Blocks.CRAFTING_TABLE.asItem())) {
+					failure = "could not select the table";
+				} else if (!BotActions.placeBlock(bot, spot)
+					|| !level.getBlockState(spot).is(Blocks.CRAFTING_TABLE)) {
+					failure = "placing at " + spot.getX() + "," + spot.getY() + "," + spot.getZ() + " failed";
+				} else {
+					placedTable = spot;
+				}
+			} finally {
+				bot.getInventory().setSelectedSlot(selected);
+			}
+			if (placedTable == null) {
+				return error("this recipe needs a crafting table within 4 blocks; could not place the one in the inventory ("
+					+ failure + ")");
+			}
+			plan = findPlan(bot, item);
+		}
 		if (plan == null) {
 			String hint = requiresTable(bot, item) ? " (this recipe needs a crafting table within 4 blocks)" : "";
 			return error("nothing craftable into " + id(item) + " with the current inventory" + hint);
@@ -56,12 +92,35 @@ public final class CraftingHelper {
 		json.addProperty("crafted", done);
 		json.addProperty("requested", count);
 		json.addProperty("item", id(item));
+		if (placedTable != null) {
+			JsonArray at = new JsonArray();
+			at.add(placedTable.getX());
+			at.add(placedTable.getY());
+			at.add(placedTable.getZ());
+			json.add("placed_table", at);
+		}
 		if (done == 0) {
 			json.addProperty("error", stop.isBlank() ? "crafting failed" : stop);
 		} else if (!stop.isBlank()) {
 			json.addProperty("note", stop);
 		}
 		return json;
+	}
+
+	/**
+	 * Picks where to put a crafting table: the four neighbours at foot height,
+	 * then the four diagonals. A spot needs free space and solid ground below;
+	 * the bot's own two blocks are never used.
+	 */
+	static BlockPos chooseTableSpot(BlockPos feet, Predicate<BlockPos> passable, Predicate<BlockPos> solid) {
+		int[][] offsets = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+		for (int[] offset : offsets) {
+			BlockPos candidate = feet.offset(offset[0], 0, offset[1]);
+			if (passable.test(candidate) && solid.test(candidate.below())) {
+				return candidate;
+			}
+		}
+		return null;
 	}
 
 	private static Plan findPlan(AIBrainPlayer bot, Item wanted) {
