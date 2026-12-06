@@ -580,7 +580,9 @@ public final class CoreTools {
 		return ToolRegistry.tool("build_box",
 			"Builds a solid or hollow box between two corners, bottom layer first, nearest block first, "
 				+ "verifying every placement. Use it for floors, walls, roofs and simple houses instead of "
-				+ "placing blocks one by one.",
+				+ "placing blocks one by one. It refuses before placing anything when the site is covered, "
+				+ "when you stand inside the box, or when you carry fewer blocks than the shell needs "
+				+ "(a 3×3×3 hollow shell needs 26). Gather the material first, then call it once.",
 			schema(properties, "x1", "y1", "z1", "x2", "y2", "z2", "block"),
 			(bot, args) -> {
 				Item item = resolveItem(args.get("block").getAsString().trim());
@@ -592,11 +594,12 @@ public final class CoreTools {
 				}
 				BlockPos cornerA = new BlockPos(reqInt(args, "x1"), reqInt(args, "y1"), reqInt(args, "z1"));
 				BlockPos cornerB = new BlockPos(reqInt(args, "x2"), reqInt(args, "y2"), reqInt(args, "z2"));
-				String problem = gg.kai.aibrain.bot.tasks.BuildBoxTask.preflight(bot, cornerA, cornerB);
+				boolean hollow = args.has("hollow") && args.get("hollow").getAsBoolean();
+				String problem = gg.kai.aibrain.bot.tasks.BuildBoxTask.preflight(bot, cornerA, cornerB, item, hollow);
 				if (problem != null) {
+					gg.kai.aibrain.AIBrainMod.LOGGER.info("build_box refused: {}", problem);
 					return ToolCallResult.error("build_box refused before placing anything: " + problem);
 				}
-				boolean hollow = args.has("hollow") && args.get("hollow").getAsBoolean();
 				return ToolCallResult.action(new gg.kai.aibrain.bot.tasks.BuildBoxTask(cornerA, cornerB, item, hollow));
 			});
 	}

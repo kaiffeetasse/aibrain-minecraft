@@ -29,6 +29,12 @@ public final class BuildBoxTask implements BotTask {
 	private final List<BlockPos> allPositions = new ArrayList<>();
 	private final Item item;
 	private final String label;
+	private final int minX;
+	private final int maxX;
+	private final int minY;
+	private final int maxY;
+	private final int minZ;
+	private final int maxZ;
 	private int placed;
 	private int skipped;
 	private int blockedSelf;
@@ -43,12 +49,12 @@ public final class BuildBoxTask implements BotTask {
 	public BuildBoxTask(BlockPos a, BlockPos b, Item item, boolean hollow) {
 		this.item = item;
 		this.label = a.toShortString() + ".." + b.toShortString() + (hollow ? " hollow" : " solid");
-		int minX = Math.min(a.getX(), b.getX());
-		int maxX = Math.max(a.getX(), b.getX());
-		int minY = Math.min(a.getY(), b.getY());
-		int maxY = Math.max(a.getY(), b.getY());
-		int minZ = Math.min(a.getZ(), b.getZ());
-		int maxZ = Math.max(a.getZ(), b.getZ());
+		this.minX = Math.min(a.getX(), b.getX());
+		this.maxX = Math.max(a.getX(), b.getX());
+		this.minY = Math.min(a.getY(), b.getY());
+		this.maxY = Math.max(a.getY(), b.getY());
+		this.minZ = Math.min(a.getZ(), b.getZ());
+		this.maxZ = Math.max(a.getZ(), b.getZ());
 		List<BlockPos> positions = new ArrayList<>();
 		for (int y = minY; y <= maxY; y++) {
 			for (int x = minX; x <= maxX; x++) {
@@ -84,6 +90,35 @@ public final class BuildBoxTask implements BotTask {
 			return;
 		}
 
+		// Never place while the bot itself stands in the box: vanilla refuses to
+		// put a block into an entity, so the shell cell in the bot's own column
+		// stays air and the finished box has gaps there. Measured 2026-12-06:
+		// 24 placed, one roof gap · 6 placed, two gaps in the centre column.
+		if (standsInBox(bot.blockPosition())) {
+			if (walk == null) {
+				BlockPos out = MineBlockTask.findStandSpot(bot.level(), bot.blockPosition(), this::standsInBox);
+				if (out == null) {
+					finish(bot, "cannot step out of the box; no standable spot outside the footprint");
+					return;
+				}
+				List<Vec3> path = Navigator.findPath(bot.level(), bot.blockPosition(), out);
+				if (path == null) {
+					finish(bot, "no path out of the box to " + out.toShortString());
+					return;
+				}
+				walk = new WalkTask(path, out);
+			}
+			walk.tick(bot);
+			if (walk.isDone()) {
+				if (walk.isFailed()) {
+					finish(bot, "cannot step out of the box: " + walk.status());
+					return;
+				}
+				walk = null;
+			}
+			return;
+		}
+
 		if (current == null) {
 			current = nextTarget(bot);
 			if (current == null) {
@@ -94,7 +129,7 @@ public final class BuildBoxTask implements BotTask {
 
 		if (!bot.isWithinBlockInteractionRange(current, 1.0)) {
 			if (walk == null) {
-				BlockPos stand = MineBlockTask.findStandSpot(bot.level(), current);
+				BlockPos stand = MineBlockTask.findStandSpot(bot.level(), current, this::standsInBox);
 				if (stand == null) {
 					skipped++;
 					current = null;
@@ -141,7 +176,7 @@ public final class BuildBoxTask implements BotTask {
 	 *  - the bot's own body is inside the box, so the shell seals the bot in and
 	 *    every following move_to ends in "no path" against its own walls.
 	 */
-	public static String preflight(AIBrainPlayer bot, BlockPos a, BlockPos b) {
+	public static String preflight(AIBrainPlayer bot, BlockPos a, BlockPos b, Item item, boolean hollow) {
 		int minX = Math.min(a.getX(), b.getX());
 		int maxX = Math.max(a.getX(), b.getX());
 		int minY = Math.min(a.getY(), b.getY());
@@ -170,7 +205,48 @@ public final class BuildBoxTask implements BotTask {
 				}
 			}
 		}
+		// Material check: without it build_box starts a shell it cannot finish and
+		// dies halfway ("ran out of minecraft:dirt"), which the lab measured on
+		// 2026-12-06 as 0 walls after a full 200-step run.
+		int needed = 0;
+		for (int y = minY; y <= maxY; y++) {
+			for (int x = minX; x <= maxX; x++) {
+				for (int z = minZ; z <= maxZ; z++) {
+					boolean edge = x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
+					if (hollow && !edge) {
+						continue;
+					}
+					BlockState state = bot.level().getBlockState(new BlockPos(x, y, z));
+					if (state.isAir() || state.canBeReplaced()) {
+						needed++;
+					}
+				}
+			}
+		}
+		int have = InventoryTools.count(bot, item);
+		if (needed > have) {
+			return "not enough " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item)
+				+ ": this box still needs " + needed + " block(s) but you carry " + have
+				+ " (" + (needed - have) + " short). Gather more first (mine_nearest or ensure_item)"
+				+ " or build a smaller box; nothing was placed.";
+		}
 		return null;
+	}
+
+	/** True when these feet coordinates are inside the box volume itself. */
+	private boolean insideVolume(BlockPos pos) {
+		return inside(pos, minX, maxX, minY, maxY, minZ, maxZ);
+	}
+
+	/**
+	 * A stand position is unusable when the bot's feet or head would occupy a cell
+	 * of the box: the shell then has a hole exactly where the bot stands, because
+	 * vanilla never places a block into an entity. Standing on top of the roof
+	 * (y = maxY + 1) stays allowed, that is often the only spot for the last
+	 * roof cell.
+	 */
+	private boolean standsInBox(BlockPos feet) {
+		return insideVolume(feet) || insideVolume(feet.above());
 	}
 
 	private static boolean inside(BlockPos pos, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {

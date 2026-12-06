@@ -227,7 +227,7 @@ SCENARIOS: list[dict] = [
         "goal": "Einen Zombie im Nahkampf besiegen und den Drop einsammeln.",
         "task": "Wait for or find a hostile zombie/skeleton, kill it in melee, and collect its drop. "
                 "Report the drops you carry.",
-        "setup": ["time set night"],
+        "setup": ["difficulty normal", "time set night"],
         "checks": [("drops", check_any_item("minecraft:rotten_flesh", "minecraft:bone"))],
         "timeout": 1200,
     },
@@ -254,7 +254,7 @@ SCENARIOS: list[dict] = [
         "goal": "Spinnen töten, Faden sammeln und daraus einen Bogen craften.",
         "task": "Kill spiders until you have 3 string, then craft a bow (3 string + 3 sticks). "
                 "Report your bow and arrow counts.",
-        "setup": ["time set night"],
+        "setup": ["difficulty normal", "time set night"],
         "checks": [("bow", check_any_item("minecraft:bow"))],
         "timeout": 1800,
     },
@@ -344,8 +344,8 @@ def next_scenario(runs: list[dict]) -> dict | None:
     """
     status = scenario_status(runs)
     for scenario in SCENARIOS:
-        last = status.get(scenario["id"])
-        if not last or not last.get("passed"):
+        entry = status.get(scenario["id"])
+        if not entry or not entry["last"].get("passed"):
             return scenario
     return None
 
@@ -412,6 +412,10 @@ def run_scenario(scenario: dict) -> dict:
     print(" ", cmd("aibrain spawn").strip()[:90])
     log_start = log_offset()
     time.sleep(3)
+    # Monsters only spawn above Peaceful. Reset to Peaceful for every run (so a
+    # stray zombie cannot kill the bot during a building scenario) and let a
+    # mob scenario raise the difficulty itself via setup.
+    cmd("difficulty peaceful")
     for command in scenario.get("setup", []):
         cmd(command)
     start = position()
@@ -467,10 +471,14 @@ def write_progress() -> None:
             state, when, detail = "offen", "–", "noch nie gelaufen"
         else:
             last = entry["last"]
-            state = "bestanden" if entry["passed"] else "offen"
+            # The newest run decides the state: a single old PASS must not hide a
+            # regression (see next_scenario). entry["passed"] only adds a note.
+            state = "bestanden" if last.get("passed") else "offen"
             when = last.get("ts", "–").replace("T", " ")
             failed = [item["name"] for item in last.get("checks", []) if not item["ok"]]
             detail = "alle Prüfungen grün" if last.get("passed") else "zuletzt offen: " + ", ".join(failed)
+            if not last.get("passed") and entry["passed"]:
+                detail += " (früher bestanden)"
             if last.get("reason"):
                 detail = last["reason"]
             if entry["runs"] > 1:

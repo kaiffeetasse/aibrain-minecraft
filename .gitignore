@@ -55,3 +55,4 @@ testserver/*.jar
 
 # hourly lab run logs (state/runs.jsonl is the tracked evidence)
 state/*.log
+state/*.out

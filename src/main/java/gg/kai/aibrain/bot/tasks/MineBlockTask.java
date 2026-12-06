@@ -150,15 +150,25 @@ public final class MineBlockTask implements BotTask {
 
 	/** A standable block adjacent to the target, preferring the same height. */
 	public static BlockPos findStandSpot(ServerLevel level, BlockPos target) {
+		return findStandSpot(level, target, pos -> false);
+	}
+
+	/**
+	 * Same, but skips candidates the caller rejects. BuildBoxTask uses this to
+	 * never park the bot inside the box it is building: vanilla refuses to place
+	 * a block into an entity, so the bot's own column stays air and the shell
+	 * ends with gaps (measured 2026-12-06: 2 gaps in an otherwise complete box).
+	 */
+	public static BlockPos findStandSpot(ServerLevel level, BlockPos target, java.util.function.Predicate<BlockPos> reject) {
 		for (int dy = 0; dy >= -1; dy--) {
 			for (Direction direction : Direction.Plane.HORIZONTAL) {
 				BlockPos candidate = target.offset(direction.getStepX(), dy, direction.getStepZ());
-				if (isStandable(level, candidate)) {
+				if (!reject.test(candidate) && isStandable(level, candidate)) {
 					return candidate;
 				}
 			}
 		}
-		if (isStandable(level, target.above())) {
+		if (!reject.test(target.above()) && isStandable(level, target.above())) {
 			return target.above();
 		}
 		return null;

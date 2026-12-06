@@ -1,0 +1,15 @@
+{
+  "name": "count_material_before_build_box",
+  "when_to_use": "Before any build_box call for a floor, wall, roof or whole hut, especially when you only carry a few blocks of dirt, cobblestone or planks.",
+  "steps": [
+    "count your blocks first (inventory): a 3x3x3 hollow shell needs 26 blocks, 3x3x4 needs 32, 3x3x5 needs 42 - the floor layer is part of that count",
+    "if you carry less than the shell needs, do NOT call build_box: gather the missing blocks first (mine_nearest dirt/cobblestone or ensure_item) and only then call build_box once",
+    "build_box now refuses before placing anything with 'not enough minecraft:cobblestone: this box still needs N block(s) but you carry M (K short)' - that number is exact, use it",
+    "after a refusal, gather exactly the missing amount, then call the same box again; do not propose a bigger box in the same spot",
+    "read ok:true only when gaps is 0; if the result lists 1-6 gaps, call build_box again with the same corners once - it places only the still-air cells and closes them"
+  ],
+  "notes": "Evidence 2026-12-06: run 10:30 had 19 dirt and asked for a 3x3x5 hollow box (42 blocks); build_box started anyway and died 10 times with 'ran out of minecraft:dirt', final check 'walls closed 0/4'. After the material preflight the same log window shows 0 'ran out of' lines; the bot gathered 26 cobblestone and build_box completed 24 placements. Run 11:16 left 6 wall cells open on the first call because those cells had no standable spot outside the box, the immediate second call with the same corners reported ok:true placed 6, and the shelter passed with 'roof=closed at 101,138,-37 - above roof=open - walls closed 3/4'.",
+  "success": 1,
+  "failures": 0,
+  "updated": 1796552400000
+}

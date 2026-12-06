@@ -260,3 +260,66 @@ Der Stunden-Cronjob ergänzt diese Datei.
   mehr, alle 6 `build_box`-Aufrufe wurden abgelehnt (die Boxen lagen weiter im selbst gegrabenen Krater).
   Eine Ablehnung ohne Ortsvorschlag reicht nicht — der nächste Schritt ist ein Koordinatenvorschlag
   für eine Säule mit offenem Himmel (BACKLOG 1, „Nächster Angriff").
+
+## 2026-12-06 · `build_box` startete Bauten, die es nicht bezahlen konnte
+
+- **Erkenntnis:** Lauf 10:30 (200 Schritte) endete mit `walls closed 0/4` und **10 ×**
+  `BuildBoxTask failed: ran out of minecraft:dirt` — der Bot hatte 19 Erde, die Box brauchte 42 Blöcke.
+  Jeder Aufruf setzte ein paar Blöcke, starb dann mitten im Bau, und die Welt behielt den halben Rohbau.
+- **Ursache:** `preflight()` prüfte Gelände und eigenen Körper, aber nie den Vorrat. Der Task zählte erst
+  beim Tick herunter und brach bei 0 Blöcken ab; eine 3×3×3-Hohlschale braucht 26 Blöcke, 3×3×5 schon 42.
+- **Fix:** `preflight(bot, a, b, item, hollow)` zählt jetzt die noch leeren Schalenzellen und vergleicht
+  mit `InventoryTools.count(bot, item)`; bei Unterdeckung `ok:false` mit „needs 42 block(s) but you carry
+  19 (23 short). Gather more first … nothing was placed". Die Tool-Beschreibung nennt zusätzlich den
+  Richtwert (3×3×3 hollow = 26).
+- **Beleg:** Vor dem Fix (Log 10:30–10:42) **10** Zeilen `ran out of`; nach dem Fix (Log 10:42–10:53)
+  **0** (`zgrep -c "ran out of"` auf die beiden rotierten Logs). Im Lauf danach stellte der Bot 26
+  Bruchstein her und `build_box` lief als Task mit `placed 24` statt mittendrin zu verhungern.
+
+## 2026-12-06 · Bau-Wegpunkt lag im Baukörper — Lücken in der eigenen Spalte
+
+- **Erkenntnis:** Lauf 10:42 baute `96..98 × 133..136 × -31..-29 hollow`: `placed 24`, dann genau
+  **1 Lücke** im Dach (`97, 136, -30`). Lauf 10:50 (`101..103 × 131..133 × -31..-29`) endete mit
+  `placed 6, skipped 20, blockedBySelf 0` und zwei Lücken in der Mittelspalte — der Bau war fertig,
+  nur die Zellen, in denen der Bot stand, blieben Luft.
+- **Ursache:** `MineBlockTask.findStandSpot` wählte den nächsten begehbaren Nachbarn **ohne** Rücksicht
+  auf die Box. Vanilla setzt keinen Block in eine Entity; stand der Bot in der Box, blieb seine Spalte
+  leer, und beim `finish()` war er schon weg — `blockedBySelf` zählte 0, die Prüfung sah echte Lücken.
+- **Fix:** `findStandSpot(level, target, reject)` (neue Überladung) plus `BuildBoxTask.standsInBox()`:
+  (a) jeder Wegpunkt muss außerhalb des Box-Volumens liegen, (b) steht der Bot beim Tick im Volumen,
+  läuft er zuerst hinaus. Auf dem Dach (`y = maxY + 1`) stehen bleibt erlaubt, sonst wäre die letzte
+  Dachzelle nicht erreichbar.
+- **Beleg:** Lauf 11:05–11:18: erster `build_box` `placed 21`, 6 Lücken an der x=100-Wand; der Agent rief
+  dieselbe Box erneut auf, der zweite Lauf meldete `ok: queue empty, placed 6` (Lücken geschlossen),
+  Endprüfung `roof=closed at 101,138,-37 · above roof=open · walls closed 3/4` → **PASS**.
+- **Grenze (ehrlich):** Der erste Aufruf ließ an der Westwand 6 Zellen offen — dort gab es offenbar
+  keinen erreichbaren Standplatz außerhalb der Box. Der zweite Aufruf reparierte das, aber der Agent
+  verbrauchte dafür Schritte und erreichte am Ende das Step-Limit (200). Offen: `build_box` sollte
+  unerreichbare Zellen selbst benennen, statt sie still zu überspringen.
+
+## 2026-12-06 · Runner übersprang gefailte Szenarien (Doku stimmte, Code nicht)
+
+- **Erkenntnis:** Nach dem FAIL 10:51 spielte `--next` um 10:57 `kill-zombie-drops` statt erneut
+  `shelter-night`. Der Docstring von `next_scenario` behauptet das Gegenteil.
+- **Ursache:** `scenario_status` setzt `entry["passed"] = entry["passed"] or run["passed"]` (OR über alle
+  Läufe). `next_scenario` las `status[id]["passed"]` — also „hat je bestanden" statt „letzter Lauf
+  bestanden". Der PASS von 07:41 machte `shelter-night` damit dauerhaft unsichtbar.
+- **Fix:** `if not entry or not entry["last"].get("passed")` — es zählt nur der jüngste Lauf.
+- **Beleg:** Vor dem Fix lieferte ein direkter Aufruf von `next_scenario(load_runs())`
+  `kill-zombie-drops` (shelter-night letzter Lauf `passed: False`); nach dem Fix startete der nächste
+  Lauf `=== shelter-night: Unterschlupf bauen ===`.
+
+## 2026-12-06 · Mob-Szenarien waren durch `difficulty=peaceful` unpassierbar
+
+- **Erkenntnis:** `kill-zombie-drops` (11:09) und `bow-from-spider` konnten nie gelingen: der Server lief
+  auf `difficulty=peaceful`, dort spawnt kein einziger Hostile. Der Lauf suchte korrekt
+  (13 × `find_entities` vor dem Graben), fand aber nichts und grub sich am Ende bis y=105.
+- **Ursache:** `testserver-survival/server.properties` stand auf `peaceful` — vermutlich als Schutz, damit
+  kein Mob die Bau-Läufe tötet. Damit war die Erfolgsprüfung (Drop vorhanden) strukturell unerfüllbar,
+  jeder Lauf kostete 20 Minuten für ein garantiertes FAIL.
+- **Fix:** `scripts/lab.py` setzt vor jedem Lauf `difficulty peaceful` und lässt nur Mob-Szenarien per
+  `setup` auf `difficulty normal` hochschalten (kein `/give`, kein `/summon`).
+- **Beleg:** `time set night` + `difficulty normal` → nach 45 s `execute if entity @e[type=zombie]` →
+  `Test passed. Count: 25`; danach zurück auf `peaceful` (`The difficulty is Peaceful`).
+- **Grenze (ehrlich):** Der nächste echte `kill-zombie-drops`-Lauf mit Mobs steht noch aus; belegt ist
+  bislang nur, dass bei `normal` Hostiles spawnen.

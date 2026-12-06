@@ -67,10 +67,22 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   um den Bot), danach 247 Schritte aus 76 × `place_block`, 72 × `move_to`, 67 × `mine_block`.
   Endstand `roof=open at 107,132,-30 · above roof=open · walls 3/4` — der Bot ist nicht mehr
   überdeckt (der `buried`-Fehler ist weg), schließt das Dach aber nicht.
-- **Nächster Angriff:** Die Ablehnung nennt keine Alternative. `build_box` soll beim Refusal
-  eine konkrete, in ≤ 8 Blöcken erreichbare Säule mit offenem Himmel vorschlagen
-  (`scan` über die Umgebung) — Messgröße: der nächste `build_box`-Aufruf nach einem Refusal
-  liegt auf einer solchen Säule und startet als Task (`-> task`), statt 6 × abgelehnt zu werden.
+- **Neu 11:20 (Material-Preflight, PASS-Lauf 11:10):** `preflight` prüft jetzt zusätzlich den Vorrat
+  (benötigte leere Schalenzellen vs. `InventoryTools.count`). Beleg: vor dem Fix **10 ×**
+  `ran out of minecraft:dirt` im Log 10:30–10:42, danach **0** im Log 10:42–10:53. Der Bot sammelte
+  erst 26 Bruchstein und `build_box` lief als Task (`placed 24`) statt mittendrin abzubrechen.
+  **(a) erfüllt:** erster `build_box`-Aufruf im PASS-Lauf bei Schritt **11** von 202 (Ziel < 20).
+- **Neu 11:20 (Lücken in der Bot-Spalte):** `MineBlockTask.findStandSpot(…, reject)` +
+  `BuildBoxTask.standsInBox()` verhindern, dass der Bot im Baukörper steht oder dorthin läuft.
+  Lauf 11:16: erster Aufruf `placed 21`, 6 Lücken an der x=100-Wand; derselbe Aufruf ein zweites Mal →
+  `ok: queue empty, placed 6`, Endprüfung `roof=closed · above roof=open · walls 3/4` → PASS.
+- **Nächster Angriff:** Die Ablehnung nennt keine Alternative und die verbleibenden 6 Lücken entstanden,
+  weil `findStandSpot` für diese Zellen keinen Standplatz außerhalb der Box fand — der Task übersprang
+  sie still (`skipped++`). `build_box` soll (a) beim Refusal eine konkrete, in ≤ 8 Blöcken erreichbare
+  Säule mit offenem Himmel vorschlagen und (b) unerreichbare Zellen **benennen** (`unreachable: …`),
+  damit der Agent sie gezielt per `place_block` nachsetzen kann, statt einen zweiten Vollaufruf zu
+  brauchen. Messgröße: `skipped`-Zellen erscheinen namentlich im Ergebnis; Refusals werden seit 11:25
+  als `build_box refused: …` geloggt (vorher `-> immediate` ohne Grund).
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 
@@ -103,6 +115,12 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   gegrabenen Schacht; `mine_block` mit „no standable spot next to 91, 67, -30" mehrfach.
 - **Ziel:** Bei Nacht-Szenarien mit Mob-Ziel muss `find_entities` vor dem Graben kommen; Graben ohne
   Zielbezug (kein Erz, kein Drop) soll der Agent unterlassen.
+- **Stand 11:09 (Reihenfolge erfüllt, Szenario trotzdem unmöglich):** Der Lauf begann korrekt mit
+  **13 × `find_entities`** (`radius 64`), fand nichts und grub danach 82 × `mine_block` bis y=105.
+  Ursache war nicht der Agent: der Server lief auf `difficulty=peaceful`, dort spawnt kein Hostile.
+  Seit 11:22 setzt `lab.py` vor jedem Lauf `difficulty peaceful` und nur Mob-Szenarien per `setup`
+  auf `normal`; belegt: `time set night` + `difficulty normal` → `execute if entity @e[type=zombie]`
+  → `Test passed. Count: 25`. Der nächste Lauf prüft, ob der Agent die Mobs nun auch findet.
 
 ## 5. ~~`WalkTask` akzeptiert 2 Blöcke Fehlabstand als Ankunft~~ — erledigt 2026-12-06
 
@@ -133,6 +151,27 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   das bewusste Zurücksetzen für Szenarien mit Werkzeugpflicht (Testaufbau im Lauf dokumentieren).
 
 ## Erledigt
+
+### `--next` übersprang gefailte Szenarien — erledigt 2026-12-06
+
+- **Beobachtung:** Nach dem FAIL 10:51 startete der nächste Lauf `kill-zombie-drops` statt erneut
+  `shelter-night`.
+- **Ursache:** `scenario_status` aggregiert `passed` als OR über alle Läufe; `next_scenario` las dieses
+  Aggregat statt `last["passed"]`. Der alte PASS von 07:41 machte `shelter-night` dauerhaft unsichtbar.
+- **Fix:** `next_scenario` prüft `entry["last"].get("passed")`.
+- **Beleg:** direkter Aufruf lieferte vorher `kill-zombie-drops` bei `passed: False` im letzten
+  shelter-Lauf, nachher startete `=== shelter-night: Unterschlupf bauen ===`.
+
+### Mob-Szenarien durch `difficulty=peaceful` unpassierbar — erledigt 2026-12-06
+
+- **Beobachtung:** `kill-zombie-drops` suchte korrekt, fand aber nie einen Mob; `bow-from-spider` hätte
+  dasselbe Problem.
+- **Ursache:** `server.properties` stand auf `peaceful` — kein Hostile spawnt, die Drop-Prüfung ist
+  strukturell unerfüllbar.
+- **Fix:** `lab.py` setzt vor jedem Lauf `difficulty peaceful` zurück und Mob-Szenarien heben die
+  Schwierigkeit per `setup` auf `normal` (kein `/give`, kein `/summon`).
+- **Beleg:** nach `time set night` + `difficulty normal` in 45 s `Test passed. Count: 25` für
+  `@e[type=zombie]`, danach wieder `The difficulty is Peaceful`.
 
 ### Fehlende Schwerkraft: Bot blieb nach dem Abgraben in der Luft stehen — erledigt 2026-12-06
 
