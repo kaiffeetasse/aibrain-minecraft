@@ -284,6 +284,7 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 | Dokument | Inhalt |
 |---|---|
 | **[docs/VISION.md](VISION.md)** | Langfristziele und Produktrichtung (Horizont 1–3 Jahre) |
+| **[docs/CURRICULUM.md](CURRICULUM.md)** | Lehrplan Spielverständnis S1–S9: Regeln, Zahlen, Prüfungen, Quellen |
 | **[docs/TODO.md](TODO.md)** | Priorisierte nächste Aufgaben mit Abnahmekriterien |
 | **[docs/KNOWN_ISSUES.md](KNOWN_ISSUES.md)** | Bekannte Fehler, Ursachen, Workarounds |
 | `docs/CAPABILITIES.md` | Fähigkeitsmatrix des Server-Mods |

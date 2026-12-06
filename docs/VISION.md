@@ -29,6 +29,8 @@ Companion mit einem Klick bereitsteht.
 | Hosting | **Später** (ab Horizont H3). Erst Companion fertig machen |
 | KI-Kosten | **Abo inklusive** (Pauschale mit Fair-Use-Grenze) |
 | Companion-Roadmap | Modi + Gedächtnis → Persönlichkeit → Bauen nach Vorlage → Bot-Teams |
+| Spielverständnis | Spielt wie ein guter Spieler: 9 Stufen S1–S9 von Gewohnheiten über Baustil bis Redstone und technische Farmen (§2, Details in [CURRICULUM.md](CURRICULUM.md)) |
+| Stil-Bewertung | Erst 13 Metriken aus Blockdaten; Vision-Modell als Kritiker frühestens später, nie zur Steuerung |
 | Extras | **Öffentliche Bestenliste** aus den Laborläufen |
 | Technik | **Modell-Routing**; **Mod-Kompatibilität adaptiv** (live recherchieren, Mod-Code lesen) |
 | Produktname | **Blockmate** (Arbeitstitel, Domain/Marke noch prüfen) |
@@ -55,7 +57,55 @@ Companion mit einem Klick bereitsteht.
 
 ---
 
-## 2. Steuerung
+## 2. Spielt wie ein guter Spieler
+
+Ein Bot, der nur Befehle abarbeitet, bleibt ein Werkzeug. Ein **guter Mitspieler**
+kennt die Kniffe erfahrener Spieler und wendet sie von selbst an:
+- Er gräbt effizient, statt wild Löcher zu buddeln.
+- Er baut schön, statt Erdhütten hinzustellen.
+- Er stellt Fackeln, schließt Löcher und räumt hinter sich auf, ohne dass man es sagen muss.
+
+Dieser Abschnitt beschreibt, was „Spielverständnis" konkret heißt und in welchen
+Stufen der Companion es lernt.
+
+### Drei Arten von Können
+
+| Art | Was es ist | Beispiel | Wie der Bot es bekommt |
+|---|---|---|---|
+| **Gewohnheiten** | Kleine Dinge, die ein guter Spieler *immer* tut, ohne nachzudenken | Fackel setzen, wenn es dunkel wird; Loch hinter sich schließen | Feste Regeln im Code, die bei jeder Aktion mitlaufen. Sie brauchen kein LLM, sind billig und zuverlässig |
+| **Techniken** | Bewährte Vorgehensweisen für typische Aufgaben | Stripmining, Baumfarm, Lagerraum mit Sortierung | Fertige Muster als Werkzeuge (`stripmine(y, länge, abstand)`), die das LLM nur noch parametriert |
+| **Urteilsvermögen** | Abwägen und Gestalten | „Sieht das gut aus?", „Lohnt sich hier eine Farm?", Redstone-Schaltung entwerfen | LLM mit Spielerwissen (Playbooks), Regeln zum Prüfen und Rückmeldung aus Tests |
+
+### Roadmap Spielverständnis (Stufen S1–S9)
+
+Die Details mit Zahlen, Regeln, Prüfbefehlen und Quellen stehen im
+**[Lehrplan (CURRICULUM.md)](CURRICULUM.md)**. Hier nur die Übersicht, sortiert nach
+Horizont:
+
+| Stufe | Was er kann | Beispiele | Fertig, wenn … | Horizont |
+|---|---|---|---|---|
+| **S1 — Gute Gewohnheiten** | Licht, Sicherheit, Ordnung, Rücksicht | Fackel alle 10–12 Blöcke im Gang, Fackeln links als Rückweg, nie senkrecht graben, Kisten beschriften, Bäume nachpflanzen | Nach 1 h Arbeit: kein Gangblock mit Licht 0, kein offenes Loch, kein schwebender Baumrest (RCON) | H2 |
+| **S2 — Effiziente Techniken** | Rohstoffe schnell und gezielt | Diamanten auf Y −54, Branch-Mining mit 5–6 Blöcken Wand, Glück vs. Behutsamkeit, Fortschrittsroute | Messbar mehr Erz pro Minute und pro gegrabenem Block als freies Graben | H2 |
+| **S5 — Navigation & Erkundung** | Orte finden, Rückweg kennen | Wegpunkte, Nether-Wege (1:8), Festung per Enderauge, Trial Chambers | Findet eine Struktur und kehrt zur Basis zurück | H2 |
+| **S8 — Kampf, Nether & Bosse** | Überleben und gewinnen | Schild, Engstellen, Goldrüstung gegen Piglins, Fernkampf gegen Ghasts; später Enderdrache und Wither | Grundkampf: Ziel tot, Bot lebt. Bosse: in einer Testwelt besiegt | Grundlagen H2, Bosse H3 |
+| **S3 — Guter Baustil** | Gebäude, die gut aussehen | 3 Tiefenebenen, Palette aus 3–5 Blöcken, Treppendach mit Überstand, ungerade Breiten, Stilrichtungen | Besteht die 13 Stil-Metriken aus Blockdaten | H3, mit C3 |
+| **S6 — Ausrüstung, Verzaubern, Brauen** | Stark werden | Kern-Verzauberungen, Mending über Bibliothekar, Amboss-Reihenfolge, Feuerresistenz vor Lava-Arbeit | Ziel-Ausrüstung und Tränke per NBT belegt | H3 |
+| **S7 — Dorfbewohner & Handel** | Dörfer nutzen | Berufe vergeben, Angebote neu würfeln, Zombie-Dorfbewohner heilen, Handelshalle | Gewünschtes Angebot per NBT, Handel im Inventar | H3 |
+| **S4 — Redstone R1–R8** | Schaltungen bis beliebig komplex | R1 Lampe/Hebel … R4 Logik & Speicher … R8 Flugmaschinen, CPU | Jede Schaltung besteht den automatischen Wahrheitstabellen-Test in allen 4 Richtungen | R1–R5 H3, R6–R8 H4 |
+| **S9 — Technische Farmen** | Ressourcen automatisieren | Pflanzen-Automatik, Eisenfarm, Mob-/XP-Farm | Ertrag pro Stunde ohne Eingriff (NBT vorher/nachher) | H4 |
+
+**Redstone baut er wie Elektronik:** verstehen → aus geprüften Bausteinen entwerfen →
+platzieren → bauen → automatisch testen → als neuen Baustein speichern. Komplexität
+entsteht durch Zusammensetzen, nicht freihändig.
+
+**Baustil wird gemessen, nicht geraten:** Der Bot prüft seine Bauten mit Metriken aus
+Blockdaten (z. B. längste flache Wand ≤ 5 Blöcke, 3–6 Materialien, Dachüberstand ≥ 1).
+Ein Vision-Modell als Stil-Kritiker ist erst später eine Option, falls die Metriken
+nicht reichen.
+
+---
+
+## 3. Steuerung
 
 | Kanal | Ziel | Status |
 |---|---|---|
@@ -70,7 +120,7 @@ alle). Außerdem zerstört er nichts, was einem anderen Spieler gehört.
 
 ---
 
-## 3. Hosting / Server-Vermietung (ab H3)
+## 4. Hosting / Server-Vermietung (ab H3)
 
 Bewusst später. Die Ideen werden hier gesammelt, damit sie nicht verloren gehen:
 
@@ -85,11 +135,11 @@ Bewusst später. Die Ideen werden hier gesammelt, damit sie nicht verloren gehen
 - **Abo inklusive KI** mit Fair-Use-Grenze. Server-Preis nach RAM und Slots, der
   Companion ist enthalten.
 - Damit das Abo trägt, sind **Modell-Routing** und eine **Kostenmessung pro Aufgabe**
-  Pflicht (siehe §4 und TODO P2 „Kosten").
+  Pflicht (siehe §5 und TODO P2 „Kosten").
 
 ---
 
-## 4. Technik
+## 5. Technik
 
 - **Modell-Routing:** Ein kleines, günstiges Modell übernimmt Routine (laufen, sammeln,
   Chat), ein großes die schwierige Planung und Fehleranalyse. Dazu Kosten pro Aufgabe
@@ -104,7 +154,7 @@ Bewusst später. Die Ideen werden hier gesammelt, damit sie nicht verloren gehen
 
 ---
 
-## 5. Öffentliche Bestenliste
+## 6. Öffentliche Bestenliste
 
 Die Laborläufe (`state/runs.jsonl`, `docs/PROGRESS.md`) werden als öffentliche
 Bestenliste veröffentlicht:
@@ -117,18 +167,18 @@ Szenarien vergleicht und täglich aktualisiert wird.
 
 ---
 
-## 6. Horizonte
+## 7. Horizonte
 
 | Horizont | Ziel | Messbar, wenn … |
 |---|---|---|
 | **H1 — Fundament** (jetzt) | Ein Bot, eigene Server, Aufgaben per Befehl, ehrlich verifiziert | P0/P1 aus TODO.md erledigt, Survival-Lauf PASS |
-| **H2 — Companion** | Stufen C1–C2, Chat-Steuerung, Web live, Modell-Routing, Bestenliste | Ein Mensch spielt 1 h mit dem Bot ohne Konsole |
-| **H3 — Plattform** | Stufen C3–C4, Server mieten, Companion per Klick, Abo | Erster zahlender Server mit aktivem Companion |
-| **H4 — Ökosystem** | Mobile, Mod-Kompatibilität breit, Skill-Austausch | Mehrere Bots pro Server, Mods werden ohne Handarbeit verstanden |
+| **H2 — Companion** | Stufen C1–C2 und S1, S2, S5, S8-Grundlagen, Chat-Steuerung, Web live, Modell-Routing, Bestenliste | Ein Mensch spielt 1 h mit dem Bot ohne Konsole |
+| **H3 — Plattform** | Stufen C3–C4, S3, S6, S7, S8-Bosse und Redstone R1–R5, Server mieten, Companion per Klick, Abo | Erster zahlender Server mit aktivem Companion |
+| **H4 — Ökosystem** | Redstone R6–R8, technische Farmen S9, Mobile, Mod-Kompatibilität breit, Skill-Austausch | Mehrere Bots pro Server, Mods werden ohne Handarbeit verstanden |
 
 ---
 
-## 7. Produktname
+## 8. Produktname
 
 **Gewählt: Blockmate** (Arbeitstitel). Technisch heißt das Projekt weiter **AIBrain**.
 Vor der festen Entscheidung werden Domain und Markenregister geprüft. Die anderen Vorschläge bleiben als Ersatz stehen:
@@ -149,7 +199,7 @@ Wichtig für die Wahl:
 
 ---
 
-## 8. Ideen-Parkplatz
+## 9. Ideen-Parkplatz
 
 Diese Ideen sind nicht priorisiert, sie werden aber aufbewahrt:
 - **Streaming-Modus:** Twitch/YouTube-Chat stimmt über Aufgaben ab, ein Overlay zeigt
@@ -166,10 +216,10 @@ Diese Ideen sind nicht priorisiert, sie werden aber aufbewahrt:
 
 ---
 
-## 9. Offene Fragen
+## 10. Offene Fragen
 
-1. **Produktname** (§7): Blockmate auf Domain und Marke prüfen.
-2. **Hosting-Technik** (§3): eigene VPS mit Docker, fertiges Panel oder Partner.
+1. **Produktname** (§8): Blockmate auf Domain und Marke prüfen.
+2. **Hosting-Technik** (§4): eigene VPS mit Docker, fertiges Panel oder Partner.
 3. **Abo-Kalkulation:** Wie viele Token kostet eine Spielstunde mit dem Companion?
    Das wird erst nach Modell-Routing und Kostenmessung belastbar.
 4. **Rechtliches:** Minecraft-EULA und Mojangs Regeln zur Monetarisierung von Servern
