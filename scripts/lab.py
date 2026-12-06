@@ -216,7 +216,9 @@ SCENARIOS: list[dict] = [
         "goal": "Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben.",
         "task": "The ground under you is flat. Build a hollow shelter around yourself with ONE build_box call: "
                 "x1={x1} y1={y1} z1={z1} x2={x2} y2={y2} z2={z2} block=minecraft:dirt hollow=true door=s. "
-                "Do not dig. If it refuses, read the reason and fix it. Then stay inside.",
+                "Do not dig. If it refuses, read the reason and fix it. After the shell is closed, walk in "
+                "through the door and stand on the middle cell {x} {y} {z}, then stay there — the door "
+                "cell itself does not count as inside.",
         "setup": ["time set night",
                   "execute at AIBrain run fill ~-4 ~-1 ~-4 ~4 ~-1 ~4 minecraft:dirt",
                   "execute at AIBrain run fill ~-4 ~ ~-4 ~4 ~3 ~4 minecraft:air"],
@@ -319,6 +321,33 @@ def load_runs() -> list[dict]:
             except json.JSONDecodeError:
                 continue
     return runs
+
+
+def acquire_run_lock() -> Path | None:
+    """Exactly one lab run at a time.
+
+    Measured 2026-12-06 20:08: a run that had aborted on a missing API key was
+    still polling RCON when a second run started the server; it then evaluated
+    its checks against the *other* run and appended a duplicate record one
+    second later. A pid lockfile makes that impossible.
+    """
+    STATE.mkdir(exist_ok=True)
+    lock = STATE / "lab.lock"
+    if lock.exists():
+        try:
+            pid = int(lock.read_text(encoding="utf-8").strip())
+        except ValueError:
+            pid = 0
+        if pid and Path(f"/proc/{pid}").exists():
+            return None
+        lock.unlink(missing_ok=True)
+    try:
+        handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return None
+    os.write(handle, str(os.getpid()).encode())
+    os.close(handle)
+    return lock
 
 
 def append_run(record: dict) -> None:
@@ -447,6 +476,15 @@ def run_scenario(scenario: dict) -> dict:
     print(" ", cmd(f"aibrain task {task_text}").strip()[:120])
     final = wait_for_agent(scenario.get("timeout", 900))
 
+    # An agent that never started says nothing about the scenario. Measured
+    # 2026-12-06 20:05: a manually started server had no DEEPSEEK_API_KEY, the
+    # task aborted with "no API key", yet checks still ran later and wrote a
+    # scenario FAIL — and a second run produced a duplicate record. Such a run
+    # is infrastructure, not a result: no record, no progress change.
+    if "no API key" in final:
+        print("  INFRA: agent not started (no API key) — no run recorded")
+        return {"id": scenario["id"], "passed": False, "infra": "no API key", "checks": []}
+
     results = []
     for name, check in scenario["checks"]:
         try:
@@ -556,10 +594,17 @@ def main() -> int:
         parser.print_help()
         return 1
 
-    record = run_scenario(scenario)
-    write_progress()
-    print("\nRESULT:", "PASS" if record.get("passed") else "FAIL")
-    return 0 if record.get("passed") else 1
+    lock = acquire_run_lock()
+    if lock is None:
+        print("another lab.py run is active (state/lab.lock); refusing to start a second one", file=sys.stderr)
+        return 3
+    try:
+        record = run_scenario(scenario)
+        write_progress()
+        print("\nRESULT:", "PASS" if record.get("passed") else "FAIL")
+        return 0 if record.get("passed") else 1
+    finally:
+        lock.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

@@ -83,6 +83,31 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   damit der Agent sie gezielt per `place_block` nachsetzen kann, statt einen zweiten Vollaufruf zu
   brauchen. Messgröße: `skipped`-Zellen erscheinen namentlich im Ergebnis; Refusals werden seit 11:25
   als `build_box refused: …` geloggt (vorher `-> immediate` ohne Grund).
+- **Neu 20:07 — (a) und (b) umgesetzt, belegt:**
+  - **(a) Ausweich-Vorschlag:** `suggestBuildSite()` sucht im Ring 1..8 um die angefragte Box eine
+    gleich große Box, deren Zellen über dem Dach alle Luft sind und deren Standplatz per
+    `MineBlockTask.findStandSpot` + `Navigator.findPath` erreichbar ist. Beleg: Box
+    `90..92 × 130..132 × -38..-36` → `the site is covered: 90, 133, -36 … minecraft:grass_block …
+    try the same box at 88 130 -40 .. 90 132 -38 instead (open sky over the roof, stand spot
+    88, 131, -40 reachable from here)`; die 9 Dach-Nachbarzellen dieser Ausweich-Box wurden per
+    `execute if block … air` als Luft bestätigt (die eine belegte Zelle ist `leaf_litter`, also
+    ersetzbar). Wenn nichts Erreichbares frei ist, sagt der Text das ausdrücklich.
+  - **(b) Unerreichbare Zellen:** `BuildBoxTask` sammelt Zellen ohne Standplatz (`unreachable`) und
+    Zellen, an denen `tryPlaceAt` scheitert (`unplaced`), nennt sie in `status`/Log **und** im
+    Ergebnis-JSON (`"unreachable":"…","unplaced":"…"`). Ein `Navigator`-Fehlschlag bricht den Lauf
+    nicht mehr komplett ab, sondern zählt als unerreichbar. Beleg: 1×1×1-Box auf einer Lufttasche
+    (85,115,-45; Testaufbau per `/setblock`, danach wieder Stein) → Log
+    `BuildBoxTask unreachable cell 85, 115, -45: no standable spot beside it` und
+    `queue empty, placed 0 blocks · 1 gap(s) left: 85, 115, -45 · unreachable (no stand spot):
+    85, 115, -45 — set these yourself with place_block from an adjacent cell`.
+  - **Nebenfund (c) behoben:** `preflight` meldete „you are standing in a wall cell", sobald die Füße
+    **eine** Koordinate mit einer Box-Ebene teilten, auch sechs Blöcke außerhalb der Box (gemessen:
+    Box `90..92 × 130..132 × -38..-36`, Füße `96 131 -32`). `shellCell()` prüft nur die sechs Ebenen,
+    nicht den Innenraum; jetzt geht der Check nur noch über `inside()`-Punkte. Vorher: Refusal mit
+    falscher Begründung; nachher erreicht dieselbe Anfrage die echte Covered-Prüfung.
+  - **Offen bleibt:** der Agent muss die benannten Zellen auch tatsächlich per `place_block` nachsetzen
+    (bisher hat kein Szenariolauf diesen Zweig erreicht); Messgröße dafür ist ein `build_box`-Ergebnis
+    mit `unreachable` ≠ leer, auf das im selben Lauf `place_block`-Aufrufe auf genau diese Zellen folgen.
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 
@@ -166,6 +191,17 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   ohne dass der Datensatz das ausweist.
 - **Stand 2026-12-06:** `runs.jsonl` schreibt jetzt `inventory_start` (vor dem Task erfasst). Offen bleibt
   das bewusste Zurücksetzen für Szenarien mit Werkzeugpflicht (Testaufbau im Lauf dokumentieren).
+- **Neu 20:09 — zwei Läufe gleichzeitig, doppelter Datensatz:** Nach einem manuell gestarteten Server
+  (ohne `DEEPSEEK_API_KEY`) brach Lauf 1 mit „no API key" ab, lief aber weiter und wertete um 20:08:29
+  die Prüfungen gegen den inzwischen von Lauf 2 gestarteten Server aus — `runs.jsonl` enthält deshalb
+  zwei `shelter-night`-Einträge (20:08:28 `steps 14` und 20:08:29 `steps 0`), beide FAIL.
+  - **Fix:** `state/lab.lock` (PID-Datei, `O_CREAT|O_EXCL`, stale-Erkennung über `/proc/<pid>`) —
+    ein zweiter Lauf bricht mit Exit 3 und „another lab.py run is active" ab; belegt: während des Laufs
+    20:09 `cat state/lab.lock` → PID, zweiter Aufruf `--id wood-to-sword` → genau diese Meldung, Exit 3.
+  - **Fix 2:** Endet der Agent mit „no API key", schreibt `run_scenario()` **keinen** Datensatz mehr
+    (Infrastruktur, kein Szenario-Ergebnis) — sonst entstehen FAILs, die nichts über den Bot aussagen.
+  - **Offen:** `virtual player disappeared` (Tod) und andere Infrastrukturfälle sind weiterhin nicht
+    markiert (siehe Backlog 10).
 
 ## 8. `AttackTask` kommt nach dem ersten Treffer nicht mehr heran
 

@@ -388,3 +388,39 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Beleg:** 18:45:53 `AttackTask target minecraft:skeleton at 96, 134, -47 (4.8 blocks away)` →
   18:46:03 `AttackTask failed: no hit in 200 ticks; target at … (bot at 92, 132, -45)`: 10 s statt 120 s,
   mit Grund. Im PASS-Lauf 18:56 zwei Zombies mit je 6 Treffern getötet.
+
+## 2026-12-06 · `build_box`-Ablehnung ohne Ziel und stille Lücken — jetzt mit Adresse
+
+- **Erkenntnis:** Der Shelter-Lauf scheiterte wiederholt daran, dass `build_box` entweder grundlos abgelehnt
+  wurde oder Zellen still übersprang (`skipped++`), ohne sie zu nennen; der Agent probierte danach eine
+  zweite Vollbox im selben Loch. Eine Ablehnung ist nur dann nützlich, wenn sie eine **Adresse** enthält.
+- **Ursache (a):** `preflight` sagte bei überdecktem Bauplatz nur „pick a spot with open sky (raise y1 or
+  move away from the slope)" — das Modell riet. **Ursache (b):** `BuildBoxTask` zählte unerreichbare Zellen
+  in `skipped`, verwarf sie aber; ein `Navigator`-`null` brach sogar den ganzen Bau ab.
+- **Fix:** `suggestBuildSite()` liefert eine gleich große Ausweich-Box im 8er-Ring, deren Dachzellen alle
+  Luft sind und deren Standplatz per `findStandSpot`/`findPath` wirklich erreichbar ist (sonst sagt der
+  Text, dass nichts frei ist). Zellen ohne Standplatz landen in `unreachable`, fehlgeschlagene Platzierungen
+  in `unplaced`; beide erscheinen im Log und im Ergebnis-JSON mit dem Hinweis, sie per `place_block`
+  nachzusetzen; ein fehlender Pfad zählt als unerreichbar statt den Lauf zu beenden.
+- **Beleg:** Box `90..92 × 130..132 × -38..-36` → `… try the same box at 88 130 -40 .. 90 132 -38 instead
+  (open sky over the roof, stand spot 88, 131, -40 reachable from here)`; die 9 Dachzellen der Ausweich-Box
+  per `execute if block … air` als Luft bestätigt. 1×1×1-Box auf einer Lufttasche (85,115,-45, Testaufbau
+  per `/setblock`, danach wieder Stein) → `unreachable cell 85, 115, -45: no standable spot beside it` und
+  `queue empty, placed 0 blocks · 1 gap(s) left: 85, 115, -45 · unreachable (no stand spot): 85, 115, -45
+  — set these yourself with place_block from an adjacent cell`.
+- **Nebenfund:** `preflight` verwechselte „steht in einer Wandzelle" mit „teilt eine Koordinate mit einer
+  Box-Ebene": Box `90..92 × 130..132 × -38..-36` wurde für Füße `96 131 -32` abgelehnt, obwohl der Bot
+  sechs Blöcke daneben stand. `shellCell()` prüft nur die sechs Ebenen; der Check läuft jetzt nur über
+  Punkte **innerhalb** der Box (`inside()`), vorher Refusal, nachher erreicht dieselbe Anfrage die echte
+  Covered-Prüfung.
+
+## 2026-12-06 · Manuell gestarteter Survivalserver hat keinen API-Key
+
+- **Erkenntnis:** Ein `lab.py --id shelter-night` direkt nach dem manuellen Neustart brach mit
+  `AIBrain konnte die Aufgabe nicht starten: FAIL agent: no API key (set AIBRAIN_API_KEY or
+  DEEPSEEK_API_KEY)` ab — der Lauf wurde korrekt **nicht** in `runs.jsonl` geschrieben.
+- **Ursache:** `scripts/lab.py::ensure_server()` startet den Server mit den Variablen aus `~/.hermes/.env`;
+  ein von Hand per `java -jar` gestarteter Server erbt diese Umgebung nicht.
+- **Fix/Regel:** Server nie „nur so" starten — entweder `lab.py` starten lassen (es prüft `online()` und
+  startet bei Bedarf mit Env) oder die Variablen selbst exportieren. Nach jedem manuellen Neustart zuerst
+  `aibrain agent` prüfen, bevor ein Szenario läuft.
