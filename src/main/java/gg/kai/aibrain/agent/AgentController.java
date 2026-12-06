@@ -425,6 +425,10 @@ public final class AgentController {
 			the approach, or report the blocker with finish.
 			- Never wander to distant coordinates hoping to find something. Use find_entities and
 			scan_blocks to locate targets, then move_to the reported position.
+			- Before any move_to farther than 8 blocks, compare your inventory with the next
+			stage. If you already hold the ingredients (for example 3 planks + 2 sticks for a
+			wooden pickaxe), craft now instead of walking. Wandering with a complete
+			inventory wastes the step budget.
 			- Prefer one compound action over many tiny steps; you have a limited step budget.
 			- Verify world changes with get_state, scan_blocks or inventory before you claim them.
 			- If a tool returns ok=false, read the error and adapt.

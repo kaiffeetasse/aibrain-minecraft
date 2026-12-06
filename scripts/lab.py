@@ -51,12 +51,30 @@ def online() -> bool:
 def inventory() -> dict[str, int]:
     raw = cmd(f"data get entity {BOT} Inventory")
     items: dict[str, int] = {}
-    for entry in re.findall(r"\{[^{}]*\}", raw):
-        match = re.search(r'id: "([^"]+)"', entry)
-        if not match:
-            continue
-        count = re.search(r"count: (\d+)", entry)
-        items[match.group(1)] = items.get(match.group(1), 0) + (int(count.group(1)) if count else 1)
+    start = raw.find("[")
+    end = raw.rfind("]")
+    if start < 0 or end <= start:
+        return items
+    # Split the top-level list into brace-balanced entries: items with
+    # components (damaged tools) contain nested braces, so a flat regex
+    # would silently hide them and make checks report false failures.
+    depth = 0
+    entry: list[str] = []
+    for char in raw[start + 1:end]:
+        if char == "{":
+            depth += 1
+        if depth > 0:
+            entry.append(char)
+        if char == "}":
+            depth -= 1
+            if depth == 0:
+                fragment = "".join(entry)
+                entry = []
+                match = re.search(r'id: "([^"]+)"', fragment)
+                if match:
+                    count = re.search(r"\bcount: (\d+)", fragment)
+                    items[match.group(1)] = items.get(match.group(1), 0) + (
+                        int(count.group(1)) if count else 1)
     return items
 
 
@@ -268,6 +286,40 @@ def next_scenario(runs: list[dict]) -> dict | None:
     return None
 
 
+LOG = SERVER_DIR / "logs" / "latest.log"
+
+
+def log_offset() -> int:
+    try:
+        return LOG.stat().st_size
+    except OSError:
+        return 0
+
+
+def agent_steps_since(offset: int) -> tuple[int, int | None]:
+    """Count tool calls of one run and locate the first craft call.
+
+    The step at which the first craft happens is the measurable signal for
+    backlog item 2 (wandering while the inventory is already complete).
+    """
+    try:
+        with LOG.open("r", encoding="utf-8", errors="replace") as handle:
+            handle.seek(offset)
+            text = handle.read()
+    except OSError:
+        return 0, None
+    steps = 0
+    first_craft = None
+    for line in text.splitlines():
+        if "Tool " not in line:
+            continue
+        steps += 1
+        name = line.split("Tool ", 1)[1].split(" ", 1)[0].strip()
+        if name == "craft" and first_craft is None:
+            first_craft = steps
+    return steps, first_craft
+
+
 def wait_for_agent(timeout: int) -> str:
     deadline = time.time() + timeout
     idle = 0
@@ -294,6 +346,7 @@ def run_scenario(scenario: dict) -> dict:
         return record
 
     print(" ", cmd("aibrain spawn").strip()[:90])
+    log_start = log_offset()
     time.sleep(3)
     for command in scenario.get("setup", []):
         cmd(command)
@@ -312,6 +365,8 @@ def run_scenario(scenario: dict) -> dict:
         print(f"  [{'PASS' if ok else 'FAIL'}] {name} — {detail}")
 
     passed = all(item["ok"] for item in results)
+    steps, first_craft = agent_steps_since(log_start)
+    print(f"  steps: {steps} · erster craft: {first_craft if first_craft else '—'}")
     record = {
         "id": scenario["id"],
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -321,6 +376,8 @@ def run_scenario(scenario: dict) -> dict:
         "inventory": inventory(),
         "position": position(),
         "start": start,
+        "steps": steps,
+        "first_craft_step": first_craft,
     }
     append_run(record)
     return record

@@ -50,3 +50,49 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Ursache:** Keine Prüfung, ob das Inventar den Block überhaupt abbauen kann.
 - **Fix:** `isCorrectToolForDrops`-Prüfung vor dem Mining plus 20-Sekunden-Stall-Wächter; Abbruch mit „needs a pickaxe".
 - **Beleg:** Szenario `wooden-pickaxe-stone` im Stundenlabor.
+
+## 2026-12-06 · Bot kam aus einem Luftschacht nicht heraus
+
+- **Erkenntnis:** Im Szenario `wooden-pickaxe-stone` fiel der Bot beim Spawn in einen 1 Block breiten Schacht
+  (x=97, z=-31, Luft von y=131 bis 143) und blieb dort 200 Schritte lang. `move_to` meldete entweder
+  `arrived` ohne Bewegung oder `stuck … heading to waypoint 1`.
+- **Ursache:** `BotActions.stepToward` rechnet den Schrittvektor nur aus `dx`/`dz`. Steht das Ziel exakt
+  über dem Bot, ist die horizontale Distanz 0, der Schritt also 0 — der Bot konnte sich nie vertikal bewegen,
+  obwohl `GridAStar` reine Aufwärtsknoten erlaubt und `WalkTask` sie als Fortschritt wertet.
+- **Fix:** `climbVertically()` steigt bzw. fällt ein Block pro Tick, wenn das Ziel direkt über/unter dem Bot
+  liegt und die Zielblöcke frei sind. `WalkTask` misst den Stuck-Zähler jetzt in 3D, damit Klettern nicht
+  als Stillstand gilt.
+- **Beleg:** Lauf 01:37 · `WalkTask arrived at 99, 135, -28` nach dem Ausstieg aus dem Schacht, danach
+  `craft wooden_pickaxe` (01:38:30) und 5 Cobblestone im Inventar. Vorher: 200 Schritte, 0 Fortschritt.
+
+## 2026-12-06 · Inventarprüfung war blind für beschädigte Werkzeuge
+
+- **Erkenntnis:** Ein Lauf meldete `[FAIL] pickaxe — none of minecraft:wooden_pickaxe`, obwohl der Bot die
+  Spitzhacke gerade gecraftet hatte. `data get entity AIBrain Inventory` zeigte sie mit `components:
+  {"minecraft:damage": 8}`.
+- **Ursache:** `scripts/lab.py` zerlegte den NBT-Text mit `re.findall(r"\{[^{}]*\}")`. Einträge mit
+  verschachtelten `components`-Daten passen nicht in dieses Muster, also verschwand der ganze Stack
+  und die Prüfung schlug falsch fehl.
+- **Fix:** Klammer-balanciertes Aufteilen der Top-Level-Liste; `id` und `count` werden pro Eintrag gelesen.
+- **Beleg:** derselbe Inventartext → `inventory()` liefert `wooden_pickaxe: 1, cobblestone: 5`; der
+  anschließende Lauf ist PASS. Regel: eigene Prüfskripte genauso anzweifeln wie den Bot.
+
+## 2026-12-06 · Serverstart ohne .env kostet den API-Key
+
+- **Erkenntnis:** Nach einem manuellen Neustart brach jeder Lauf mit `no API key (set AIBRAIN_API_KEY or
+  DEEPSEEK_API_KEY)` ab — der Mod liest den Key aus der Prozessumgebung.
+- **Ursache:** `lab.py::ensure_server()` lädt `~/.hermes/.env` selbst; ein per Hand gestarteter Server
+  erbt diese Variablen nicht.
+- **Fix:** Server nur mit `set -a && . /home/kai/.hermes/.env && set +a && exec java …` starten.
+- **Beleg:** Prozess-Env enthält `DEEPSEEK_API_KEY`, nächster Lauf startet den Agenten normal.
+
+## 2026-12-06 · Messgröße gegen planloses Wandern
+
+- **Erkenntnis:** `runs.jsonl` enthält jetzt `steps` und `first_craft_step` (Tool-Aufrufe bzw. Position des
+  ersten `craft` im Logfenster des Laufs). Das ist die prüfbare Zahl für Backlog-Punkt 2.
+- **Ursache des alten Befunds:** Der Agent lief mit vollständigem Inventar weiter durch die Gegend, weil
+  keine Regel ihn zum Craften zwang.
+- **Fix:** Systemprompt-Regel „vor jedem move_to > 8 Blöcke Inventar gegen die nächste Stufe prüfen".
+- **Beleg:** `wood-to-sword` 01:51 · `steps: 44 · erster craft: 35` — Ziel (< 20) noch nicht erreicht;
+  der Lauf startete allerdings mit wiederhergestelltem Inventar in einer Obsidian-Luftasche, ist also
+  als Messung nicht sauber. Punkt bleibt offen.

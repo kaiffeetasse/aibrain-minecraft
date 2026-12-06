@@ -51,8 +51,13 @@ public final class BotActions {
 		double dx = target.x - current.x;
 		double dz = target.z - current.z;
 		double distance = Math.sqrt(dx * dx + dz * dz);
-		if (distance <= 0.25 && Math.abs(target.y - current.y) <= 1.0) {
-			return true;
+		if (distance <= 0.25) {
+			if (Math.abs(target.y - current.y) <= 1.0) {
+				return true;
+			}
+			// The target is straight above or below: there is no horizontal
+			// step to take, so climb or drop one block like a jump would.
+			return climbVertically(bot, level, current, target.y);
 		}
 		lookAt(bot, target);
 		double step = Math.min(speed, Math.max(distance, 1.0e-4));
@@ -86,6 +91,28 @@ public final class BotActions {
 		}
 
 		bot.setPos(nextX, nextY, nextZ);
+		bot.setDeltaMovement(0.0, 0.0, 0.0);
+		bot.setOnGround(true);
+		bot.resetFallDistance();
+		return false;
+	}
+
+	/**
+	 * Climbs or drops one block when the target lies straight above or below.
+	 *
+	 * <p>A purely vertical target gives a zero-length horizontal step, so the
+	 * normal walk code would never move. Treating it as a one-block jump keeps
+	 * the bot able to leave a shaft instead of reporting arrival from inside.</p>
+	 */
+	private static boolean climbVertically(AIBrainPlayer bot, Level level, Vec3 current, double targetY) {
+		double dy = targetY - current.y;
+		double nextY = current.y + Math.signum(dy) * Math.min(1.0, Math.abs(dy));
+		BlockPos feet = BlockPos.containing(current.x, nextY + 0.1, current.z);
+		BlockPos head = feet.above();
+		if (!isPassable(level, feet) || !isPassable(level, head)) {
+			return false;
+		}
+		bot.setPos(current.x, nextY, current.z);
 		bot.setDeltaMovement(0.0, 0.0, 0.0);
 		bot.setOnGround(true);
 		bot.resetFallDistance();

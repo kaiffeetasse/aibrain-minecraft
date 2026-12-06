@@ -28,6 +28,7 @@ public final class WalkTask implements BotTask {
 	private int ticks;
 	private int stuckTicks;
 	private double lastX;
+	private double lastY;
 	private double lastZ;
 	private boolean done;
 	private boolean failed;
@@ -52,6 +53,7 @@ public final class WalkTask implements BotTask {
 		}
 		if (ticks == 1) {
 			lastX = bot.getX();
+			lastY = bot.getY();
 			lastZ = bot.getZ();
 		}
 
@@ -76,13 +78,15 @@ public final class WalkTask implements BotTask {
 			index++;
 		}
 
-		double moved = Math.hypot(bot.getX() - lastX, bot.getZ() - lastZ);
+		double moved = Math.sqrt(Math.pow(bot.getX() - lastX, 2)
+			+ Math.pow(bot.getY() - lastY, 2) + Math.pow(bot.getZ() - lastZ, 2));
 		if (moved < 0.01) {
 			stuckTicks++;
 		} else {
 			stuckTicks = 0;
 		}
 		lastX = bot.getX();
+		lastY = bot.getY();
 		lastZ = bot.getZ();
 		if (stuckTicks > 80) {
 			fail("stuck at " + bot.blockPosition().toShortString() + " heading to waypoint " + index);

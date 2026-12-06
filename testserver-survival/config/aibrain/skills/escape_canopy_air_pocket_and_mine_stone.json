@@ -1,0 +1,11 @@
+{
+  "name": "escape_canopy_air_pocket_and_mine_stone",
+  "when_to_use": "When the bot spawns floating in a tree canopy air pocket, move_to returns \u0027no path\u0027 for every destination, and wood/stone are just out of reach.",
+  "steps": [
+    "[\"get_state to confirm on_ground:false and block_below:air\",\"mine_block nearby leaves/logs within ~5 blocks to create drops\",\"collect_items radius 6 - this MOVES the bot (it falls/descends to the drops) even when move_to fails\",\"once on_ground, mine_nearest #minecraft:logs to gather wood, collect_items\",\"craft planks, sticks, wooden_pickaxe; equip it\",\"scan_blocks minecraft:stone to locate stone (often a few blocks below)\",\"mine_block straight down through dirt/grass/leaf_litter to open a shaft to the stone layer\",\"mine_block the stone directly, then mine_nearest minecraft:stone count 5\",\"collect_items and verify cobblestone in inventory\"]"
+  ],
+  "notes": "When move_to returns \u0027no path\u0027 repeatedly while floating, collect_items is the escape hatch: it relocates the bot to dropped items and lets it fall to ground. Leaf litter is a partial block that can hold the bot at a y-level; mine it or use collect_items to descend. Stone buried with no standable spot fails mine_nearest - dig a vertical shaft first.",
+  "success": 1,
+  "failures": 0,
+  "updated": 1796517828119
+}
