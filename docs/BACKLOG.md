@@ -268,3 +268,13 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   → `aibrain spawn` → NBT zeigt wieder `3 × minecraft:dirt`.
 - **Nachtrag:** Beim Serverstop (`/stop`) wird das Inventar ebenfalls gespeichert; dadurch starten Läufe
   nicht zwangsläufig leer (siehe Punkt 7).
+
+### Shelter: Hülle ohne Tür — erledigt 2026-12-06
+
+- **Ursache:** `build_box` baute geschlossen; der Bot musste zum Bauen hinaustreten und stand danach
+  draußen. Zusätzlich zielte `tryPlaceAt` auf die leere Zielzelle statt auf die angeklickte Fläche
+  (Dachzellen blieben offen), und 3×3×3 hat keinen begehbaren Innenraum.
+- **Fix:** `door=n|s|e|w` (zwei Blöcke hoch auf Fuß-/Kopfhöhe), Bau von innen erlaubt, Blick auf den
+  Trefferpunkt, Szenario auf 3×4×3 umgestellt, `/aibrain buildbox` zum direkten Testen.
+- **Beleg:** `BuildBoxTask ok`; Dachmitte + Dach-Süd gesetzt, Tür Luft, Wände N/O/W gesetzt,
+  Zelle über dem Dach Luft.
