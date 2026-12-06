@@ -61,7 +61,10 @@ services:
       CONNECTOR_SERVER: mc:25565
       CONNECTOR_USERNAME: ${CONNECTOR_USERNAME:-headlessbot}
       CONNECTOR_MEMORY: 2G
+      # 26.3 creates its window via SDL3; Xvfb's GLX visuals lack what it asks
+      # for ("Couldn't find matching GLX visual") -> let SDL use EGL on X11.
+      SDL_VIDEO_FORCE_EGL: "1"
     volumes:
       - ./connector:/connector    # runtime (client jar, libraries, assets ~700 MB; gitignored)
       - ./scripts:/app/scripts:ro
-      - ./connector/mod/build/libs/aibrain-connector-0.1.0.jar:/opt/aibrain-connector.jar:ro
+      - ./connector/mod/build/libs/aibrain-connector-0.1.0.jar:/opt/aibrain-connector-0.1.0.jar:ro

@@ -7,7 +7,7 @@ Xvfb :99 -screen 0 1280x720x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
 if [ ! -s "$root/versions/26.3/26.3.jar" ] || [ ! -d "$root/assets/objects" ]; then
   python3 /app/scripts/connector_spike.py --version 26.3 --out "$root"
 fi
-python3 /app/scripts/connector_setup.py --root "$root" --mod-jar /opt/aibrain-connector.jar
+python3 /app/scripts/connector_setup.py --root "$root" --mod-jar /opt/aibrain-connector-0.1.0.jar
 # headless-friendly options (no pause on focus loss, no narrator/onboarding)
 opts="$root/client/options.txt"
 touch "$opts"
