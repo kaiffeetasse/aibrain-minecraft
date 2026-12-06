@@ -323,3 +323,25 @@ Der Stunden-Cronjob ergänzt diese Datei.
   `Test passed. Count: 25`; danach zurück auf `peaceful` (`The difficulty is Peaceful`).
 - **Grenze (ehrlich):** Der nächste echte `kill-zombie-drops`-Lauf mit Mobs steht noch aus; belegt ist
   bislang nur, dass bei `normal` Hostiles spawnen.
+
+## 2026-12-06 · Ersticken in einem 1×1-Schacht (Kill-Szenario starb nach 50 Schritten)
+
+- **Erkenntnis:** `kill-zombie-drops` endete achtmal in Folge mit `virtual player disappeared`, nie mit
+  einem Kampf. Der Bot grub unter sich einen 1×1-Schacht (Log 14:26: `mine[92,131] → [92,130] → [92,129]
+  → [92,128]`) und starb darin an `suffocated in a wall`; der Agent bricht bei Spielertod sofort ab.
+- **Ursache:** Die Bewegung setzt die Position kinematisch (`setPos`) und prüfte dabei nur die Zelle unter
+  dem Körpermittelpunkt. Der Körper ist 0,6 Blöcke breit: steht er bei x=92,2 statt 92,5 in einem 1 Block
+  breiten Schacht, ragt seine Hitbox in die Wand bei x=91 und Vanilla verrechnet Erstickungsschaden —
+  obwohl die eigene Zelle Luft ist. `ensureNotEmbedded()` hob den Bot nur senkrecht an bzw. suchte eine
+  freie Nachbarsäule; die horizontale Verschiebung konnte es nicht reparieren (Log 15:34: `Escaped solid
+  blocks at 92.2 -48.5: y 124.0 -> 125.0` im Zwei-Sekunden-Takt, HP 20 → 0 in 12 s).
+- **Fix:** (1) `AIBrainPlayer.ensureNotEmbedded()` zentriert den Körper zuerst auf die eigene Zelle
+  (`floor(x)+0.5`) und prüft erneut; (2) `BotActions.fits()` prüft die echte Hitbox
+  (`getBoundingBox().move(...)`, `level.noCollision`), `stepToward`/`climbVertically` zentrieren auf die
+  Zielzelle oder verweigern den Schritt, statt den Körper in die Wand zu schieben.
+- **Beleg:** Reproduktion vor dem Fix: `tp AIBrain 92.2 124 -48.5` → HP 20 → 0 in 12 s, Tod
+  „suffocated in a wall". Nach dem Fix dieselbe Teleport-Position → Bot zentriert auf `92.5`, fällt auf
+  y=121, HP bleibt 20 über 16 s. Im Szenariolauf 15:39–15:55 **0 Todesfälle** in `latest.log`
+  (vorher: Tod nach 50 Schritten), 204 Schritte, Bot lebte am Ende noch.
+- **Grenze (ehrlich):** Der Lauf endete trotzdem FAIL (`drops✗`, `step limit reached (200)`); der Bot
+  grub 101 × `mine_block` statt zu jagen. Das Ersticken war die Todesursache, nicht der einzige Fehler.

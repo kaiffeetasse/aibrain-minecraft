@@ -150,7 +150,58 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Stand 2026-12-06:** `runs.jsonl` schreibt jetzt `inventory_start` (vor dem Task erfasst). Offen bleibt
   das bewusste Zurücksetzen für Szenarien mit Werkzeugpflicht (Testaufbau im Lauf dokumentieren).
 
+## 8. `AttackTask` kommt nach dem ersten Treffer nicht mehr heran
+
+- **Beobachtung:** Lauf 15:55 · ein einziger Treffer (15:52:37 `AttackTask hit minecraft:skeleton:
+  scale=1.00 hp 20.0 -> 16.0`), danach **124 s ohne eine einzige Logzeile** und **kein**
+  `Task finished: attack…`; der Agent lief in sein Tool-Timeout und arbeitete weiter. Der Skeleton starb
+  nie → `drops✗`.
+- **Ursache (Hypothese aus dem Code, noch nicht isoliert):** `AttackTask.tick()` läuft nach dem Treffer
+  nur noch in den Zweig `distance > 3.0 → BotActions.stepToward(target.position())`. `stepToward` geht
+  geradeaus und hat keinen Pfad; steht der Gegner hinter einer Kante oder wurde er weggeschlagen, läuft
+  der Bot gegen die Wand, ohne zu loggen und ohne aufzugeben. Der `attackStrengthScale`-Zweig würde
+  dagegen jede Sekunde „AttackTask waiting" loggen (fehlt).
+- **Ziel:** Nach jedem Treffer (a) Ziel neu suchen statt festzuhalten, (b) Weg über `Navigator` planen,
+  (c) nach ≤ 200 Ticks ohne Treffer mit `ok:false` und Grund abbrechen, damit der Agent neu entscheiden
+  kann statt in ein Timeout zu laufen.
+- **Prüfung:** Läufe mit `Tool attack` müssen ein `Task finished: attack[…]` enthalten; `hits` im
+  Ergebnis-JSON > 1, wenn der Gegner > 4 HP hat.
+
+## 9. Gespeicherte Monster laden nicht („Skipping Entity with id …")
+
+- **Beobachtung:** Seit 13:55 protokolliert jeder Serverstart 71–87 Zeilen `Skipping Entity with id
+  minecraft:zombie|skeleton|creeper|spider|enderman|witch|zombie_villager`; in den Logs vom 05.12. und
+  06.12. bis 12:50 kommt die Zeile **nicht** vor. `find_entities` fand danach minutenlang nichts, obwohl
+  der Server nach `time set night` + `difficulty normal` innerhalb von 60 s neue Zombies spawnt.
+- **Wirkung:** Ein Mob-Szenario startet praktisch mit leerer Monster-Population; der Agent muss auf neue
+  Spawns warten. Die gespeicherten Entities gehen beim Laden verloren (Vanilla `EntityType.create`
+  verwirft sie, wenn der `id`-Codec nicht auflöst).
+- **Ziel:** Ursache der nicht auflösbaren `id` in `world-survival/entities` klären (Formatwechsel in
+  26.3?) und entweder die Region-Dateien migrieren oder die Welt neu aufsetzen, damit die alte
+  Population wieder lädt.
+
+## 10. Prüfungen melden „kein Drop", wenn der Bot gar nicht mehr da ist
+
+- **Beobachtung:** Bei allen acht Todes-Läufen lautete das Prüfergebnis `drops: none of
+  minecraft:rotten_flesh, minecraft:bone`, obwohl die eigentliche Ursache der Spielertod war.
+- **Ursache:** `condition()` liefert `False`, wenn die Befehlskette leer zurückkommt — das passiert auch,
+  wenn der Chunk um die Zielkoordinate nicht geladen ist, weil der Bot tot/entfernt ist. `check_any_item`
+  liest dann ein leeres Inventar und meldet „nichts dabei" statt „Bot offline".
+- **Ziel:** Vor jeder Prüfung `aibrain status` abfragen; ist der Bot nicht gespawnt, lautet das Ergebnis
+  `bot offline` (und der Lauf wird als Infrastrukturfehler markiert, nicht als Szenario-FAIL).
+
 ## Erledigt
+
+### Ersticken in einem 1×1-Schacht — erledigt 2026-12-06
+
+- **Beobachtung:** acht `kill-zombie-drops`-Läufe endeten mit `virtual player disappeared`; Ursache war
+  `AIBrain suffocated in a wall` nach dem Selbstgraben eines Schachts (Log 14:26–14:27).
+- **Ursache:** Bewegung prüfte nur die Zelle unter dem Körpermittelpunkt; der 0,6 breite Körper stand bei
+  x=92,2 in einem 1 Block breiten Schacht und ragte in die Wand. `ensureNotEmbedded()` hob nur senkrecht.
+- **Fix:** `ensureNotEmbedded()` zentriert zuerst auf die eigene Zelle; `BotActions.fits()` prüft die
+  echte Hitbox, `stepToward`/`climbVertically` zentrieren oder verweigern den Schritt.
+- **Beleg:** `tp AIBrain 92.2 124 -48.5` → vorher HP 20→0 in 12 s, nachher zentriert auf 92.5 und HP 20
+  über 16 s; im Szenariolauf 15:39–15:55 null Todesfälle (vorher Tod nach 50 Schritten).
 
 ### `--next` übersprang gefailte Szenarien — erledigt 2026-12-06
 

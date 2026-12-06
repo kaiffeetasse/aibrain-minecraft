@@ -10,6 +10,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import gg.kai.aibrain.AIBrainMod;
+
 /**
  * The virtual player. It is a normal ServerPlayer in every respect that
  * matters to the world: inventory, hunger, permissions, game mode, chunk
@@ -41,6 +43,14 @@ public class AIBrainPlayer extends ServerPlayer {
 	@Override
 	public void tick() {
 		super.tick();
+		// A real player gets its simulation tick (Player.tick -> attack
+		// cooldown, hunger, item use, baseTick) from its connection:
+		// ServerGamePacketListenerImpl.tick() calls ServerPlayer.doTick().
+		// The fake connection never ticks, so without this the attack charge
+		// stayed frozen at 0.10 and AttackTask waited five minutes without a
+		// single hit (measured 2026-12-06 12:50-12:55).
+		this.doTick();
+		ensureNotEmbedded();
 		applyMissingGravity();
 		// Keep chunk tracking and position bookkeeping alive without a client.
 		if (this.level().getServer().getTickCount() % 10 == 0) {
@@ -99,6 +109,72 @@ public class AIBrainPlayer extends ServerPlayer {
 			if (distance > 3.0) {
 				this.causeFallDamage((float) distance, 1.0F, this.damageSources().fall());
 			}
+		}
+	}
+
+	/**
+	 * A teleport target or a safe spot sampled earlier can be inside terrain
+	 * after hours of digging and building (measured 2026-12-06 14:11: five
+	 * deaths "suffocated in a wall" within 70 s, all at the same respawn
+	 * coordinates). Lift the body out of colliding cells before the physics
+	 * runs, so the bot neither suffocates nor stays stuck in a wall.
+	 */
+	private void ensureNotEmbedded() {
+		if (!this.isAlive() || this.isSpectator() || !this.isInWall()) {
+			return;
+		}
+		double startY = this.getY();
+		// 0) Centring is the fix for the most common case: a 0.6-wide body
+		// only fits a 1x1 shaft when it sits on the cell centre. Measured
+		// 2026-12-06 15:34: at x=92.2 the vertical lift changed nothing
+		// (the wall is horizontal), HP fell 20 -> 0 in 12 s.
+		this.setPos(Math.floor(this.getX()) + 0.5, startY, Math.floor(this.getZ()) + 0.5);
+		if (!this.isInWall()) {
+			reportEscape(startY, this.getY());
+			return;
+		}
+		// 1) Straight up. Enough for a low ceiling, not for a 1x1 shaft the
+		// bot dug itself: gravity pulls it back onto the same block.
+		for (int up = 1; up <= 3; up++) {
+			this.setPos(this.getX(), Math.floor(startY) + up, this.getZ());
+			if (!this.isInWall()) {
+				reportEscape(startY, this.getY());
+				return;
+			}
+		}
+		// 2) Nearest free column next to the shaft (feet + head passable,
+		// solid floor below). Measured 2026-12-06 14:20: the bot suffocated at
+		// y=131, was lifted to 132 every tick and fell straight back in.
+		ServerLevel level = this.level();
+		for (int radius = 1; radius <= 3; radius++) {
+			int[][] offsets = {{radius, 0}, {-radius, 0}, {0, radius}, {0, -radius}};
+			for (int[] offset : offsets) {
+				double x = Math.floor(this.getX()) + 0.5 + offset[0];
+				double z = Math.floor(this.getZ()) + 0.5 + offset[1];
+				for (int dy = 0; dy <= 3; dy++) {
+					double y = Math.floor(startY) + dy;
+					BlockPos feet = BlockPos.containing(x, y + 1.0e-4, z);
+					if (isPassable(level, feet) && isPassable(level, feet.above())
+						&& !isPassable(level, feet.below())) {
+						this.setPos(x, y, z);
+						if (!this.isInWall()) {
+							reportEscape(startY, y);
+							return;
+						}
+					}
+				}
+			}
+		}
+		AIBrainMod.LOGGER.warn("Bot stuck in solid blocks at {} (feet block {}), no free cell found",
+			this.position(), this.blockPosition());
+	}
+
+	private void reportEscape(double fromY, double toY) {
+		this.setDeltaMovement(0.0, 0.0, 0.0);
+		this.setOnGround(true);
+		this.resetFallDistance();
+		if (this.level().getServer().getTickCount() % 40 == 0) {
+			AIBrainMod.LOGGER.info("Escaped solid blocks at {} {}: y {} -> {}", this.getX(), this.getZ(), fromY, toY);
 		}
 	}
 

@@ -129,6 +129,10 @@ public final class BotCommands {
 						cancelled ? "AIBrain: Aufgabe abgebrochen." : "AIBrain: nichts zu stoppen."), true);
 					return 1;
 				}))
+			.then(Commands.literal("attack")
+				.then(Commands.argument("spec", StringArgumentType.greedyString())
+					.executes(context -> startAttack(context.getSource(),
+						StringArgumentType.getString(context, "spec")))))
 			.then(Commands.literal("task")
 				.then(Commands.argument("text", StringArgumentType.greedyString())
 					.executes(context -> {
@@ -147,6 +151,30 @@ public final class BotCommands {
 						return 1;
 					})))
 		);
+	}
+
+	private static int startAttack(CommandSourceStack source, String spec) {
+		if (!BotManager.isSpawned()) {
+			source.sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+			return 0;
+		}
+		String[] parts = spec.trim().split("\\s+");
+		String type = parts.length > 0 ? parts[0] : "hostile";
+		int count = 1;
+		if (parts.length > 1) {
+			try {
+				count = Math.max(1, Math.min(32, Integer.parseInt(parts[1])));
+			} catch (NumberFormatException ignored) {
+				// keep default count
+			}
+		}
+		String id = type.contains(":") ? type : "minecraft:" + type;
+		final int wanted = count;
+		boolean hostiles = id.equals("minecraft:hostile") || id.equals("minecraft:any");
+		gg.kai.aibrain.bot.TaskManager.submit(
+			new gg.kai.aibrain.bot.tasks.AttackTask(hostiles ? "" : id, hostiles, wanted));
+		source.sendSuccess(() -> Component.literal("attack task started: " + id + " x" + wanted), false);
+		return 1;
 	}
 
 	private static int spawn(CommandSourceStack source, String name) {

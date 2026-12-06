@@ -44,9 +44,13 @@ public final class BotManager {
 	private static int respawnAtTick = -1;
 	private static Vec3 respawnPos;
 	private static ServerLevel respawnLevel;
+	/** Last spot where no hostile was within 12 blocks; respawn target. */
+	private static Vec3 lastSafePos;
+	private static ServerLevel lastSafeLevel;
 	private static final List<ItemStack> savedInventory = new ArrayList<>();
 	private static final List<ItemStack> lastKnownInventory = new ArrayList<>();
 	private static final Gson GSON = new Gson();
+	private static final double SAFE_RESPAWN_RADIUS = 12.0;
 
 	private BotManager() {
 	}
@@ -82,6 +86,12 @@ public final class BotManager {
 		}
 		server = targetServer;
 		botName = sanitizeName(name);
+		// A body placed exactly on a block corner (x=96.0, z=-32.0) straddles
+		// two columns with its 0.6-wide hitbox. When one of them is solid the
+		// bot suffocates forever, even though its own cell is air (measured
+		// 2026-12-06 14:20-14:24 at 96,-32, y=131: lift to 132, fall back,
+		// repeat until death). Centre the spawn on a block instead.
+		Vec3 spawnPos = new Vec3(Math.floor(position.x) + 0.5, position.y, Math.floor(position.z) + 0.5);
 
 		// A restart clears our static handle but leaves the player in the list,
 		// so spawn must clean up every stale instance of this name first.
@@ -97,14 +107,14 @@ public final class BotManager {
 		ClientInformation information = ClientInformation.createDefault();
 
 		AIBrainPlayer player = new AIBrainPlayer(targetServer, level, profile, information);
-		player.setAfterSpawn(() -> player.snapTo(position.x, position.y, position.z, yaw, pitch));
+		player.setAfterSpawn(() -> player.snapTo(spawnPos.x, spawnPos.y, spawnPos.z, yaw, pitch));
 
 		CommonListenerCookie cookie = new CommonListenerCookie(profile, 0, information, false);
 		targetServer.getPlayerList().placeNewPlayer(new FakeConnection(), player, cookie);
 		player.runAfterSpawn();
 
 		player.stopRiding();
-		player.teleportTo(level, position.x, position.y, position.z, Set.of(), yaw, pitch, true);
+		player.teleportTo(level, spawnPos.x, spawnPos.y, spawnPos.z, Set.of(), yaw, pitch, true);
 		restoreInventoryFromDisk(player, botName);
 		player.setHealth(20.0F);
 		player.getFoodData().setFoodLevel(20);
@@ -117,7 +127,7 @@ public final class BotManager {
 
 		targetServer.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, player));
 		bot = player;
-		AIBrainMod.LOGGER.info("Spawned virtual player '{}' at {} {} {} in {}", botName, position.x, position.y, position.z, level.dimension().identifier());
+		AIBrainMod.LOGGER.info("Spawned virtual player '{}' at {} {} {} in {}", botName, spawnPos.x, spawnPos.y, spawnPos.z, level.dimension().identifier());
 		return player;
 	}
 
@@ -224,6 +234,21 @@ public final class BotManager {
 		respawnPos = player.position();
 		respawnLevel = player.level();
 		respawnAtTick = server.getTickCount() + 40;
+		// Respawning exactly where the bot died put it back into the same mob
+		// group: measured 2026-12-06 14:07-14:09, eleven deaths in two minutes,
+		// each respawn two seconds later at the same coordinates. Prefer the
+		// last position that had no hostile within 12 blocks, otherwise the
+		// world spawn (vanilla behaviour for a player without a bed).
+		if (lastSafePos != null) {
+			respawnPos = lastSafePos;
+			respawnLevel = lastSafeLevel;
+			AIBrainMod.LOGGER.info("Auto-respawn: last safe spot {}", respawnPos);
+		} else if (server.overworld().getRespawnData().globalPos() != null) {
+			var spawn = server.overworld().getRespawnData().globalPos().pos();
+			respawnPos = Vec3.atBottomCenterOf(spawn);
+			respawnLevel = server.overworld();
+			AIBrainMod.LOGGER.info("Auto-respawn: world spawn {}", respawnPos);
+		}
 		AIBrainMod.LOGGER.info("Auto-respawn scheduled in 40 ticks at {}", respawnPos);
 	}
 
@@ -243,6 +268,13 @@ public final class BotManager {
 				if (!stack.isEmpty()) {
 					lastKnownInventory.add(stack.copy());
 				}
+			}
+			boolean hostilesNear = !bot.level().getEntities(bot,
+				bot.getBoundingBox().inflate(SAFE_RESPAWN_RADIUS),
+				entity -> entity instanceof net.minecraft.world.entity.monster.Enemy).isEmpty();
+			if (!hostilesNear) {
+				lastSafePos = bot.position();
+				lastSafeLevel = bot.level();
 			}
 		}
 		if (respawnAtTick < 0 || tickingServer.getTickCount() < respawnAtTick) {

@@ -90,11 +90,35 @@ public final class BotActions {
 			}
 		}
 
+		if (!fits(bot, nextX, nextY, nextZ)) {
+			// The step is kinematically applied, so nothing keeps the 0.6-wide
+			// box inside one cell. Off-centre in a 1x1 shaft it overlaps the
+			// wall and vanilla suffocates the bot inside a cell that reads as
+			// air (measured 2026-12-06 15:34: x=92.2 -> 20 HP to 0 in 12 s).
+			// Centre on the destination cell, otherwise refuse the step.
+			Vec3 centred = centreInCell(nextX, nextY, nextZ);
+			if (!fits(bot, centred.x, centred.y, centred.z)) {
+				return false;
+			}
+			nextX = centred.x;
+			nextZ = centred.z;
+		}
+
 		bot.setPos(nextX, nextY, nextZ);
 		bot.setDeltaMovement(0.0, 0.0, 0.0);
 		bot.setOnGround(true);
 		bot.resetFallDistance();
 		return false;
+	}
+
+	/** True when the player's real hitbox has no collision at this position. */
+	public static boolean fits(AIBrainPlayer bot, double x, double y, double z) {
+		var box = bot.getBoundingBox().move(x - bot.getX(), y - bot.getY(), z - bot.getZ());
+		return bot.level().noCollision(bot, box.deflate(1.0e-3));
+	}
+
+	public static Vec3 centreInCell(double x, double y, double z) {
+		return new Vec3(Math.floor(x) + 0.5, y, Math.floor(z) + 0.5);
 	}
 
 	/**
@@ -110,6 +134,17 @@ public final class BotActions {
 		BlockPos feet = BlockPos.containing(current.x, nextY + 0.1, current.z);
 		BlockPos head = feet.above();
 		if (!isPassable(level, feet) || !isPassable(level, head)) {
+			return false;
+		}
+		if (!fits(bot, current.x, nextY, current.z)) {
+			Vec3 centred = centreInCell(current.x, nextY, current.z);
+			if (!fits(bot, centred.x, centred.y, centred.z)) {
+				return false;
+			}
+			bot.setPos(centred.x, centred.y, centred.z);
+			bot.setDeltaMovement(0.0, 0.0, 0.0);
+			bot.setOnGround(true);
+			bot.resetFallDistance();
 			return false;
 		}
 		bot.setPos(current.x, nextY, current.z);

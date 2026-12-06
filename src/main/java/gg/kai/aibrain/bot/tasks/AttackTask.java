@@ -19,14 +19,14 @@ import gg.kai.aibrain.bot.BotTask;
  * knockback, criticals, enchantments and durability are the real ones.
  */
 public final class AttackTask implements BotTask {
-	private static final int HIT_INTERVAL = 12;
-
 	private final String typeId;
 	private final boolean hostileOnly;
 	private final int wantedKills;
 	private int kills;
+	private int hits;
+	private float attackScale;
+	private float healthBefore;
 	private int ticks;
-	private int hitCooldown;
 	private Entity target;
 	private boolean done;
 	private boolean failed;
@@ -68,19 +68,30 @@ public final class AttackTask implements BotTask {
 		double distance = bot.distanceTo(target);
 		if (distance > 3.0) {
 			BotActions.stepToward(bot, target.position(), 0.3);
-			hitCooldown = 0;
 			return;
 		}
 		BotActions.lookAt(bot, target.position().add(0.0, target.getBbHeight() * 0.5, 0.0));
-		if (hitCooldown > 0) {
-			hitCooldown--;
-			// keep the cooldown accurate while standing still
-			bot.resetAttackStrengthTicker();
+		// Wait for the vanilla attack charge instead of resetting it: a reset
+		// every tick kept the strength scale at ~0.1, so every hit did 19 % of
+		// its nominal damage (measured 2026-12-06: 0.19 instead of 1.0).
+		if (bot.getAttackStrengthScale(0.5f) < 0.9f) {
+			if (ticks % 20 == 0) {
+				AIBrainMod.LOGGER.info("AttackTask waiting: scale={} delay={}", String.format("%.2f", bot.getAttackStrengthScale(0.5f)),
+					String.format("%.1f", bot.getCurrentItemAttackStrengthDelay()));
+			}
 			return;
 		}
+		attackScale = bot.getAttackStrengthScale(0.5f);
+		healthBefore = target instanceof LivingEntity living ? living.getHealth() : 0.0f;
 		bot.attack(target);
 		bot.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
-		hitCooldown = HIT_INTERVAL;
+		if (target instanceof LivingEntity living) {
+			AIBrainMod.LOGGER.info("AttackTask hit {}: scale={} hp {} -> {} (dmg {})",
+				net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()),
+				String.format("%.2f", attackScale), String.format("%.1f", healthBefore),
+				String.format("%.1f", living.getHealth()), String.format("%.2f", healthBefore - living.getHealth()));
+		}
+		hits++;
 	}
 
 	private Entity findTarget(AIBrainPlayer bot) {
@@ -106,6 +117,7 @@ public final class AttackTask implements BotTask {
 		failed = !ok;
 		reason = message;
 		result = "{\"ok\":" + ok + ",\"kills\":" + kills + ",\"wanted\":" + wantedKills
+			+ ",\"hits\":" + hits
 			+ ",\"target\":\"" + typeId + "\",\"detail\":\"" + message.replace("\"", "'") + "\"}";
 		AIBrainMod.LOGGER.info("AttackTask {}: {}", ok ? "ok" : "failed", message);
 	}
