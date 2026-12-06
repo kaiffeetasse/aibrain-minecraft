@@ -160,6 +160,46 @@ python3 scripts/connector_agent.py --task "Break the stone at 202 100 202" --ver
 Wichtig: Der Name muss exakt zur Whitelist passen (Groß-/Kleinschreibung!).
 Für Online-Mode-Server fehlt noch der Microsoft-Login (siehe Known Issues).
 
+### B2. macOS + Docker (Server und Connector im Container)
+
+Getestet am 2026-12-06 auf einem Apple-Silicon-Mac hinter einem TLS-Proxy der Firma.
+Der Server läuft in `itzg/minecraft-server:java25`. Der Connector läuft als
+linux/amd64-Container mit Xvfb und Mesa unter Rosetta, weil Mojang LWJGL-Natives nur für
+linux-x86_64 liefert.
+
+```bash
+# 1. JDK 25 + Gradle über arm64 (die Shell läuft unter Rosetta, Loom 1.19.7 braucht JVM 25)
+brew install openjdk@25
+source scripts/mac/env.sh            # JAVA_HOME, Truststore, Funktion gw
+# 2. Nur hinter einem TLS-Proxy: Firmen-CA in Truststore und Compose-Override
+scripts/mac/make_truststore.sh "<CN der Root-CA>"   # schreibt .local/certs + docker-compose.override.yml
+# 3. Bauen
+gw . build && gw connector/mod build # die Connector-Jar liegt in connector/mod/build/libs/
+# 4. Geheimnisse (gitignored, chmod 600)
+cp .env.example .env                 # AIBRAIN_RCON_PASSWORD setzen, optional DEEPSEEK_API_KEY
+python3 scripts/offline_users.py     # whitelist.json/ops.json mit Offline-UUIDs
+# 5. Client-Dateien einmalig auf dem Host holen (Python ≤3.12, s. LEARNINGS)
+SSL_CERT_FILE=.local/certs/ca-bundle.pem python3 scripts/connector_spike.py --version 26.3 --out connector
+SSL_CERT_FILE=.local/certs/ca-bundle.pem python3 scripts/connector_setup.py --root connector
+# 6. Start
+docker compose up -d mc              # Port 25566, RCON 25576 (nur 127.0.0.1)
+docker compose up -d connector       # API 127.0.0.1:18799
+python3 scripts/rcon.py "list"       # liest .env
+curl -s 127.0.0.1:18799/state        # "inGame":true
+```
+
+- **Zuschauen:** Mit dem eigenen Launcher (26.3, Fabric optional) `localhost:25566`
+  verbinden. Der Name muss in `AIBRAIN_WHITELIST` stehen.
+- **Op werden:** den Namen in `AIBRAIN_OPS` eintragen, dann `offline_users.py` ausführen
+  und `docker compose restart mc`.
+- **Körper umschalten:** `"body": {"mode": "remote", "url": "http://connector:18799"}` in
+  `docker/mc-data/config/aibrain.json` eintragen, dann `docker compose restart mc`. Ab da
+  laufen `move_to`, `mine_block`, `place_block` und `get_state` über den Connector.
+  Inventar, Crafting und Kampf bleiben beim lokalen Bot (siehe KNOWN_ISSUES #20).
+- **Jar-Wechsel:** Die Server-Jar ist eingebunden. Nach `gw . build` folgt
+  `docker compose restart mc`. Nie bauen, während der Server von der Jar liest: Das
+  liefert eine `ZipException`.
+
 ### C. Web-Konsole
 
 ```bash
