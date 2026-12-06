@@ -247,15 +247,61 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   26.3?) und entweder die Region-Dateien migrieren oder die Welt neu aufsetzen, damit die alte
   Population wieder lädt.
 
-## 10. Prüfungen melden „kein Drop", wenn der Bot gar nicht mehr da ist
+## 10. ~~Prüfungen melden „kein Drop", wenn der Bot gar nicht mehr da ist~~ — erledigt 2026-12-06 22:34
 
 - **Beobachtung:** Bei allen acht Todes-Läufen lautete das Prüfergebnis `drops: none of
   minecraft:rotten_flesh, minecraft:bone`, obwohl die eigentliche Ursache der Spielertod war.
 - **Ursache:** `condition()` liefert `False`, wenn die Befehlskette leer zurückkommt — das passiert auch,
   wenn der Chunk um die Zielkoordinate nicht geladen ist, weil der Bot tot/entfernt ist. `check_any_item`
   liest dann ein leeres Inventar und meldet „nichts dabei" statt „Bot offline".
-- **Ziel:** Vor jeder Prüfung `aibrain status` abfragen; ist der Bot nicht gespawnt, lautet das Ergebnis
-  `bot offline` (und der Lauf wird als Infrastrukturfehler markiert, nicht als Szenario-FAIL).
+- **Fix:** `bot_status()` / `offline_detail()` lesen `aibrain status` (die Autorität, über die das Labor
+  den Bot steuert). `check_items`, `check_any_item` und `check_alive` antworten bei fehlendem Bot
+  `bot offline (<Grund>) — no inventory to judge`. `wait_for_agent()` bricht die Poll-Schleife nach
+  höchstens einem 10-s-Intervall ab (vorher lief sie in den vollen Timeout, weil ein verschwundener Bot
+  nie `AGENT idle` meldet). `run_scenario()` schreibt den Lauf mit `"infra": "bot offline: …"`;
+  `scenario_status()` überspringt solche Sätze, `docs/PROGRESS.md` markiert sie `INFRA`, `lab.py` endet
+  mit `RESULT: INFRA (not counted as a scenario run)`.
+- **Beleg (vorher/nachher, gleiche simulierte Lage „Entity weg" + „Kein AIBrain aktiv"):**
+  alter Stand (`git show HEAD:scripts/lab.py`) → `none of minecraft:rotten_flesh, minecraft:bone` bzw.
+  `no HP in aibrain status`; neuer Stand → `bot offline (Kein AIBrain aktiv) — no inventory to judge`
+  bzw. `bot offline (Kein AIBrain aktiv)`.
+- **Beleg (Ende-zu-Ende):** `farm-wheat`-Lauf gestartet, Bot nach 14 s per `aibrain remove` entfernt →
+  Log `… bot offline (Kein AIBrain aktiv)`, Prüfung `wheat — bot offline …`, Datensatz
+  `{"id":"farm-wheat","infra":"bot offline: Kein AIBrain aktiv","passed":false}`, `scenario_status()`
+  liefert für `farm-wheat` `None` (bleibt „noch nie gelaufen"), `next_scenario()` → `bow-from-spider`,
+  PROGRESS-Zeile `farm-wheat · INFRA · bot offline: Kein AIBrain aktiv`.
+
+## 13. Startinventar macht Item-Prüfungen wertlos (falscher PASS 22:33)
+
+- **Beobachtung:** `wood-to-sword` 2026-12-06 22:33:15 wurde mit **PASS** gewertet, obwohl der Agent nach
+  13 Schritten als „agent is looping: the same call (drop) repeated four times" abbrach und **keinen
+  einzigen** Craft ausführte (`first_craft_step: null`). `inventory_start` enthielt bereits
+  `3 × wooden_sword`, `376 × dark_oak_planks`, `568 × stick` — alle drei Prüfungen (`sticks`, `sword`,
+  `wood`) waren beim Start schon erfüllt.
+- **Ursache:** `check_items`/`check_any_item` prüfen absolute Bestände, nicht den Zuwachs. Solange das
+  Inventar den Serverneustart überlebt (Punkt 7), kann jedes Produktions-Szenario ohne eine einzige
+  Handlung „bestehen".
+- **Ziel:** (a) `lab.py` kann je Szenario ein definiertes Startinventar setzen (Szenario-Schlüssel
+  `start_inventory`, ohne `/give`: überschüssige Stacks per `drop` ablegen bzw. Inventar-Datei
+  `config/aibrain/AIBrain-inventory.json` vor dem Spawn ersetzen — Testaufbau im Lauf dokumentieren);
+  (b) Produktions-Prüfungen messen `Zuwachs = Ende − Start` (`check_gained`), nicht den Absolutbestand;
+  (c) `runs.jsonl` markiert Datensätze mit unverändertem Startinventar als `stale_start`.
+- **Prüfung:** `wood-to-sword` darf nur PASS sein, wenn `first_craft_step != null` **und**
+  `sword_gained >= 1`. Der Datensatz von 22:33:15 ist als ungültige Messung zu behandeln.
+
+## 14. `aibrain remove` lässt die Spieler-Entity samt Inventar in der Welt
+
+- **Beobachtung:** Nach `aibrain remove` (Antwort `AIBrain entfernt.`) meldet `aibrain status`
+  `Kein AIBrain aktiv.`, aber `list` zeigt weiter `1 of a max of 20 players online: AIBrain` und
+  `data get entity AIBrain Inventory` liefert alle **36** Stacks. `kill AIBrain` antwortet
+  `Killed AIBrain`, danach stehen `Pos` und `Health 20.0f` unverändert — die Entity überlebt den Kill.
+- **Wirkung:** Prüfungen können den Phantom-Körper lesen (genau das passierte 22:34: `check_any_item`
+  fand `minecraft:iron_ingot x3` bei „kein AIBrain aktiv"), und ein erneutes `aibrain spawn` kann auf
+  einem doppelten Namen landen (siehe „Mehrfaches `aibrain spawn` erzeugte Doppelgänger" in HANDOVER).
+- **Ziel:** `BotManager.remove()` soll die Entity wirklich aus der Welt nehmen (`player.discard()` /
+  `server.getPlayerList().remove(...)`), `AIBrainPlayer.die()` darf nicht stillschweigend respawnen;
+  Prüfung: nach `remove` muss `data get entity AIBrain Pos` mit „No entity was found" antworten.
+
 
 ## 11. `inventory`-Tool zeigt nach `drop` veraltete Zahlen
 

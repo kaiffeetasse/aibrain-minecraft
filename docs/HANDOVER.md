@@ -71,7 +71,7 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | Beide Körper gleichzeitig online | `rcon.py "list"` (Port 25576) | `2 of a max of 20 players online: AIBrain, headlessbot` |
 | Connector-Status | `curl :18799/state` | `inGame:true`, `pos:[100.77,145.0,-28.5]`, `health:20`, `onGround:true` |
 | Connector bewegt sich auf Befehl | `curl ":18799/move?x=110&y=145&z=-28.5"` | `pos` danach `[106.70,142.17,-28.5]`, Detail `walking 3.3 blocks to (110.0, 145.0, -28.5)` |
-| Labor-Fortschritt | `python3 scripts/lab.py --status` | **5/9 bestanden**; offen: `furnace-smelt`, `bow-from-spider`, `fish-with-rod`, `farm-wheat` (nie gelaufen). `shelter-night` wieder PASS (21:20, ein `build_box`-Aufruf) |
+| Labor-Fortschritt | `python3 scripts/lab.py --status` | **6/9 bestanden**; `furnace-smelt` PASS 22:31 (`minecraft:iron_ingot x3`, Ofen bei 100,131,-37, 3 Roh-Erz mit Steinspitzhacke). Offen: `bow-from-spider`, `fish-with-rod`, `farm-wheat` (nie gelaufen). Achtung: der `wood-to-sword`-Datensatz 22:33 ist **ungültig** (PASS ohne Craft, Startinventar erfüllte alle Prüfungen — Backlog 13) |
 | Whitelist-Falle bestätigt | Client mit `HeadlessBot` | Kick „You are not white-listed", obwohl `headlessbot` eingetragen ist → namenssensitiv |
 
 **Was das *nicht* belegt:** Der Connector ist nur auf unserem eigenen, unmodifizierten
@@ -94,7 +94,9 @@ und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
 | Wiki-Recherche → Craft → Place | 4/4 |
 | Skill-Memory (JSON, in Prompt injiziert) | Dateien unter `config/aibrain/skills` |
 | Fackeln aus Kohle craften und setzen | Labor `torch-light` PASS (20:02) |
-| Labor-Szenarien | **5/9 bestanden** (`docs/PROGRESS.md`, wird von `lab.py` erzeugt) |
+| Ofen craften, Erz schmelzen | Labor `furnace-smelt` PASS (22:31, `raw_iron` → `iron_ingot x3`) |
+| Lab-Prüfungen unterscheiden Bot-weg von Item-weg | Backlog 10: `bot offline (…)`, Lauf als `INFRA` (Beleg: `farm-wheat` 22:33 mit `aibrain remove`) |
+| Labor-Szenarien | **6/9 bestanden** (`docs/PROGRESS.md`, wird von `lab.py` erzeugt) |
 | Unit-Tests | 5/5 (`./gradlew test`) |
 
 **Offen:** Der große Survival-Komplettlauf ist zuletzt **gescheitert** (Bot steckte in

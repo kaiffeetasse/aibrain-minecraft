@@ -480,3 +480,39 @@ Der Stunden-Cronjob ergänzt diese Datei.
   (`status[…]["last"]["passed"]`); Beleg: `grep -c "| bestanden |" docs/PROGRESS.md` = 5 und Kopfzeile
   `5/9`.
 - **Regel:** Zahlen aus `PROGRESS.md` nur zusammen mit der Zeilenprüfung nennen — oder direkt nachzählen.
+
+## 2026-12-06 · Prüfungen beschuldigten das Inventar, wenn der Bot gar nicht mehr da war
+
+- **Erkenntnis:** Ein Lauf ohne Körper kann nicht „kein Drop" bedeuten. `check_any_item` las bei
+  fehlender Entity ein leeres Inventar und meldete `none of minecraft:rotten_flesh, minecraft:bone` —
+  dieselbe Zeile, die auch ein echter Fehlschlag erzeugt. Acht Todes-Läufe wurden so als Szenario-FAIL
+  verbucht, obwohl die Ursache der Spielertod war.
+- **Ursache:** Die Prüfungen kennen nur `data get entity`; fehlt die Entity, ist die Antwort leer und
+  `inventory()` gibt `{}` zurück. Zusätzlich pollte `wait_for_agent()` bis zum vollen Timeout, weil ein
+  verschwundener Bot nie `AGENT idle` meldet.
+- **Fix:** `bot_status()`/`offline_detail()` fragen `aibrain status` (dieselbe Autorität, über die das
+  Labor den Bot startet); alle Inventar-Prüfungen und `check_alive` nennen bei fehlendem Bot
+  `bot offline (<Grund>)`. `wait_for_agent()` bricht nach einem 10-s-Intervall ab. Der Lauf wird als
+  `"infra"` geschrieben, `scenario_status()`/`next_scenario()` ignorieren ihn, PROGRESS zeigt `INFRA`,
+  `lab.py` endet mit `RESULT: INFRA`.
+- **Beleg:** Vorher/nachher mit derselben simulierten Lage (`git show HEAD:scripts/lab.py` gegen den
+  neuen Stand): `none of …` → `bot offline (Kein AIBrain aktiv) — no inventory to judge`. Ende-zu-Ende:
+  Bot 14 s nach Start des `farm-wheat`-Laufs per `aibrain remove` entfernt → Log und Datensatz `INFRA`,
+  `scenario_status()["farm-wheat"]` bleibt leer.
+- **Nebenfund (nicht gefixt, Backlog 14):** `aibrain remove` entfernt nur den Manager-Eintrag; die
+  Spieler-Entity bleibt mit vollem Inventar in der Welt (`list` zeigt sie, `data get entity` liefert
+  36 Stacks, `/kill AIBrain` ändert HP 20 nicht). Prüfungen können also einen Phantom-Körper lesen.
+- **Regel:** Ein Prüfergebnis ist erst dann ein Szenario-Urteil, wenn der Körper existiert; „nichts im
+  Inventar" und „niemand da" müssen verschiedene Texte haben.
+
+## 2026-12-06 · Ein PASS ohne Handlung: absolutes Inventar statt Zuwachs geprüft
+
+- **Erkenntnis:** `wood-to-sword` bestand um 22:33 mit `steps: 13`, `first_craft_step: null` und einem
+  Agentenabbruch („agent is looping: the same call (drop) repeated four times"). Die drei Prüfungen
+  (`sticks`, `sword`, `wood`) waren schon im Startinventar erfüllt (376 Planken, 3 Holzschwerter).
+- **Ursache:** `check_items`/`check_any_item` vergleichen absolute Bestände. Weil das Inventar den
+  Serverneustart überlebt (Backlog 7), ist jedes Produktions-Szenario ohne eine Handlung erfüllbar.
+- **Fix (offen, Backlog 13):** Startinventar je Szenario definieren und `check_gained` (Ende − Start)
+  verwenden; bis dahin ist der Datensatz von 22:33:15 ungültig und nicht als Fortschritt zu zitieren.
+- **Regel:** Ein PASS braucht mindestens eine gemessene Zustandsänderung, die zur Aufgabe gehört
+  (hier: erster `craft`-Schritt vorhanden und Schwert-Zuwachs ≥ 1).
