@@ -45,7 +45,10 @@ public final class PlaceBlockTask implements BotTask {
 		ServerLevel level = bot.level();
 		BlockState current = level.getBlockState(target);
 		if (!current.isAir() && !current.canBeReplaced()) {
-			finish(true, "position already occupied by " + current.getBlock());
+			// An occupied cell is not a success: this task placed nothing there.
+			// Reporting ok:true made the agent believe it had built a wall while
+			// it was only looking at natural terrain (see BACKLOG #1).
+			finishOccupied(current);
 			return;
 		}
 		if (ticks > 1200) {
@@ -126,9 +129,19 @@ public final class PlaceBlockTask implements BotTask {
 		done = true;
 		failed = !ok;
 		reason = message;
-		result = "{\"ok\":" + ok + ",\"pos\":[" + target.getX() + "," + target.getY() + "," + target.getZ()
-			+ "],\"detail\":\"" + message.replace("\"", "'") + "\"}";
+		result = "{\"ok\":" + ok + ",\"changed\":" + ok + ",\"pos\":[" + target.getX() + "," + target.getY()
+			+ "," + target.getZ() + "],\"detail\":\"" + message.replace("\"", "'") + "\"}";
 		AIBrainMod.LOGGER.info("PlaceBlockTask {}: {}", ok ? "ok" : "failed", message);
+	}
+
+	/** Target already held a block: nothing was placed, so this is not a success. */
+	private void finishOccupied(BlockState state) {
+		done = true;
+		failed = false;
+		reason = "already occupied by " + state.getBlock() + ", nothing placed";
+		result = "{\"ok\":true,\"changed\":false,\"placed\":false,\"occupied\":true,\"pos\":[" + target.getX()
+			+ "," + target.getY() + "," + target.getZ() + "],\"detail\":\"" + reason + "\"}";
+		AIBrainMod.LOGGER.info("PlaceBlockTask no-op: {}", reason);
 	}
 
 	@Override

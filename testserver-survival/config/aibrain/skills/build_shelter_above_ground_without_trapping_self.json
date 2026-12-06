@@ -1,0 +1,18 @@
+{
+  "name": "build_shelter_above_ground_without_trapping_self",
+  "when_to_use": "When the task is to build a small closed shelter / hut with walls and a roof and stay inside. Use this instead of carving into a hillside.",
+  "steps": [
+    "get_state + inventory: if planks/cobblestone/dirt are already in the inventory, build now - do not walk away and do not mine more",
+    "stand on open, flat ground with air above you for 3 blocks (execute/scan check: no stone above the head), so the roof layer will see open air above it",
+    "call build_box with min corner (feet y, one cell above the ground block) and max corner 3x3 footprint x 3-4 high, hollow:true; the bottom layer is the floor and is load-bearing - never skip it and never mine it",
+    "read the result JSON: ok:true only when gaps is 0. gaps>0 means those cells are still air - place exactly those cells, nothing else",
+    "do NOT mine any block you placed to 'get room': if you are sealed in a 1x1 cell, place the missing roof cell from where you stand (it is 2 blocks above your feet and inside reach)",
+    "if place_block answers no supporting face on a cell, stop retrying it: pick a different cell whose neighbour is already solid, the bot cannot place into empty air without a face",
+    "keep one wall cell open as the entrance until the roof is closed, then close it; the check allows 3 of 4 walls but requires a closed roof AND open air above the roof",
+    "verify with scan_blocks on your own box cells, never on natural rock outside the box"
+  ],
+  "notes": "Evidence 2026-12-06: run 07:24 sealed itself into a 1x1 cell, then reported 'pathfinder is completely stuck' even though the missing roof cell 97,139,-36 was reachable from where it stood. Run 07:41 'passed' by digging to y=113 - that PASS was removed by a stricter check (open air above the roof). place_block on an occupied cell returns changed:false, placed:false, occupied:true, which is not a placed block.",
+  "success": 0,
+  "failures": 0,
+  "updated": 1796534400000
+}

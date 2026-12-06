@@ -160,10 +160,13 @@ def check_alive():
 
 
 def check_shelter():
-    """Roof closed above the head and at least three of four walls closed.
+    """Roof closed above the head, three of four walls closed, and built above ground.
 
     One open side is allowed: the task asks for one entrance that can be
     closed, and a doorway does not let rain or daylight onto your head.
+    The cell above the roof must be open air — otherwise the bot merely dug
+    itself into a hillside, which the 07:41 run proved can satisfy a roof and
+    wall check without a single block being placed.
     """
     def run_check() -> tuple[bool, str]:
         now = position()
@@ -171,10 +174,12 @@ def check_shelter():
             return False, "position unknown"
         x, y, z = math.floor(now[0]), math.floor(now[1]), math.floor(now[2])
         roof = not block_open(x, y + 2, z)
+        sky = block_open(x, y + 3, z)
         directions = (("W", -1, 0), ("E", 1, 0), ("N", 0, -1), ("S", 0, 1))
         closed = [name for name, dx, dz in directions if not block_open(x + dx, y + 1, z + dz)]
-        ok = roof and len(closed) >= 3
+        ok = roof and sky and len(closed) >= 3
         return ok, (f"roof={'closed' if roof else 'open'} at {x},{y + 2},{z} · "
+                    f"above roof={'open' if sky else 'buried'} · "
                     f"walls closed {len(closed)}/4 ({','.join(closed) or '-'})")
     return run_check
 

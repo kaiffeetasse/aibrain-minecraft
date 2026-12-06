@@ -26,6 +26,28 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   nur über `BuildBoxTask`-`gaps`/`scan_blocks` der **eigenen** Box-Zellen gemeldet, nie über
   „already occupied" an beliebigen Koordinaten; (c) `PlaceBlockTask` soll `already occupied` nur dann als
   `ok` melden, wenn der Block dort vom eigenen Bauauftrag stammt.
+- **(c) erledigt 2026-12-06 07:35:** `PlaceBlockTask.finishOccupied()` — belegte Zelle liefert
+  `{"ok":true,"changed":false,"placed":false,"occupied":true}` und die Logzeile
+  `PlaceBlockTask no-op: already occupied by …, nothing placed`. End-zu-End belegt: gezielte Agent-Aufgabe
+  auf `96 136 -32` (Crafting Table) → Agent meldet „Could not place … already occupied" mit genau diesem
+  JSON, statt einen Bau zu behaupten.
+- **Neu 07:24 (Lauf mit allen 200 Schritten):** erstmals `walls closed 4/4`, nur eine Dachzelle fehlte
+  (`97,139,-36`). Kernbefund: Der Bot **mauert sich selbst in einer 1×1-Zelle ein** (Boden y136, Wände
+  y137+y138 rundum); danach `no path from 97,137,-36 to 97,137,-37` für den direkt angrenzenden Block.
+  Der Agent brach bei Schritt 98/200 ab mit „the pathfinder is completely stuck", obwohl die fehlende
+  Dachzelle 2 Blöcke über seinen Füßen lag und von dort erreichbar war. Dazu 10 ×
+  `place_block 96,137,-36` mit „no supporting face" (je 40 Versuche ≈ 20 s verbrannt) — Backlog 3.
+- **Neu 07:52 (strengere Prüfung, gleiche Welt):** `roof=open at 100,132,-30 · above roof=buried ·
+  walls closed 3/4 (W,E,S)` — der Bot gräbt wieder, diesmal reicht es nicht mehr.
+- **Falsifiziert:** „die Bodenschicht der Hohlbox ist überflüssig" — übersprungen setzte der Bot 0 statt 14
+  Blöcke, weil die Wände ohne Boden keine Ansetzfläche haben (Details in `docs/LEARNINGS.md`, Änderung
+  zurückgenommen).
+- **Teil (b) erledigt 07:50:** `check_shelter()` verlangt jetzt offene Luft über dem Dach
+  (`above roof=open`) — ein Erdloch erfüllt die Prüfung nicht mehr (PASS 07:41 war genau das).
+- **Nächster Angriff:** Der Bot darf sich beim Bauen nicht einschließen (Eingang offen lassen bzw. Dach
+  zuerst von innen schließen) und der Agent muss eine von innen erreichbare Dachzelle auch versuchen,
+  statt „pathfinder stuck" zu erklären. Messgröße: Lauf endet mit `roof=closed`, `above roof=open`,
+  `walls ≥3/4` und `build_box` wird vor Schritt 20 aufgerufen.
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 

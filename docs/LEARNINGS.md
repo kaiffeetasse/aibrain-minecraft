@@ -189,3 +189,45 @@ Der Stunden-Cronjob ergänzt diese Datei.
   selbst lesen (`scan_blocks`/`BuildBoxTask.gaps`), nicht „already occupied".
 - **Beleg:** `execute if block 97 132 -29 minecraft:air` → wahr; `97,131,-29`, `96,131,-29`, `98,131,-29`
   ebenfalls Luft, nur `97,131,-30` solide.
+
+## 2026-12-06 · „Der Hohlbox-Boden ist unnötiger Materialverbrauch" — falsifiziert
+
+- **Hypothese:** `BuildBoxTask` verliert den Lauf an der untersten Schicht (Lauf 06:15: 3 Lücken alle
+  bei y=130), weil eine Hütte keinen eigenen Boden braucht — der Erdboden darunter reicht.
+- **Fix-Versuch:** In `hollow`-Boxen wurden Zellen der untersten Schicht, unter denen ein solider Block
+  liegt, als „provided" übersprungen (Zähler `floorProvided` im Ergebnis).
+- **Ergebnis:** Verschlechterung. Lauf 07:24 · `build[96,136,-37..98,139,-35 hollow]` →
+  `placed 0, skipped 25, floorProvided 9, gaps 24`. Kein einziger Block gesetzt.
+- **Ursache:** Die unterste Schicht ist bei diesen Boxen **tragend**. Der Bot baut sie eine Ebene über dem
+  Erdboden (minY = Fußhöhe), die Wände darüber finden ohne sie keine Ansetzfläche —
+  `PlaceBlockTask.tryPlaceAt` sucht eine Kollisionsfläche bei den sechs Nachbarn und findet bei y+1 nur
+  Luft. Vorher (06:15) wurden mit demselben Boxmuster 14 Blöcke gesetzt, danach 0.
+- **Konsequenz:** Änderung zurückgenommen (`git checkout`). Regel: Eine Hohlbox wird von unten nach oben
+  gebaut, die Bodenschicht zuerst; „Boden existiert schon" gilt nur, wenn die Zelle **selbst** solide ist.
+- **Beleg:** `grep BuildBoxTask logs/latest.log` zeigt beide Läufe; `floorProvided`-Feld wieder entfernt.
+
+## 2026-12-06 · Ein Erdloch erfüllte die Unterschlupf-Prüfung (PASS 07:41)
+
+- **Erkenntnis:** Lauf 07:41 meldete `PASS` mit `roof=closed at 106,113,-30 · walls closed 3/4` — der Bot
+  hatte sich auf y=113 in den Berg gegraben. Dach und Wände waren natürlicher Stein, kein Block gebaut.
+- **Ursache der Prüfung:** `check_shelter()` fragte nur „Dach zu + 3/4 Wände zu" relativ zur Bot-Position.
+  Unter der Erde ist beides automatisch erfüllt; die Aufgabe verlangt aber eine **gebaute** 3×3-Hütte.
+- **Fix:** `check_shelter()` verlangt zusätzlich offene Luft eine Ebene über dem Dach
+  (`above roof=open`). Ein vergrabener Gang fällt damit durch, eine Hütte an der Oberfläche nicht.
+- **Beleg:** Wiederholungslauf 07:52 mit derselben Welt und strengerer Prüfung →
+  `FAIL shelter — roof=open at 100,132,-30 · above roof=buried · walls closed 3/4 (W,E,S)`.
+  Der PASS von 07:41 bleibt in `runs.jsonl` als das, was er war: eine zu schwache Messung.
+
+## 2026-12-06 · `place_block` auf belegter Zelle meldete Erfolg
+
+- **Erkenntnis:** `PlaceBlockTask` beendete sich mit `ok: "position already occupied by …"`, sobald die
+  Zielzelle solide war — der Agent las das als „Wand steht" (Lauf 06:15, s. o.).
+- **Fix:** Belegte Zelle ist kein Erfolg mehr: eigener Pfad `finishOccupied()` →
+  `{"ok":true,"changed":false,"placed":false,"occupied":true,…}` und Logzeile
+  `PlaceBlockTask no-op: already occupied by …, nothing placed`. Alle anderen Ergebnisse führen jetzt
+  explizit `changed`.
+- **Beleg (Ende-zu-Ende, nicht nur Unit):** `aibrain task "Place exactly one cobblestone block at your own
+  feet block position 96 136 -32"` → Log `PlaceBlockTask no-op: already occupied by
+  Block{minecraft:crafting_table}, nothing placed`; der Agent antwortete „Could not place cobblestone at
+  96 136 -32 … already occupied by a crafting table" mit dem JSON `changed:false, placed:false,
+  occupied:true` — keine erfundene Bau-Meldung mehr.
