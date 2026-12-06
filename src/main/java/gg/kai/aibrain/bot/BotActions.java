@@ -68,6 +68,7 @@ public final class BotActions {
 		double nextX = current.x + ux * step;
 		double nextZ = current.z + uz * step;
 		double nextY = current.y;
+		boolean cellAdjusted = false;
 
 		BlockPos feet = BlockPos.containing(nextX, nextY + 0.1, nextZ);
 		BlockPos head = feet.above();
@@ -75,6 +76,7 @@ public final class BotActions {
 			BlockPos stepUp = feet.above();
 			if (isPassable(level, stepUp) && isPassable(level, stepUp.above())) {
 				nextY += 1.0;
+				cellAdjusted = true;
 			} else {
 				return false;
 			}
@@ -86,6 +88,7 @@ public final class BotActions {
 				descend = 0.5;
 			}
 			nextY = current.y - descend;
+			cellAdjusted = true;
 			BlockPos landing = BlockPos.containing(nextX, nextY + 0.1, nextZ);
 			if (!isPassable(level, landing)) {
 				nextY = landing.getY() + 1.0;
@@ -95,10 +98,14 @@ public final class BotActions {
 		// The hitbox (0.6 wide) reaches a step block 0.3 before the centre
 		// does, so the cell logic above still sees level ground. Step up here
 		// when the planner wants to go up, instead of falling into the
-		// centring fallback, which lands on the same blocked position.
+		// centring fallback, which lands on the same blocked position. Only
+		// from an unadjusted level: after a cell step-up or drop, another +1
+		// would double-step or leave the bot floating half a block.
 		final double fitX = nextX;
 		final double fitZ = nextZ;
-		OptionalDouble resolvedY = resolveStepY(nextY, target.y, y -> fits(bot, fitX, y, fitZ));
+		OptionalDouble resolvedY = cellAdjusted
+				? OptionalDouble.empty()
+				: resolveStepY(nextY, target.y, y -> fits(bot, fitX, y, fitZ));
 		if (resolvedY.isPresent()) {
 			nextY = resolvedY.getAsDouble();
 		} else if (!fits(bot, nextX, nextY, nextZ)) {
