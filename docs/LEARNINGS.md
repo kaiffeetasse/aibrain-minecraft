@@ -126,6 +126,23 @@ Der Stunden-Cronjob ergänzt diese Datei.
   `ok:true, skipped 20`; nachher `BuildBoxTask failed: queue empty, placed 6 blocks · 10 gap(s) left:
   95,144,-32 …` mit `{"ok":false,"gaps":10,"blockedBySelf":1}` (Log 03:25:07).
 
+## 2026-12-06 · `move_to` zum Nachbarblock: Ankunft ohne einen Schritt
+
+- **Erkenntnis:** Im Lauf 04:34 blieb der Bot bei `96.2,144.5,-31.8` stehen, während jedes `move_to` auf
+  einen Nachbarblock `walk[1/1] → arrived:true` lieferte. Der Agent deutete das als „physics desync" und
+  brach den Auftrag ab, obwohl Physik und Platzieren funktionierten.
+- **Ursache:** `Navigator.findPath` übergab `goalRadius = 1` an `GridAStar.find`. Damit galt jede Zelle im
+  3×3×3-Würfel um das Ziel als erreicht; für ein Nachbarziel lieferte A* einen Pfad aus nur dem Startknoten.
+  Zweiter, gleichgerichteter Fehler: `WalkTask.finish()` maß mit `blockPosition()` (gefloort) gegen 2,0 Blöcke,
+  sodass eine Diagonale von 1,73 Blöcken als Ankunft durchging.
+- **Fix:** `goalRadius = 0` in `Navigator.findPath`; `WalkTask.finish()` misst die echte Position gegen die
+  Mitte des Zielblocks und verlangt horizontal ≤ 1,0 und vertikal ≤ 1,0, sonst `arrived:false`
+  („stopped … blocks away"). Lieber ein ehrlicher Fehlschlag als eine erfundene Ankunft.
+- **Beleg:** Lauf 04:44 · `MoveToTask: planned 2 waypoints` … `WalkTask arrived at 96,145,-31`, Endposition
+  `96.5,145.0,-27.95` statt eingefroren; 32 Ankünfte ohne einen einzigen `WalkTask failed`. Regression
+  `wood-to-sword` 04:50 PASS, Bot lief bis `86,132,-37` zum Holzfällen. `shelter-night` bleibt offen, weil
+  der Agent die Box über das Ruinenportal legt und sich beim Mauern aussperrt (Backlog 1).
+
 ## 2026-12-06 · `--next` übersprang ein Szenario wegen eines alten PASS
 
 - **Erkenntnis:** Nach dem (falschen) PASS um 03:02 spielte `lab.py --next` nicht `shelter-night` erneut,

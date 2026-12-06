@@ -1,3 +1,4 @@
 {
-  "obsidian_air_pocket_escape": "When floating in an air pocket near obsidian, place a cobblestone against the obsidian to get a support face, then mine_nearest logs + collect_items to relocate/descend. Obsidian needs diamond pickaxe."
+  "obsidian_air_pocket_escape": "When floating in an air pocket near obsidian, place a cobblestone against the obsidian to get a support face, then mine_nearest logs + collect_items to relocate/descend. Obsidian needs diamond pickaxe.",
+  "stuck_desync_ruined_portal_96_144_-32": "Correction 2026-12-06: the 'frozen position' at 96.2,144.5,-31.8 was NOT a server desync. Pathfinding treated every cell within a 1-block cube around a goal as reached (goalRadius=1), so move_to to a neighbouring block returned a one-node path and 'arrived' without moving. Fixed in Navigator (goalRadius 0) and WalkTask (strict arrival against the real position). If move_to claims arrival without movement again, check path length and the arrival tolerance instead of blaming physics."
 }

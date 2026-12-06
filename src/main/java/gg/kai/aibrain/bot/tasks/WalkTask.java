@@ -94,11 +94,18 @@ public final class WalkTask implements BotTask {
 	}
 
 	private void finish(AIBrainPlayer bot) {
-		double distance = Math.sqrt(bot.blockPosition().distSqr(goal));
-		if (distance > 2.0) {
+		// Distance to the centre of the goal block, measured on the real
+		// position instead of the floored block position: flooring turned a
+		// diagonal offset of two blocks into "2.0" and every value below it
+		// into a claimed arrival. Standing on the goal block is <= 0.71.
+		double dx = bot.getX() - (goal.getX() + 0.5);
+		double dz = bot.getZ() - (goal.getZ() + 0.5);
+		double horizontal = Math.sqrt(dx * dx + dz * dz);
+		double vertical = Math.abs(bot.getY() - goal.getY());
+		if (horizontal > 1.0 || vertical > 1.0) {
 			// A collapsed path must never be reported as an arrival.
-			fail(String.format("stopped %.1f blocks from the goal at %s", distance,
-				bot.blockPosition().toShortString()));
+			fail(String.format("stopped %.1f blocks away (%.1f vertical) from the goal at %s",
+				horizontal, vertical, bot.blockPosition().toShortString()));
 			return;
 		}
 		done = true;

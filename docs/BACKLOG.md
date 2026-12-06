@@ -12,6 +12,11 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Ziel:** Wenn Aufgabe = bauen und Baumaterial im Inventar, muss der erste `build_box`-Aufruf vor Schritt 20
   kommen; Platzieren ins Leere (keine Stützfläche) darf nicht wiederholt werden.
 - **Prüfung:** `scripts/lab.py` zählt `build_box`-Aufrufe je Lauf (wie `first_craft_step`).
+- **Neu 04:44 (erster Lauf nach dem Pfad-Fix):** `build_box` kommt jetzt überhaupt (Schritt 66 von 184),
+  aber mit `95..97 × 144..148 × -32..-30 hollow` — die Box überlappt das Ruinenportal, Ergebnis `placed 0,
+  queue empty, 2 gaps`. Danach setzt der Agent die Wände manuell, baut sich dabei aus (`no path from 96,145,-28
+  to 96,145,-31`) und beendet den Lauf bei z=-28 ohne Dach über dem Kopf: `roof=open at 96,147,-28 · walls 0/4`.
+  Der Punkt bleibt offen; neu ist die Teilmessung „erster build_box-Schritt" (66, Ziel < 20).
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 
@@ -45,12 +50,21 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Ziel:** Bei Nacht-Szenarien mit Mob-Ziel muss `find_entities` vor dem Graben kommen; Graben ohne
   Zielbezug (kein Erz, kein Drop) soll der Agent unterlassen.
 
-## 5. `WalkTask` akzeptiert 2 Blöcke Fehlabstand als Ankunft
+## 5. ~~`WalkTask` akzeptiert 2 Blöcke Fehlabstand als Ankunft~~ — erledigt 2026-12-06
 
 - **Beobachtung:** `walk[3/3] -> OK {"arrived":true,"pos":[99,135,-28],"goal":[99,133,-28]}` — der Bot
   stand zwei Blöcke über dem Ziel und meldete Erfolg.
-- **Ursache:** `WalkTask.finish()` prüft nur `distance > 2.0`; zwei Blöcke vertikal sind genau 2.0.
-- **Ziel:** Ankunft nur bei horizontal ≤ 1,5 Blöcken **und** vertikal ≤ 1 Block; sonst `arrived:false`.
+- **Ursache (tiefer als notiert):** `Navigator.findPath` rief `GridAStar.find(…, goalRadius = 1)`, also galt
+  jede Zelle im 3×3×3-Würfel um das Ziel als erreicht. Bei einem Nachbarziel lieferte A* nur den Startknoten
+  (`walk[1/1]`) und `WalkTask` meldete Ankunft, ohne einen Tick zu laufen. Zusätzlich rechnete
+  `WalkTask.finish()` mit `blockPosition()` (gefloorte Zelle), sodass eine Diagonale von 1,73 Blöcken unter
+  der 2,0-Grenze lag.
+- **Fix:** `goalRadius = 0`; `finish()` misst die echte Position gegen die Blockmitte des Ziels
+  (horizontal ≤ 1,0 **und** vertikal ≤ 1,0), sonst `arrived:false` mit „stopped … blocks away".
+- **Beleg:** Lauf 04:44 · `MoveToTask: planned 2/3 waypoints` + `WalkTask arrived at 96,145,-31` nach echtem
+  Lauf, Position 96,145,-32 → 96,145,-28; 32 Ankünfte, 0 `WalkTask failed`; Regression `wood-to-sword`
+  04:50 PASS (Bot lief bis 86,132,-37 zum Holzfällen). Szenario `shelter-night` bleibt aus Planungsgründen
+  offen (siehe Punkt 1).
 
 ## 6. Guides für Drittmods
 

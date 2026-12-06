@@ -40,7 +40,11 @@ public final class Navigator {
 			new GridAStar.Node(start.getX(), start.getY(), start.getZ()),
 			new GridAStar.Node(goal.getX(), goal.getY(), goal.getZ()),
 			maxNodes,
-			1
+			// Radius 1 treated every cell within a 3x3x3 cube around the goal as
+			// reached, so move_to to an adjacent block returned a one-node path
+			// and the bot "arrived" without moving. Paths must end on the goal
+			// itself; an unreachable goal has to fail loudly instead.
+			0
 		);
 		if (nodes == null || nodes.isEmpty()) {
 			return null;
