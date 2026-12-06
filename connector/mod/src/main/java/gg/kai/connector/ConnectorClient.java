@@ -47,6 +47,7 @@ public final class ConnectorClient implements ClientModInitializer {
 	/** Block the path follower is breaking right now, and for how many ticks. */
 	private static BlockPos digTarget;
 	private static int digTicks;
+	private static final DigGuard digGuard = new DigGuard();
 	private static BlockPos mineTarget;
 	private static BlockPos placeTarget;
 	private static BlockPos pendingMine;
@@ -261,6 +262,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			goal = null;
 			path = null;
 			digTarget = null;
+			digGuard.reset();
 			return;
 		}
 		if (keyForward == null) {
@@ -346,6 +348,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				lastDetail = "arrived at " + goal;
 				goal = null;
 				path = null;
+				digGuard.reset();
 				if (pendingMine != null) {
 					mineTarget = pendingMine;
 					pendingMine = null;
@@ -362,6 +365,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				Vec3 delta = center.subtract(player.position());
 				double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 				if (horizontal < 0.9) {
+					digGuard.entered(waypoint);
 					pathIndex++;
 				} else {
 					float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
@@ -384,6 +388,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				lastDetail = "stuck at " + position;
 				goal = null;
 				path = null;
+				digGuard.reset();
 				walkTarget = null;
 				stuckTicks = 0;
 			}
@@ -416,11 +421,13 @@ public final class ConnectorClient implements ClientModInitializer {
 			return true;
 		}
 		releaseKeys(client);
+		// A fresh dig (after a replan) of a block dug before means the server put it back.
+		boolean rejected = digTarget == null && !digGuard.tryDig(block);
 		if (!block.equals(digTarget)) {
 			digTarget = block;
 			digTicks = 0;
 		}
-		if (++digTicks > DIG_TIMEOUT_TICKS) {
+		if (rejected || ++digTicks > DIG_TIMEOUT_TICKS) {
 			abortDig(client);
 			lastDetail = "dig timeout at " + coords(block);
 			goal = null;
@@ -433,11 +440,13 @@ public final class ConnectorClient implements ClientModInitializer {
 		return true;
 	}
 
+	/** Stop any dig in progress; callers drop or replace the goal, so the attempt counts go too. */
 	private static void abortDig(Minecraft client) {
 		if (digTarget != null && client.gameMode != null) {
 			client.gameMode.stopDestroyBlock();
 		}
 		digTarget = null;
+		digGuard.reset();
 	}
 
 	private static String coords(BlockPos pos) {
