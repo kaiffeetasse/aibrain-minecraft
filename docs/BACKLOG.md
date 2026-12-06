@@ -322,7 +322,39 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   stehen zu bleiben; (c) `lab.py` soll einen Spielertod als Infrastruktur-Ereignis ausweisen
   (Backlog 10), damit dieser Fall nicht als Szenario-FAIL zählt.
 
+## 15. Agent stirbt auf dem Weg zum Ziel an einem Zombie (23:54)
+
+- **Beobachtung:** Wiederholungslauf `bow-from-spider` 2026-12-06 23:53: `find_entities(spider, radius=96)`
+  lief, danach Reise in Richtung Ziel — nach **34** Schritten `AIBrain was slain by Zombie` (23:54:09),
+  `Agent failed: virtual player disappeared`, Prüfung `bow — none of minecraft:bow`. Anschließend **12 Tode**
+  in Folge (23:54:21–23:56:03): der Auto-Respawn setzte den Bot auf den „last safe spot" (85.8, 118.7, -25.1),
+  mitten in dieselbe Zombie-Gruppe; erst `difficulty peaceful` beendete die Schleife.
+- **Ziel:** (a) Bei HP-Verlust mit Hostile in Reichweite kämpfen (Schwert ist ausgerüstet) oder Abstand
+  gewinnen, statt weiterzulaufen; (b) `Auto-respawn`-Ziel prüfen (kein Hostile im 16-Block-Radius, sonst
+  nächsten Kandidaten nehmen); (c) `lab.py` markiert Spielertod als INFRA (Backlog 12c), damit ein Mob-Tod
+  nicht als Szenario-FAIL zählt — hier war es jedoch ein echter Bot-Fehler, deshalb bleibt der Lauf FAIL.
+- **Prüfung:** `difficulty normal`, Zombie ≤ 10 Blöcke → entweder `AttackTask ok: defeated` oder Bot
+  > 16 Blöcke entfernt mit HP > 10; `runs.jsonl` ohne `virtual player disappeared` in einem PASS-Lauf.
+
 ## Erledigt
+
+### `find_entities` blind jenseits von 64 Blöcken — erledigt 2026-12-06 23:52
+
+- **Beobachtung:** `bow-from-spider` 23:43 · 14 × `find_entities(spider, radius=64)` → `count 0`, während
+  Spinnen bei `107.5, 129, -96.5` (≈86 Blöcke) und `147.5, 118, 69.5` (≈96) standen. Kein `attack`, 295
+  Schritte, Bot blieb im Krater.
+- **Ursache:** Radius-Deckel 64 (größere Anfragen wurden still gekappt) plus `entitySearchEmpty`, das nach
+  einer leeren Suche jedes `move_to` > 24 Blöcke verweigerte — die Reise zum Mob war damit gesperrt.
+- **Fix:** Deckel 128; typisierte Suche ohne Treffer scannt bis 192 Blöcke und antwortet
+  `nearest_beyond_radius` + `hint` (Richtung, Koordinaten). `entitySearchEmpty` nur noch wahr, wenn kein
+  Ziel bekannt ist.
+- **Beleg:** `find_entities(type=minecraft:spider, radius=16)` → `{"ok":true,"radius":16,"count":0,"entities":[],
+  "nearest_beyond_radius":{"type":"minecraft:spider","pos":[163.0,143.0,-96.2],"block_pos":"163, 143, -97",
+  "distance":87.8,"direction":"northeast"},"hint":"… 87.8 blocks northeast at 163, 143, -97 …"}`; direkt danach
+  `Tool move_to {"x":103,"y":136,"z":-37} -> task` ohne Verweigerung (Log 23:50:47). Im echten Lauf 23:53
+  `find_entities {"type":"minecraft:spider","radius":96}` akzeptiert. Offen bleibt der Tod auf dem Weg
+  (Backlog 15).
+
 
 ### Voller Rucksack wurde als „kann nicht aufheben" gemeldet — erledigt 2026-12-06 18:43
 

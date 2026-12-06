@@ -71,7 +71,8 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | Beide Körper gleichzeitig online | `rcon.py "list"` (Port 25576) | `2 of a max of 20 players online: AIBrain, headlessbot` |
 | Connector-Status | `curl :18799/state` | `inGame:true`, `pos:[100.77,145.0,-28.5]`, `health:20`, `onGround:true` |
 | Connector bewegt sich auf Befehl | `curl ":18799/move?x=110&y=145&z=-28.5"` | `pos` danach `[106.70,142.17,-28.5]`, Detail `walking 3.3 blocks to (110.0, 145.0, -28.5)` |
-| Labor-Fortschritt | `python3 scripts/lab.py --status` | **6/9 bestanden**; `furnace-smelt` PASS 22:31 (`minecraft:iron_ingot x3`, Ofen bei 100,131,-37, 3 Roh-Erz mit Steinspitzhacke). Offen: `bow-from-spider`, `fish-with-rod`, `farm-wheat` (nie gelaufen). Achtung: der `wood-to-sword`-Datensatz 22:33 ist **ungültig** (PASS ohne Craft, Startinventar erfüllte alle Prüfungen — Backlog 13) |
+| Labor-Fortschritt | `python3 scripts/lab.py --status` | **6/9 bestanden**; offen: `bow-from-spider` (23:43 FAIL: 14 × `find_entities` leer bei 86 Blöcken Abstand; 23:53 nach Radius-Fix erneut FAIL, weil ein Zombie den Bot auf dem Weg tötete — Backlog 15), `fish-with-rod`, `farm-wheat`. Der `wood-to-sword`-Datensatz 22:33 ist **ungültig** (PASS ohne Craft, Startinventar erfüllte alle Prüfungen — Backlog 13) |
+| `find_entities` nennt Ziele jenseits des Radius | Agent-Aufruf 23:50 (Build 23:47) | `{"ok":true,"radius":16,"count":0,…,"nearest_beyond_radius":{"distance":87.8,"direction":"northeast","block_pos":"163, 143, -97"},"hint":"… 87.8 blocks northeast …"}`; danach startete `move_to` ohne Verweigerung (Log 23:50:47) |
 | Whitelist-Falle bestätigt | Client mit `HeadlessBot` | Kick „You are not white-listed", obwohl `headlessbot` eingetragen ist → namenssensitiv |
 
 **Was das *nicht* belegt:** Der Connector ist nur auf unserem eigenen, unmodifizierten

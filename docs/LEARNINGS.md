@@ -516,3 +516,31 @@ Der Stunden-Cronjob ergänzt diese Datei.
   verwenden; bis dahin ist der Datensatz von 22:33:15 ungültig und nicht als Fortschritt zu zitieren.
 - **Regel:** Ein PASS braucht mindestens eine gemessene Zustandsänderung, die zur Aufgabe gehört
   (hier: erster `craft`-Schritt vorhanden und Schwert-Zuwachs ≥ 1).
+
+## 2026-12-06 · `find_entities` sagte „nichts da", während der Mob 87 Blöcke entfernt stand
+
+- **Erkenntnis:** `bow-from-spider` 23:43 FAIL nach 295 Schritten: **14 ×** `find_entities(type=spider, radius=64)`
+  → `count 0`, **0** `attack`-Aufrufe, Bot blieb im eigenen Krater (96.9, 125, -10.5). Zeitgleich standen
+  zwei Spinnen in der Welt: `107.5, 129, -96.5` (≈86 Blöcke) und `147.5, 118, 69.5` (≈96 Blöcke) —
+  belegt per RCON `execute as @e[type=minecraft:spider] run data get entity @s Pos`.
+- **Ursache:** Zwei Dinge griffen zusammen. (1) `find_entities` deckelte `radius` auf **64** und antwortete
+  nur `count:0` — kein Hinweis, dass die gesuchte Art überhaupt existiert. (2) Das Flag `entitySearchEmpty`
+  verweigerte danach jedes `move_to` > 24 Blöcke („refusing to travel … to a guess") — also genau die Reise,
+  die zum Mob geführt hätte. Ohne Ziel plante der Agent nur Häppchen und grub stattdessen.
+- **Fix:** `CoreTools.findEntitiesTool` — Radius-Deckel 64 → **128**; findet eine typisierte Suche im Radius
+  nichts, scannt sie bis 192 Blöcke und liefert `nearest_beyond_radius` {`pos`, `block_pos`, `distance`,
+  `direction`} plus `hint` mit Kompassrichtung und Koordinaten. `entitySearchEmpty` bleibt nur wahr, wenn
+  wirklich kein Ziel bekannt ist — der Anti-Wander-Schutz bleibt damit scharf.
+- **Beleg (Ende-zu-Ende, Build 23:47, Serverstart 23:52):** Agent-Aufruf `find_entities(type=minecraft:spider,
+  radius=16)` → `{"ok":true,"radius":16,"count":0,"entities":[],"nearest_beyond_radius":{"type":"minecraft:spider",
+  "pos":[163.0,143.0,-96.2],"block_pos":"163, 143, -97","distance":87.8,"direction":"northeast"},
+  "hint":"no minecraft:spider within 16 blocks; nearest one is 87.8 blocks northeast at 163, 143, -97 — walk
+  there with move_to calls of at most 128 blocks instead of searching in place again"}`.
+  Wächter-Beleg: nach genau dieser Antwort lief `Tool move_to {"x":103,"y":136,"z":-37} -> task` **ohne**
+  Verweigerung (Log 23:50:47). Im Wiederholungslauf 23:53 wurde `find_entities {"type":"minecraft:spider",
+  "radius":96}` akzeptiert (vorher hätte der Deckel 64 daraus still 64 gemacht).
+- **Neuer Fehlschlag im Wiederholungslauf (andere Ursache, nicht in diesem Lauf gefixt):** nach 34 Schritten
+  `AIBrain was slain by Zombie` (23:54:09), danach 12 Tode in Folge, weil der Auto-Respawn am „last safe spot"
+  mitten in der Zombie-Gruppe landete (23:54:21–23:56:03). Backlog 15.
+- **Regel:** „nichts im Suchradius" und „existiert nicht" müssen verschiedene Antworten sein — sonst sperrt
+  der Anti-Wander-Schutz genau die Bewegung, die den Mob erreicht.
