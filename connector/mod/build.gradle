@@ -12,6 +12,10 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	testImplementation platform('org.junit:junit-bom:6.1.0')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -27,4 +31,8 @@ java {
 processResources {
 	inputs.property "version", project.version
 	filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+tasks.withType(Test).configureEach {
+	useJUnitPlatform()
 }

@@ -37,11 +37,16 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final int PORT = Integer.getInteger("connector.port", 18799);
 	/** Loopback by default; the docker image sets 0.0.0.0 and publishes the port on 127.0.0.1 only. */
 	private static final String BIND = System.getProperty("connector.bind", "127.0.0.1");
+	/** Give up on a block the path wants dug after this many ticks (10 s). */
+	private static final int DIG_TIMEOUT_TICKS = 200;
 
 	private static Vec3 walkTarget;
 	private static BlockPos goal;
-	private static List<BlockPos> path;
+	private static List<Pathfinder.Step> path;
 	private static int pathIndex;
+	/** Block the path follower is breaking right now, and for how many ticks. */
+	private static BlockPos digTarget;
+	private static int digTicks;
 	private static BlockPos mineTarget;
 	private static BlockPos placeTarget;
 	private static BlockPos pendingMine;
@@ -134,6 +139,7 @@ public final class ConnectorClient implements ClientModInitializer {
 					walkTarget = new Vec3(num(query, "x"), num(query, "y"), num(query, "z"));
 					goal = null;
 					path = null;
+					abortDig(client);
 					lastDetail = "walk to " + walkTarget;
 				});
 				respond(exchange, "{\"ok\":true}");
@@ -145,6 +151,7 @@ public final class ConnectorClient implements ClientModInitializer {
 					goal = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
 					path = null;
 					walkTarget = null;
+					abortDig(client);
 					lastDetail = "goto " + goal;
 				});
 				respond(exchange, "{\"ok\":true}");
@@ -157,6 +164,7 @@ public final class ConnectorClient implements ClientModInitializer {
 					placeTarget = null;
 					goal = null;
 					path = null;
+					abortDig(client);
 					releaseKeys(client);
 					lastDetail = "stopped";
 				});
@@ -252,6 +260,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			placeTarget = null;
 			goal = null;
 			path = null;
+			digTarget = null;
 			return;
 		}
 		if (keyForward == null) {
@@ -321,7 +330,7 @@ public final class ConnectorClient implements ClientModInitializer {
 
 		// A* path following.
 		if (goal != null && path == null) {
-			path = Pathfinder.find(client.level, player.blockPosition(), goal, 256);
+			path = Pathfinder.find(client.level, player, player.blockPosition(), goal, 256);
 			pathIndex = 0;
 			if (path == null || path.isEmpty()) {
 				lastDetail = "no path to " + goal;
@@ -345,8 +354,10 @@ public final class ConnectorClient implements ClientModInitializer {
 					placeTarget = pendingPlace;
 					pendingPlace = null;
 				}
+			} else if (digStep(client, player, path.get(pathIndex))) {
+				// Breaking the way open; steering resumes on a fresh path.
 			} else {
-				BlockPos waypoint = path.get(pathIndex);
+				BlockPos waypoint = path.get(pathIndex).feet();
 				Vec3 center = new Vec3(waypoint.getX() + 0.5, player.getY(), waypoint.getZ() + 0.5);
 				Vec3 delta = center.subtract(player.position());
 				double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
@@ -363,8 +374,10 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 
 		// Stuck guard: if the player does not move for three seconds, stop honestly.
+		// Standing still while digging is expected; the dig has its own timeout.
 		Vec3 position = player.position();
-		if (position.distanceToSqr(lastPosition) < 0.0025 && (path != null || walkTarget != null)) {
+		if (digTarget == null && position.distanceToSqr(lastPosition) < 0.0025
+			&& (path != null || walkTarget != null)) {
 			stuckTicks++;
 			if (stuckTicks > 60) {
 				releaseKeys(client);
@@ -378,6 +391,57 @@ public final class ConnectorClient implements ClientModInitializer {
 			stuckTicks = 0;
 			lastPosition = position;
 		}
+	}
+
+	/**
+	 * Break the blocks of {@code step} that are still solid, one per call: stand still,
+	 * aim, keep destroying. Returns false once the step is clear and can be walked into.
+	 * A finished dig drops the path so the next tick plans again from the opened terrain.
+	 */
+	private static boolean digStep(Minecraft client, LocalPlayer player, Pathfinder.Step step) {
+		Terrain terrain = Terrain.of(client.level, player);
+		BlockPos block = null;
+		for (BlockPos candidate : step.dig()) {
+			if (!terrain.passable(candidate)) {
+				block = candidate;
+				break;
+			}
+		}
+		if (block == null) {
+			if (digTarget == null) {
+				return false;
+			}
+			digTarget = null;
+			path = null;
+			return true;
+		}
+		releaseKeys(client);
+		if (!block.equals(digTarget)) {
+			digTarget = block;
+			digTicks = 0;
+		}
+		if (++digTicks > DIG_TIMEOUT_TICKS) {
+			abortDig(client);
+			lastDetail = "dig timeout at " + coords(block);
+			goal = null;
+			path = null;
+			return true;
+		}
+		lookAt(player, Vec3.atCenterOf(block));
+		client.gameMode.continueDestroyBlock(block, Direction.UP);
+		lastDetail = "digging " + coords(block);
+		return true;
+	}
+
+	private static void abortDig(Minecraft client) {
+		if (digTarget != null && client.gameMode != null) {
+			client.gameMode.stopDestroyBlock();
+		}
+		digTarget = null;
+	}
+
+	private static String coords(BlockPos pos) {
+		return pos.getX() + "," + pos.getY() + "," + pos.getZ();
 	}
 
 	private static void lookAt(LocalPlayer player, Vec3 target) {
