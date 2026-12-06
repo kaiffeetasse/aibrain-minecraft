@@ -116,6 +116,13 @@ public final class PlaceBlockTask implements BotTask {
 			Vec3 hitPoint = Vec3.atCenterOf(support).add(
 				face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
 			BlockHitResult hit = new BlockHitResult(hitPoint, face, support, false);
+			// Aim at the face that is actually clicked, not at the empty target cell:
+			// looking into thin air failed every roof cell above eye level.
+			BotActions.lookAt(bot, hitPoint);
+			bot.gameMode.useItemOn(bot, level, stack, InteractionHand.MAIN_HAND, hit);
+			if (!level.getBlockState(target).isAir()) {
+				return true;
+			}
 			BotActions.lookAt(bot, Vec3.atCenterOf(target));
 			bot.gameMode.useItemOn(bot, level, stack, InteractionHand.MAIN_HAND, hit);
 			if (!level.getBlockState(target).isAir()) {

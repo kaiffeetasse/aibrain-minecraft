@@ -577,6 +577,8 @@ public final class CoreTools {
 		properties.add("z2", integer("Second corner z"));
 		properties.add("block", string("Block item id to build with, e.g. minecraft:oak_planks"));
 		properties.add("hollow", bool("true builds only the outer shell, false fills the whole box"));
+		properties.add("door", string("Optional doorway side: n, s, e or w. Leaves a two-block-high gap in the "
+			+ "middle of that wall and walks you inside when the shell is done."));
 		return ToolRegistry.tool("build_box",
 			"Builds a solid or hollow box between two corners, bottom layer first, nearest block first, "
 				+ "verifying every placement. Use it for floors, walls, roofs and simple houses instead of "
@@ -595,12 +597,16 @@ public final class CoreTools {
 				BlockPos cornerA = new BlockPos(reqInt(args, "x1"), reqInt(args, "y1"), reqInt(args, "z1"));
 				BlockPos cornerB = new BlockPos(reqInt(args, "x2"), reqInt(args, "y2"), reqInt(args, "z2"));
 				boolean hollow = args.has("hollow") && args.get("hollow").getAsBoolean();
-				String problem = gg.kai.aibrain.bot.tasks.BuildBoxTask.preflight(bot, cornerA, cornerB, item, hollow);
+				String door = args.has("door") ? args.get("door").getAsString().trim().toLowerCase(java.util.Locale.ROOT) : "";
+				if (!door.isEmpty() && !java.util.Set.of("n", "s", "e", "w").contains(door)) {
+					return ToolCallResult.error("door must be one of n, s, e, w (or omitted)");
+				}
+				String problem = gg.kai.aibrain.bot.tasks.BuildBoxTask.preflight(bot, cornerA, cornerB, item, hollow, door);
 				if (problem != null) {
 					gg.kai.aibrain.AIBrainMod.LOGGER.info("build_box refused: {}", problem);
 					return ToolCallResult.error("build_box refused before placing anything: " + problem);
 				}
-				return ToolCallResult.action(new gg.kai.aibrain.bot.tasks.BuildBoxTask(cornerA, cornerB, item, hollow));
+				return ToolCallResult.action(new gg.kai.aibrain.bot.tasks.BuildBoxTask(cornerA, cornerB, item, hollow, door));
 			});
 	}
 

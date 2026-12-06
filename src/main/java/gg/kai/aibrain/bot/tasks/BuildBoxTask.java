@@ -35,11 +35,13 @@ public final class BuildBoxTask implements BotTask {
 	private final int maxY;
 	private final int minZ;
 	private final int maxZ;
+	private final String doorSide;
 	private int placed;
 	private int skipped;
 	private int blockedSelf;
 	private int ticks;
 	private WalkTask walk;
+	private WalkTask enter;
 	private BlockPos current;
 	private boolean done;
 	private boolean failed;
@@ -47,7 +49,12 @@ public final class BuildBoxTask implements BotTask {
 	private String result;
 
 	public BuildBoxTask(BlockPos a, BlockPos b, Item item, boolean hollow) {
+		this(a, b, item, hollow, "");
+	}
+
+	public BuildBoxTask(BlockPos a, BlockPos b, Item item, boolean hollow, String doorSide) {
 		this.item = item;
+		this.doorSide = doorSide == null ? "" : doorSide.trim().toLowerCase(java.util.Locale.ROOT);
 		this.label = a.toShortString() + ".." + b.toShortString() + (hollow ? " hollow" : " solid");
 		this.minX = Math.min(a.getX(), b.getX());
 		this.maxX = Math.max(a.getX(), b.getX());
@@ -59,8 +66,7 @@ public final class BuildBoxTask implements BotTask {
 		for (int y = minY; y <= maxY; y++) {
 			for (int x = minX; x <= maxX; x++) {
 				for (int z = minZ; z <= maxZ; z++) {
-					boolean edge = x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
-					if (hollow && !edge) {
+					if (!isShellCell(x, y, z, hollow)) {
 						continue;
 					}
 					positions.add(new BlockPos(x, y, z));
@@ -73,6 +79,38 @@ public final class BuildBoxTask implements BotTask {
 			.thenComparingDouble(pos -> (pos.getX() - cx) * (pos.getX() - cx) + (pos.getZ() - cz) * (pos.getZ() - cz)));
 		queue.addAll(positions);
 		allPositions.addAll(positions);
+	}
+
+	/** Cell belongs to the shell: an edge cell (or any cell when solid), minus the doorway. */
+	private boolean isShellCell(int x, int y, int z, boolean hollow) {
+		return shellCell(x, y, z, minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide);
+	}
+
+	/** Same rule for the static pre-flight, which has no instance bounds. */
+	static boolean shellCell(int x, int y, int z, int minX, int maxX, int minY, int maxY,
+			int minZ, int maxZ, boolean hollow, String side) {
+		boolean edge = x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
+		if (hollow && !edge) {
+			return false;
+		}
+		return !isDoor(x, y, z, minX, maxX, minY, maxY, minZ, maxZ, side);
+	}
+
+	/** A doorway is two blocks high at standing level (above the floor layer). */
+	static boolean isDoor(int x, int y, int z, int minX, int maxX, int minY, int maxY,
+			int minZ, int maxZ, String side) {
+		if (side == null || side.isEmpty() || (y != minY + 1 && y != minY + 2)) {
+			return false;
+		}
+		int midX = (minX + maxX) / 2;
+		int midZ = (minZ + maxZ) / 2;
+		return switch (side) {
+			case "n" -> z == minZ && x == midX;
+			case "s" -> z == maxZ && x == midX;
+			case "w" -> x == minX && z == midZ;
+			case "e" -> x == maxX && z == midZ;
+			default -> false;
+		};
 	}
 
 	@Override
@@ -122,6 +160,9 @@ public final class BuildBoxTask implements BotTask {
 		if (current == null) {
 			current = nextTarget(bot);
 			if (current == null) {
+				if (!enterBox(bot)) {
+					return;
+				}
 				finish(bot, "queue empty, placed " + placed + " blocks");
 				return;
 			}
@@ -165,6 +206,36 @@ public final class BuildBoxTask implements BotTask {
 		current = null;
 	}
 
+	/** After the shell is complete, walk in through the doorway. */
+	private boolean enterBox(AIBrainPlayer bot) {
+		if (doorSide.isEmpty() || insideVolume(bot.blockPosition())) {
+			return true;
+		}
+		BlockPos inside = new BlockPos((minX + maxX) / 2, minY, (minZ + maxZ) / 2);
+		if (!bot.level().getBlockState(inside).isAir() || !bot.level().getBlockState(inside.above()).isAir()) {
+			return true;
+		}
+		if (enter == null) {
+			List<Vec3> path = Navigator.findPath(bot.level(), bot.blockPosition(), inside);
+			if (path == null) {
+				finish(bot, "shell built but no path inside through the " + doorSide + " door");
+				return false;
+			}
+			enter = new WalkTask(path, inside);
+		}
+		enter.tick(bot);
+		if (!enter.isDone()) {
+			return false;
+		}
+		WalkTask completed = enter;
+		enter = null;
+		if (completed.isFailed()) {
+			finish(bot, "could not walk in: " + completed.status());
+			return false;
+		}
+		return true;
+	}
+
 	/**
 	 * Pre-flight for a requested box: returns a readable problem, or null when
 	 * the box can still become a shelter at the requested site.
@@ -176,7 +247,8 @@ public final class BuildBoxTask implements BotTask {
 	 *  - the bot's own body is inside the box, so the shell seals the bot in and
 	 *    every following move_to ends in "no path" against its own walls.
 	 */
-	public static String preflight(AIBrainPlayer bot, BlockPos a, BlockPos b, Item item, boolean hollow) {
+	public static String preflight(AIBrainPlayer bot, BlockPos a, BlockPos b, Item item, boolean hollow,
+			String doorSide) {
 		int minX = Math.min(a.getX(), b.getX());
 		int maxX = Math.max(a.getX(), b.getX());
 		int minY = Math.min(a.getY(), b.getY());
@@ -187,11 +259,12 @@ public final class BuildBoxTask implements BotTask {
 			return "box is larger than 16 blocks on a side; split it into smaller boxes";
 		}
 		BlockPos feet = bot.blockPosition();
-		if (inside(feet, minX, maxX, minY, maxY, minZ, maxZ)
-			|| inside(feet.above(), minX, maxX, minY, maxY, minZ, maxZ)) {
-			return "you are standing inside the box (feet " + feet.toShortString()
-				+ "); a shell built around yourself seals you in — step outside the footprint first,"
-				+ " e.g. move_to " + (maxX + 2) + " " + feet.getY() + " " + feet.getZ();
+		if (shellCell(feet.getX(), feet.getY(), feet.getZ(), minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide)
+			|| shellCell(feet.above().getX(), feet.above().getY(), feet.above().getZ(),
+				minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide)) {
+			return "you are standing in a wall cell (feet " + feet.toShortString()
+				+ "); step one block aside so the shell has no hole there, e.g. move_to "
+				+ (maxX + 2) + " " + feet.getY() + " " + feet.getZ();
 		}
 		for (int x = minX; x <= maxX; x++) {
 			for (int z = minZ; z <= maxZ; z++) {
@@ -214,6 +287,9 @@ public final class BuildBoxTask implements BotTask {
 				for (int z = minZ; z <= maxZ; z++) {
 					boolean edge = x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
 					if (hollow && !edge) {
+						continue;
+					}
+					if (isDoor(x, y, z, minX, maxX, minY, maxY, minZ, maxZ, doorSide)) {
 						continue;
 					}
 					BlockState state = bot.level().getBlockState(new BlockPos(x, y, z));
@@ -239,14 +315,14 @@ public final class BuildBoxTask implements BotTask {
 	}
 
 	/**
-	 * A stand position is unusable when the bot's feet or head would occupy a cell
-	 * of the box: the shell then has a hole exactly where the bot stands, because
-	 * vanilla never places a block into an entity. Standing on top of the roof
-	 * (y = maxY + 1) stays allowed, that is often the only spot for the last
-	 * roof cell.
+	 * The shell cell in the bot's own column can never be filled: vanilla refuses
+	 * to place a block into an entity. Standing *inside* a hollow box is fine as
+	 * long as feet and head are interior cells — that is exactly how a player
+	 * builds a hut, and building from inside is the only way to reach the roof
+	 * centre. Walking out is only needed when the bot occupies a shell cell.
 	 */
 	private boolean standsInBox(BlockPos feet) {
-		return insideVolume(feet) || insideVolume(feet.above());
+		return allPositions.contains(feet) || allPositions.contains(feet.above());
 	}
 
 	private static boolean inside(BlockPos pos, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {

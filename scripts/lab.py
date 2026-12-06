@@ -214,9 +214,11 @@ SCENARIOS: list[dict] = [
         "id": "shelter-night",
         "title": "Unterschlupf bauen",
         "goal": "Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben.",
-        "task": "Build a small closed shelter (walls at least 3 blocks high, a roof, one entrance you can "
-                "close) near your position, then stay inside until morning. Use build_box, then check "
-                "with scan_blocks that no cell above your head is still air.",
+        "task": "Build a small shelter around yourself with build_box: a hollow box 3 wide, 3 deep and 4 high "
+                "(floor at your feet minus one, roof two blocks above your head) with door=\"s\", then stay "
+                "inside. If build_box refuses, read the reason and fix exactly that (step aside, gather more "
+                "blocks, pick a spot with open sky). Then confirm with get_state that you are inside and the "
+                "cell above your head is not air.",
         "setup": ["time set night"],
         "checks": [("alive", check_alive()), ("shelter", check_shelter())],
         "timeout": 1200,

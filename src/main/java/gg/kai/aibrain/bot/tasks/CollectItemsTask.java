@@ -26,6 +26,8 @@ public final class CollectItemsTask implements BotTask {
 	private int collected;
 	private int startCount = -1;
 	private int unreachable;
+	private int blockedTicks;
+	private String blockedAt = "";
 	private double lastDistance = Double.MAX_VALUE;
 	private int stallTicks;
 	private boolean done;
@@ -46,7 +48,7 @@ public final class CollectItemsTask implements BotTask {
 			startCount = BotActions.countAllItems(bot);
 		}
 		if (ticks > 20 * 15) {
-			finish(bot, "timeout after " + ticks + " ticks");
+			finish(bot, "timeout after " + ticks + " ticks", BotActions.countAllItems(bot) > startCount);
 			return;
 		}
 
@@ -58,7 +60,8 @@ public final class CollectItemsTask implements BotTask {
 		if (drops.isEmpty()) {
 			// The entity index lags a tick after a kill or a break.
 			if (ticks > 25) {
-				finish(bot, ignored.isEmpty() ? "no drops in range" : "unreachable drops skipped");
+				finish(bot, ignored.isEmpty() ? "no drops in range" : "unreachable drops skipped",
+					BotActions.countAllItems(bot) > startCount);
 			}
 			return;
 		}
@@ -71,7 +74,28 @@ public final class CollectItemsTask implements BotTask {
 		}
 		double distance = nearest.position().distanceTo(bot.position());
 		if (distance <= 2.0) {
+			int before = BotActions.countAllItems(bot);
 			BotActions.pickupNearbyItems(bot, 3.0);
+			if (BotActions.countAllItems(bot) == before) {
+				// Standing on the drop and still nothing entered the inventory:
+				// either it is stuck in the world or there is no free slot. A
+				// full inventory is the common case and must be named, not
+				// retried until the timeout (measured 2026-12-06 17:20).
+				blockedTicks++;
+				blockedAt = nearest.blockPosition().toShortString();
+				if (blockedTicks > 40) {
+					boolean full = !BotActions.hasFreeSlot(bot);
+					finish(bot, (full
+							? "inventory full (" + BotActions.usedSlots(bot) + "/" + bot.getInventory().getContainerSize()
+								+ " slots): drop something first, the item stays at " + blockedAt
+							: "cannot pick up " + nearest.getItem().getItem() + " at " + blockedAt
+								+ " although it is within reach"),
+						false);
+					return;
+				}
+			} else {
+				blockedTicks = 0;
+			}
 			stallTicks = 0;
 			lastDistance = Double.MAX_VALUE;
 			return;
@@ -95,15 +119,15 @@ public final class CollectItemsTask implements BotTask {
 		BotActions.stepToward(bot, nearest.position(), 0.3);
 	}
 
-	private void finish(AIBrainPlayer bot, String detail) {
+	private void finish(AIBrainPlayer bot, String detail, boolean ok) {
 		done = true;
 		collected = BotActions.countAllItems(bot);
 		int gained = startCount < 0 ? 0 : collected - startCount;
-		boolean ok = gained > 0 || ignored.isEmpty();
+		boolean full = !BotActions.hasFreeSlot(bot);
 		failed = !ok;
 		result = String.format(
-			"{\"ok\":%s,\"items\":%d,\"gained\":%d,\"unreachable\":%d,\"detail\":\"%s\"}",
-			ok, collected, gained, unreachable, detail.replace("\"", "'"));
+			"{\"ok\":%s,\"items\":%d,\"gained\":%d,\"unreachable\":%d,\"inventory_full\":%s,\"detail\":\"%s\"}",
+			ok, collected, gained, unreachable, full, detail.replace("\"", "'"));
 		AIBrainMod.LOGGER.info("CollectItemsTask {} after {} ticks: {}", ok ? "ok" : "failed", ticks, detail);
 	}
 

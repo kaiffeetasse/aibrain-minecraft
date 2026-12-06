@@ -24,6 +24,13 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Fix:** `WalkTask` prüft die echte Distanz zum Ziel und scheitert, wenn mehr als zwei Blöcke fehlen.
 - **Beleg:** Nach dem Fix lief der Bot von x=96.0 nach x=88.0 (acht Blöcke West) und meldete korrekt Erfolg.
 
+## 2026-12-06 · Shelter scheiterte an der eigenen Bauweise
+
+- **Erkenntnis:** 13 Läufe von `shelter-night` endeten mit „roof=open, walls 0/4", obwohl der Bot 28 Blöcke gesetzt hatte.
+- **Ursache:** `build_box` baute eine geschlossene Hülle; der Bot musste aus dem Footprint treten und stand danach draußen. Zusätzlich zielte `tryPlaceAt` auf die leere Zielzelle statt auf die angeklickte Fläche, wodurch Dachzellen über Augenhöhe unerreichbar blieben. Und 3×3×3 hat keinen begehbaren Innenraum.
+- **Fix:** Tür-Option (`door=n|s|e|w`, zwei Blöcke hoch auf Fuß-/Kopfhöhe), Bau von innen erlaubt (nur Wandzellen blockieren), Blick auf den Trefferpunkt, Szenario auf 3×4×3 umgestellt.
+- **Beleg:** `BuildBoxTask ok`; Dachmitte und Dach-Süd gesetzt, Tür Luft, Wände Nord/Ost/West gesetzt, Zelle über dem Dach Luft.
+
 ## 2026-12-06 · Collect meldete Erfolg ohne Item
 
 - **Erkenntnis:** `collect_items` lief 30 Sekunden in den Timeout und gab `ok:true` zurück, auch wenn nichts aufgesammelt wurde — der Agent wiederholte dieselbe hoffnungslose Suche.

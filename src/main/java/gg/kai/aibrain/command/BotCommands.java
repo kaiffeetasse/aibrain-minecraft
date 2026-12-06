@@ -70,6 +70,46 @@ public final class BotCommands {
 								context.getSource().sendSuccess(() -> Component.literal("AIBrain baut Block bei " + target.toShortString()), true);
 								return 1;
 							})))))
+			.then(Commands.literal("buildbox")
+				.then(Commands.argument("spec", StringArgumentType.greedyString())
+					.executes(context -> {
+						if (!BotManager.isSpawned()) {
+							context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+							return 0;
+						}
+						String[] parts = StringArgumentType.getString(context, "spec").trim().split("\\s+");
+						if (parts.length < 7) {
+							context.getSource().sendFailure(Component.literal(
+								"Nutzung: /aibrain buildbox x1 y1 z1 x2 y2 z2 <block> [n|s|e|w]"));
+							return 0;
+						}
+						try {
+							BlockPos a = new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+							BlockPos b = new BlockPos(Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), Integer.parseInt(parts[5]));
+							var item = net.minecraft.core.registries.BuiltInRegistries.ITEM
+								.getOptional(net.minecraft.resources.Identifier.parse(parts[6])).orElse(null);
+							if (item == null) {
+								context.getSource().sendFailure(Component.literal("Unbekanntes Item: " + parts[6]));
+								return 0;
+							}
+							String door = parts.length > 7 ? parts[7].toLowerCase(java.util.Locale.ROOT) : "";
+							String problem = gg.kai.aibrain.bot.tasks.BuildBoxTask.preflight(
+								BotManager.getBot(), a, b, item, true, door);
+							if (problem != null) {
+								context.getSource().sendFailure(Component.literal("build_box abgelehnt: " + problem));
+								return 0;
+							}
+							gg.kai.aibrain.bot.TaskManager.submit(
+								new gg.kai.aibrain.bot.tasks.BuildBoxTask(a, b, item, true, door));
+							context.getSource().sendSuccess(() -> Component.literal(
+								"AIBrain baut " + a.toShortString() + ".." + b.toShortString()
+									+ (door.isEmpty() ? "" : " mit Tür " + door)), true);
+							return 1;
+						} catch (NumberFormatException error) {
+							context.getSource().sendFailure(Component.literal("Koordinaten müssen Zahlen sein"));
+							return 0;
+						}
+					})))
 			.then(Commands.literal("agent")
 				.executes(context -> {
 					String line = "AGENT " + (gg.kai.aibrain.agent.AgentController.isBusy() ? "busy" : "idle")

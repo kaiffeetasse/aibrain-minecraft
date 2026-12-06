@@ -224,9 +224,48 @@ public final class BotActions {
 		List<ItemEntity> items = bot.level().getEntitiesOfClass(ItemEntity.class, bot.getBoundingBox().inflate(radius));
 		for (ItemEntity item : items) {
 			if (item.isAlive()) {
+				int before = countAllItems(bot);
 				item.playerTouch(bot);
+				int after = countAllItems(bot);
+				if (after == before) {
+					// Only the failure is worth a log line: a full inventory
+					// used to look like a successful pickup for hours.
+					gg.kai.aibrain.AIBrainMod.LOGGER.info(
+						"pickupNearbyItems refused {} x{} at dist={} (slots {}/{}): nothing entered the inventory",
+						item.getItem().getItem(), item.getItem().getCount(),
+						String.format("%.2f", item.position().distanceTo(bot.position())),
+						usedSlots(bot), bot.getInventory().getContainerSize());
+				}
 			}
 		}
+	}
+
+	/**
+	 * True when at least one inventory slot is empty. A full inventory silently
+	 * defeats every pickup: {@code ItemEntity.playerTouch} drops the stack when
+	 * {@code Inventory.add} returns false, so the drop stays on the ground and
+	 * the collect task used to report success without gaining anything
+	 * (measured 2026-12-06 17:20: 36/36 slots, a rotten flesh 0.8 blocks away
+	 * was never picked up over five collect_items calls).
+	 */
+	public static boolean hasFreeSlot(AIBrainPlayer bot) {
+		for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+			if (bot.getInventory().getItem(slot).isEmpty()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Number of occupied inventory slots, e.g. "36/36" in the blocker text. */
+	public static int usedSlots(AIBrainPlayer bot) {
+		int used = 0;
+		for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+			if (!bot.getInventory().getItem(slot).isEmpty()) {
+				used++;
+			}
+		}
+		return used;
 	}
 
 	public static Direction facing(AIBrainPlayer bot, BlockPos pos) {
