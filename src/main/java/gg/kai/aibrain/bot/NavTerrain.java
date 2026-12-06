@@ -1,10 +1,12 @@
 package gg.kai.aibrain.bot;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -28,11 +30,27 @@ public interface NavTerrain {
 	/** Lava, fire, cactus and other blocks the bot must never stand in. */
 	boolean dangerous(BlockPos p);
 
+	/** Gravel, sand, concrete powder and other blocks that fall once their support is gone. */
+	boolean falls(BlockPos p);
+
+	/** Lava (source or flowing) occupies this position. */
+	boolean lava(BlockPos p);
+
 	/**
 	 * Cost of breaking the block at {@code p}; negative means it must not be broken.
 	 * Only consulted for positions that are not {@link #passable passable}.
 	 */
 	double breakCost(BlockPos p);
+
+	/** Lava in one of the four horizontal neighbours would flow into the cell once it is open. */
+	default boolean lavaBeside(BlockPos p) {
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
+			if (lava(p.relative(direction))) {
+				return true;
+			}
+		}
+		return false;
+	}
 
 	/** Build-height limits; a fake world has none. */
 	default boolean inBounds(BlockPos p) {
@@ -74,6 +92,16 @@ public interface NavTerrain {
 		}
 
 		@Override
+		public boolean falls(BlockPos p) {
+			return level.getBlockState(p).getBlock() instanceof FallingBlock;
+		}
+
+		@Override
+		public boolean lava(BlockPos p) {
+			return level.getFluidState(p).is(FluidTags.LAVA);
+		}
+
+		@Override
 		public boolean dangerous(BlockPos p) {
 			BlockState state = level.getBlockState(p);
 			if (state.getFluidState().is(FluidTags.LAVA)) {
@@ -100,6 +128,7 @@ public interface NavTerrain {
 				|| !state.getFluidState().isEmpty()
 				|| hazard(state.getBlock())
 				|| !level.getBlockState(p.above()).getFluidState().isEmpty()
+				|| lavaBeside(p)
 				|| state.getDestroyProgress(bot, level, p) <= 0) {
 				return -1.0;
 			}

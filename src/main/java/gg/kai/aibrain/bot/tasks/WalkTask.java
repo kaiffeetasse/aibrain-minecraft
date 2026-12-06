@@ -1,16 +1,24 @@
 package gg.kai.aibrain.bot.tasks;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import gg.kai.aibrain.AIBrainMod;
 import gg.kai.aibrain.bot.AIBrainPlayer;
 import gg.kai.aibrain.bot.BlockBreaker;
 import gg.kai.aibrain.bot.BotActions;
 import gg.kai.aibrain.bot.BotTask;
+import gg.kai.aibrain.bot.NavTerrain;
 import gg.kai.aibrain.bot.Navigator;
 
 /**
@@ -22,13 +30,23 @@ import gg.kai.aibrain.bot.Navigator;
  *
  * <p>A step with blocks to dig is not entered until those blocks are gone: the
  * bot stands on the previous step and breaks them one by one with
- * {@link BlockBreaker} (head first, then feet). The stuck guard pauses while
- * it digs; each block has its own time limit.</p>
+ * {@link BlockBreaker} in the planned order. The stuck guard pauses while
+ * it digs; each block has its own time limit. After the last block the bot
+ * waits for falling blocks to settle and checks the cells again before it
+ * steps in.</p>
  */
 public final class WalkTask implements BotTask {
 	private static final double SPEED = 0.28;
 	private static final double ARRIVE = 0.6;
 	private static final int DIG_TICKS = 300;
+	/**
+	 * Gravel starts to fall about 2 ticks after its support breaks and needs
+	 * 7-10 ticks to land, so a check in the tick of the last break sees an
+	 * open cell that is about to fill.
+	 */
+	private static final int SETTLE_TICKS = 12;
+	/** How far above a dug cell a falling block entity still counts as incoming. */
+	private static final int FALL_SCAN = 16;
 
 	private final List<Navigator.Step> steps;
 	private final List<Vec3> path;
@@ -39,7 +57,9 @@ public final class WalkTask implements BotTask {
 	private int clearedUpTo;
 	private int digBlock;
 	private BlockPos digging;
-	private int digTicks;
+	/** Ticks spent per dig cell of the current step; re-digging a refilled cell uses the same budget. */
+	private final Map<BlockPos, Integer> digSpent = new HashMap<>();
+	private int settleTicks;
 	private int dug;
 	private int index;
 	private int ticks;
@@ -75,10 +95,12 @@ public final class WalkTask implements BotTask {
 		this.path = path;
 		this.goal = goal;
 		int digBlocks = 0;
+		int digSteps = 0;
 		for (Navigator.Step step : steps) {
 			digBlocks += step.dig().size();
+			digSteps += step.dig().isEmpty() ? 0 : 1;
 		}
-		this.timeoutTicks = 80 + path.size() * 16 + digBlocks * DIG_TICKS;
+		this.timeoutTicks = 80 + path.size() * 16 + digBlocks * DIG_TICKS + digSteps * SETTLE_TICKS;
 	}
 
 	private static List<Navigator.Step> toSteps(List<Vec3> path) {
@@ -160,18 +182,24 @@ public final class WalkTask implements BotTask {
 		return index > clearedUpTo && index < steps.size() && !steps.get(index).dig().isEmpty();
 	}
 
-	/** Advances the dig of the next step by one tick; marks it cleared once every block is gone. */
+	/**
+	 * Advances the dig of the next step by one tick. Once every cell is open it
+	 * waits {@link #SETTLE_TICKS}, then checks again: lava fails the walk, an
+	 * incoming falling block makes it wait, a refilled cell is dug again within
+	 * that cell's budget. Only then is the step marked cleared.
+	 */
 	private void dig(AIBrainPlayer bot) {
-		List<BlockPos> blocks = steps.get(index).dig();
+		ServerLevel level = bot.level();
+		Navigator.Step step = steps.get(index);
+		List<BlockPos> blocks = step.dig();
 		while (digBlock < blocks.size()) {
 			BlockPos block = blocks.get(digBlock);
 			if (digging == null) {
-				if (BotActions.isPassable(bot.level(), block)) {
+				if (BotActions.isPassable(level, block)) {
 					digBlock++;
 					continue;
 				}
 				digging = block;
-				digTicks = 0;
 				BotActions.lookAt(bot, Vec3.atCenterOf(block));
 				if (!breaker.start(bot, block)) {
 					digging = null;
@@ -179,8 +207,7 @@ public final class WalkTask implements BotTask {
 					return;
 				}
 			}
-			digTicks++;
-			if (digTicks > DIG_TICKS) {
+			if (digSpent.merge(block, 1, Integer::sum) > DIG_TICKS) {
 				breaker.cancel(bot);
 				digging = null;
 				fail("dig timeout at " + coords(block));
@@ -198,17 +225,44 @@ public final class WalkTask implements BotTask {
 			dug++;
 			digging = null;
 			digBlock++;
+			settleTicks = 0;
 			return;
 		}
-		// Sand or gravel can fall into a freshly dug cell: start over until both
-		// cells stay open. The overall timeout bounds a tall falling column.
+
+		if (settleTicks < SETTLE_TICKS) {
+			settleTicks++;
+			return;
+		}
+		Set<BlockPos> cells = new LinkedHashSet<>();
+		cells.add(step.feet());
+		cells.add(step.feet().above());
+		cells.addAll(blocks);
+		NavTerrain terrain = NavTerrain.of(level, null);
+		for (BlockPos cell : cells) {
+			// Lava from the side flows into an opened cell; dangerous() covers lava.
+			if (terrain.dangerous(cell) || terrain.lava(cell)) {
+				fail("lava at " + coords(cell));
+				return;
+			}
+		}
+		for (BlockPos cell : cells) {
+			AABB column = new AABB(cell.getX(), cell.getY(), cell.getZ(),
+				cell.getX() + 1, cell.getY() + FALL_SCAN, cell.getZ() + 1);
+			if (!level.getEntitiesOfClass(FallingBlockEntity.class, column).isEmpty()) {
+				settleTicks = 0;
+				return;
+			}
+		}
 		for (BlockPos block : blocks) {
-			if (!BotActions.isPassable(bot.level(), block)) {
+			if (!BotActions.isPassable(level, block)) {
+				// Refilled by a falling block: dig the step again.
 				digBlock = 0;
 				return;
 			}
 		}
 		digBlock = 0;
+		settleTicks = 0;
+		digSpent.clear();
 		clearedUpTo = index;
 	}
 

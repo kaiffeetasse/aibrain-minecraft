@@ -18,8 +18,12 @@ import gg.kai.aibrain.util.GridAStar;
  *
  * <p>With digging allowed, a same-height axis-aligned neighbour whose feet or
  * head block is solid but breakable is also reachable; that edge costs
- * {@code 1 + sum of break costs}. Digging never happens diagonally, on a step
- * up or on a drop.</p>
+ * {@code 1 + sum of break costs}. A dig-up edge climbs one block onto an
+ * axis neighbour: it opens the cell above the bot's head, then the target's
+ * head and feet cells, and costs {@code 1 + 1.2 + sum of break costs}. With an
+ * empty dig list it is a plain step up out of a dug cell, which the walk rule
+ * refuses because the static terrain still reads that cell as solid. Digging
+ * never happens diagonally or on a drop.</p>
  */
 public final class Navigator {
 	public static final int MAX_RANGE = 128;
@@ -69,6 +73,12 @@ public final class Navigator {
 		if (start.distSqr(goal) > (long) MAX_RANGE * MAX_RANGE) {
 			return null;
 		}
+		// Standing on a partial block (dirt path, farmland, soul sand) puts the
+		// block position inside that block: plan from the cell above. Only for
+		// digging routes, so findPath keeps its exact results.
+		if (allowDig && !terrain.passable(start) && terrain.passable(start.above())) {
+			start = start.above();
+		}
 		Rules rules = new Rules(terrain, allowDig);
 		List<GridAStar.Node> nodes = GridAStar.find(
 			rules,
@@ -90,7 +100,11 @@ public final class Navigator {
 			BlockPos feet = new BlockPos(node.x(), node.y(), node.z());
 			List<BlockPos> dig = NO_DIG;
 			if (previous != null && rules.walkCost(previous, feet) < 0.0) {
+				// Same order as enterCost: walk, dig through, dig up.
 				dig = rules.digThrough(previous, feet);
+				if (dig == null) {
+					dig = rules.digUp(previous, feet);
+				}
 				if (dig == null) {
 					// Cannot happen: A* only follows edges with a legal cost.
 					throw new IllegalStateException("edge " + previous + " -> " + feet + " has no legal move");
@@ -117,10 +131,18 @@ public final class Navigator {
 				return walk;
 			}
 			List<BlockPos> dig = digThrough(from, to);
-			if (dig == null) {
-				return -1;
+			if (dig != null) {
+				return 1.0 + breakCost(dig);
 			}
-			double cost = 1.0;
+			dig = digUp(from, to);
+			if (dig != null) {
+				return 1.0 + 1.2 + breakCost(dig);
+			}
+			return -1;
+		}
+
+		private double breakCost(List<BlockPos> dig) {
+			double cost = 0.0;
 			for (BlockPos block : dig) {
 				cost += t.breakCost(block);
 			}
@@ -176,7 +198,8 @@ public final class Navigator {
 		 * Blocks to break so the bot can step from {@code from} to {@code to}
 		 * (head first, then feet), or null when that is not a legal dig edge:
 		 * not a same-height axis neighbour, no floor under either cell, a
-		 * dangerous cell, or a block that must not be broken.
+		 * dangerous cell, a falling block that would drop into the opened head
+		 * cell, or a block that must not be broken.
 		 */
 		List<BlockPos> digThrough(BlockPos from, BlockPos to) {
 			if (to.getY() != from.getY() || from.distManhattan(to) != 1) {
@@ -186,20 +209,52 @@ public final class Navigator {
 			if (!t.solid(from.below()) || !t.solid(to.below())) {
 				return null;
 			}
+			if (isDangerous(to) || isDangerous(to.above()) || t.falls(to.above(2))) {
+				return null;
+			}
+			List<BlockPos> dig = digList(List.of(to.above(), to));
+			return dig == null || dig.isEmpty() ? null : dig;
+		}
+
+		/**
+		 * Blocks to break so the bot can climb from {@code from} onto the axis
+		 * neighbour one block up ({@code to}): the cell above its own head, then
+		 * the target's head and feet cells. Empty when all three are open (a step
+		 * up out of a dug cell); null when the move is not a legal dig-up edge.
+		 */
+		List<BlockPos> digUp(BlockPos from, BlockPos to) {
+			if (to.getY() != from.getY() + 1 || from.distManhattan(to) != 2
+				|| (to.getX() != from.getX() && to.getZ() != from.getZ())) {
+				return null;
+			}
+			if (!t.solid(from.below()) || !t.solid(to.below())) {
+				return null;
+			}
 			if (isDangerous(to) || isDangerous(to.above())) {
 				return null;
 			}
-			List<BlockPos> dig = new ArrayList<>(2);
-			for (BlockPos block : List.of(to.above(), to)) {
+			// Gravel above the opened cells would drop onto the bot or into the step.
+			if (t.falls(from.above(3)) || t.falls(to.above(2))) {
+				return null;
+			}
+			return digList(List.of(from.above(2), to.above(), to));
+		}
+
+		/** The non-passable cells among {@code cells}, or null if one of them must not be broken. */
+		private List<BlockPos> digList(List<BlockPos> cells) {
+			List<BlockPos> dig = new ArrayList<>(cells.size());
+			for (BlockPos block : cells) {
 				if (t.passable(block)) {
 					continue;
 				}
-				if (t.breakCost(block) < 0) {
+				// lavaBeside is also part of the level's breakCost; checking it here
+				// keeps the rule for every terrain.
+				if (t.breakCost(block) < 0 || t.lavaBeside(block)) {
 					return null;
 				}
 				dig.add(block);
 			}
-			return dig.isEmpty() ? null : List.copyOf(dig);
+			return List.copyOf(dig);
 		}
 
 		private boolean isPassable(BlockPos pos) {

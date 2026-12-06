@@ -27,6 +27,9 @@ class NavigatorTest {
 		private final int halfWidth;
 		private final Map<BlockPos, Double> blocks = new HashMap<>();
 		private final Set<BlockPos> holes = new HashSet<>();
+		private final Set<BlockPos> falling = new HashSet<>();
+		private final Set<BlockPos> lavaCells = new HashSet<>();
+		private double groundCost = -1.0;
 
 		FakeTerrain(int halfWidth) {
 			this.halfWidth = halfWidth;
@@ -53,6 +56,37 @@ class NavigatorTest {
 			return this;
 		}
 
+		/**
+		 * A 1x1 pit at the origin, {@code depth} blocks deep: breakable ground at y=0,
+		 * filled layers from y=-depth to y=-1 with {@code layerCost}, and the pit
+		 * column cleared down to the floor block at y=-depth.
+		 */
+		FakeTerrain pit(int depth, double layerCost) {
+			groundCost = 5.0;
+			for (int x = -2; x <= 20; x++) {
+				for (int z = -halfWidth; z <= halfWidth; z++) {
+					for (int y = -depth; y <= -1; y++) {
+						block(x, y, z, layerCost);
+					}
+				}
+			}
+			hole(0, 0, 0);
+			for (int y = -depth + 1; y <= -1; y++) {
+				blocks.remove(new BlockPos(0, y, 0));
+			}
+			return this;
+		}
+
+		FakeTerrain falls(int x, int y, int z) {
+			falling.add(new BlockPos(x, y, z));
+			return this;
+		}
+
+		FakeTerrain lava(int x, int y, int z) {
+			lavaCells.add(new BlockPos(x, y, z));
+			return this;
+		}
+
 		private boolean ground(BlockPos p) {
 			return p.getY() == 0 && p.getX() >= -2 && p.getX() <= 20 && Math.abs(p.getZ()) <= halfWidth
 				&& !holes.contains(p);
@@ -75,13 +109,23 @@ class NavigatorTest {
 
 		@Override
 		public boolean dangerous(BlockPos p) {
-			return false;
+			return lavaCells.contains(p);
+		}
+
+		@Override
+		public boolean falls(BlockPos p) {
+			return falling.contains(p);
+		}
+
+		@Override
+		public boolean lava(BlockPos p) {
+			return lavaCells.contains(p);
 		}
 
 		@Override
 		public double breakCost(BlockPos p) {
 			if (ground(p)) {
-				return -1.0;
+				return groundCost;
 			}
 			return blocks.getOrDefault(p, 0.0);
 		}
@@ -154,5 +198,60 @@ class NavigatorTest {
 		assertNotNull(path);
 		assertEquals(start, path.get(0).feet());
 		assertEquals(goal, path.get(path.size() - 1).feet());
+	}
+
+	/** Asserts a path from {@code start} up to the surface goal that climbs one block at a time. */
+	private static void assertStaircase(List<Navigator.Step> path, BlockPos start, BlockPos goal) {
+		assertNotNull(path, "no way out of the pit");
+		assertEquals(start, path.get(0).feet());
+		assertEquals(goal, path.get(path.size() - 1).feet());
+		for (int i = 1; i < path.size(); i++) {
+			int rise = path.get(i).feet().getY() - path.get(i - 1).feet().getY();
+			assertTrue(rise == 0 || rise == 1, "step " + i + " rises " + rise + " in " + path);
+		}
+		assertTrue(digSteps(path) > 0, "a pit with no free step up needs digging");
+	}
+
+	@Test
+	void pitDepth2Escape() {
+		FakeTerrain terrain = new FakeTerrain(2).pit(2, 5.0);
+		BlockPos start = new BlockPos(0, -1, 0);
+		BlockPos goal = new BlockPos(3, 1, 0);
+		assertStaircase(Navigator.plan(terrain, start, goal, NODES, true), start, goal);
+	}
+
+	@Test
+	void pitDepth3Escape() {
+		FakeTerrain terrain = new FakeTerrain(2).pit(3, 5.0);
+		BlockPos start = new BlockPos(0, -2, 0);
+		BlockPos goal = new BlockPos(3, 1, 0);
+		assertStaircase(Navigator.plan(terrain, start, goal, NODES, true), start, goal);
+	}
+
+	@Test
+	void fallingBlockAboveBlocksDigUp() {
+		// Unbreakable layer: the only way out is a dig-up step from the pit floor,
+		// which opens the cell two above the bot's feet.
+		BlockPos start = new BlockPos(0, -1, 0);
+		BlockPos goal = new BlockPos(3, 1, 0);
+		assertNotNull(Navigator.plan(new FakeTerrain(2).pit(2, -1.0), start, goal, NODES, true),
+			"control: without the falling block the pit is escapable");
+
+		// Gravel three above the feet would drop into that opened cell.
+		FakeTerrain terrain = new FakeTerrain(2).pit(2, -1.0).falls(0, 2, 0);
+		assertNull(Navigator.plan(terrain, start, goal, NODES, true));
+	}
+
+	@Test
+	void lavaBesideBlocksDig() {
+		// One-wide corridor, so the wall cannot be bypassed.
+		BlockPos goal = new BlockPos(10, 1, 0);
+		assertNotNull(Navigator.plan(new FakeTerrain(0).wall(5, 3, 5.0), START, goal, NODES, true),
+			"control: without lava the wall is dug through");
+
+		// Lava beside the feet and head cells of the wall: neither digging through
+		// nor a dig-up step over the wall may open a cell next to it.
+		FakeTerrain terrain = new FakeTerrain(0).wall(5, 3, 5.0).lava(5, 1, 1).lava(5, 2, 1);
+		assertNull(Navigator.plan(terrain, START, goal, NODES, true));
 	}
 }
