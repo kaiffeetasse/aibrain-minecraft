@@ -1,7 +1,6 @@
 package gg.kai.aibrain.bot.tasks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -29,7 +28,7 @@ public final class MoveToTask implements BotTask {
 			return;
 		}
 		if (walk == null) {
-			List<Vec3> path = Navigator.findPath(bot.level(), bot.blockPosition(), goal);
+			List<Navigator.Step> path = Navigator.findRoute(bot.level(), bot, bot.blockPosition(), goal);
 			if (path == null) {
 				done = true;
 				failed = true;
@@ -38,7 +37,7 @@ public final class MoveToTask implements BotTask {
 				AIBrainMod.LOGGER.warn("MoveToTask: {}", reason);
 				return;
 			}
-			walk = new WalkTask(path, goal);
+			walk = WalkTask.route(path, goal);
 			AIBrainMod.LOGGER.info("MoveToTask: planned {} waypoints to {}", path.size(), goal.toShortString());
 		}
 		walk.tick(bot);

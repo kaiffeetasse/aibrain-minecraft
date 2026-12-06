@@ -3,7 +3,6 @@ package gg.kai.aibrain.bot.tasks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -66,12 +65,12 @@ public final class MineBlockTask implements BotTask {
 					finish(false, "no standable spot next to " + target.toShortString());
 					return;
 				}
-				List<Vec3> path = Navigator.findPath(level, bot.blockPosition(), stand);
+				List<Navigator.Step> path = Navigator.findRoute(level, bot, bot.blockPosition(), stand);
 				if (path == null) {
 					finish(false, "no path to " + stand.toShortString());
 					return;
 				}
-				walk = new WalkTask(path, stand);
+				walk = WalkTask.route(path, stand);
 			}
 			walk.tick(bot);
 			if (walk.isDone()) {
