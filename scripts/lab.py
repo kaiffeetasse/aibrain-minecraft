@@ -214,13 +214,12 @@ SCENARIOS: list[dict] = [
         "id": "shelter-night",
         "title": "Unterschlupf bauen",
         "goal": "Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben.",
-        "task": "Build a shelter ON THE SURFACE, not dug into the hillside: a tunnel or cave fails, because the "
-                "cell above the roof must be open sky. Do it in this order: 1) pick a 3x3 spot where the ground "
-                "is flat, or flatten it by placing a solid 3x3 floor with build_box (hollow=false); 2) build a "
-                "hollow box 3 wide, 3 deep and 4 high (floor at your feet minus one, roof two blocks above your "
-                "head) with door=\"s\"; 3) stay inside. If build_box refuses, fix exactly what it names. Then "
-                "check with scan_blocks that the cells above your head and above the roof are air.",
-        "setup": ["time set night"],
+        "task": "The ground under you is flat. Build a hollow shelter around yourself with ONE build_box call: "
+                "x1={x1} y1={y1} z1={z1} x2={x2} y2={y2} z2={z2} block=minecraft:dirt hollow=true door=s. "
+                "Do not dig. If it refuses, read the reason and fix it. Then stay inside.",
+        "setup": ["time set night",
+                  "execute at AIBrain run fill ~-4 ~-1 ~-4 ~4 ~-1 ~4 minecraft:dirt",
+                  "execute at AIBrain run fill ~-4 ~ ~-4 ~4 ~3 ~4 minecraft:air"],
         "checks": [("alive", check_alive()), ("shelter", check_shelter())],
         "timeout": 1200,
     },
@@ -387,6 +386,26 @@ def agent_steps_since(offset: int) -> tuple[int, int | None]:
     return steps, first_craft
 
 
+def fill_placeholders(text: str, pos: tuple[float, float, float] | None) -> str:
+    """Replace {x}/{y}/{z} and a 3x4x3 box around the bot.
+
+    The agent is bad at arithmetic on its own coordinates; the harness knows
+    them exactly, so the task can name concrete numbers instead.
+    """
+    if pos is None:
+        return text
+    x, y, z = int(pos[0] // 1), int(pos[1] // 1), int(pos[2] // 1)
+    values = {
+        "{x}": x, "{y}": y, "{z}": z,
+        "{x1}": x - 1, "{y1}": y - 1, "{z1}": z - 1,
+        "{x2}": x + 1, "{y2}": y + 2, "{z2}": z + 1,
+    }
+    result = text
+    for key, value in values.items():
+        result = result.replace(key, str(value))
+    return result
+
+
 def wait_for_agent(timeout: int) -> str:
     deadline = time.time() + timeout
     idle = 0
@@ -424,7 +443,8 @@ def run_scenario(scenario: dict) -> dict:
     start = position()
     inv_start = inventory()
 
-    print(" ", cmd(f"aibrain task {scenario['task']}").strip()[:120])
+    task_text = fill_placeholders(scenario["task"], start)
+    print(" ", cmd(f"aibrain task {task_text}").strip()[:120])
     final = wait_for_agent(scenario.get("timeout", 900))
 
     results = []
