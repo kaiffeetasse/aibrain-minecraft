@@ -52,11 +52,21 @@ def inventory(port: int) -> dict[str, int]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=rcon_settings()[1])
+    # Player data (inventory) persists across restarts, so a reused name would
+    # start with the previous run's items. Default: a fresh name per run.
+    parser.add_argument("--bot", default="Surv" + time.strftime("%d%H%M"))
     args = parser.parse_args()
+    global BOT
+    BOT = args.bot
     port = args.port
 
     print("== setup (no cheats: only spawn the virtual player) ==")
     print(" ", cmd(f"aibrain spawn {BOT}", port).strip())
+    start_inv = inventory(port)
+    print("  start inventory:", start_inv or "empty")
+    if start_inv:
+        print("ABORT: bot does not start empty - use a fresh --bot name", file=sys.stderr)
+        return 2
     time.sleep(3)
     status = cmd("aibrain status", port)
     print(" ", status.strip())
