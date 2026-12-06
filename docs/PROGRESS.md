@@ -1,13 +1,13 @@
 # Fortschritt
 
-Stand: 2026-12-06 18:12 · 3/9 Szenarien bestanden
+Stand: 2026-12-06 18:56 · 4/9 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
 | `wood-to-sword` | Ohne Hilfsmittel 6 Stämme abbauen und daraus ein Holzschwert craften. | bestanden | 2026-12-06 04:47:55 | alle Prüfungen grün (4 Läufe) |
 | `wooden-pickaxe-stone` | Holzspitzhacke craften und damit 5 Bruchstein abbauen (Werkzeugpflicht verstehen). | bestanden | 2026-12-06 04:50:27 | alle Prüfungen grün (5 Läufe) |
 | `shelter-night` | Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben. | bestanden | 2026-12-06 18:12:20 | alle Prüfungen grün (20 Läufe) |
-| `kill-zombie-drops` | Einen Zombie im Nahkampf besiegen und den Drop einsammeln. | offen | 2026-12-06 17:20:59 | zuletzt offen: drops (12 Läufe) |
+| `kill-zombie-drops` | Einen Zombie im Nahkampf besiegen und den Drop einsammeln. | bestanden | 2026-12-06 18:56:35 | alle Prüfungen grün (15 Läufe) |
 | `torch-light` | Kohle abbauen und daraus 4 Fackeln craften und setzen. | offen | – | noch nie gelaufen |
 | `furnace-smelt` | Ofen craften, Erz abbauen und zu Barren schmelzen. | offen | – | noch nie gelaufen |
 | `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | offen | – | noch nie gelaufen |
@@ -16,6 +16,9 @@ Stand: 2026-12-06 18:12 · 3/9 Szenarien bestanden
 
 ## Letzte Läufe
 
+- 2026-12-06 18:56:35 · `kill-zombie-drops` · PASS · drops✓
+- 2026-12-06 18:46:32 · `kill-zombie-drops` · FAIL · drops✗
+- 2026-12-06 18:40:47 · `kill-zombie-drops` · FAIL · drops✗
 - 2026-12-06 18:12:20 · `shelter-night` · PASS · alive✓, shelter✓
 - 2026-12-06 18:09:57 · `shelter-night` · FAIL · alive✓, shelter✗
 - 2026-12-06 18:07:42 · `shelter-night` · FAIL · alive✓, shelter✗
@@ -23,6 +26,3 @@ Stand: 2026-12-06 18:12 · 3/9 Szenarien bestanden
 - 2026-12-06 17:20:59 · `kill-zombie-drops` · FAIL · drops✗
 - 2026-12-06 15:55:54 · `kill-zombie-drops` · FAIL · drops✗
 - 2026-12-06 14:27:46 · `kill-zombie-drops` · FAIL · drops✗
-- 2026-12-06 14:21:24 · `kill-zombie-drops` · FAIL · drops✗
-- 2026-12-06 14:17:31 · `kill-zombie-drops` · FAIL · drops✗
-- 2026-12-06 14:15:09 · `kill-zombie-drops` · FAIL · drops✗

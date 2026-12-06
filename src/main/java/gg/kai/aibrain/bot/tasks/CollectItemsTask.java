@@ -78,19 +78,21 @@ public final class CollectItemsTask implements BotTask {
 			BotActions.pickupNearbyItems(bot, 3.0);
 			if (BotActions.countAllItems(bot) == before) {
 				// Standing on the drop and still nothing entered the inventory:
-				// either it is stuck in the world or there is no free slot. A
-				// full inventory is the common case and must be named, not
-				// retried until the timeout (measured 2026-12-06 17:20).
+				// a full backpack is the normal reason, because
+				// ItemEntity.playerTouch only fills the 36 main slots. Name it
+				// with the tool that helps instead of burning the timeout.
+				if (!BotActions.hasFreeSlot(bot)) {
+					finish(bot, "main inventory full (" + BotActions.usedSlots(bot) + "/"
+						+ BotActions.mainSlotCount(bot) + " slots): use drop to free a slot first, "
+						+ nearest.getItem().getItem() + " stays at " + nearest.blockPosition().toShortString(),
+						false);
+					return;
+				}
 				blockedTicks++;
 				blockedAt = nearest.blockPosition().toShortString();
 				if (blockedTicks > 40) {
-					boolean full = !BotActions.hasFreeSlot(bot);
-					finish(bot, (full
-							? "inventory full (" + BotActions.usedSlots(bot) + "/" + bot.getInventory().getContainerSize()
-								+ " slots): drop something first, the item stays at " + blockedAt
-							: "cannot pick up " + nearest.getItem().getItem() + " at " + blockedAt
-								+ " although it is within reach"),
-						false);
+					finish(bot, "cannot pick up " + nearest.getItem().getItem() + " at " + blockedAt
+						+ " although it is within reach", false);
 					return;
 				}
 			} else {

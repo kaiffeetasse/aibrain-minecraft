@@ -10,10 +10,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -466,7 +468,8 @@ public final class CoreTools {
 			"item", string("Item id to drop"),
 			"count", integer("How many, default 1"));
 		return ToolRegistry.tool("drop",
-			"Drops items from the inventory at the bot's feet.",
+			"Drops items out of the inventory, thrown in front of the bot. Use it to free main-inventory "
+				+ "slots when collect_items reports the backpack is full.",
 			schema(properties, "item"),
 			(bot, args) -> {
 				Item item = resolveItem(args.get("item").getAsString().trim());
@@ -483,7 +486,18 @@ public final class CoreTools {
 					int take = Math.min(stack.getCount(), count - dropped);
 					ItemStack part = stack.copy();
 					part.setCount(take);
-					bot.spawnAtLocation(bot.level(), part);
+					// Thrown forward with a 5 s pickup lock: spawning the stack
+					// at the bot's feet let vanilla pick it straight back up
+					// as soon as the slot it had just freed was empty, so a
+					// "drop 192 saplings" call left the backpack at 36/36
+					// (measured 2026-12-06 18:45).
+					Vec3 look = bot.getLookAngle();
+					double x = bot.getX() + look.x * 0.9;
+					double z = bot.getZ() + look.z * 0.9;
+					ItemEntity entity = new ItemEntity(bot.level(), x, bot.getEyeY() - 0.4, z, part);
+					entity.setDeltaMovement(look.x * 0.35, 0.12, look.z * 0.35);
+					entity.setPickUpDelay(100);
+					bot.level().addFreshEntity(entity);
 					stack.shrink(take);
 					if (stack.isEmpty()) {
 						bot.getInventory().setItem(slot, ItemStack.EMPTY);

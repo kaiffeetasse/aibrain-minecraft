@@ -352,3 +352,39 @@ Der Stunden-Cronjob ergänzt diese Datei.
   (vorher: Tod nach 50 Schritten), 204 Schritte, Bot lebte am Ende noch.
 - **Grenze (ehrlich):** Der Lauf endete trotzdem FAIL (`drops✗`, `step limit reached (200)`); der Bot
   grub 101 × `mine_block` statt zu jagen. Das Ersticken war die Todesursache, nicht der einzige Fehler.
+
+## 2026-12-06 · „Kann nicht aufheben" hieß in Wahrheit „Rucksack voll"
+
+- **Erkenntnis:** `kill-zombie-drops` scheiterte 12 Läufe lang an `drops✗`, obwohl der Bot den Mob tötete.
+  Am 18:40 lag der Knochen 0,46 Blöcke entfernt und ließ sich trotzdem nicht aufheben; der Agent suchte
+  den Fehler bei sich (Blöcke abbauen, Ebenen wechseln, Radius ändern) statt im Inventar.
+- **Ursache:** `Inventory.getContainerSize()` liefert **43** = 36 Hauptslots + 7 Ausrüstungsslots
+  (Kopf, Brust, Beine, Füße, Offhand, Body, Sattel). `Inventory.add()` — und damit
+  `ItemEntity.playerTouch()` — befüllt nur die 36 Hauptslots. `hasFreeSlot()` prüfte alle 43 und meldete
+  bei 36/36 vollen Hauptslots „Platz frei"; damit fiel die Meldung immer in den Zweig
+  „cannot pick up … although it is within reach" und die Handlungsoption `drop` wurde nie genannt.
+- **Fix:** `mainSlotCount()` = `min(Inventory.INVENTORY_SIZE, getContainerSize())`;
+  `hasFreeSlot()`/`usedSlots()` zählen nur Hauptslots; `CollectItemsTask` bricht sofort mit
+  `main inventory full (36/36 slots): use drop to free a slot first, <item> stays at <pos>` ab.
+  Zweiter, gleich mitbehobener Teil: `drop` erzeugte den Stack per `spawnAtLocation` in der eigenen
+  Hitbox — der frei gewordene Slot wurde im selben Tick wieder gefüllt. Jetzt wird der Stack 0,9 Blöcke
+  vor dem Bot geworfen und mit `setPickUpDelay(100)` für 5 s gesperrt.
+- **Beleg:** `data get entity AIBrain Inventory` → 36 Einträge, Logzeile `slots 36/43` vor dem Fix;
+  nach dem Fix im Lauf 18:56 die neue Meldung, vier `drop`-Aufrufe und `minecraft:rotten_flesh x2` im
+  Inventar → `PASS` (`runs.jsonl` 18:56:35).
+
+## 2026-12-06 · `AttackTask` hing 122 s ohne Logzeile, weil das Ziel eine Kante hinunterfiel
+
+- **Erkenntnis:** Im Lauf 18:33 traf der Bot den Skeleton fünfmal (hp 20 → 1.5), danach kam zwei Minuten
+  keine einzige Logzeile; der Agent lief in sein Tool-Timeout, der Skeleton überlebte und tötete den Bot
+  später. Der Kampf war nicht zu schwer — der Task kam nicht mehr heran.
+- **Ursache:** `AttackTask.tick()` hielt den einmal gefundenen Gegner fest und lief bei `distance > 3.0`
+  nur `BotActions.stepToward(target.position())`: horizontal, ohne Pfad, ohne Abstieg, ohne Logzeile und
+  ohne Grenze. Der Skeleton stand bei `101.9 129 -31.6`, der Bot fünf Blöcke höher auf einer Kante;
+  `stepToward` kann nur geradeaus und meldet nichts, wenn es blockiert.
+- **Fix:** Annäherung über `Navigator.findPath` auf die Gegnerzelle (Neuplanung bei Zellwechsel oder nach
+  100 Ticks), Ziel verwerfen ab 24 Blöcken Distanz, `no hit in 200 ticks` → `ok:false` mit Position und
+  Distanz, Feststeck-Erkennung (60 Ticks ohne 0,3 Blöcke), Logzeile bei jeder Zielaufnahme.
+- **Beleg:** 18:45:53 `AttackTask target minecraft:skeleton at 96, 134, -47 (4.8 blocks away)` →
+  18:46:03 `AttackTask failed: no hit in 200 ticks; target at … (bot at 92, 132, -45)`: 10 s statt 120 s,
+  mit Grund. Im PASS-Lauf 18:56 zwei Zombies mit je 6 Treffern getötet.

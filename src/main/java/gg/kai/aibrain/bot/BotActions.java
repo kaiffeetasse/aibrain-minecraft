@@ -231,25 +231,32 @@ public final class BotActions {
 					// Only the failure is worth a log line: a full inventory
 					// used to look like a successful pickup for hours.
 					gg.kai.aibrain.AIBrainMod.LOGGER.info(
-						"pickupNearbyItems refused {} x{} at dist={} (slots {}/{}): nothing entered the inventory",
+						"pickupNearbyItems refused {} x{} at dist={} (main slots {}/{}): nothing entered the inventory",
 						item.getItem().getItem(), item.getItem().getCount(),
 						String.format("%.2f", item.position().distanceTo(bot.position())),
-						usedSlots(bot), bot.getInventory().getContainerSize());
+						usedSlots(bot), mainSlotCount(bot));
 				}
 			}
 		}
 	}
 
 	/**
-	 * True when at least one inventory slot is empty. A full inventory silently
-	 * defeats every pickup: {@code ItemEntity.playerTouch} drops the stack when
-	 * {@code Inventory.add} returns false, so the drop stays on the ground and
-	 * the collect task used to report success without gaining anything
-	 * (measured 2026-12-06 17:20: 36/36 slots, a rotten flesh 0.8 blocks away
-	 * was never picked up over five collect_items calls).
+	 * True when the main inventory has an empty slot, i.e. when a pickup can
+	 * actually land somewhere.
+	 *
+	 * <p>A full inventory silently defeats every pickup:
+	 * {@code ItemEntity.playerTouch} hands the stack to
+	 * {@code Inventory.add}, which returns false and leaves the drop on the
+	 * ground. {@code getContainerSize()} is 43 (36 main slots plus head, chest,
+	 * legs, feet, offhand, body armour and saddle), but {@code add} only fills
+	 * the 36 main slots — counting the equipment slots marked a full backpack
+	 * as "space left", so the collect task reported "cannot pick up
+	 * minecraft:bone at … although it is within reach" while the bot stood on
+	 * it and the agent never learned that dropping junk was the way out
+	 * (measured 2026-12-06 18:40, slots 36/43).</p>
 	 */
 	public static boolean hasFreeSlot(AIBrainPlayer bot) {
-		for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+		for (int slot = 0; slot < mainSlotCount(bot); slot++) {
 			if (bot.getInventory().getItem(slot).isEmpty()) {
 				return true;
 			}
@@ -257,15 +264,21 @@ public final class BotActions {
 		return false;
 	}
 
-	/** Number of occupied inventory slots, e.g. "36/36" in the blocker text. */
+	/** Occupied main-inventory slots, e.g. "36/36"; equipment is not storage. */
 	public static int usedSlots(AIBrainPlayer bot) {
 		int used = 0;
-		for (int slot = 0; slot < bot.getInventory().getContainerSize(); slot++) {
+		for (int slot = 0; slot < mainSlotCount(bot); slot++) {
 			if (!bot.getInventory().getItem(slot).isEmpty()) {
 				used++;
 			}
 		}
 		return used;
+	}
+
+	/** Slots {@code Inventory.add} can fill: the 36 main slots, no equipment. */
+	public static int mainSlotCount(AIBrainPlayer bot) {
+		return Math.min(net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE,
+			bot.getInventory().getContainerSize());
 	}
 
 	public static Direction facing(AIBrainPlayer bot, BlockPos pos) {

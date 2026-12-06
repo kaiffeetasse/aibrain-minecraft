@@ -109,18 +109,35 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Ziel:** Wenn kein Nachbar eine Kollisionsfläche hat, sofort `failed` mit „no support"; wenn sich die
   Welt zwischen zwei Versuchen nicht ändert, nach ≤ 3 Versuchen aufgeben.
 
-## 4. `kill-zombie-drops` gräbt statt zu suchen
+## 4. ~~`kill-zombie-drops` gräbt statt zu suchen~~ — erledigt 2026-12-06 18:56
 
-- **Beobachtung:** Lauf 2026-12-06 03:17 · 305 Tool-Schritte, 0 Drops, Bot bei y=60 in einem selbst
-  gegrabenen Schacht; `mine_block` mit „no standable spot next to 91, 67, -30" mehrfach.
-- **Ziel:** Bei Nacht-Szenarien mit Mob-Ziel muss `find_entities` vor dem Graben kommen; Graben ohne
-  Zielbezug (kein Erz, kein Drop) soll der Agent unterlassen.
-- **Stand 11:09 (Reihenfolge erfüllt, Szenario trotzdem unmöglich):** Der Lauf begann korrekt mit
-  **13 × `find_entities`** (`radius 64`), fand nichts und grub danach 82 × `mine_block` bis y=105.
-  Ursache war nicht der Agent: der Server lief auf `difficulty=peaceful`, dort spawnt kein Hostile.
-  Seit 11:22 setzt `lab.py` vor jedem Lauf `difficulty peaceful` und nur Mob-Szenarien per `setup`
-  auf `normal`; belegt: `time set night` + `difficulty normal` → `execute if entity @e[type=zombie]`
-  → `Test passed. Count: 25`. Der nächste Lauf prüft, ob der Agent die Mobs nun auch findet.
+- **Beobachtung (03:17):** 305 Tool-Schritte, 0 Drops, Bot bei y=60 in einem selbst gegrabenen Schacht;
+  `mine_block` mit „no standable spot next to 91, 67, -30" mehrfach.
+- **Ziel:** `find_entities` vor dem Graben; kein Graben ohne Zielbezug.
+- **Stand 11:09:** Reihenfolge erfüllt, aber `difficulty=peaceful` (siehe Erledigt-Liste).
+- **Stand 18:56 (PASS):** Der Agent fand Zombies, tötete **zwei** im Nahkampf (je 6 Treffer mit dem
+  Holzschwert), leerte den vollen Rucksack mit `drop` (leaf_litter/dirt/stick) und sammelte
+  `minecraft:rotten_flesh x2`. Belege: `runs.jsonl` 18:56:35 `passed:true`, `drops — minecraft:rotten_flesh x2`,
+  Log `AttackTask ok: defeated 1 target(s)` zweimal. Der Punkt ist damit inhaltlich erreicht.
+
+## 8. ~~`AttackTask` kommt nach dem ersten Treffer nicht mehr heran~~ — erledigt 2026-12-06 18:43
+
+- **Beobachtung:** Lauf 15:55 · ein einziger Treffer, danach **124 s ohne eine einzige Logzeile** und kein
+  `Task finished: attack…`; der Agent lief in sein Tool-Timeout. Am 18:33 dasselbe Bild erneut: fünf
+  Treffer bis hp 1.5, dann 122 s Funkstille; der Skeleton stand bei `101.9 129 -31.6`, der Bot fünf Blöcke
+  höher auf einer Kante — `stepToward` läuft nur horizontal und protokolliert nichts.
+- **Ursache:** `AttackTask.tick()` hielt den einmal gefundenen Gegner fest und rief bei `distance > 3.0`
+  nur `BotActions.stepToward(target.position())`: kein Pfad, kein Abstieg, keine Logzeile, keine Grenze.
+  Ein Ziel, das eine Kante hinunterfällt oder wegläuft, blockierte den Task, bis der Agent sein Timeout
+  (120 s) erreichte; der Task selbst hatte nur die 5-Minuten-Obergrenze.
+- **Fix:** (a) Annäherung über `Navigator.findPath` auf die Gegnerzelle (neu geplant, wenn der Gegner die
+  Zelle wechselt oder der Pfad 100 Ticks alt ist), (b) Ziel wird verworfen und neu gesucht, wenn es
+  weiter als 24 Blöcke entfernt ist, (c) `no hit in 200 ticks` → `ok:false` mit Position und Distanz,
+  (d) Feststeck-Erkennung (60 Ticks ohne 0,3 Blöcke Bewegung), (e) jede Zielaufnahme wird geloggt.
+- **Beleg:** Lauf 18:45:53 `AttackTask target minecraft:skeleton at 96, 134, -47 (4.8 blocks away)`
+  → 18:46:03 `AttackTask failed: no hit in 200 ticks; target at … (bot at 92, 132, -45)` — nach **10 s**
+  statt nach 120 s Agent-Timeout, mit Grund und Koordinaten. Im PASS-Lauf 18:56 zwei Kills mit je
+  6 Treffern (`AttackTask ok: defeated 1 target(s)` zweimal).
 
 ## 5. ~~`WalkTask` akzeptiert 2 Blöcke Fehlabstand als Ankunft~~ — erledigt 2026-12-06
 
@@ -190,7 +207,57 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Ziel:** Vor jeder Prüfung `aibrain status` abfragen; ist der Bot nicht gespawnt, lautet das Ergebnis
   `bot offline` (und der Lauf wird als Infrastrukturfehler markiert, nicht als Szenario-FAIL).
 
+## 11. `inventory`-Tool zeigt nach `drop` veraltete Zahlen
+
+- **Beobachtung:** PASS-Lauf 18:56 — der Agent meldet im Abschlussbericht: „the inventory tool showed
+  stale counts after drops; get_state gave the true inventory".
+- **Ziel:** Nach einem `drop` (oder `craft`/`collect`) muss `inventory` denselben Stand liefern wie
+  `get_state`; sonst plant der Agent mit Phantom-Stacks und hält den Rucksack für voll, obwohl Platz ist.
+- **Prüfung:** `drop 64 dirt` → `inventory` und `get_state` müssen beide die um 64 reduzierte Zahl zeigen.
+
+## 12. Der Agent stirbt an Fernkämpfern, weil er sie nicht erreicht
+
+- **Beobachtung:** Lauf 18:46 — Skeleton auf `96, 134, -47`, Bot auf `92, 132, -45`; AttackTask fand
+  keinen Weg (`no hit in 200 ticks`), der Skeleton schoss den Bot tot („AIBrain was shot by Skeleton"),
+  Lauf abgebrochen mit `virtual player disappeared`. Zusätzlich meldet der Navigator in genau dieser
+  Grube `no path from 92, 132, -45 to 95, 133, -45` — drei Blöcke Abstand.
+- **Ziel:** (a) A* muss aus selbst gegrabenen Kratern herausfinden (Testfall: Nachbarblock auf gleicher
+  Höhe); (b) gegen Fernkämpfer entweder Deckung suchen oder mit `shoot` antworten, statt in Reichweite
+  stehen zu bleiben; (c) `lab.py` soll einen Spielertod als Infrastruktur-Ereignis ausweisen
+  (Backlog 10), damit dieser Fall nicht als Szenario-FAIL zählt.
+
 ## Erledigt
+
+### Voller Rucksack wurde als „kann nicht aufheben" gemeldet — erledigt 2026-12-06 18:43
+
+- **Beobachtung:** `kill-zombie-drops` 18:40 · Skeleton getötet (Knochen lag bei `103, 128, -32`), aber
+  `collect_items` scheiterte 12 × mit „cannot pick up minecraft:bone … although it is within reach".
+  Der Agent probierte Umwege (Blöcke abbauen, y-Ebenen wechseln, Radius 3–8), fand den Grund nie.
+- **Ursache:** `BotActions.hasFreeSlot()`/`usedSlots()` zählten bis `Inventory.getContainerSize()` = **43**.
+  Das sind 36 Hauptslots **plus** Kopf/Brust/Beine/Füße/Offhand/Body/Sattel; `Inventory.add()` — und damit
+  `ItemEntity.playerTouch()` — füllt nur die **36** Hauptslots. Ein Rucksack mit 36/36 vollen Hauptslots
+  galt damit als „Platz frei", der ehrliche Zweig „inventory full … drop something first" wurde nie erreicht.
+  Beleg: `data get entity AIBrain Inventory` → genau **36** Einträge, Logzeile `slots 36/43`.
+- **Fix:** `BotActions.mainSlotCount()` (= `min(Inventory.INVENTORY_SIZE, getContainerSize())`);
+  `hasFreeSlot`/`usedSlots` zählen nur noch Hauptslots. `CollectItemsTask` bricht beim ersten vergeblichen
+  Griff mit `main inventory full (36/36 slots): use drop to free a slot first, <item> stays at <pos>` ab,
+  statt 40 Ticks zu warten. `drop`-Tool-Beschreibung nennt den Anlass.
+- **Beleg:** Nach dem Fix im Lauf 18:56 zweimal exakt diese Zeile, der Agent reagierte mit `drop` und
+  sammelte anschließend `minecraft:rotten_flesh x2` (PASS).
+
+### `drop` legte Items vor die Füße und sammelte sie sofort wieder ein — erledigt 2026-12-06 18:49
+
+- **Beobachtung:** Lauf 18:45 · Agent reagiert korrekt auf „main inventory full" mit
+  `drop dark_oak_sapling 192` und `drop oak_sapling 128`; eine Sekunde später meldet `collect_items`
+  erneut **36/36** Slots voll. Der Rucksack wurde also nicht leerer.
+- **Ursache:** `CoreTools.dropTool()` rief `bot.spawnAtLocation(level, stack)`: der Stack entsteht in der
+  Bot-Hitbox, der frei gewordene Slot wird im selben Tick wieder befüllt (Vanilla-Pickup).
+- **Fix:** Der Stack wird jetzt 0,9 Blöcke **vor** dem Bot in Blickrichtung erzeugt, mit
+  `setDeltaMovement(±0.35, 0.12, ±0.35)` geworfen und `setPickUpDelay(100)` (5 s) gesperrt.
+- **Beleg:** Im PASS-Lauf 18:56 vier `drop`-Aufrufe (leaf_litter/dirt/stick/leaf_litter) und danach
+  `minecraft:rotten_flesh x2` im Inventar — der Agent konnte die Slots tatsächlich freimachen.
+  (Grenze: nach 5 s kann der Bot die eigenen Abfälle wieder aufheben; `collect_items` nimmt den
+  nächstgelegenen Drop, auch den eigenen.)
 
 ### Ersticken in einem 1×1-Schacht — erledigt 2026-12-06
 
@@ -278,3 +345,19 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   Trefferpunkt, Szenario auf 3×4×3 umgestellt, `/aibrain buildbox` zum direkten Testen.
 - **Beleg:** `BuildBoxTask ok`; Dachmitte + Dach-Süd gesetzt, Tür Luft, Wände N/O/W gesetzt,
   Zelle über dem Dach Luft.
+
+## 9. „Server-IP eingeben, Bot joint" — offen, Architekturentscheidung nötig
+
+- **Anforderung:** Auf unserer Webseite einloggen, Server-IP eintragen, ein virtueller Spieler
+  betritt diesen Server — ohne dass wir Zugriff darauf haben.
+- **Stand:** nicht gebaut. Der heutige Bot ist ein serverseitiger Fabric-Mod (`aibrain.jar`) und
+  braucht Installation + RCON auf dem Zielserver.
+- **Warum das ein zweites Produkt ist:** Ohne Zugriff auf den Server muss der Bot als **Client**
+  sprechen (Minecraft-Protokoll). Dann entfällt `ServerPlayer`, und fast alle Tool-Implementierungen
+  (Blockabbau, Platzieren, Inventar, Pathfinding) brauchen eine zweite Umsetzung.
+- **Blocker:** Bibliothekssupport für 26.3. mineflayer liegt bei 1.21.6 (Issue #3679), MCProtocolLib
+  zieht meist schneller nach — muss geprüft werden.
+- **Auth-Frage:** Offline-Mode-Server gehen ohne Konto; Online-Mode braucht ein echtes Microsoft-Konto
+  (Device-Code-Flow) — niemals Nutzerpasswörter speichern.
+- **Nächster Schritt:** Prototyp „Connector" als eigener Container (Java, MCProtocolLib): verbinden,
+  Position/Inventar lesen, einen Block abbauen. Erst wenn das steht, lohnt der Umbau der Tools.
