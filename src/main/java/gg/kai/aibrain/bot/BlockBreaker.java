@@ -221,13 +221,61 @@ public final class BlockBreaker {
 		return bestSlot;
 	}
 
+	/**
+	 * Hotbar slot to hold when mining by hand, so a sword or tool is not worn
+	 * out on blocks it does not speed up. Keeps the selected slot if it is empty
+	 * or holds a non-damageable item; otherwise the first empty slot, then the
+	 * first non-damageable item, else -1.
+	 */
+	static int bareHandSlot(int selected, boolean[] empty, boolean[] damageable) {
+		if (empty[selected] || !damageable[selected]) {
+			return selected;
+		}
+		for (int i = 0; i < HOTBAR_SIZE; i++) {
+			if (empty[i]) {
+				return i;
+			}
+		}
+		for (int i = 0; i < HOTBAR_SIZE; i++) {
+			if (!damageable[i]) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private static void equipBareHand(Inventory inventory) {
+		boolean[] empty = new boolean[HOTBAR_SIZE];
+		boolean[] damageable = new boolean[HOTBAR_SIZE];
+		for (int i = 0; i < HOTBAR_SIZE; i++) {
+			ItemStack stack = inventory.getItem(i);
+			empty[i] = stack.isEmpty();
+			damageable[i] = stack.isDamageableItem();
+		}
+		int selected = inventory.getSelectedSlot();
+		int slot = bareHandSlot(selected, empty, damageable);
+		if (slot >= 0) {
+			inventory.setSelectedSlot(slot);
+			return;
+		}
+		for (int i = HOTBAR_SIZE; i < 36; i++) {
+			if (inventory.getItem(i).isEmpty()) {
+				inventory.setItem(i, inventory.getItem(selected));
+				inventory.setItem(selected, ItemStack.EMPTY);
+				inventory.setChanged();
+				return;
+			}
+		}
+	}
+
 	/** Equips the best tool into the main hand, swapping from the backpack if needed. */
 	public static void equipBestTool(AIBrainPlayer bot, BlockState state) {
 		int slot = bestToolSlot(bot, state);
+		Inventory inventory = bot.getInventory();
 		if (slot < 0) {
+			equipBareHand(inventory);
 			return;
 		}
-		Inventory inventory = bot.getInventory();
 		if (slot < HOTBAR_SIZE) {
 			inventory.setSelectedSlot(slot);
 			return;
