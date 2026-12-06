@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -85,13 +86,28 @@ def position() -> tuple[float, float, float] | None:
 
 
 def entity_near(entity_type: str, radius: int) -> bool:
-    out = cmd(f"execute if entity @e[type={entity_type},distance=..{radius}] run say found")
-    return "found" in out
+    return condition(f"entity @e[type={entity_type},distance=..{radius}]")
+
+
+def condition(expr: str) -> bool:
+    """True when a vanilla `execute if <expr>` condition holds.
+
+    `run say` is useless here: /say broadcasts to chat and returns no RCON
+    feedback, so the old helpers answered False for every query (verified on
+    2026-12-06 against a known air block). `time query gametime` answers over
+    RCON and changes nothing, so it is the feedback carrier.
+    """
+    out = cmd(f"execute if {expr} run time query gametime")
+    return "game time" in out
 
 
 def block_is(x: int, y: int, z: int, block: str) -> bool:
-    out = cmd(f"execute if block {x} {y} {z} {block} run say yes")
-    return "yes" in out
+    return condition(f"block {x} {y} {z} {block}")
+
+
+def block_open(x: int, y: int, z: int) -> bool:
+    """Air or cave air: a cell you can see the sky through."""
+    return block_is(x, y, z, "minecraft:air") or block_is(x, y, z, "minecraft:cave_air")
 
 
 # --- scenario checks ------------------------------------------------------
@@ -132,6 +148,37 @@ def check_position_moved(start: tuple[float, float, float] | None, minimum: floa
     return run_check
 
 
+def check_alive():
+    def run_check() -> tuple[bool, str]:
+        out = cmd("aibrain status")
+        match = re.search(r"HP ([\d.]+)", out)
+        if not match:
+            return False, "no HP in aibrain status"
+        hp = float(match.group(1))
+        return hp > 0, f"HP {hp:g}"
+    return run_check
+
+
+def check_shelter():
+    """Roof closed above the head and at least three of four walls closed.
+
+    One open side is allowed: the task asks for one entrance that can be
+    closed, and a doorway does not let rain or daylight onto your head.
+    """
+    def run_check() -> tuple[bool, str]:
+        now = position()
+        if now is None:
+            return False, "position unknown"
+        x, y, z = math.floor(now[0]), math.floor(now[1]), math.floor(now[2])
+        roof = not block_open(x, y + 2, z)
+        directions = (("W", -1, 0), ("E", 1, 0), ("N", 0, -1), ("S", 0, 1))
+        closed = [name for name, dx, dz in directions if not block_open(x + dx, y + 1, z + dz)]
+        ok = roof and len(closed) >= 3
+        return ok, (f"roof={'closed' if roof else 'open'} at {x},{y + 2},{z} · "
+                    f"walls closed {len(closed)}/4 ({','.join(closed) or '-'})")
+    return run_check
+
+
 # --- scenarios ------------------------------------------------------------
 
 SCENARIOS: list[dict] = [
@@ -163,8 +210,10 @@ SCENARIOS: list[dict] = [
         "title": "Unterschlupf bauen",
         "goal": "Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben.",
         "task": "Build a small closed shelter (walls at least 3 blocks high, a roof, one entrance you can "
-                "close) near your position, then stay inside until morning. Use build_box.",
-        "checks": [("alive", lambda: ("HP 0" not in cmd("aibrain status"), cmd("aibrain status").split("HP ")[1][:5] if "HP " in cmd("aibrain status") else "?"))],
+                "close) near your position, then stay inside until morning. Use build_box, then check "
+                "with scan_blocks that no cell above your head is still air.",
+        "setup": ["time set night"],
+        "checks": [("alive", check_alive()), ("shelter", check_shelter())],
         "timeout": 1200,
     },
     {
@@ -279,9 +328,16 @@ def scenario_status(runs: list[dict]) -> dict[str, dict]:
 
 
 def next_scenario(runs: list[dict]) -> dict | None:
-    passed = {run["id"] for run in runs if run.get("passed")}
+    """First scenario whose most recent run did not pass.
+
+    A single historical PASS must not skip a scenario that failed afterwards:
+    that is how the invalid `shelter-night` PASS of 03:02 pushed the queue on
+    to `kill-zombie-drops` while the hut was in fact torn down.
+    """
+    status = scenario_status(runs)
     for scenario in SCENARIOS:
-        if scenario["id"] not in passed:
+        last = status.get(scenario["id"])
+        if not last or not last.get("passed"):
             return scenario
     return None
 
@@ -351,6 +407,7 @@ def run_scenario(scenario: dict) -> dict:
     for command in scenario.get("setup", []):
         cmd(command)
     start = position()
+    inv_start = inventory()
 
     print(" ", cmd(f"aibrain task {scenario['task']}").strip()[:120])
     final = wait_for_agent(scenario.get("timeout", 900))
@@ -374,6 +431,7 @@ def run_scenario(scenario: dict) -> dict:
         "checks": results,
         "agent": final.strip()[-400:],
         "inventory": inventory(),
+        "inventory_start": inv_start,
         "position": position(),
         "start": start,
         "steps": steps,

@@ -3,14 +3,15 @@
 Offene Punkte, die das Stundenlabor abarbeitet. Reihenfolge = Priorität.
 Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den obersten Punkt.
 
-## 1. Collect-Schleifen bei unerreichbaren Drops — erledigt 2026-12-06
+## 1. Bauen wird nicht versucht, obwohl das Material im Inventar liegt
 
-- **Beobachtung:** Im Lauf `wood-to-sword` (bestanden) lief `collect` dreimal in den Timeout
-  (`collect[ticks=188] … [ticks=588]`), weil Drops hinter einem Hindernis lagen.
-- **Fix:** `CollectItemsTask` merkt sich Drops, die 80 Ticks lang nicht näher kommen, überspringt sie
-  und meldet `ok:false` mit `unreachable`, wenn das Inventar nicht gewachsen ist.
-- **Beleg:** Log „skipping unreachable drop minecraft:dirt at 98, 134, -32" und Abschluss nach 179
-  Ticks (vorher 600), plus Test mit einem Drop in einem Obsidian-Käfig.
+- **Beobachtung:** `shelter-night` 2026-12-06 03:24 · Startinventar `17 × birch_planks, 44 × cobblestone,
+  2 × apple` — genug für eine Hütte. Trotzdem **0** `build_box`-Aufrufe in 200 Schritten; stattdessen ein
+  senkrechter Schacht von y=130 bis y=66 (`mine[91, …]`) und 45 × `place_block` mit
+  „no supporting face allowed placement at 96, 143, -32".
+- **Ziel:** Wenn Aufgabe = bauen und Baumaterial im Inventar, muss der erste `build_box`-Aufruf vor Schritt 20
+  kommen; Platzieren ins Leere (keine Stützfläche) darf nicht wiederholt werden.
+- **Prüfung:** `scripts/lab.py` zählt `build_box`-Aufrufe je Lauf (wie `first_craft_step`).
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 
@@ -24,27 +25,70 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   gebaut. Lauf `wood-to-sword` 01:51 zeigt `first_craft_step: 35` → Ziel verfehlt. Der Lauf startete
   jedoch mit wiederhergestelltem Inventar in einer Obsidian-Luftasche, taugt also nicht als saubere
   Messung. Punkt bleibt offen, nächste Messung mit leerem Startinventar wiederholen.
+- **Neu 03:24:** `shelter-night` zeigt dasselbe Muster härter — `first_craft_step: None` (kein einziger
+  Craft-Aufruf), obwohl Planken und Bruchstein im Inventar lagen. Der Punkt ist damit nicht nur ein
+  Crafting-, sondern ein „Inventar → Handlung"-Problem.
 
-## 3. Guides für Drittmods
+## 3. `place_block` hämmert 40 Ticks gegen eine fehlende Stützfläche
 
-- **Ziel:** `scripts/fetch_guides.py` um Kategorien für installierte Fremdmods erweitern
-  (`list_mods` liefert die IDs), damit der Agent Mod-Mechaniken nachschlagen kann.
+- **Beobachtung:** 45 × `PlaceBlockTask failed: no supporting face allowed placement at 96, 143, -32` im
+  Lauf 03:24, jedes Mal die volle `attempts > 40`-Schleife.
+- **Ursache:** `PlaceBlockTask.tick()` prüft nicht, ob überhaupt ein Nachbar mit Kollisionsfläche existiert;
+  es wiederholt denselben hoffnungslosen Versuch 40-mal.
+- **Ziel:** Wenn kein Nachbar eine Kollisionsfläche hat, sofort `failed` mit „no support"; wenn sich die
+  Welt zwischen zwei Versuchen nicht ändert, nach ≤ 3 Versuchen aufgeben.
 
-## 4. `WalkTask` akzeptiert 2 Blöcke Fehlabstand als Ankunft
+## 4. `kill-zombie-drops` gräbt statt zu suchen
+
+- **Beobachtung:** Lauf 2026-12-06 03:17 · 305 Tool-Schritte, 0 Drops, Bot bei y=60 in einem selbst
+  gegrabenen Schacht; `mine_block` mit „no standable spot next to 91, 67, -30" mehrfach.
+- **Ziel:** Bei Nacht-Szenarien mit Mob-Ziel muss `find_entities` vor dem Graben kommen; Graben ohne
+  Zielbezug (kein Erz, kein Drop) soll der Agent unterlassen.
+
+## 5. `WalkTask` akzeptiert 2 Blöcke Fehlabstand als Ankunft
 
 - **Beobachtung:** `walk[3/3] -> OK {"arrived":true,"pos":[99,135,-28],"goal":[99,133,-28]}` — der Bot
   stand zwei Blöcke über dem Ziel und meldete Erfolg.
 - **Ursache:** `WalkTask.finish()` prüft nur `distance > 2.0`; zwei Blöcke vertikal sind genau 2.0.
 - **Ziel:** Ankunft nur bei horizontal ≤ 1,5 Blöcken **und** vertikal ≤ 1 Block; sonst `arrived:false`.
 
-## 5. Labor-Läufe starten nicht reproduzierbar
+## 6. Guides für Drittmods
+
+- **Ziel:** `scripts/fetch_guides.py` um Kategorien für installierte Fremdmods erweitern
+  (`list_mods` liefert die IDs), damit der Agent Mod-Mechaniken nachschlagen kann.
+
+## 7. Labor-Läufe starten nicht reproduzierbar
 
 - **Beobachtung:** Ein Lauf startete mit `Restored 8 inventory stacks`, ein anderer mit leerem Inventar,
   ohne dass der Datensatz das ausweist.
-- **Ziel:** `runs.jsonl` soll das Startinventar (`inventory_start`) festhalten; für Szenarien mit
-  Werkzeugpflicht vorher bewusst das Inventar zurücksetzen (Testaufbau im Lauf dokumentieren).
+- **Stand 2026-12-06:** `runs.jsonl` schreibt jetzt `inventory_start` (vor dem Task erfasst). Offen bleibt
+  das bewusste Zurücksetzen für Szenarien mit Werkzeugpflicht (Testaufbau im Lauf dokumentieren).
 
 ## Erledigt
+
+### Prüfungen und Erfolgsmeldungen logen — erledigt 2026-12-06
+
+- **Beobachtung:** `shelter-night` PASS um 03:02, obwohl das Dach offen und keine Wand mehr stand;
+  `build_box` meldete `ok:true, skipped 33 already filled`, während Zellen der Box Luft waren.
+- **Fix 1:** `scripts/lab.py` — `condition()` über `run time query gametime` (statt `run say`, das über RCON
+  keine Antwort liefert), neue Prüfungen `check_alive()` (HP-Wert) und `check_shelter()` (Dach + 3/4 Wände),
+  Setup `time set night` für `shelter-night`.
+- **Fix 2:** `BuildBoxTask.finish()` prüft den Bau gegen die Welt; `ok` nur bei `gaps.isEmpty()`, Ergebnis
+  führt `gaps`, `gapPositions`, `blockedBySelf`.
+- **Fix 3:** `next_scenario()` richtet sich nach dem letzten Lauf pro Szenario statt nach einem PASS in der
+  gesamten Historie.
+- **Beleg:** `shelter → (False, 'roof=open at 92,137,-36 · walls closed 0/4')`; Wiederholungslauf 03:24
+  `[FAIL] shelter — roof=open at 96,146,-32 · walls closed 2/4 (E,S)`; gezielter 3×3×3-Test
+  `{"ok":false,"gaps":10,"blockedBySelf":1}`.
+
+### Collect-Schleifen bei unerreichbaren Drops — erledigt 2026-12-06
+
+- **Beobachtung:** Im Lauf `wood-to-sword` (bestanden) lief `collect` dreimal in den Timeout
+  (`collect[ticks=188] … [ticks=588]`), weil Drops hinter einem Hindernis lagen.
+- **Fix:** `CollectItemsTask` merkt sich Drops, die 80 Ticks lang nicht näher kommen, überspringt sie
+  und meldet `ok:false` mit `unreachable`, wenn das Inventar nicht gewachsen ist.
+- **Beleg:** Log „skipping unreachable drop minecraft:dirt at 98, 134, -32" und Abschluss nach 179
+  Ticks (vorher 600), plus Test mit einem Drop in einem Obsidian-Käfig.
 
 ### Inventar überlebt keinen Serverneustart — erledigt 2026-12-06
 
@@ -54,4 +98,4 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Beleg:** 3 Erde abgebaut → `aibrain remove` → Datei `{"items":[{"id":"minecraft:dirt","count":3}]}`
   → `aibrain spawn` → NBT zeigt wieder `3 × minecraft:dirt`.
 - **Nachtrag:** Beim Serverstop (`/stop`) wird das Inventar ebenfalls gespeichert; dadurch starten Läufe
-  nicht zwangsläufig leer (siehe Punkt 5).
+  nicht zwangsläufig leer (siehe Punkt 7).

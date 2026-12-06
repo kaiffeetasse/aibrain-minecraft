@@ -26,10 +26,12 @@ import gg.kai.aibrain.bot.Navigator;
  */
 public final class BuildBoxTask implements BotTask {
 	private final Deque<BlockPos> queue = new ArrayDeque<>();
+	private final List<BlockPos> allPositions = new ArrayList<>();
 	private final Item item;
 	private final String label;
 	private int placed;
 	private int skipped;
+	private int blockedSelf;
 	private int ticks;
 	private WalkTask walk;
 	private BlockPos current;
@@ -64,6 +66,7 @@ public final class BuildBoxTask implements BotTask {
 		positions.sort(Comparator.<BlockPos>comparingInt(pos -> pos.getY())
 			.thenComparingDouble(pos -> (pos.getX() - cx) * (pos.getX() - cx) + (pos.getZ() - cz) * (pos.getZ() - cz)));
 		queue.addAll(positions);
+		allPositions.addAll(positions);
 	}
 
 	@Override
@@ -73,18 +76,18 @@ public final class BuildBoxTask implements BotTask {
 		}
 		ticks++;
 		if (ticks > 20 * 60 * 8) {
-			finish(false, "timeout after placing " + placed + " blocks");
+			finish(bot, "timeout after placing " + placed + " blocks");
 			return;
 		}
 		if (InventoryTools.count(bot, item) <= 0) {
-			finish(false, "ran out of " + InventoryTools.summary(bot).keySet() + " for " + label);
+			finish(bot, "ran out of " + item + " for " + label);
 			return;
 		}
 
 		if (current == null) {
 			current = nextTarget(bot);
 			if (current == null) {
-				finish(true, "placed " + placed + " blocks, skipped " + skipped + " already filled");
+				finish(bot, "queue empty, placed " + placed + " blocks");
 				return;
 			}
 		}
@@ -99,7 +102,7 @@ public final class BuildBoxTask implements BotTask {
 				}
 				List<Vec3> path = Navigator.findPath(bot.level(), bot.blockPosition(), stand);
 				if (path == null) {
-					finish(false, "no path to " + current.toShortString());
+					finish(bot, "no path to " + current.toShortString());
 					return;
 				}
 				walk = new WalkTask(path, stand);
@@ -107,7 +110,7 @@ public final class BuildBoxTask implements BotTask {
 			walk.tick(bot);
 			if (walk.isDone()) {
 				if (walk.isFailed()) {
-					finish(false, "cannot reach " + current.toShortString() + ": " + walk.status());
+					finish(bot, "cannot reach " + current.toShortString() + ": " + walk.status());
 					return;
 				}
 				walk = null;
@@ -139,13 +142,52 @@ public final class BuildBoxTask implements BotTask {
 		return null;
 	}
 
-	private void finish(boolean ok, String message) {
+	private void finish(AIBrainPlayer bot, String message) {
+		List<BlockPos> gaps = gaps(bot);
 		done = true;
-		failed = !ok;
-		reason = message;
-		result = "{\"ok\":" + ok + ",\"placed\":" + placed + ",\"skipped\":" + skipped
-			+ ",\"box\":\"" + label + "\",\"detail\":\"" + message.replace("\"", "'") + "\"}";
-		AIBrainMod.LOGGER.info("BuildBoxTask {}: {}", ok ? "ok" : "failed", message);
+		failed = !gaps.isEmpty();
+		reason = failed
+			? message + " · " + gaps.size() + " gap(s) left: " + firstGaps(gaps)
+			: message;
+		result = "{\"ok\":" + !failed + ",\"placed\":" + placed + ",\"skipped\":" + skipped
+			+ ",\"gaps\":" + gaps.size() + ",\"gapPositions\":\"" + firstGaps(gaps)
+			+ "\",\"blockedBySelf\":" + blockedSelf + ",\"box\":\"" + label
+			+ "\",\"detail\":\"" + reason.replace("\"", "'") + "\"}";
+		AIBrainMod.LOGGER.info("BuildBoxTask {}: {}", failed ? "failed" : "ok", reason);
+	}
+
+	/**
+	 * Every cell of the box that is still air after the run. The bot's own feet
+	 * and head cells are excluded: vanilla refuses to place a block into an
+	 * entity, so counting them would make every hollow box "fail" forever. They
+	 * are reported as blockedBySelf instead.
+	 */
+	private List<BlockPos> gaps(AIBrainPlayer bot) {
+		BlockPos feet = bot.blockPosition();
+		List<BlockPos> gaps = new ArrayList<>();
+		blockedSelf = 0;
+		for (BlockPos pos : allPositions) {
+			if (pos.equals(feet) || pos.equals(feet.above())) {
+				blockedSelf++;
+				continue;
+			}
+			BlockState state = bot.level().getBlockState(pos);
+			if (state.isAir() || state.canBeReplaced()) {
+				gaps.add(pos);
+			}
+		}
+		return gaps;
+	}
+
+	private static String firstGaps(List<BlockPos> gaps) {
+		StringBuilder text = new StringBuilder();
+		for (int index = 0; index < Math.min(5, gaps.size()); index++) {
+			if (index > 0) {
+				text.append(' ');
+			}
+			text.append(gaps.get(index).toShortString());
+		}
+		return text.toString();
 	}
 
 	@Override

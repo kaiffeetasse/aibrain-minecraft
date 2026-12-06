@@ -96,3 +96,43 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Beleg:** `wood-to-sword` 01:51 · `steps: 44 · erster craft: 35` — Ziel (< 20) noch nicht erreicht;
   der Lauf startete allerdings mit wiederhergestelltem Inventar in einer Obsidian-Luftasche, ist also
   als Messung nicht sauber. Punkt bleibt offen.
+
+## 2026-12-06 · Prüfskript war blind: `run say` liefert keine RCON-Antwort
+
+- **Erkenntnis:** `shelter-night` galt als bestanden, obwohl die Hütte gar nicht mehr stand — der Bot hatte
+  seine eigenen Wände wieder abgebaut (`mine[91..94, 135..137, -33..-35]` direkt nach `build_box`).
+- **Ursache:** Zwei Fehler in `scripts/lab.py`. (1) Die einzige Prüfung war `"HP 0" not in status` — auch
+  `HP 20` erfüllt das, ein PASS ohne jeden Bau-Bezug. (2) Die Helfer `block_is()`/`entity_near()` hingen an
+  `execute if … run say …`; `/say` sendet in den Chat und liefert über RCON **keine** Antwort, also war jede
+  Blockabfrage still `False` (geprüft: `execute if block 92 133 -35 #minecraft:dirt run time query gametime`
+  → „The game time is 159815 tick(s)", dieselbe Bedingung mit `run say` → leere Antwort).
+- **Fix:** `condition()` nutzt `run time query gametime` als Antwortträger; neu `block_open()` (Luft/Cave-Air)
+  und `check_shelter()` (Dach über dem Kopf zu **und** ≥3 von 4 Wänden auf Kopfhöhe zu). `shelter-night`
+  prüft jetzt `alive` (echter HP-Wert > 0) und `shelter`, Setup `time set night`.
+- **Beleg:** Gegen den echten Weltzustand: `shelter → (False, 'roof=open at 92,137,-36 · walls closed 0/4')`.
+  Wiederholungslauf 03:24 → `[FAIL] shelter — roof=open at 96,146,-32 · walls closed 2/4 (E,S)`.
+
+## 2026-12-06 · `build_box` meldete Erfolg, ohne den Bau zu prüfen
+
+- **Erkenntnis:** `BuildBoxTask` gab `ok:true` mit „placed 23 blocks, skipped 33 already filled" zurück, obwohl
+  Zellen der Box noch Luft waren — der Agent hielt den Unterschlupf für fertig und baute ihn danach ab.
+- **Ursache:** `skipped` zählte sowohl „schon solide" als auch „Platzierung fehlgeschlagen" und
+  „kein Standplatz"; am Ende der Queue wurde ohne Weltprüfung `finish(true, …)` aufgerufen. Die Meldung
+  „ran out of […]" listete zudem das ganze Inventar statt des Baumaterials.
+- **Fix:** `finish(bot, …)` scannt nach dem Lauf alle Zellen der Box, `ok` ist nur noch `gaps.isEmpty()`;
+  Ergebnis enthält `gaps`, `gapPositions`, `blockedBySelf` (eigene Füße/Kopf zählen nicht als Lücke, Vanilla
+  verbietet dort Platzierung), Meldung nennt nur noch `item`.
+- **Beleg:** Gezielter Task (3×3×3 hohl, Cobblestone, Bot in einer Luftasche): vorher dieselbe Situation
+  `ok:true, skipped 20`; nachher `BuildBoxTask failed: queue empty, placed 6 blocks · 10 gap(s) left:
+  95,144,-32 …` mit `{"ok":false,"gaps":10,"blockedBySelf":1}` (Log 03:25:07).
+
+## 2026-12-06 · `--next` übersprang ein Szenario wegen eines alten PASS
+
+- **Erkenntnis:** Nach dem (falschen) PASS um 03:02 spielte `lab.py --next` nicht `shelter-night` erneut,
+  sondern `kill-zombie-drops` — der Fehlschlag fiel damit unter den Tisch.
+- **Ursache:** `next_scenario()` baute die Menge `{id for run in runs if passed}` über die **ganze** Historie;
+  ein einziger alter PASS machte das Szenario für immer „erledigt", während die Tabelle in PROGRESS.md den
+  letzten Lauf zeigte. Zwei widersprüchliche Definitionen von „bestanden".
+- **Fix:** `next_scenario()` nimmt jetzt denselben `scenario_status()` (letzter Lauf pro ID) wie die Tabelle.
+- **Beleg:** Nach dem Fix startete `--id shelter-night` den offenen Lauf und schrieb `passed:false` als
+  jüngsten Datensatz; die Tabelle führt das Szenario wieder als offen.
