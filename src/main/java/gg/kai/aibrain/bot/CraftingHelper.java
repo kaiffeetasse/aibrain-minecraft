@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 /**
@@ -62,6 +64,12 @@ public final class CraftingHelper {
 					placedTable = spot;
 				}
 			} finally {
+				// select() swapped the table out of the backpack into the held
+				// slot and pushed the held item back there: undo that swap.
+				if (tableSlot >= 9 && selected != tableSlot) {
+					swapSlots(bot.getInventory()::getItem, bot.getInventory()::setItem, selected, tableSlot);
+					bot.getInventory().setChanged();
+				}
 				bot.getInventory().setSelectedSlot(selected);
 			}
 			if (placedTable == null) {
@@ -121,6 +129,16 @@ public final class CraftingHelper {
 			}
 		}
 		return null;
+	}
+
+	/** Exchanges the contents of two slots. */
+	static <T> void swapSlots(IntFunction<T> get, BiConsumer<Integer, T> set, int a, int b) {
+		if (a == b) {
+			return;
+		}
+		T first = get.apply(a);
+		set.accept(a, get.apply(b));
+		set.accept(b, first);
 	}
 
 	private static Plan findPlan(AIBrainPlayer bot, Item wanted) {
