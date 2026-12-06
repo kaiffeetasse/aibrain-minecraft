@@ -50,6 +50,16 @@ class McEnvTest(unittest.TestCase):
         self.assertEqual(mcenv.server_dir(), self.root / "testserver-survival")
         self.assertFalse(mcenv.is_docker())
 
+    def test_start_server_docker_nonzero_exit(self):
+        with mock.patch.object(mcenv.subprocess, "run", return_value=mock.Mock(returncode=1)):
+            with self.assertRaisesRegex(RuntimeError, r"docker compose up -d mc failed \(exit 1\)"):
+                mcenv.start_server()
+
+    def test_start_server_docker_missing_binary(self):
+        with mock.patch.object(mcenv.subprocess, "run", side_effect=FileNotFoundError("docker")):
+            with self.assertRaisesRegex(RuntimeError, "docker not found"):
+                mcenv.start_server()
+
 
 if __name__ == "__main__":
     unittest.main()

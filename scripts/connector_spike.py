@@ -21,6 +21,7 @@ import json
 import os
 import platform
 import sys
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -35,16 +36,25 @@ def fetch_json(url: str) -> dict:
         return json.load(response)
 
 
-def download(url: str, target: Path) -> None:
+def download(url: str, target: Path, attempts: int = 4) -> None:
+    """Fetch url to target (skips existing files); retries stalled/failed reads."""
     if target.is_file() and target.stat().st_size > 0:
         return
     target.parent.mkdir(parents=True, exist_ok=True)
-    request = urllib.request.Request(url, headers=UA)
     tmp = target.with_suffix(target.suffix + ".part")
-    with urllib.request.urlopen(request, timeout=120) as response, tmp.open("wb") as handle:
-        while chunk := response.read(1 << 20):
-            handle.write(chunk)
-    tmp.replace(target)
+    for attempt in range(1, attempts + 1):
+        try:
+            request = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(request, timeout=60) as response, tmp.open("wb") as handle:
+                while chunk := response.read(1 << 20):
+                    handle.write(chunk)
+            tmp.replace(target)
+            return
+        except (OSError, TimeoutError) as error:  # URLError is an OSError
+            if attempt == attempts:
+                raise
+            print(f"  retry {attempt}/{attempts - 1} {target.name}: {error}", flush=True)
+            time.sleep(2 * attempt)
 
 
 def allowed(rules: list[dict] | None) -> bool:

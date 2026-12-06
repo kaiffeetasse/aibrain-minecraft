@@ -48,8 +48,14 @@ def log_path() -> Path:
 
 
 def start_server() -> None:
+    """Start the server; raises RuntimeError if the docker start fails."""
     if is_docker():
-        subprocess.run(["docker", "compose", "up", "-d", "mc"], cwd=ROOT, check=False)
+        try:
+            result = subprocess.run(["docker", "compose", "up", "-d", "mc"], cwd=ROOT, check=False)
+        except FileNotFoundError as error:
+            raise RuntimeError(f"docker not found, cannot start mc: {error}") from error
+        if result.returncode != 0:
+            raise RuntimeError(f"docker compose up -d mc failed (exit {result.returncode})")
         return
     env = dict(os.environ)
     env_file = Path.home() / ".hermes" / ".env"

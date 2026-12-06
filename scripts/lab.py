@@ -17,9 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -287,7 +285,11 @@ def ensure_server(wait_seconds: int = 120) -> bool:
     if online():
         return True
     print(f"server down, starting {SERVER_DIR.name} …")
-    mcenv.start_server()
+    try:
+        mcenv.start_server()
+    except RuntimeError as error:
+        print(f"cannot start server: {error}")
+        return False
     deadline = time.time() + wait_seconds
     while time.time() < deadline:
         time.sleep(5)
