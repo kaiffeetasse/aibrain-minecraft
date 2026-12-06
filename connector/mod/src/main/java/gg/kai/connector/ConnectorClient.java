@@ -22,8 +22,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +44,10 @@ public final class ConnectorClient implements ClientModInitializer {
 	/** Give up on a block the path wants dug after this many ticks (10 s). */
 	private static final int DIG_TIMEOUT_TICKS = 200;
 	private static final int HOTBAR_SIZE = 9;
+	/** Ticks a mined or placed block must stay that way before it counts: the server can undo a prediction. */
+	private static final int CONFIRM_TICKS = 5;
+	/** Ticks between pressing sneak and clicking, so the server has the sneak state before the click. */
+	private static final int SNEAK_TICKS = 2;
 
 	private static Vec3 walkTarget;
 	private static BlockPos goal;
@@ -56,6 +61,16 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static BlockPos placeTarget;
 	private static BlockPos pendingMine;
 	private static BlockPos pendingPlace;
+	/** The mine target was seen as a solid block (at /mine or while breaking it). */
+	private static boolean mineSeenSolid;
+	/** Ticks the mine target has read as air after it was seen solid. */
+	private static int mineAirTicks;
+	/** Block the held item places, set once sneak is pressed for the click. */
+	private static Block placeExpected;
+	private static int placeSneakTicks;
+	/** Position clicked, waiting CONFIRM_TICKS before the world is checked. */
+	private static BlockPos placeCheck;
+	private static int placeCheckTicks;
 	/**
 	 * Written by the client thread and by the action handlers: /goto, /mine and /place reset it
 	 * before they answer, so a poll after the answer never sees the previous action's result.
@@ -64,6 +79,7 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static HttpServer server;
 	private static KeyMapping keyForward;
 	private static KeyMapping keyJump;
+	private static KeyMapping keyShift;
 	private static Vec3 lastPosition = Vec3.ZERO;
 	private static int stuckTicks;
 	private static volatile String lastBlock;
@@ -177,6 +193,7 @@ public final class ConnectorClient implements ClientModInitializer {
 					placeTarget = null;
 					pendingMine = null;
 					pendingPlace = null;
+					resetMineAndPlace();
 					goal = null;
 					path = null;
 					abortDig(client);
@@ -191,10 +208,13 @@ public final class ConnectorClient implements ClientModInitializer {
 				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
 				lastDetail = "mine " + coords(target);
 				client.execute(() -> {
+					resetMineAndPlace();
 					mineTarget = target;
 					placeTarget = null;
 					pendingMine = null;
 					pendingPlace = null;
+					// Far targets may sit in an unloaded chunk (reads as air); the in-reach check covers them.
+					mineSeenSolid = client.level != null && !client.level.getBlockState(target).isAir();
 					lastDetail = "mine " + coords(target);
 				});
 				respond(exchange, "{\"ok\":true}");
@@ -218,6 +238,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				}
 				lastDetail = "place at " + coords(target);
 				client.execute(() -> {
+					resetMineAndPlace();
 					placeTarget = target;
 					mineTarget = null;
 					pendingMine = null;
@@ -296,6 +317,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			walkTarget = null;
 			mineTarget = null;
 			placeTarget = null;
+			resetMineAndPlace();
 			goal = null;
 			path = null;
 			digTarget = null;
@@ -305,6 +327,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (keyForward == null) {
 			keyForward = client.options.keyUp;
 			keyJump = client.options.keyJump;
+			keyShift = client.options.keyShift;
 		}
 
 		// Mining: walk into reach first, then keep breaking until the block is gone.
@@ -320,9 +343,26 @@ public final class ConnectorClient implements ClientModInitializer {
 			}
 			if (distance <= 3.5) {
 				if (client.level.getBlockState(mineTarget).isAir()) {
-					lastDetail = "mined " + coords(mineTarget);
+					if (!mineSeenSolid) {
+						lastDetail = "failed: no block at " + coords(mineTarget);
+						mineTarget = null;
+					} else if (++mineAirTicks >= CONFIRM_TICKS) {
+						lastDetail = "mined " + coords(mineTarget);
+						mineTarget = null;
+						mineSeenSolid = false;
+						mineAirTicks = 0;
+					} else {
+						lastDetail = "confirming break at " + coords(mineTarget);
+					}
+				} else if (mineAirTicks > 0) {
+					// It read as air, now it is back: the server rejected the predicted break.
+					client.gameMode.stopDestroyBlock();
+					lastDetail = "failed: block restored at " + coords(mineTarget);
 					mineTarget = null;
+					mineSeenSolid = false;
+					mineAirTicks = 0;
 				} else {
+					mineSeenSolid = true;
 					lookAt(player, Vec3.atCenterOf(mineTarget));
 					client.gameMode.continueDestroyBlock(mineTarget, Direction.UP);
 					lastDetail = "mining " + mineTarget;
@@ -342,13 +382,36 @@ public final class ConnectorClient implements ClientModInitializer {
 			if (distance <= 3.5) {
 				Vec3 center = Vec3.atCenterOf(placeTarget);
 				lookAt(player, center);
-				BlockHitResult hit = new BlockHitResult(center, Direction.UP, placeTarget.below(), false);
-				InteractionResult result = client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-				lastDetail = result.consumesAction()
-					? "placed " + coords(placeTarget)
-					: "failed to place at " + coords(placeTarget);
-				placeTarget = null;
+				if (placeExpected == null) {
+					if (!(player.getMainHandItem().getItem() instanceof BlockItem blockItem)) {
+						lastDetail = "failed to place at " + coords(placeTarget) + ": held item is not a block";
+						placeTarget = null;
+					} else {
+						// Sneak so a click on a chest, door or crafting table places instead of using it.
+						placeExpected = blockItem.getBlock();
+						placeSneakTicks = 0;
+						keyShift.setDown(true);
+						lastDetail = "placing at " + coords(placeTarget);
+					}
+				} else if (++placeSneakTicks >= SNEAK_TICKS) {
+					BlockHitResult hit = new BlockHitResult(center, Direction.UP, placeTarget.below(), false);
+					client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+					keyShift.setDown(false);
+					placeCheck = placeTarget;
+					placeCheckTicks = 0;
+					placeTarget = null;
+					lastDetail = "checking place at " + coords(placeCheck);
+				}
 			}
+		}
+
+		// The client predicts placements; only the block that is still there CONFIRM_TICKS later counts.
+		if (placeCheck != null && ++placeCheckTicks >= CONFIRM_TICKS) {
+			lastDetail = client.level.getBlockState(placeCheck).is(placeExpected)
+				? "placed " + coords(placeCheck)
+				: "failed to place at " + coords(placeCheck);
+			placeCheck = null;
+			placeExpected = null;
 		}
 
 		// Straight steering (used by /move).
@@ -485,6 +548,19 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		digTarget = null;
 		digGuard.reset();
+	}
+
+	/** Forget mine and place progress; releases sneak if a place was waiting to click. */
+	private static void resetMineAndPlace() {
+		mineSeenSolid = false;
+		mineAirTicks = 0;
+		placeExpected = null;
+		placeSneakTicks = 0;
+		placeCheck = null;
+		placeCheckTicks = 0;
+		if (keyShift != null) {
+			keyShift.setDown(false);
+		}
 	}
 
 	/** Select the hotbar slot holding {@code itemId}: "selected", "missing" or "no player". */

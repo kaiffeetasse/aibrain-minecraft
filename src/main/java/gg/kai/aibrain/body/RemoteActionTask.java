@@ -36,6 +36,8 @@ public final class RemoteActionTask implements BotTask {
 	private CompletableFuture<HttpResponse<String>> inflight;
 	private int ticks;
 	private int nextPollTick;
+	/** The connector accepted the action, so it is acting until it reports an end or is stopped. */
+	private boolean acknowledged;
 	private String detail = "";
 	private boolean done;
 	private boolean failed;
@@ -63,9 +65,7 @@ public final class RemoteActionTask implements BotTask {
 		if (ticks > TIMEOUT_TICKS) {
 			if (inflight != null) {
 				inflight.cancel(true);
-			}
-			if (actionPath != null) {
-				body.stop();
+				inflight = null;
 			}
 			fail("timeout after " + TIMEOUT_TICKS + " ticks; last detail: " + detail);
 			return;
@@ -80,11 +80,17 @@ public final class RemoteActionTask implements BotTask {
 				if (ack == null) {
 					return;
 				}
-				if (ack.has("ok") && !ack.get("ok").getAsBoolean()) {
-					fail(text(ack, "detail", text(ack, "error", "connector refused " + actionPath)));
+				try {
+					if (ack.has("ok") && !ack.get("ok").getAsBoolean()) {
+						fail(text(ack, "detail", text(ack, "error", "connector refused " + actionPath)));
+						return;
+					}
+				} catch (RuntimeException malformed) {
+					fail(malformed(ack.toString()));
 					return;
 				}
 				// The connector resets its detail before acknowledging, so the next read is fresh.
+				acknowledged = true;
 				phase = Phase.POLL;
 				nextPollTick = ticks + 1;
 			}
@@ -99,7 +105,11 @@ public final class RemoteActionTask implements BotTask {
 				if (state == null) {
 					return;
 				}
-				evaluate(state);
+				try {
+					evaluate(state);
+				} catch (RuntimeException malformed) {
+					fail(malformed(state.toString()));
+				}
 			}
 		}
 	}
@@ -144,20 +154,30 @@ public final class RemoteActionTask implements BotTask {
 		}
 		CompletableFuture<HttpResponse<String>> future = inflight;
 		inflight = null;
+		HttpResponse<String> response;
 		try {
-			HttpResponse<String> response = future.join();
-			if (response.statusCode() != 200) {
-				fail("connector answered HTTP " + response.statusCode() + " to " + label);
-				return null;
-			}
-			return JsonParser.parseString(response.body()).getAsJsonObject();
+			response = future.join();
 		} catch (Exception exception) {
 			fail(body.unreachable(exception));
 			return null;
 		}
+		if (response.statusCode() != 200) {
+			fail("connector answered HTTP " + response.statusCode() + " to " + label);
+			return null;
+		}
+		try {
+			return JsonParser.parseString(response.body()).getAsJsonObject();
+		} catch (RuntimeException malformed) {
+			fail(malformed(response.body()));
+			return null;
+		}
 	}
 
+	/** Ends the task as failed; an acknowledged action is stopped on the connector too. */
 	private void fail(String reason) {
+		if (acknowledged) {
+			body.stop();
+		}
 		JsonObject json = new JsonObject();
 		json.addProperty("ok", false);
 		json.addProperty("body", "remote");
@@ -170,6 +190,11 @@ public final class RemoteActionTask implements BotTask {
 		done = true;
 		failed = failure;
 		result = json.toString();
+	}
+
+	private static String malformed(String raw) {
+		String shown = raw == null ? "null" : raw.length() > 200 ? raw.substring(0, 200) + "..." : raw;
+		return "malformed connector answer: " + shown;
 	}
 
 	private static String text(JsonObject json, String key, String fallback) {
@@ -215,7 +240,8 @@ public final class RemoteActionTask implements BotTask {
 			inflight.cancel(true);
 			inflight = null;
 		}
-		if (!done && actionPath != null) {
+		// Once the action request is out, the connector may act on it: stop it.
+		if (!done && actionPath != null && phase != Phase.SEND) {
 			body.stop();
 		}
 		done = true;

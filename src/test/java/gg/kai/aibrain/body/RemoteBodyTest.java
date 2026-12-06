@@ -32,6 +32,8 @@ class RemoteBodyTest {
 	private final AtomicInteger statePolls = new AtomicInteger();
 	/** Details the stub /state hands out in order; the last one repeats. */
 	private volatile List<String> details = List.of("idle");
+	/** When set, /state answers with this body instead of a detail. */
+	private volatile String rawState;
 	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
 
 	@BeforeEach
@@ -40,6 +42,10 @@ class RemoteBodyTest {
 		server.createContext("/state", exchange -> {
 			requests.add(exchange.getRequestURI().toString());
 			int index = Math.min(statePolls.getAndIncrement(), details.size() - 1);
+			if (rawState != null) {
+				respond(exchange, rawState);
+				return;
+			}
 			respond(exchange, "{\"inGame\":true,\"name\":\"Bot\",\"pos\":[1.5,64.0,2.5],\"path\":0,\"detail\":\""
 				+ details.get(index) + "\"}");
 		});
@@ -114,6 +120,47 @@ class RemoteBodyTest {
 		assertTrue(task.isDone());
 		assertTrue(task.isFailed());
 		assertTrue(task.resultJson().contains("no path"), task.resultJson());
+	}
+
+	/** The /stop is fire-and-forget, so wait for it to reach the stub. */
+	private boolean stopReceived() throws InterruptedException {
+		for (int i = 0; i < 100 && !requests.contains("/stop"); i++) {
+			Thread.sleep(20);
+		}
+		return requests.contains("/stop");
+	}
+
+	@Test
+	void malformedStateFailsTask() {
+		rawState = "{\"inGame\":true,\"detail\":{}}";
+		RemoteActionTask task = (RemoteActionTask) new RemoteBody(baseUrl(), http)
+			.moveTo(null, new BlockPos(10, 64, -3)).task();
+		run(task, 30);
+		assertTrue(task.isDone());
+		assertTrue(task.isFailed());
+		assertTrue(task.resultJson().contains("malformed connector answer"), task.resultJson());
+	}
+
+	@Test
+	void failureAfterAckSendsStop() throws InterruptedException {
+		details = List.of("dig timeout at 10,63,-3");
+		RemoteActionTask task = (RemoteActionTask) new RemoteBody(baseUrl(), http)
+			.moveTo(null, new BlockPos(10, 64, -3)).task();
+		run(task, 30);
+		assertTrue(task.isFailed());
+		assertTrue(stopReceived(), requests.toString());
+	}
+
+	@Test
+	void cancelAfterAckSendsStop() throws InterruptedException {
+		details = List.of("path 3/9");
+		RemoteActionTask task = (RemoteActionTask) new RemoteBody(baseUrl(), http)
+			.moveTo(null, new BlockPos(10, 64, -3)).task();
+		run(task, 5);
+		assertFalse(task.isDone());
+		task.cancel(null);
+		assertTrue(task.isDone());
+		assertTrue(stopReceived(), requests.toString());
 	}
 
 	@Test
