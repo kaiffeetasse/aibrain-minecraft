@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-06 18:56 · 4/9 Szenarien bestanden
+Stand: 2026-12-06 19:59 · 4/9 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -26,3 +26,14 @@ Stand: 2026-12-06 18:56 · 4/9 Szenarien bestanden
 - 2026-12-06 17:20:59 · `kill-zombie-drops` · FAIL · drops✗
 - 2026-12-06 15:55:54 · `kill-zombie-drops` · FAIL · drops✗
 - 2026-12-06 14:27:46 · `kill-zombie-drops` · FAIL · drops✗
+
+## 2026-12-06 · Connector-Prototyp (unmodifizierte Server)
+
+- Echter 26.3-Client joint headless (Xvfb, llvmpipe): `list` → `AIBrain, headlessbot`.
+- Client-Mod mit HTTP-API + A*-Pathfinder gebaut (`connector/mod`).
+- A*: 14 Blöcke in ~4 s (`path 20`, `arrived at 215,101,215`).
+- Abbau verifiziert: Stein `216,100,215` → `minecraft:air`; RCON-Gegenprobe `Successfully filled 1 block(s)`.
+- LLM-Agent (`scripts/connector_agent.py`) steuert den Client: zwei Aufgaben
+  (nah/fern) mit `--verify` → beide `PASS`.
+- Protokoll-Bot endgültig ausgeschlossen (mineflayer/minecraft-protocol kennen
+  Protokoll 777 nicht); ViaVersion-Brücke getestet und abgelehnt.

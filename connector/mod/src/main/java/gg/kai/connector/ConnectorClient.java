@@ -9,6 +9,7 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
@@ -20,6 +21,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,19 +30,27 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>The agent talks to a real Minecraft client over a tiny local HTTP server,
  * so it can join any server the way a player does: no server-side mod, no RCON.
- * Movement is deliberately simple steering (look, walk, jump); the LLM decides
- * where to go, this class only executes.</p>
+ * The client owns the world knowledge (chunks) and executes movement, mining and
+ * placing; the LLM only decides what to do.</p>
  */
 public final class ConnectorClient implements ClientModInitializer {
-	private static final int PORT = Integer.getInteger("connector.port", 8799);
+	private static final int PORT = Integer.getInteger("connector.port", 18799);
 
 	private static Vec3 walkTarget;
+	private static BlockPos goal;
+	private static List<BlockPos> path;
+	private static int pathIndex;
 	private static BlockPos mineTarget;
-	private static Vec3 placeTarget;
+	private static BlockPos placeTarget;
+	private static BlockPos pendingMine;
+	private static BlockPos pendingPlace;
 	private static String lastDetail = "idle";
 	private static HttpServer server;
 	private static KeyMapping keyForward;
 	private static KeyMapping keyJump;
+	private static Vec3 lastPosition = Vec3.ZERO;
+	private static int stuckTicks;
+	private static volatile String lastBlock;
 
 	@Override
 	public void onInitializeClient() {
@@ -120,9 +130,22 @@ public final class ConnectorClient implements ClientModInitializer {
 				Minecraft client = Minecraft.getInstance();
 				client.execute(() -> {
 					walkTarget = new Vec3(num(query, "x"), num(query, "y"), num(query, "z"));
+					goal = null;
+					path = null;
 					lastDetail = "walk to " + walkTarget;
 				});
-				respond(exchange, "{\"ok\":true,\"target\":\"" + walkTarget + "\"}");
+				respond(exchange, "{\"ok\":true}");
+			});
+			server.createContext("/goto", exchange -> {
+				Map<String, String> query = query(exchange);
+				Minecraft client = Minecraft.getInstance();
+				client.execute(() -> {
+					goal = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+					path = null;
+					walkTarget = null;
+					lastDetail = "goto " + goal;
+				});
+				respond(exchange, "{\"ok\":true}");
 			});
 			server.createContext("/stop", exchange -> {
 				Minecraft client = Minecraft.getInstance();
@@ -130,6 +153,8 @@ public final class ConnectorClient implements ClientModInitializer {
 					walkTarget = null;
 					mineTarget = null;
 					placeTarget = null;
+					goal = null;
+					path = null;
 					releaseKeys(client);
 					lastDetail = "stopped";
 				});
@@ -148,10 +173,27 @@ public final class ConnectorClient implements ClientModInitializer {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
 				client.execute(() -> {
-					placeTarget = new Vec3(num(query, "x"), num(query, "y"), num(query, "z"));
+					placeTarget = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
 					lastDetail = "place at " + placeTarget;
 				});
 				respond(exchange, "{\"ok\":true}");
+			});
+			server.createContext("/block", exchange -> {
+				Map<String, String> query = query(exchange);
+				BlockPos pos = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				respond(exchange, onClientThread(() -> describe(client(), pos)));
+			});
+			server.createContext("/debug", exchange -> {
+				Map<String, String> query = query(exchange);
+				BlockPos pos = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				respond(exchange, onClientThread(() -> {
+					Minecraft client = client();
+					BlockPos nearest = Pathfinder.nearestWalkable(client.level, pos, 4);
+					return String.format(
+						"{\"query\":[%d,%d,%d],\"walkableHere\":%s,\"nearest\":\"%s\",\"walkableNearest\":%s}",
+						pos.getX(), pos.getY(), pos.getZ(),
+						Pathfinder.walkable(client.level, pos), nearest, nearest != null);
+				}));
 			});
 			server.start();
 			System.out.println("[connector] control API on 127.0.0.1:" + PORT);
@@ -160,21 +202,106 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 	}
 
+
+	private static Minecraft client() {
+		return Minecraft.getInstance();
+	}
+
+	/** Run a supplier on the render thread and wait for its result (level access must be thread-safe). */
+	private static String onClientThread(java.util.function.Supplier<String> supplier) {
+		java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+		String[] holder = new String[1];
+		Minecraft client = client();
+		client.execute(() -> {
+			try {
+				holder[0] = supplier.get();
+			} catch (Throwable error) {
+				holder[0] = "{\"error\":\"" + error + "\"}";
+			} finally {
+				latch.countDown();
+			}
+		});
+		try {
+			latch.await(2, java.util.concurrent.TimeUnit.SECONDS);
+		} catch (InterruptedException interrupted) {
+			Thread.currentThread().interrupt();
+		}
+		return holder[0] == null ? "{\"error\":\"timeout\"}" : holder[0];
+	}
+
+	private static String describe(Minecraft client, BlockPos pos) {
+		if (client.level == null) {
+			return "{\"error\":\"no level\"}";
+		}
+		BlockState state = client.level.getBlockState(pos);
+		return String.format(
+			"{\"pos\":[%d,%d,%d],\"id\":\"%s\",\"passable\":%s,\"walkable\":%s}",
+			pos.getX(), pos.getY(), pos.getZ(),
+			state.getBlock().builtInRegistryHolder().key().identifier(),
+			state.getCollisionShape(client.level, pos).isEmpty(),
+			Pathfinder.walkable(client.level, pos));
+	}
+
 	private static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null || client.gameMode == null) {
 			walkTarget = null;
 			mineTarget = null;
 			placeTarget = null;
+			goal = null;
+			path = null;
 			return;
 		}
 		if (keyForward == null) {
 			keyForward = client.options.keyUp;
 			keyJump = client.options.keyJump;
 		}
+
+		// Mining: walk into reach first, then keep breaking until the block is gone.
+		if (mineTarget != null) {
+			double distance = Math.sqrt(player.getEyePosition().distanceToSqr(Vec3.atCenterOf(mineTarget)));
+			if (distance > 3.5 && goal == null && path == null) {
+				pendingMine = mineTarget;
+				mineTarget = null;
+				goal = pendingMine;
+				walkTarget = null;
+				lastDetail = "walking into reach of " + goal;
+				return;
+			}
+			if (distance <= 3.5) {
+				if (client.level.getBlockState(mineTarget).isAir()) {
+					mineTarget = null;
+					lastDetail = "block broken";
+				} else {
+					lookAt(player, Vec3.atCenterOf(mineTarget));
+					client.gameMode.continueDestroyBlock(mineTarget, Direction.UP);
+					lastDetail = "mining " + mineTarget;
+				}
+			}
+		}
+
+		if (placeTarget != null) {
+			double distance = Math.sqrt(player.getEyePosition().distanceToSqr(Vec3.atCenterOf(placeTarget)));
+			if (distance > 3.5 && goal == null && path == null) {
+				pendingPlace = placeTarget;
+				placeTarget = null;
+				goal = pendingPlace;
+				lastDetail = "walking into reach of " + goal;
+				return;
+			}
+			if (distance <= 3.5) {
+				Vec3 center = Vec3.atCenterOf(placeTarget);
+				lookAt(player, center);
+				BlockHitResult hit = new BlockHitResult(center, Direction.UP, placeTarget.below(), false);
+				client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+				lastDetail = "placed at " + placeTarget;
+				placeTarget = null;
+			}
+		}
+
+		// Straight steering (used by /move).
 		if (walkTarget != null) {
-			Vec3 eye = player.position();
-			Vec3 delta = walkTarget.subtract(eye);
+			Vec3 delta = walkTarget.subtract(player.position());
 			double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 			if (horizontal < 1.2) {
 				releaseKeys(client);
@@ -185,30 +312,69 @@ public final class ConnectorClient implements ClientModInitializer {
 				player.setYRot(yaw);
 				player.setXRot(0.0f);
 				keyForward.setDown(true);
-				// Hop over one-block steps and fences; cheap but effective.
-				keyJump.setDown(player.horizontalCollision || player.onGround() && delta.y > 0.6);
+				keyJump.setDown(player.onGround() && (player.horizontalCollision || delta.y > 0.6));
 				lastDetail = String.format("walking %.1f blocks to %s", horizontal, walkTarget);
 			}
 		}
-		if (mineTarget != null) {
-			if (client.level.getBlockState(mineTarget).isAir()) {
-				mineTarget = null;
-				lastDetail = "block broken";
+
+		// A* path following.
+		if (goal != null && path == null) {
+			path = Pathfinder.find(client.level, player.blockPosition(), goal, 256);
+			pathIndex = 0;
+			if (path == null || path.isEmpty()) {
+				lastDetail = "no path to " + goal;
+				goal = null;
+				path = null;
 			} else {
-				Vec3 center = Vec3.atCenterOf(mineTarget);
-				lookAt(player, center);
-				client.gameMode.continueDestroyBlock(mineTarget, Direction.UP);
-				lastDetail = "mining " + mineTarget;
+				lastDetail = "path with " + path.size() + " nodes to " + goal;
 			}
 		}
-		if (placeTarget != null) {
-			Vec3 center = Vec3.atCenterOf(BlockPos.containing(placeTarget));
-			lookAt(player, center);
-			BlockPos pos = BlockPos.containing(placeTarget);
-			BlockHitResult hit = new BlockHitResult(center, Direction.UP, pos.below(), false);
-			client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-			placeTarget = null;
-			lastDetail = "placed at " + pos;
+		if (path != null && !path.isEmpty()) {
+			if (pathIndex >= path.size()) {
+				releaseKeys(client);
+				lastDetail = "arrived at " + goal;
+				goal = null;
+				path = null;
+				if (pendingMine != null) {
+					mineTarget = pendingMine;
+					pendingMine = null;
+				}
+				if (pendingPlace != null) {
+					placeTarget = pendingPlace;
+					pendingPlace = null;
+				}
+			} else {
+				BlockPos waypoint = path.get(pathIndex);
+				Vec3 center = new Vec3(waypoint.getX() + 0.5, player.getY(), waypoint.getZ() + 0.5);
+				Vec3 delta = center.subtract(player.position());
+				double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+				if (horizontal < 0.9) {
+					pathIndex++;
+				} else {
+					float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
+					player.setYRot(yaw);
+					keyForward.setDown(true);
+					keyJump.setDown(player.onGround() && player.horizontalCollision);
+					lastDetail = String.format("path %d/%d (%.1f blocks)", pathIndex, path.size(), horizontal);
+				}
+			}
+		}
+
+		// Stuck guard: if the player does not move for three seconds, stop honestly.
+		Vec3 position = player.position();
+		if (position.distanceToSqr(lastPosition) < 0.0025 && (path != null || walkTarget != null)) {
+			stuckTicks++;
+			if (stuckTicks > 60) {
+				releaseKeys(client);
+				lastDetail = "stuck at " + position;
+				goal = null;
+				path = null;
+				walkTarget = null;
+				stuckTicks = 0;
+			}
+		} else {
+			stuckTicks = 0;
+			lastPosition = position;
 		}
 	}
 
@@ -236,10 +402,11 @@ public final class ConnectorClient implements ClientModInitializer {
 		String dimension = client.level == null ? "?" : client.level.dimension().identifier().toString();
 		return String.format(
 			"{\"inGame\":true,\"name\":\"%s\",\"pos\":[%.2f,%.2f,%.2f],\"yaw\":%.1f,\"pitch\":%.1f,"
-				+ "\"health\":%.1f,\"food\":%d,\"dimension\":\"%s\",\"onGround\":%s,\"detail\":\"%s\"}",
+				+ "\"health\":%.1f,\"food\":%d,\"dimension\":\"%s\",\"onGround\":%s,\"path\":%d,\"detail\":\"%s\"}",
 			player.getScoreboardName(), player.getX(), player.getY(), player.getZ(),
 			player.getYRot(), player.getXRot(), player.getHealth(), player.getFoodData().getFoodLevel(),
-			dimension, player.onGround(), lastDetail.replace("\"", "'"));
+			dimension, player.onGround(), path == null ? 0 : path.size(),
+			lastDetail.replace("\"", "'"));
 	}
 
 	private static void respond(HttpExchange exchange, String body) throws IOException {
