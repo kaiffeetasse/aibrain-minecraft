@@ -590,11 +590,14 @@ public final class CoreTools {
 				if (InventoryTools.count(bot, item) <= 0) {
 					return ToolCallResult.error("no " + args.get("block").getAsString() + " in inventory; craft or gather it first");
 				}
+				BlockPos cornerA = new BlockPos(reqInt(args, "x1"), reqInt(args, "y1"), reqInt(args, "z1"));
+				BlockPos cornerB = new BlockPos(reqInt(args, "x2"), reqInt(args, "y2"), reqInt(args, "z2"));
+				String problem = gg.kai.aibrain.bot.tasks.BuildBoxTask.preflight(bot, cornerA, cornerB);
+				if (problem != null) {
+					return ToolCallResult.error("build_box refused before placing anything: " + problem);
+				}
 				boolean hollow = args.has("hollow") && args.get("hollow").getAsBoolean();
-				return ToolCallResult.action(new gg.kai.aibrain.bot.tasks.BuildBoxTask(
-					new BlockPos(reqInt(args, "x1"), reqInt(args, "y1"), reqInt(args, "z1")),
-					new BlockPos(reqInt(args, "x2"), reqInt(args, "y2"), reqInt(args, "z2")),
-					item, hollow));
+				return ToolCallResult.action(new gg.kai.aibrain.bot.tasks.BuildBoxTask(cornerA, cornerB, item, hollow));
 			});
 	}
 

@@ -231,3 +231,32 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Block{minecraft:crafting_table}, nothing placed`; der Agent antwortete „Could not place cobblestone at
   96 136 -32 … already occupied by a crafting table" mit dem JSON `changed:false, placed:false,
   occupied:true` — keine erfundene Bau-Meldung mehr.
+
+## 2026-12-06 · `build_box` baute in den Hang — und um den Bot herum
+
+- **Erkenntnis:** Lauf 09:03 rief `build_box` erstmals zweimal auf (`100..102 × 134..136 × -32..-30 hollow`,
+  während der Bot **in** dieser Box stand). Danach waren rund 60 `move_to` auf Nachbarzellen `no path`
+  und 20 `place_block` `no supporting face`: Der Bot lief gegen seine eigenen Wände und verbrannte
+  das restliche Schrittbudget. Endprüfung: `roof=closed at 101,133,-31 · above roof=buried · walls 3/4`.
+- **Ursache:** `build_box` setzte Blöcke, ohne die Baustelle zu prüfen. Zwei Aufstellungsfehler waren
+  im Log direkt messbar: (1) die Zelle über der Dachschicht war solide — die „Hütte" war ein Loch im
+  Hang, und die unabhängige Prüfung verlangt offenen Himmel über dem Dach; (2) die Box enthielt den
+  eigenen Körper, also schloss die Schale den Bot ein, und der A*-Navigator lehnt jedes Ziel in einer
+  Wand korrekt mit `no path` ab. Beides kostete Blöcke und Schritte, ohne dass der Agent den Fehler
+  erkennen konnte.
+- **Fix:** `BuildBoxTask.preflight()` (aufgerufen aus `CoreTools.buildBoxTool`, also **vor** dem Task):
+  (a) jede Footprint-Spalte muss über der Dachschicht Luft sehen, sonst `ok:false` mit Koordinate und
+  Block-ID; (b) Füße/Haupt des Bots dürfen nicht in der Box liegen, sonst `ok:false` mit Schritt-Hinweis;
+  zusätzlich Obergrenze 16 Blöcke Kantenlänge. Es wird kein Block gesetzt, wenn die Prüfung anschlägt.
+- **Beleg (Ende-zu-Ende über `aibrain task`, nicht nur Unit):**
+  überdeckte Box → `{"ok":false,...,"error":"build_box refused before placing anything: the site is
+  covered: 103, 131, -31 above the roof would be minecraft:stone ..."}`, 0 Blöcke;
+  Box um den Bot → `"you are standing inside the box (feet 96, 137, -32) ... e.g. move_to 99 137 -32"`;
+  Positivkontrolle mit offenem Himmel → `{"ok":true,"placed":15,"skipped":11,"gaps":0}`.
+  Die Testhütte wurde danach zellenweise entfernt (`execute if block … minecraft:dirt run setblock … air`),
+  damit der Wiederholungslauf nicht von ihr profitiert.
+- **Grenze (ehrlich):** Der Wiederholungslauf 09:22 blieb FAIL (`roof=open at 107,132,-30 · above
+  roof=open · walls 3/4`, Step-Limit). Der Fehlermodus hat sich aber verschoben: kein `above roof=buried`
+  mehr, alle 6 `build_box`-Aufrufe wurden abgelehnt (die Boxen lagen weiter im selbst gegrabenen Krater).
+  Eine Ablehnung ohne Ortsvorschlag reicht nicht — der nächste Schritt ist ein Koordinatenvorschlag
+  für eine Säule mit offenem Himmel (BACKLOG 1, „Nächster Angriff").

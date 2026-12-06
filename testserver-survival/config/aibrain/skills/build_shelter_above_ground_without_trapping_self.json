@@ -5,14 +5,16 @@
     "get_state + inventory: if planks/cobblestone/dirt are already in the inventory, build now - do not walk away and do not mine more",
     "stand on open, flat ground with air above you for 3 blocks (execute/scan check: no stone above the head), so the roof layer will see open air above it",
     "call build_box with min corner (feet y, one cell above the ground block) and max corner 3x3 footprint x 3-4 high, hollow:true; the bottom layer is the floor and is load-bearing - never skip it and never mine it",
+    "build_box now refuses before placing anything when the cell above its roof layer is solid ('the site is covered: ... above the roof would be minecraft:stone') - then move up or sideways to open sky and call it again with the raised y",
+    "build_box also refuses when your own feet or head are inside the box ('you are standing inside the box') - step outside the footprint first, or a shell built around yourself seals you in and every later move_to answers 'no path'",
     "read the result JSON: ok:true only when gaps is 0. gaps>0 means those cells are still air - place exactly those cells, nothing else",
     "do NOT mine any block you placed to 'get room': if you are sealed in a 1x1 cell, place the missing roof cell from where you stand (it is 2 blocks above your feet and inside reach)",
     "if place_block answers no supporting face on a cell, stop retrying it: pick a different cell whose neighbour is already solid, the bot cannot place into empty air without a face",
     "keep one wall cell open as the entrance until the roof is closed, then close it; the check allows 3 of 4 walls but requires a closed roof AND open air above the roof",
     "verify with scan_blocks on your own box cells, never on natural rock outside the box"
   ],
-  "notes": "Evidence 2026-12-06: run 07:24 sealed itself into a 1x1 cell, then reported 'pathfinder is completely stuck' even though the missing roof cell 97,139,-36 was reachable from where it stood. Run 07:41 'passed' by digging to y=113 - that PASS was removed by a stricter check (open air above the roof). place_block on an occupied cell returns changed:false, placed:false, occupied:true, which is not a placed block.",
+  "notes": "Evidence 2026-12-06: run 09:03 placed a hollow box around itself (100..102 x 134..136 x -32..-30), then spent ~60 move_to calls against its own walls ('no path') and 20 place_block calls ('no supporting face') until the step limit; final check 'roof=closed at 101,133,-31 - above roof=buried'. The preflight added 09:07 rejects exactly these two cases end-to-end: covered box 103..105 x 128..130 x -31..-29 -> ok:false 'the site is covered: 103, 131, -31 above the roof would be minecraft:stone'; box around the bot 95..97 x 137..139 x -33..-31 -> ok:false 'you are standing inside the box (feet 96, 137, -32)'; open-sky control 99..101 x 137..139 x -32..-30 -> ok:true, placed 15, skipped 11, gaps 0. Run 09:22 then proposed 6 boxes that were all still inside its self-dug crater and got refused, ending at 'roof=open at 107,132,-30 - above roof=open - walls 3/4': refusing works, but the refusal has to be followed by a move to open sky, not another box in the same pit.",
   "success": 0,
-  "failures": 0,
-  "updated": 1796534400000
+  "failures": 1,
+  "updated": 1796552000000
 }

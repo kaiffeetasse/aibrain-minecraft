@@ -44,10 +44,33 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   zurückgenommen).
 - **Teil (b) erledigt 07:50:** `check_shelter()` verlangt jetzt offene Luft über dem Dach
   (`above roof=open`) — ein Erdloch erfüllt die Prüfung nicht mehr (PASS 07:41 war genau das).
-- **Nächster Angriff:** Der Bot darf sich beim Bauen nicht einschließen (Eingang offen lassen bzw. Dach
-  zuerst von innen schließen) und der Agent muss eine von innen erreichbare Dachzelle auch versuchen,
-  statt „pathfinder stuck" zu erklären. Messgröße: Lauf endet mit `roof=closed`, `above roof=open`,
-  `walls ≥3/4` und `build_box` wird vor Schritt 20 aufgerufen.
+- **Neu 09:03 (Lauf 256 Schritte, 2 × `build_box`):** Nach dem zweiten `build_box`
+  (`100..102 × 134..136 × -32..-30 hollow`, Bot stand **in** der Box) war der Bot eingeschlossen:
+  ab 09:00 rund 60 × `move_to` auf Nachbarzellen mit `no path` (die Ziele waren seine eigenen
+  Wände) und 20 × `place_block` mit `no supporting face` (Zielzellen ohne Nachbarfläche). Ergebnis
+  `roof=closed at 101,133,-31 · above roof=buried · walls 3/4`, danach Step-Limit.
+- **(neu) erledigt 09:07:** `BuildBoxTask.preflight()` — `build_box` prüft **vor** dem ersten
+  Block zwei Dinge, die in diesem Szenario beide nachweislich zum Fehlschlag führen:
+  (1) Zelle direkt über der Dachschicht muss Luft sein (sonst ist die „Hütte" ein Loch im Hang,
+  Prüfung: `above roof=buried`); (2) der eigene Körper darf nicht in der Box stehen (sonst mauert
+  sich der Bot ein und jedes `move_to` endet `no path`). Verstöße liefern `ok:false` mit
+  Koordinate und Begründung, statt Blöcke zu setzen.
+  - **Beleg (Ende-zu-Ende, 3 Aufgaben):** überdeckte Box `103..105 × 128..130 × -31..-29` →
+    `{"ok":false,"error":"build_box refused before placing anything: the site is covered:
+    103, 131, -31 above the roof would be minecraft:stone …"}`, 0 Blöcke; Box um den Bot
+    `95..97 × 137..139 × -33..-31` → „you are standing inside the box (feet 96, 137, -32) …
+    step outside the footprint first, e.g. move_to 99 137 -32"; Positivkontrolle mit offenem
+    Himmel `99..101 × 137..139 × -32..-30` → `{"ok":true,"placed":15,"skipped":11,"gaps":0}`.
+    Die Testhütte wurde danach zellenweise wieder abgeräumt (nur selbst gesetzte Erde).
+- **Neu 09:22 (Wiederholungslauf mit Preflight):** Fehlermodus verschoben, aber weiter FAIL:
+  alle **6** `build_box`-Aufrufe wurden abgelehnt (Boxen lagen im selbst gegrabenen Krater bzw.
+  um den Bot), danach 247 Schritte aus 76 × `place_block`, 72 × `move_to`, 67 × `mine_block`.
+  Endstand `roof=open at 107,132,-30 · above roof=open · walls 3/4` — der Bot ist nicht mehr
+  überdeckt (der `buried`-Fehler ist weg), schließt das Dach aber nicht.
+- **Nächster Angriff:** Die Ablehnung nennt keine Alternative. `build_box` soll beim Refusal
+  eine konkrete, in ≤ 8 Blöcken erreichbare Säule mit offenem Himmel vorschlagen
+  (`scan` über die Umgebung) — Messgröße: der nächste `build_box`-Aufruf nach einem Refusal
+  liegt auf einer solchen Säule und startet als Task (`-> task`), statt 6 × abgelehnt zu werden.
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 
