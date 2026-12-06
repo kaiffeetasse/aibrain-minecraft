@@ -9,10 +9,21 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
-JAVA = os.path.expanduser("~/.local/jdk-25/bin/java")
+
+def find_java() -> str:
+    """JAVA_HOME (docker image, scripts/mac/env.sh) > legacy ~/.local/jdk-25 > PATH."""
+    candidates = []
+    if os.environ.get("JAVA_HOME"):
+        candidates.append(Path(os.environ["JAVA_HOME"]) / "bin" / "java")
+    candidates.append(Path.home() / ".local" / "jdk-25" / "bin" / "java")
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which("java") or "java"
 
 
 def allowed(rules: list[dict] | None) -> bool:
@@ -42,10 +53,13 @@ def main() -> int:
     parser.add_argument("--username", default="HeadlessBot")
     parser.add_argument("--port", type=int, default=8799)
     parser.add_argument("--memory", default="2G")
+    parser.add_argument("--bind", default="127.0.0.1", help="API bind address (0.0.0.0 inside docker)")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
     fabric_dir = root / "client" / "versions" / "fabric-loader-0.20.1-26.3"
+    if not (fabric_dir / "fabric-loader-0.20.1-26.3.json").is_file():
+        raise SystemExit(f"no Fabric client in {fabric_dir} - run scripts/connector_setup.py first")
     fabric_json = json.loads((fabric_dir / "fabric-loader-0.20.1-26.3.json").read_text())
     vanilla_json = json.loads((root / "versions" / "26.3" / "26.3.json").read_text())
 
@@ -71,10 +85,11 @@ def main() -> int:
     mods.mkdir(parents=True, exist_ok=True)
 
     command = [
-        JAVA,
+        find_java(),
         f"-Xmx{args.memory}",
         f"-Djava.library.path={root / 'natives'}",
         f"-Dconnector.port={args.port}",
+        f"-Dconnector.bind={args.bind}",
     ]
     if args.server:
         command.append(f"-Dconnector.server={args.server}")
@@ -89,7 +104,8 @@ def main() -> int:
         "--assetIndex", vanilla_json["assetIndex"]["id"],
         "--accessToken", "0",
     ]
-    env = dict(os.environ, DISPLAY=":99")
+    env = dict(os.environ)
+    env.setdefault("DISPLAY", ":99")
     print("launching:", " ".join(command[:6]), "…")
     return subprocess.call(command, env=env)
 

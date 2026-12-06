@@ -42,3 +42,26 @@ services:
       - ./docker/mc-data:/data
       - ./build/libs/aibrain-0.1.0.jar:/mods/aibrain.jar:ro
       - ./guides:/data/config/aibrain/guides:ro   # wiki guide library (read-only)
+
+  # Headless 26.3 client (body B) that joins `mc` like a real player.
+  # API: curl 127.0.0.1:18799/state   (build connector/mod first)
+  # Downloads run in the entrypoint if connector/ is empty; behind a TLS proxy
+  # prefetch on the host instead (HANDOVER §4 macOS/Docker).
+  connector:
+    build:
+      context: ./connector/docker
+    image: aibrain-connector:local
+    platform: linux/amd64
+    container_name: aibrain-connector
+    restart: unless-stopped
+    depends_on: [mc]
+    ports:
+      - "127.0.0.1:18799:18799"
+    environment:
+      CONNECTOR_SERVER: mc:25565
+      CONNECTOR_USERNAME: ${CONNECTOR_USERNAME:-headlessbot}
+      CONNECTOR_MEMORY: 2G
+    volumes:
+      - ./connector:/connector    # runtime (client jar, libraries, assets ~700 MB; gitignored)
+      - ./scripts:/app/scripts:ro
+      - ./connector/mod/build/libs/aibrain-connector-0.1.0.jar:/opt/aibrain-connector.jar:ro

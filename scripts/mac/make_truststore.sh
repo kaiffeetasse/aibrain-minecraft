@@ -32,5 +32,6 @@ x-corp-trust: &corp-trust
     - ./.local/certs:/certs:ro
 services:
   mc: *corp-trust
+  connector: *corp-trust
 YML
 echo "ok: docker-compose.override.yml"

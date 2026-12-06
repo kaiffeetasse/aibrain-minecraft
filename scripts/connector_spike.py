@@ -114,14 +114,17 @@ def main() -> int:
     index = json.loads(index_path.read_text())
     total = len(index["objects"])
     print(f"assets: {total} objects")
-    done = 0
-    for name, obj in index["objects"].items():
-        digest = obj["hash"]
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+
+    def fetch_asset(digest: str) -> None:
         target = assets / "objects" / digest[:2] / digest
         download(f"https://resources.download.minecraft.net/{digest[:2]}/{digest}", target)
-        done += 1
-        if done % 250 == 0:
-            print(f"  {done}/{total} assets")
+
+    digests = sorted({obj["hash"] for obj in index["objects"].values()})
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for done, _ in enumerate(pool.map(fetch_asset, digests), 1):
+            if done % 500 == 0:
+                print(f"  {done}/{len(digests)} assets", flush=True)
 
     cp = ":".join(str(path) for path in classpath + [client_jar])
     launch = (

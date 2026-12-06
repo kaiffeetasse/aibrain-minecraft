@@ -35,6 +35,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ConnectorClient implements ClientModInitializer {
 	private static final int PORT = Integer.getInteger("connector.port", 18799);
+	/** Loopback by default; the docker image sets 0.0.0.0 and publishes the port on 127.0.0.1 only. */
+	private static final String BIND = System.getProperty("connector.bind", "127.0.0.1");
 
 	private static Vec3 walkTarget;
 	private static BlockPos goal;
@@ -107,7 +109,7 @@ public final class ConnectorClient implements ClientModInitializer {
 
 	private static void startServer() {
 		try {
-			server = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
+			server = HttpServer.create(new InetSocketAddress(BIND, PORT), 0);
 			server.setExecutor(Executors.newSingleThreadExecutor());
 			server.createContext("/state", exchange -> respond(exchange, state()));
 			server.createContext("/chat", exchange -> {
@@ -196,7 +198,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				}));
 			});
 			server.start();
-			System.out.println("[connector] control API on 127.0.0.1:" + PORT);
+			System.out.println("[connector] control API on " + BIND + ":" + PORT);
 		} catch (IOException error) {
 			System.err.println("[connector] could not start control API: " + error);
 		}
