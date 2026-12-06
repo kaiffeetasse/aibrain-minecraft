@@ -76,3 +76,7 @@ connector/launch.sh
 # local test servers are runtime only (jars, libraries, worlds); recreate from docs/HANDOVER.md
 testserver-survival/
 survivalserver/
+
+# local machine state (truststores, secrets)
+.local/
+.env
