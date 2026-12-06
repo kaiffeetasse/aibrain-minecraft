@@ -48,6 +48,7 @@ public final class CraftingHelper {
 					+ "; craft minecraft:crafting_table first)");
 			}
 			String failure = null;
+			boolean moved = false;
 			int selected = bot.getInventory().getSelectedSlot();
 			try {
 				BlockPos spot = chooseTableSpot(bot.blockPosition(),
@@ -57,16 +58,18 @@ public final class CraftingHelper {
 					failure = "no free spot next to the bot";
 				} else if (!InventoryTools.select(bot, Blocks.CRAFTING_TABLE.asItem())) {
 					failure = "could not select the table";
-				} else if (!BotActions.placeBlock(bot, spot)
-					|| !level.getBlockState(spot).is(Blocks.CRAFTING_TABLE)) {
-					failure = "placing at " + spot.getX() + "," + spot.getY() + "," + spot.getZ() + " failed";
 				} else {
-					placedTable = spot;
+					moved = true;
+					if (!BotActions.placeBlock(bot, spot) || !level.getBlockState(spot).is(Blocks.CRAFTING_TABLE)) {
+						failure = "placing at " + spot.getX() + "," + spot.getY() + "," + spot.getZ() + " failed";
+					} else {
+						placedTable = spot;
+					}
 				}
 			} finally {
 				// select() swapped the table out of the backpack into the held
 				// slot and pushed the held item back there: undo that swap.
-				if (tableSlot >= 9 && selected != tableSlot) {
+				if (shouldSwapBack(moved, selected, tableSlot)) {
 					swapSlots(bot.getInventory()::getItem, bot.getInventory()::setItem, selected, tableSlot);
 					bot.getInventory().setChanged();
 				}
@@ -129,6 +132,11 @@ public final class CraftingHelper {
 			}
 		}
 		return null;
+	}
+
+	/** Swap back only when select() actually moved the table out of the backpack. */
+	static boolean shouldSwapBack(boolean moved, int selected, int tableSlot) {
+		return moved && tableSlot >= 9 && selected != tableSlot;
 	}
 
 	/** Exchanges the contents of two slots. */
