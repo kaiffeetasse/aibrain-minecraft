@@ -601,3 +601,34 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Geländeeigenschaft — erst den Schritt selbst testen (`setblock` + `goto`), bevor gegraben wird. Agenten-
   Notizen („can't jump", „crafting is broken") sind Hypothesen; die falschen `memory.json`-Einträge wurden
   hier entfernt und durch belegte Fakten ersetzt.
+
+## 2026-12-07 · Die Pfad-Divergenz-Prüfung tötete jeden 2-Block-Abstieg
+
+- **Erkenntnis:** `WalkTask` sollte erkennen, wenn der Körper den geplanten Pfad verlassen hat
+  (Loch im Boden, Knockback). Die erste Fassung verglich `|waypoint.y − bot.getY()| > 1.5`,
+  also Zellen-Y gegen Fuß-Y. Ein Abstieg von **zwei** Blöcken ist aber normales Gelände
+  (Wegpunkt nennt die untere Zelle, während der Körper noch oben steht) und überschritt die
+  Schwelle sofort.
+- **Ursache:** Der Vergleich war symmetrisch, obwohl nur „Körper **unter** dem Pfad" ein
+  Divergenzfall ist. Beim Planen von einer Kante ist der Körper zwangsläufig über den
+  kommenden Wegpunkten.
+- **Fix:** `WalkTask.tick()` prüft nur noch `below = waypoint.y − bot.getY()`;
+  erst `below > 1.5` bricht mit `left the planned path … body X blocks below it` ab.
+  Damit passieren Abstiege bis 2 Blöcke, und ein echter Sturz (vorher 3,0 Blöcke unter dem
+  Wegpunkt) wird weiter erkannt.
+- **Beleg (vorher):** Log 05:10:42–05:10:43 — Plan `98,146,-32 → 98,141,-37`, Wegpunkt 3
+  `101.5,145.0,-32.5`, Körper `99.9,147.0,-31.5` → `body 3D-off by 2.0 blocks`; nach drei
+  Re-Plaans stand der Bot in derselben Sekunde vor demselben Fehler, **0 Schritte** bewegt;
+  der Agent meldete „stranded on a small isolated obsidian platform" (19 Schritte, FAIL).
+- **Beleg (nachher):** Lauf 05:16 (neuer Build) lief aus demselben Krater heraus
+  (`walk[5/43]`, nächster Wegpunkt `y=138` bei Körper `y=137`), tötete einen Zombie
+  (`AttackTask ok: defeated 1 target(s)`) und sammelte Holz/Sticks (8 → 24 Sticks, 1 → 3
+  Holzschwerter). Kein einziger falscher `left the planned path`-Abbruch bei 2-Block-Abstiegen.
+  Der Lauf endete trotzdem FAIL (Tod an einem Zombie, 05:18:48), aber aus einem neuen Grund.
+- **Restursache (nicht in diesem Lauf gefixt, Backlog 18):** In der Zelle `102,137,-31` kam der
+  Bot 81 Ticks nicht auf die diagonale 1-Block-Stufe nach `103,138,-30`; RCON-Blockprobe zeigt
+  dort normale Geometrie (137 fest, 138/139 Luft). Drei Re-Plaans lieferten denselben Wegpunkt,
+  und A* antwortete für ein 2 Blöcke entferntes Ziel mit `no path` — der 6000-Knoten-Deckel und
+  die diagonale Stufenprüfung sind die nächsten Kandidaten.
+- **Regel:** Eine Divergenz-Prüfung darf nur die Richtung bestrafen, die physisch unmöglich ist.
+  „Körper über dem Wegpunkt" ist ein Abstieg, kein Ausbruch aus dem Pfad.

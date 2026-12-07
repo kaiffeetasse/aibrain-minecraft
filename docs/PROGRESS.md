@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-07 02:41 · 6/9 Szenarien bestanden
+Stand: 2026-12-07 05:19 · 6/9 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -10,19 +10,19 @@ Stand: 2026-12-07 02:41 · 6/9 Szenarien bestanden
 | `kill-zombie-drops` | Einen Zombie im Nahkampf besiegen und den Drop einsammeln. | bestanden | 2026-12-06 18:56:35 | alle Prüfungen grün (15 Läufe) |
 | `torch-light` | Kohle abbauen und daraus 4 Fackeln craften und setzen. | bestanden | 2026-12-06 20:02:18 | alle Prüfungen grün |
 | `furnace-smelt` | Ofen craften, Erz abbauen und zu Barren schmelzen. | bestanden | 2026-12-06 22:31:26 | alle Prüfungen grün |
-| `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | offen | 2026-12-07 02:41:04 | zuletzt offen: bow (6 Läufe) |
+| `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | offen | 2026-12-07 05:19:04 | zuletzt offen: bow (10 Läufe) |
 | `fish-with-rod` | Angelrute craften und einen Fisch fangen. | offen | – | noch nie gelaufen |
 | `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | offen | – | noch nie gelaufen |
 
 ## Letzte Läufe
 
+- 2026-12-07 05:19:04 · `bow-from-spider` · FAIL · bow✗
+- 2026-12-07 05:11:21 · `bow-from-spider` · FAIL · bow✗
+- 2026-12-07 04:05:38 · `bow-from-spider` · FAIL · bow✗
+- 2026-12-07 04:00:12 · `bow-from-spider` · INVALID · start inventory already satisfied the check (18 string + bow: crafted at step 2, no spider hunted) · bow✓
+- 2026-12-07 03:48:34 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-07 02:41:04 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-07 02:27:07 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-07 01:15:03 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-07 01:04:14 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-06 23:54:25 · `bow-from-spider` · FAIL · bow✗
-- 2026-12-06 23:43:27 · `bow-from-spider` · FAIL · bow✗
-- 2026-12-06 22:33:55 · `farm-wheat` · INFRA · bot offline: Kein AIBrain aktiv · wheat✗
-- 2026-12-06 22:33:15 · `wood-to-sword` · PASS · sticks✓, sword✓, wood✓
-- 2026-12-06 22:31:26 · `furnace-smelt` · PASS · ingot✓
-- 2026-12-06 21:20:08 · `shelter-night` · PASS · alive✓, shelter✓

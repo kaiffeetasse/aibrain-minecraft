@@ -271,7 +271,7 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   liefert für `farm-wheat` `None` (bleibt „noch nie gelaufen"), `next_scenario()` → `bow-from-spider`,
   PROGRESS-Zeile `farm-wheat · INFRA · bot offline: Kein AIBrain aktiv`.
 
-## 13. Startinventar macht Item-Prüfungen wertlos (falscher PASS 22:33)
+## 13. ~~Startinventar macht Item-Prüfungen wertlos (falscher PASS 22:33)~~ — erledigt 2026-12-07 05:11
 
 - **Beobachtung:** `wood-to-sword` 2026-12-06 22:33:15 wurde mit **PASS** gewertet, obwohl der Agent nach
   13 Schritten als „agent is looping: the same call (drop) repeated four times" abbrach und **keinen
@@ -288,6 +288,16 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   (c) `runs.jsonl` markiert Datensätze mit unverändertem Startinventar als `stale_start`.
 - **Prüfung:** `wood-to-sword` darf nur PASS sein, wenn `first_craft_step != null` **und**
   `sword_gained >= 1`. Der Datensatz von 22:33:15 ist als ungültige Messung zu behandeln.
+- **Erledigt 2026-12-07 05:11:** `lab.py` hat jetzt `start_inventory` je Szenario. Der Testaufbau
+  ist `aibrain remove` + Schreiben von `config/aibrain/AIBrain-inventory.json` + `aibrain spawn`
+  (kein `/give`); die Prüfungen sind auf `check_gained`/`check_gained_any` umgestellt
+  (`Zuwachs = Ende − Start`) und `runs.jsonl` schreibt `inventory_start` + `start_inventory_reset`.
+  - **Beleg 1:** Lauf `bow-from-spider` 04:00:12 wurde mit `"invalid": "start inventory already
+    satisfied the check (18 string + bow: crafted at step 2, no spider hunted)"` markiert und
+    zählt nicht als PASS (PROGRESS-Zeile `INVALID`).
+  - **Beleg 2:** Lauf 05:11:21 startete mit `start_inventory_reset {stick 8, wooden_sword 1}`;
+    die Prüfung lautete `gained none of minecraft:bow (minecraft:bow +0)` — absolute Altbestände
+    können keinen PASS mehr erzeugen.
 
 ## 14. `aibrain remove` lässt die Spieler-Entity samt Inventar in der Welt
 
@@ -368,6 +378,31 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   `string < 3` ist FAIL **mit** Ursache, aber ohne Timeout.
 - **Prüfung:** Lauf mit `model request timed out` erzeugt `"infra"` und keine PROGRESS-Zeile; ein Lauf mit
   zwei Kills endet mit `minecraft:string ≥ 3` oder nennt „keine weitere Spinne im 32-Block-Radius".
+
+## 18. Diagonale 1-Block-Stufe blockiert den Körper; A* antwortet von dort `no path`
+
+- **Beobachtung (Lauf 2026-12-07 05:16, Build mit dem Divergenz-Fix):** Der Bot stand in
+  `102,137,-31` (Körper `102.7,137.0,-30.1`) und kam 81 Ticks **0,0 Blöcke** weit auf dem Weg zum
+  Wegpunkt `103.5,138.0,-29.5`. Drei Re-Plaans (`MoveToTask: re-planning 1/3 … 3/3`, Log
+  05:17:47–05:18:06) lieferten denselben Wegpunkt, jeder Lauf endete nach 81 Ticks `stuck`;
+  danach `move_to 110,137,-20` mit demselben Ergebnis. Später starb der Bot dort an einem Zombie.
+- **Weltprobe (RCON, `execute if block … minecraft:air run data get entity AIBrain Health`):**
+  Zelle `103,137,-30` **fest**, `103,138,-30` und `103,139,-30` **Luft** — eine gewöhnliche
+  1-Block-Stufe, keine Wand und kein Loch. Der Weg dorthin ist diagonal (x+1, z+1), der 0,6 breite
+  Körper stößt an die Ecke, bevor `stepStraight` die Stufe sieht.
+- **Zweiter Befund:** `/aibrain goto 104 138 -29` antwortete aus derselben Zelle mit
+  `MoveToTask: no path from 102, 137, -31 to 104, 138, -29` (05:19:05), obwohl 9 Sekunden vorher
+  `planned 13 waypoints from 102, 137, -31 to 110, 137, -20` durchlief. Der 6000-Knoten-Deckel
+  (`Navigator.DEFAULT_NODES`) macht Pfadfindung aus dieser Grube unzuverlässig.
+- **Ziel:** (a) Die Stufenprüfung muss auch den **diagonalen** Fall abdecken: beide Nachbarzellen
+  auf Fußhöhe prüfen und, wenn eine davon fest ist, die Stufe über die freie Achse nehmen
+  (nicht zweimal `refuse`). (b) `no path` bei ≤ 8 Blöcken Abstand muss den Knoten-Deckel nennen
+  (und ihn für kurze Ziele anheben), damit „unerreichbar" nicht mit „Budget aufgebraucht"
+  verwechselt wird.
+- **Messgröße:** Ein Lauf, in dem `WalkTask` aus `102,137,-31` mindestens eine Zelle nach
+  `103,138,-30` kommt (`walk[…] -> OK`) oder ein `no path` mit `nodes exhausted` im Text.
+- **Hinweis:** Der Fix aus 05:11 (Divergenz nur noch „Körper unter dem Pfad") ist davon
+  unabhängig und belegt: 2-Block-Abstiege laufen seitdem durch (Lauf 05:16, `walk[5/43]`).
 
 ## Erledigt
 

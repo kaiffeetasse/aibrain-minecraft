@@ -42,10 +42,28 @@ public final class BotActions {
 	}
 
 	/**
-	 * Kinematic step with block-collision checks: walks, steps up one block and
-	 * drops from ledges. Returns true when the target is reached.
+	 * One movement tick toward a target. A diagonal step that a wall corner
+	 * blocks would otherwise turn into a jitter loop: the body advances 0.28
+	 * into the corner, the collision check centres it back onto the cell
+	 * centre, and the next tick repeats that forever (measured 2026-12-07
+	 * 04:05 — 480 ticks without progress toward a waypoint 1.5 blocks away).
+	 * When the direct step is refused without any movement, slide along the
+	 * free axis like a player walking around the corner.
 	 */
 	public static boolean stepToward(AIBrainPlayer bot, Vec3 target, double speed) {
+		Vec3 before = bot.position();
+		if (stepStraight(bot, target, speed)) {
+			return true;
+		}
+		if (bot.position().distanceToSqr(before) > 1.0e-6) {
+			return false;
+		}
+		slideAlongWall(bot, target, speed);
+		return false;
+	}
+
+	/** The direct step: walk, step up one block, drop from ledges. */
+	private static boolean stepStraight(AIBrainPlayer bot, Vec3 target, double speed) {
 		Level level = bot.level();
 		Vec3 current = bot.position();
 		double dx = target.x - current.x;
@@ -117,6 +135,14 @@ public final class BotActions {
 			if (!fits(bot, centred.x, centred.y, centred.z)) {
 				return false;
 			}
+			// Centring is only a safety net against a body that overlaps a wall.
+			// If it would carry the bot away from the goal, refuse the step
+			// instead: that backwards nudge is what produced the corner jitter.
+			double beforeGap = Math.hypot(target.x - current.x, target.z - current.z);
+			double afterGap = Math.hypot(target.x - centred.x, target.z - centred.z);
+			if (afterGap > beforeGap + 1.0e-9) {
+				return false;
+			}
 			nextX = centred.x;
 			nextZ = centred.z;
 		}
@@ -126,6 +152,32 @@ public final class BotActions {
 		bot.setOnGround(true);
 		bot.resetFallDistance();
 		return false;
+	}
+
+	/**
+	 * Moves along the axis with more remaining distance, else along the other
+	 * one. Only used when the direct step was refused; it either makes progress
+	 * around the obstacle or leaves the body where it is.
+	 */
+	private static void slideAlongWall(AIBrainPlayer bot, Vec3 target, double speed) {
+		Vec3 current = bot.position();
+		double dx = target.x - current.x;
+		double dz = target.z - current.z;
+		boolean xFirst = Math.abs(dx) > Math.abs(dz);
+		double[][] axes = xFirst
+			? new double[][]{{Math.signum(dx), 0.0}, {0.0, Math.signum(dz)}}
+			: new double[][]{{0.0, Math.signum(dz)}, {Math.signum(dx), 0.0}};
+		for (double[] axis : axes) {
+			if (axis[0] == 0.0 && axis[1] == 0.0) {
+				continue;
+			}
+			Vec3 was = bot.position();
+			Vec3 axisTarget = new Vec3(was.x + axis[0] * speed, was.y, was.z + axis[1] * speed);
+			stepStraight(bot, axisTarget, speed);
+			if (bot.position().distanceToSqr(was) > 1.0e-6) {
+				return;
+			}
+		}
 	}
 
 	/** True when the player's real hitbox has no collision at this position. */

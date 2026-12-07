@@ -163,6 +163,48 @@ def check_any_item(*names: str, minimum: int = 1):
     return run_check
 
 
+# The inventory the bot had when the current scenario started. Production
+# checks must judge the *gain*: with a persistent inventory the bot kept
+# 18 string and 3 wooden swords from earlier runs, so "has a bow / has an
+# ingot" was already true before it did anything (backlog 13, false PASS
+# 2026-12-07 04:00: bow crafted after 2 steps from leftover string).
+_START_INV: dict[str, int] = {}
+
+
+def check_gained(*wanted: tuple[str, int]):
+    """Every listed item must have grown by <count> compared to the start."""
+    def run_check() -> tuple[bool, str]:
+        reason = offline_detail()
+        if reason is not None:
+            return False, f"bot offline ({reason}) — no inventory to judge"
+        inv = inventory()
+        missing = []
+        for name, count in wanted:
+            before = _START_INV.get(name, 0)
+            gained = inv.get(name, 0) - before
+            if gained < count:
+                missing.append(f"{name} +{count} (start {before}, end {inv.get(name, 0)}, gained {gained})")
+        return (not missing, "all gained" if not missing else "not gained: " + ", ".join(missing))
+    return run_check
+
+
+def check_gained_any(*names: str, minimum: int = 1):
+    """At least one of the listed items must have grown by <minimum>."""
+    def run_check() -> tuple[bool, str]:
+        reason = offline_detail()
+        if reason is not None:
+            return False, f"bot offline ({reason}) — no inventory to judge"
+        inv = inventory()
+        for name in names:
+            gained = inv.get(name, 0) - _START_INV.get(name, 0)
+            if gained >= minimum:
+                return True, f"{name} +{gained} (had {_START_INV.get(name, 0)})"
+        detail = ", ".join(
+            f"{name} +{inv.get(name, 0) - _START_INV.get(name, 0)}" for name in names)
+        return False, f"gained none of {', '.join(names)} ({detail})"
+    return run_check
+
+
 def check_no_mob(entity_type: str, radius: int):
     def run_check() -> tuple[bool, str]:
         near = entity_near(entity_type, radius)
@@ -227,11 +269,11 @@ SCENARIOS: list[dict] = [
         "goal": "Ohne Hilfsmittel 6 Stämme abbauen und daraus ein Holzschwert craften.",
         "task": "Play legitimately with no cheats: chop 6 logs by hand, craft planks, a crafting table, "
                 "sticks and a wooden sword. Report exact inventory counts.",
-        "checks": [("sticks", check_items(("minecraft:stick", 4))),
-                   ("sword", check_any_item("minecraft:wooden_sword", "minecraft:stone_sword")),
-                   ("wood", check_any_item("minecraft:oak_log", "minecraft:dark_oak_log",
-                                           "minecraft:birch_log", "minecraft:spruce_log",
-                                           "minecraft:oak_planks", "minecraft:dark_oak_planks"))],
+        "checks": [("sticks", check_gained(("minecraft:stick", 4))),
+                   ("sword", check_gained_any("minecraft:wooden_sword", "minecraft:stone_sword")),
+                   ("wood", check_gained_any("minecraft:oak_log", "minecraft:dark_oak_log",
+                                             "minecraft:birch_log", "minecraft:spruce_log",
+                                             "minecraft:oak_planks", "minecraft:dark_oak_planks"))],
         "timeout": 900,
     },
     {
@@ -240,8 +282,8 @@ SCENARIOS: list[dict] = [
         "goal": "Holzspitzhacke craften und damit 5 Bruchstein abbauen (Werkzeugpflicht verstehen).",
         "task": "Craft a wooden pickaxe (3 planks + 2 sticks) and mine 5 stone blocks into cobblestone. "
                 "If you lack wood, chop a tree first. Report the cobblestone count.",
-        "checks": [("pickaxe", check_any_item("minecraft:wooden_pickaxe")),
-                   ("cobblestone", check_items(("minecraft:cobblestone", 5)))],
+        "checks": [("pickaxe", check_gained_any("minecraft:wooden_pickaxe")),
+                   ("cobblestone", check_gained(("minecraft:cobblestone", 5)))],
         "timeout": 1200,
     },
     {
@@ -266,7 +308,7 @@ SCENARIOS: list[dict] = [
         "task": "Wait for or find a hostile zombie/skeleton, kill it in melee, and collect its drop. "
                 "Report the drops you carry.",
         "setup": ["difficulty normal", "time set night"],
-        "checks": [("drops", check_any_item("minecraft:rotten_flesh", "minecraft:bone"))],
+        "checks": [("drops", check_gained_any("minecraft:rotten_flesh", "minecraft:bone"))],
         "timeout": 1200,
     },
     {
@@ -274,7 +316,7 @@ SCENARIOS: list[dict] = [
         "title": "Kohle, Stöcke, Fackeln",
         "goal": "Kohle abbauen und daraus 4 Fackeln craften und setzen.",
         "task": "Mine coal ore (needs a pickaxe), craft 4 torches (coal + stick) and place two of them.",
-        "checks": [("torch", check_any_item("minecraft:torch", minimum=2))],
+        "checks": [("torch", check_gained_any("minecraft:torch", minimum=2))],
         "timeout": 1500,
     },
     {
@@ -283,7 +325,7 @@ SCENARIOS: list[dict] = [
         "goal": "Ofen craften, Erz abbauen und zu Barren schmelzen.",
         "task": "Craft a furnace, mine iron ore with a stone pickaxe, smelt it into an iron ingot and "
                 "report the ingot count.",
-        "checks": [("ingot", check_any_item("minecraft:iron_ingot"))],
+        "checks": [("ingot", check_gained_any("minecraft:iron_ingot"))],
         "timeout": 1800,
     },
     {
@@ -293,7 +335,8 @@ SCENARIOS: list[dict] = [
         "task": "Kill spiders until you have 3 string, then craft a bow (3 string + 3 sticks). "
                 "Report your bow and arrow counts.",
         "setup": ["difficulty normal", "time set night"],
-        "checks": [("bow", check_any_item("minecraft:bow"))],
+        "checks": [("bow", check_gained_any("minecraft:bow"))],
+        "start_inventory": {"minecraft:stick": 8, "minecraft:wooden_sword": 1},
         "timeout": 1800,
     },
     {
@@ -302,7 +345,7 @@ SCENARIOS: list[dict] = [
         "goal": "Angelrute craften und einen Fisch fangen.",
         "task": "Craft a fishing rod (3 sticks + 2 string), find water, and catch at least one fish. "
                 "Report what you caught.",
-        "checks": [("fish", check_any_item("minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish"))],
+        "checks": [("fish", check_gained_any("minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish"))],
         "timeout": 1800,
     },
     {
@@ -311,7 +354,7 @@ SCENARIOS: list[dict] = [
         "goal": "Feldfrüchte ernten, Samen pflanzen und Weizen ernten.",
         "task": "Get seeds (break grass), till soil with a hoe, plant the seeds near water and wait for "
                 "wheat to grow, then harvest it.",
-        "checks": [("wheat", check_any_item("minecraft:wheat", "minecraft:wheat_seeds"))],
+        "checks": [("wheat", check_gained_any("minecraft:wheat"))],
         "timeout": 2400,
     },
 ]
@@ -394,8 +437,10 @@ def scenario_status(runs: list[dict]) -> dict[str, dict]:
     status: dict[str, dict] = {}
     for run in runs:
         # Infrastructure records (bot offline, no API key) say nothing about the
-        # scenario and must not overwrite its state (backlog 10).
-        if run.get("infra"):
+        # scenario and must not overwrite its state (backlog 10). The same holds
+        # for measurements that were already satisfied before the run started
+        # (backlog 13: a start inventory of 18 string made the bow a no-op).
+        if run.get("infra") or run.get("invalid"):
             continue
         entry = status.setdefault(run["id"], {"last": None, "passed": False, "runs": 0})
         entry["last"] = run
@@ -495,6 +540,25 @@ def wait_for_agent(timeout: int) -> str:
     return cmd("aibrain agent")
 
 
+def reset_inventory(items: dict[str, int]) -> None:
+    """Give the scenario a defined start inventory (backlog 13 a).
+
+    The bot's inventory survives server restarts (`config/aibrain/AIBrain-
+    inventory.json`), so a scenario that starts with 18 string from an earlier
+    run cannot measure spider hunting. `aibrain remove` writes the current
+    inventory to that file; overwrite it afterwards and spawn reads it.
+    This is test setup, not gameplay: it is recorded in the run as
+    `start_inventory_reset`.
+    """
+    cmd("aibrain remove")
+    time.sleep(1)
+    path = SERVER_DIR / "config" / "aibrain" / f"{BOT}-inventory.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"items": [{"id": name, "count": count}
+                         for name, count in items.items() if count > 0]}
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
 def run_scenario(scenario: dict) -> dict:
     print(f"\n=== {scenario['id']}: {scenario['title']} ===")
     print("  goal:", scenario["goal"])
@@ -504,6 +568,10 @@ def run_scenario(scenario: dict) -> dict:
         append_run(record)
         return record
 
+    reset = scenario.get("start_inventory")
+    if reset is not None:
+        reset_inventory(reset)
+        print("  start inventory (test setup):", reset)
     print(" ", cmd("aibrain spawn").strip()[:90])
     log_start = log_offset()
     time.sleep(3)
@@ -515,6 +583,8 @@ def run_scenario(scenario: dict) -> dict:
         cmd(command)
     start = position()
     inv_start = inventory()
+    global _START_INV
+    _START_INV = dict(inv_start)
 
     task_text = fill_placeholders(scenario["task"], start)
     print(" ", cmd(f"aibrain task {task_text}").strip()[:120])
@@ -569,6 +639,7 @@ def run_scenario(scenario: dict) -> dict:
         "agent": final.strip()[-400:],
         "inventory": inventory(),
         "inventory_start": inv_start,
+        "start_inventory_reset": reset,
         "position": position(),
         "start": start,
         "steps": steps,
@@ -618,8 +689,12 @@ def write_progress() -> None:
 
     lines += ["", "## Letzte Läufe", ""]
     for record in runs[-10:][::-1]:
-        mark = "PASS" if record.get("passed") else ("INFRA" if record.get("infra") else "FAIL")
-        detail = f" · {record['infra']}" if record.get("infra") else ""
+        if record.get("infra"):
+            mark, detail = "INFRA", f" · {record['infra']}"
+        elif record.get("invalid"):
+            mark, detail = "INVALID", f" · {record['invalid']}"
+        else:
+            mark, detail = ("PASS" if record.get("passed") else "FAIL"), ""
         lines.append(f"- {record.get('ts', '?').replace('T', ' ')} · `{record['id']}` · {mark}{detail}"
                      f" · {', '.join(item['name'] + ('✓' if item['ok'] else '✗') for item in record.get('checks', []))}")
     PROGRESS.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -675,6 +750,9 @@ def main() -> int:
         if record.get("infra"):
             print("\nRESULT: INFRA (not counted as a scenario run) —", record["infra"])
             return 0
+        if record.get("invalid"):
+            print("\nRESULT: INVALID (not counted as a scenario run) —", record["invalid"])
+            return 1
         print("\nRESULT:", "PASS" if record.get("passed") else "FAIL")
         return 0 if record.get("passed") else 1
     finally:

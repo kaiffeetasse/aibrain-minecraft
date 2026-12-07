@@ -27,6 +27,7 @@ public final class WalkTask implements BotTask {
 	private int index;
 	private int ticks;
 	private int stuckTicks;
+	private int refusedSteps;
 	private double lastX;
 	private double lastY;
 	private double lastZ;
@@ -73,7 +74,33 @@ public final class WalkTask implements BotTask {
 			return;
 		}
 
-		boolean stepped = BotActions.stepToward(bot, path.get(index), SPEED);
+		// The body can leave the planned path: a hole in the floor drops it
+		// several blocks, knockback shoves it aside. WalkTask then keeps
+		// steering towards a waypoint it can never touch again — measured
+		// 2026-12-07 03:56: "stuck at 98,134,-36 ... next waypoint
+		// 98.5,137.0,-35.5" after 117 pointless ticks, while a fresh plan
+		// from that hole reached the same goal in 102 ticks. Report the
+		// divergence immediately so the planner can re-plan from here.
+		//
+		// Only a body BELOW the waypoint is a divergence. Standing ABOVE an
+		// upcoming waypoint is normal: a path that steps off a ledge names
+		// the lower cell while the body is still on top of it. The first
+		// version compared |next.y - bot.getY()| > 1.5 and therefore killed
+		// every 2-block drop — measured 2026-12-07 05:10:42, path from
+		// 98,146,-32 to 98,141,-37, waypoint 3 at y=145, body at y=147,
+		// three re-plans inside one tick, all rejected before a single step.
+		Vec3 next = path.get(index);
+		double below = next.y - bot.getY();
+		if (below > 1.5) {
+			fail(String.format("left the planned path: waypoint %d at %.1f,%.1f,%.1f, body %.1f blocks below it",
+				index, next.x, next.y, next.z, below));
+			return;
+		}
+
+		boolean stepped = BotActions.stepToward(bot, next, SPEED);
+		if (!stepped) {
+			refusedSteps++;
+		}
 		if (stepped && index < path.size() - 1) {
 			index++;
 		}
@@ -117,9 +144,22 @@ public final class WalkTask implements BotTask {
 	private void fail(String why) {
 		done = true;
 		failed = true;
-		reason = why;
-		result = "{\"arrived\":false,\"error\":\"" + why.replace("\"", "'") + "\"}";
-		AIBrainMod.LOGGER.warn("WalkTask failed: {}", why);
+		reason = why + String.format(" [reached %d/%d waypoints, %d ticks without arrival, next waypoint %s, bot at %s]",
+			Math.min(index, path.size()), path.size(), refusedSteps, waypoint(index), botPos());
+		result = "{\"arrived\":false,\"error\":\"" + reason.replace("\"", "'") + "\"}";
+		AIBrainMod.LOGGER.warn("WalkTask failed: {}", reason);
+	}
+
+	private String waypoint(int at) {
+		if (path.isEmpty()) {
+			return "none";
+		}
+		Vec3 p = path.get(Math.min(at, path.size() - 1));
+		return String.format("%.1f,%.1f,%.1f", p.x, p.y, p.z);
+	}
+
+	private String botPos() {
+		return String.format("%.1f,%.1f,%.1f", lastX, lastY, lastZ);
 	}
 
 	@Override
