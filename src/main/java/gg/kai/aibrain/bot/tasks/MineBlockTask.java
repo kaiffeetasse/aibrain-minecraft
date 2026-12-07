@@ -30,6 +30,7 @@ public final class MineBlockTask implements BotTask {
 	private String reason = "";
 	private int ticks;
 	private int breakTicks;
+	private String note = "";
 	private int collected;
 
 	public MineBlockTask(BlockPos target) {
@@ -39,6 +40,16 @@ public final class MineBlockTask implements BotTask {
 	/** Air means "already gone" only before our own break; afterwards the drops still need collecting. */
 	static boolean finishBecauseAir(boolean targetIsAir, boolean collecting) {
 		return targetIsAir && !collecting;
+	}
+
+	static final double DROP_RADIUS = 3.0;
+
+	/** A dropped item belongs to this break when it lies within DROP_RADIUS of the broken block's centre. */
+	static boolean dropBelongsToBreak(double dropX, double dropY, double dropZ, BlockPos target) {
+		double dx = dropX - (target.getX() + 0.5);
+		double dy = dropY - (target.getY() + 0.5);
+		double dz = dropZ - (target.getZ() + 0.5);
+		return dx * dx + dy * dy + dz * dz <= DROP_RADIUS * DROP_RADIUS;
 	}
 
 	@Override
@@ -101,6 +112,12 @@ public final class MineBlockTask implements BotTask {
 			phase = Phase.COLLECT;
 			breakTicks = ticks;
 			ticks = 0;
+			if (!BotActions.hasFreeSlot(bot)) {
+				collected = BotActions.countAllItems(bot);
+				note = "inventory full, drops left";
+				finish(true, null);
+				return;
+			}
 			return;
 		}
 	}
@@ -108,9 +125,12 @@ public final class MineBlockTask implements BotTask {
 	/** Walks to the dropped items and picks them up like a player would. */
 	private void collect(AIBrainPlayer bot) {
 		List<net.minecraft.world.entity.item.ItemEntity> drops = bot.level()
-			.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bot.getBoundingBox().inflate(8.0));
+			.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bot.getBoundingBox().inflate(8.0),
+				e -> dropBelongsToBreak(e.getX(), e.getY(), e.getZ(), target));
 		if (ticks > 240) {
-			finish(false, "timeout collecting drops");
+			collected = BotActions.countAllItems(bot);
+			note = "drops not collected within 240 ticks";
+			finish(true, null);
 			return;
 		}
 		if (drops.isEmpty()) {
@@ -140,11 +160,12 @@ public final class MineBlockTask implements BotTask {
 		failed = !ok;
 		reason = why == null ? "" : why;
 		result = String.format(
-			"{\"ok\":%s,\"block\":\"%s\",\"pos\":[%d,%d,%d],\"ticks\":%d%s}",
+			"{\"ok\":%s,\"block\":\"%s\",\"pos\":[%d,%d,%d],\"ticks\":%d%s%s}",
 			ok,
 			target.toShortString(),
 			target.getX(), target.getY(), target.getZ(),
 			ticks,
+			note.isEmpty() ? "" : ",\"note\":\"" + note + "\"",
 			ok ? "" : ",\"error\":\"" + reason.replace("\"", "'") + "\""
 		);
 		if (ok) {
