@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-07, 22:35 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-07, 23:45 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -55,6 +55,7 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | `scripts/live_test.py` | Baut Mod, startet Server, führt Szenarien aus, prüft per RCON (`selftest`, `actions`, `task`) |
 | `scripts/lab.py` | Stundenlabor: spielt ein Szenario aus dem Backlog, prüft unabhängig, schreibt `state/runs.jsonl` + `docs/PROGRESS.md` |
 | `scripts/survival_test.py` | Kompletter Survival-Lauf ohne Cheats |
+| `scripts/test_lab.py` | Unit-Tests für das Belegformat (`load_runs`, `write_progress`, `run_meta`) — ohne Server/.env |
 | `scripts/tame_test.py`, `scripts/blaze_test.py` | Spezialtests (Taming, Portal + Fernkampf) |
 | `scripts/rcon.py` | Minimaler RCON-Client (`AIBRAIN_RCON_PORT=… python3 scripts/rcon.py "list"`) |
 | `scripts/connector_spike.py` | Lädt Client-Jar, Libraries, Assets nach `connector/` |
@@ -66,6 +67,21 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-07, 23:00–23:45 (OPS-6, Schritt 1: mergebare Belege)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Unit-Tests Datenformat | `python3 -m unittest discover -s scripts -p 'test_*.py'` | **19/19 OK** (9 neue in `scripts/test_lab.py`) |
+| `PROGRESS.md` deterministisch (AC2) | zweimal `python3 scripts/lab.py --status` | `sha256 aee7e954…` beide Male identisch; Kopf zeigt den jüngsten Datensatz (`2026-12-07 21:13:11`), nicht die Wanduhr |
+| Merge ohne Konflikt (AC1) | zwei Klone `scratch/ops6-merge/c1|c2`, je ein Datensatz über `lab.append_run()`, `git merge c2/side-c2` | **Exit 0**, `Auto-merging state/runs.jsonl` + `docs/PROGRESS.md`, keine Konfliktdatei, `grep -c '"run_id"'` = **2**, `load_runs()` = 92 Datensätze |
+| Fortschritt nach Merge (AC3) | `python3 scripts/lab.py --status` im Klon | eine `Stand:`-Zeile (`23:20:00`, jüngster Datensatz), zweite Regeneration `diff -q` leer (`657ac9de…` zweimal) |
+| Datensatz-Felder | derselbe Lauf | `run_id` (uuid4), `host: htpc`, `commit` in jeder neuen Zeile |
+| `merge=ours` widerlegt | Probe-Repo mit `.gitattributes merge=ours` | `CONFLICT (content)` ohne `merge.ours.driver` → Story auf `merge=union` korrigiert |
+
+**Was das nicht belegt:** kein neuer Spiel-Szenariolauf in dieser Stunde (Server war aus, LLM-Guthaben
+geschont); der Server-Lock (`flock`), `sync_repo.sh --branch main`, `scripts/check.sh` und der Cron-PR-Weg
+sind OPS-6 Schritte 2–4 und weiter offen. `ruff` fehlt auf diesem Rechner.
 
 ### Zuletzt live geprüft — 2026-12-07, 22:18–22:35
 

@@ -1141,3 +1141,35 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Erst pro Tick messen, dann fixen — und nach dem Fix prüfen, ob sich der Fehlermodus nur
   verschoben hat. Hier hat die Messung eine falsche Ursachenhypothese („Wurfvektor zeigt in die
   falsche Richtung") widerlegt, bevor Code geändert wurde.
+
+## 2026-12-07 · OPS-6: `merge=ours` ist ohne lokalen Treiber wertlos — und PROGRESS.md braucht die Wanduhr nicht
+
+- **Annahme aus der Story (war falsch):** `docs/PROGRESS.md merge=ours` in `.gitattributes` genügt,
+  damit der Merge ihn in Ruhe lässt. **Messung** (`~/.hermes/cache/scratch/drv`, zwei Branches, je eine
+  Zeile geändert): `CONFLICT (content): Merge conflict in f.md` — `ours` ist **kein** eingebauter
+  Merge-Treiber; er muss in *jedem* Clone per `git config merge.ours.driver true` definiert werden.
+  Auf einem frischen Clone (CI, Mac) wäre der Konflikt also zurück, genau der Fehler, den OPS-6 beheben soll.
+- **Entscheidung (Story korrigiert):** beide generierten Dateien mit `merge=union` — eingebaut, ohne
+  Setup, nie ein Konflikt. `PROGRESS.md` darf beim Merge kurz Doppelzeilen tragen; die nächste
+  `lab.py --status`-Regeneration ersetzt den Inhalt vollständig (belegt, s. u.).
+- **Zweite Ursache derselben Klasse:** `write_progress()` schrieb die Wanduhr (`Stand: %H:%M`). Zwei
+  Rechner, die aus **derselben** `runs.jsonl` regenerieren, erzeugten damit verschiedene Bytes. Jetzt
+  kommt der Zeitstempel aus dem jüngsten Datensatz (`max(ts)`), das Format bleibt `YYYY-MM-DD HH:MM:SS`.
+  Beleg: `sha256sum docs/PROGRESS.md` zweimal nach `--status` = `aee7e954…` (Repo) bzw. nach einem
+  echten Merge im Klon `657ac9de…` (zweimal gleich).
+- **Datensätze sind jetzt identifizierbar:** `append_run()` schreibt zentral `run_id` (uuid4), `host`
+  (`socket.gethostname()`) und `commit` (`git rev-parse --short HEAD`); `survival_test.py` dasselbe über
+  eigene `run_meta()`. `load_runs()` sortiert nach `ts` (stabil) und verwirft eine doppelte `run_id`.
+  Alte Zeilen ohne `run_id` bleiben gültig. Beleg: Merge-Probe unten (92 Datensätze, 2 neue Zeilen, keine
+  Dubletten) und 9 neue Unit-Tests in `scripts/test_lab.py` (19 Tests gesamt grün).
+- **Nebenbefund:** `lab.py` rief `mcenv.rcon_settings()` schon beim Import — `--status` starb ohne `.env`,
+  und ein Unit-Test des Datenformats war unmöglich. Die Einstellungen werden jetzt in `cmd()` gelesen;
+  ohne `.env` liefert `cmd()` `RCON error: …` und `--status` läuft weiter.
+- **Beleg (echter Merge, kein Trockenlauf):** zwei Klone (`scratch/ops6-merge/c1|c2`), je ein Datensatz
+  über den echten Schreiber angehängt und `PROGRESS.md` regeneriert, dann `git merge c2/side-c2` →
+  `MERGE_EXIT=0`, `Auto-merging docs/PROGRESS.md`, `Auto-merging state/runs.jsonl`, keine Konfliktdatei,
+  beide `run_id`-Zeilen vorhanden (`grep -c` = 2). Danach `lab.py --status` → eine `Stand:`-Zeile
+  (jüngster Datensatz), zweite Regeneration byte-gleich (`diff -q` leer).
+- **Regel:** Eine Merge-Regel ist erst belegt, wenn ein echter `git merge` in einem **frischen Clone**
+  ohne lokale Git-Konfiguration durchläuft. Und: eine generierte Datei darf keinen Wert enthalten, der
+  nicht aus ihren Eingaben stammt.

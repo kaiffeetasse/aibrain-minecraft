@@ -207,6 +207,11 @@ zurücksetzen.
 **Nächster Schritt:** Pro Lauf eine frische Welt aus einem Template kopieren oder
 `/fill`-Reset; Seed fixieren. Abnahme: 3 Läufe hintereinander mit gleichem Ergebnis.
 
+**Teil-Fix 2026-12-07 (OPS-6 Schritt 1, betrifft nur die Belege, nicht die Welt):** Jeder Datensatz
+trägt `run_id`, `host`, `commit`; `load_runs()` sortiert nach `ts` und entdoppelt; `PROGRESS.md` ist
+deterministisch. Damit sind gleiche Läufe auf zwei Rechnern unterscheidbar und mergebar — die Welt selbst
+bleibt weiterhin nicht reproduzierbar.
+
 ---
 
 ## 11. Whitelist ist namenssensitiv

@@ -219,6 +219,12 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
     (Infrastruktur, kein Szenario-Ergebnis) — sonst entstehen FAILs, die nichts über den Bot aussagen.
   - **Offen:** `virtual player disappeared` (Tod) und andere Infrastrukturfälle sind weiterhin nicht
     markiert (siehe Backlog 10).
+- **Neu 23:20 — doppelte Zeilen sind jetzt erkennbar, nicht nur vermeidbar (OPS-6 Schritt 1):** Jeder
+  Datensatz trägt `run_id` (uuid4), `host` und `commit`; `load_runs()` sortiert nach `ts` und verwirft
+  eine doppelte `run_id`, `state/runs.jsonl` und `docs/PROGRESS.md` werden per `merge=union` konfliktfrei
+  gemergt. Belegt mit zwei echten Klonen (Merge Exit 0, beide Zeilen da, `PROGRESS.md` nach Regeneration
+  byte-gleich). Der PID-Lock aus 20:09 bleibt plattformabhängig (`/proc`) — `flock`-Lock ist OPS-6
+  Schritt 2.
 
 ## 8. `AttackTask` kommt nach dem ersten Treffer nicht mehr heran
 

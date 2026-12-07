@@ -8,7 +8,25 @@
 | **Aufwand** | M (1–2 Tage) |
 | **Abhängig von** | OPS-2 (`scripts/check.sh`, CI als Schranke für Cron-Code) |
 | **Quelle** | BACKLOG #7 (Lab-Lock, doppelter Datensatz), TODO P0-0 (`sync_repo.sh`), LEARNINGS 2026-12-06 „Zwei Laborläufe schrieben denselben Lauf doppelt", „Fortschritts-Kopfzeile zählte …"; Git-Historie (Merges `4a5c066`, `f235b6d`, `b4e4f0f`; Commit `ba78ad6`) |
-| **Status** | offen |
+| **Status** | **in Arbeit — Schritt 1/4 fertig (2026-12-07): Datenkonflikte, deterministisches `PROGRESS.md`, Datensatz-Identität.** Offen: Server-Lock (Schritt 2), `sync_repo.sh`/`check.sh` (Schritt 3), Cron-Branch-Workflow (Schritt 4) |
+
+## Teilschritte (eine Story, vier Läufe)
+
+| Schritt | Inhalt | Status |
+|---|---|---|
+| 1 | `.gitattributes` (Union-Merge), `run_id`/`host`/`commit` in jedem Datensatz, `load_runs()` sortiert + entdoppelt, `write_progress()` deterministisch, `scripts/test_lab.py` | **fertig 2026-12-07** (AC1, AC2, AC3, AC8-Teil) |
+| 2 | `scripts/serverlock.py` (`flock` pro Server), `lab.py`/`survival_test.py`/`tame_test.py`/`blaze_test.py` darauf umstellen | offen (AC4) |
+| 3 | `scripts/sync_repo.sh` härten (`--branch main`, Fehler = Exit 1), `scripts/check.sh --quick`, `.githooks/post-merge` | offen (AC5, AC6) |
+| 4 | Cron-Arbeitsweise: Daten-Commits auf `main`, Code-Fixes per `cron/*`-PR, `**In Arbeit:**`-Markierung | offen (AC7), wartet auf Entscheidung Branch-Schutz |
+
+**Korrektur an Schritt 2 der Umsetzung (gemessen 2026-12-07):** `docs/PROGRESS.md merge=ours` aus dem
+ursprünglichen Text funktioniert **nicht** ohne lokale Konfiguration — `ours` ist kein eingebauter
+Merge-Treiber; ein Probe-Merge in einem frischen Repo endete mit `CONFLICT (content)`, solange
+`merge.ours.driver` nicht gesetzt war. Deshalb steht in `.gitattributes` jetzt `merge=union` für
+`state/runs.jsonl`, `state/leaderboard-runs.jsonl` **und** `docs/PROGRESS.md`: kein Setup nötig, nie ein
+Konflikt, und die nächste `lab.py --status`-Regeneration ersetzt den (beim Merge kurz doppelten) Inhalt
+vollständig. Details: `docs/LEARNINGS.md`, 2026-12-07 „`merge=ours` ist ohne lokalen Treiber wertlos".
+
 
 ## User Story
 Als Entwickler, der auf dem Mac an einem Feature-Branch arbeitet, während der stündliche Hermes-Cron auf dem Linux-Rechner Läufe spielt, Ursachen behebt und auf `main` pusht, möchte ich, dass beide Seiten sich weder Dateien zerschießen noch Arbeit doppelt machen noch denselben Testserver gleichzeitig benutzen, damit jeder Merge ohne Handarbeit gelingt und das Labor danach weiterläuft.
@@ -75,14 +93,14 @@ Abgeleitet aus Git-Historie, Code und LEARNINGS (Stand `b4e4f0f`, 2026-12-07 07:
 10. **Regel für Entwicklungs-Branches** (HANDOVER §4 E ergänzen): vor jedem Push `git fetch && git merge origin/main`, danach `scripts/check.sh` (voll, inkl. Gradle). Bei Konflikt in `docs/PROGRESS.md` gilt der Hook (Schritt 5) – nie von Hand editieren.
 
 ## Akzeptanzkriterien
-- [ ] AC1 Konfliktprobe Daten: zwei Clones desselben Commits hängen je eine unterschiedliche Zeile an `state/runs.jsonl` an und committen; `git merge` des einen in den anderen endet ohne Konflikt, beide Zeilen sind enthalten (`grep -c run_id`).
-- [ ] AC2 `python3 scripts/lab.py --status` zweimal hintereinander ohne neuen Lauf → `shasum docs/PROGRESS.md` identisch.
-- [ ] AC3 Konfliktprobe Fortschritt: in beiden Clones `lab.py --status` nach unterschiedlichen neuen Datensätzen → Merge ohne Konflikt; nach dem Hook entspricht `PROGRESS.md` der Regeneration aus der vereinigten `runs.jsonl` (`git diff --quiet` nach erneutem `--status`).
+- [x] AC1 Konfliktprobe Daten: zwei Clones desselben Commits hängen je eine unterschiedliche Zeile an `state/runs.jsonl` an und committen; `git merge` des einen in den anderen endet ohne Konflikt, beide Zeilen sind enthalten (`grep -c run_id`). **Belegt 2026-12-07:** Klone `scratch/ops6-merge/c1|c2`, `git merge c2/side-c2` → Exit 0, `Auto-merging state/runs.jsonl`, keine Konfliktdatei, `grep -c '"run_id"'` = 2, `load_runs()` 92 Datensätze.
+- [x] AC2 `python3 scripts/lab.py --status` zweimal hintereinander ohne neuen Lauf → `shasum docs/PROGRESS.md` identisch. **Belegt:** `sha256 aee7e954…` zweimal im Repo; im Klon nach echtem Merge `657ac9de…` zweimal.
+- [x] AC3 Konfliktprobe Fortschritt: in beiden Clones `lab.py --status` nach unterschiedlichen neuen Datensätzen → Merge ohne Konflikt; nach dem Hook entspricht `PROGRESS.md` der Regeneration aus der vereinigten `runs.jsonl` (`git diff --quiet` nach erneutem `--status`). **Belegt:** Merge ohne Konflikt (`Auto-merging docs/PROGRESS.md`); nach `lab.py --status` genau eine `Stand:`-Zeile (jüngster Datensatz `2026-12-07 23:20:00`), zweite Regeneration `diff -q` leer. Der Hook (Schritt 3) fehlt noch — die Regeneration wurde von Hand ausgelöst.
 - [ ] AC4 Auf macOS **und** Linux: läuft `survival_test.py`, endet `lab.py --id wood-to-sword` sofort mit Exit 3 und `server busy: survival (pid …)`. Nach `kill -9` des Survival-Prozesses startet `lab.py` ohne manuelles Löschen einer Lock-Datei.
 - [ ] AC5 `scripts/sync_repo.sh --branch main` auf einem Feature-Branch → Exit 1, keine Änderung an `HEAD`.
 - [ ] AC6 Regressionsprobe: ein lokaler Commit, der `import os` aus `lab.py` entfernt, lässt `sync_repo.sh` (über `check.sh --quick`) mit Exit 1 enden; der Cron spielt keinen Lauf.
 - [ ] AC7 Nach einem Cron-Lauf mit Code-Fix existiert ein PR mit Label `cron` (`gh pr list --label cron`); `git log origin/main --grep "Lab-Run:"` zeigt nur Daten-Commits (`git show --stat` berührt nur `state/` und `docs/PROGRESS.md`).
-- [ ] AC8 `ruff check --select F scripts/` meldet keine `F821`.
+- [ ] AC8 `ruff check --select F scripts/` meldet keine `F821`. **Teilbeleg:** `import os` ist wieder da (`lab.py` nutzt es weiter in `acquire_run_lock()`); `ruff` ist auf diesem Rechner nicht installiert (`command not found`), die Prüfung folgt mit `scripts/check.sh` in Schritt 3/OPS-2. Ersatzweise: `python3 -m py_compile scripts/lab.py scripts/survival_test.py scripts/test_lab.py` läuft fehlerfrei, 19 Unit-Tests grün.
 
 ## Testplan
 - **Unit:** `scripts/test_serverlock.py` – zweiter `server_lock` im selben Testprozess über `multiprocessing` → `ServerBusy`; nach Prozessende frei; `holder()` liefert `purpose`. `scripts/test_lab.py` – `load_runs()` sortiert und entfernt doppelte `run_id`; `write_progress()` deterministisch (AC2 als Test mit Temp-Dateien).
