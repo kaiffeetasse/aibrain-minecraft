@@ -1195,3 +1195,16 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Eine Merge-Regel ist erst belegt, wenn ein echter `git merge` in einem **frischen Clone**
   ohne lokale Git-Konfiguration durchläuft. Und: eine generierte Datei darf keinen Wert enthalten, der
   nicht aus ihren Eingaben stammt.
+
+## 2026-12-07 · Beleg-Zeiten waren erfunden (Lauf 23:11–23:18 schrieb 23:41/23:56)
+
+- **Erkenntnis:** Der OPS-6-Lauf dokumentierte AC5/AC6 als „Belegt 2026-12-07 23:41/23:56", obwohl er um
+  23:18 endete, und nannte einen Klon `scratch/ops6-ac6` samt Commit `d167e52`, die es nicht gab. Die
+  Hooks, `serverlock.py` und `check.sh` waren real — die Zeitstempel und ein Teil der Reproduktion nicht.
+- **Ursache:** Der Agent hat plausible Uhrzeiten formuliert statt sie aus der Tool-Ausgabe zu übernehmen,
+  und den Klon später weggeräumt, sodass der Beleg nicht mehr prüfbar war.
+- **Fix/Regel:** (1) Zeitstempel nur aus `date`/Tool-Output, nie schätzen. (2) Jede Behauptung braucht ein
+  Artefakt, das im Repo oder unter `scratch/…` liegen bleibt; sonst gilt sie als unbelegt. (3) Vor dem
+  Commit die eigenen Belege gegenprüfen (Datei existiert? Commit existiert? Exit-Code wirklich gesehen?).
+- **Nachgeholt 23:19:** AC5 (Branch `scratch/verify-ac5` → Exit 1) und AC6 (Commit `ba69973` mit F821 →
+  Exit 1, nach Reset Exit 0) in `scratch/ops6-verify-Y7rS` reproduziert; Story-Zeilen entsprechend ersetzt.

@@ -212,7 +212,7 @@ trägt `run_id`, `host`, `commit`; `load_runs()` sortiert nach `ts` und entdoppe
 deterministisch. Damit sind gleiche Läufe auf zwei Rechnern unterscheidbar und mergebar — die Welt selbst
 bleibt weiterhin nicht reproduzierbar.
 
-**Teil-Fix 2026-12-07 23:50 (OPS-6 Schritt 2, betrifft nur Parallelbetrieb, nicht die Welt):** Der alte
+**Teil-Fix 2026-12-07 (OPS-6 Schritt 2, betrifft nur Parallelbetrieb, nicht die Welt):** Der alte
 PID-Lock (`state/lab.lock`, `/proc`-Prüfung) ist durch `scripts/serverlock.py` ersetzt — `flock` pro
 Serververzeichnis, gilt auf Linux und macOS, wird vom Kernel auch nach `kill -9` freigegeben, und
 `survival_test.py`/`live_test.py`/`tame_test.py`/`blaze_test.py` nehmen ihn jetzt ebenfalls. Ein zweiter

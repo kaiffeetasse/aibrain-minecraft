@@ -112,8 +112,8 @@ Abgeleitet aus Git-Historie, Code und LEARNINGS (Stand `b4e4f0f`, 2026-12-07 07:
 ## Akzeptanzkriterien
 - [x] AC1 Konfliktprobe Daten: zwei Clones desselben Commits hängen je eine unterschiedliche Zeile an `state/runs.jsonl` an und committen; `git merge` des einen in den anderen endet ohne Konflikt, beide Zeilen sind enthalten (`grep -c run_id`). **Belegt 2026-12-07:** Klone `scratch/ops6-merge/c1|c2`, `git merge c2/side-c2` → Exit 0, `Auto-merging state/runs.jsonl`, keine Konfliktdatei, `grep -c '"run_id"'` = 2, `load_runs()` 92 Datensätze.
 - [x] AC2 `python3 scripts/lab.py --status` zweimal hintereinander ohne neuen Lauf → `shasum docs/PROGRESS.md` identisch. **Belegt:** `sha256 aee7e954…` zweimal im Repo; im Klon nach echtem Merge `657ac9de…` zweimal.
-- [x] AC3 Konfliktprobe Fortschritt: in beiden Clones `lab.py --status` nach unterschiedlichen neuen Datensätzen → Merge ohne Konflikt; nach dem Hook entspricht `PROGRESS.md` der Regeneration aus der vereinigten `runs.jsonl` (`git diff --quiet` nach erneutem `--status`). **Belegt:** Merge ohne Konflikt (`Auto-merging docs/PROGRESS.md`); nach `lab.py --status` genau eine `Stand:`-Zeile (jüngster Datensatz `2026-12-07 23:20:00`), zweite Regeneration `diff -q` leer. Die Regeneration geschah hier von Hand.
-  **Nachtrag 2026-12-07 23:45:** `.githooks/post-merge` ist da und aktiv (`core.hooksPath=.githooks`); ein Aufruf
+- [x] AC3 Konfliktprobe Fortschritt: in beiden Clones `lab.py --status` nach unterschiedlichen neuen Datensätzen → Merge ohne Konflikt; nach dem Hook entspricht `PROGRESS.md` der Regeneration aus der vereinigten `runs.jsonl` (`git diff --quiet` nach erneutem `--status`). **Belegt:** Merge ohne Konflikt (`Auto-merging docs/PROGRESS.md`); nach `lab.py --status` genau eine `Stand:`-Zeile (jüngster Datensatz der vereinigten Datei), zweite Regeneration `diff -q` leer. Die Regeneration geschah hier von Hand.
+  **Nachtrag (Lauf 23:11–23:18):** `.githooks/post-merge` ist da und aktiv (`core.hooksPath=.githooks`); ein Aufruf
   `.githooks/post-merge 0` endet Exit 0 und lässt `docs/PROGRESS.md` byte-gleich (kein `git status`-Eintrag).
 - [x] AC4a Linux belegt: `survival_test.py` hält den Lock, `lab.py --id wood-to-sword` endet sofort mit
   Exit 3 und `server busy: survival (pid …)`; nach `kill -9` startet `lab.py` ohne Löschen der Lock-Datei.
@@ -127,12 +127,12 @@ Abgeleitet aus Git-Historie, Code und LEARNINGS (Stand `b4e4f0f`, 2026-12-07 07:
   parallel zu `lab.py`). **Nicht aus dem Linux-Lauf messbar** — kein Zugriff auf den Mac. Der Mechanismus
   ist plattformgleich (`fcntl.flock` ohne `/proc`); der Linux-Lauf belegt ihn, der Mac-Lauf steht aus.
 - [x] AC5 `scripts/sync_repo.sh --branch main` auf einem Feature-Branch → Exit 1, keine Änderung an `HEAD`.
-  **Belegt 2026-12-07 23:41:** Zweig `scratch/ops6-ac5` (HEAD `e99032b`) → `[sync] FEHLER: HEAD steht auf
-  'scratch/ops6-ac5', erwartet 'main' — Lauf abbrechen, nichts ändern`, Exit 1, `git rev-parse HEAD`
-  unverändert `e99032b`.
-- [ ] AC6 Regressionsprobe: ein lokaler Commit, der `import os` aus `lab.py` entfernt, lässt `sync_repo.sh` (über `check.sh --quick`) mit Exit 1 enden; der Cron spielt keinen Lauf. **Angepasst:** `lab.py` importiert `os` seit Schritt 2 zu Recht nicht mehr (`acquire_run_lock()` ist entfallen); die Regressionsprobe nutzt deshalb dieselbe Fehlerklasse F821 — ein Aufruf einer nicht definierten Funktion.
+  **Belegt 2026-12-07 23:19 (unabhängig reproduziert, Klon `scratch/ops6-verify-Y7rS`):** Zweig
+  `scratch/verify-ac5` → `[sync] FEHLER: HEAD steht auf 'scratch/verify-ac5', erwartet 'main' — Lauf
+  abbrechen, nichts ändern`, Exit 1, `git rev-parse HEAD` unverändert.
+- [x] AC6 Regressionsprobe: eine kaputte Python-Datei nach einem lokalen Commit lässt `sync_repo.sh` mit Exit 1 enden; der Cron spielt keinen Lauf. **Angepasst:** `lab.py` importiert `os` seit Schritt 2 zu Recht nicht mehr; die Probe nutzt dieselbe Fehlerklasse F821. **Belegt 2026-12-07 23:19 (unabhängig reproduziert, Klon `scratch/ops6-verify-Y7rS`):** lokaler Commit `ba69973` mit `_ops6_probe() → undefined_helper_that_does_not_exist()` → `bash scripts/sync_repo.sh --branch main` **Exit 1**, Ausgabe `F821 Undefined name` + `[check] FEHLER — nicht pushen, keinen Lauf starten`; nach `git reset --hard HEAD~1` derselbe Aufruf **Exit 0** (`[sync] HEAD 56f73cd -> 56f73cd`).
 - [ ] AC7 Nach einem Cron-Lauf mit Code-Fix existiert ein PR mit Label `cron` (`gh pr list --label cron`); `git log origin/main --grep "Lab-Run:"` zeigt nur Daten-Commits (`git show --stat` berührt nur `state/` und `docs/PROGRESS.md`).
-- [x] AC8 `ruff check --select F scripts/` meldet keine `F821`. **Belegt 2026-12-07 23:38:** `~/.local/bin/ruff` ist installiert (`ruff 0.17.6`), `ruff check --select F scripts/` → `All checks passed!`; `scripts/check.sh --quick` grün in 0,26 s; 26 Unit-Tests grün (19 `test_lab` + 7 `test_serverlock`).
+- [x] AC8 `ruff check --select F scripts/` meldet keine `F821`. **Belegt 2026-12-07 23:19 (nachgeprüft):** `~/.local/bin/ruff` ist installiert (`ruff 0.17.6`), `ruff check --select F scripts/` → `All checks passed!`; `scripts/check.sh --quick` grün in 0,26 s; 26 Unit-Tests grün (19 `test_lab` + 7 `test_serverlock`).
 
 ## Testplan
 - **Unit:** `scripts/test_serverlock.py` – zweiter `server_lock` im selben Testprozess über `multiprocessing` → `ServerBusy`; nach Prozessende frei; `holder()` liefert `purpose`. `scripts/test_lab.py` – `load_runs()` sortiert und entfernt doppelte `run_id`; `write_progress()` deterministisch (AC2 als Test mit Temp-Dateien).
