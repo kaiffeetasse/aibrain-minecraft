@@ -402,7 +402,9 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Messgröße:** Ein Lauf, in dem `WalkTask` aus `102,137,-31` mindestens eine Zelle nach
   `103,138,-30` kommt (`walk[…] -> OK`) oder ein `no path` mit `nodes exhausted` im Text.
 - **Hinweis:** Der Fix aus 05:11 (Divergenz nur noch „Körper unter dem Pfad") ist davon
-  unabhängig und belegt: 2-Block-Abstiege laufen seitdem durch (Lauf 05:16, `walk[5/43]`).
+  unabhängig und belegt: derselbe Plan, der 05:10:42 mit `body 3D-off by 2.0 blocks` dreimal in
+  einer Sekunde abbrach, wurde 05:16 nicht mehr verworfen; der Lauf plante 43 Wegpunkte und
+  erreichte Wegpunkt 5 auf dem Boden.
 
 ## Erledigt
 

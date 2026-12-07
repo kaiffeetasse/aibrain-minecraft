@@ -620,11 +620,13 @@ Der Stunden-Cronjob ergänzt diese Datei.
   `101.5,145.0,-32.5`, Körper `99.9,147.0,-31.5` → `body 3D-off by 2.0 blocks`; nach drei
   Re-Plaans stand der Bot in derselben Sekunde vor demselben Fehler, **0 Schritte** bewegt;
   der Agent meldete „stranded on a small isolated obsidian platform" (19 Schritte, FAIL).
-- **Beleg (nachher):** Lauf 05:16 (neuer Build) lief aus demselben Krater heraus
-  (`walk[5/43]`, nächster Wegpunkt `y=138` bei Körper `y=137`), tötete einen Zombie
-  (`AttackTask ok: defeated 1 target(s)`) und sammelte Holz/Sticks (8 → 24 Sticks, 1 → 3
-  Holzschwerter). Kein einziger falscher `left the planned path`-Abbruch bei 2-Block-Abstiegen.
-  Der Lauf endete trotzdem FAIL (Tod an einem Zombie, 05:18:48), aber aus einem neuen Grund.
+- **Beleg (nachher):** Lauf 05:16 (neuer Build) startete noch auf `98,146,-32`, plante aber
+  `43 Wegpunkte ab 98,137,-33` und erreichte Wegpunkt 5 auf dem Boden (`walk[5/43]`), tötete
+  einen Zombie (`AttackTask ok: defeated 1 target(s)`); Inventar am Ende 24 Sticks und 3
+  Holzschwerter (Start: 8/1). In diesem Lauf kam **kein** `left the planned path`-Abbruch vor —
+  der einzige um 05:19:22 betraf einen Körper **2 Blöcke unter** dem Wegpunkt nach einem Sturz,
+  also den beabsichtigten Fall. Der Lauf endete trotzdem FAIL, aber an einer neuen Ursache
+  (Tod an einem Zombie 05:18:48, danach Blockade an einer diagonalen Stufe, Backlog 18).
 - **Restursache (nicht in diesem Lauf gefixt, Backlog 18):** In der Zelle `102,137,-31` kam der
   Bot 81 Ticks nicht auf die diagonale 1-Block-Stufe nach `103,138,-30`; RCON-Blockprobe zeigt
   dort normale Geometrie (137 fest, 138/139 Luft). Drei Re-Plaans lieferten denselben Wegpunkt,
