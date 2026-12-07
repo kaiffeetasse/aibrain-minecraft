@@ -517,6 +517,32 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Ein PASS braucht mindestens eine gemessene Zustandsänderung, die zur Aufgabe gehört
   (hier: erster `craft`-Schritt vorhanden und Schwert-Zuwachs ≥ 1).
 
+## 2026-12-07 · `craft` meldete `ok:true`, warf das Ergebnis aber auf den Boden — Zutaten weg
+
+- **Erkenntnis:** `bow-from-spider` 01:04 FAIL (182 Schritte, `first_craft_step: 130`). Der Agent
+  behauptete im Abschlussbericht „crafting is broken — craft returns ok=true and consumes inputs but the
+  crafted item is never added". Nachgeprüft: `data get entity AIBrain Inventory` liefert exakt **36**
+  Stacks, der Hauptrucksack war **36/36 voll** (Sättigung so hoch, dass Planken 6 und Sticks 9 Slots
+  belegen). `craft stick 4` und `craft dark_oak_slab 6` liefen deshalb in `Inventory.add() == false`;
+  `CraftingHelper` rief dann `spawnAtLocation` und antwortete trotzdem `ok:true`. Messbar: planks
+  384 → 340 (**−44**), Sticks unverändert 576, kein einziges gecraftetes Item im Inventar.
+- **Ursache:** `craft()` prüfte vor dem Verbrauch der Zutaten keinen Platz; der Notausgang „Ergebnis auf
+  den Boden werfen" war von einem Erfolg nicht zu unterscheiden. Für den Agenten sah das wie ein
+  kaputtes Crafting-System aus — er hörte auf zu craften und baute stattdessen.
+- **Fix:** `CraftingHelper.craft()` prüft jetzt pro Craft `canHold()` (leerer Hauptslot **oder** Platz im
+  vorhandenen Stack desselben Items); ohne Platz endet der Craft **vor** dem Verbrauch mit
+  `{"ok":false,"free_slots":0,"error":"main inventory full (36/36 slots): drop something first — nothing
+  was crafted"}`. `free_slots` steht in jeder Craft-Antwort. Zusätzlich neues Prüfkommando
+  `/aibrain craft <item> <count>`, das das JSON direkt zurückgibt (deterministisch, ohne LLM).
+- **Beleg (A/B auf demselben 36/36-Inventar, Build 01:07, Serverneustart 01:08):**
+  `aibrain craft stick 4` → `{"ok":false,...,"free_slots":0,"error":"main inventory full (36/36 slots)…"}`,
+  Planken per NBT unverändert 340. Danach einen Slot freigeräumt (Agent: `drop 64 dirt`, dirt 320 → 256),
+  erneut `aibrain craft stick 4` → `{"ok":true,"crafted":4,"free_slots":0}`, Sticks 576 → **592**,
+  Planken 340 → **332** (4 Crafts × 2 Planken) — das Ergebnis liegt jetzt wirklich im Inventar.
+- **Regel:** Jedes Werkzeug, das Zutaten verbraucht, prüft **vorher**, ob das Ergebnis Platz hat.
+  „Ergebnis liegt am Boden" ist kein Erfolg — und ein Agentenbericht („crafting ist broken") ist eine
+  Hypothese, die gegen Inventar und NBT geprüft wird.
+
 ## 2026-12-06 · `find_entities` sagte „nichts da", während der Mob 87 Blöcke entfernt stand
 
 - **Erkenntnis:** `bow-from-spider` 23:43 FAIL nach 295 Schritten: **14 ×** `find_entities(type=spider, radius=64)`

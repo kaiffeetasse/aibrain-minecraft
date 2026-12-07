@@ -336,7 +336,36 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Prüfung:** `difficulty normal`, Zombie ≤ 10 Blöcke → entweder `AttackTask ok: defeated` oder Bot
   > 16 Blöcke entfernt mit HP > 10; `runs.jsonl` ohne `virtual player disappeared` in einem PASS-Lauf.
 
+## 16. `move_to` auf ein 96 Blöcke entferntes Ziel endet sofort in „no path" (2026-12-07)
+
+- **Beobachtung:** Lauf `bow-from-spider` 2026-12-07 00:58: `find_entities(type=spider, radius=32)` lieferte
+  den Hint auf eine Spinne bei `140, 133, -120` (≈97 Blöcke); der Agent rief direkt
+  `move_to {x:140,y:133,z:-120}` → Log 00:59:39 `MoveToTask: no path from 96, 128, -32 to 140, 133, -120`,
+  Task nach <1 s FAIL. Danach unternahm der Agent **keinen** zweiten Anlauf (kein Zwischenziel, kein
+  Etappenschritt) und grub sich stattdessen ein. Derselbe Hint-Text empfiehlt ausdrücklich „move_to calls
+  of at most 128 blocks" — genau das schlug fehl.
+- **Ziel:** `MoveToTask`/`Navigator` sollen weite Ziele (> 32 Blöcke) in Etappen laufen: A* je ≤ 32 Blöcke
+  auf ein Zwischenziel in Richtung Ziel (y aus dem Gelände), Abbruch mit dem **letzten erreichbaren Punkt**
+  im Ergebnis. Messgröße: `move_to` auf ein per `find_entities` gemeldetes Ziel > 90 Blöcke erzeugt
+  mindestens eine erfolgreiche Etappe (`walk[… ] -> OK`) oder nennt einen erreichbaren Zwischenpunkt.
+- **Hinweis:** Die 6000-Knoten-Grenze (`Navigator.DEFAULT_NODES`) und die reine Boden-Navigation
+  (kein Graben) sind die naheliegenden Ursachen; vor dem Fix messen, ob ein Etappenziel von 20–30 Blöcken
+  überhaupt erreichbar ist.
+
 ## Erledigt
+
+### `craft` verlor das Ergebnis bei vollem Rucksack — erledigt 2026-12-07 01:07
+
+- **Beobachtung:** `bow-from-spider` 01:04 FAIL; Agent behauptete „crafting is broken". `craft` antwortete
+  `ok:true`, verbrauchte 44 Planken, aber kein gecraftetes Item war im Inventar (36/36 Slots laut
+  `data get entity AIBrain Inventory`).
+- **Ursache:** `CraftingHelper.craft()` rief `Inventory.add()`; bei vollem Hauptrucksack liefert das
+  `false`, der Code warf das Ergebnis per `spawnAtLocation` auf den Boden und meldete trotzdem Erfolg.
+- **Fix:** Platzprüfung (`canHold`) **vor** dem Verbrauch, `free_slots` in jeder Antwort, ehrlicher Fehler
+  `main inventory full (36/36 slots): drop something first — nothing was crafted`; neues Prüfkommando
+  `/aibrain craft <item> <count>`.
+- **Beleg:** 36/36-Inventar → `{"ok":false,"free_slots":0,…}`, Planken unverändert 340; nach `drop 64 dirt`
+  → `{"ok":true,"crafted":4}`, Sticks 576→592, Planken 340→332 (NBT-geprüft). Details in `docs/LEARNINGS.md`.
 
 ### `find_entities` blind jenseits von 64 Blöcken — erledigt 2026-12-06 23:52
 
