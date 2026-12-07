@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-07, 21:15 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-07, 22:35 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -66,6 +66,16 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-07, 22:18–22:35
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Angel-Wurf pro Tick gemessen | `FishingTask`-Diag, Cast bei `619.5 59 590.5` | `look=0.00/-0.49/-0.87` = Zielrichtung, `delta` t=1 = 1,0 × `look`, Bobber ab t=3 `block=water`/`inWater=true` — der Wurf war nie falsch (BACKLOG 29) |
+| Fehlurteil gefunden | dasselbe Log | Ab t=15 schwimmt der Bobber auf (y=60,59), `inWater=false` → alte Prüfung verwarf **6** gültige Casts in 21 s |
+| Fix belegt | `aibrain fish` bei `623.5 48 590.5` (Build 22:33) | **1 Cast**, `bite after 560 ticks`, `fish_caught:1`, Meldung `caught 1 fish (inventory now holds 1 fish)` |
+| Blank-Hinweis belegt | `aibrain fish` am Ufer 22:26 | nach genau 2 × 701 Ticks: „2 casts in a row without a bite … move to water at least two blocks deep, or stand in the water"; der Agent lief danach per `move_to` ins Wasser |
+| Offen | Positionskorrektur unter die Oberfläche | half **nicht** (22:31 wieder 2 × 701 Ticks) — wieder ausgebaut; warum der Biss-Timer an der Oberfläche nicht läuft, ist BACKLOG 29 |
 
 ### Zuletzt live geprüft — 2026-12-07, 21:03–21:14
 
@@ -363,8 +373,9 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 
 1. **Labor aktuell halten:** alle 11 Szenarien grün (`python3 scripts/lab.py --status`); bei einem
    Rückfall zuerst `state/runs.jsonl` und den Logabschnitt des Laufs lesen. Der oberste offene
-   Backlog-Punkt ist derzeit BACKLOG 29 (Angel-Cast landet über dem Wasser; erst Wurfvektor/Bobber
-   über 5 Ticks loggen, dann fixen).
+   Backlog-Punkt ist derzeit BACKLOG 29 (Angel-Biss an der Oberfläche; die Wurfvektor-Hypothese ist
+   widerlegt, die Instrumentierung läuft — nächster Schritt ist der Trennversuch Wassertiefe gegen
+   Bot-im-Wasser, siehe Backlog).
 2. **Survival-Lauf als Regressionstest** nach größeren Änderungen:
    `scripts/survival_test.py` (Lauf 9 bestand 7/7) — Ergebnis in `state/runs.jsonl` (`survival-full`).
 3. **Connector als Körper für den Agenten**: Die Tools des Server-Mods (`move_to`,

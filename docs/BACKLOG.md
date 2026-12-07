@@ -656,6 +656,31 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   Kandidaten: Wurfvektor explizit setzen (`hook.setDeltaMovement(dir * 0.8)`) oder Bobber nach dem
   Cast auf die angepeilte Wasserzelle setzen und die Physik übernehmen lassen.
 
+- **Neu 22:34 — Messung widerlegt den Wurfvektor-Verdacht; die Wasserprüfung war falsch.**
+  - **Instrumentierung:** `FishingTask` loggt die ersten 10 Ticks je Cast: `yaw`, `pitch`, `look`,
+    Bobber-Position, Block, `inWater`, `delta`, Distanz. (Log 22:18/22:34.)
+  - **Befund 1 (Wurf stimmt):** `look = 0.00/-0.49/-0.87` bei Ziel `619,59,588`; `delta` t=1 =
+    `0.00/-0.55/-0.95`; t=2 `hook=619.50,59.44,588.23 block=water`, t=3 `inWater=true`. Der Bobber
+    landet 2 Blöcke entfernt im Wasser — der frühere Fehlbefund „in die falsche Richtung" kam aus
+    dem **Endstand** nach dem Aufschwimmen.
+  - **Befund 2 (Fehlurteil):** Ab t=15 steigt der Bobber auf y=60,59 (Block darunter weiter Wasser),
+    `inWater` wird false → die Prüfung `!isInWater && !block.water` reelte bei jedem Cast und
+    verwarf gültige Würfe (6 Casts, 21 s, 0 Fische).
+  - **Fix:** `touchedWater`-Latch (eine Wasserberührung genügt) + `MAX_BLANK_CASTS = 2` mit
+    handlungsfähigem Hinweis; `describe()` meldet den Inventarstand. **Beleg:** 22:34:02 mit
+    `aibrain fish` bei `623.5 48 590.5` → 1 Cast, `bite after 560 ticks`, `fish_caught:1`
+    (`caught 1 fish (inventory now holds 1 fish) on cast 1`).
+  - **Befund 3 (offen):** Am Ufer (Bot `619.5 59`, Bobber schwimmt auf) beißt es nie — 2 × 701 Ticks.
+    Den Bobber jeden Tick unter die Oberfläche zu setzen half **nicht** (22:31: wieder 2 × 701);
+    die Positionskorrektur ist wieder ausgebaut. Im tiefen Becken (`623,48`, Bobber bleibt unter
+    Wasser) beißt es nach 386–560 Ticks.
+  - **Nächste Messung:** Trennversuch „Wassertiefe" gegen „Bot im Wasser": von einem Ufer auf eine
+    Wassersäule mit ≥ 2 Wasserblöcken casten und im selben Lauf `hook.blockPosition()` sowie
+    `isOpenWater`-Kriterien (5×4×5 Wasser, Luft darüber) prüfen. Erwartung: entweder Tiefe oder die
+    Oberflächenlage entscheidet; erst danach ein zweiter Fix.
+  - **Nebenbefund:** Im tiefen Becken verliert der Bot beim Angeln HP (20 → 13,2, er steht unter
+    Wasser). Ein sauberer Lauf braucht einen Angelplatz mit Luft über dem Kopf; offen.
+
 
 
 ## Erledigt

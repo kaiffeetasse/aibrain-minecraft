@@ -1111,3 +1111,33 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Ein Werkzeug, dessen Ergebnis nur als `immediate`/`task` im Log erscheint, ist im Fehlerfall nicht
   diagnostizierbar. Jede `immediate`-Antwort gehört mit ihrem JSON ins Log — und jede Ablehnung muss dem Modell
   sagen, was es als Nächstes tun soll (Zielzelle, Block-ID), nicht nur dass etwas nicht ging.
+
+## 2026-12-07 · Angeln: nicht der Wurfvektor war falsch, sondern die Wasserprüfung
+
+- **Symptom:** Wie oben (Lauf 21:04): sechs Casts in 21 s, jeder `landed at … on Block{minecraft:air}
+  (not water)`, obwohl der Bot auf das Wasser zielte; Erfolg erst elf Blöcke tiefer im Becken.
+- **Messung (neu, pro Tick):** `FishingTask` loggt seit diesem Lauf die ersten zehn Ticks jedes Casts
+  (`yaw`, `pitch`, `look`, Bobber-Position, Block, `inWater`, `delta`). Ergebnis: der Wurf **ist**
+  korrekt — `look` zeigt exakt auf die angepeilte Wasserzelle, `delta` ist beim ersten Tick 1,0 ×
+  `look`, der Bobber landet zwei Blöcke entfernt **im Wasser** (`block=water`, `inWater=true` ab t=3).
+- **Ursache:** Ein Bobber, der auf der Oberfläche schwimmt, ist kein `isInWater()` mehr
+  (gemessen: y=60,28 → `inWater=true`, dann y=60,55 → `inWater=false`, Block darunter weiter Wasser).
+  Die Prüfung `SETTLE_TICKS` + `!isInWater && !block.water` hat genau in diesem Moment gereelt und den
+  Treffer verworfen — der Bobber war die ganze Zeit an einer gültigen Angelstelle.
+- **Fix:** `touchedWater`-Latch (eine Wasserberührung pro Cast genügt; nur ein Cast, der **nie** Wasser
+  berührt hat, gilt als Fehlwurf) und `MAX_BLANK_CASTS = 2`: nach zwei Casts ohne Biss endet der Task
+  mit Position und Hinweis („water too shallow — move to water at least two blocks deep, or stand in
+  the water"), statt sechs Casts (3,5 min) zu verbrennen. `describe()` nennt jetzt den
+  Inventarstand („inventory now holds 1 fish") statt „no drop within 6 blocks".
+- **Beleg:** Vor dem Fix 22:18: sechs Casts, 0 Fische, alle „landed … not water". Nach dem Fix
+  22:34:02 (Build 22:33, `aibrain fish` bei `623.5 48 590.5`): **1 Cast**, `bite after 560 ticks`,
+  `Task finished: fish[1 cast(s), bobber out] -> OK {"ok":true,"casts":1,"fish_caught":1,…,
+  "detail":"caught 1 fish (inventory now holds 1 fish) on cast 1"}`. Der Blank-Hinweis feuerte
+  22:24:49 bzw. 22:26:19 nach genau 2 × 701 Ticks am Ufer.
+- **Was der Fix NICHT löst (offen, BACKLOG 29):** Am Ufer beißt nichts — auch nicht, wenn der Bobber
+  per Positionskorrektur unter die Oberfläche gehalten wird (22:31: 2 × 701 Ticks, unverändert).
+  Im tiefen Becken beißt es nach 386–560 Ticks. Die verbleibende Frage ist nicht „zu flach" im Sinne
+  von Wurfweite, sondern warum der Biss-Timer an der Oberfläche nicht läuft.
+- **Regel:** Erst pro Tick messen, dann fixen — und nach dem Fix prüfen, ob sich der Fehlermodus nur
+  verschoben hat. Hier hat die Messung eine falsche Ursachenhypothese („Wurfvektor zeigt in die
+  falsche Richtung") widerlegt, bevor Code geändert wurde.

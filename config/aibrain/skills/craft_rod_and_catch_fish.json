@@ -4,13 +4,13 @@
   "steps": [
     "place_block the crafting_table on a solid block next to a solid face (one level above the floor)",
     "craft minecraft:fishing_rod (3 sticks + 2 string); the fish tool selects the rod automatically",
-    "move_to the dry cell right at the water's edge; the water must be 2-6 blocks away and at foot level, not below a shaft floor",
-    "call fish; the tool aims at the nearest water block by itself and reports 'landed at ... on <block> (not water)' when a cast misses",
-    "on a miss, move one block toward the pool and call fish again; do not dig a shaft down to a pool, casts from a shaft hit the floor",
-    "verify the catch with inventory (minecraft:cod / salmon / tropical_fish / pufferfish); the fish tool can say fish_caught:0 while the fish is already in the inventory"
+    "pick a spot where the water is deep: the bobber must stay under the surface. At a shallow bank it floats on top and never bites (2 x 701 ticks measured)",
+    "call fish; the tool aims at the nearest water block itself and reports 'landed at ... on <block> (not water)' only when a cast never touched water",
+    "if the tool answers '2 casts in a row without a bite ... water that is too shallow', do not repeat at the same cell: move into the water or to a deeper bank and call fish again",
+    "verify the catch with inventory (minecraft:cod / salmon / tropical_fish / pufferfish); the tool reports the inventory count itself now"
   ],
-  "notes": "PASS 2026-12-07 12:33:56 at the cave pool near 620,58,590: placed the table at 618,59,590, crafted the rod, caught 1 cod in 15 steps (first craft step 6). The bobber floats on the water surface, so the tool checks the block under it, not Entity.isInWater().",
-  "success": 1,
+  "notes": "PASS 2026-12-07 12:33:56 at the cave pool near 620,58,590 (15 steps). 2026-12-07 22:34:02: one cast at 623,48,590 (inside the pool) bit after 560 ticks -> fish_caught 1. The throw vector is correct (look = delta at tick 1); the old 'landed not water' verdict came from the bobber floating up at tick 15. Open: a surface bobber never bites here.",
+  "success": 2,
   "failures": 0,
-  "updated": 1796643600000
+  "updated": 1796679329252
 }

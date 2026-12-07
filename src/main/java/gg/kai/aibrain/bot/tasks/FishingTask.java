@@ -50,6 +50,13 @@ public final class FishingTask implements BotTask {
 	private static final int MAX_LANDING_TRIES = 8;
 	/** Casts into water that may run without a bite before the task gives up. */
 	private static final int MAX_CASTS = 6;
+	/**
+	 * Blank casts at one spot before the task reports the spot instead of
+	 * burning all six: at the bank the bobber floats on the surface above a
+	 * one-block water column and no fish ever bites (measured 22:20, 2 x 701
+	 * ticks), while the same rod in two-block-deep water bites after 19 s.
+	 */
+	private static final int MAX_BLANK_CASTS = 2;
 	private static final int TOTAL_TICKS = 20 * 150;
 	/** Grace ticks for the bobber to fall into the water after the cast. */
 	private static final int SETTLE_TICKS = 12;
@@ -60,7 +67,10 @@ public final class FishingTask implements BotTask {
 	private int lastCatchTick;
 	private int caught;
 	private int landingTries;
+	private int blankCasts;
 	private boolean loggedBite;
+	/** The bobber touched water at least once during this cast. */
+	private boolean touchedWater;
 	private boolean bobberOut;
 	private boolean done;
 	private boolean failed;
@@ -124,7 +134,33 @@ public final class FishingTask implements BotTask {
 		// block is water (measured 12:15:47, block 620,58,591 water). Vanilla
 		// fishes from that floating position, so the block state decides.
 		BlockState hookBlock = bot.level().getBlockState(hook.blockPosition());
-		if (ticks - castStartedAt > SETTLE_TICKS && !hook.isInWater() && !hookBlock.is(Blocks.WATER)) {
+		BlockState belowHook = bot.level().getBlockState(hook.blockPosition().below());
+		// A bobber that floats on the surface is not "in water" any more
+		// (measured 22:18: y=60.28 over a water block at y=59, block=water,
+		// inWater=true, then y=60.55 with inWater=false). Vanilla fishes from
+		// that floating position, so one water contact during the cast is
+		// enough — only a cast that never touched water is a miss.
+		if (hook.isInWater() || hookBlock.is(Blocks.WATER) || belowHook.is(Blocks.WATER)) {
+			touchedWater = true;
+		}
+		// BACKLOG 29: log the first ten ticks of every cast (yaw, aim vector,
+		// bobber position, water state) so the throw can be judged from data
+		// instead of guessed.
+		if (ticks - castStartedAt <= 10) {
+			Vec3 look = bot.getLookAngle();
+			Vec3 delta = hook.getDeltaMovement();
+			AIBrainMod.LOGGER.info(
+				"FishingTask diag t={} hook#{} removed={} yaw={} pitch={} look={}/{}/{} hook={} block={} inWater={} delta={}/{}/{} dist={}",
+				ticks - castStartedAt, Integer.toHexString(System.identityHashCode(hook)), hook.isRemoved(),
+				num(bot.getYRot()), num(bot.getXRot()), num(look.x), num(look.y), num(look.z),
+				fmt(hook.position()), hookBlock.getBlock().toString().replace("Block{minecraft:", "").replace("}", ""),
+				hook.isInWater(), num(delta.x), num(delta.y), num(delta.z), num(hook.distanceTo(bot)));
+		}
+		// Vanilla's bobber floats on the surface; on this server a surface
+		// bobber never bit in 2 x 701 ticks, while a submerged one bit after
+		// 386 ticks. Forcing it under the surface every tick changed nothing
+		// (measured 22:31, 2 x 701 ticks again) — the open cause is BACKLOG 29.
+		if (ticks - castStartedAt > SETTLE_TICKS && !touchedWater) {
 			BlockPos landed = hook.blockPosition();
 			AIBrainMod.LOGGER.info(
 				"FishingTask cast {} landed at {} on {} (not water), reeling in and aiming at the next water block",
@@ -162,8 +198,17 @@ public final class FishingTask implements BotTask {
 			return;
 		}
 		if (ticks - castStartedAt > CAST_TICKS) {
-			AIBrainMod.LOGGER.info("FishingTask no bite in {} ticks, reeling in to cast again",
-				ticks - castStartedAt);
+			blankCasts++;
+			AIBrainMod.LOGGER.info("FishingTask no bite in {} ticks at {}, reeling in (blank cast {}/{})",
+				ticks - castStartedAt, bot.blockPosition().toShortString(), blankCasts, MAX_BLANK_CASTS);
+			if (blankCasts >= MAX_BLANK_CASTS) {
+				BlockPos where = hook.blockPosition();
+				useRod(bot);
+				finish(false, blankCasts + " casts in a row without a bite: the bobber floated at "
+					+ where.toShortString() + " over water that is too shallow — move to water at least "
+					+ "two blocks deep, or stand in the water, and fish again");
+				return;
+			}
 			useRod(bot);
 		}
 	}
@@ -196,6 +241,7 @@ public final class FishingTask implements BotTask {
 		landingTries++;
 		castStartedAt = ticks;
 		loggedBite = false;
+		touchedWater = false;
 		InteractionResult use = useRod(bot);
 		if (bot.fishing == null) {
 			finish(false, "the fishing rod created no bobber (use returned " + use
@@ -245,6 +291,19 @@ public final class FishingTask implements BotTask {
 		bot.setYRot(yaw);
 		bot.setXRot(pitch);
 		bot.setYHeadRot(yaw);
+		// The previous rotation must be overwritten as well: a server player
+		// has no client, so the interpolation origin would otherwise still be
+		// the look direction of the last task.
+		bot.yRotO = yaw;
+		bot.xRotO = pitch;
+	}
+
+	private static String num(double value) {
+		return String.format(java.util.Locale.ROOT, "%.2f", value);
+	}
+
+	private static String fmt(Vec3 pos) {
+		return num(pos.x) + "," + num(pos.y) + "," + num(pos.z);
 	}
 
 	private static boolean isHoldingRod(AIBrainPlayer bot) {
@@ -267,17 +326,23 @@ public final class FishingTask implements BotTask {
 		return count;
 	}
 
+	/**
+	 * Inventory first, drops second: the caught fish is in the inventory a tick
+	 * or two before the item entity is visible, so "no drop within 6 blocks"
+	 * was true and misleading at the same time (BACKLOG 23, run 21:06).
+	 */
 	private static String describe(AIBrainPlayer bot) {
-		StringBuilder text = new StringBuilder();
+		StringBuilder text = new StringBuilder("inventory now holds ")
+			.append(fishCount(bot)).append(" fish");
 		List<ItemEntity> drops = bot.level().getEntitiesOfClass(ItemEntity.class,
 			bot.getBoundingBox().inflate(6.0));
+		boolean first = true;
 		for (ItemEntity drop : drops) {
-			if (text.length() > 0) {
-				text.append(", ");
-			}
+			text.append(first ? ", on the ground: " : ", ");
+			first = false;
 			text.append(drop.getItem().getItem()).append(" x").append(drop.getItem().getCount());
 		}
-		return text.length() == 0 ? "no drop within 6 blocks" : "on the ground: " + text;
+		return text.toString();
 	}
 
 	private void finish(boolean ok, String why) {
