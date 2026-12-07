@@ -12,9 +12,10 @@
 > - „Was wäre, wenn …"
 > - offene Fragen
 >
-> **Status:** Die Stories sind geschrieben, aber noch nicht umgesetzt. Ein `(?)` markiert eine
-> Annahme, die vor der Umsetzung zu prüfen ist. Fertig ist eine Story erst nach der
-> Definition of Done in `docs/TODO.md`.
+> **Status:** Die Stories sind geschrieben. Die Umsetzung hat am 2026-12-07 begonnen; welche
+> Story fertig ist, steht im Feld **Status** der jeweiligen Story-Datei (und wird dort beim
+> Abschluss aktualisiert). Ein `(?)` markiert eine Annahme, die vor der Umsetzung zu prüfen ist.
+> Fertig ist eine Story erst nach der Definition of Done in `docs/TODO.md`.
 
 ## Leitlinie: Token-Diät (seit 2026-12-07)
 

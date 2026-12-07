@@ -369,6 +369,39 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 
 ---
 
+## 7.1 Arbeitsweise seit 2026-12-07: Stories + Stundenlabor
+
+Die Stories in `docs/stories/` sind die **verbindliche Arbeitsliste**. Reihenfolge und
+Abhängigkeiten stehen in `docs/stories/README.md`:
+
+1. **Fundament:** OPS-6 (Labor auf `main` stabil), BOT-1 (`shelter-night`), TOK-1
+   (Token-/Erfolgsmessung + Benchmark), OPS-1 (reproduzierbare Läufe), OPS-2 (CI).
+2. **Token-Diät:** TOK-2 → TOK-3 → TOK-4 → TOK-5 → TOK-7, TOK-6 nur als Experiment,
+   TOK-8 wertet laufend in `docs/EXPERIMENTS.md` aus.
+3. Danach zwei Körper (CON-2…CON-4), Companion (CMP), Steuerung (WEB), Lernen (AI).
+
+**Leitlinie:** Einfache Dinge (Holz, Erz, Craften, Zurückschlagen) laufen deterministisch
+**ohne LLM**; das LLM übersetzt nur den Wunsch und prüft das Ergebnis. Neue Fähigkeiten
+werden Makro-Skills, keine neuen LLM-Tools. Ziel: 0 LLM-Calls in der Ausführung einfacher
+Aufgaben, ≥ 80 % weniger Tokens bei gleicher Erfolgsquote.
+
+**Der stündliche Cron** (`cbe2160c3223`, „AIBrain Story-Labor") arbeitet genau eine Story
+pro Lauf:
+
+1. `bash scripts/sync_repo.sh` — Pflicht als Schritt 0; Exit 1 = Konflikt → Lauf abbrechen.
+2. Docs lesen (HANDOVER, stories/README, TODO, KNOWN_ISSUES, LEARNINGS).
+3. Nächste Story umsetzen, live prüfen (RCON/NBT/Weltzustand), **eine Ursache pro Fix**.
+4. Story-Status in der Story-Datei **und** im Index setzen; LEARNINGS/CAPABILITIES/
+   KNOWN_ISSUES/HANDOVER aktualisieren.
+5. Commit/Push als `kaiffeetasse <qyp@web.de>`, vorher `git fetch` + `origin/main` mergen;
+   kein Force-Push.
+
+Ein zweiter Rechner (Mac) kann stündlich auf `main` pushen — deshalb der Pull vor jedem
+Lauf und der Merge vor jedem Push. Offene Entscheidungen aus `docs/stories/README.md`
+trifft der Cron nicht selbst; er nimmt die Empfehlung der Story oder überspringt sie.
+
+---
+
 ## 8. Drei konkrete erste Aufgaben
 
 1. **Labor aktuell halten:** alle 11 Szenarien grün (`python3 scripts/lab.py --status`); bei einem
