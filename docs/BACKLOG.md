@@ -454,6 +454,35 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   nächsten Lauf; sonst Spawn weiter verschieben).
 
 
+## 23. `fish` meldet `fish_caught:0`, obwohl der Fang im Inventar liegt
+
+- **Beobachtung:** PASS-Lauf 2026-12-07 12:33:56: Der Agent meldet „the fish tool reported
+  fish_caught:0 but the cod was actually in the inventory“; `minecraft:cod +1` lag im
+  Inventar, die Szenario-Prüfung bestand unabhängig.
+- **Ursache:** `FishingTask` zählt direkt nach `useRod` + `BotActions.pickupNearbyItems`;
+  der Item-Drop wird erst im Folgetick aufgesammelt. `after == before` → Task castet weiter
+  und meldet am Ende „0 Fische“, obwohl einer gefangen wurde.
+- **Ziel:** Nach einem Biss höchstens ~40 Ticks auf Inventar-Zuwachs warten (oder einen
+  Drop in Reichweite als Fang zählen), bevor der Task weiter castet oder „0“ meldet.
+- **Messgröße:** `/aibrain fish` an einem See mit Angel: `fish_caught` im Ergebnis-JSON ist
+  ≥ 1, sobald `minecraft:cod|salmon|tropical_fish|pufferfish` im Inventar liegt.
+
+## 24. Labor-Spawn ohne erreichbares Wasser und ohne Faden-Quelle
+
+- **Beobachtung:** `fish-with-rod` 11:17: `find_entities(spider, 128)` → 0, `cobweb` → 0,
+  `cave_air` im 16er-Radius → 0, nächster River 409 Blöcke entfernt; Wasser nur in
+  Höhlenseen (`609,70,587`, `620,58,590`, ehemals `611,25,604`).
+- **Folge:** Jedes Wasser-Szenario braucht derzeit einen Testaufbau (`tp`), sonst gräbt der
+  Bot einen Schacht und wirft den Bobber auf den Schachtboden (Läufe 11:57, 12:26).
+- **Ziel:** Einen Labor-Spawn an einem verifizierten offenen Gewässer (Flussufer/See) wählen
+  oder das Szenario dauerhaft mit dokumentiertem `tp` an den Höhlensee starten. Vor dem
+  Verschieben des Weltspawns die Zielspalten mit `execute if block … minecraft:water`
+  prüfen (nicht mit `fill … replace`).
+- **Caveat:** Eine eigene Wasser-Probe mit `fill … air replace water` hat am 2026-12-07
+  12:44 **22 Wasserblöcke** im Bereich `607..615 × 22..28 × 600..608` entfernt; der See bei
+  `611,25,604` ist damit beschädigt. Das Szenario nutzt jetzt den intakten See bei
+  `620,58,590` (`tp 619.5 59 590.5`).
+
 ## Erledigt
 
 ### Spawn fiel durch einen alten 1×1-Schacht — erledigt 2026-12-07 02:30

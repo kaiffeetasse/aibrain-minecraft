@@ -1,0 +1,16 @@
+{
+  "name": "craft_rod_and_catch_fish",
+  "when_to_use": "When asked to craft a fishing rod and catch a fish at a water pool.",
+  "steps": [
+    "place_block the crafting_table on a solid block next to a solid face (one level above the floor)",
+    "craft minecraft:fishing_rod (3 sticks + 2 string); the fish tool selects the rod automatically",
+    "move_to the dry cell right at the water's edge; the water must be 2-6 blocks away and at foot level, not below a shaft floor",
+    "call fish; the tool aims at the nearest water block by itself and reports 'landed at ... on <block> (not water)' when a cast misses",
+    "on a miss, move one block toward the pool and call fish again; do not dig a shaft down to a pool, casts from a shaft hit the floor",
+    "verify the catch with inventory (minecraft:cod / salmon / tropical_fish / pufferfish); the fish tool can say fish_caught:0 while the fish is already in the inventory"
+  ],
+  "notes": "PASS 2026-12-07 12:33:56 at the cave pool near 620,58,590: placed the table at 618,59,590, crafted the rod, caught 1 cod in 15 steps (first craft step 6). The bobber floats on the water surface, so the tool checks the block under it, not Entity.isInWater().",
+  "success": 1,
+  "failures": 0,
+  "updated": 1796643600000
+}

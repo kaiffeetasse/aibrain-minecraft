@@ -826,3 +826,71 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Beleg:** `Spawn point (600.5, 101.0, 600.5) is not standable, using (602.5, 101.0, 603.5)`;
   `Pos 602.5 101.0 603.5`, HP 20. Vorher (600,120,600 auf einem Baum) stürzte der Bot 18 Blöcke
   tief und starb (`Lauf 07:01 → INFRA: Kein AIBrain aktiv`).
+
+## 2026-12-07 · Fischen war am Labor-Spawn nicht erreichbar (kein Faden, kein Wasser)
+
+- **Symptom:** `fish-with-rod` 11:17–11:24 FAIL. Der Agent suchte korrekt, fand aber
+  `find_entities(spider, radius=128)` → 0 Treffer (zweimal), `scan_blocks(minecraft:cobweb,
+  radius=24)` → 0 und `scan_blocks(minecraft:cave_air, radius=16)` → 0. Danach grub er einen
+  Schacht bis y=82 und brach ehrlich ab: „no accessible string (no spiders/cobwebs/caves)“.
+  `locate biome minecraft:river` → 409 Blöcke entfernt, `beach` 1312, `ocean` 472.
+- **Ursache:** Der Spawn `600,101,600` ist ein fester Berg: nachts spawnen auf der Oberfläche
+  keine Spinnen (und es ist Tag), es gibt keine Höhlen in Reichweite, und das nächste offene
+  Wasser liegt hunderte Blöcke entfernt. Das Szenario verlangte 2 Faden (Spinne) und ein
+  Gewässer — beides existiert dort nicht; kein Bot-Fehler.
+- **Fix (Testaufbau, dokumentiert):** Das Szenario startet jetzt mit `stick 8, string 2,
+  crafting_table 1` (statt Faden selbst zu erjagen — das prüft `bow-from-spider`) und
+  `setup: tp AIBrain 619.5 59 590.5` an einen per `execute if block` verifizierten trockenen
+  Rand des Höhlensees (Luft über festem Boden, Wasser bei `620,59,589/588` und `620,58,590`).
+  Kein `/give`, kein `/fill`. Das Craften der Rute bleibt Teil des Szenarios.
+- **Beleg (PASS 12:33:56):** 15 Schritte, erster Craft Schritt 6, `minecraft:cod +1 (had 0)`;
+  unabhängig per RCON: Inventar enthält `minecraft:fishing_rod` und `minecraft:cod`.
+
+## 2026-12-07 · FishingTask warf blind: 25 Casts, Bobber immer neben dem Wasser
+
+- **Symptom:** Lauf 11:35–11:57 im Höhlensee: `FishingTask cast 1..4` mit Bobber bei
+  `633,56,607`, jedes Mal nach 701 Ticks `no bite`, danach neue `fish`-Aufrufe an anderen
+  Stellen (631/633, 56/57) — insgesamt über 25 Casts ohne einen einzigen Biss.
+- **Ursache:** Der Task rief `gameMode.useItem` in Blickrichtung auf, ohne zu prüfen, wohin
+  der Bobber fliegt. `execute if block 633 56 607 minecraft:water` → kein Wasser; der Haken
+  hing auf dem Fels über dem Pool. Der Task wartete trotzdem die vollen 35 s pro Cast ab
+  und meldete „no bite“, statt „der Cast landete nicht im Wasser“.
+- **Fix (Java):** `FishingTask` sucht den nächsten Wasserblock (8×3×8, ≥2 Blöcke Abstand),
+  dreht den Körper dorthin (`setYRot/setXRot/setYHeadRot`), castet und prüft nach 12 Ticks
+  `hook.blockPosition()` gegen `Blocks.WATER`. Landet der Bobber daneben, wird sofort
+  eingeholt und der nächste Wasserblock probiert (max. 8 Landeversuche, 6 Wasser-Casts).
+  Lachs/Kabeljau/Tropenfisch/**Kugelfisch** zählen als Fang; `lab.py` prüft Kugelfisch mit.
+- **Beleg:** Lauf 12:26 meldet jetzt `cast 3 landed at 609,71,585 on Block{minecraft:air}
+  (not water), reeling in and aiming at the next water block` — der Grund steht im Log,
+  statt 35 s zu verbrennen.
+
+## 2026-12-07 · Ein Oberflächen-Bobber ist nicht `isInWater()`
+
+- **Symptom:** Mit dem ersten Lande-Check meldete der Task `landed at 620,58,591 on
+  Block{minecraft:water} (not water)`: der Block war Wasser, `hook.isInWater()` aber false.
+- **Ursache:** Der Bobber schwimmt auf der Oberfläche; `Entity.isInWater()` ist dort false,
+  obwohl der Block unter ihm Wasser ist (gemessen 12:15:47). Vanilla fischt aus genau dieser
+  Position.
+- **Fix:** Der Lande-Check akzeptiert `hook.isInWater() || blockState.is(Blocks.WATER)`.
+  Danach biss es im selben Lauf (12:32:58 `bite after 290 ticks`).
+
+## 2026-12-07 · `fill … air replace water` ist zerstörend und kein Messwerkzeug
+
+- **Fehler (eigener Testaufbau, außerhalb eines Szenarios):** Als Wasser-Probe wurde
+  `fill 607 22 600 615 28 608 minecraft:air replace minecraft:water` benutzt. Antwort:
+  `Successfully filled 22 block(s)` — die Probe hat 22 Wasserblöcke des Höhlensees entfernt.
+  (`fill … water replace water` zählt dagegen 0, weil Wasser→Wasser nichts ändert.)
+- **Regel:** Wasser nur lesend prüfen: `execute if block <x> <y> <z> minecraft:water run …`
+  oder das mod-eigene `scan_blocks`. `fill … replace` niemals zum Zählen benutzen. Der
+  Schaden ist im BACKLOG vermerkt; das Szenario nutzt jetzt den intakten See bei 620,58,590.
+
+## 2026-12-07 · `fish` meldet `fish_caught:0`, obwohl der Fisch im Inventar liegt
+
+- **Symptom (PASS-Lauf 12:33:56):** Der Agent berichtet: „the fish tool reported
+  fish_caught:0 but the cod was actually in the inventory“. `minecraft:cod +1` war im
+  Inventar; die Szenario-Prüfung bestand.
+- **Ursache:** `FishingTask` zählt direkt nach `useRod` + `pickupNearbyItems`; der Drop wird
+  erst im nächsten Tick eingesammelt, `fishCount` sieht ihn noch nicht und der Task castet
+  weiter, statt den Fang zu melden.
+- **Offen (BACKLOG 23):** Nach dem Biss einige Ticks auf den Inventar-Zuwachs warten (oder
+  den Drop in Reichweite als Fang zählen), bevor „0 Fische“ gemeldet wird.

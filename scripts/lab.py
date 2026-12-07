@@ -342,9 +342,24 @@ SCENARIOS: list[dict] = [
         "id": "fish-with-rod",
         "title": "Angel bauen und fischen",
         "goal": "Angelrute craften und einen Fisch fangen.",
-        "task": "Craft a fishing rod (3 sticks + 2 string), find water, and catch at least one fish. "
-                "Report what you caught.",
-        "checks": [("fish", check_gained_any("minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish"))],
+        "task": "You stand at the edge of a small water pool and carry sticks, string and a crafting table. "
+                "Place the crafting table, craft a fishing rod (3 sticks + 2 string) and catch at least one "
+                "fish. If fish reports that a cast landed outside water, move one block toward the pool and "
+                "call fish again. Report what you caught.",
+        "checks": [("fish", check_gained_any("minecraft:cod", "minecraft:salmon",
+                                             "minecraft:tropical_fish", "minecraft:pufferfish"))],
+        # Test setup (documented, no /give): the spawn area at 600,101,600 is a solid
+        # mountain — no spider/cobweb within 128 blocks, no cave_air within 16, nearest
+        # river biome 409 blocks away (run 2026-12-07 11:17). Water only exists in cave
+        # pools; the bot cannot navigate there from the surface without digging a shaft
+        # in which every cast lands on the floor (runs 11:57 and 12:26). The tp puts it
+        # on a verified dry cell (619,59,590: air above solid, water at 620,59,589/588
+        # and 620,58,590). Sticks/string/table replace wood and spider gathering, which
+        # is covered by wood-to-sword and bow-from-spider; crafting the rod itself is
+        # still part of this scenario.
+        "setup": ["tp AIBrain 619.5 59 590.5"],
+        "start_inventory": {"minecraft:stick": 8, "minecraft:wooden_sword": 1,
+                            "minecraft:string": 2, "minecraft:crafting_table": 1},
         "timeout": 1800,
     },
     {
