@@ -64,6 +64,8 @@ per RCON/NBT, nicht über die Agentenantwort.
 | 4 | 92c76cc | 5/6 | Schwert fehlt; Schacht bis y47 gegraben, kein Aufstieg (vor `digUp`) |
 | 5 | ad80dd6 | 4/6 | Zombie tötete den Bot beim Holzhacken; Agent brach 1 s vor dem Auto-Respawn ab (`virtual player disappeared`), danach starb der untätige Bot 8-mal am Spawn |
 | 6 | 0a4ebcd | 4/6 | Tag, kein Tod. Schwert gecraftet, danach beim Graben (34 Blöcke) mit dem Schwert in der Hand zerbrochen; tagsüber keine Mobs gefunden |
+| 7 | 35cdb2f | 5/6 | Schwert überlebt, Skelett und Spinne getötet, Pfeil eingesammelt. Das Skelett ließ 0 Knochen fallen (Vanilla 0–2); die Prüfung kannte nur Knochen/Fleisch. Seither zählt ein Server-Kill-Zähler (Scoreboard), Pfeile zählen als Drop. Ende durch das 900-s-Limit, Agent noch aktiv |
+| 8 | 36d0faf | 6/7 (Parser) | Kill-Zähler: 1 Zombie, 1 Skelett; Fleisch eingesammelt. Das Schwert lag mit `damage: 12` in Slot 0 (12 Schläge, 0 kaputt laut Spielerstatistik), aber der flache Regex im Testskript übersah Items mit Komponenten. Mit korrigiertem Parser per RCON nachgeprüft: alle 7 Prüfungen erfüllt. Der Lauf selbst endete mit exit 1, und der Agent brach mit DeepSeek HTTP 402 (Guthaben leer) ab. Kein sauberer PASS |
 
 **Behoben auf dem Weg:** Stufe hoch trotz Hitbox (Task 5), Graben und Aufstieg aus Gruben
 im Server-Navigator (Task 6). Der alte `WalkTask`-Fehlalarm („arrived" bei Aufgabe) ist
@@ -72,13 +74,13 @@ nicht mehr aufgetreten.
 **Behoben seit Lauf 5:** Agent überlebt den Tod des Bots (Task 8), Werktisch wird bei
 3×3-Rezepten selbst platziert (Task 9), 2×2-Raster ohne Tisch wie in Vanilla (Task 10),
 Abbau mit bloßer Hand schont Waffen und Angriff rüstet die beste Waffe aus (Task 11).
-Drops nach dem Abbau einsammeln: Task 12.
+Drops nach dem Abbau einsammeln (Task 12).
 
 **Offen:** Der untätige Bot wehrt sich nicht und kann am Spawn in eine Todesschleife
 geraten, wenn dort nachts ein Zombie steht (`lastSafePos` bleibt am Spawn; auch BACKLOG 15).
 Tagsüber findet der Agent keine Feindmobs und gräbt dann einzeln nach unten.
 
-**Nächster Schritt:** Survival-Lauf 7 nach Task 12. Abnahme: 6/6 ohne Cheats, Inventar am
+**Nächster Schritt:** DeepSeek-Guthaben aufladen, dann Survival-Lauf 9 als sauberer Abnahmelauf. Abnahme: 6/6 ohne Cheats, Inventar am
 Ende per NBT belegt.
 
 ---

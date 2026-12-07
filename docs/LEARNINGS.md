@@ -745,3 +745,16 @@ Der Stunden-Cronjob ergänzt diese Datei.
   - Nach 240 Ticks ohne Einsammeln und bei vollem Inventar bleibt das Ergebnis `ok:true` mit Hinweis. Der Block ist ja abgebaut, und `mine_nearest` läuft weiter.
 - **Beleg:** Log `broke 304,100,306 in 15 ticks, collected after 31 ticks`; NBT zeigt die Erde im Inventar.
 - **Regel:** Ein Abbau ist erst fertig, wenn der Spieler die Beute hat. Fehlende Beute ist aber kein Fehlschlag des Abbaus.
+
+## 2026-12-07 · Das Testskript übersah beschädigte Werkzeuge im Inventar
+
+- **Symptom (Lauf 8):** Die Prüfung meldete „sword crafted — []“. Die Spielerstatistik zeigte aber `used wooden_sword 12`, `broken 0`.
+- **Ursache:** `survival_test.py` zerlegte die NBT-Liste mit `\{[^{}]*\}`. Ein benutztes Werkzeug trägt `{components: {"minecraft:damage": 12}, …}`. Der Regex trifft dann nur das innere Compound ohne `id`, und das Item fehlt ohne Fehlermeldung.
+- **Fix:** `scripts/nbt_inventory.py` trennt die Einträge nach Klammertiefe, wie `lab.py` auf `main`. Dazu kommt `scripts/test_nbt_inventory.py` mit dem Original-NBT aus Lauf 8.
+- **Regel:** Bevor ein Fehlschlag dem Bot angelastet wird, gegen eine zweite Quelle prüfen: Spielerstatistik (`world/players/stats/<uuid>.json`) oder Kill-Zähler. Eine Prüfung, die „nichts gefunden“ meldet, kann selbst blind sein.
+
+## 2026-12-07 · Skelette lassen manchmal keinen Knochen fallen
+
+- **Symptom (Lauf 7):** Ein Skelett wurde getötet und ein Pfeil eingesammelt, aber kein Knochen. Die Prüfung „flesh/bones“ schlug fehl.
+- **Ursache:** Vanilla lässt 0–2 Knochen und 0–2 Pfeile fallen. Etwa ein Drittel der echten Kills ergibt also keinen Knochen.
+- **Fix:** Der Kill wird über den Server-Zähler `minecraft.killed:minecraft.zombie|skeleton` (Scoreboard, nur beobachtend) belegt. Als Drop zählen Fleisch, Knochen oder Pfeil, denn ohne Feuerstein und Federn kann der Bot keinen Pfeil craften.

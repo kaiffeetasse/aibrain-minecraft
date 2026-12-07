@@ -16,6 +16,7 @@ import sys
 import time
 
 from mcenv import rcon_settings
+from nbt_inventory import parse_inventory
 from rcon import run
 
 BOT = "Survivor"
@@ -36,17 +37,7 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 
 def inventory(port: int) -> dict[str, int]:
-    raw = cmd(f"data get entity {BOT} Inventory", port)
-    items: dict[str, int] = {}
-    # Entries look like {count: 2, Slot: 0b, id: "minecraft:dirt"} in any order,
-    # with optional component compounds that must not confuse the parser.
-    for entry in re.findall(r"\{[^{}]*\}", raw):
-        match = re.search(r'id: "([^"]+)"', entry)
-        if not match:
-            continue
-        count = re.search(r"count: (\d+)", entry)
-        items[match.group(1)] = items.get(match.group(1), 0) + (int(count.group(1)) if count else 1)
-    return items
+    return parse_inventory(cmd(f"data get entity {BOT} Inventory", port))
 
 
 def main() -> int:
