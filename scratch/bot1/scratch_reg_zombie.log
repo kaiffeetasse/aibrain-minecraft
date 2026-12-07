@@ -1,0 +1,17 @@
+
+=== kill-zombie-drops: Zombie töten und Drops holen ===
+  goal: Einen Zombie im Nahkampf besiegen und den Drop einsammeln.
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: Wait for or find a hostile zombie/skeleton, kill it in melee, and collect its drop. Report the 
+  … AGENT busy || acting: walk[34/35] || acting: waiting for solid ground to plan to 601, 104, 570
+  … AGENT busy || acting: walk[1/2] || acting: waiting for solid ground to plan to 601, 104, 570
+  … AGENT busy || acting: attack[minecraft:zombie 0/1] || acting: attack[minecraft:zombie 0/1]
+  … AGENT idle || OK agent: Found a zombie 37 blocks away, walked to it, equipped a wooden sword and killed it in 
+  … AGENT idle || OK agent: Found a zombie 37 blocks away, walked to it, equipped a wooden sword and killed it in 
+  [PASS] drops — minecraft:rotten_flesh +2 (had 0)
+  steps: 10 · erster craft: —
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: PASS
+EXIT=0

@@ -3,6 +3,33 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-07 · Der letzte Wegpunkt ist das Ziel, nicht ein Punkt am Weg
+
+- **Erkenntnis:** `ReachRule.HORIZONTAL = 0.6` ist für Zwischenwegpunkte richtig (0,6 vor dem Wegpunkt heißt „weiterlaufen"), für den **letzten** falsch: die Zelle entscheidet über `floor(Pos)`. Gemessen 2026-12-06: `z = -30.94` (Türzelle, `floor -31`) → `walls 1/4`, `-31.06` (Mittelzelle, `floor -32`) → PASS. Ein halber Block Zufall entschied das Szenario.
+- **Fix:** `WalkTask.FINAL_ARRIVE = 0.25` gilt nur für `index == path.size() - 1` (`reached(int, bot)`); `finish()` akzeptiert `arrived:true` nur bei `inGoalCell()` (gleiche Spalte, ±1 Höhe) und läuft sonst bis zu 20 Ticks auf den letzten Wegpunkt, danach `stopped in cell … next to the goal …` mit `cell` im JSON. Nachher: `position == start`, Distanz 0,000 in drei Läufen.
+
+## 2026-12-07 · „In der richtigen Zelle" ist nicht „an der Zellmitte"
+
+- **Erkenntnis:** Der erste Lauf nach Fix B bestand die Prüfung (`floor` 601), stand aber mit `z = 601.94` 0,44 von der Zellmitte — wer die letzte Dachzelle von innen setzt, bleibt nicht mittig. Die Prüfung liest `floor`, der Story-AC verlangt < 0,3.
+- **Fix:** `BuildBoxTask.enterBox()` akzeptiert die Position erst bei ≤ 0,25 Abstand zur Zellmitte; sonst läuft es auf `Vec3.atBottomCenterOf(interiorFeet)`. Steht der Bot schon in der Zelle, gibt der Planer keinen Pfad (Zelle zu sich selbst) → `path = List.of(centre)`. Beleg: Distanz 0,000 statt 0,44.
+
+## 2026-12-07 · Dachzellen brauchen eine Stützfläche: Rand zuerst
+
+- **Erkenntnis:** Die Platzierreihenfolge sortierte jede Schicht nach Abstand zur Mitte, also kam die Dachmitte zuerst — ihre Nachbarn waren Luft, darunter der Bot-Kopf. Gemessen 2026-12-06 18:12: „left 2 roof gaps (96,140,-32 and 96,140,-31)" (Dachmitte und Türdach), die der Agent von Hand setzte.
+- **Fix:** `BuildBoxTask.buildOrder(...)` kehrt nur die Dachschicht um (Rand zuerst, der liegt auf den Wänden auf) und hängt fehlgeschlagene Zellen **einmal** hinten an die Queue (`retried`). Beleg: drei Läufe `placed 21`, `gaps=0`, `BuildBoxTask ok` ohne `gap(s) left`.
+
+## 2026-12-07 · `enterBox` zielte auf die Bodenschicht — und lief deshalb nie
+
+- **Erkenntnis:** Das Ziel war `(mid, minY, mid)`, also eine **Schalen**zelle, die nach dem Bau solide ist. `!isAir → true` griff immer, der versprochene „walks you inside" passierte nie; der Bot blieb, wo das letzte `place_block` ihn ließ.
+- **Fix:** `interiorFeet(...) = (mid, minY + 1, mid)`, Prüfung auf Luft in Fuß- und Kopfzelle, `entered`/`bot_cell` im Ergebnis-JSON. Beleg: `entered=true`, `bot_cell 600,101,601`, `data get entity AIBrain Pos` → `[600.5d, 101.0d, 600.5d]`.
+
+## 2026-12-07 · Eine Prüfliste mit konkreten Item-IDs testet das Biom, nicht das Verhalten
+
+- **Erkenntnis:** Der `wood`-Check von `wood-to-sword` nannte Eiche und Schwarzeiche. Die Survival-Welt ist ein Fichtenwald: Lauf 23:47:03 fällte sechs Fichten, craftete zehn Fichtenbretter, `sticks` und `sword` grün — `wood` FAIL, weil `minecraft:spruce_planks` in der Liste fehlte. Der Fehler stammt aus dem ersten Lab-Commit und fiel nur auf, weil die Welt inzwischen Fichte ist.
+- **Fix:** `check_gained_wood()` summiert jede `*_log`/`*_planks`/`*_wood`-Familie statt einer Aufzählung. Beleg: Lauf 23:51:24 `wood family +10 (minecraft:spruce_planks +10)` → PASS.
+- **Regel:** Prüfungen auf Familien (Suffixe) statt auf konkrete IDs, wenn die Weltgenerierung die Art bestimmt.
+
+
 ## 2026-12-07 · Ein PID-Lock war auf dem Mac keiner — `flock` ersetzt ihn
 
 - **Erkenntnis:** `acquire_run_lock()` hielt einen Lauf nur über `state/lab.lock` + `Path("/proc/<pid>").exists()` auf. macOS hat kein `/proc`: dort galt **jeder** vorhandene Lock als veraltet und wurde gelöscht — faktisch kein Schutz. `survival_test.py`, `tame_test.py`, `blaze_test.py` nahmen den Lock gar nicht, obwohl sie denselben Server fahren.

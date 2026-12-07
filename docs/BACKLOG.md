@@ -3,7 +3,7 @@
 Offene Punkte, die das Stundenlabor abarbeitet. Reihenfolge = Priorität.
 Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den obersten Punkt.
 
-## 1. Bauen wird nicht versucht, obwohl das Material im Inventar liegt
+## 1. ~~Bauen wird nicht versucht, obwohl das Material im Inventar liegt~~ — erledigt 2026-12-07 (BOT-1)
 
 - **Beobachtung:** `shelter-night` 2026-12-06 03:24 · Startinventar `17 × birch_planks, 44 × cobblestone,
   2 × apple` — genug für eine Hütte. Trotzdem **0** `build_box`-Aufrufe in 200 Schritten; stattdessen ein
@@ -113,6 +113,11 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   hollow mit Tür; unabhängig per RCON geprüft: `roof=closed at 96,139,-32 · above roof=open · walls 3/4 (W,E,N)`,
   `alive HP 20`. Damit ist der Dauerfehlschlag „Dach bleibt offen / Bot mauert sich ein" in diesem Lauf
   nicht reproduzierbar. Die Punkte (a)/(b) sind belegt, offen bleibt nur der Nachsetz-Zweig (siehe oben).
+
+**Abschluss 2026-12-07 (BOT-1):** Der Shelter-Lauf ruft `build_box` als ersten Bauschritt
+(5–7 Agenten-Schritte, 21 Blöcke, `gaps=0`, `entered=true`) und die Prüfliste `wood` zählt jetzt die
+ganze Holz-Familie statt nur Eiche. Belege: `state/runs.jsonl` 23:42:23/23:42:47/23:43:22,
+`scratch/verify_bot1.py`, `docs/stories/BOT-1-shelter-night-gruen.md`.
 
 ## 2. Planloses Wandern vor dem ersten Crafting
 

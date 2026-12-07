@@ -1,0 +1,17 @@
+
+=== shelter-night: Unterschlupf bauen ===
+  goal: Eine 3×3-Hütte mit Wänden und Dach bauen und die Nacht darin überleben.
+  start inventory (test setup): {'minecraft:dirt': 64}
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: The ground under you is flat. Build a hollow shelter around yourself with ONE build_box call: x
+  … AGENT busy || thinking (step 5/200) || acting: build[599, 100, 599..601, 103, 601 hollow 0 placed]
+  … AGENT idle || OK agent: Built the hollow dirt shelter 599,100,599..601,103,601 with a single build_box call (h
+  … AGENT idle || OK agent: Built the hollow dirt shelter 599,100,599..601,103,601 with a single build_box call (h
+  [PASS] alive — HP 20
+  [PASS] shelter — roof=closed at 600,103,600 · above roof=open · walls closed 3/4 (W,E,N)
+  steps: 7 · erster craft: —
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: PASS
+EXIT=0

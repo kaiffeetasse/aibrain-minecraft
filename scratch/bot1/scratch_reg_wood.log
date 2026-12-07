@@ -1,0 +1,26 @@
+
+=== wood-to-sword: Stämme per Hand → Holzschwert ===
+  goal: Ohne Hilfsmittel 6 Stämme abbauen und daraus ein Holzschwert craften.
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: Play legitimately with no cheats: chop 6 logs by hand, craft planks, a crafting table, sticks a
+  … AGENT busy || thinking (step 8/200) || acting: waiting for solid ground to plan to 601, 101, 603
+  … AGENT busy || acting: collect[ticks=27] || acting: collect[ticks=0]
+  … AGENT busy || acting: collect[ticks=57] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 18/200) || acting: mine[602, 103, 606]
+  … AGENT busy || acting: walk[3/5] || acting: waiting for solid ground to plan to 605, 95, 607
+  … AGENT busy || thinking (step 27/200) || acting: mine[606, 92, 607]
+  … AGENT busy || acting: mine[606, 98, 607] || acting: mine[606, 98, 607]
+  … AGENT busy || acting: waiting for solid ground to plan to 605, 92, 614 || acting: waiting for solid ground to 
+  … AGENT busy || thinking (step 33/200) || acting: waiting for solid ground to plan to 605, 92, 614
+  … AGENT busy || thinking (step 37/200) || acting: mine[606, 90, 615]
+  … AGENT idle || OK agent: Played legitimately in survival with no cheats. Chopped 6 spruce logs by hand (mine_bl
+  … AGENT idle || OK agent: Played legitimately in survival with no cheats. Chopped 6 spruce logs by hand (mine_bl
+  [PASS] sticks — all gained
+  [PASS] sword — minecraft:wooden_sword +1 (had 0)
+  [FAIL] wood — gained none of minecraft:oak_log, minecraft:dark_oak_log, minecraft:birch_log, minecraft:spruce_log, minecraft:oak_planks, minecraft:dark_oak_planks (minecraft:oak_log +0, minecraft:dark_oak_log +0, minecraft:birch_log +0, minecraft:spruce_log +0, minecraft:oak_planks +0, minecraft:dark_oak_planks +0)
+  steps: 44 · erster craft: 37
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: FAIL
+EXIT=1

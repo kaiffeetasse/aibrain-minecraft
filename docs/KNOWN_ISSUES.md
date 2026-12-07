@@ -26,7 +26,7 @@
 | 17 | `inventory`-Tool zeigt nach `drop` veraltete Zahlen | Server-Mod | niedrig |
 | 18 | Serverstart ohne `.env` → Agent hat keinen Key | Betrieb | niedrig |
 | 19 | ViaVersion-Brücke für Protokoll-Bots funktioniert nicht | Forschung | niedrig |
-| 20 | `shelter-night`: Bot steht nach dem Bau außerhalb der Hütte | Server-Mod | mittel |
+| 20 | ~~`shelter-night`: Bot steht nach dem Bau außerhalb der Hütte~~ — behoben 2026-12-07 (BOT-1) | Server-Mod | erledigt |
 | 21 | Connector landet nach Reconnect am Weltspawn | Connector | niedrig |
 | 22 | Remote-Körper: Inventar, Crafting, Kampf und Zustand bleiben lokal | Beide | mittel |
 | 23 | Graben ignoriert Spielerbauten und Block-Entities | Beide | mittel |
@@ -319,7 +319,7 @@ minecraft-protocol nicht). Nicht weiter verfolgen, solange der echte Client funk
 
 ---
 
-## 20. `shelter-night`: Bot steht nach dem Bau außerhalb der Hütte
+## 20. ~~`shelter-night`: Bot steht nach dem Bau außerhalb der Hütte~~ — behoben 2026-12-07 (BOT-1)
 
 **Symptom:** `shelter`-Check FAIL, z. B. `roof=closed at 96,131,-28 · above roof=open ·
 walls closed 2/4 (W,E)` — Dach und zwei Wände sind da, aber die Prüfung steht am Rand
@@ -330,13 +330,21 @@ geschlossen, `y+3` offen, mindestens 3 der 4 Nachbarzellen auf Augenhöhe (`y+1`
 geschlossen. `build_box` baut die Hülle um den Bot, aber der Bot tritt danach nicht
 zuverlässig durch die Tür auf die Mittelzelle; mit `maxSteps` 200 endet der Lauf vorher.
 
-**Workaround:** Keiner — der Task-Text verlangt jetzt explizit „walk in through the door
-and stand on the middle cell {x} {y} {z}". Umsetzung im Agenten steht noch aus.
+**Behoben 2026-12-07 (BOT-1).** Vier Ursachen, nicht eine:
+1. `WalkTask` verbrauchte den letzten Wegpunkt bei 0,6 Blöcken Abstand — jetzt `FINAL_ARRIVE = 0.25`
+   plus `inGoalCell()`-Prüfung; wer nicht in der Zielzelle steht, bekommt `arrived:false` mit `cell`.
+2. `BuildBoxTask.enterBox()` zielte auf die **Bodenschicht** (nach dem Bau solide) und lief deshalb nie;
+   Ziel ist jetzt die Fußzelle der Innenzelle, und der Bot läuft auf deren Mitte (≤ 0,25).
+3. Die Dachschicht wurde von innen nach außen gesetzt (Mitte zuerst, ohne Stützfläche);
+   `buildOrder()` setzt den Rand zuerst und wiederholt Fehlversuche einmal.
+4. `shelter-night` hatte kein Startinventar — der Lauf startete ohne Erde. Jetzt 64 Erde.
 
-**Nächster Schritt:** `build_box` soll nach dem Schließen der Hülle selbst auf die
-Innenzelle laufen (oder der Agent einen `move_to`-Pfad dorthin bekommen), und
-`shelter-night` braucht ein Step-Budget ≥ 250. Abnahme: drei Läufe hintereinander PASS
-mit `walls closed 4/4` oder `3/4` und Bot-Innenposition.
+**Beleg:** drei Läufe hintereinander PASS (23:42:23, 23:42:47, 23:43:22) mit
+`roof=closed · above roof=open · walls 3/4`, Endposition = Startposition (`distance 0.000`),
+`placed 21`, `gaps=0`, `BuildBoxTask ok` ohne `gap(s) left`; RCON-Blockprobe
+`execute if block 600 103 600 minecraft:dirt` → „The game time is …".
+Das Step-Budget blieb bei 200 — die Läufe brauchten 5–7 Schritte, die alte Forderung
+„≥ 250" ist damit gegenstandslos (Entscheidung BOT-7).
 
 ---
 

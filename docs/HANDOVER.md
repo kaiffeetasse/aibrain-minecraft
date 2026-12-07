@@ -72,6 +72,20 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-07, 23:36–23:58 (BOT-1: `shelter-night` dreimal grün)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Szenario dreimal (AC1/AC2/AC3) | `python3 scripts/lab.py --id shelter-night` ×3 | 23:42:23 / 23:42:47 / 23:43:22 alle **PASS**, `roof=closed · above roof=open · walls 3/4 (W,E,N)`, `HP 20`; `position == start` (`distance 0.000`), `start_inventory_reset {"minecraft:dirt": 64}` |
+| Hülle ohne Lücken (AC4) | `grep "BuildBoxTask" testserver-survival/logs/latest.log` | 3 × `BuildBoxTask ok: queue empty, placed 21 blocks`; `gap(s) left` = **0** |
+| Unabhängige Blockprobe (AC5) | `execute if block 600 103 600|601 minecraft:dirt run time query gametime` | beide „The game time is 2003747 tick(s)“; `data get entity AIBrain Pos` → `[600.5d, 101.0d, 600.5d]` |
+| Regressionen (AC6) | `lab.py --id kill-zombie-drops`, `--id wood-to-sword` | beide **PASS** (23:47:56 `rotten_flesh +2`; 23:51:24 `wood family +10`) |
+| Unit + Build (AC6/AC8) | `./gradlew build` | **BUILD SUCCESSFUL**, 83 Tests / 16 Klassen / 0 Fehler; `check.sh --quick` grün (26 Python-Tests) |
+| Beleg-Nachrechnung | `python3 scratch/verify_bot1.py` | `RESULT: PASS` (liest nur `state/runs.jsonl` + Log) |
+
+**Was das nicht belegt:** das Step-Budget ≥ 250 aus TODO P0-4 (die Läufe brauchten je 7 von 200
+Schritten (erster Lauf nach Fix B: 11); die Forderung ist damit hinfällig und gehört zu BOT-7); macOS-Seite von OPS-6 AC4.
+
 ### Zuletzt live geprüft — 2026-12-07, 23:10–23:59 (OPS-6, Schritte 2–3: Server-Lock, Pull-Gate, Hooks)
 
 | Prüfung | Kommando | Ergebnis |

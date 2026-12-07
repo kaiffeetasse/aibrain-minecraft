@@ -47,6 +47,16 @@ public final class WalkTask implements BotTask {
 	private static final int SETTLE_TICKS = 12;
 	/** How far above a dug cell a falling block entity still counts as incoming. */
 	private static final int FALL_SCAN = 16;
+	/**
+	 * The last waypoint is the goal cell itself, not a point on the way. The
+	 * shared {@link ReachRule#HORIZONTAL} of 0.6 lets the body stop up to 0.6
+	 * short, which is fine while walking but decides the cell: measured
+	 * 2026-12-06, shelter-night ended at z=-31.06 (door cell) instead of
+	 * -31.5..-32 (middle cell) and the shelter check failed with "walls 1/4".
+	 */
+	private static final double FINAL_ARRIVE = 0.25;
+	/** Extra ticks spent centring on the last waypoint before the walk fails. */
+	private static final int CENTRE_TICKS = 20;
 
 	private final List<Navigator.Step> steps;
 	private final List<Vec3> path;
@@ -63,6 +73,7 @@ public final class WalkTask implements BotTask {
 	private int dug;
 	private int index;
 	private int ticks;
+	private int centreTicks;
 	private int stuckTicks;
 	private int refusedSteps;
 	private double lastX;
@@ -133,8 +144,7 @@ public final class WalkTask implements BotTask {
 			if (digPending()) {
 				break;
 			}
-			if (ReachRule.isReached(waypoint.x, waypoint.y, waypoint.z,
-				bot.getX(), bot.getY(), bot.getZ())) {
+			if (reached(index, bot)) {
 				index++;
 			} else {
 				break;
@@ -186,8 +196,7 @@ public final class WalkTask implements BotTask {
 		// A waypoint is consumed only when the body is really there. The old
 		// version advanced the index on every successful step, so a body that
 		// stopped one block short still walked off the list.
-		if (stepped && index < path.size() - 1 && ReachRule.isReached(next.x, next.y, next.z,
-			bot.getX(), bot.getY(), bot.getZ())) {
+		if (stepped && index < path.size() - 1 && reached(index, bot)) {
 			index++;
 		}
 
@@ -209,6 +218,33 @@ public final class WalkTask implements BotTask {
 	/** The next step still has blocks to break before the bot may enter it. */
 	private boolean digPending() {
 		return index > clearedUpTo && index < steps.size() && !steps.get(index).dig().isEmpty();
+	}
+
+	/**
+	 * Reached test per waypoint: intermediate waypoints keep the loose
+	 * tolerance (stopping 0.5 early there only means "keep walking"), the
+	 * final one is the goal cell and needs the body near its centre.
+	 */
+	private boolean reached(int at, AIBrainPlayer bot) {
+		Vec3 waypoint = path.get(at);
+		if (at == path.size() - 1) {
+			double dx = waypoint.x - bot.getX();
+			double dz = waypoint.z - bot.getZ();
+			return Math.sqrt(dx * dx + dz * dz) <= FINAL_ARRIVE
+				&& Math.abs(waypoint.y - bot.getY()) <= ReachRule.VERTICAL;
+		}
+		return ReachRule.isReached(waypoint.x, waypoint.y, waypoint.z,
+			bot.getX(), bot.getY(), bot.getZ());
+	}
+
+	/**
+	 * True when the body stands in the goal cell: same column and at most one
+	 * block off in height. Loader-independent so the rule can be unit-tested.
+	 */
+	static boolean inGoalCell(double x, double y, double z, BlockPos goal) {
+		return Math.floor(x) == goal.getX()
+			&& Math.floor(z) == goal.getZ()
+			&& Math.abs(y - goal.getY()) <= 1.0;
 	}
 
 	/**
@@ -295,11 +331,29 @@ public final class WalkTask implements BotTask {
 		clearedUpTo = index;
 	}
 
+	private static int floor(double value) {
+		return (int) Math.floor(value);
+	}
+
 	private static String coords(BlockPos pos) {
 		return pos.getX() + "," + pos.getY() + "," + pos.getZ();
 	}
 
 	private void finish(AIBrainPlayer bot) {
+		// The path list is used up, but "used up" is not "there": the last
+		// waypoint may still be half a cell away. Step onto its centre for at
+		// most CENTRE_TICKS ticks, then report the real cell instead of a
+		// claimed arrival in the neighbouring one.
+		if (!inGoalCell(bot.getX(), bot.getY(), bot.getZ(), goal)) {
+			if (centreTicks++ < CENTRE_TICKS && !path.isEmpty()) {
+				BotActions.stepToward(bot, path.get(path.size() - 1), SPEED);
+				return;
+			}
+			fail(String.format("stopped in cell %d,%d,%d next to the goal %d,%d,%d",
+				floor(bot.getX()), floor(bot.getY()), floor(bot.getZ()),
+				goal.getX(), goal.getY(), goal.getZ()));
+			return;
+		}
 		// Distance to the centre of the goal block, measured on the real
 		// position instead of the floored block position: flooring turned a
 		// diagonal offset of two blocks into "2.0" and every value below it
@@ -319,8 +373,9 @@ public final class WalkTask implements BotTask {
 			return;
 		}
 		done = true;
-		result = String.format("{\"arrived\":true,\"pos\":[%.1f,%.1f,%.1f],\"goal\":[%d,%d,%d],\"ticks\":%d,\"dug\":%d}",
-			bot.getX(), bot.getY(), bot.getZ(), goal.getX(), goal.getY(), goal.getZ(), ticks, dug);
+		result = String.format("{\"arrived\":true,\"pos\":[%.1f,%.1f,%.1f],\"goal\":[%d,%d,%d],\"cell\":[%d,%d,%d],\"ticks\":%d,\"dug\":%d}",
+			bot.getX(), bot.getY(), bot.getZ(), goal.getX(), goal.getY(), goal.getZ(),
+			floor(bot.getX()), floor(bot.getY()), floor(bot.getZ()), ticks, dug);
 		AIBrainMod.LOGGER.info("WalkTask arrived at {} in {} ticks", bot.blockPosition().toShortString(), ticks);
 	}
 
@@ -329,7 +384,8 @@ public final class WalkTask implements BotTask {
 		failed = true;
 		reason = why + String.format(" [reached %d/%d waypoints, %d ticks without arrival, next waypoint %s, bot at %s]",
 			Math.min(index, path.size()), path.size(), refusedSteps, waypoint(index), botPos());
-		result = "{\"arrived\":false,\"error\":\"" + reason.replace("\"", "'") + "\",\"dug\":" + dug + "}";
+		result = "{\"arrived\":false,\"error\":\"" + reason.replace("\"", "'") + "\",\"cell\":["
+			+ floor(lastX) + "," + floor(lastY) + "," + floor(lastZ) + "],\"dug\":" + dug + "}";
 		AIBrainMod.LOGGER.warn("WalkTask failed: {}", reason);
 	}
 

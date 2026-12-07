@@ -9,7 +9,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import gg.kai.aibrain.AIBrainMod;
 import gg.kai.aibrain.bot.AIBrainPlayer;
@@ -31,6 +33,8 @@ public final class BuildBoxTask implements BotTask {
 	private final List<BlockPos> unreachable = new ArrayList<>();
 	/** Shell cells it stood next to but could not place into (no supporting face). */
 	private final List<BlockPos> unplaced = new ArrayList<>();
+	/** Cells that already had their one second placement attempt. */
+	private final Set<BlockPos> retried = new LinkedHashSet<>();
 	private final Item item;
 	private final String label;
 	private final int minX;
@@ -42,6 +46,7 @@ public final class BuildBoxTask implements BotTask {
 	private final String doorSide;
 	private int placed;
 	private int skipped;
+	private boolean entered;
 	private int blockedSelf;
 	private int ticks;
 	private WalkTask walk;
@@ -66,28 +71,43 @@ public final class BuildBoxTask implements BotTask {
 		this.maxY = Math.max(a.getY(), b.getY());
 		this.minZ = Math.min(a.getZ(), b.getZ());
 		this.maxZ = Math.max(a.getZ(), b.getZ());
-		List<BlockPos> positions = new ArrayList<>();
-		for (int y = minY; y <= maxY; y++) {
-			for (int x = minX; x <= maxX; x++) {
-				for (int z = minZ; z <= maxZ; z++) {
-					if (!isShellCell(x, y, z, hollow)) {
-						continue;
-					}
-					positions.add(new BlockPos(x, y, z));
-				}
-			}
-		}
-		double cx = (minX + maxX) / 2.0;
-		double cz = (minZ + maxZ) / 2.0;
-		positions.sort(Comparator.<BlockPos>comparingInt(pos -> pos.getY())
-			.thenComparingDouble(pos -> (pos.getX() - cx) * (pos.getX() - cx) + (pos.getZ() - cz) * (pos.getZ() - cz)));
+		List<BlockPos> positions = buildOrder(minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide);
 		queue.addAll(positions);
 		allPositions.addAll(positions);
 	}
 
-	/** Cell belongs to the shell: an edge cell (or any cell when solid), minus the doorway. */
-	private boolean isShellCell(int x, int y, int z, boolean hollow) {
-		return shellCell(x, y, z, minX, maxX, minY, maxY, minZ, maxZ, hollow, doorSide);
+	/**
+	 * Order in which the shell cells are placed: one layer at a time, bottom
+	 * first. Inside a layer the nearest cell to the middle comes first, which
+	 * keeps the bot from stepping around the box — except for the roof layer,
+	 * where it is reversed: a roof cell needs a neighbour to attach to, and only
+	 * the rim cells rest on the walls. Measured 2026-12-06 18:12: the middle
+	 * roof cell and the roof cell over the doorway were the first two of the
+	 * layer, had nothing to attach to, and stayed open until the model placed
+	 * them by hand ("left 2 roof gaps (96,140,-32 and 96,140,-31)").
+	 */
+	static List<BlockPos> buildOrder(int minX, int maxX, int minY, int maxY, int minZ, int maxZ,
+			boolean hollow, String door) {
+		String side = door == null ? "" : door.trim().toLowerCase(java.util.Locale.ROOT);
+		double cx = (minX + maxX) / 2.0;
+		double cz = (minZ + maxZ) / 2.0;
+		Comparator<BlockPos> byMiddle = Comparator.<BlockPos>comparingDouble(
+			pos -> (pos.getX() - cx) * (pos.getX() - cx) + (pos.getZ() - cz) * (pos.getZ() - cz));
+		List<BlockPos> ordered = new ArrayList<>();
+		for (int y = minY; y <= maxY; y++) {
+			List<BlockPos> layer = new ArrayList<>();
+			for (int x = minX; x <= maxX; x++) {
+				for (int z = minZ; z <= maxZ; z++) {
+					if (shellCell(x, y, z, minX, maxX, minY, maxY, minZ, maxZ, hollow, side)) {
+						layer.add(new BlockPos(x, y, z));
+					}
+				}
+			}
+			// Roof last cell: the rim. Everywhere else the middle is nearest.
+			layer.sort(y == maxY ? byMiddle.reversed() : byMiddle);
+			ordered.addAll(layer);
+		}
+		return ordered;
 	}
 
 	/** Same rule for the static pre-flight, which has no instance bounds. */
@@ -214,6 +234,12 @@ public final class BuildBoxTask implements BotTask {
 		BlockState after = bot.level().getBlockState(current);
 		if (placedNow || (!after.isAir() && !after.equals(before))) {
 			placed++;
+		} else if (retried.add(current)) {
+			// One second attempt at the end of the queue: a cell that has no
+			// supporting face yet gets one once its neighbour is placed. Only
+			// the second miss is final.
+			queue.addLast(current);
+			AIBrainMod.LOGGER.debug("BuildBoxTask retrying {} at the end of the queue", current);
 		} else {
 			skipped++;
 			unplaced.add(current);
@@ -224,15 +250,37 @@ public final class BuildBoxTask implements BotTask {
 
 	/** After the shell is complete, walk in through the doorway. */
 	private boolean enterBox(AIBrainPlayer bot) {
-		if (doorSide.isEmpty() || insideVolume(bot.blockPosition())) {
+		if (doorSide.isEmpty()) {
 			return true;
 		}
-		BlockPos inside = new BlockPos((minX + maxX) / 2, minY, (minZ + maxZ) / 2);
-		if (!bot.level().getBlockState(inside).isAir() || !bot.level().getBlockState(inside.above()).isAir()) {
+		// The feet cell of the interior, not the floor layer: the floor is a
+		// shell layer and solid once the box is built, so the old target
+		// (minX+maxX)/2, minY, ... always read as "not air" and the promised
+		// walk inside never happened.
+		BlockPos inside = interiorFeet(minX, maxX, minY, minZ, maxZ);
+		Vec3 centre = Vec3.atBottomCenterOf(inside);
+		// Being in the right cell is not enough: the check reads floor(Pos), but
+		// AC2 wants the body within 0.3 of the cell centre. A bot that placed the
+		// last roof cell from inside ends up up to 0.5 aside (measured
+		// 2026-12-07 23:40: z = 601.94 in cell 601), so walking in means
+		// walking onto the middle point.
+		double offX = bot.getX() - centre.x;
+		double offZ = bot.getZ() - centre.z;
+		if (inGoalCell(bot, inside) && Math.sqrt(offX * offX + offZ * offZ) <= 0.25) {
+			entered = true;
 			return true;
+		}
+		if (!bot.level().getBlockState(inside).isAir() || !bot.level().getBlockState(inside.above()).isAir()) {
+			finish(bot, "shell built but the middle cell " + inside.toShortString() + " is not free");
+			return false;
 		}
 		if (enter == null) {
 			List<Vec3> path = Navigator.findPath(bot.level(), bot.blockPosition(), inside);
+			if (path == null && inGoalCell(bot, inside)) {
+				// Same cell: the planner has no route from a cell to itself, but
+				// the body only has to slide onto its centre.
+				path = List.of(centre);
+			}
 			if (path == null) {
 				finish(bot, "shell built but no path inside through the " + doorSide + " door");
 				return false;
@@ -249,7 +297,20 @@ public final class BuildBoxTask implements BotTask {
 			finish(bot, "could not walk in: " + completed.status());
 			return false;
 		}
+		entered = true;
 		return true;
+	}
+
+	/** The cell the bot has to stand in: one above the floor layer, in the middle. */
+	static BlockPos interiorFeet(int minX, int maxX, int minY, int minZ, int maxZ) {
+		return new BlockPos((minX + maxX) / 2, minY + 1, (minZ + maxZ) / 2);
+	}
+
+	/** Same column as the target and at most one block off in height. */
+	private static boolean inGoalCell(AIBrainPlayer bot, BlockPos target) {
+		return bot.blockPosition().getX() == target.getX()
+			&& bot.blockPosition().getZ() == target.getZ()
+			&& Math.abs(bot.blockPosition().getY() - target.getY()) <= 1;
 	}
 
 	/**
@@ -393,11 +454,6 @@ public final class BuildBoxTask implements BotTask {
 			+ " move to open ground first, then call build_box again";
 	}
 
-	/** True when these feet coordinates are inside the box volume itself. */
-	private boolean insideVolume(BlockPos pos) {
-		return inside(pos, minX, maxX, minY, maxY, minZ, maxZ);
-	}
-
 	/**
 	 * The shell cell in the bot's own column can never be filled: vanilla refuses
 	 * to place a block into an entity. Standing *inside* a hollow box is fine as
@@ -445,7 +501,8 @@ public final class BuildBoxTask implements BotTask {
 			: message) + note;
 		result = "{\"ok\":" + !failed + ",\"placed\":" + placed + ",\"skipped\":" + skipped
 			+ ",\"gaps\":" + gaps.size() + ",\"gapPositions\":\"" + firstGaps(gaps)
-			+ "\",\"blockedBySelf\":" + blockedSelf + ",\"box\":\"" + label
+			+ "\",\"blockedBySelf\":" + blockedSelf + ",\"entered\":" + entered
+			+ ",\"bot_cell\":\"" + bot.blockPosition().toShortString() + "\",\"box\":\"" + label
 			+ "\",\"unreachable\":\"" + firstGaps(unreachable)
 			+ "\",\"unplaced\":\"" + firstGaps(unplaced)
 			+ "\",\"detail\":\"" + reason.replace("\"", "'") + "\"}";

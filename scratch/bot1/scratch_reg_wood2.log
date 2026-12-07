@@ -1,0 +1,22 @@
+
+=== wood-to-sword: Stämme per Hand → Holzschwert ===
+  goal: Ohne Hilfsmittel 6 Stämme abbauen und daraus ein Holzschwert craften.
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: Play legitimately with no cheats: chop 6 logs by hand, craft planks, a crafting table, sticks a
+  … AGENT busy || acting: mine[605, 102, 590] || acting: mine[605, 102, 590]
+  … AGENT busy || thinking (step 6/200) || acting: mine[605, 103, 590]
+  … AGENT busy || acting: mine[605, 105, 590] || acting: mine[605, 105, 590]
+  … AGENT busy || acting: mine[605, 107, 590] || acting: mine[605, 107, 590]
+  … AGENT busy || thinking (step 18/200) || acting: place[607, 101, 590]
+  … AGENT busy || thinking (step 26/200) || acting: place[609, 101, 592]
+  … AGENT idle || OK agent: Chopped 6 spruce logs by hand (mine_block bottom-up on the trunk at 605,102-107,590), 
+  … AGENT idle || OK agent: Chopped 6 spruce logs by hand (mine_block bottom-up on the trunk at 605,102-107,590), 
+  [PASS] sticks — all gained
+  [PASS] sword — minecraft:wooden_sword +1 (had 1)
+  [PASS] wood — wood family +10 (minecraft:spruce_planks +10)
+  steps: 26 · erster craft: 11
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: PASS
+EXIT=0

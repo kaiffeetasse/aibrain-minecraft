@@ -196,6 +196,31 @@ def check_gained(*wanted: tuple[str, int]):
     return run_check
 
 
+def check_gained_wood(minimum: int = 1):
+    """At least <minimum> blocks of any log/plank/wood variant gained.
+
+    The first version listed oak and dark oak only. The survival world is a
+    spruce forest, so a run that chopped six spruce logs and crafted ten spruce
+    planks failed the "wood" check while "sticks" and "sword" passed —
+    measured 2026-12-07 23:47:03. A check that enumerates concrete ids tests
+    the biome, not the behaviour.
+    """
+    def run_check() -> tuple[bool, str]:
+        reason = offline_detail()
+        if reason is not None:
+            return False, f"bot offline ({reason}) — no inventory to judge"
+        inv = inventory()
+        gained = {name: count - _START_INV.get(name, 0)
+                  for name, count in inv.items()
+                  if name.endswith(("_log", "_planks", "_wood"))}
+        total = sum(value for value in gained.values() if value > 0)
+        detail = ", ".join(f"{name} +{value}" for name, value in sorted(gained.items()) if value > 0)
+        if total >= minimum:
+            return True, f"wood family +{total} ({detail})"
+        return False, f"no wood gained ({detail or 'no log/plank stacks'})"
+    return run_check
+
+
 def check_gained_any(*names: str, minimum: int = 1):
     """At least one of the listed items must have grown by <minimum>."""
     def run_check() -> tuple[bool, str]:
@@ -336,9 +361,7 @@ SCENARIOS: list[dict] = [
                 "sticks and a wooden sword. Report exact inventory counts.",
         "checks": [("sticks", check_gained(("minecraft:stick", 4))),
                    ("sword", check_gained_any("minecraft:wooden_sword", "minecraft:stone_sword")),
-                   ("wood", check_gained_any("minecraft:oak_log", "minecraft:dark_oak_log",
-                                             "minecraft:birch_log", "minecraft:spruce_log",
-                                             "minecraft:oak_planks", "minecraft:dark_oak_planks"))],
+                   ("wood", check_gained_wood())],
         "timeout": 900,
     },
     {
@@ -364,6 +387,12 @@ SCENARIOS: list[dict] = [
                   "execute at AIBrain run fill ~-4 ~-1 ~-4 ~4 ~-1 ~4 minecraft:dirt",
                   "execute at AIBrain run fill ~-4 ~ ~-4 ~4 ~3 ~4 minecraft:air"],
         "checks": [("alive", check_alive()), ("shelter", check_shelter())],
+        # The shell needs 21 blocks: 34 shell cells of a 3x4x3 minus the four
+        # doorway cells minus the nine floor cells that setup already fills. The
+        # inventory survives runs, so without a reset the hut is built from
+        # whatever the previous scenario left behind — measured 2026-12-07:
+        # bow-from-spider left 24 sticks and no dirt.
+        "start_inventory": {"minecraft:dirt": 64},
         "timeout": 1200,
     },
     {

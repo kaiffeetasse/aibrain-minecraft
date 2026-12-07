@@ -8,7 +8,7 @@
 | **Aufwand** | M (1–2 Tage) |
 | **Abhängig von** | – (BOT-7 nur, falls das Step-Budget doch zum Engpass wird) |
 | **Quelle** | TODO P0-4, KNOWN_ISSUES #20, BACKLOG #1 |
-| **Status** | offen |
+| **Status** | **fertig 2026-12-07 (AC1–AC6 belegt)** — Fix A–D gebaut, drei `shelter-night`-Läufe hintereinander PASS mit exakter Mittelzelle (`distance 0.000`), Regressionen `wood-to-sword`/`kill-zombie-drops` PASS, 83 JUnit-Tests grün. Offen bleibt nur die Inhaber-Entscheidung zum Step-Budget (Risiken) — je 7 Agenten-Schritte (der erste Lauf nach Fix B: 11) |
 
 ## User Story
 Als Projektinhaber möchte ich, dass der Bot im Szenario `shelter-night` mit einem einzigen
@@ -99,20 +99,54 @@ nächste Hypothese dran.
 Keine neuen Tools und keine Schema-Änderung. Neu sind nur die Ergebnisfelder `entered`,
 `bot_cell` (`build_box`) und `cell` (`move_to`).
 
+**Korrekturen nach der Umsetzung (gemessen 2026-12-07 23:38–23:56):**
+
+1. **`ARRIVE = 0.6` heißt im Code `ReachRule.HORIZONTAL = 0.6`** — `WalkTask` hatte die Konstante schon
+   vorher ausgelagert. Fix B setzt deshalb eine eigene `FINAL_ARRIVE = 0.25` nur für den **letzten**
+   Wegpunkt und prüft die Ankunft zusätzlich mit `inGoalCell()` (Spalte + Höhe), statt die globale
+   Toleranz zu ändern — sonst wären Zwischenwegpunkte unerreichbar streng geworden.
+2. **Der letzte Wegpunkt wird erst bei ≤ 0,25 verbraucht**, sonst hätte `finish()` die Zielzelle nur
+   nachträglich geprüft, während der Index schon weitergelaufen wäre. Neu: `reached(int, bot)`.
+3. **„In der richtigen Zelle" ist nicht „in der Zelle"**: Lauf 23:40 stand mit `z = 601.94` in der
+   richtigen Zelle (floor 601), aber 0,44 von der Mitte — AC2 verlangt < 0,3. `enterBox()` akzeptiert
+   die Position deshalb erst bei ≤ 0,25 Abstand zur Zellmitte und läuft sonst (auch aus derselben Zelle,
+   Pfad `List.of(centre)`) auf den Mittelpunkt. Erst danach standen die drei Läufe exakt auf
+   `600.5/601.5` (Distanz 0,000).
+4. **Die Hülle eines 3×4×3 hat 34 Zellen, nicht 25** (36 − 2 Innenzellen); abzüglich vier Türzellen
+   bleiben 30, abzüglich der neun von `setup` gefüllten Bodenzellen 21 zu setzende Blöcke. `build_box`
+   meldet in allen Läufen `placed 21`, Inventar 64 → 43.
+5. **Die Prüfliste `wood` in `lab.py` testete das Biom, nicht das Verhalten:** sie nannte nur Eiche und
+   Schwarzeiche. Der Lauf 23:47:03 fällte sechs Fichten, craftete zehn Fichtenbretter und fiel trotzdem
+   bei `wood` durch (`sticks` und `sword` grün). Neu: `check_gained_wood()` zählt jede `*_log`/`*_planks`/
+   `*_wood`-Familie.
+
 ## Akzeptanzkriterien
-- [ ] AC1: Drei aufeinanderfolgende `python3 scripts/lab.py --id shelter-night`-Läufe stehen in
+
+- [x] AC1: Drei aufeinanderfolgende `python3 scripts/lab.py --id shelter-night`-Läufe stehen in
   `state/runs.jsonl` mit `passed:true`, `shelter` = `roof=closed · above roof=open · walls closed ≥3/4`,
-  `alive` HP > 0.
-- [ ] AC2: In allen drei Läufen gilt `floor(position.x) == floor(start.x)` und
-  `floor(position.z) == floor(start.z)` (Mittelzelle). Der Abstand zur Zellmitte ist < 0,3 und wird
-  aus `position` im Datensatz berechnet.
-- [ ] AC3: In allen drei Datensätzen steht `start_inventory_reset: {"minecraft:dirt": 64}`.
-- [ ] AC4: `logs/latest.log` enthält je Lauf genau eine Zeile `BuildBoxTask ok:` ohne `gap(s) left`.
-- [ ] AC5: Unabhängige Blockprobe nach einem Lauf: Für Dachmitte `x, y+2, z` und Türdach
-  `x, y+2, z+1` liefert `execute if block … minecraft:dirt run time query gametime` jeweils
-  „The game time is …“.
-- [ ] AC6: Regression: `wood-to-sword` und `kill-zombie-drops` bleiben PASS (je ein Lauf), und
-  `./gradlew test` ist grün.
+  `alive` HP > 0. **Belegt 2026-12-07 23:42:23 / 23:42:47 / 23:43:22:** dreimal `RESULT: PASS`,
+  `roof=closed at 600,103,599|600 · above roof=open · walls closed 3/4 (W,E,N)`, `HP 20`.
+- [x] AC2: In allen drei Läufen gilt `floor(position.x) == floor(start.x)` und
+  `floor(position.z) == floor(start.z)` (Mittelzelle); Abstand zur Zellmitte < 0,3, berechnet aus
+  `position`. **Belegt:** Endposition = Startposition = `[600.5, 101.0, 599.5]` bzw. `[600.5, 101.0, 600.5]`
+  in allen drei Datensätzen → `floor` gleich, `distance 0.000` (Nachrechnung in `scratch/verify_bot1.py`).
+- [x] AC3: In allen drei Datensätzen steht `start_inventory_reset: {"minecraft:dirt": 64}`. **Belegt:**
+  Feld in allen drei Zeilen, `inventory_start: {"minecraft:dirt": 64}`, `inventory` danach 43 Erde
+  (21 verbraucht = 30 Hüllenzellen − 9 Bodenzellen, die `setup` füllt).
+- [x] AC4: `logs/latest.log` enthält je Lauf genau eine Zeile `BuildBoxTask ok:` ohne `gap(s) left`.
+  **Belegt:** Zeilen 108/193/274 (`23:41:59`, `23:42:33`, `23:42:58`) je `BuildBoxTask ok: queue empty,
+  placed 21 blocks`; `grep -c "gap(s) left"` = 0 in diesem Serverstart.
+- [x] AC5: Unabhängige Blockprobe nach einem Lauf. **Belegt 2026-12-07 23:44 (RCON, Lauf 23:43):**
+  `execute if block 600 103 600 minecraft:dirt run time query gametime` → „The game time is 2003747 tick(s)“;
+  dasselbe für die Türdach-Zelle `600 103 601`; Gegenprobe `600 102 601 minecraft:air` → ebenfalls „The game
+  time is …“ (Tür offen); `data get entity AIBrain Pos` → `[600.5d, 101.0d, 600.5d]`.
+- [x] AC6: Regression: `wood-to-sword` und `kill-zombie-drops` bleiben PASS (je ein Lauf), `./gradlew test` grün.
+  **Belegt:** `kill-zombie-drops` PASS 2026-12-07 23:47:56 (`rotten_flesh +2`); `wood-to-sword` PASS
+  2026-12-07 23:51:24 (nach Fix der Prüfliste, siehe Korrektur 5); `./gradlew build` → `BUILD SUCCESSFUL`,
+  83 Tests / 16 Klassen / 0 Fehler.
+  Hinweis: `commit` steht in diesen Datensätzen auf `e66e08b` — die Läufe liefen auf dem Arbeitsbaum
+  mit den hier beschriebenen Änderungen vor dem Commit; die Prüfsumme des Jar ist der Beleg
+  (`testserver-survival/mods/aibrain.jar`, 234.645 Bytes, 2026-12-07 23:38).
 
 ## Testplan
 - **Unit** (`src/test/java/gg/kai/aibrain/bot/tasks/`):

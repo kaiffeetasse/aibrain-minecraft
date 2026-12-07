@@ -84,7 +84,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 
 | ID | Titel | Prio | Horizont | Aufwand |
 |---|---|---|---|---|
-| [BOT-1](BOT-1-shelter-night-gruen.md) | `shelter-night` reproduzierbar grün | P0 | H1 | M |
+| [BOT-1](BOT-1-shelter-night-gruen.md) | `shelter-night` reproduzierbar grün — **fertig 2026-12-07** (3× PASS, Zielzelle exakt, `gaps=0`) | P0 | H1 | M |
 | [BOT-2](BOT-2-bauen-mit-material.md) | Bauen über `build_box`, sobald Material da ist | P1 | H1 | M |
 | [BOT-3](BOT-3-wandern-vor-crafting.md) | Kein planloses Wandern, wenn das Ziel craftbar ist | P1 | H1 | M |
 | [BOT-4](BOT-4-selbstverteidigung.md) | Selbstverteidigung, Deckung, sicherer Respawn | P1 | H1 | L |
@@ -158,7 +158,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [OPS-3](OPS-3-release-versionierte-jars.md) | Release, versionierte Jars | P2 | H2 | M |
 | [OPS-4](OPS-4-konfig-validierung-doctor.md) | Konfig-Validierung und `doctor` | P1 | H1 | M |
 | [OPS-5](OPS-5-oeffentliche-bestenliste.md) | Öffentliche Bestenliste je LLM | P2 | H2 | XL |
-| [OPS-6](OPS-6-parallelbetrieb-cron-und-entwicklung.md) | Labor-Cron und Entwicklung ohne Konflikte — **in Arbeit, Schritte 1–3/4 fertig 2026-12-07** (Union-Merge, `run_id`/`host`/`commit`, deterministisches `PROGRESS.md`, `serverlock.py`/`flock`, `sync_repo.sh --branch main` + `check.sh --quick`, Git-Hooks); offen: Cron-PR-Weg (Entscheidung Branch-Schutz) und macOS-Nachweis AC4b | P0 | H1 | M |
+| [OPS-6](OPS-6-parallelbetrieb-cron-und-entwicklung.md) | Labor-Cron und Entwicklung ohne Konflikte — **Schritte 1–4 fertig/entschieden 2026-12-07** (Union-Merge, `run_id`/`host`/`commit`, deterministisches `PROGRESS.md`, `serverlock.py`/`flock`, `sync_repo.sh --branch main` + `check.sh --quick`, Git-Hooks, direkter Push statt PR); offen: nur macOS-Nachweis AC4b | P0 | H1 | M |
 | [OPS-7](OPS-7-repo-historie-verkleinern.md) | Repo-Historie verkleinern (optional) | P2 | H2 | S |
 
 ## Verworfen oder angepasst

@@ -53,18 +53,14 @@ Agent, zwei Körper.
 **AC:** `/aibrain task "…"` mit `body: remote` löst Aktionen im headless Client aus,
 verifiziert per Connector-API **und** RCON.
 
-### P0-4 · `shelter-night` grün bekommen
-**Warum:** Einziges Szenario, das schon bestand und jetzt reproduzierbar offen ist
+### P0-4 · `shelter-night` grün bekommen — **erledigt 2026-12-07** (drei Läufe PASS, Details in KNOWN_ISSUES #20)
+**Warum:** Einziges Szenario, das schon bestand und jetzt reproduzierbar offen war
 (23 Läufe, letzter 20:17: `walls closed 2/4`, Bot stand außerhalb; Known Issue #20).
-**Wie:** Nach dem Schließen der Hülle muss der Bot auf die Innenzelle laufen
-(`build_box` → `move_to` Mittelzelle), Step-Budget ≥ 250; den Check nicht aufweichen —
-er misst genau das, was „Unterschlupf" bedeutet.
-**AC:** Drei Läufe hintereinander PASS mit `walls closed ≥3/4` und Bot-Position auf der
-Mittelzelle; `state/runs.jsonl` enthält die drei Läufe.
-
----
-
-## P1 — kurzfristig (nächste Wochen)
+**Wie (umgesetzt):** `WalkTask` präzise Zielzelle (`FINAL_ARRIVE` 0,25 + `inGoalCell`),
+`BuildBoxTask` läuft auf die Innenzelle (`minY+1`) und deren Mitte, Dach von außen nach innen
+mit einem Nachversuch, `shelter-night` mit `start_inventory` 64 Erde.
+**AC:** Drei Läufe PASS mit Bot-Innenposition — belegt 23:42:23 / 23:42:47 / 23:43:22,
+`floor(pos) == floor(start)`, Distanz zur Zellmitte 0,000.
 
 ### P1-1 · Microsoft-Login für Online-Mode-Server
 Device-Code-Flow, Token-Cache, `--accessToken`/`--uuid`/`--userType msa`.

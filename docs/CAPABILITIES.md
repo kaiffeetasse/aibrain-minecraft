@@ -9,7 +9,8 @@ agent's own summary. "Verified" means an independent check passed in a live serv
 | Mine by hand | `mine_nearest` | verified | 6 oak logs mined in a fresh survival world, 0 cheats |
 | Mine with tool requirements | `mine_nearest` | verified | aborts with "needs a pickaxe" instead of spinning |
 | Craft (2x2 and 3x3) | `craft` | verified | planks, sticks, crafting table, wooden sword from raw logs |
-| Place blocks / build | `place_block`, `build_box` | verified | house built from a spoken description, 5/5 checks |
+| Place blocks / build | `place_block`, `build_box` | verified | `shelter-night` 3× PASS 2026-12-07: 21 blocks, `gaps=0`, `entered=true`, bot on the middle cell (`distance 0.000`); earlier: house from a spoken description, 5/5 checks |
+| Precise arrival | `move_to`, `build_box` | verified | last waypoint consumed at ≤ 0.25 (`FINAL_ARRIVE`); `arrived:false` with `cell` instead of a claimed neighbour cell |
 | Containers | `container` | verified | deposit + withdraw with filter, 4/4 |
 | Melee combat | `attack` | verified | zombie + 3 skeletons killed, drops collected |
 | Ranged combat | `shoot` | verified | blaze killed, 2 arrows fired, arrows consumed, entity gone |
