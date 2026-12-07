@@ -1,0 +1,70 @@
+# AIBrain dev stack (macOS / Linux). Quickstart: docs/HANDOVER.md §4 "macOS / Docker".
+#   cp .env.example .env   # set AIBRAIN_RCON_PASSWORD (+ optional API key)
+#   ./gradlew build        # -> build/libs/aibrain-0.1.0.jar (mounted read-only)
+#   docker compose up -d mc
+#   AIBRAIN_RCON_PORT=25576 python3 scripts/rcon.py "list"
+# Behind a TLS-intercepting proxy run scripts/mac/make_truststore.sh first; it
+# writes a gitignored docker-compose.override.yml that compose merges in.
+name: aibrain
+
+services:
+  mc:
+    image: itzg/minecraft-server:java25
+    container_name: aibrain-mc
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+    ports:
+      - "127.0.0.1:25566:25565"   # game  (join localhost:25566 from your own launcher)
+      - "127.0.0.1:25576:25575"   # RCON  (scripts/rcon.py, AIBRAIN_RCON_PORT=25576)
+    environment:
+      EULA: "TRUE"
+      TYPE: FABRIC
+      VERSION: "26.3"
+      FABRIC_LOADER_VERSION: "0.20.1"
+      MODS: https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.0+26.3/fabric-api-0.169.0+26.3.jar
+      MEMORY: 3G
+      ONLINE_MODE: "FALSE"
+      ENABLE_WHITELIST: "TRUE"
+      ENFORCE_WHITELIST: "TRUE"
+      # whitelist.json/ops.json are written with OFFLINE UUIDs by
+      # scripts/offline_users.py (itzg's WHITELIST resolves online UUIDs).
+      ENABLE_RCON: "TRUE"
+      RCON_PASSWORD: ${AIBRAIN_RCON_PASSWORD:?set AIBRAIN_RCON_PASSWORD in .env}
+      MODE: survival
+      DIFFICULTY: normal
+      MOTD: AIBrain dev server
+      SPAWN_PROTECTION: "0"
+      # passed through to the mod (AIBrainConfig reads these)
+      AIBRAIN_API_KEY: ${AIBRAIN_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    volumes:
+      - ./docker/mc-data:/data
+      - ./build/libs/aibrain-0.1.0.jar:/mods/aibrain.jar:ro
+      - ./guides:/data/config/aibrain/guides:ro   # wiki guide library (read-only)
+
+  # Headless 26.3 client (body B) that joins `mc` like a real player.
+  # API: curl 127.0.0.1:18799/state   (build connector/mod first)
+  # Downloads run in the entrypoint if connector/ is empty; behind a TLS proxy
+  # prefetch on the host instead (HANDOVER §4 macOS/Docker).
+  connector:
+    build:
+      context: ./connector/docker
+    image: aibrain-connector:local
+    platform: linux/amd64
+    container_name: aibrain-connector
+    restart: unless-stopped
+    depends_on: [mc]
+    ports:
+      - "127.0.0.1:18799:18799"
+    environment:
+      CONNECTOR_SERVER: mc:25565
+      CONNECTOR_USERNAME: ${CONNECTOR_USERNAME:-headlessbot}
+      CONNECTOR_MEMORY: 2G
+      # 26.3 creates its window via SDL3; Xvfb's GLX visuals lack what it asks
+      # for ("Couldn't find matching GLX visual") -> let SDL use EGL on X11.
+      SDL_VIDEO_FORCE_EGL: "1"
+    volumes:
+      - ./connector:/connector    # runtime (client jar, libraries, assets ~700 MB; gitignored)
+      - ./scripts:/app/scripts:ro
+      - ./connector/mod/build/libs/aibrain-connector-0.1.0.jar:/opt/aibrain-connector-0.1.0.jar:ro

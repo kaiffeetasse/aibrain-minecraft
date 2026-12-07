@@ -6,11 +6,16 @@ import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 import gg.kai.aibrain.AIBrainMod;
+import gg.kai.aibrain.body.BodyBackend;
+import gg.kai.aibrain.body.LocalBody;
+import gg.kai.aibrain.body.RemoteBody;
 
 /**
  * Persistent configuration. Secrets are never written here: the API key is
@@ -23,6 +28,11 @@ public final class AIBrainConfig {
 
 	public static final String DEFAULT_BASE_URL = "https://api.deepseek.com";
 	public static final String DEFAULT_MODEL = "deepseek-chat";
+	public static final String DEFAULT_BODY_MODE = "local";
+	public static final String DEFAULT_BODY_URL = "http://127.0.0.1:18799";
+
+	private static BodyBackend body;
+	private static String bodyKey;
 
 	private AIBrainConfig() {
 	}
@@ -71,6 +81,13 @@ public final class AIBrainConfig {
 			research.addProperty("maxBytes", 200000);
 			research.addProperty("timeoutSeconds", 20);
 			root.add("research", research);
+			changed = true;
+		}
+		if (!root.has("body")) {
+			JsonObject block = new JsonObject();
+			block.addProperty("mode", DEFAULT_BODY_MODE);
+			block.addProperty("url", DEFAULT_BODY_URL);
+			root.add("body", block);
 			changed = true;
 		}
 		if (changed) {
@@ -159,6 +176,32 @@ public final class AIBrainConfig {
 	public static boolean autoRespawn() {
 		JsonObject agent = root.has("agent") ? root.getAsJsonObject("agent") : new JsonObject();
 		return !agent.has("autoRespawn") || agent.get("autoRespawn").getAsBoolean();
+	}
+
+	private static JsonObject bodyBlock() {
+		return root.has("body") ? root.getAsJsonObject("body") : new JsonObject();
+	}
+
+	/** "local" drives the server-side fake player, "remote" the connector client. */
+	public static String bodyMode() {
+		return bodyBlock().has("mode") ? bodyBlock().get("mode").getAsString() : DEFAULT_BODY_MODE;
+	}
+
+	public static String bodyUrl() {
+		return bodyBlock().has("url") ? bodyBlock().get("url").getAsString() : DEFAULT_BODY_URL;
+	}
+
+	/** The body the tools drive, rebuilt only when mode or url change. */
+	public static synchronized BodyBackend body() {
+		boolean remote = "remote".equalsIgnoreCase(bodyMode());
+		String key = remote ? "remote|" + bodyUrl() : "local";
+		if (body == null || !key.equals(bodyKey)) {
+			body = remote
+				? new RemoteBody(bodyUrl(), HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build())
+				: new LocalBody();
+			bodyKey = key;
+		}
+		return body;
 	}
 
 	public static String apiKey() {

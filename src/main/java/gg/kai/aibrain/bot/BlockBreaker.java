@@ -2,6 +2,9 @@ package gg.kai.aibrain.bot;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -221,13 +224,68 @@ public final class BlockBreaker {
 		return bestSlot;
 	}
 
+	/**
+	 * Hotbar slot to hold when mining by hand, so a sword or tool is not worn
+	 * out on blocks it does not speed up. Keeps the selected slot if it is empty
+	 * or holds a non-damageable item; otherwise the first empty slot, then the
+	 * first non-damageable item, else -1.
+	 */
+	static int bareHandSlot(int selected, boolean[] empty, boolean[] damageable) {
+		if (empty[selected] || !damageable[selected]) {
+			return selected;
+		}
+		for (int i = 0; i < HOTBAR_SIZE; i++) {
+			if (empty[i]) {
+				return i;
+			}
+		}
+		for (int i = 0; i < HOTBAR_SIZE; i++) {
+			if (!damageable[i]) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private static void equipBareHand(Inventory inventory) {
+		boolean[] empty = new boolean[HOTBAR_SIZE];
+		boolean[] damageable = new boolean[HOTBAR_SIZE];
+		for (int i = 0; i < HOTBAR_SIZE; i++) {
+			ItemStack stack = inventory.getItem(i);
+			empty[i] = stack.isEmpty();
+			damageable[i] = stack.isDamageableItem();
+		}
+		int selected = inventory.getSelectedSlot();
+		int slot = bareHandSlot(selected, empty, damageable);
+		if (slot >= 0) {
+			inventory.setSelectedSlot(slot);
+			return;
+		}
+		for (int i = HOTBAR_SIZE; i < 36; i++) {
+			if (inventory.getItem(i).isEmpty()) {
+				AIBrainMod.LOGGER.info("BlockBreaker: moved {} from hotbar slot {} to backpack slot {} to mine by hand",
+					inventory.getItem(selected), selected, i);
+				inventory.setItem(i, inventory.getItem(selected));
+				inventory.setItem(selected, ItemStack.EMPTY);
+				inventory.setChanged();
+				return;
+			}
+		}
+	}
+
 	/** Equips the best tool into the main hand, swapping from the backpack if needed. */
 	public static void equipBestTool(AIBrainPlayer bot, BlockState state) {
 		int slot = bestToolSlot(bot, state);
+		Inventory inventory = bot.getInventory();
 		if (slot < 0) {
+			equipBareHand(inventory);
 			return;
 		}
-		Inventory inventory = bot.getInventory();
+		equipSlot(inventory, slot);
+	}
+
+	/** Brings the stack in {@code slot} (0..35) into the main hand, swapping from the backpack if needed. */
+	static void equipSlot(Inventory inventory, int slot) {
 		if (slot < HOTBAR_SIZE) {
 			inventory.setSelectedSlot(slot);
 			return;
@@ -239,5 +297,48 @@ public final class BlockBreaker {
 		inventory.setItem(slot, hotbarStack);
 		inventory.setSelectedSlot(selected);
 		inventory.setChanged();
+	}
+
+	/**
+	 * Slot (0..35) with the highest melee damage, or -1 when nothing beats the
+	 * bare hand. {@code damage[i]} is the main-hand attack damage bonus of slot
+	 * i; {@code spent[i]} marks stacks with at most one durability left.
+	 */
+	static int bestWeaponSlot(double[] damage, boolean[] spent) {
+		int best = -1;
+		double bestDamage = 0.0;
+		for (int i = 0; i < damage.length; i++) {
+			if (!spent[i] && damage[i] > bestDamage) {
+				bestDamage = damage[i];
+				best = i;
+			}
+		}
+		return best;
+	}
+
+	/** Equips the strongest melee weapon, if any beats the bare hand. */
+	public static void equipBestWeapon(AIBrainPlayer bot) {
+		Inventory inventory = bot.getInventory();
+		double[] damage = new double[36];
+		boolean[] spent = new boolean[36];
+		for (int i = 0; i < 36; i++) {
+			ItemStack stack = inventory.getItem(i);
+			if (stack.isEmpty()) {
+				continue;
+			}
+			spent[i] = stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() <= 1;
+			double[] sum = {0.0};
+			stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+				if (attribute.is(Attributes.ATTACK_DAMAGE.unwrapKey().orElseThrow())
+					&& modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+					sum[0] += modifier.amount();
+				}
+			});
+			damage[i] = sum[0];
+		}
+		int slot = bestWeaponSlot(damage, spent);
+		if (slot >= 0) {
+			equipSlot(inventory, slot);
+		}
 	}
 }

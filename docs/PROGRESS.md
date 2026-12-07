@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-07 05:19 · 6/9 Szenarien bestanden
+Stand: 2026-12-07 07:43 · 6/9 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ Stand: 2026-12-07 05:19 · 6/9 Szenarien bestanden
 
 ## Letzte Läufe
 
+- 2026-12-07 06:42:40 · `survival-full` · PASS · virtual player exists✓, survival mode✓, sword crafted✓, sticks crafted✓, wood collected✓, hostile mob killed (server kill counter)✓, mob drops collected✓
 - 2026-12-07 05:19:04 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-07 05:11:21 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-07 04:05:38 · `bow-from-spider` · FAIL · bow✗
@@ -25,4 +26,3 @@ Stand: 2026-12-07 05:19 · 6/9 Szenarien bestanden
 - 2026-12-07 02:27:07 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-07 01:15:03 · `bow-from-spider` · FAIL · bow✗
 - 2026-12-07 01:04:14 · `bow-from-spider` · FAIL · bow✗
-- 2026-12-06 23:54:25 · `bow-from-spider` · FAIL · bow✗

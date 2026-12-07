@@ -3,7 +3,6 @@ package gg.kai.aibrain.bot.tasks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -30,10 +29,27 @@ public final class MineBlockTask implements BotTask {
 	private String result;
 	private String reason = "";
 	private int ticks;
+	private int breakTicks;
+	private String note = "";
 	private int collected;
 
 	public MineBlockTask(BlockPos target) {
 		this.target = target.immutable();
+	}
+
+	/** Air means "already gone" only before our own break; afterwards the drops still need collecting. */
+	static boolean finishBecauseAir(boolean targetIsAir, boolean collecting) {
+		return targetIsAir && !collecting;
+	}
+
+	static final double DROP_RADIUS = 3.0;
+
+	/** A dropped item belongs to this break when it lies within DROP_RADIUS of the broken block's centre. */
+	static boolean dropBelongsToBreak(double dropX, double dropY, double dropZ, BlockPos target) {
+		double dx = dropX - (target.getX() + 0.5);
+		double dy = dropY - (target.getY() + 0.5);
+		double dz = dropZ - (target.getZ() + 0.5);
+		return dx * dx + dy * dy + dz * dz <= DROP_RADIUS * DROP_RADIUS;
 	}
 
 	@Override
@@ -44,7 +60,7 @@ public final class MineBlockTask implements BotTask {
 		ticks++;
 		ServerLevel level = bot.level();
 
-		if (level.getBlockState(target).isAir()) {
+		if (finishBecauseAir(level.getBlockState(target).isAir(), phase == Phase.COLLECT)) {
 			BotActions.pickupNearbyItems(bot, 3.0);
 			collected = BotActions.countAllItems(bot);
 			finish(true, null);
@@ -66,12 +82,12 @@ public final class MineBlockTask implements BotTask {
 					finish(false, "no standable spot next to " + target.toShortString());
 					return;
 				}
-				List<Vec3> path = Navigator.findPath(level, bot.blockPosition(), stand);
+				List<Navigator.Step> path = Navigator.findRoute(level, bot, bot.blockPosition(), stand);
 				if (path == null) {
 					finish(false, "no path to " + stand.toShortString());
 					return;
 				}
-				walk = new WalkTask(path, stand);
+				walk = WalkTask.route(path, stand);
 			}
 			walk.tick(bot);
 			if (walk.isDone()) {
@@ -94,7 +110,14 @@ public final class MineBlockTask implements BotTask {
 				return;
 			}
 			phase = Phase.COLLECT;
+			breakTicks = ticks;
 			ticks = 0;
+			if (!BotActions.hasFreeSlot(bot)) {
+				collected = BotActions.countAllItems(bot);
+				note = "inventory full, drops left";
+				finish(true, null);
+				return;
+			}
 			return;
 		}
 	}
@@ -102,9 +125,12 @@ public final class MineBlockTask implements BotTask {
 	/** Walks to the dropped items and picks them up like a player would. */
 	private void collect(AIBrainPlayer bot) {
 		List<net.minecraft.world.entity.item.ItemEntity> drops = bot.level()
-			.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bot.getBoundingBox().inflate(8.0));
+			.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bot.getBoundingBox().inflate(8.0),
+				e -> dropBelongsToBreak(e.getX(), e.getY(), e.getZ(), target));
 		if (ticks > 240) {
-			finish(false, "timeout collecting drops");
+			collected = BotActions.countAllItems(bot);
+			note = "drops not collected within 240 ticks";
+			finish(true, null);
 			return;
 		}
 		if (drops.isEmpty()) {
@@ -134,15 +160,17 @@ public final class MineBlockTask implements BotTask {
 		failed = !ok;
 		reason = why == null ? "" : why;
 		result = String.format(
-			"{\"ok\":%s,\"block\":\"%s\",\"pos\":[%d,%d,%d],\"ticks\":%d%s}",
+			"{\"ok\":%s,\"block\":\"%s\",\"pos\":[%d,%d,%d],\"ticks\":%d%s%s}",
 			ok,
 			target.toShortString(),
 			target.getX(), target.getY(), target.getZ(),
 			ticks,
+			note.isEmpty() ? "" : ",\"note\":\"" + note + "\"",
 			ok ? "" : ",\"error\":\"" + reason.replace("\"", "'") + "\""
 		);
 		if (ok) {
-			AIBrainMod.LOGGER.info("MineBlockTask broke {} in {} ticks", target.toShortString(), ticks);
+			AIBrainMod.LOGGER.info("MineBlockTask broke {} in {} ticks, collected after {} ticks",
+					target.toShortString(), phase == Phase.COLLECT ? breakTicks : ticks, phase == Phase.COLLECT ? ticks : 0);
 		} else {
 			AIBrainMod.LOGGER.warn("MineBlockTask failed: {}", reason);
 		}

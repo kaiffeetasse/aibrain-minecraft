@@ -17,10 +17,15 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -35,21 +40,69 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ConnectorClient implements ClientModInitializer {
 	private static final int PORT = Integer.getInteger("connector.port", 18799);
+	/** Loopback by default; the docker image sets 0.0.0.0 and publishes the port on 127.0.0.1 only. */
+	private static final String BIND = System.getProperty("connector.bind", "127.0.0.1");
+	/** Give up on a block the path wants dug after this many ticks (10 s). */
+	private static final int DIG_TIMEOUT_TICKS = 200;
+	private static final int HOTBAR_SIZE = 9;
+	/** Ticks a mined or placed block must stay that way before it counts: the server can undo a prediction. */
+	private static final int CONFIRM_TICKS = 5;
+	/** Ticks between pressing sneak and clicking, so the server has the sneak state before the click. */
+	private static final int SNEAK_TICKS = 2;
+	/** Give up on a path when the player moves less than this horizontally ... */
+	private static final double STUCK_DISTANCE = 0.05;
+	/** ... for this many ticks (5 s). Hopping in place does not count as progress. */
+	private static final int STUCK_TICKS = 100;
+	/** The distance to the current path node must shrink by this much ... */
+	private static final double PROGRESS_DISTANCE = 0.1;
+	/** ... within this many ticks (5 s, digging excluded), or the path is given up as stuck. */
+	private static final int PROGRESS_TICKS = 100;
+	/** Give up on a path node not reached after this many ticks (10 s), whatever the distance does. */
+	private static final int NODE_TIMEOUT_TICKS = 200;
+	/** Ticks between respawn requests while the server has not answered the last one. */
+	private static final int RESPAWN_RETRY_TICKS = 40;
 
 	private static Vec3 walkTarget;
 	private static BlockPos goal;
-	private static List<BlockPos> path;
+	private static List<Pathfinder.Step> path;
 	private static int pathIndex;
+	/** Block the path follower is breaking right now, and for how many ticks. */
+	private static BlockPos digTarget;
+	private static int digTicks;
+	private static final DigGuard digGuard = new DigGuard();
 	private static BlockPos mineTarget;
 	private static BlockPos placeTarget;
 	private static BlockPos pendingMine;
 	private static BlockPos pendingPlace;
-	private static String lastDetail = "idle";
+	/** The mine target was seen as a solid block (at /mine or while breaking it). */
+	private static boolean mineSeenSolid;
+	/** Ticks the mine target has read as air after it was seen solid. */
+	private static int mineAirTicks;
+	/** Block the held item places, set once sneak is pressed for the click. */
+	private static Block placeExpected;
+	private static int placeSneakTicks;
+	/** Position clicked, waiting CONFIRM_TICKS before the world is checked. */
+	private static BlockPos placeCheck;
+	private static int placeCheckTicks;
+	/**
+	 * Written by the client thread and by the action handlers: /goto, /mine and /place reset it
+	 * before they answer, so a poll after the answer never sees the previous action's result.
+	 */
+	private static volatile String lastDetail = "idle";
 	private static HttpServer server;
 	private static KeyMapping keyForward;
 	private static KeyMapping keyJump;
+	private static KeyMapping keyShift;
 	private static Vec3 lastPosition = Vec3.ZERO;
 	private static int stuckTicks;
+	private static int respawnCooldown;
+	/** Steering ticks spent on the current path node. */
+	private static int nodeTicks;
+	/** Closest the player has come to the current path node, and ticks since that last improved. */
+	private static double bestNodeDistance;
+	private static int progressTicks;
+	/** A player was in the world last tick; false while in menus or connecting. */
+	private static boolean joined;
 	private static volatile String lastBlock;
 
 	@Override
@@ -107,7 +160,7 @@ public final class ConnectorClient implements ClientModInitializer {
 
 	private static void startServer() {
 		try {
-			server = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
+			server = HttpServer.create(new InetSocketAddress(BIND, PORT), 0);
 			server.setExecutor(Executors.newSingleThreadExecutor());
 			server.createContext("/state", exchange -> respond(exchange, state()));
 			server.createContext("/chat", exchange -> {
@@ -132,6 +185,7 @@ public final class ConnectorClient implements ClientModInitializer {
 					walkTarget = new Vec3(num(query, "x"), num(query, "y"), num(query, "z"));
 					goal = null;
 					path = null;
+					abortDig(client);
 					lastDetail = "walk to " + walkTarget;
 				});
 				respond(exchange, "{\"ok\":true}");
@@ -139,11 +193,16 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/goto", exchange -> {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
+				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				lastDetail = "goto " + coords(target);
 				client.execute(() -> {
-					goal = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+					goal = target;
 					path = null;
 					walkTarget = null;
-					lastDetail = "goto " + goal;
+					pendingMine = null;
+					pendingPlace = null;
+					abortDig(client);
+					lastDetail = "goto " + coords(target);
 				});
 				respond(exchange, "{\"ok\":true}");
 			});
@@ -153,8 +212,12 @@ public final class ConnectorClient implements ClientModInitializer {
 					walkTarget = null;
 					mineTarget = null;
 					placeTarget = null;
+					pendingMine = null;
+					pendingPlace = null;
+					resetMineAndPlace();
 					goal = null;
 					path = null;
+					abortDig(client);
 					releaseKeys(client);
 					lastDetail = "stopped";
 				});
@@ -163,18 +226,45 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/mine", exchange -> {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
+				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				lastDetail = "mine " + coords(target);
 				client.execute(() -> {
-					mineTarget = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
-					lastDetail = "mine " + mineTarget;
+					resetMineAndPlace();
+					mineTarget = target;
+					placeTarget = null;
+					pendingMine = null;
+					pendingPlace = null;
+					// Far targets may sit in an unloaded chunk (reads as air); the in-reach check covers them.
+					mineSeenSolid = client.level != null && !client.level.getBlockState(target).isAir();
+					lastDetail = "mine " + coords(target);
 				});
 				respond(exchange, "{\"ok\":true}");
 			});
 			server.createContext("/place", exchange -> {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
+				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				String item = query.getOrDefault("item", "");
+				if (!item.isBlank()) {
+					String selected = onClientThread(() -> selectHotbar(client(), item));
+					if ("missing".equals(selected)) {
+						respond(exchange, "{\"ok\":false,\"detail\":\"item not in hotbar\"}");
+						return;
+					}
+					if (!"selected".equals(selected)) {
+						respond(exchange, "{\"ok\":false,\"detail\":\"failed to select item: "
+							+ selected.replace("\"", "'") + "\"}");
+						return;
+					}
+				}
+				lastDetail = "place at " + coords(target);
 				client.execute(() -> {
-					placeTarget = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
-					lastDetail = "place at " + placeTarget;
+					resetMineAndPlace();
+					placeTarget = target;
+					mineTarget = null;
+					pendingMine = null;
+					pendingPlace = null;
+					lastDetail = "place at " + coords(target);
 				});
 				respond(exchange, "{\"ok\":true}");
 			});
@@ -196,7 +286,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				}));
 			});
 			server.start();
-			System.out.println("[connector] control API on 127.0.0.1:" + PORT);
+			System.out.println("[connector] control API on " + BIND + ":" + PORT);
 		} catch (IOException error) {
 			System.err.println("[connector] could not start control API: " + error);
 		}
@@ -245,16 +335,37 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null || client.gameMode == null) {
-			walkTarget = null;
-			mineTarget = null;
-			placeTarget = null;
-			goal = null;
-			path = null;
+			clearTasks();
+			digTarget = null;
+			joined = false;
 			return;
 		}
 		if (keyForward == null) {
 			keyForward = client.options.keyUp;
 			keyJump = client.options.keyJump;
+			keyShift = client.options.keyShift;
+		}
+		if (!joined) {
+			joined = true;
+			lastDetail = "idle";
+		}
+
+		// Dead: ask the server to respawn (as the death screen's button does), then close that screen.
+		if (player.isDeadOrDying()) {
+			if (respawnCooldown-- <= 0) {
+				respawnCooldown = RESPAWN_RETRY_TICKS;
+				abortDig(client);
+				clearTasks();
+				releaseKeys(client);
+				player.respawn();
+				lastDetail = "respawned";
+			}
+			return;
+		}
+		respawnCooldown = 0;
+		if (client.gui.screen() instanceof DeathScreen) {
+			// Closing it while dead would only reopen it, so this waits for the living player.
+			client.gui.setScreen(null);
 		}
 
 		// Mining: walk into reach first, then keep breaking until the block is gone.
@@ -270,9 +381,26 @@ public final class ConnectorClient implements ClientModInitializer {
 			}
 			if (distance <= 3.5) {
 				if (client.level.getBlockState(mineTarget).isAir()) {
+					if (!mineSeenSolid) {
+						lastDetail = "failed: no block at " + coords(mineTarget);
+						mineTarget = null;
+					} else if (++mineAirTicks >= CONFIRM_TICKS) {
+						lastDetail = "mined " + coords(mineTarget);
+						mineTarget = null;
+						mineSeenSolid = false;
+						mineAirTicks = 0;
+					} else {
+						lastDetail = "confirming break at " + coords(mineTarget);
+					}
+				} else if (mineAirTicks > 0) {
+					// It read as air, now it is back: the server rejected the predicted break.
+					client.gameMode.stopDestroyBlock();
+					lastDetail = "failed: block restored at " + coords(mineTarget);
 					mineTarget = null;
-					lastDetail = "block broken";
+					mineSeenSolid = false;
+					mineAirTicks = 0;
 				} else {
+					mineSeenSolid = true;
 					lookAt(player, Vec3.atCenterOf(mineTarget));
 					client.gameMode.continueDestroyBlock(mineTarget, Direction.UP);
 					lastDetail = "mining " + mineTarget;
@@ -292,11 +420,36 @@ public final class ConnectorClient implements ClientModInitializer {
 			if (distance <= 3.5) {
 				Vec3 center = Vec3.atCenterOf(placeTarget);
 				lookAt(player, center);
-				BlockHitResult hit = new BlockHitResult(center, Direction.UP, placeTarget.below(), false);
-				client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
-				lastDetail = "placed at " + placeTarget;
-				placeTarget = null;
+				if (placeExpected == null) {
+					if (!(player.getMainHandItem().getItem() instanceof BlockItem blockItem)) {
+						lastDetail = "failed to place at " + coords(placeTarget) + ": held item is not a block";
+						placeTarget = null;
+					} else {
+						// Sneak so a click on a chest, door or crafting table places instead of using it.
+						placeExpected = blockItem.getBlock();
+						placeSneakTicks = 0;
+						keyShift.setDown(true);
+						lastDetail = "placing at " + coords(placeTarget);
+					}
+				} else if (++placeSneakTicks >= SNEAK_TICKS) {
+					BlockHitResult hit = new BlockHitResult(center, Direction.UP, placeTarget.below(), false);
+					client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+					keyShift.setDown(false);
+					placeCheck = placeTarget;
+					placeCheckTicks = 0;
+					placeTarget = null;
+					lastDetail = "checking place at " + coords(placeCheck);
+				}
 			}
+		}
+
+		// The client predicts placements; only the block that is still there CONFIRM_TICKS later counts.
+		if (placeCheck != null && ++placeCheckTicks >= CONFIRM_TICKS) {
+			lastDetail = client.level.getBlockState(placeCheck).is(placeExpected)
+				? "placed " + coords(placeCheck)
+				: "failed to place at " + coords(placeCheck);
+			placeCheck = null;
+			placeExpected = null;
 		}
 
 		// Straight steering (used by /move).
@@ -319,8 +472,9 @@ public final class ConnectorClient implements ClientModInitializer {
 
 		// A* path following.
 		if (goal != null && path == null) {
-			path = Pathfinder.find(client.level, player.blockPosition(), goal, 256);
+			path = Pathfinder.find(client.level, player, player.blockPosition(), goal, 256);
 			pathIndex = 0;
+			resetNodeProgress();
 			if (path == null || path.isEmpty()) {
 				lastDetail = "no path to " + goal;
 				goal = null;
@@ -335,6 +489,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				lastDetail = "arrived at " + goal;
 				goal = null;
 				path = null;
+				digGuard.reset();
 				if (pendingMine != null) {
 					mineTarget = pendingMine;
 					pendingMine = null;
@@ -343,32 +498,59 @@ public final class ConnectorClient implements ClientModInitializer {
 					placeTarget = pendingPlace;
 					pendingPlace = null;
 				}
+			} else if (digStep(client, player, path.get(pathIndex))) {
+				// Breaking the way open; steering resumes on a fresh path.
 			} else {
-				BlockPos waypoint = path.get(pathIndex);
+				BlockPos waypoint = path.get(pathIndex).feet();
 				Vec3 center = new Vec3(waypoint.getX() + 0.5, player.getY(), waypoint.getZ() + 0.5);
 				Vec3 delta = center.subtract(player.position());
 				double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
-				if (horizontal < 0.9) {
+				// A drop or step-up node counts only once the feet are at its height: at a ledge the
+				// player is already within 0.9 horizontally, and the next step must not start up there.
+				double vertical = player.getY() - waypoint.getY();
+				boolean atHeight = vertical > -0.5 && vertical < 1.0;
+				double distance = Math.sqrt(delta.x * delta.x + delta.z * delta.z + vertical * vertical);
+				if (distance < bestNodeDistance - PROGRESS_DISTANCE) {
+					bestNodeDistance = distance;
+					progressTicks = 0;
+				}
+				if (horizontal < 0.9 && atHeight) {
 					pathIndex++;
+					resetNodeProgress();
+				} else if (++nodeTicks > NODE_TIMEOUT_TICKS) {
+					// Hovering over a node at the wrong height (water, an unplanned landing) never
+					// reaches it, and the small moves around it would keep the other guards quiet.
+					giveUpPath(client, String.format("stuck at node %s (feet y=%.2f)", coords(waypoint), player.getY()));
+				} else if (++progressTicks > PROGRESS_TICKS) {
+					giveUpPath(client, String.format("stuck at %.2f,%.2f,%.2f (no progress to node %s)",
+						player.getX(), player.getY(), player.getZ(), coords(waypoint)));
 				} else {
 					float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
 					player.setYRot(yaw);
-					keyForward.setDown(true);
+					// Right over the node but at the wrong height: stop pushing and let it settle.
+					keyForward.setDown(horizontal >= 0.3);
 					keyJump.setDown(player.onGround() && player.horizontalCollision);
 					lastDetail = String.format("path %d/%d (%.1f blocks)", pathIndex, path.size(), horizontal);
 				}
 			}
 		}
 
-		// Stuck guard: if the player does not move for three seconds, stop honestly.
+		// Stuck guard: if the player makes no horizontal progress for five seconds, stop honestly.
+		// Only x/z count, so jumping against a wall is still stuck. Standing still while digging
+		// is expected; the dig has its own timeout. Path following also has the per-node progress
+		// and timeout checks above, which jitter around a node cannot reset.
 		Vec3 position = player.position();
-		if (position.distanceToSqr(lastPosition) < 0.0025 && (path != null || walkTarget != null)) {
+		double movedX = position.x - lastPosition.x;
+		double movedZ = position.z - lastPosition.z;
+		if (digTarget == null && movedX * movedX + movedZ * movedZ < STUCK_DISTANCE * STUCK_DISTANCE
+			&& (path != null || walkTarget != null)) {
 			stuckTicks++;
-			if (stuckTicks > 60) {
+			if (stuckTicks > STUCK_TICKS) {
 				releaseKeys(client);
 				lastDetail = "stuck at " + position;
 				goal = null;
 				path = null;
+				digGuard.reset();
 				walkTarget = null;
 				stuckTicks = 0;
 			}
@@ -376,6 +558,120 @@ public final class ConnectorClient implements ClientModInitializer {
 			stuckTicks = 0;
 			lastPosition = position;
 		}
+	}
+
+	/**
+	 * Break the blocks of {@code step} that are still solid, one per call: stand still,
+	 * aim, keep destroying. Returns false once the step is clear and can be walked into.
+	 * A finished dig drops the path so the next tick plans again from the opened terrain.
+	 */
+	private static boolean digStep(Minecraft client, LocalPlayer player, Pathfinder.Step step) {
+		Terrain terrain = Terrain.of(client.level, player);
+		BlockPos block = null;
+		for (BlockPos candidate : step.dig()) {
+			if (!terrain.passable(candidate)) {
+				block = candidate;
+				break;
+			}
+		}
+		if (block == null) {
+			if (digTarget == null) {
+				return false;
+			}
+			digTarget = null;
+			path = null;
+			return true;
+		}
+		releaseKeys(client);
+		// A fresh dig (after a replan) of a block dug before means the server put it back.
+		boolean rejected = digTarget == null && !digGuard.tryDig(block);
+		if (!block.equals(digTarget)) {
+			digTarget = block;
+			digTicks = 0;
+		}
+		if (rejected || ++digTicks > DIG_TIMEOUT_TICKS) {
+			abortDig(client);
+			lastDetail = "dig timeout at " + coords(block);
+			goal = null;
+			path = null;
+			return true;
+		}
+		lookAt(player, Vec3.atCenterOf(block));
+		client.gameMode.continueDestroyBlock(block, Direction.UP);
+		lastDetail = "digging " + coords(block);
+		return true;
+	}
+
+	/** Start counting progress toward a new path node. */
+	private static void resetNodeProgress() {
+		nodeTicks = 0;
+		progressTicks = 0;
+		bestNodeDistance = Double.MAX_VALUE;
+	}
+
+	/** Stop following the path: release the keys and report why. */
+	private static void giveUpPath(Minecraft client, String detail) {
+		releaseKeys(client);
+		lastDetail = detail;
+		goal = null;
+		path = null;
+		digGuard.reset();
+	}
+
+	/** Drop every movement, mine and place task (not the dig in progress: see {@link #abortDig}). */
+	private static void clearTasks() {
+		walkTarget = null;
+		mineTarget = null;
+		placeTarget = null;
+		pendingMine = null;
+		pendingPlace = null;
+		resetMineAndPlace();
+		goal = null;
+		path = null;
+		digGuard.reset();
+	}
+
+	/** Stop any dig in progress; callers drop or replace the goal, so the attempt counts go too. */
+	private static void abortDig(Minecraft client) {
+		if (digTarget != null && client.gameMode != null) {
+			client.gameMode.stopDestroyBlock();
+		}
+		digTarget = null;
+		digGuard.reset();
+	}
+
+	/** Forget mine and place progress; releases sneak if a place was waiting to click. */
+	private static void resetMineAndPlace() {
+		mineSeenSolid = false;
+		mineAirTicks = 0;
+		placeExpected = null;
+		placeSneakTicks = 0;
+		placeCheck = null;
+		placeCheckTicks = 0;
+		if (keyShift != null) {
+			keyShift.setDown(false);
+		}
+	}
+
+	/** Select the hotbar slot holding {@code itemId}: "selected", "missing" or "no player". */
+	private static String selectHotbar(Minecraft client, String itemId) {
+		LocalPlayer player = client.player;
+		if (player == null) {
+			return "no player";
+		}
+		String wanted = itemId.contains(":") ? itemId : "minecraft:" + itemId;
+		for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(wanted)) {
+				player.getInventory().setSelectedSlot(slot);
+				return "selected";
+			}
+		}
+		return "missing";
+	}
+
+	private static String coords(BlockPos pos) {
+		return pos.getX() + "," + pos.getY() + "," + pos.getZ();
 	}
 
 	private static void lookAt(LocalPlayer player, Vec3 target) {

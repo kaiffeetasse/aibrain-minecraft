@@ -3,6 +3,7 @@ package gg.kai.aibrain.bot;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
@@ -12,9 +13,14 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.IntFunction;
+import java.util.function.Predicate;
 
 /**
  * Crafts through the real recipe manager: the same recipe, the same
@@ -34,6 +40,48 @@ public final class CraftingHelper {
 	public static JsonObject craft(AIBrainPlayer bot, Item item, int count) {
 		ServerLevel level = bot.level();
 		Plan plan = findPlan(bot, item);
+		BlockPos placedTable = null;
+		if (plan == null && requiresTable(bot, item) && !tableNearby(bot, 4)) {
+			int tableSlot = BotActions.findItemSlot(bot, Blocks.CRAFTING_TABLE.asItem());
+			if (tableSlot < 0) {
+				return error("nothing craftable into " + id(item)
+					+ " with the current inventory (this recipe needs a crafting table within 4 blocks"
+					+ "; craft minecraft:crafting_table first)");
+			}
+			String failure = null;
+			boolean moved = false;
+			int selected = bot.getInventory().getSelectedSlot();
+			try {
+				BlockPos spot = chooseTableSpot(bot.blockPosition(),
+					pos -> BotActions.isPassable(level, pos),
+					pos -> !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
+				if (spot == null) {
+					failure = "no free spot next to the bot";
+				} else if (!InventoryTools.select(bot, Blocks.CRAFTING_TABLE.asItem())) {
+					failure = "could not select the table";
+				} else {
+					moved = true;
+					if (!BotActions.placeBlock(bot, spot) || !level.getBlockState(spot).is(Blocks.CRAFTING_TABLE)) {
+						failure = "placing at " + spot.getX() + "," + spot.getY() + "," + spot.getZ() + " failed";
+					} else {
+						placedTable = spot;
+					}
+				}
+			} finally {
+				// select() swapped the table out of the backpack into the held
+				// slot and pushed the held item back there: undo that swap.
+				if (shouldSwapBack(moved, selected, tableSlot)) {
+					swapSlots(bot.getInventory()::getItem, bot.getInventory()::setItem, selected, tableSlot);
+					bot.getInventory().setChanged();
+				}
+				bot.getInventory().setSelectedSlot(selected);
+			}
+			if (placedTable == null) {
+				return error("this recipe needs a crafting table within 4 blocks; could not place the one in the inventory ("
+					+ failure + ")");
+			}
+			plan = findPlan(bot, item);
+		}
 		if (plan == null) {
 			String hint = requiresTable(bot, item) ? " (this recipe needs a crafting table within 4 blocks)" : "";
 			return error("nothing craftable into " + id(item) + " with the current inventory" + hint);
@@ -76,6 +124,13 @@ public final class CraftingHelper {
 		json.addProperty("crafted", done);
 		json.addProperty("requested", count);
 		json.addProperty("item", id(item));
+		if (placedTable != null) {
+			JsonArray at = new JsonArray();
+			at.add(placedTable.getX());
+			at.add(placedTable.getY());
+			at.add(placedTable.getZ());
+			json.add("placed_table", at);
+		}
 		json.addProperty("free_slots", BotActions.mainSlotCount(bot) - BotActions.usedSlots(bot));
 		if (done == 0) {
 			json.addProperty("error", stop.isBlank() ? "crafting failed" : stop);
@@ -85,8 +140,45 @@ public final class CraftingHelper {
 		return json;
 	}
 
+	/**
+	 * Picks where to put a crafting table: the four neighbours at foot height,
+	 * then the four diagonals. A spot needs free space and solid ground below;
+	 * the bot's own two blocks are never used.
+	 */
+	static BlockPos chooseTableSpot(BlockPos feet, Predicate<BlockPos> passable, Predicate<BlockPos> solid) {
+		int[][] offsets = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+		for (int[] offset : offsets) {
+			BlockPos candidate = feet.offset(offset[0], 0, offset[1]);
+			if (passable.test(candidate) && solid.test(candidate.below())) {
+				return candidate;
+			}
+		}
+		return null;
+	}
+
+	/** Swap back only when select() actually moved the table out of the backpack. */
+	static boolean shouldSwapBack(boolean moved, int selected, int tableSlot) {
+		return moved && tableSlot >= 9 && selected != tableSlot;
+	}
+
+	/** Exchanges the contents of two slots. */
+	static <T> void swapSlots(IntFunction<T> get, BiConsumer<Integer, T> set, int a, int b) {
+		if (a == b) {
+			return;
+		}
+		T first = get.apply(a);
+		set.accept(a, get.apply(b));
+		set.accept(b, first);
+	}
+
+	/** Without a table only the 2x2 inventory grid is available, as in vanilla. */
+	static boolean fitsInventoryGrid(int width, int height) {
+		return width <= 2 && height <= 2;
+	}
+
 	private static Plan findPlan(AIBrainPlayer bot, Item wanted) {
 		ServerLevel level = bot.level();
+		boolean table = tableNearby(bot, 4);
 		for (RecipeHolder<?> holder : level.getServer().getRecipeManager().getRecipes()) {
 			if (!(holder.value() instanceof CraftingRecipe recipe)) {
 				continue;
@@ -98,16 +190,16 @@ public final class CraftingHelper {
 			IntList slots = info.slotsToIngredientIndex();
 			List<Ingredient> ingredients = info.ingredients();
 			int slotsCount = slots.size();
-			if (slotsCount > 4 && !tableNearby(bot, 4)) {
-				continue;
-			}
 			for (int[] grid : GRIDS) {
 				int width = grid[0];
 				int height = grid[1];
+				if (!table && !fitsInventoryGrid(width, height)) {
+					continue;
+				}
 				if (width * height < slotsCount) {
 					continue;
 				}
-				int[] mapping = mapSlots(slots, slotsCount, width, height);
+				int[] mapping = mapSlots(slots, slotsCount, width, height, recipe instanceof ShapelessRecipe);
 				if (mapping == null) {
 					continue;
 				}
@@ -130,9 +222,17 @@ public final class CraftingHelper {
 	}
 
 	/** Maps recipe slot indexes onto a wider grid while preserving rows. */
-	private static int[] mapSlots(IntList slots, int slotsCount, int width, int height) {
+	static int[] mapSlots(IntList slots, int slotsCount, int width, int height, boolean shapeless) {
 		int[] mapping = new int[width * height];
 		java.util.Arrays.fill(mapping, -1);
+		// Shapeless recipes ignore positions (verified: ShapelessRecipe.matches only counts items),
+		// so up to 4 ingredients can simply fill the grid row by row, e.g. 3 in the 2x2 inventory grid.
+		if (shapeless && slotsCount <= 4 && slotsCount <= width * height) {
+			for (int i = 0; i < slotsCount; i++) {
+				mapping[i] = slots.getInt(i);
+			}
+			return mapping;
+		}
 		// Try to find the recipe's own width so rows stay rows.
 		for (int recipeWidth = 1; recipeWidth <= 3; recipeWidth++) {
 			if (slotsCount % recipeWidth != 0) {
@@ -288,18 +388,21 @@ public final class CraftingHelper {
 		return BuiltInRegistries.ITEM.getKey(item).toString();
 	}
 
-	/** True when a recipe for this item exists but only with a 3x3 grid. */
+	/** True when a recipe for this item exists but only with a grid larger than 2x2. */
 	private static boolean requiresTable(AIBrainPlayer bot, Item wanted) {
 		ServerLevel level = bot.level();
 		for (RecipeHolder<?> holder : level.getServer().getRecipeManager().getRecipes()) {
-			if (holder.value() instanceof CraftingRecipe recipe
-				&& recipe.placementInfo().slotsToIngredientIndex().size() > 4) {
+			if (holder.value() instanceof CraftingRecipe recipe) {
 				for (int[] grid : GRIDS) {
+					if (fitsInventoryGrid(grid[0], grid[1])) {
+						continue;
+					}
 					if (grid[0] * grid[1] < recipe.placementInfo().slotsToIngredientIndex().size()) {
 						continue;
 					}
 					int[] mapping = mapSlots(recipe.placementInfo().slotsToIngredientIndex(),
-						recipe.placementInfo().slotsToIngredientIndex().size(), grid[0], grid[1]);
+						recipe.placementInfo().slotsToIngredientIndex().size(), grid[0], grid[1],
+						recipe instanceof ShapelessRecipe);
 					if (mapping == null || maxCrafts(bot, recipe.placementInfo().ingredients(), mapping) <= 0) {
 						continue;
 					}

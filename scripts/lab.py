@@ -17,23 +17,21 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 from rcon import run
+import mcenv
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
 RUNS = STATE / "runs.jsonl"
 PROGRESS = ROOT / "docs" / "PROGRESS.md"
-SERVER_DIR = ROOT / "testserver-survival"
+SERVER_DIR = mcenv.server_dir()
 BOT = "AIBrain"
-PORT = int(os.environ.get("AIBRAIN_SURVIVAL_RCON_PORT", "25576"))
-PASSWORD = os.environ.get("AIBRAIN_RCON_PASSWORD", "aibrain-test")
+_, PORT, PASSWORD = mcenv.rcon_settings()
 
 
 # --- rcon helpers ---------------------------------------------------------
@@ -365,19 +363,12 @@ SCENARIOS: list[dict] = [
 def ensure_server(wait_seconds: int = 120) -> bool:
     if online():
         return True
-    print("server down, starting testserver-survival …")
-    env = dict(os.environ)
-    env_file = Path.home() / ".hermes" / ".env"
-    if env_file.is_file():
-        for line in env_file.read_text().splitlines():
-            if "=" in line and not line.strip().startswith("#"):
-                key, value = line.split("=", 1)
-                env.setdefault(key.strip(), value.strip().strip('"').strip("'"))
-    subprocess.Popen(
-        ["bash", "-lc", "exec ~/.local/jdk-25/bin/java -Xms1G -Xmx2G -jar fabric-server-launch.jar nogui"],
-        cwd=SERVER_DIR, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+    print(f"server down, starting {SERVER_DIR.name} …")
+    try:
+        mcenv.start_server()
+    except RuntimeError as error:
+        print(f"cannot start server: {error}")
+        return False
     deadline = time.time() + wait_seconds
     while time.time() < deadline:
         time.sleep(5)
@@ -464,7 +455,7 @@ def next_scenario(runs: list[dict]) -> dict | None:
     return None
 
 
-LOG = SERVER_DIR / "logs" / "latest.log"
+LOG = mcenv.log_path()
 
 
 def log_offset() -> int:

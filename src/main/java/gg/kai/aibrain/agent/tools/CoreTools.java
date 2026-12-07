@@ -27,10 +27,11 @@ import gg.kai.aibrain.agent.ToolRegistry;
 import gg.kai.aibrain.bot.AIBrainPlayer;
 import gg.kai.aibrain.bot.BotActions;
 import gg.kai.aibrain.bot.InventoryTools;
-import gg.kai.aibrain.bot.tasks.MineBlockTask;
 import gg.kai.aibrain.bot.tasks.MineNearestTask;
-import gg.kai.aibrain.bot.tasks.MoveToTask;
-import gg.kai.aibrain.bot.tasks.PlaceBlockTask;
+import gg.kai.aibrain.body.BodyBackend;
+import gg.kai.aibrain.body.LocalBody;
+import gg.kai.aibrain.body.RemoteBody;
+import gg.kai.aibrain.config.AIBrainConfig;
 import gg.kai.aibrain.util.BlockScan;
 
 import static gg.kai.aibrain.agent.ToolRegistry.bool;
@@ -119,7 +120,12 @@ public final class CoreTools {
 				+ "Call this first when you are unsure about the situation.",
 			schema(props(), new String[0]),
 			(bot, args) -> {
-				JsonObject json = snapshot(bot);
+				BodyBackend body = AIBrainConfig.body();
+				if (body instanceof RemoteBody remote) {
+					// HTTP never runs on the tick thread: read /state as an async task.
+					return ToolCallResult.action(remote.stateTask());
+				}
+				JsonObject json = body.state(bot);
 				json.addProperty("ok", true);
 				return ToolCallResult.immediate(json.toString());
 			});
@@ -198,12 +204,14 @@ public final class CoreTools {
 			schema(properties, "x", "y", "z"),
 			(bot, args) -> {
 				BlockPos goal = new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z"));
+				BodyBackend body = AIBrainConfig.body();
+				// The guard measures from the fake player, so it only applies to the local body.
 				double distance = Math.sqrt(goal.distSqr(bot.blockPosition()));
-				if (entitySearchEmpty && distance > 24.0) {
+				if (body instanceof LocalBody && entitySearchEmpty && distance > 24.0) {
 					return ToolCallResult.error("the last find_entities call found nothing; refusing to travel "
 						+ distance + " blocks to a guess. Search another entity type or call finish with success=false.");
 				}
-				return ToolCallResult.action(new MoveToTask(goal));
+				return body.moveTo(bot, goal);
 			});
 	}
 
@@ -218,10 +226,7 @@ public final class CoreTools {
 			schema(properties, "x", "y", "z"),
 			(bot, args) -> {
 				BlockPos target = new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z"));
-				if (bot.level().getBlockState(target).isAir()) {
-					return ToolCallResult.error("there is no block at " + target.toShortString());
-				}
-				return ToolCallResult.action(new MineBlockTask(target));
+				return AIBrainConfig.body().mine(bot, target);
 			});
 	}
 
@@ -261,11 +266,8 @@ public final class CoreTools {
 				if (item == null) {
 					return ToolCallResult.error("unknown item: " + args.get("item").getAsString());
 				}
-				if (InventoryTools.count(bot, item) <= 0) {
-					return ToolCallResult.error("no " + args.get("item").getAsString() + " in inventory");
-				}
-				return ToolCallResult.action(new PlaceBlockTask(
-					new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z")), item));
+				return AIBrainConfig.body().place(bot,
+					new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z")), item);
 			});
 	}
 

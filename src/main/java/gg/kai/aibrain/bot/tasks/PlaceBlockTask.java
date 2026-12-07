@@ -69,12 +69,12 @@ public final class PlaceBlockTask implements BotTask {
 					finish(false, "no standable spot near " + target.toShortString());
 					return;
 				}
-				List<Vec3> path = Navigator.findPath(level, bot.blockPosition(), stand);
+				List<Navigator.Step> path = Navigator.findRoute(level, bot, bot.blockPosition(), stand);
 				if (path == null) {
 					finish(false, "no path to " + stand.toShortString());
 					return;
 				}
-				walk = new WalkTask(path, stand);
+				walk = WalkTask.route(path, stand);
 			}
 			walk.tick(bot);
 			if (walk.isDone()) {

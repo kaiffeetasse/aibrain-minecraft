@@ -101,10 +101,9 @@ und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
 | Labor-Szenarien | **6/9 bestanden** (`docs/PROGRESS.md`, wird von `lab.py` erzeugt) |
 | Unit-Tests | 5/5 (`./gradlew test`) |
 
-**Offen:** Der große Survival-Komplettlauf ist zuletzt **gescheitert** (Bot steckte in
-einem unterirdischen Raum). Die Ursache ist gefixt (`WalkTask` prüft jetzt die echte
-Distanz), der Lauf wurde danach **nicht wiederholt**. Das ist die erste Aufgabe für den
-Nächsten (siehe `docs/TODO.md`).
+**Survival-Komplettlauf:** Lauf 9 (2026-12-07) bestand 7/7 ohne Cheats, per RCON/NBT und
+Server-Kill-Zähler belegt. Verlauf der Läufe 2–9 in `docs/KNOWN_ISSUES.md` (#2);
+`scripts/survival_test.py` schreibt jeden Lauf als `survival-full` nach `state/runs.jsonl`.
 
 ### Connector (Körper B)
 
@@ -178,6 +177,46 @@ python3 scripts/connector_agent.py --task "Break the stone at 202 100 202" --ver
 
 Wichtig: Der Name muss exakt zur Whitelist passen (Groß-/Kleinschreibung!).
 Für Online-Mode-Server fehlt noch der Microsoft-Login (siehe Known Issues).
+
+### B2. macOS + Docker (Server und Connector im Container)
+
+Getestet am 2026-12-06 auf einem Apple-Silicon-Mac hinter einem TLS-Proxy der Firma.
+Der Server läuft in `itzg/minecraft-server:java25`. Der Connector läuft als
+linux/amd64-Container mit Xvfb und Mesa unter Rosetta, weil Mojang LWJGL-Natives nur für
+linux-x86_64 liefert.
+
+```bash
+# 1. JDK 25 + Gradle über arm64 (die Shell läuft unter Rosetta, Loom 1.19.7 braucht JVM 25)
+brew install openjdk@25
+source scripts/mac/env.sh            # JAVA_HOME, Truststore, Funktion gw
+# 2. Nur hinter einem TLS-Proxy: Firmen-CA in Truststore und Compose-Override
+scripts/mac/make_truststore.sh "<CN der Root-CA>"   # schreibt .local/certs + docker-compose.override.yml
+# 3. Bauen
+gw . build && gw connector/mod build # die Connector-Jar liegt in connector/mod/build/libs/
+# 4. Geheimnisse (gitignored, chmod 600)
+cp .env.example .env                 # AIBRAIN_RCON_PASSWORD setzen, optional DEEPSEEK_API_KEY
+python3 scripts/offline_users.py     # whitelist.json/ops.json mit Offline-UUIDs
+# 5. Client-Dateien einmalig auf dem Host holen (Python ≤3.12, s. LEARNINGS)
+SSL_CERT_FILE=.local/certs/ca-bundle.pem python3 scripts/connector_spike.py --version 26.3 --out connector
+SSL_CERT_FILE=.local/certs/ca-bundle.pem python3 scripts/connector_setup.py --root connector
+# 6. Start
+docker compose up -d mc              # Port 25566, RCON 25576 (nur 127.0.0.1)
+docker compose up -d connector       # API 127.0.0.1:18799
+python3 scripts/rcon.py "list"       # liest .env
+curl -s 127.0.0.1:18799/state        # "inGame":true
+```
+
+- **Zuschauen:** Mit dem eigenen Launcher (26.3, Fabric optional) `localhost:25566`
+  verbinden. Der Name muss in `AIBRAIN_WHITELIST` stehen.
+- **Op werden:** den Namen in `AIBRAIN_OPS` eintragen, dann `offline_users.py` ausführen
+  und `docker compose restart mc`.
+- **Körper umschalten:** `"body": {"mode": "remote", "url": "http://connector:18799"}` in
+  `docker/mc-data/config/aibrain.json` eintragen, dann `docker compose restart mc`. Ab da
+  laufen `move_to`, `mine_block`, `place_block` und `get_state` über den Connector.
+  Inventar, Crafting und Kampf bleiben beim lokalen Bot (siehe KNOWN_ISSUES #22).
+- **Jar-Wechsel:** Die Server-Jar ist eingebunden. Nach `gw . build` folgt
+  `docker compose restart mc`. Nie bauen, während der Server von der Jar liest: Das
+  liefert eine `ZipException`.
 
 ### C. Web-Konsole
 
@@ -272,6 +311,8 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 
 | Dokument | Inhalt |
 |---|---|
+| **[docs/VISION.md](VISION.md)** | Langfristziele und Produktrichtung (Horizont 1–3 Jahre) |
+| **[docs/CURRICULUM.md](CURRICULUM.md)** | Lehrplan Spielverständnis S1–S9: Regeln, Zahlen, Prüfungen, Quellen |
 | **[docs/TODO.md](TODO.md)** | Priorisierte nächste Aufgaben mit Abnahmekriterien |
 | **[docs/KNOWN_ISSUES.md](KNOWN_ISSUES.md)** | Bekannte Fehler, Ursachen, Workarounds |
 | `docs/CAPABILITIES.md` | Fähigkeitsmatrix des Server-Mods |
@@ -289,8 +330,8 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 1. **`shelter-night` grün bekommen** (einziger Rückfall, Known Issue #20):
    `python3 scripts/lab.py --next`; der Bot muss nach dem Bau durch die Tür auf die
    Innenzelle laufen. Erwartung: `walls closed ≥3/4`, `alive` grün.
-2. **Survival-Lauf wiederholen** (Blockade verifizieren oder widerlegen):
-   `scripts/survival_test.py` — Ergebnis in `docs/PROGRESS.md` und `state/runs.jsonl` prüfen.
+2. **Survival-Lauf als Regressionstest** nach größeren Änderungen:
+   `scripts/survival_test.py` (Lauf 9 bestand 7/7) — Ergebnis in `state/runs.jsonl` (`survival-full`).
 3. **Connector als Körper für den Agenten**: Die Tools des Server-Mods (`move_to`,
    `mine_block`, …) sollen optional an die Connector-HTTP-API proxyen — dann kann
    derselbe Agent auf fremden Servern spielen (TODO P0-3).

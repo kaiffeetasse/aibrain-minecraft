@@ -66,9 +66,18 @@ public final class TaskManager {
 		return lastResult;
 	}
 
+	/** Drops queued work and cancels the running task, so a remote body is stopped too. */
 	public static void clear() {
 		QUEUE.clear();
+		BotTask running = current;
 		current = null;
+		if (running != null) {
+			try {
+				running.cancel(BotManager.getBot());
+			} catch (Exception exception) {
+				AIBrainMod.LOGGER.warn("Cancel failed for {}", running.status(), exception);
+			}
+		}
 	}
 
 	public static void setLastResult(String result) {

@@ -44,6 +44,7 @@ public final class BotManager {
 	private static AIBrainPlayer bot;
 	private static String botName = "AIBrain";
 	private static int respawnAtTick = -1;
+	private static String lastDeathMessage = "";
 	private static Vec3 respawnPos;
 	private static ServerLevel respawnLevel;
 	/** Last spot where no hostile was within 12 blocks; respawn target. */
@@ -271,8 +272,20 @@ public final class BotManager {
 		}
 	}
 
+	/** True while an auto-respawn is scheduled but has not happened yet. */
+	public static boolean respawnPending() {
+		return respawnAtTick >= 0;
+	}
+
+	/** Death message of the most recent bot death, empty before the first one. */
+	public static String lastDeathMessage() {
+		return lastDeathMessage;
+	}
+
 	public static void onBotDied(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
-		AIBrainMod.LOGGER.info("Virtual player '{}' died: {}", player.getGameProfile().name(), source.getLocalizedDeathMessage(player).getString());
+		String deathMessage = source.getLocalizedDeathMessage(player).getString();
+		lastDeathMessage = deathMessage;
+		AIBrainMod.LOGGER.info("Virtual player '{}' died: {}", player.getGameProfile().name(), deathMessage);
 		if (!AIBrainConfig.autoRespawn() || bot == null || server == null) {
 			return;
 		}

@@ -11,6 +11,7 @@ import java.util.List;
 
 import gg.kai.aibrain.AIBrainMod;
 import gg.kai.aibrain.bot.AIBrainPlayer;
+import gg.kai.aibrain.bot.BlockBreaker;
 import gg.kai.aibrain.bot.BotActions;
 import gg.kai.aibrain.bot.BotTask;
 import gg.kai.aibrain.bot.Navigator;
@@ -53,6 +54,7 @@ public final class AttackTask implements BotTask {
 	private double lastY;
 	private double lastZ;
 	private Entity target;
+	private net.minecraft.world.item.ItemStack equippedWeapon;
 	private List<Vec3> path;
 	private int waypoint;
 	private BlockPos pathGoal;
@@ -98,6 +100,7 @@ public final class AttackTask implements BotTask {
 				net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()),
 				target.blockPosition().toShortString(), String.format("%.1f", bot.distanceTo(target)));
 			resetTracking(bot);
+			equipWeapon(bot);
 		}
 
 		double distance = bot.distanceTo(target);
@@ -129,6 +132,9 @@ public final class AttackTask implements BotTask {
 			}
 			return;
 		}
+		if (bot.getMainHandItem() != equippedWeapon) {
+			equipWeapon(bot);
+		}
 		attackScale = bot.getAttackStrengthScale(0.5f);
 		healthBefore = target instanceof LivingEntity living ? living.getHealth() : 0.0f;
 		bot.attack(target);
@@ -141,6 +147,12 @@ public final class AttackTask implements BotTask {
 		}
 		hits++;
 		ticksSinceHit = 0;
+	}
+
+	/** Holds the strongest melee weapon; mining may have left a tool, dirt or a bare hand selected. */
+	private void equipWeapon(AIBrainPlayer bot) {
+		BlockBreaker.equipBestWeapon(bot);
+		equippedWeapon = bot.getMainHandItem();
 	}
 
 	/** Walks to the target with A*, replanning while the mob moves. */

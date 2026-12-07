@@ -14,47 +14,59 @@ import json
 import re
 import sys
 import time
+from pathlib import Path
 
+from mcenv import rcon_settings
+from nbt_inventory import parse_inventory
 from rcon import run
 
 BOT = "Survivor"
 PASS, FAIL = [], []
+CHECKS: list[dict] = []
+RUNS = Path(__file__).resolve().parent.parent / "state" / "runs.jsonl"
 
 
 def cmd(command: str, port: int) -> str:
+    host, _, password = rcon_settings()
     try:
-        return run("127.0.0.1", port, "aibrain-test", command)
+        return run(host, port, password, command)
     except Exception as error:  # noqa: BLE001
         return f"RCON error: {error}"
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
     (PASS if ok else FAIL).append(name)
+    CHECKS.append({"name": name, "ok": bool(ok), "detail": detail})
     print(f"  [{'PASS' if ok else 'FAIL'}] {name}{(' — ' + detail) if detail else ''}")
 
 
 def inventory(port: int) -> dict[str, int]:
-    raw = cmd(f"data get entity {BOT} Inventory", port)
-    items: dict[str, int] = {}
-    # Entries look like {count: 2, Slot: 0b, id: "minecraft:dirt"} in any order,
-    # with optional component compounds that must not confuse the parser.
-    for entry in re.findall(r"\{[^{}]*\}", raw):
-        match = re.search(r'id: "([^"]+)"', entry)
-        if not match:
-            continue
-        count = re.search(r"count: (\d+)", entry)
-        items[match.group(1)] = items.get(match.group(1), 0) + (int(count.group(1)) if count else 1)
-    return items
+    return parse_inventory(cmd(f"data get entity {BOT} Inventory", port))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=25576)
+    parser.add_argument("--port", type=int, default=rcon_settings()[1])
+    # Player data (inventory) persists across restarts, so a reused name would
+    # start with the previous run's items. Default: a fresh name per run.
+    parser.add_argument("--bot", default="Surv" + time.strftime("%d%H%M"))
     args = parser.parse_args()
+    global BOT
+    BOT = args.bot
     port = args.port
 
     print("== setup (no cheats: only spawn the virtual player) ==")
-    print(" ", cmd("aibrain spawn", port).strip())
+    print(" ", cmd(f"aibrain spawn {BOT}", port).strip())
+    start_inv = inventory(port)
+    print("  start inventory:", start_inv or "empty")
+    if start_inv:
+        print("ABORT: bot does not start empty - use a fresh --bot name", file=sys.stderr)
+        return 2
+    # Kill counters are kept by the server, not reported by the agent. They
+    # only observe: no item, effect or entity is created.
+    for obj, mob in KILL_OBJECTIVES.items():
+        cmd(f"scoreboard objectives remove {obj}", port)
+        cmd(f"scoreboard objectives add {obj} minecraft.killed:minecraft.{mob}", port)
     time.sleep(3)
     status = cmd("aibrain status", port)
     print(" ", status.strip())
@@ -74,6 +86,9 @@ def main() -> int:
     while time.time() < deadline:
         time.sleep(15)
         agent = cmd("aibrain agent", port)
+        if "no API key" in agent:
+            print(f"  aborting: agent has no API key ({agent.strip()[:120]})")
+            return 2
         if "AGENT idle" in agent:
             idle_seen += 1
             if idle_seen >= 2:
@@ -97,12 +112,43 @@ def main() -> int:
     check("sticks crafted", inv.get("minecraft:stick", 0) >= 2, f"sticks={inv.get('minecraft:stick', 0)}")
     check("wood collected", any(key.endswith(("_log", "_planks")) for key in inv),
           str([k for k in inv if k.endswith(("_log", "_planks"))]))
-    check("mob killed (drops present)",
-          inv.get("minecraft:rotten_flesh", 0) > 0 or inv.get("minecraft:bone", 0) > 0,
-          f"flesh={inv.get('minecraft:rotten_flesh', 0)} bones={inv.get('minecraft:bone', 0)}")
+    kills = {mob: kill_count(BOT, obj, port) for obj, mob in KILL_OBJECTIVES.items()}
+    for obj in KILL_OBJECTIVES:
+        cmd(f"scoreboard objectives remove {obj}", port)
+    # A skeleton drops 0-2 bones and 0-2 arrows, so bones alone miss about a
+    # third of real kills (run 7: skeleton killed, 1 arrow, 0 bones). Arrows
+    # count because the bot starts empty and has no flint or feathers.
+    drops = {item: inv.get(f"minecraft:{item}", 0) for item in HOSTILE_DROPS}
+    check("hostile mob killed (server kill counter)", sum(kills.values()) > 0,
+          " ".join(f"{mob}={n}" for mob, n in kills.items()))
+    check("mob drops collected", any(drops.values()),
+          " ".join(f"{item}={n}" for item, n in drops.items()))
 
     print(f"\n{len(PASS)}/{len(PASS) + len(FAIL)} passed")
+    record_run(final, inv, start_inv)
     return 0 if not FAIL else 1
+
+
+def record_run(final: str, inv: dict[str, int], start_inv: dict[str, int]) -> None:
+    """Append the run to state/runs.jsonl in the lab's record format."""
+    record = {
+        "id": "survival-full", "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "bot": BOT,
+        "passed": not FAIL, "checks": CHECKS, "agent": final.strip()[:600],
+        "inventory": inv, "inventory_start": start_inv,
+    }
+    RUNS.parent.mkdir(exist_ok=True)
+    with RUNS.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+KILL_OBJECTIVES = {"aib_k_zombie": "zombie", "aib_k_skel": "skeleton"}
+HOSTILE_DROPS = ("rotten_flesh", "bone", "arrow")
+
+
+def kill_count(holder, objective, port):
+    reply = cmd(f"scoreboard players get {holder} {objective}", port)
+    match = re.search(r"has (\d+) ", reply)
+    return int(match.group(1)) if match else 0
 
 
 if __name__ == "__main__":

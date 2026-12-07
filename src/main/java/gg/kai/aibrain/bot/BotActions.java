@@ -14,6 +14,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.OptionalDouble;
+import java.util.function.DoublePredicate;
 
 /**
  * Deterministic, server-side actions for the virtual player. The LLM never
@@ -84,6 +86,7 @@ public final class BotActions {
 		double nextX = current.x + ux * step;
 		double nextZ = current.z + uz * step;
 		double nextY = current.y;
+		boolean cellAdjusted = false;
 
 		BlockPos feet = BlockPos.containing(nextX, nextY + 0.1, nextZ);
 		BlockPos head = feet.above();
@@ -91,6 +94,7 @@ public final class BotActions {
 			BlockPos stepUp = feet.above();
 			if (isPassable(level, stepUp) && isPassable(level, stepUp.above())) {
 				nextY += 1.0;
+				cellAdjusted = true;
 			} else {
 				return false;
 			}
@@ -102,13 +106,27 @@ public final class BotActions {
 				descend = 0.5;
 			}
 			nextY = current.y - descend;
+			cellAdjusted = true;
 			BlockPos landing = BlockPos.containing(nextX, nextY + 0.1, nextZ);
 			if (!isPassable(level, landing)) {
 				nextY = landing.getY() + 1.0;
 			}
 		}
 
-		if (!fits(bot, nextX, nextY, nextZ)) {
+		// The hitbox (0.6 wide) reaches a step block 0.3 before the centre
+		// does, so the cell logic above still sees level ground. Step up here
+		// when the planner wants to go up, instead of falling into the
+		// centring fallback, which lands on the same blocked position. Only
+		// from an unadjusted level: after a cell step-up or drop, another +1
+		// would double-step or leave the bot floating half a block.
+		final double fitX = nextX;
+		final double fitZ = nextZ;
+		OptionalDouble resolvedY = cellAdjusted
+				? OptionalDouble.empty()
+				: resolveStepY(nextY, target.y, y -> fits(bot, fitX, y, fitZ));
+		if (resolvedY.isPresent()) {
+			nextY = resolvedY.getAsDouble();
+		} else if (!fits(bot, nextX, nextY, nextZ)) {
 			// The 0.6-wide body hits the next column 0.3 blocks before its
 			// centre enters it, so the centre-cell test above never sees a
 			// one-block step. Measured 2026-12-07 02:24: the body stopped
@@ -117,7 +135,7 @@ public final class BotActions {
 			// step failed with "stuck". Lift onto the step instead: the
 			// cell 0.35 ahead at feet level must be solid, the two cells
 			// above it free.
-			if (nextY == current.y) {
+			if (!cellAdjusted) {
 				BlockPos ahead = BlockPos.containing(nextX + ux * 0.35, nextY + 0.1, nextZ + uz * 0.35);
 				if (!isPassable(level, ahead)
 					&& isPassable(level, ahead.above()) && isPassable(level, ahead.above(2))) {
@@ -152,6 +170,20 @@ public final class BotActions {
 		bot.setOnGround(true);
 		bot.resetFallDistance();
 		return false;
+	}
+
+	/**
+	 * Picks the Y for a step: the current level when the hitbox fits there,
+	 * one block up when it does not and the target lies above, else empty.
+	 */
+	static OptionalDouble resolveStepY(double currentY, double targetY, DoublePredicate fitsAtY) {
+		if (fitsAtY.test(currentY)) {
+			return OptionalDouble.of(currentY);
+		}
+		if (targetY > currentY + 0.5 && fitsAtY.test(currentY + 1.0)) {
+			return OptionalDouble.of(currentY + 1.0);
+		}
+		return OptionalDouble.empty();
 	}
 
 	/**

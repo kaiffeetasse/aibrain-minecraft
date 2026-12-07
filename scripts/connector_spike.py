@@ -21,6 +21,8 @@ import json
 import os
 import platform
 import sys
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -35,16 +37,27 @@ def fetch_json(url: str) -> dict:
         return json.load(response)
 
 
-def download(url: str, target: Path) -> None:
+def download(url: str, target: Path, attempts: int = 4) -> None:
+    """Fetch url to target (skips existing files); retries stalled/failed reads."""
     if target.is_file() and target.stat().st_size > 0:
         return
     target.parent.mkdir(parents=True, exist_ok=True)
-    request = urllib.request.Request(url, headers=UA)
     tmp = target.with_suffix(target.suffix + ".part")
-    with urllib.request.urlopen(request, timeout=120) as response, tmp.open("wb") as handle:
-        while chunk := response.read(1 << 20):
-            handle.write(chunk)
-    tmp.replace(target)
+    for attempt in range(1, attempts + 1):
+        try:
+            request = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(request, timeout=60) as response, tmp.open("wb") as handle:
+                while chunk := response.read(1 << 20):
+                    handle.write(chunk)
+            tmp.replace(target)
+            return
+        except (OSError, TimeoutError) as error:  # URLError is an OSError
+            if isinstance(error, urllib.error.HTTPError) and error.code < 500:
+                raise  # 4xx will not get better by retrying
+            if attempt == attempts:
+                raise
+            print(f"  retry {attempt}/{attempts - 1} {target.name}: {error}", flush=True)
+            time.sleep(2 * attempt)
 
 
 def allowed(rules: list[dict] | None) -> bool:
@@ -114,14 +127,17 @@ def main() -> int:
     index = json.loads(index_path.read_text())
     total = len(index["objects"])
     print(f"assets: {total} objects")
-    done = 0
-    for name, obj in index["objects"].items():
-        digest = obj["hash"]
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+
+    def fetch_asset(digest: str) -> None:
         target = assets / "objects" / digest[:2] / digest
         download(f"https://resources.download.minecraft.net/{digest[:2]}/{digest}", target)
-        done += 1
-        if done % 250 == 0:
-            print(f"  {done}/{total} assets")
+
+    digests = sorted({obj["hash"] for obj in index["objects"].values()})
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for done, _ in enumerate(pool.map(fetch_asset, digests), 1):
+            if done % 500 == 0:
+                print(f"  {done}/{len(digests)} assets", flush=True)
 
     cp = ":".join(str(path) for path in classpath + [client_jar])
     launch = (
