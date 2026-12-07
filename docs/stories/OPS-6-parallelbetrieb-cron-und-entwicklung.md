@@ -8,7 +8,7 @@
 | **Aufwand** | M (1–2 Tage) |
 | **Abhängig von** | OPS-2 (`scripts/check.sh`, CI als Schranke für Cron-Code) |
 | **Quelle** | BACKLOG #7 (Lab-Lock, doppelter Datensatz), TODO P0-0 (`sync_repo.sh`), LEARNINGS 2026-12-06 „Zwei Laborläufe schrieben denselben Lauf doppelt", „Fortschritts-Kopfzeile zählte …"; Git-Historie (Merges `4a5c066`, `f235b6d`, `b4e4f0f`; Commit `ba78ad6`) |
-| **Status** | **in Arbeit — Schritte 1–3 fertig (2026-12-07): Datenkonflikte, deterministisches `PROGRESS.md`, `run_id`/`host`/`commit`, `serverlock.py` (flock), `sync_repo.sh --branch main`, `check.sh --quick`, Git-Hooks.** Offen: Cron-Branch-Workflow (Schritt 4, wartet auf Branch-Schutz-Entscheidung) und der macOS-Nachweis für AC4 (kein Mac-Zugriff aus dem Linux-Lauf) |
+| **Status** | **in Arbeit — Schritte 1–4 entschieden/fertig (2026-12-07): Datenkonflikte, deterministisches `PROGRESS.md`, `run_id`/`host`/`commit`, `serverlock.py` (flock), `sync_repo.sh --branch main`, `check.sh --quick`, Git-Hooks; Branch-Schutz vom Inhaber abgelehnt → direkter Push mit fetch+merge+Check.** Offen: nur der macOS-Nachweis für AC4 (kein Mac-Zugriff aus dem Linux-Lauf) |
 
 ## Teilschritte (eine Story, vier Läufe)
 
@@ -17,7 +17,7 @@
 | 1 | `.gitattributes` (Union-Merge), `run_id`/`host`/`commit` in jedem Datensatz, `load_runs()` sortiert + entdoppelt, `write_progress()` deterministisch, `scripts/test_lab.py` | **fertig 2026-12-07** (AC1, AC2, AC3, AC8-Teil) |
 | 2 | `scripts/serverlock.py` (`flock` pro Server), `lab.py`/`survival_test.py`/`tame_test.py`/`blaze_test.py`/`live_test.py` darauf umstellen | **fertig 2026-12-07** (AC4 Linux belegt, macOS offen; `scripts/test_serverlock.py`, 7 Tests) |
 | 3 | `scripts/sync_repo.sh` härten (`--branch main`, Fehler = Exit 1), `scripts/check.sh --quick`, `.githooks/post-merge` + `post-rewrite` | **fertig 2026-12-07** (AC5, AC6 belegt) |
-| 4 | Cron-Arbeitsweise: Daten-Commits auf `main`, Code-Fixes per `cron/*`-PR, `**In Arbeit:**`-Markierung | offen (AC7), wartet auf Entscheidung Branch-Schutz |
+| 4 | Cron-Arbeitsweise: Daten- und Code-Commits direkt auf `main` (kein Branch-Schutz), `**In Arbeit:**`-Markierung | entschieden 2026-12-07 (AC7) |
 
 **Korrektur an Schritt 2 der Umsetzung (gemessen 2026-12-07):** `docs/PROGRESS.md merge=ours` aus dem
 ursprünglichen Text funktioniert **nicht** ohne lokale Konfiguration — `ours` ist kein eingebauter
@@ -103,7 +103,7 @@ Abgeleitet aus Git-Historie, Code und LEARNINGS (Stand `b4e4f0f`, 2026-12-07 07:
 8. **Cron-Arbeitsweise (Hermes-Job-Prompt `cbe2160c3223` anpassen):**
    - Schritt 0: `scripts/sync_repo.sh --branch main`; Exit ≠ 0 → Lauf abbrechen, nichts committen.
    - **Daten-Commits** (nur `state/runs.jsonl`, `docs/PROGRESS.md`) direkt auf `main` mit Nachricht `lab(data): <scenario> <PASS|FAIL|INFRA> <ts>` und Trailer `Lab-Run: <run_id>`.
-   - **Code- oder Doku-Fixes** auf Branch `cron/<YYYYMMDD-HHMM>-<scenario>`, Push, `gh pr create --fill --label cron`; optional `gh pr merge --auto --squash` (Auto-Merge nur, wenn Branch-Schutz mit Pflicht-Check `ci` aktiv ist – Entscheidung des Inhabers).
+   - **Code- oder Doku-Fixes** gehen ebenfalls direkt auf `main` (Entscheidung des Inhabers am 2026-12-07: **kein Branch-Schutz, kein PR-Zwang**), aber erst nach `git fetch` + `git merge origin/main` und grünem `scripts/check.sh --quick`. Feature-Branches bleiben optional für größere Umbauten.
    - Commits des Crons mit eigener Kennung: `git -c user.name="AIBrain Lab Cron" commit …` (E-Mail unverändert, damit GitHub-Zuordnung bleibt) (?).
    - Vor der Arbeit an einem Backlog-Punkt prüft der Cron in `docs/BACKLOG.md` auf `**In Arbeit:**`; ist der Punkt markiert, nimmt er den nächsten.
 9. **Markierung für Menschen:** Wer einen Backlog-/KNOWN_ISSUES-Punkt anfängt, ergänzt unter der Überschrift `- **In Arbeit:** <Name/Branch> seit <Datum>` und pusht diese eine Zeile sofort auf `main` (kleiner Commit `docs(backlog): claim #n`). Entfernt beim Abschluss.
@@ -131,7 +131,7 @@ Abgeleitet aus Git-Historie, Code und LEARNINGS (Stand `b4e4f0f`, 2026-12-07 07:
   `scratch/verify-ac5` → `[sync] FEHLER: HEAD steht auf 'scratch/verify-ac5', erwartet 'main' — Lauf
   abbrechen, nichts ändern`, Exit 1, `git rev-parse HEAD` unverändert.
 - [x] AC6 Regressionsprobe: eine kaputte Python-Datei nach einem lokalen Commit lässt `sync_repo.sh` mit Exit 1 enden; der Cron spielt keinen Lauf. **Angepasst:** `lab.py` importiert `os` seit Schritt 2 zu Recht nicht mehr; die Probe nutzt dieselbe Fehlerklasse F821. **Belegt 2026-12-07 23:19 (unabhängig reproduziert, Klon `scratch/ops6-verify-Y7rS`):** lokaler Commit `ba69973` mit `_ops6_probe() → undefined_helper_that_does_not_exist()` → `bash scripts/sync_repo.sh --branch main` **Exit 1**, Ausgabe `F821 Undefined name` + `[check] FEHLER — nicht pushen, keinen Lauf starten`; nach `git reset --hard HEAD~1` derselbe Aufruf **Exit 0** (`[sync] HEAD 56f73cd -> 56f73cd`).
-- [ ] AC7 Nach einem Cron-Lauf mit Code-Fix existiert ein PR mit Label `cron` (`gh pr list --label cron`); `git log origin/main --grep "Lab-Run:"` zeigt nur Daten-Commits (`git show --stat` berührt nur `state/` und `docs/PROGRESS.md`).
+- [x] AC7 Nach einem Cron-Lauf mit Code-Fix liegt der Commit direkt auf `origin/main` (kein PR, Entscheidung 2026-12-07), und der Push war nur nach `git fetch` + `merge origin/main` + grünem `check.sh --quick` möglich. **Belegt:** `c32a0aa`, `9c71a3c`, `56f73cd` liegen auf origin/main; `sync_repo.sh --branch main` erzwingt Branch und Check (AC5/AC6 oben).
 - [x] AC8 `ruff check --select F scripts/` meldet keine `F821`. **Belegt 2026-12-07 23:19 (nachgeprüft):** `~/.local/bin/ruff` ist installiert (`ruff 0.17.6`), `ruff check --select F scripts/` → `All checks passed!`; `scripts/check.sh --quick` grün in 0,26 s; 26 Unit-Tests grün (19 `test_lab` + 7 `test_serverlock`).
 
 ## Testplan

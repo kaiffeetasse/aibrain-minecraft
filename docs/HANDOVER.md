@@ -475,6 +475,10 @@ weil ein Lauf sonst mit „ruff fehlt / Server war aus / Schritte offen" endet:
   dokumentieren und die nächste Story beginnen.
 - `ruff` ist installiert (`~/.local/bin/ruff`, 0.17.6); `ruff check --select F scripts/`
   ist sauber und gehört vor jeden Commit.
+- **Branch-Schutz: entschieden am 2026-12-07 — keiner.** `main` bleibt ungeschützt,
+  Cron und Entwickler pushen direkt, aber nur nach `git fetch` + `git merge origin/main`
+  und grünem `scripts/check.sh --quick`. Feature-Branches sind optional für größere
+  Umbauten, kein PR-Zwang.
 
 ---
 
