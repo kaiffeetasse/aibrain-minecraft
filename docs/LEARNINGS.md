@@ -764,3 +764,65 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Beleg:** NBT-Inventar per `data get entity`, Spielmodus 0, Server-Kill-Zähler zombie=2, skeleton=0.
 - **Beobachtung:** Der Agent meldete „killed 2 zombies plus a skeleton“. Der Zähler kennt kein vom Bot getötetes Skelett. Knochen und Pfeile lagen von einem Skelett herum, das anders starb.
 - **Regel:** Die Abnahme stützt sich nur auf Server-Zustand, also Zähler, NBT und Statistik. Die Zusammenfassung des Agenten ist eine Behauptung.
+
+## 2026-12-07 · WalkTask verbrauchte Wegpunkte, die der Körper nie erreichte
+
+- **Erkenntnis:** Ein Körper, der in eine Grube gefallen war, „lief" die Wegpunkte der
+  Oberflächenroute 1,5 Blöcke über sich ab, verbrauchte den ganzen Pfad und meldete
+  `arrived` an einem Ziel, auf dem er nie stand.
+- **Ursache:** `WalkTask` wertete einen Wegpunkt als erreicht, wenn horizontal ≤ 0,6 **und
+  vertikal ≤ 1,2** Blöcke Abstand waren, und `finish()` akzeptierte 1,0 Block Höhendifferenz.
+  Movement ist kinematisch: ein echter Treffer liegt exakt auf der Fußhöhe des Wegpunkts.
+- **Fix:** `gg.kai.aibrain.util.ReachRule` (horizontal 0,6 / vertikal 0,35) entscheidet für
+  Wegpunkt **und** Ziel; der Index rückt nur noch vor, wenn die Regel erfüllt ist.
+- **Beleg:** Lauf 06:22:32 `planned 45 waypoints from 98,146,-32`, Körper `104.1,141.5` bei
+  Wegpunkt `104.5,143.0` → `reached 6/45` (alter Stand); 06:23:53 `WalkTask arrived at
+  119,133,-10` für Ziel `118,134,-10`. Nach dem Fix (Lauf 06:37): keine Ankunft mehr unterhalb
+  des Ziels, stattdessen `stuck at 124,136,-18` vor der 1-Block-Stufe (nächste Ursache).
+- **Regel:** „Erreicht" heißt: dieselbe Fußhöhe. Halbe Blöcke sind ein Sprung, keine Ankunft.
+
+## 2026-12-07 · Eine 1-Block-Stufe galt als Ankunft (Bot kletterte nie)
+
+- **Erkenntnis:** Stand der Körper exakt unter einem Wegpunkt/einer `/aibrain goto`-Zelle
+  (horizontal 0, 1 Block höher), antwortete `stepStraight` sofort `true` („angekommen") und
+  bewegte sich nicht. Der Bot hing 80 Ticks vor jeder Stufe, drei Re-Plaans änderten nichts.
+- **Ursache:** Der Kurzschluss `|dy| <= 1.0 → return true` sitzt **vor** dem Kletterzweig;
+  `climbVertically` wurde für genau den 1-Block-Fall nie aufgerufen.
+- **Fix:** Nur `|dy| <= 0.001` gilt als angekommen; jeder andere senkrechte Unterschied geht
+  durch `climbVertically` (1 Block pro Tick).
+- **Beleg:** Vorher 06:37:40 `stuck at 124,136,-18 … next waypoint 124.5,137.0,-17.5, bot at
+  124.5,136.0,-17.5` (81 Ticks, 0 Bewegung). Nachher 07:02 `aibrain goto 602 102 603`:
+  Körper stieg von y=101.0 auf **y=102.0** (vorher: `arrived:true` bei y=101.5 in 2 Ticks).
+  Offen: derselbe Lauf endete danach mit `stuck at 602,102,603 … bot at 602.5,102.0,603.5` —
+  der Körper stand auf der Zielzelle, der Walk lief trotzdem in den 80-Tick-Timeout
+  (nächste Messung: hat die Zielzelle 602,102,603 überhaupt eine Stützfläche?).
+
+## 2026-12-07 · Auto-Respawn benutzte einen veralteten „letzten sicheren Punkt"
+
+- **Erkenntnis:** Nach einem Tod setzte der Auto-Respawn den Bot 2 s später an dieselbe Stelle
+  zurück, an der er starb; zehn Tode in zwei Minuten (`06:48:01`–`06:49:48`, je „was slain by
+  Zombie" nach ~12 s), bis der Agent mit `virtual player disappeared` abbrach.
+- **Ursache:** `lastSafePos` wird nur aktualisiert, wenn beim 1-s-Tick **kein** Hostile im
+  12-Block-Radius steht; bei Nacht in einer Zombie-Gruppe bleibt der letzte Wert von Mittag
+  stehen und wird beim Respawn ungeprüft wiederverwendet.
+- **Fix:** `BotManager.safeRespawnSpot()` prüft den Kandidaten **beim Respawn** erneut und
+  sucht sonst ringförmig (4-Blöcke-Schritte, 8–64 Blöcke) die nächste Zelle mit zwei Luft-
+  blöcken, festem Boden und ohne Monster im 12-Block-Radius; findet sie nichts, sagt das Log
+  das ausdrücklich (`no hostile-free cell within 64 blocks`).
+- **Beleg (Stand):** Build grün, Deploy 07:02. End-to-End noch **nicht** belegt — seit dem
+  Deploy ist der Bot nicht mehr mit Monstern in Reichweite gestorben; das ist die erste Probe
+  im nächsten Lauf (Logzeile `Auto-respawn: … is not safe any more, searching …`).
+
+## 2026-12-07 · Die Laborwelt am alten Spawn ist ausgehöhlt
+
+- **Erkenntnis:** `aibrain spawn` setzte den Bot auf eine **schwebende Obsidian-Plattform**
+  bei `98,146,-32`; jedes `move_to` – auch auf Nachbarzellen – antwortete `no path`, weil die
+  Umgebung von früheren Läufen bis y=137 abgetragen ist. Der Agent meldete korrekt „trapped on
+  an isolated obsidian platform" (Lauf 06:52, FAIL nach 2 Minuten).
+- **Ursache:** Testaufbau über viele Läufe: gegrabene Schächte/Krater bleiben in
+  `world-survival`; der Weltspawn zeigt weiter auf die zerstörte Stelle.
+- **Fix (Testaufbau, dokumentiert):** `setworldspawn 600 101 600` (unberührtes Gelände,
+  `aibrain spawn` landet auf festem Boden bei `602.5,101,603.5`). Kein `/give`, kein `/summon`.
+- **Beleg:** `Spawn point (600.5, 101.0, 600.5) is not standable, using (602.5, 101.0, 603.5)`;
+  `Pos 602.5 101.0 603.5`, HP 20. Vorher (600,120,600 auf einem Baum) stürzte der Bot 18 Blöcke
+  tief und starb (`Lauf 07:01 → INFRA: Kein AIBrain aktiv`).

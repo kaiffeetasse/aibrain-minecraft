@@ -45,7 +45,17 @@ fi
 after=$(git rev-parse --short HEAD)
 
 if [ "$STASHED" -eq 1 ]; then
-  git stash pop >/dev/null 2>&1 || { log "WARNUNG: Stash konnte nicht sauber zurückgespielt werden"; }
+  # A failed stash pop is a conflict in the working tree, exactly like a pull
+  # conflict: the tree carries conflict markers and the next build/run would
+  # "prove" behaviour from a half-merged file. Measured 2026-12-07 08:04:
+  # pop collided with the mac-docker merge, left UU in docs/*.md, WalkTask.java
+  # and state/runs.jsonl, and still exited 0 — the hourly lab had to stop and
+  # resolve by hand. Exit 1 so the caller aborts instead of building that tree.
+  if ! git stash pop >/dev/null 2>&1; then
+    log "FEHLER: Stash-Konflikt (unmerged files) — Lauf abbrechen, Konflikt manuell lösen:"
+    git diff --name-only --diff-filter=U | sed 's/^/[sync]   /'
+    exit 1
+  fi
 fi
 log "HEAD $before -> $after"
 exit 0

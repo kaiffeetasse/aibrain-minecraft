@@ -20,6 +20,7 @@ import gg.kai.aibrain.bot.BotActions;
 import gg.kai.aibrain.bot.BotTask;
 import gg.kai.aibrain.bot.NavTerrain;
 import gg.kai.aibrain.bot.Navigator;
+import gg.kai.aibrain.util.ReachRule;
 
 /**
  * Follows a precomputed path one waypoint at a time.
@@ -37,7 +38,6 @@ import gg.kai.aibrain.bot.Navigator;
  */
 public final class WalkTask implements BotTask {
 	private static final double SPEED = 0.28;
-	private static final double ARRIVE = 0.6;
 	private static final int DIG_TICKS = 300;
 	/**
 	 * Gravel starts to fall about 2 ticks after its support breaks and needs
@@ -130,13 +130,11 @@ public final class WalkTask implements BotTask {
 
 		while (index < path.size()) {
 			Vec3 waypoint = path.get(index);
-			double dx = waypoint.x - bot.getX();
-			double dz = waypoint.z - bot.getZ();
-			double dy = waypoint.y - bot.getY();
 			if (digPending()) {
 				break;
 			}
-			if (Math.sqrt(dx * dx + dz * dz) <= ARRIVE && Math.abs(dy) <= 1.2) {
+			if (ReachRule.isReached(waypoint.x, waypoint.y, waypoint.z,
+				bot.getX(), bot.getY(), bot.getZ())) {
 				index++;
 			} else {
 				break;
@@ -185,7 +183,11 @@ public final class WalkTask implements BotTask {
 		if (!stepped) {
 			refusedSteps++;
 		}
-		if (stepped && index < path.size() - 1) {
+		// A waypoint is consumed only when the body is really there. The old
+		// version advanced the index on every successful step, so a body that
+		// stopped one block short still walked off the list.
+		if (stepped && index < path.size() - 1 && ReachRule.isReached(next.x, next.y, next.z,
+			bot.getX(), bot.getY(), bot.getZ())) {
 			index++;
 		}
 
@@ -302,11 +304,15 @@ public final class WalkTask implements BotTask {
 		// position instead of the floored block position: flooring turned a
 		// diagonal offset of two blocks into "2.0" and every value below it
 		// into a claimed arrival. Standing on the goal block is <= 0.71.
+		//
+		// The vertical part is strict: "arrived" at 119,133,-10 for goal
+		// 118,134,-10 (2026-12-07 06:23:53) was one block BELOW the goal and
+		// 0.6 aside — the agent then planned from a cell it never occupied.
 		double dx = bot.getX() - (goal.getX() + 0.5);
 		double dz = bot.getZ() - (goal.getZ() + 0.5);
 		double horizontal = Math.sqrt(dx * dx + dz * dz);
 		double vertical = Math.abs(bot.getY() - goal.getY());
-		if (horizontal > 1.0 || vertical > 1.0) {
+		if (horizontal > 1.0 || vertical > ReachRule.VERTICAL) {
 			// A collapsed path must never be reported as an arrival.
 			fail(String.format("stopped %.1f blocks away (%.1f vertical) from the goal at %s",
 				horizontal, vertical, bot.blockPosition().toShortString()));

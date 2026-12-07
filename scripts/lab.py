@@ -17,13 +17,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 import time
 from pathlib import Path
 
-from rcon import run
 import mcenv
+from rcon import run
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"

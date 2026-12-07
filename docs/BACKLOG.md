@@ -406,6 +406,54 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   einer Sekunde abbrach, wurde 05:16 nicht mehr verworfen; der Lauf plante 43 Wegpunkte und
   erreichte Wegpunkt 5 auf dem Boden.
 
+## 19. Wegpunkte wurden 1,5 Blöcke unter dem Pfad verbraucht (falsche Ankunft)
+
+- **Beobachtung:** Lauf 06:22 (`bow-from-spider`) · Körper fiel in eine Grube, „lief" aber die
+  Oberflächen-Wegpunkte 1,5 Blöcke über sich ab (`reached 6/45`), und 06:23:53 meldete
+  `WalkTask arrived at 119,133,-10` für das Ziel `118,134,-10` (ein Block tiefer, 0,6 daneben).
+- **Ursache:** `WalkTask` akzeptierte Wegpunkte mit **1,2** Blöcken Höhendifferenz, `finish()`
+  **1,0**; Movement ist kinematisch, ein echter Treffer liegt exakt auf Fußhöhe.
+- **Fix:** `util/ReachRule` (horizontal 0,6 / vertikal 0,35) für Wegpunkt und Ziel; Index rückt
+  nur bei erfüllter Regel vor. Unit-Test `ReachRuleTest` (5 Fälle, grün).
+- **Offen (aus demselben Lauf):** `stuck at 602,102,603 … bot at 602.5,102.0,603.5` — der Körper
+  stand auf der Zielzelle, der Walk lief trotzdem in den Timeout. Nächste Messung: hat die
+  Zielzelle eine Stützfläche, und warum greift `ReachRule` dort nicht? (Log 07:02:52)
+
+## 20. 1-Block-Stufe galt als Ankunft — der Bot kletterte nie (erledigt 2026-12-07 07:02)
+
+- **Beobachtung:** Lauf 06:37 `stuck at 124,136,-18 … next waypoint 124.5,137.0,-17.5, bot at
+  124.5,136.0,-17.5` — 81 Ticks Stillstand, drei Re-Plaans mit demselben Ergebnis; dasselbe
+  Muster an jeder Stufe (`104.3,141.0` unter `104.5,142.0`).
+- **Ursache:** `BotActions.stepStraight` behandelte `|dy| <= 1.0` bei horizontaler Distanz ≤ 0,25
+  als „angekommen" (`return true`) und rief `climbVertically` nur für > 1,0 auf — genau die
+  1-Block-Stufe wurde also nie geklettert.
+- **Fix:** Nur `|dy| <= 0.001` ist eine Ankunft; alles andere geht durch `climbVertically`.
+- **Beleg:** `aibrain goto 602 102 603` → Körper von y=101.0 auf **y=102.0** (vorher `arrived`
+  bei 101.5 ohne Bewegung).
+
+## 21. Auto-Respawn setzte den Bot in dieselbe Mob-Gruppe (Fix eingebaut, Beleg offen)
+
+- **Beobachtung:** Zehn Tode in zwei Minuten (`06:48:01`–`06:49:48`), jeder ~12 s nach dem
+  Respawn an derselben Stelle („was slain by Zombie"), Lauf endet `virtual player disappeared`.
+- **Ursache:** `lastSafePos` bleibt bei Nacht in einer Zombie-Gruppe auf einem alten Wert
+  stehen und wurde beim Respawn ungeprüft benutzt.
+- **Fix:** `BotManager.safeRespawnSpot()` prüft beim Respawn erneut (Monster im 12-Block-Radius)
+  und sucht ringförmig (8–64 Blöcke) eine freie, standfeste Zelle; sonst ehrliche Warnung.
+- **Beleg:** Build/Deploy 07:02, Logzeile erwartet: `Auto-respawn: … is not safe any more,
+  searching for a hostile-free cell`. Bis jetzt kein Tod mit Monstern in Reichweite → offen.
+
+## 22. Laborwelt am alten Spawn ist ausgehöhlt — Weltspawn verlegt (Testaufbau)
+
+- **Beobachtung:** Lauf 06:52 · Bot auf schwebender Obsidian-Plattform `98,146,-32`, jedes
+  `move_to` (auch 1 Block) `no path`; der Agent brach nach 2 Minuten korrekt ab.
+- **Ursache:** Hunderte Läufe haben den Bereich bis y=137 abgetragen; der Weltspawn zeigt
+  weiterhin dorthin.
+- **Testaufbau:** `setworldspawn 600 101 600` (unberührtes Gelände; Spawn landet auf festem
+  Boden `602.5,101,603.5`). Kein `/give`, kein `/summon`, im Lauf dokumentiert.
+- **Offen:** Prüfen, ob die neue Umgebung Spinnen in erreichbarer Nähe hat (erste Probe im
+  nächsten Lauf; sonst Spawn weiter verschieben).
+
+
 ## Erledigt
 
 ### Spawn fiel durch einen alten 1×1-Schacht — erledigt 2026-12-07 02:30

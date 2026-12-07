@@ -36,9 +36,28 @@ public final class GridAStar {
 	}
 
 	public static List<Node> find(World world, Node start, Node goal, int maxNodes, int goalRadius) {
+		return search(world, start, goal, maxNodes, goalRadius).path();
+	}
+
+	/**
+	 * Search result: the path ({@code null} when none), how many nodes were
+	 * expanded, and whether the node budget ran out.
+	 *
+	 * <p>Without the last two fields a caller cannot tell "nothing leads there"
+	 * from "I stopped looking": both were a bare {@code null}, so every
+	 * failure read the same and the agent retried the same unreachable goal.
+	 * Measured 2026-12-07 08:13–08:18: 20 × {@code no path from … to …} in
+	 * five minutes, one of them a one-block move, without a single hint which
+	 * of the two it was.</p>
+	 */
+	public record Outcome(List<Node> path, int expanded, boolean exhausted) {
+	}
+
+	/** Like {@link #find}, but says whether the budget or the terrain stopped the search. */
+	public static Outcome search(World world, Node start, Node goal, int maxNodes, int goalRadius) {
 		if (!world.inBounds(start.x(), start.y(), start.z())
 			|| !world.inBounds(goal.x(), goal.y(), goal.z())) {
-			return null;
+			return new Outcome(null, 0, false);
 		}
 
 		PriorityQueue<Open> open = new PriorityQueue<>((a, b) -> Double.compare(a.f(), b.f()));
@@ -52,10 +71,10 @@ public final class GridAStar {
 		while (!open.isEmpty()) {
 			Node current = open.poll().node();
 			if (isGoal(current, goal, goalRadius)) {
-				return reconstruct(parent, current);
+				return new Outcome(reconstruct(parent, current), expanded, false);
 			}
 			if (expanded >= maxNodes) {
-				return null;
+				return new Outcome(null, expanded, true);
 			}
 			expanded++;
 
@@ -88,7 +107,7 @@ public final class GridAStar {
 				}
 			}
 		}
-		return null;
+		return new Outcome(null, expanded, false);
 	}
 
 	public static double heuristic(Node a, Node b) {

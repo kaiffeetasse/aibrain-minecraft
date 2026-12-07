@@ -254,4 +254,45 @@ class NavigatorTest {
 		FakeTerrain terrain = new FakeTerrain(0).wall(5, 3, 5.0).lava(5, 1, 1).lava(5, 2, 1);
 		assertNull(Navigator.plan(terrain, START, goal, NODES, true));
 	}
+
+	@Test
+	void namesBlockedTerrainWhenNothingReachesTheGoal() {
+		// Unbreakable wall across the only corridor: the search runs out of open
+		// nodes, so the honest reason is the terrain, not the budget.
+		FakeTerrain terrain = new FakeTerrain(2).wall(5, 3, -1.0);
+		assertNull(Navigator.plan(terrain, START, new BlockPos(10, 1, 0), NODES, true));
+		assertTrue(Navigator.lastFailure().contains("no legal move"), Navigator.lastFailure());
+	}
+
+	@Test
+	void namesTheUsedUpSearchBudget() {
+		// A two-node budget cannot cross a five-block corridor, and the reply has
+		// to say so — "unreachable" and "stopped looking" were the same string
+		// before, so the agent retried goals that only needed a bigger budget.
+		FakeTerrain terrain = new FakeTerrain(3).wall(5, 3, 5.0);
+		assertNull(Navigator.plan(terrain, START, new BlockPos(10, 1, 0), 2, true));
+		assertTrue(Navigator.lastFailure().contains("budget exhausted"), Navigator.lastFailure());
+	}
+
+	@Test
+	void namesTheRangeLimit() {
+		assertNull(Navigator.plan(new FakeTerrain(2), START, new BlockPos(500, 1, 0), NODES, true));
+		assertTrue(Navigator.lastFailure().contains("planner stops at 128"), Navigator.lastFailure());
+	}
+
+	@Test
+	void clearsTheFailureReasonOnSuccess() {
+		assertNull(Navigator.plan(new FakeTerrain(2).wall(5, 3, -1.0), START, new BlockPos(10, 1, 0), NODES, true));
+		assertTrue(!Navigator.lastFailure().isEmpty());
+		assertNotNull(Navigator.plan(new FakeTerrain(2), START, new BlockPos(10, 1, 0), NODES, true));
+		assertEquals("", Navigator.lastFailure());
+	}
+
+	@Test
+	void shortGoalsGetTheLargerNodeBudget() {
+		// 2026-12-07 08:25:50: a five-block move inside a cave exhausted the
+		// 6000-node default. Short goals are cheap to finish, so they get more.
+		assertTrue(Navigator.budgetFor(START, new BlockPos(5, 1, 0)) > 6000);
+		assertEquals(6000, Navigator.budgetFor(START, new BlockPos(100, 1, 0)));
+	}
 }
