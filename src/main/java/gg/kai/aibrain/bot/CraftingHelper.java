@@ -13,6 +13,7 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
@@ -177,7 +178,7 @@ public final class CraftingHelper {
 				if (width * height < slotsCount) {
 					continue;
 				}
-				int[] mapping = mapSlots(slots, slotsCount, width, height);
+				int[] mapping = mapSlots(slots, slotsCount, width, height, recipe instanceof ShapelessRecipe);
 				if (mapping == null) {
 					continue;
 				}
@@ -200,9 +201,17 @@ public final class CraftingHelper {
 	}
 
 	/** Maps recipe slot indexes onto a wider grid while preserving rows. */
-	private static int[] mapSlots(IntList slots, int slotsCount, int width, int height) {
+	static int[] mapSlots(IntList slots, int slotsCount, int width, int height, boolean shapeless) {
 		int[] mapping = new int[width * height];
 		java.util.Arrays.fill(mapping, -1);
+		// Shapeless recipes ignore positions (verified: ShapelessRecipe.matches only counts items),
+		// so up to 4 ingredients can simply fill the grid row by row, e.g. 3 in the 2x2 inventory grid.
+		if (shapeless && slotsCount <= 4 && slotsCount <= width * height) {
+			for (int i = 0; i < slotsCount; i++) {
+				mapping[i] = slots.getInt(i);
+			}
+			return mapping;
+		}
 		// Try to find the recipe's own width so rows stay rows.
 		for (int recipeWidth = 1; recipeWidth <= 3; recipeWidth++) {
 			if (slotsCount % recipeWidth != 0) {
@@ -347,7 +356,8 @@ public final class CraftingHelper {
 						continue;
 					}
 					int[] mapping = mapSlots(recipe.placementInfo().slotsToIngredientIndex(),
-						recipe.placementInfo().slotsToIngredientIndex().size(), grid[0], grid[1]);
+						recipe.placementInfo().slotsToIngredientIndex().size(), grid[0], grid[1],
+						recipe instanceof ShapelessRecipe);
 					if (mapping == null || maxCrafts(bot, recipe.placementInfo().ingredients(), mapping) <= 0) {
 						continue;
 					}
