@@ -91,6 +91,23 @@ public final class BotActions {
 		}
 
 		if (!fits(bot, nextX, nextY, nextZ)) {
+			// The 0.6-wide body hits the next column 0.3 blocks before its
+			// centre enters it, so the centre-cell test above never sees a
+			// one-block step. Measured 2026-12-07 02:24: the body stopped
+			// 0.3 blocks short of 113,133 (centre still in 112,133, box
+			// already in 113,133), was centred back and every walk over a
+			// step failed with "stuck". Lift onto the step instead: the
+			// cell 0.35 ahead at feet level must be solid, the two cells
+			// above it free.
+			if (nextY == current.y) {
+				BlockPos ahead = BlockPos.containing(nextX + ux * 0.35, nextY + 0.1, nextZ + uz * 0.35);
+				if (!isPassable(level, ahead)
+					&& isPassable(level, ahead.above()) && isPassable(level, ahead.above(2))) {
+					nextY += 1.0;
+				}
+			}
+		}
+		if (!fits(bot, nextX, nextY, nextZ)) {
 			// The step is kinematically applied, so nothing keeps the 0.6-wide
 			// box inside one cell. Off-centre in a 1x1 shaft it overlaps the
 			// wall and vanilla suffocates the bot inside a cell that reads as

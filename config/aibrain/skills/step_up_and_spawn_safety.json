@@ -1,0 +1,14 @@
+{
+  "name": "step_up_and_spawn_safety",
+  "when_to_use": "When move_to to a cell one block higher returns 'stuck', or a run starts with the body falling into a shaft at the world spawn.",
+  "steps": [
+    "If a walk fails with 'stuck at ... heading to waypoint N' and the goal is one block higher, it is NOT missing terrain: the old body-width collision is fixed, so retry the same goto once before digging.",
+    "BotManager.spawn now logs 'Spawn point ... is not standable, using ...' — use the logged position as the start, not the configured world spawn.",
+    "To prove a step-up, place a block at feet level one cell ahead (setblock), then /aibrain goto the cell above it; expect 'arrived' in under 10 ticks.",
+    "Clean up a test step with setblock <pos> minecraft:air afterwards."
+  ],
+  "notes": "Fixes of 2026-12-07 02:30-02:31 (BotManager.safeStandPosition, BotActions.stepToward step lift). Do not trust old notes claiming the bot 'cannot jump'.",
+  "success": 2,
+  "failures": 0,
+  "updated": 1796607915957
+}

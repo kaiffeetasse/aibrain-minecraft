@@ -351,8 +351,48 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Hinweis:** Die 6000-Knoten-Grenze (`Navigator.DEFAULT_NODES`) und die reine Boden-Navigation
   (kein Graben) sind die naheliegenden Ursachen; vor dem Fix messen, ob ein Etappenziel von 20–30 Blöcken
   überhaupt erreichbar ist.
+- **Neu 02:21 (Ursache war eine andere):** Der `no path` von `107,134,-33` nach `115,138,-45` (15 Blöcke)
+  und die `stuck`-Meldungen an 1-Block-Stufen kamen **nicht** von der Distanz, sondern vom Körperbreiten-
+  Fehler in `BotActions.stepToward` (behoben 02:31, siehe Erledigt und `docs/LEARNINGS.md`). Nach dem Fix
+  lief der Bot im selben Terrain ohne Zwischenziel über die Oberfläche und tötete eine Spinne. Die
+  Etappen-Frage für **> 90 Blöcke** (Etappenziel, letzter erreichbarer Punkt) ist damit noch ungemessen.
+
+## 17. `bow-from-spider`: eine Spinne pro Lauf, dann LLM-Timeout (02:41)
+
+- **Beobachtung:** Lauf 2026-12-07 02:41 (158 Schritte): genau **ein** `AttackTask ok: defeated 1 target(s)`,
+  danach `minecraft:string x2` im Inventar (Bogen braucht 3), Rest des Laufs Graben und Suchen; Ende mit
+  `Agent failed: model request timed out` (02:40:45), Prüfung `bow — none of minecraft:bow`.
+- **Ziel:** (a) `lab.py` markiert `model request timed out` als **INFRA** (wie „no API key") — der Lauf sagt
+  nichts über den Bot aus; (b) nach einem Kill muss die Suche nach weiteren Spinnen (Radius 32) vor dem
+  Weiterreisen kommen, statt einen Tunnel zu graben; (c) Messgröße: `runs.jsonl` mit ≤ 2 Kills und
+  `string < 3` ist FAIL **mit** Ursache, aber ohne Timeout.
+- **Prüfung:** Lauf mit `model request timed out` erzeugt `"infra"` und keine PROGRESS-Zeile; ein Lauf mit
+  zwei Kills endet mit `minecraft:string ≥ 3` oder nennt „keine weitere Spinne im 32-Block-Radius".
 
 ## Erledigt
+
+### Spawn fiel durch einen alten 1×1-Schacht — erledigt 2026-12-07 02:30
+
+- **Beobachtung:** 01:09 `Spawned virtual player 'AIBrain' at 96.5 145.0 -31.5`; um 01:09:21 stand der Bot
+  auf `96,128,-32`, danach 14 × `move_to` mit `no path`/`stuck` (Wände auf allen vier Fußseiten).
+- **Ursache:** Der RCON-Spawnpunkt liegt auf dem Weltspawn, den frühere Läufe 17 Blöcke tief ausgehöhlt haben.
+- **Fix:** `BotManager.safeStandPosition()` verlegt auf die nächste Zelle mit zwei Luftblöcken, festem Boden
+  darunter und freiem horizontalem Nachbarn; Log `Spawn point (96.5, 145.0, -31.5) is not standable,
+  using (95.5, 145.0, -31.5) instead`.
+- **Beleg:** Lauf 02:21 startete auf `[95.5, 145.0, -31.5]`, 189 Schritte auf der Oberfläche (vorher 0
+  brauchbare Bewegungen).
+
+### 1-Block-Aufstieg war unbaubar (Körperbreite vs. Zellraster) — erledigt 2026-12-07 02:31
+
+- **Beobachtung:** `walk[1/2: stuck at 112,133,-32 heading to waypoint 1]` bei Ziel `113,134,-32`; der Agent
+  notierte danach fälschlich „bot cannot jump".
+- **Ursache:** Die 0,6 breite Box stößt 0,3 Blöcke vor der Zellmitte an die Stufe; `stepToward` prüfte nur die
+  Zelle der Mitte, zentrierte danach zurück und kam nie hoch.
+- **Fix:** Bei blockierter Box und fester Zelle 0,35 voraus auf Fußhöhe (zwei Zellen darüber Luft) wird
+  `nextY` um 1.0 angehoben.
+- **Beleg:** Kontrollierte Stufe `setblock 99 146 -31 minecraft:dirt` → `/aibrain goto 99 147 -31` →
+  `WalkTask arrived at 99, 147, -31 in 4 ticks`, `Pos 99.1 147.0 -30.9`; im Lauf 02:34:04–06 vier Treffer
+  an einer Spinne bis `0.0` und `minecraft:string x2` (vorher `no hit in 200 ticks` bei 17 Blöcken).
 
 ### `craft` verlor das Ergebnis bei vollem Rucksack — erledigt 2026-12-07 01:07
 

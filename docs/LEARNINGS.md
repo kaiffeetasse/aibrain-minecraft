@@ -570,3 +570,34 @@ Der Stunden-Cronjob ergänzt diese Datei.
   mitten in der Zombie-Gruppe landete (23:54:21–23:56:03). Backlog 15.
 - **Regel:** „nichts im Suchradius" und „existiert nicht" müssen verschiedene Antworten sein — sonst sperrt
   der Anti-Wander-Schutz genau die Bewegung, die den Mob erreicht.
+
+## 2026-12-07 · Spawn fiel in einen alten Schacht; der 1-Block-Aufstieg war unbaubar
+
+- **Erkenntnis:** Zwei Ursachen hielten `bow-from-spider` fest. (1) Der RCON-Spawnpunkt (96.5, 145, -31.5)
+  lag über einem 17 Blöcke tiefen 1×1-Schacht aus früheren Läufen — der Körper fiel auf y=128, und **jede**
+  Bewegung endete `no path`/`stuck`. (2) `BotActions.stepToward` konnte **prinzipiell keinen** 1-Block-Aufstieg:
+  der 0,6 breite Körper stößt 0,3 Blöcke **vor** der Zellmitte an die Stufe, geprüft wurde aber nur die Zelle
+  der noch nicht erreichten Mitte; danach zentrierte der Code den Körper zurück → 80 Ticks Stillstand → `stuck`.
+- **Ursache:** (1) Der Weltzustand ist persistent, der Lab-Startpunkt wird nicht zurückgesetzt. (2) Die
+  Stufenprüfung lief am Zellraster statt an der Körperbreite.
+- **Fix:** `BotManager.safeStandPosition()` verlegt den Spawn auf die nächste Zelle mit zwei Luftblöcken,
+  festem Boden darunter und mindestens einem freien horizontalen Nachbarn (Suche ±8 horizontal, ±12 vertikal)
+  und loggt die Verlegung. `BotActions.stepToward` hebt den Körper um 1.0, wenn die Box bereits in die nächste
+  Spalte ragt und dort auf Fußhöhe ein fester Block mit zwei freien Zellen darüber liegt.
+- **Beleg:** (a) Alter Lauf 01:09: `Spawned virtual player 'AIBrain' at 96.5 145.0 -31.5`; um 01:09:21 stand
+  der Bot auf `96,128,-32`, danach 14 × `move_to` → `no path`/`stuck`. Neuer Build: Log
+  `Spawn point (96.5, 145.0, -31.5) is not standable, using (95.5, 145.0, -31.5) instead`; Lauf 02:21 startete
+  auf `[95.5, 145.0, -31.5]` und arbeitete 189 Schritte auf der Oberfläche.
+  (b) Kontrollierte Stufe: `setblock 99 146 -31 minecraft:dirt` (Fußhöhe, eine Zelle voraus), dann
+  `/aibrain goto 99 147 -31` → `MoveToTask: planned 2 waypoints`, `WalkTask arrived at 99, 147, -31 in 4 ticks`,
+  Status `Pos 99.1 147.0 -30.9`; Testblock danach wieder Luft.
+  (c) Im Szenariolauf 02:34:04–06 tötete der Bot eine Spinne im Nahkampf (`AttackTask hit minecraft:spider:
+  14.0 -> 10.0 -> 6.5 -> 3.0 -> 0.0`, `AttackTask ok: defeated 1 target(s)`) und sammelte
+  `minecraft:string x2` — vorher (01:15 / 02:21) endete derselbe Versuch mit `no hit in 200 ticks` bei
+  17 Blöcken Distanz.
+- **Offen:** Das Szenario bleibt FAIL: 2 Fäden < 3 für den Bogen, und der Lauf endete bei Schritt 158 mit
+  `Agent failed: model request timed out` (DeepSeek, 150 s). Siehe Backlog.
+- **Regel:** Ein `stuck` an einer 1-Block-Stufe ist ein Körperbreiten-Fehler im Bewegungs-Code, keine
+  Geländeeigenschaft — erst den Schritt selbst testen (`setblock` + `goto`), bevor gegraben wird. Agenten-
+  Notizen („can't jump", „crafting is broken") sind Hypothesen; die falschen `memory.json`-Einträge wurden
+  hier entfernt und durch belegte Fakten ersetzt.
