@@ -1,0 +1,13 @@
+{
+  "name": "diagnose_movement_block_with_rcon",
+  "when_to_use": "The bot reports 'stuck' or 'no path' in a small area and you must decide whether the world geometry or the movement code is the cause.",
+  "steps": [
+    "read the failing WalkTask line: it names the next waypoint and the body position",
+    "probe the cells around that waypoint with: execute if block <x> <y> <z> minecraft:air run data get entity AIBrain Health -- a reply means air, no reply means solid (data get block only works for block entities)",
+    "reproduce with: tp AIBrain <x> <y> <z>, then /aibrain goto <target>, then aibrain status and the log",
+    "test the same goal on a straight axis and then diagonally: if straight steps work and the diagonal refuses, the step-up check is the suspect",
+    "check whether the waypoint needs a 2-block climb (A* plans it, the body cannot do it) or a diagonal 1-block step (corner collision)",
+    "only then change code, and log the measured coordinates in the commit message"
+  ],
+  "notes": "Measured 2026-12-07: cell 103,137,-30 solid with 138/139 air is a normal 1-block step, yet the body at 102.7,137,-30.1 did not move for 81 ticks because the step is diagonal. A '/aibrain goto' two blocks away also answered 'no path' while a 13-waypoint plan to a farther cell succeeded seconds earlier -- the Navigator node cap is a separate cause, do not mix them."
+}

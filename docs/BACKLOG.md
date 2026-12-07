@@ -271,7 +271,7 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   liefert für `farm-wheat` `None` (bleibt „noch nie gelaufen"), `next_scenario()` → `bow-from-spider`,
   PROGRESS-Zeile `farm-wheat · INFRA · bot offline: Kein AIBrain aktiv`.
 
-## 13. Startinventar macht Item-Prüfungen wertlos (falscher PASS 22:33)
+## 13. ~~Startinventar macht Item-Prüfungen wertlos (falscher PASS 22:33)~~ — erledigt 2026-12-07 05:11
 
 - **Beobachtung:** `wood-to-sword` 2026-12-06 22:33:15 wurde mit **PASS** gewertet, obwohl der Agent nach
   13 Schritten als „agent is looping: the same call (drop) repeated four times" abbrach und **keinen
@@ -288,6 +288,16 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   (c) `runs.jsonl` markiert Datensätze mit unverändertem Startinventar als `stale_start`.
 - **Prüfung:** `wood-to-sword` darf nur PASS sein, wenn `first_craft_step != null` **und**
   `sword_gained >= 1`. Der Datensatz von 22:33:15 ist als ungültige Messung zu behandeln.
+- **Erledigt 2026-12-07 05:11:** `lab.py` hat jetzt `start_inventory` je Szenario. Der Testaufbau
+  ist `aibrain remove` + Schreiben von `config/aibrain/AIBrain-inventory.json` + `aibrain spawn`
+  (kein `/give`); die Prüfungen sind auf `check_gained`/`check_gained_any` umgestellt
+  (`Zuwachs = Ende − Start`) und `runs.jsonl` schreibt `inventory_start` + `start_inventory_reset`.
+  - **Beleg 1:** Lauf `bow-from-spider` 04:00:12 wurde mit `"invalid": "start inventory already
+    satisfied the check (18 string + bow: crafted at step 2, no spider hunted)"` markiert und
+    zählt nicht als PASS (PROGRESS-Zeile `INVALID`).
+  - **Beleg 2:** Lauf 05:11:21 startete mit `start_inventory_reset {stick 8, wooden_sword 1}`;
+    die Prüfung lautete `gained none of minecraft:bow (minecraft:bow +0)` — absolute Altbestände
+    können keinen PASS mehr erzeugen.
 
 ## 14. `aibrain remove` lässt die Spieler-Entity samt Inventar in der Welt
 
@@ -336,7 +346,103 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Prüfung:** `difficulty normal`, Zombie ≤ 10 Blöcke → entweder `AttackTask ok: defeated` oder Bot
   > 16 Blöcke entfernt mit HP > 10; `runs.jsonl` ohne `virtual player disappeared` in einem PASS-Lauf.
 
+## 16. `move_to` auf ein 96 Blöcke entferntes Ziel endet sofort in „no path" (2026-12-07)
+
+- **Beobachtung:** Lauf `bow-from-spider` 2026-12-07 00:58: `find_entities(type=spider, radius=32)` lieferte
+  den Hint auf eine Spinne bei `140, 133, -120` (≈97 Blöcke); der Agent rief direkt
+  `move_to {x:140,y:133,z:-120}` → Log 00:59:39 `MoveToTask: no path from 96, 128, -32 to 140, 133, -120`,
+  Task nach <1 s FAIL. Danach unternahm der Agent **keinen** zweiten Anlauf (kein Zwischenziel, kein
+  Etappenschritt) und grub sich stattdessen ein. Derselbe Hint-Text empfiehlt ausdrücklich „move_to calls
+  of at most 128 blocks" — genau das schlug fehl.
+- **Ziel:** `MoveToTask`/`Navigator` sollen weite Ziele (> 32 Blöcke) in Etappen laufen: A* je ≤ 32 Blöcke
+  auf ein Zwischenziel in Richtung Ziel (y aus dem Gelände), Abbruch mit dem **letzten erreichbaren Punkt**
+  im Ergebnis. Messgröße: `move_to` auf ein per `find_entities` gemeldetes Ziel > 90 Blöcke erzeugt
+  mindestens eine erfolgreiche Etappe (`walk[… ] -> OK`) oder nennt einen erreichbaren Zwischenpunkt.
+- **Hinweis:** Die 6000-Knoten-Grenze (`Navigator.DEFAULT_NODES`) und die reine Boden-Navigation
+  (kein Graben) sind die naheliegenden Ursachen; vor dem Fix messen, ob ein Etappenziel von 20–30 Blöcken
+  überhaupt erreichbar ist.
+- **Neu 02:21 (Ursache war eine andere):** Der `no path` von `107,134,-33` nach `115,138,-45` (15 Blöcke)
+  und die `stuck`-Meldungen an 1-Block-Stufen kamen **nicht** von der Distanz, sondern vom Körperbreiten-
+  Fehler in `BotActions.stepToward` (behoben 02:31, siehe Erledigt und `docs/LEARNINGS.md`). Nach dem Fix
+  lief der Bot im selben Terrain ohne Zwischenziel über die Oberfläche und tötete eine Spinne. Die
+  Etappen-Frage für **> 90 Blöcke** (Etappenziel, letzter erreichbarer Punkt) ist damit noch ungemessen.
+
+## 17. `bow-from-spider`: eine Spinne pro Lauf, dann LLM-Timeout (02:41)
+
+- **Beobachtung:** Lauf 2026-12-07 02:41 (158 Schritte): genau **ein** `AttackTask ok: defeated 1 target(s)`,
+  danach `minecraft:string x2` im Inventar (Bogen braucht 3), Rest des Laufs Graben und Suchen; Ende mit
+  `Agent failed: model request timed out` (02:40:45), Prüfung `bow — none of minecraft:bow`.
+- **Ziel:** (a) `lab.py` markiert `model request timed out` als **INFRA** (wie „no API key") — der Lauf sagt
+  nichts über den Bot aus; (b) nach einem Kill muss die Suche nach weiteren Spinnen (Radius 32) vor dem
+  Weiterreisen kommen, statt einen Tunnel zu graben; (c) Messgröße: `runs.jsonl` mit ≤ 2 Kills und
+  `string < 3` ist FAIL **mit** Ursache, aber ohne Timeout.
+- **Prüfung:** Lauf mit `model request timed out` erzeugt `"infra"` und keine PROGRESS-Zeile; ein Lauf mit
+  zwei Kills endet mit `minecraft:string ≥ 3` oder nennt „keine weitere Spinne im 32-Block-Radius".
+
+## 18. Diagonale 1-Block-Stufe blockiert den Körper; A* antwortet von dort `no path`
+
+- **Beobachtung (Lauf 2026-12-07 05:16, Build mit dem Divergenz-Fix):** Der Bot stand in
+  `102,137,-31` (Körper `102.7,137.0,-30.1`) und kam 81 Ticks **0,0 Blöcke** weit auf dem Weg zum
+  Wegpunkt `103.5,138.0,-29.5`. Drei Re-Plaans (`MoveToTask: re-planning 1/3 … 3/3`, Log
+  05:17:47–05:18:06) lieferten denselben Wegpunkt, jeder Lauf endete nach 81 Ticks `stuck`;
+  danach `move_to 110,137,-20` mit demselben Ergebnis. Später starb der Bot dort an einem Zombie.
+- **Weltprobe (RCON, `execute if block … minecraft:air run data get entity AIBrain Health`):**
+  Zelle `103,137,-30` **fest**, `103,138,-30` und `103,139,-30` **Luft** — eine gewöhnliche
+  1-Block-Stufe, keine Wand und kein Loch. Der Weg dorthin ist diagonal (x+1, z+1), der 0,6 breite
+  Körper stößt an die Ecke, bevor `stepStraight` die Stufe sieht.
+- **Zweiter Befund:** `/aibrain goto 104 138 -29` antwortete aus derselben Zelle mit
+  `MoveToTask: no path from 102, 137, -31 to 104, 138, -29` (05:19:05), obwohl 9 Sekunden vorher
+  `planned 13 waypoints from 102, 137, -31 to 110, 137, -20` durchlief. Der 6000-Knoten-Deckel
+  (`Navigator.DEFAULT_NODES`) macht Pfadfindung aus dieser Grube unzuverlässig.
+- **Ziel:** (a) Die Stufenprüfung muss auch den **diagonalen** Fall abdecken: beide Nachbarzellen
+  auf Fußhöhe prüfen und, wenn eine davon fest ist, die Stufe über die freie Achse nehmen
+  (nicht zweimal `refuse`). (b) `no path` bei ≤ 8 Blöcken Abstand muss den Knoten-Deckel nennen
+  (und ihn für kurze Ziele anheben), damit „unerreichbar" nicht mit „Budget aufgebraucht"
+  verwechselt wird.
+- **Messgröße:** Ein Lauf, in dem `WalkTask` aus `102,137,-31` mindestens eine Zelle nach
+  `103,138,-30` kommt (`walk[…] -> OK`) oder ein `no path` mit `nodes exhausted` im Text.
+- **Hinweis:** Der Fix aus 05:11 (Divergenz nur noch „Körper unter dem Pfad") ist davon
+  unabhängig und belegt: derselbe Plan, der 05:10:42 mit `body 3D-off by 2.0 blocks` dreimal in
+  einer Sekunde abbrach, wurde 05:16 nicht mehr verworfen; der Lauf plante 43 Wegpunkte und
+  erreichte Wegpunkt 5 auf dem Boden.
+
 ## Erledigt
+
+### Spawn fiel durch einen alten 1×1-Schacht — erledigt 2026-12-07 02:30
+
+- **Beobachtung:** 01:09 `Spawned virtual player 'AIBrain' at 96.5 145.0 -31.5`; um 01:09:21 stand der Bot
+  auf `96,128,-32`, danach 14 × `move_to` mit `no path`/`stuck` (Wände auf allen vier Fußseiten).
+- **Ursache:** Der RCON-Spawnpunkt liegt auf dem Weltspawn, den frühere Läufe 17 Blöcke tief ausgehöhlt haben.
+- **Fix:** `BotManager.safeStandPosition()` verlegt auf die nächste Zelle mit zwei Luftblöcken, festem Boden
+  darunter und freiem horizontalem Nachbarn; Log `Spawn point (96.5, 145.0, -31.5) is not standable,
+  using (95.5, 145.0, -31.5) instead`.
+- **Beleg:** Lauf 02:21 startete auf `[95.5, 145.0, -31.5]`, 189 Schritte auf der Oberfläche (vorher 0
+  brauchbare Bewegungen).
+
+### 1-Block-Aufstieg war unbaubar (Körperbreite vs. Zellraster) — erledigt 2026-12-07 02:31
+
+- **Beobachtung:** `walk[1/2: stuck at 112,133,-32 heading to waypoint 1]` bei Ziel `113,134,-32`; der Agent
+  notierte danach fälschlich „bot cannot jump".
+- **Ursache:** Die 0,6 breite Box stößt 0,3 Blöcke vor der Zellmitte an die Stufe; `stepToward` prüfte nur die
+  Zelle der Mitte, zentrierte danach zurück und kam nie hoch.
+- **Fix:** Bei blockierter Box und fester Zelle 0,35 voraus auf Fußhöhe (zwei Zellen darüber Luft) wird
+  `nextY` um 1.0 angehoben.
+- **Beleg:** Kontrollierte Stufe `setblock 99 146 -31 minecraft:dirt` → `/aibrain goto 99 147 -31` →
+  `WalkTask arrived at 99, 147, -31 in 4 ticks`, `Pos 99.1 147.0 -30.9`; im Lauf 02:34:04–06 vier Treffer
+  an einer Spinne bis `0.0` und `minecraft:string x2` (vorher `no hit in 200 ticks` bei 17 Blöcken).
+
+### `craft` verlor das Ergebnis bei vollem Rucksack — erledigt 2026-12-07 01:07
+
+- **Beobachtung:** `bow-from-spider` 01:04 FAIL; Agent behauptete „crafting is broken". `craft` antwortete
+  `ok:true`, verbrauchte 44 Planken, aber kein gecraftetes Item war im Inventar (36/36 Slots laut
+  `data get entity AIBrain Inventory`).
+- **Ursache:** `CraftingHelper.craft()` rief `Inventory.add()`; bei vollem Hauptrucksack liefert das
+  `false`, der Code warf das Ergebnis per `spawnAtLocation` auf den Boden und meldete trotzdem Erfolg.
+- **Fix:** Platzprüfung (`canHold`) **vor** dem Verbrauch, `free_slots` in jeder Antwort, ehrlicher Fehler
+  `main inventory full (36/36 slots): drop something first — nothing was crafted`; neues Prüfkommando
+  `/aibrain craft <item> <count>`.
+- **Beleg:** 36/36-Inventar → `{"ok":false,"free_slots":0,…}`, Planken unverändert 340; nach `drop 64 dirt`
+  → `{"ok":true,"crafted":4}`, Sticks 576→592, Planken 340→332 (NBT-geprüft). Details in `docs/LEARNINGS.md`.
 
 ### `find_entities` blind jenseits von 64 Blöcken — erledigt 2026-12-06 23:52
 

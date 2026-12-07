@@ -89,13 +89,33 @@ public final class CraftingHelper {
 		int done = 0;
 		String stop = "";
 		for (int i = 0; i < count; i++) {
+			// Check room BEFORE consuming anything. Crafting into a full main
+			// inventory used to consume the ingredients and throw the result on
+			// the ground (Inventory.add returned false), while the tool still
+			// answered ok:true — measured 2026-12-07 01:02 (36/36 slots, 44
+			// planks gone, no item in the inventory; the agent concluded
+			// "crafting is broken").
+			ItemStack preview = preview(bot, plan);
+			if (preview.isEmpty()) {
+				stop = i == 0 ? "ingredients missing" : "ran out of ingredients after " + done;
+				break;
+			}
+			if (!canHold(bot, preview)) {
+				stop = String.format(
+					"main inventory full (%d/%d slots): drop something first — nothing was crafted",
+					BotActions.usedSlots(bot), BotActions.mainSlotCount(bot));
+				break;
+			}
 			ItemStack result = execute(bot, plan);
 			if (result.isEmpty()) {
 				stop = i == 0 ? "ingredients missing" : "ran out of ingredients after " + done;
 				break;
 			}
 			if (!bot.getInventory().add(result)) {
+				// Unreachable after canHold; never hide it if it happens anyway.
 				bot.spawnAtLocation(bot.level(), result);
+				stop = "crafted " + id(item) + " but the main inventory could not take it; result dropped at your feet";
+				break;
 			}
 			done++;
 		}
@@ -111,6 +131,7 @@ public final class CraftingHelper {
 			at.add(placedTable.getZ());
 			json.add("placed_table", at);
 		}
+		json.addProperty("free_slots", BotActions.mainSlotCount(bot) - BotActions.usedSlots(bot));
 		if (done == 0) {
 			json.addProperty("error", stop.isBlank() ? "crafting failed" : stop);
 		} else if (!stop.isBlank()) {
@@ -286,6 +307,30 @@ public final class CraftingHelper {
 			}
 		}
 		return ItemStack.EMPTY;
+	}
+
+	private static ItemStack preview(AIBrainPlayer bot, Plan plan) {
+		CraftingInput input = buildInput(bot, plan.recipe().placementInfo().ingredients(), plan.slotIngredient(),
+			plan.width(), plan.height());
+		if (input == null || !plan.recipe().matches(input, bot.level())) {
+			return ItemStack.EMPTY;
+		}
+		return plan.recipe().assemble(input);
+	}
+
+	/** True when the main inventory can take the whole result stack without dropping it. */
+	private static boolean canHold(AIBrainPlayer bot, ItemStack result) {
+		for (int slot = 0; slot < BotActions.mainSlotCount(bot); slot++) {
+			ItemStack stack = bot.getInventory().getItem(slot);
+			if (stack.isEmpty()) {
+				return true;
+			}
+			if (ItemStack.isSameItemSameComponents(stack, result)
+				&& stack.getCount() + result.getCount() <= stack.getMaxStackSize()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static ItemStack execute(AIBrainPlayer bot, Plan plan) {

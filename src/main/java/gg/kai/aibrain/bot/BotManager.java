@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -92,7 +94,16 @@ public final class BotManager {
 		// bot suffocates forever, even though its own cell is air (measured
 		// 2026-12-06 14:20-14:24 at 96,-32, y=131: lift to 132, fall back,
 		// repeat until death). Centre the spawn on a block instead.
-		Vec3 spawnPos = new Vec3(Math.floor(position.x) + 0.5, position.y, Math.floor(position.z) + 0.5);
+		Vec3 requestedSpawn = new Vec3(Math.floor(position.x) + 0.5, position.y, Math.floor(position.z) + 0.5);
+		// The RCON command source sits on the world spawn, which earlier runs
+		// have hollowed out. Measured 2026-12-07 01:09: the body fell 17
+		// blocks through an old 1x1 shaft to y=128 and every move_to after
+		// that failed ("no path"/"stuck") because solid walls surrounded its
+		// feet on all four sides — the scenario never reached the surface.
+		Vec3 spawnPos = safeStandPosition(level, requestedSpawn);
+		if (!spawnPos.equals(requestedSpawn)) {
+			AIBrainMod.LOGGER.info("Spawn point {} is not standable, using {} instead", requestedSpawn, spawnPos);
+		}
 
 		// A restart clears our static handle but leaves the player in the list,
 		// so spawn must clean up every stale instance of this name first.
@@ -130,6 +141,61 @@ public final class BotManager {
 		bot = player;
 		AIBrainMod.LOGGER.info("Spawned virtual player '{}' at {} {} {} in {}", botName, spawnPos.x, spawnPos.y, spawnPos.z, level.dimension().identifier());
 		return player;
+	}
+
+	/**
+	 * Nearest block a body can stand on and walk away from.
+	 *
+	 * <p>The spawn position is the RCON command source, i.e. the world spawn
+	 * block. Previous lab runs dig shafts right there, so the configured point
+	 * can be air above a 1x1 hole. A body in such a shaft has solid walls on
+	 * all four sides: gravity pulls it to the bottom and every {@code move_to}
+	 * answers "no path" or "stuck" because stepping up needs an air cell.
+	 * Candidates therefore need two blocks of clearance, solid ground
+	 * underneath and at least one free horizontal neighbour.</p>
+	 */
+	private static Vec3 safeStandPosition(ServerLevel level, Vec3 requested) {
+		BlockPos base = BlockPos.containing(requested);
+		BlockPos best = null;
+		double bestScore = Double.MAX_VALUE;
+		for (int dx = -8; dx <= 8; dx++) {
+			for (int dz = -8; dz <= 8; dz++) {
+				for (int dy = 2; dy >= -12; dy--) {
+					BlockPos feet = base.offset(dx, dy, dz);
+					if (!standable(level, feet) || !hasEscape(level, feet)) {
+						continue;
+					}
+					double score = Math.sqrt(dx * dx + dz * dz) + Math.abs(dy) * 3.0;
+					if (score < bestScore) {
+						bestScore = score;
+						best = feet;
+					}
+				}
+			}
+		}
+		if (best == null) {
+			return requested;
+		}
+		return new Vec3(best.getX() + 0.5, best.getY(), best.getZ() + 0.5);
+	}
+
+	private static boolean standable(ServerLevel level, BlockPos feet) {
+		if (!BotActions.isPassable(level, feet) || !BotActions.isPassable(level, feet.above())) {
+			return false;
+		}
+		BlockPos below = feet.below();
+		return !level.getBlockState(below).getCollisionShape(level, below).isEmpty();
+	}
+
+	/** At least one horizontal neighbour is walkable, otherwise this is a pit. */
+	private static boolean hasEscape(ServerLevel level, BlockPos feet) {
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
+			BlockPos side = feet.relative(direction);
+			if (BotActions.isPassable(level, side) && BotActions.isPassable(level, side.above())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public static boolean remove() {

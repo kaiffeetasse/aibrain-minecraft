@@ -109,8 +109,37 @@ public final class BotCommands {
 							context.getSource().sendFailure(Component.literal("Koordinaten müssen Zahlen sein"));
 							return 0;
 						}
-					})))
-			.then(Commands.literal("agent")
+						})))
+						.then(Commands.literal("craft")
+						.then(Commands.argument("spec", StringArgumentType.greedyString())
+						.executes(context -> {
+							if (!BotManager.isSpawned()) {
+								context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+								return 0;
+							}
+							String[] parts = StringArgumentType.getString(context, "spec").trim().split("\\s+");
+							String id = parts[0].contains(":") ? parts[0] : "minecraft:" + parts[0];
+							var item = net.minecraft.core.registries.BuiltInRegistries.ITEM
+								.getOptional(net.minecraft.resources.Identifier.parse(id)).orElse(null);
+							if (item == null) {
+								context.getSource().sendFailure(Component.literal("Unbekanntes Item: " + parts[0]));
+								return 0;
+							}
+							int count = 1;
+							if (parts.length > 1) {
+								try {
+									count = Math.max(1, Math.min(64, Integer.parseInt(parts[1])));
+								} catch (NumberFormatException error) {
+									context.getSource().sendFailure(Component.literal("Anzahl muss eine Zahl sein: " + parts[1]));
+									return 0;
+								}
+							}
+							String json = gg.kai.aibrain.bot.CraftingHelper
+								.craft(BotManager.getBot(), item, count).toString();
+							context.getSource().sendSuccess(() -> Component.literal(json), false);
+							return 1;
+						})))
+						.then(Commands.literal("agent")
 				.executes(context -> {
 					String line = "AGENT " + (gg.kai.aibrain.agent.AgentController.isBusy() ? "busy" : "idle")
 						+ " || " + gg.kai.aibrain.agent.AgentController.status()

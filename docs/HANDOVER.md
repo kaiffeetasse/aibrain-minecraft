@@ -87,6 +87,7 @@ und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
 | Laufen (A*), Block setzen, mit richtigem Werkzeug abbauen, Drop einsammeln | Selftest 7/7 |
 | Bauen aus natürlicher Sprache (Wand, Hütte) | 5/5 Weltprüfungen |
 | Crafting (2×2/3×3, Rezeptmanager) | 3/3 |
+| Crafting verliert nichts bei vollem Rucksack | 36/36 → `ok:false … nothing was crafted`, Zutaten unverändert; nach `drop` 4 Crafts → +16 Sticks (2026-12-07 01:08, `/aibrain craft stick 4`) |
 | Truhe befüllen/leeren (NBT-geprüft) | 4/4 |
 | Nahkampf (Zombie, Skelette) | 3/3 |
 | Fernkampf (Bogen, Blaze nach 6 Pfeilen tot) | `target_health 0.0` |

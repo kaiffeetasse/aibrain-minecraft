@@ -581,6 +581,32 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Ein PASS braucht mindestens eine gemessene Zustandsänderung, die zur Aufgabe gehört
   (hier: erster `craft`-Schritt vorhanden und Schwert-Zuwachs ≥ 1).
 
+## 2026-12-07 · `craft` meldete `ok:true`, warf das Ergebnis aber auf den Boden — Zutaten weg
+
+- **Erkenntnis:** `bow-from-spider` 01:04 FAIL (182 Schritte, `first_craft_step: 130`). Der Agent
+  behauptete im Abschlussbericht „crafting is broken — craft returns ok=true and consumes inputs but the
+  crafted item is never added". Nachgeprüft: `data get entity AIBrain Inventory` liefert exakt **36**
+  Stacks, der Hauptrucksack war **36/36 voll** (Sättigung so hoch, dass Planken 6 und Sticks 9 Slots
+  belegen). `craft stick 4` und `craft dark_oak_slab 6` liefen deshalb in `Inventory.add() == false`;
+  `CraftingHelper` rief dann `spawnAtLocation` und antwortete trotzdem `ok:true`. Messbar: planks
+  384 → 340 (**−44**), Sticks unverändert 576, kein einziges gecraftetes Item im Inventar.
+- **Ursache:** `craft()` prüfte vor dem Verbrauch der Zutaten keinen Platz; der Notausgang „Ergebnis auf
+  den Boden werfen" war von einem Erfolg nicht zu unterscheiden. Für den Agenten sah das wie ein
+  kaputtes Crafting-System aus — er hörte auf zu craften und baute stattdessen.
+- **Fix:** `CraftingHelper.craft()` prüft jetzt pro Craft `canHold()` (leerer Hauptslot **oder** Platz im
+  vorhandenen Stack desselben Items); ohne Platz endet der Craft **vor** dem Verbrauch mit
+  `{"ok":false,"free_slots":0,"error":"main inventory full (36/36 slots): drop something first — nothing
+  was crafted"}`. `free_slots` steht in jeder Craft-Antwort. Zusätzlich neues Prüfkommando
+  `/aibrain craft <item> <count>`, das das JSON direkt zurückgibt (deterministisch, ohne LLM).
+- **Beleg (A/B auf demselben 36/36-Inventar, Build 01:07, Serverneustart 01:08):**
+  `aibrain craft stick 4` → `{"ok":false,...,"free_slots":0,"error":"main inventory full (36/36 slots)…"}`,
+  Planken per NBT unverändert 340. Danach einen Slot freigeräumt (Agent: `drop 64 dirt`, dirt 320 → 256),
+  erneut `aibrain craft stick 4` → `{"ok":true,"crafted":4,"free_slots":0}`, Sticks 576 → **592**,
+  Planken 340 → **332** (4 Crafts × 2 Planken) — das Ergebnis liegt jetzt wirklich im Inventar.
+- **Regel:** Jedes Werkzeug, das Zutaten verbraucht, prüft **vorher**, ob das Ergebnis Platz hat.
+  „Ergebnis liegt am Boden" ist kein Erfolg — und ein Agentenbericht („crafting ist broken") ist eine
+  Hypothese, die gegen Inventar und NBT geprüft wird.
+
 ## 2026-12-06 · `find_entities` sagte „nichts da", während der Mob 87 Blöcke entfernt stand
 
 - **Erkenntnis:** `bow-from-spider` 23:43 FAIL nach 295 Schritten: **14 ×** `find_entities(type=spider, radius=64)`
@@ -608,6 +634,70 @@ Der Stunden-Cronjob ergänzt diese Datei.
   mitten in der Zombie-Gruppe landete (23:54:21–23:56:03). Backlog 15.
 - **Regel:** „nichts im Suchradius" und „existiert nicht" müssen verschiedene Antworten sein — sonst sperrt
   der Anti-Wander-Schutz genau die Bewegung, die den Mob erreicht.
+
+## 2026-12-07 · Spawn fiel in einen alten Schacht; der 1-Block-Aufstieg war unbaubar
+
+- **Erkenntnis:** Zwei Ursachen hielten `bow-from-spider` fest. (1) Der RCON-Spawnpunkt (96.5, 145, -31.5)
+  lag über einem 17 Blöcke tiefen 1×1-Schacht aus früheren Läufen — der Körper fiel auf y=128, und **jede**
+  Bewegung endete `no path`/`stuck`. (2) `BotActions.stepToward` konnte **prinzipiell keinen** 1-Block-Aufstieg:
+  der 0,6 breite Körper stößt 0,3 Blöcke **vor** der Zellmitte an die Stufe, geprüft wurde aber nur die Zelle
+  der noch nicht erreichten Mitte; danach zentrierte der Code den Körper zurück → 80 Ticks Stillstand → `stuck`.
+- **Ursache:** (1) Der Weltzustand ist persistent, der Lab-Startpunkt wird nicht zurückgesetzt. (2) Die
+  Stufenprüfung lief am Zellraster statt an der Körperbreite.
+- **Fix:** `BotManager.safeStandPosition()` verlegt den Spawn auf die nächste Zelle mit zwei Luftblöcken,
+  festem Boden darunter und mindestens einem freien horizontalen Nachbarn (Suche ±8 horizontal, ±12 vertikal)
+  und loggt die Verlegung. `BotActions.stepToward` hebt den Körper um 1.0, wenn die Box bereits in die nächste
+  Spalte ragt und dort auf Fußhöhe ein fester Block mit zwei freien Zellen darüber liegt.
+- **Beleg:** (a) Alter Lauf 01:09: `Spawned virtual player 'AIBrain' at 96.5 145.0 -31.5`; um 01:09:21 stand
+  der Bot auf `96,128,-32`, danach 14 × `move_to` → `no path`/`stuck`. Neuer Build: Log
+  `Spawn point (96.5, 145.0, -31.5) is not standable, using (95.5, 145.0, -31.5) instead`; Lauf 02:21 startete
+  auf `[95.5, 145.0, -31.5]` und arbeitete 189 Schritte auf der Oberfläche.
+  (b) Kontrollierte Stufe: `setblock 99 146 -31 minecraft:dirt` (Fußhöhe, eine Zelle voraus), dann
+  `/aibrain goto 99 147 -31` → `MoveToTask: planned 2 waypoints`, `WalkTask arrived at 99, 147, -31 in 4 ticks`,
+  Status `Pos 99.1 147.0 -30.9`; Testblock danach wieder Luft.
+  (c) Im Szenariolauf 02:34:04–06 tötete der Bot eine Spinne im Nahkampf (`AttackTask hit minecraft:spider:
+  14.0 -> 10.0 -> 6.5 -> 3.0 -> 0.0`, `AttackTask ok: defeated 1 target(s)`) und sammelte
+  `minecraft:string x2` — vorher (01:15 / 02:21) endete derselbe Versuch mit `no hit in 200 ticks` bei
+  17 Blöcken Distanz.
+- **Offen:** Das Szenario bleibt FAIL: 2 Fäden < 3 für den Bogen, und der Lauf endete bei Schritt 158 mit
+  `Agent failed: model request timed out` (DeepSeek, 150 s). Siehe Backlog.
+- **Regel:** Ein `stuck` an einer 1-Block-Stufe ist ein Körperbreiten-Fehler im Bewegungs-Code, keine
+  Geländeeigenschaft — erst den Schritt selbst testen (`setblock` + `goto`), bevor gegraben wird. Agenten-
+  Notizen („can't jump", „crafting is broken") sind Hypothesen; die falschen `memory.json`-Einträge wurden
+  hier entfernt und durch belegte Fakten ersetzt.
+
+## 2026-12-07 · Die Pfad-Divergenz-Prüfung tötete jeden 2-Block-Abstieg
+
+- **Erkenntnis:** `WalkTask` sollte erkennen, wenn der Körper den geplanten Pfad verlassen hat
+  (Loch im Boden, Knockback). Die erste Fassung verglich `|waypoint.y − bot.getY()| > 1.5`,
+  also Zellen-Y gegen Fuß-Y. Ein Abstieg von **zwei** Blöcken ist aber normales Gelände
+  (Wegpunkt nennt die untere Zelle, während der Körper noch oben steht) und überschritt die
+  Schwelle sofort.
+- **Ursache:** Der Vergleich war symmetrisch, obwohl nur „Körper **unter** dem Pfad" ein
+  Divergenzfall ist. Beim Planen von einer Kante ist der Körper zwangsläufig über den
+  kommenden Wegpunkten.
+- **Fix:** `WalkTask.tick()` prüft nur noch `below = waypoint.y − bot.getY()`;
+  erst `below > 1.5` bricht mit `left the planned path … body X blocks below it` ab.
+  Damit passieren Abstiege bis 2 Blöcke, und ein echter Sturz (vorher 3,0 Blöcke unter dem
+  Wegpunkt) wird weiter erkannt.
+- **Beleg (vorher):** Log 05:10:42–05:10:43 — Plan `98,146,-32 → 98,141,-37`, Wegpunkt 3
+  `101.5,145.0,-32.5`, Körper `99.9,147.0,-31.5` → `body 3D-off by 2.0 blocks`; nach drei
+  Re-Plaans stand der Bot in derselben Sekunde vor demselben Fehler, **0 Schritte** bewegt;
+  der Agent meldete „stranded on a small isolated obsidian platform" (19 Schritte, FAIL).
+- **Beleg (nachher):** Lauf 05:16 (neuer Build) startete noch auf `98,146,-32`, plante aber
+  `43 Wegpunkte ab 98,137,-33` und erreichte Wegpunkt 5 auf dem Boden (`walk[5/43]`), tötete
+  einen Zombie (`AttackTask ok: defeated 1 target(s)`); Inventar am Ende 24 Sticks und 3
+  Holzschwerter (Start: 8/1). In diesem Lauf kam **kein** `left the planned path`-Abbruch vor —
+  der einzige um 05:19:22 betraf einen Körper **2 Blöcke unter** dem Wegpunkt nach einem Sturz,
+  also den beabsichtigten Fall. Der Lauf endete trotzdem FAIL, aber an einer neuen Ursache
+  (Tod an einem Zombie 05:18:48, danach Blockade an einer diagonalen Stufe, Backlog 18).
+- **Restursache (nicht in diesem Lauf gefixt, Backlog 18):** In der Zelle `102,137,-31` kam der
+  Bot 81 Ticks nicht auf die diagonale 1-Block-Stufe nach `103,138,-30`; RCON-Blockprobe zeigt
+  dort normale Geometrie (137 fest, 138/139 Luft). Drei Re-Plaans lieferten denselben Wegpunkt,
+  und A* antwortete für ein 2 Blöcke entferntes Ziel mit `no path` — der 6000-Knoten-Deckel und
+  die diagonale Stufenprüfung sind die nächsten Kandidaten.
+- **Regel:** Eine Divergenz-Prüfung darf nur die Richtung bestrafen, die physisch unmöglich ist.
+  „Körper über dem Wegpunkt" ist ein Abstieg, kein Ausbruch aus dem Pfad.
 
 ## 2026-12-07 · Der Agent gab beim Tod des Bots 1 s vor dem Auto-Respawn auf
 
