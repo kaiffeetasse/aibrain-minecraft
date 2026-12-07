@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-07, 20:00 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-07, 21:15 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -66,6 +66,15 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-07, 21:03–21:14
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Angel-Fix belegt (`fish_caught`) | Szenariolauf `fish-with-rod` | Log 21:05:44 `Task finished: fish[…] -> OK {"ok":true,"fish_caught":1,…}`; Lauf 21:06:06 **PASS**, `minecraft:salmon +1` (BACKLOG 23 geschlossen) |
+| Neuer Harness-Check `fish_tool` | Lauf 21:13:11 | `[PASS] fish — minecraft:cod +2 (had 0)` **und** `[PASS] fish_tool — fish_caught=1 in 2 call(s), 1 failed`; `scripts/lab.py` liest dafür das Task-JSON aus dem Logfenster (`task_results_since`) |
+| Negativkontrolle des Checks | `task_results_since(<log-end>, "fish[")` | `[]` → `no finished fish task in this run's log window` (kein stiller PASS ohne Werkzeugbeleg) |
+| Neuer Befund (BACKLOG 29) | Lauf 21:04 | 6 Casts in 21 s landen auf `minecraft:air` über dem Wasser (`bobber 619,60,590`), Erfolg erst 11 Blöcke tiefer; HP 20 → 13,17 beim Ausweichen |
 
 ### Zuletzt live geprüft — 2026-12-07, 19:47–19:59
 
@@ -354,7 +363,8 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 
 1. **Labor aktuell halten:** alle 11 Szenarien grün (`python3 scripts/lab.py --status`); bei einem
    Rückfall zuerst `state/runs.jsonl` und den Logabschnitt des Laufs lesen. Der oberste offene
-   Backlog-Punkt ist derzeit BACKLOG 28 (`use_block` auf schräg platzierten Ofen wiederholen).
+   Backlog-Punkt ist derzeit BACKLOG 29 (Angel-Cast landet über dem Wasser; erst Wurfvektor/Bobber
+   über 5 Ticks loggen, dann fixen).
 2. **Survival-Lauf als Regressionstest** nach größeren Änderungen:
    `scripts/survival_test.py` (Lauf 9 bestand 7/7) — Ergebnis in `state/runs.jsonl` (`survival-full`).
 3. **Connector als Körper für den Agenten**: Die Tools des Server-Mods (`move_to`,

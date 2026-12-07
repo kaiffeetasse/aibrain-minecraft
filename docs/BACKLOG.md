@@ -471,7 +471,7 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   nächsten Lauf; sonst Spawn weiter verschieben).
 
 
-## 23. `fish` meldet `fish_caught:0`, obwohl der Fang im Inventar liegt
+## 23. ~~`fish` meldet `fish_caught:0`, obwohl der Fang im Inventar liegt~~ — erledigt 2026-12-07 21:06
 
 - **Beobachtung:** PASS-Lauf 2026-12-07 12:33:56: Der Agent meldet „the fish tool reported
   fish_caught:0 but the cod was actually in the inventory“; `minecraft:cod +1` lag im
@@ -483,9 +483,25 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   Drop in Reichweite als Fang zählen), bevor der Task weiter castet oder „0“ meldet.
 - **Messgröße:** `/aibrain fish` an einem See mit Angel: `fish_caught` im Ergebnis-JSON ist
   ≥ 1, sobald `minecraft:cod|salmon|tropical_fish|pufferfish` im Inventar liegt.
-- **Fix eingebaut 2026-12-07 15:20 (Beleg offen):** `FishingTask.pendingCatch` wartet nach dem
+- **Fix eingebaut 2026-12-07 15:20, belegt 21:05:44:** `FishingTask.pendingCatch` wartet nach dem
   Einholen bis zu 40 Ticks auf `fishCount`-Zuwachs und meldet den Fang dann, statt neu zu casten.
-  Noch kein Angel-Lauf mit diesem Build — der nächste `fish-with-rod`-Lauf muss den Fang melden.
+  - **Beleg (Ende-zu-Ende, Szenariolauf 21:03–21:06):** Log 21:05:44 `Task finished: fish[5 cast(s),
+    bobber out] -> OK {"ok":true,"casts":5,"fish_caught":1,"ticks":1355,"caught_at_tick":1355,
+    "detail":"caught 1 fish (no drop within 6 blocks) on cast 5"}`; `state/runs.jsonl` 21:06:06
+    `passed:true`, `minecraft:salmon +1 (had 0)`, 15 Schritte.
+  - **Härtung der Prüfung:** Die Inventar-Prüfung allein war in beiden Fällen grün (vorher wie nachher),
+    der Werkzeugfehler also unsichtbar. `scripts/lab.py` liest jetzt das Task-JSON aus dem Logfenster
+    (`task_results_since`) und prüft es als zweiten Check `fish_tool` (`check_fish_tool_report`):
+    mindestens ein `ok:true`-Task mit `fish_caught >= 1`. Beleg: Parser gegen das echte Log liefert
+    `fish_caught=1 in 2 call(s), 1 failed`; mit Offset am Logende `no finished fish task in this run's
+    log window` (Negativkontrolle). Details in `docs/LEARNINGS.md`.
+  - **Restkosmetik (offen, klein):** `describe()` ist eine Momentaufnahme beim Task-Ende und druckt
+    „no drop within 6 blocks", obwohl der Fisch schon im Inventar liegt — der Agent musste das im
+    Bericht erklären. Nächster Fix: den Inventar-Zuwachs nennen, nicht die Boden-Drops.
+  - **Hinweis zum Datensatz 21:11:12:** Dieser Lauf ist ein **Harness-FAIL** (erster Versuch des neuen
+    Checks als `check_fish_tool_report()` statt ohne Klammern eingetragen → `check error: 'tuple'
+    object is not callable`), kein Bot-Ergebnis. Bot-Prüfung war `minecraft:cod +1`. Fix und Regel
+    stehen in `docs/LEARNINGS.md`; der nächste Lauf wertet wieder korrekt.
 
 ## 24. Labor-Spawn ohne erreichbares Wasser und ohne Faden-Quelle
 
@@ -616,6 +632,30 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Offen bleibt:** Der ursprüngliche Ofenfall vom 18:42 ist nach dem Fix nicht reproduzierbar (der Ofen war
   mit ≤ 5 Blöcken erreichbar — die Reichweitenprüfung akzeptiert rund 4,5–5 Blöcke). Nächstes Mal zeigt das
   Log-JSON die echte Antwort; dann ist die Ursache belegbar statt vermutet.
+
+## 29. Angel-Cast landet über dem Wasser statt darin (6–8 Casts pro Angelstelle)
+
+- **Beobachtung:** Lauf `fish-with-rod` 21:03:53–21:06:06 (PASS, 15 Schritte): der erste `fish`-Aufruf
+  verbrauchte **6 Casts in 21 s**, jeder mit `FishingTask cast N landed at … on Block{minecraft:air}
+  (not water), reeling in`. Der Bobber stand jedes Mal auf `619,60,590`, während der Bot auf
+  `619.5,59,590.5` stand und das angepeilte Wasser bei `619,59,588` bzw. `620,59,589` lag
+  (Log 21:04:13–21:04:34). Erfolg gab es erst, nachdem der Bot beim Ausweichen elf Blöcke tiefer auf
+  `623,48,590` stand: `cast 4: aimed at water 623,48,592` → `bite after 504 ticks` → `fish_caught:1`.
+- **Nebenwirkung:** Beim Ausweichen stürzte der Bot in den See; `get_state` 21:05:45 meldet
+  `health:13.166677` (vorher 20). Das Szenario besteht, der Lauf ist aber nicht sauber.
+- **Ursache (offen):** Der Wurf ist kurz und flach. Zielvektor `619,59,588` (2 Blöcke nördlich),
+  Landung `621,58,591` (2 Blöcke östlich, 1 südlich) — nicht nur zu kurz, sondern in eine andere
+  Richtung. Ob `face()` vor `gameMode.useItem` wirkt oder die Blickrichtung/der Wurfvektor beim
+  serverseitigen Fake-Spieler anders berechnet wird, ist nicht gemessen.
+- **Ziel:** Ein Cast von einem Ufer auf 2–4 Blöcke Entfernung landet im Wasser (kein
+  `landed … not water`), ohne dass der Bot den Standort wechseln muss.
+- **Messgröße:** `FishingTask cast 1: aimed at water …` gefolgt von einem Biss statt
+  `cast 1 landed … on Block{minecraft:air}`; `fish_caught >= 1` beim ersten `fish`-Aufruf.
+- **Nächster Schritt:** Nach dem Cast `hook.getDeltaMovement()`, `bot.getYRot()/getXRot()` und die
+  Bobber-Position über 5 Ticks loggen (eine Logzeile pro Tick). Erst danach einen Fix bauen —
+  Kandidaten: Wurfvektor explizit setzen (`hook.setDeltaMovement(dir * 0.8)`) oder Bobber nach dem
+  Cast auf die angepeilte Wasserzelle setzen und die Physik übernehmen lassen.
+
 
 
 ## Erledigt

@@ -1026,6 +1026,71 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Körper im Quellfeld auf die neue Fußhöhe passt (Fuß- **und** Kopfzelle), sonst ist die Kante
   für einen 1,8 hohen Körper unpassierbar.
 
+## 2026-12-07 · Fang war im Inventar, das Werkzeug meldete `fish_caught:0`
+
+- **Symptom:** Lauf `fish-with-rod` 12:33:56 war PASS (`minecraft:cod +1`), aber der Agent berichtete
+  „the fish tool reported fish_caught:0 but the cod was actually in the inventory". Damit war der
+  Fang nur noch an der Prüfung ablesbar, nicht am Werkzeug — und die Prüfung allein kann den Fehler
+  nicht von einem geglückten Fang unterscheiden.
+- **Ursache:** `FishingTask` zählte direkt nach `useRod` + `pickupNearbyItems`; der Item-Drop des
+  Fangs entsteht erst ein bis zwei Ticks später. `after == before` → der Task castete weiter und
+  addierte am Ende `0`.
+- **Fix:** `pendingCatch` (Build 15:20) wartet nach dem Einholen bis zu 40 Ticks auf Zuwachs bei
+  `fishCount` und meldet den Fang dann.
+- **Beleg (Ende-zu-Ende):** `testserver-survival/logs/latest.log` 21:05:44
+  `Task finished: fish[5 cast(s), bobber out] -> OK {"ok":true,"casts":5,"fish_caught":1,"ticks":1355,
+  "caught_at_tick":1355,"detail":"caught 1 fish …"}`; Inventar `minecraft:salmon:1`, Prüfung
+  `minecraft:salmon +1 (had 0)`, Lauf 21:06:06 `passed:true` in 15 Schritten.
+- **Regel:** Ein Zähler, der im selben Tick wie die Aktion gelesen wird, ist kein Beweis für „nichts
+  passiert". Und: Wenn eine Prüfung (Inventar) und ein Werkzeug (JSON) dasselbe Ereignis beschreiben,
+  müssen **beide** geprüft werden — sonst bleibt ein Werkzeugfehler unsichtbar, weil die Prüfung
+  weiterhin grün ist. `scripts/lab.py` liest dafür jetzt das Task-JSON aus dem Logfenster
+  (`task_results_since`, Check `fish_tool`).
+
+## 2026-12-07 · `LOG` muss beim Import auflösbar sein, weil `SCENARIOS` Checks sofort baut
+
+- **Symptom:** `NameError: name 'LOG' is not defined` beim Import von `scripts/lab.py`, nachdem ein
+  Check auf das Serverlog zugriff.
+- **Ursache:** `SCENARIOS` wird auf Modulebene aufgebaut und ruft die Check-Factories sofort auf;
+  `LOG = mcenv.log_path()` stand weiter unten in der Datei.
+- **Fix:** `LOG` direkt nach `SERVER_DIR`/`BOT` definiert (die Zuweisung ist billig, `mcenv.log_path()`
+  liest nur Env/Defaults).
+- **Regel:** Alles, was eine Check-Factory beim Import schon anfasst, muss oberhalb von `SCENARIOS`
+  definiert sein — auch wenn die Funktion selbst erst zur Laufzeit aufgerufen wird.
+
+## 2026-12-07 · `SCENARIOS`-Checks sind Factories: `("name", check())` schreibt einen Harness-FAIL
+
+- **Symptom:** Lauf `fish-with-rod` 21:11:12: `[PASS] fish — minecraft:cod +1 (had 0)`, danach
+  `[FAIL] fish_tool — check error: 'tuple' object is not callable`; `RESULT: FAIL`, obwohl der Bot
+  den Fisch gefangen hatte.
+- **Ursache:** In `SCENARIOS` steht pro Prüfung `(name, check)` mit einem *aufrufbaren* Check.
+  `check_gained_any(...)` liefert eine Funktion, `check_fish_tool_report()` liefert dagegen schon das
+  Ergebnis-Tupel — die Schleife in `run_scenario` ruft `check()` auf einem Tupel auf.
+- **Fix:** `("fish_tool", check_fish_tool_report)` (ohne Klammern), danach `callable`-Probe:
+  `[('fish', True), ('fish_tool', True)]`.
+- **Regel:** Neue Checks immer ohne Klammern eintragen; `run_scenario` fängt die Ausnahme zwar als
+  `check error: …`, aber der Lauf wird dann als Szenario-FAIL gewertet. Ein `check error` im
+  Ergebnis ist ein Harness-Fehler, kein Bot-Befund — vor dem Debuggen des Bots zuerst die Prüfung
+  selbst aufrufen (`python3 -c "import lab; print(lab.check_…())"`).
+
+## 2026-12-07 · Angeln: der Bobber landet über dem Wasser, nicht darin
+
+- **Symptom:** Lauf `fish-with-rod` 21:04:13 · sechs Casts in 21 Sekunden, alle `landed at … on
+  Block{minecraft:air} (not water)`, Bobber jeweils auf `619,60,590` — der Bot stand auf
+  `619.5,59,590.5`, das angepeilte Wasser lag bei `619,59,588` / `620,59,589`. Erst als der Bot
+  (beim Ausweichen) elf Blöcke tiefer auf `623,48,590` stand, fiel der Bobber ins Wasser
+  (`cast 4: aimed at water 623,48,592`) und der Biss kam nach 504 Ticks.
+- **Ursache (noch nicht isoliert):** Der Wurf ist kurz und flach; `face()` zielt auf die Blockmitte,
+  aber der Bobber startet auf Augenhöhe und fällt nach ~2 Blöcken. Gemessen: Ziel `619,59,588`
+  (zwei Blöcke nördlich), Landung `621,58,591` (zwei Blöcke östlich, einer südlich) — also nicht
+  nur zu kurz, sondern in die falsche Richtung. Ob Yaw/Pitch beim `gameMode.useItem` schon greifen
+  oder die Blickrichtung erst danach gesetzt wird, ist offen.
+- **Wirkung:** 6–8 Casts (und damit fast das `MAX_LANDING_TRIES`-Limit) pro Angelstelle; der Bot
+  verliert dabei HP (20 → 13,17), weil er beim Ausweichen in den See stürzt.
+- **Nächster Schritt:** Nach dem Cast `hook.getDeltaMovement()`, `bot.getYRot()/getXRot()` und die
+  Bobber-Position über 5 Ticks loggen; erst damit ist belegbar, ob der Wurfvektor falsch ist oder
+  die Reichweite. Kein Fix vor dieser Messung.
+
 ## 2026-12-07 · `immediate`-Tools loggten ihr Ergebnis nicht — Fehlschläge waren unsichtbar
 
 - **Symptom:** `charcoal-torch` 18:37 · Ofen bei `571,110,603` diagonal neben dem Bot platziert, `use_block`

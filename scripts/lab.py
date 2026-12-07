@@ -32,6 +32,8 @@ RUNS = STATE / "runs.jsonl"
 PROGRESS = ROOT / "docs" / "PROGRESS.md"
 SERVER_DIR = mcenv.server_dir()
 BOT = "AIBrain"
+# Needed already while the scenario list is built: a check may read the log.
+LOG = mcenv.log_path()
 _, PORT, PASSWORD = mcenv.rcon_settings()
 
 
@@ -204,6 +206,63 @@ def check_gained_any(*names: str, minimum: int = 1):
     return run_check
 
 
+# Log window of the current run. A tool's own answer only survives there (the
+# agent's prose is not evidence), so checks read the task result JSON back.
+_RUN_LOG_OFFSET = 0
+
+
+def task_results_since(offset: int, prefix: str) -> list[dict]:
+    """Parsed JSON of every finished task whose status starts with `prefix`.
+
+    Log lines look like
+    ``Task finished: fish[5 cast(s), bobber out] -> OK {"ok":true,...}``.
+    Only lines written after `offset` belong to the current run.
+    """
+    try:
+        with LOG.open("r", encoding="utf-8", errors="replace") as handle:
+            handle.seek(offset)
+            text = handle.read()
+    except OSError:
+        return []
+    results = []
+    for line in text.splitlines():
+        if "Task finished: " not in line:
+            continue
+        rest = line.split("Task finished: ", 1)[1]
+        status, _, outcome = rest.partition(" -> ")
+        if not status.startswith(prefix):
+            continue
+        start = outcome.find("{")
+        if start < 0:
+            continue
+        try:
+            payload = json.loads(outcome[start:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict):
+            results.append(payload)
+    return results
+
+
+def check_fish_tool_report():
+    """A successful fishing task must report its catch, not fish_caught:0.
+
+    Measured 2026-12-07 12:33: the task answered `fish_caught:0` while the cod
+    was already in the inventory, so the inventory check alone cannot catch
+    that regression. 21:05:44 at the same pool the fix reported
+    `fish_caught:1`; this check keeps the two in sync.
+    """
+    results = task_results_since(_RUN_LOG_OFFSET, "fish[")
+    if not results:
+        return False, "no finished fish task in this run's log window"
+    successful = [result for result in results if result.get("ok")]
+    counts = [int(result.get("fish_caught", 0)) for result in successful]
+    detail = f"fish_caught={max(counts) if counts else 0} in {len(results)} call(s)"
+    if len(successful) != len(results):
+        detail += f", {len(results) - len(successful)} failed"
+    return bool(counts) and max(counts) >= 1, detail
+
+
 def check_no_mob(entity_type: str, radius: int):
     def run_check() -> tuple[bool, str]:
         near = entity_near(entity_type, radius)
@@ -347,7 +406,10 @@ SCENARIOS: list[dict] = [
                 "fish. If fish reports that a cast landed outside water, move one block toward the pool and "
                 "call fish again. Report what you caught.",
         "checks": [("fish", check_gained_any("minecraft:cod", "minecraft:salmon",
-                                             "minecraft:tropical_fish", "minecraft:pufferfish"))],
+                                             "minecraft:tropical_fish", "minecraft:pufferfish")),
+                   # The inventory check passes even when the tool reported 0
+                   # (backlog 23), so the task's own JSON is checked too.
+                   ("fish_tool", check_fish_tool_report)],
         # Test setup (documented, no /give): the spawn area at 600,101,600 is a solid
         # mountain — no spider/cobweb within 128 blocks, no cave_air within 16, nearest
         # river biome 409 blocks away (run 2026-12-07 11:17). Water only exists in cave
@@ -545,8 +607,6 @@ def next_scenario(runs: list[dict]) -> dict | None:
     return None
 
 
-LOG = mcenv.log_path()
-
 
 def log_offset() -> int:
     try:
@@ -655,6 +715,8 @@ def run_scenario(scenario: dict) -> dict:
         print("  start inventory (test setup):", reset)
     print(" ", cmd("aibrain spawn").strip()[:90])
     log_start = log_offset()
+    global _RUN_LOG_OFFSET
+    _RUN_LOG_OFFSET = log_start
     time.sleep(3)
     # Monsters only spawn above Peaceful. Reset to Peaceful for every run (so a
     # stray zombie cannot kill the bot during a building scenario) and let a

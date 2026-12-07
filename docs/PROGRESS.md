@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-07 19:58 · 11/11 Szenarien bestanden
+Stand: 2026-12-07 21:14 · 11/11 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -11,13 +11,16 @@ Stand: 2026-12-07 19:58 · 11/11 Szenarien bestanden
 | `torch-light` | Kohle abbauen und daraus 4 Fackeln craften und setzen. | bestanden | 2026-12-06 20:02:18 | alle Prüfungen grün |
 | `furnace-smelt` | Ofen craften, Erz abbauen und zu Barren schmelzen. | bestanden | 2026-12-06 22:31:26 | alle Prüfungen grün |
 | `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | bestanden | 2026-12-07 08:31:26 | alle Prüfungen grün (16 Läufe) |
-| `fish-with-rod` | Angelrute craften und einen Fisch fangen. | bestanden | 2026-12-07 12:33:56 | alle Prüfungen grün (6 Läufe) |
+| `fish-with-rod` | Angelrute craften und einen Fisch fangen. | bestanden | 2026-12-07 21:13:11 | alle Prüfungen grün (9 Läufe) |
 | `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | bestanden | 2026-12-07 15:28:15 | alle Prüfungen grün (3 Läufe) |
 | `bread-from-wheat` | Drei Weizen anbauen und daraus ein Brot craften. | bestanden | 2026-12-07 17:10:49 | alle Prüfungen grün (3 Läufe) |
 | `charcoal-torch` | Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften. | bestanden | 2026-12-07 19:58:54 | alle Prüfungen grün (4 Läufe) |
 
 ## Letzte Läufe
 
+- 2026-12-07 21:13:11 · `fish-with-rod` · PASS · fish✓, fish_tool✓
+- 2026-12-07 21:11:12 · `fish-with-rod` · FAIL · fish✓, fish_tool✗
+- 2026-12-07 21:06:06 · `fish-with-rod` · PASS · fish✓
 - 2026-12-07 19:58:54 · `charcoal-torch` · PASS · torch✓
 - 2026-12-07 18:46:04 · `charcoal-torch` · PASS · torch✓
 - 2026-12-07 18:42:59 · `charcoal-torch` · PASS · torch✓
@@ -25,6 +28,3 @@ Stand: 2026-12-07 19:58 · 11/11 Szenarien bestanden
 - 2026-12-07 17:10:49 · `bread-from-wheat` · PASS · bread✓
 - 2026-12-07 16:59:59 · `bread-from-wheat` · FAIL · bread✗
 - 2026-12-07 15:51:34 · `bread-from-wheat` · FAIL · bread✗
-- 2026-12-07 15:28:15 · `farm-wheat` · PASS · wheat✓
-- 2026-12-07 14:03:39 · `farm-wheat` · FAIL · wheat✗
-- 2026-12-07 13:49:11 · `farm-wheat` · FAIL · wheat✗
