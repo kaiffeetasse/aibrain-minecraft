@@ -389,11 +389,33 @@ public final class BotActions {
 			bot.getInventory().getContainerSize());
 	}
 
+	/**
+	 * The face of {@code pos} that a player standing at the bot's eye would click —
+	 * i.e. the face that points from the block towards the player. The earlier
+	 * implementation passed the rounded eye→centre vector to
+	 * {@link Direction#getNearest(int, int, int, Direction)} with a null fallback:
+	 * that returns null whenever two axes tie (very common, e.g. dx=1, dy=-1), and
+	 * the hoe tilling path then threw a bare NullPointerException
+	 * ({@code disallowedFaces().contains(null)}). For a block below the eye it also
+	 * returned DOWN, the one face the hoe transform refuses, so tilling answered
+	 * {@code Pass[]} (measured 2026-12-07 13:47–13:54).
+	 */
 	public static Direction facing(AIBrainPlayer bot, BlockPos pos) {
 		Vec3 eye = bot.getEyePosition();
-		Vec3 center = Vec3.atCenterOf(pos);
-		Vec3 delta = center.subtract(eye);
-		return Direction.getNearest((int) Math.round(delta.x), (int) Math.round(delta.y), (int) Math.round(delta.z), null);
+		Vec3 delta = eye.subtract(Vec3.atCenterOf(pos)); // block centre -> eye
+		double ax = Math.abs(delta.x);
+		double ay = Math.abs(delta.y);
+		double az = Math.abs(delta.z);
+		if (ay > 1.0e-6 && ay >= ax && ay >= az) {
+			return delta.y >= 0 ? Direction.UP : Direction.DOWN;
+		}
+		if (ax > 1.0e-6 && ax >= az) {
+			return delta.x >= 0 ? Direction.EAST : Direction.WEST;
+		}
+		if (az > 1.0e-6) {
+			return delta.z >= 0 ? Direction.SOUTH : Direction.NORTH;
+		}
+		return Direction.UP; // eye exactly at the block centre: never return null
 	}
 
 	/** Total number of items carried, used to detect successful pickups. */

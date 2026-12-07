@@ -68,6 +68,10 @@ public final class FishingTask implements BotTask {
 	private String result = "";
 	private BlockPos aim;
 	private final Set<BlockPos> tried = new HashSet<>();
+	/** After a bite the item lands one or two ticks later; wait for it before reporting. */
+	private boolean pendingCatch;
+	private int pendingBefore;
+	private int pendingUntil;
 
 	@Override
 	public void tick(AIBrainPlayer bot) {
@@ -75,6 +79,25 @@ public final class FishingTask implements BotTask {
 			return;
 		}
 		ticks++;
+		if (pendingCatch) {
+			int now = fishCount(bot);
+			if (now > pendingBefore) {
+				caught += now - pendingBefore;
+				lastCatchTick = ticks;
+				finish(true, "caught " + (now - pendingBefore) + " fish (" + describe(bot)
+					+ ") on cast " + casts);
+				return;
+			}
+			if (ticks > pendingUntil) {
+				pendingCatch = false;
+				if (casts >= MAX_CASTS) {
+					finish(false, "reeled in " + casts + " time(s) without a catch: " + describe(bot));
+					return;
+				}
+			} else {
+				return;
+			}
+		}
 		if (ticks > TOTAL_TICKS) {
 			finish(false, "fishing timeout after " + casts + " cast(s), fish caught: " + caught);
 			return;
@@ -130,9 +153,11 @@ public final class FishingTask implements BotTask {
 				return;
 			}
 			if (bot.fishing == null) {
-				if (casts >= MAX_CASTS) {
-					finish(false, "reeled in " + casts + " time(s) without a catch: " + describe(bot));
-				}
+				// The drop appears a tick or two after reeling in. Measured 12:33:
+				// the cod was in the inventory while fishCount right here saw 0.
+				pendingCatch = true;
+				pendingBefore = before;
+				pendingUntil = ticks + 40;
 			}
 			return;
 		}

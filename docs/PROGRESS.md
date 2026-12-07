@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-07 12:33 · 8/9 Szenarien bestanden
+Stand: 2026-12-07 15:28 · 9/9 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -12,10 +12,13 @@ Stand: 2026-12-07 12:33 · 8/9 Szenarien bestanden
 | `furnace-smelt` | Ofen craften, Erz abbauen und zu Barren schmelzen. | bestanden | 2026-12-06 22:31:26 | alle Prüfungen grün |
 | `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | bestanden | 2026-12-07 08:31:26 | alle Prüfungen grün (16 Läufe) |
 | `fish-with-rod` | Angelrute craften und einen Fisch fangen. | bestanden | 2026-12-07 12:33:56 | alle Prüfungen grün (6 Läufe) |
-| `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | offen | – | noch nie gelaufen |
+| `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | bestanden | 2026-12-07 15:28:15 | alle Prüfungen grün (3 Läufe) |
 
 ## Letzte Läufe
 
+- 2026-12-07 15:28:15 · `farm-wheat` · PASS · wheat✓
+- 2026-12-07 14:03:39 · `farm-wheat` · FAIL · wheat✗
+- 2026-12-07 13:49:11 · `farm-wheat` · FAIL · wheat✗
 - 2026-12-07 12:33:56 · `fish-with-rod` · PASS · fish✓
 - 2026-12-07 12:30:04 · `fish-with-rod` · FAIL · fish✗
 - 2026-12-07 12:16:09 · `fish-with-rod` · FAIL · fish✗
@@ -23,6 +26,3 @@ Stand: 2026-12-07 12:33 · 8/9 Szenarien bestanden
 - 2026-12-07 11:24:11 · `fish-with-rod` · FAIL · fish✗
 - 2026-12-07 10:01:05 · `fish-with-rod` · FAIL · fish✗
 - 2026-12-07 08:31:26 · `bow-from-spider` · PASS · bow✓
-- 2026-12-07 08:18:41 · `bow-from-spider` · FAIL · bow✗
-- 2026-12-07 06:57:47 · `bow-from-spider` · INFRA · bot offline: Kein AIBrain aktiv · bow✗
-- 2026-12-07 06:53:11 · `bow-from-spider` · FAIL · bow✗

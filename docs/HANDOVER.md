@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-07, morgens · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-07, 15:30 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Zweck:** Dieses Dokument ist der Einstiegspunkt. Wer das Projekt, den Autor oder die
@@ -101,7 +101,8 @@ und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
 | Ofen craften, Erz schmelzen | Labor `furnace-smelt` PASS (22:31, `raw_iron` → `iron_ingot x3`) |
 | Lab-Prüfungen unterscheiden Bot-weg von Item-weg | Backlog 10: `bot offline (…)`, Lauf als `INFRA` (Beleg: `farm-wheat` 22:33 mit `aibrain remove`) |
 | Fischen mit echter Angelrute (Server-Spieler) | Labor `fish-with-rod` PASS 12:33: Rute gecraftet, Bobber im Wasser, `minecraft:cod +1`; `fish`-Tool zielt selbst (`src/main/java/.../tasks/FishingTask.java`) |
-| Labor-Szenarien | **8/9 bestanden**; offen: `farm-wheat` (noch nie gelaufen) |
+| Ackerbau: tillen, pflanzen, ernten | Labor `farm-wheat` PASS 15:28:15: Gras/Schnee über der Zelle abgebaut, mit der Hacke `farmland` erzeugt, Samen gepflanzt, Weizen bei `age=7` geerntet (`minecraft:wheat +1`) |
+| Labor-Szenarien | **9/9 bestanden** (2026-12-07 15:28) |
 | Unit-Tests | 5/5 (`./gradlew test`) |
 
 **Survival-Komplettlauf:** Lauf 9 (2026-12-07) bestand 7/7 ohne Cheats, per RCON/NBT und

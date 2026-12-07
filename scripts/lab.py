@@ -366,8 +366,22 @@ SCENARIOS: list[dict] = [
         "id": "farm-wheat",
         "title": "Weizen anbauen",
         "goal": "Feldfrüchte ernten, Samen pflanzen und Weizen ernten.",
-        "task": "Get seeds (break grass), till soil with a hoe, plant the seeds near water and wait for "
-                "wheat to grow, then harvest it.",
+        "task": "Get seeds (break grass), till soil with a hoe, plant the seeds and wait for "
+                "wheat to grow, then harvest it. Tilling needs air directly above the soil — "
+                "break the plant growing on that cell first; use_block returns a hint naming "
+                "the block above when the hoe does nothing. scan_blocks reports each block's "
+                "state: wheat is ripe only at age=7. Check the crop again after a few minutes "
+                "(collect seeds in the meantime) and harvest the ripe plants with mine_block.",
+        # Test setup (documented, no /give, no /summon): crop growth is driven by
+        # random ticks. At the vanilla rate (3) a single wheat plant needs roughly
+        # 7 x 30 min on dry farmland — far beyond the run timeout, and the nearest
+        # open water is 409 blocks away (BACKLOG 24), so the "near water" wording
+        # was removed. random_tick_speed only accelerates the *waiting*; the bot still
+        # has to get seeds, clear the plant, till, plant and harvest. 26.3 renamed the
+        # gamerule to snake_case: "gamerule randomTickSpeed 120" fails with
+        # "Incorrect argument" and changes nothing (measured 2026-12-07 15:14).
+        "setup": ["gamerule random_tick_speed 120"],
+        "teardown": ["gamerule random_tick_speed 3"],
         "checks": [("wheat", check_gained_any("minecraft:wheat"))],
         "timeout": 2400,
     },
@@ -615,6 +629,11 @@ def run_scenario(scenario: dict) -> dict:
         results.append({"name": name, "ok": ok, "detail": detail})
         print(f"  [{'PASS' if ok else 'FAIL'}] {name} — {detail}")
 
+    # Undo documented test setup (e.g. randomTickSpeed) even when a check threw:
+    # the world must look vanilla again for the next scenario.
+    for command in scenario.get("teardown", []):
+        print("  teardown:", cmd(command).strip()[:80])
+
     # A lost bot is infrastructure, not a scenario verdict (backlog 10): the
     # checks would only report "none of ..." for a body that is not there.
     # The record is written with "infra" so the history keeps the event, but
@@ -647,6 +666,7 @@ def run_scenario(scenario: dict) -> dict:
         "inventory": inventory(),
         "inventory_start": inv_start,
         "start_inventory_reset": reset,
+        "test_setup": scenario.get("setup") or None,
         "position": position(),
         "start": start,
         "steps": steps,

@@ -894,3 +894,51 @@ Der Stunden-Cronjob ergänzt diese Datei.
   weiter, statt den Fang zu melden.
 - **Offen (BACKLOG 23):** Nach dem Biss einige Ticks auf den Inventar-Zuwachs warten (oder
   den Drop in Reichweite als Fang zählen), bevor „0 Fische“ gemeldet wird.
+- **Fix eingebaut 2026-12-07 15:20 (Beleg offen):** `FishingTask.pendingCatch` — nach dem
+  Einholen wird bis zu 40 Ticks auf `fishCount`-Zuwachs gewartet und der Fang dann gemeldet,
+  statt sofort neu zu casten. Noch kein Angel-Lauf mit diesem Build; der nächste
+  `fish-with-rod`-Lauf muss `fish_caught ≥ 1` bei vorhandenem `minecraft:cod` zeigen.
+
+## 2026-12-07 · `gamerule randomTickSpeed` existiert in 26.3 nicht — das Setup lief stumm ins Leere
+
+- **Symptom:** `farm-wheat`-Lauf 15:14 hätte mit beschleunigtem Wachstum laufen sollen; nach
+  17 Minuten war das gepflanzte Weizen aber erst `age=1` (Vanilla-Tempo).
+- **Ursache:** 26.3 benennt Gamerules in snake_case. `gamerule randomTickSpeed 120` antwortet
+  `Incorrect argument for command gamerule randomTickSpeed<--[HERE]`; `lab.py` hat die Antwort
+  nicht geprüft und das Spiel blieb bei `random_tick_speed 3`.
+- **Fix:** Szenario-Setup nutzt `gamerule random_tick_speed 120`, `teardown` setzt wieder 3;
+  `lab.py` führt `teardown`-Befehle nach den Prüfungen aus (auch wenn eine Prüfung wirft) und
+  schreibt `test_setup` in den Lauf-Datensatz. Vor jedem neuen Setup-Befehl die Antwort prüfen —
+  ein stilles `Incorrect argument` ist kein Setup.
+- **Beleg:** während des Laufs `gamerule random_tick_speed` → 120; Weizen `613,85,608` um 15:23
+  gepflanzt, 15:27:35 als `age=7` geerntet; nach dem Lauf steht das Gamerule wieder auf 3.
+
+## 2026-12-07 · Tilling scheiterte an der Blickrichtung und an Pflanzen über der Erde
+
+- **Symptom:** `use_block` mit der Holz-Hacke lieferte `Pass[]` oder eine bare
+  `java.lang.NullPointerException`; die Läufe 13:49 und 14:03 erzeugten **keinen** Farmland-Block,
+  der Agent erklärte Tilling für „nicht unterstützt“.
+- **Ursache (a):** `BotActions.facing` rechnete Auge→Blockmitte und rief
+  `Direction.getNearest(x, y, z, null)`; bei Gleichstand zweier Achsen kommt `null` zurück, und
+  `disallowedFaces().contains(null)` warf die NPE. Für Blöcke unter Augenhöhe kam `DOWN` heraus —
+  genau die Fläche, die die Hacke ablehnt.
+- **Ursache (b):** Vanilla verlangt Luft direkt über der Erde; die Zielzellen trugen Gras bzw.
+  eine Schneeschicht, also tat die Hacke nichts.
+- **Fix:** `facing` liefert die Fläche Block→Auge (nie null, für Blöcke unter dem Körper nie DOWN);
+  `use_block` nennt bei `Pass[]` den Block über der Zielzelle (`above`) und bei einer Hacke einen
+  `hint`; `AgentController` loggt Tool-Exceptions, statt einen stummen Spalt zu hinterlassen.
+  Die falschen Erinnerungen `use_block_hoe_tilling_broken`/`..._unsupported` und das Skill
+  `attempt_wheat_farm_blocked_by_tilling.json` wurden gelöscht — sonst wiederholt der Agent die
+  Fehlannahme aus dem Protokoll.
+- **Beleg:** 15:14:26 Hacke auf `601,100,603` → `Success`, Advancement „A Seedy Place“;
+  15:22:40 auf eine verdeckte Zelle → `hint … above 613, 85, 608 is minecraft:snow`; nach
+  `mine_block` der Schneeschicht 15:23 erneut Success; Ernte 15:27:35.
+
+## 2026-12-07 · `scan_blocks` zeigt keine Block-States — reif und unreif sehen identisch aus
+
+- **Symptom:** Der Agent pflanzte Weizen, scannte und sah nur `minecraft:wheat`; ob die Pflanze
+  `age=0` oder `age=7` war, stand nirgends. Er gab die Pflanze auf und suchte neue Samen.
+- **Fix:** `scan_blocks`-Einträge tragen jetzt `state` neben `block`, z. B.
+  `minecraft:wheat[age=7]`; die Aufgabe nennt `age=7` als Reifekriterium.
+- **Beleg:** Der PASS-Lauf 15:28:15 meldet „scan_blocks confirmed minecraft:wheat[age=7] at
+  613,85,608“ und erntet dort `minecraft:wheat +1`.

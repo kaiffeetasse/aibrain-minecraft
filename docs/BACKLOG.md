@@ -466,6 +466,9 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   Drop in Reichweite als Fang zählen), bevor der Task weiter castet oder „0“ meldet.
 - **Messgröße:** `/aibrain fish` an einem See mit Angel: `fish_caught` im Ergebnis-JSON ist
   ≥ 1, sobald `minecraft:cod|salmon|tropical_fish|pufferfish` im Inventar liegt.
+- **Fix eingebaut 2026-12-07 15:20 (Beleg offen):** `FishingTask.pendingCatch` wartet nach dem
+  Einholen bis zu 40 Ticks auf `fishCount`-Zuwachs und meldet den Fang dann, statt neu zu casten.
+  Noch kein Angel-Lauf mit diesem Build — der nächste `fish-with-rod`-Lauf muss den Fang melden.
 
 ## 24. Labor-Spawn ohne erreichbares Wasser und ohne Faden-Quelle
 
@@ -484,6 +487,21 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   `620,58,590` (`tp 619.5 59 590.5`).
 
 ## Erledigt
+
+### `farm-wheat` — Tilling und Ernte (erledigt 2026-12-07 15:28, PASS)
+
+- **Beobachtung:** Läufe 13:49/14:03 erzeugten **0** Farmland; der Agent erklärte Tilling für
+  eine „Werkzeug-Grenze“ (`use_block` → `Pass[]`, teils NPE) und speicherte diese Fehlannahme
+  als Skill/Memory.
+- **Ursache:** (a) `BotActions.facing` lieferte bei Achsen-Gleichstand `null` (NPE) und für
+  Blöcke unter Augenhöhe `DOWN` — die eine Fläche, die die Hacke ablehnt. (b) Vanilla verlangt
+  Luft über der Erde; die Zielzellen waren mit Gras/Schnee bedeckt. (c) Das geplante
+  Wachstums-Setup `gamerule randomTickSpeed 120` greift in 26.3 nicht (snake_case).
+- **Fix:** Blickrichtungs-Fix + `above`/`hint` in `use_block`, `scan_blocks` liefert `state`
+  (Alter), Szenario nutzt `random_tick_speed 120` mit Teardown auf 3.
+- **Beleg:** `state/runs.jsonl` 15:28:15 `passed:true`, `minecraft:wheat +1 (had 0)`; Log
+  15:14:26 „A Seedy Place“, 15:22:40 Hint auf Schnee, 15:23 Pflanzung, 15:27:35 Ernte von
+  `minecraft:wheat[age=7]` bei `613,85,608`; PROGRESS 9/9.
 
 ### Spawn fiel durch einen alten 1×1-Schacht — erledigt 2026-12-07 02:30
 

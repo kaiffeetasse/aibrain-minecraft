@@ -166,7 +166,14 @@ public final class CoreTools {
 				for (BlockPos pos : found) {
 					JsonObject entry = new JsonObject();
 					entry.add("pos", numbers(pos.getX(), pos.getY(), pos.getZ()));
-					entry.addProperty("block", BuiltInRegistries.BLOCK.getKey(bot.level().getBlockState(pos).getBlock()).toString());
+					var state = bot.level().getBlockState(pos);
+					entry.addProperty("block", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+					// The id alone cannot tell a ripe crop from a seedling: wheat
+					// is minecraft:wheat from age=0 to age=7 (measured 2026-12-07:
+					// the agent planted wheat, scanned, saw "wheat", and had no way
+					// to know it was still age=1). Carry the properties along.
+					entry.addProperty("state", state.toString()
+						.replace("Block{", "").replace("}", ""));
 					entry.addProperty("distance", round(Math.sqrt(pos.distSqr(bot.blockPosition()))));
 					blocks.add(entry);
 				}
@@ -394,16 +401,38 @@ public final class CoreTools {
 					return ToolCallResult.error("block out of reach, use move_to first");
 				}
 				net.minecraft.core.Direction face = BotActions.facing(bot, pos);
+				BlockState before = bot.level().getBlockState(pos);
 				net.minecraft.world.phys.BlockHitResult hit = new net.minecraft.world.phys.BlockHitResult(
 					net.minecraft.world.phys.Vec3.atCenterOf(pos), face, pos, false);
 				BotActions.lookAt(bot, net.minecraft.world.phys.Vec3.atCenterOf(pos));
 				var result = bot.gameMode.useItemOn(bot, bot.level(), bot.getMainHandItem(),
 					net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+				BlockState after = bot.level().getBlockState(pos);
 				JsonObject json = new JsonObject();
 				json.addProperty("ok", result.consumesAction());
 				json.addProperty("result", result.toString());
 				json.addProperty("block", BuiltInRegistries.BLOCK
 					.getKey(bot.level().getBlockState(pos).getBlock()).toString());
+				json.addProperty("face", face.getName());
+				json.addProperty("changed", !before.equals(after));
+				if (!result.consumesAction() && !before.equals(after)) {
+					json.addProperty("block_before", BuiltInRegistries.BLOCK.getKey(before.getBlock()).toString());
+				}
+				// "Pass[]" says nothing about why: the hoe transform refuses a covered
+				// block (measured 2026-12-07 14:02: the agent clicked grass blocks with
+				// plants above, scan_blocks showed no farmland and it gave up).
+				if (!result.consumesAction()) {
+					BlockState above = bot.level().getBlockState(pos.above());
+					if (!above.isAir()) {
+						json.addProperty("above", BuiltInRegistries.BLOCK.getKey(above.getBlock()).toString());
+						if (bot.getMainHandItem().is(net.minecraft.world.item.Items.WOODEN_HOE)
+							|| bot.getMainHandItem().is(net.minecraft.world.item.Items.STONE_HOE)) {
+							json.addProperty("hint", "nothing happened: the cell above " + pos.toShortString()
+								+ " is " + BuiltInRegistries.BLOCK.getKey(above.getBlock())
+								+ " — tilling needs air directly above the soil");
+						}
+					}
+				}
 				return ToolCallResult.immediate(json.toString());
 			});
 	}

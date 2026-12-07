@@ -356,6 +356,10 @@ public final class AgentController {
 			try {
 				result = tool.call(bot, args);
 			} catch (Exception exception) {
+				// Without this line a tool exception reached the model as a bare
+				// "java.lang.NullPointerException" and the server log showed only a
+				// silent gap (measured 2026-12-07 13:54, use_block with a hoe).
+				AIBrainMod.LOGGER.warn("Tool {} {} threw", name, args, exception);
 				appendToolResult(callId, "{\"ok\":false,\"error\":\"" + escape(rootCause(exception)) + "\"}");
 				callIndex++;
 				continue;
