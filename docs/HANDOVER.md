@@ -1,8 +1,10 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-07, 18:45 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-07, 20:00 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
+> **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
+> — ohne dieses Env startet der Agent mit „no API key" (BACKLOG 14/`scripts/mcenv.py`).
 > **Zweck:** Dieses Dokument ist der Einstiegspunkt. Wer das Projekt, den Autor oder die
 > bisherigen Sitzungen nicht kennt, soll hiermit den Stand verstehen, alles starten und
 > weiterbauen können. Details stehen in den verlinkten Dokumenten.
@@ -64,6 +66,15 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-07, 19:47–19:59
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| `immediate`-Tools loggen ihr JSON | Agent-Lauf `use_block` | Log `Tool use_block … -> immediate {"ok":…}` statt nur `immediate` (BACKLOG 28) |
+| `use_block` außer Reichweite | Block 13 Blöcke entfernt | `{"ok":false,"stand_at":"600, 101, 589","hint":"move_to 600 101 589, then … again"}`; der Agent lief hin und öffnete beim zweiten Versuch (`ok:true`) |
+| `use_block` ohne Wirkung | Grasblock | `hint: minecraft:grass_block … has no interaction — do not retry it` |
+| Regression | `python3 scripts/lab.py --id charcoal-torch` | **PASS**, 38 Schritte, `minecraft:torch +2`, Ofen 19:57:57 geöffnet |
 
 ### Zuletzt live geprüft — 2026-12-07, 16:55–17:15
 

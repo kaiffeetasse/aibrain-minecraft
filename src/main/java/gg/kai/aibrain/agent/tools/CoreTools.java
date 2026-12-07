@@ -415,7 +415,22 @@ public final class CoreTools {
 			(bot, args) -> {
 				BlockPos pos = new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z"));
 				if (!bot.isWithinBlockInteractionRange(pos, 1.0)) {
-					return ToolCallResult.error("block out of reach, use move_to first");
+					// "use move_to first" left the model guessing (measured 2026-12-07
+					// 18:42: a furnace one block diagonally away was never opened and
+					// the agent built a second one instead). Name the cell to stand on.
+					JsonObject json = new JsonObject();
+					json.addProperty("ok", false);
+					json.addProperty("error", "block out of reach");
+					BlockPos stand = gg.kai.aibrain.bot.tasks.MineBlockTask.findStandSpot(bot.level(), pos);
+					if (stand != null) {
+						json.addProperty("stand_at", stand.toShortString());
+						json.addProperty("hint", "move_to " + stand.getX() + " " + stand.getY() + " " + stand.getZ()
+							+ ", then call use_block on " + pos.toShortString() + " again");
+					} else {
+						json.addProperty("hint", "no standable cell next to " + pos.toShortString()
+							+ " — walk closer and call use_block again");
+					}
+					return ToolCallResult.immediate(json.toString());
 				}
 				net.minecraft.core.Direction face = BotActions.facing(bot, pos);
 				BlockState before = bot.level().getBlockState(pos);
@@ -440,14 +455,28 @@ public final class CoreTools {
 				// plants above, scan_blocks showed no farmland and it gave up).
 				if (!result.consumesAction()) {
 					BlockState above = bot.level().getBlockState(pos.above());
+					String aboveId = BuiltInRegistries.BLOCK.getKey(above.getBlock()).toString();
+					boolean hoe = bot.getMainHandItem().is(net.minecraft.world.item.Items.WOODEN_HOE)
+						|| bot.getMainHandItem().is(net.minecraft.world.item.Items.STONE_HOE);
 					if (!above.isAir()) {
-						json.addProperty("above", BuiltInRegistries.BLOCK.getKey(above.getBlock()).toString());
-						if (bot.getMainHandItem().is(net.minecraft.world.item.Items.WOODEN_HOE)
-							|| bot.getMainHandItem().is(net.minecraft.world.item.Items.STONE_HOE)) {
-							json.addProperty("hint", "nothing happened: the cell above " + pos.toShortString()
-								+ " is " + BuiltInRegistries.BLOCK.getKey(above.getBlock())
-								+ " — tilling needs air directly above the soil");
-						}
+						json.addProperty("above", aboveId);
+					}
+					if (hoe && !above.isAir()) {
+						json.addProperty("hint", "nothing happened: the cell above " + pos.toShortString()
+							+ " is " + aboveId + " — tilling needs air directly above the soil");
+					} else if (hoe && above.isAir()) {
+						json.addProperty("hint", "nothing happened: the right-click on " + pos.toShortString()
+							+ " had no effect although the cell above is air — the soil may be the wrong block"
+							+ " for a hoe (farmland needs dirt or grass_block)");
+					} else {
+						// Measured 2026-12-07 19:52: use_block on grass_block answered
+						// {"ok":false,"result":"Fail[]"} with no clue that the block simply
+						// has no use — the model retried the same cell instead of checking
+						// its coordinates. Name the block that was actually clicked.
+						json.addProperty("hint", "nothing happened: " + BuiltInRegistries.BLOCK.getKey(before.getBlock())
+							+ " at " + pos.toShortString() + " did not react to a right-click ("
+							+ result + "). This block type has no interaction — do not retry it; verify the "
+							+ "coordinates with status or scan_blocks");
 					}
 				}
 				return ToolCallResult.immediate(json.toString());

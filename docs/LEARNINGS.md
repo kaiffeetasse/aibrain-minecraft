@@ -1025,3 +1025,24 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Eine Stufe ist nicht nur eine Frage der Zielzelle. Bei jedem `dy > 0` prüfen, ob der
   Körper im Quellfeld auf die neue Fußhöhe passt (Fuß- **und** Kopfzelle), sonst ist die Kante
   für einen 1,8 hohen Körper unpassierbar.
+
+## 2026-12-07 · `immediate`-Tools loggten ihr Ergebnis nicht — Fehlschläge waren unsichtbar
+
+- **Symptom:** `charcoal-torch` 18:37 · Ofen bei `571,110,603` diagonal neben dem Bot platziert, `use_block`
+  auf genau diese Zelle — danach kein `container`-Aufruf, und im Serverlog stand nur
+  `Tool use_block … -> immediate` ohne jede Antwort. Der Agent baute um 18:42 einen zweiten Ofen, statt den
+  ersten erneut zu öffnen. Ursache nicht belegbar, weil die Antwort fehlte.
+- **Ursache:** `AgentController.processCalls()` schrieb für `immediate`-Tools nur das Wort `immediate` ins Log
+  und warf das JSON weg. Zusätzlich waren zwei Antworten des Werkzeugs selbst nicht handlungsfähig:
+  `block out of reach, use move_to first` ohne Zielzelle, und `{"ok":false,"result":"Fail[]"}` bei einem Block
+  ohne Funktion (`grass_block`) ohne Angabe, welcher Block getroffen wurde.
+- **Fix:** `immediate <json>` loggen (gekürzt auf 600 Zeichen); bei Distanz `stand_at` + `hint: move_to …,
+  then call use_block … again` (`MineBlockTask.findStandSpot`); ohne Wirkung den angeklickten Block nennen
+  („`minecraft:grass_block` … has no interaction — do not retry it").
+- **Beleg:** `testserver-survival/logs/latest.log` 19:49:35 und 19:50:30 zeigen das volle JSON;
+  `stand_at: "600, 101, 589"` → `19:51:27 move_to` → `19:51:34 use_block ok:true`; Gras-Klick 19:54:19 liefert
+  den No-op-Hinweis; `use_block` auf `crafting_table` bleibt `ok:true`; Szenario `charcoal-torch` 19:56–19:58
+  PASS (38 Schritte, Ofen um 19:57:57 geöffnet, `container deposit` direkt danach).
+- **Regel:** Ein Werkzeug, dessen Ergebnis nur als `immediate`/`task` im Log erscheint, ist im Fehlerfall nicht
+  diagnostizierbar. Jede `immediate`-Antwort gehört mit ihrem JSON ins Log — und jede Ablehnung muss dem Modell
+  sagen, was es als Nächstes tun soll (Zielzelle, Block-ID), nicht nur dass etwas nicht ging.

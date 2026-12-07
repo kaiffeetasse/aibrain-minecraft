@@ -579,18 +579,44 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   **0** `timeout after … ticks at waypoint` (vorher 2 × 57 s); die verbleibenden 14
   `left the planned path` werden sofort neu geplant und führen zu keinen Hängern.
 
-## 28. `use_block` auf einen schräg platzierten Ofen wird nicht wiederholt (offen)
+## 28. ~~`use_block` auf einen schräg platzierten Ofen wird nicht wiederholt~~ — erledigt 2026-12-07 19:59
 
 - **Beobachtung:** Lauf 2 (18:37): Ofen bei `571,110,603` platziert (diagonal neben dem Bot auf
   `570.5,110,602.5`), `use_block` auf genau diese Zelle — danach **kein** `container`-Aufruf. Der Agent
   holte sich stattdessen Holz und Bruchstein und baute um 18:42 einen zweiten Ofen an einer erreichbaren
   Stelle, der dann funktionierte.
-- **Offen:** Die Antwort des `use_block`-Aufrufs wird nicht geloggt (`Tool use_block … -> immediate`,
+- **Offen (jetzt geschlossen):** Die Antwort des `use_block`-Aufrufs wird nicht geloggt (`Tool use_block … -> immediate`,
   aber kein Ergebnis-JSON); damit ist nicht belegt, ob die Reichweite (`block out of reach`) oder der
-  Menü-Zustand die Ursache war. Erste Messung: `use_block` für `immediate`-Tools mit Ergebnis loggen
-  (oder ein `--verify`-Kommando), dann denselben Aufbau wiederholen.
+  Menü-Zustand die Ursache war.
 - **Ziel:** Bei `out of reach` soll der Agent einen Schritt auf die Nachbarzelle gehen und erneut öffnen,
   statt einen zweiten Ofen zu bauen.
+- **Ursache (drei Teile, alle am selben Werkzeug):** (1) `AgentController` loggte bei `immediate`-Tools nur das
+  Wort `immediate`, nicht das JSON — jede fehlgeschlagene Interaktion war im Serverlog unsichtbar.
+  (2) `use_block` außer Reichweite antwortete nur `block out of reach, use move_to first` ohne Zielzelle.
+  (3) Ein Rechtklick auf einen Block ohne Funktion (`grass_block`) kam als `{"ok":false,"result":"Fail[]"}`
+  zurück, ohne den Block zu nennen — vom „falsche Zelle erwischt" nicht unterscheidbar.
+- **Fix:** (1) `AgentController` loggt `immediate <json>` (auf 600 Zeichen gekürzt, `abbreviate()`).
+  (2) `CoreTools.useBlockTool` liefert bei zu großer Distanz `stand_at` + `hint: move_to <x> <y> <z>, then call
+  use_block on … again` (Standzelle über `MineBlockTask.findStandSpot`, sonst ehrlicher Hinweis).
+  (3) Ohne Wirkung nennt das Ergebnis den tatsächlich angeklickten Block samt Regel „do not retry it".
+- **Beleg (Ende-zu-Ende, Build 19:53, Log `testserver-survival/logs/latest.log`):**
+  - Logging: `19:49:35 Tool use_block {"x":600,"y":101,"z":596} -> immediate {"ok":true,…,"block":"minecraft:crafting_table",…}`
+    (vorher stand dort nur `-> immediate`).
+  - Distanz: Block bei `600 101 588`, Bot auf `600.5 101 601.5` → `{"ok":false,"error":"block out of reach",
+    "stand_at":"600, 101, 589","hint":"move_to 600 101 589, then call use_block on 600, 101, 588 again"}`.
+  - Schleife: Agent folgte dem Hinweis, `19:51:27 move_to {"x":600,"y":101,"z":589}`, `19:51:34` zweites
+    `use_block` → `ok:true`. Das ist genau der vorher fehlende Zweig (statt Zweitofen).
+  - No-op: `19:54:19 use_block 600 101 586` (Gras) → `{"ok":false,"result":"Fail[]","block":"minecraft:grass_block",
+    "hint":"nothing happened: minecraft:grass_block at 600, 101, 586 did not react to a right-click (Fail[]). …"}`.
+  - Regression: `use_block` auf `crafting_table` weiter `ok:true`; kompletter Szenariolauf `charcoal-torch`
+    19:56–19:58 **PASS** in 38 Schritten, diesmal mit `19:57:57 Tool use_block … minecraft:furnace … ok:true`
+    und direkt folgendem `container deposit`.
+  - Testaufbau: zwei `setblock … crafting_table` als Klickziele, danach per `setblock … air` entfernt;
+    `tp AIBrain 600.5 101 589.5` für die Nahdistanz. Kein `/give`, kein `/summon`.
+- **Offen bleibt:** Der ursprüngliche Ofenfall vom 18:42 ist nach dem Fix nicht reproduzierbar (der Ofen war
+  mit ≤ 5 Blöcken erreichbar — die Reichweitenprüfung akzeptiert rund 4,5–5 Blöcke). Nächstes Mal zeigt das
+  Log-JSON die echte Antwort; dann ist die Ursache belegbar statt vermutet.
+
 
 ## Erledigt
 

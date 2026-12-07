@@ -364,7 +364,13 @@ public final class AgentController {
 				callIndex++;
 				continue;
 			}
-			AIBrainMod.LOGGER.info("Tool {} {} -> {}", name, args, result.isImmediate() ? "immediate" : "task");
+			// Immediate tools answer in the same tick; their JSON used to be dropped
+			// from the server log ("Tool use_block … -> immediate"), which made a
+			// failed right-click impossible to diagnose without the model's reply
+			// (measured 2026-12-07 18:42: no furnace menu opened, no reason logged).
+			AIBrainMod.LOGGER.info("Tool {} {} -> {}", name, args,
+				result.isImmediate() ? "immediate " + abbreviate(result.json()) : "task");
+
 
 			if (finishedByTool) {
 				appendToolResult(callId, result.json() == null ? "{\"ok\":true}" : result.json());
@@ -482,6 +488,15 @@ public final class AgentController {
 
 	private static String escape(String text) {
 		return text.replace("\\", "\\\\").replace("\"", "'").replace("\n", " ");
+	}
+
+	/** Keeps one log line readable: a full scan_blocks JSON is thousands of chars. */
+	private static String abbreviate(String json) {
+		if (json == null || json.isBlank()) {
+			return "{}";
+		}
+		String single = json.replace('\n', ' ');
+		return single.length() <= 600 ? single : single.substring(0, 600) + "…(" + single.length() + " chars)";
 	}
 
 	private static String systemPrompt() {

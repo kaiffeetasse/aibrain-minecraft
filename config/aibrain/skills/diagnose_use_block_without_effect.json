@@ -1,0 +1,15 @@
+{
+  "name": "diagnose_use_block_without_effect",
+  "when_to_use": "When use_block returns ok:false or nothing happens after a right-click (no container/menu call).",
+  "steps": [
+    "read the server log line 'Tool use_block ... -> immediate <json>'; the JSON now contains the real answer, never assume 'out of reach' on your own",
+    "if the JSON has stand_at, do exactly what hint says: move_to that cell, then call use_block on the same coordinates again",
+    "if the JSON says 'did not react to a right-click', the block has no interaction (grass, dirt, stone...) — check the coordinates with status/scan_blocks instead of retrying",
+    "if use_block returns ok:true but no container call follows, the block was opened but the slot/menu was not reached: call container deposit/withdraw on the same coordinates",
+    "verify the effect, not the response: container withdraw of the smelted item or inventory after the deposit"
+  ],
+  "notes": "The block interaction range is about 4.5-5 blocks (isWithinBlockInteractionRange with scale 1.0), so a diagonally adjacent block is always reachable — an unopened furnace at 1-2 blocks distance was never a range problem. Proof 2026-12-07 19:49-19:58: out-of-reach hint at 13 blocks, agent moved and succeeded; charcoal-torch PASS in 38 steps.",
+  "success": 1,
+  "failures": 0,
+  "updated": 1796670000000
+}
