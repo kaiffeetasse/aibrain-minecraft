@@ -205,6 +205,9 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   ohne dass der Datensatz das ausweist.
 - **Stand 2026-12-06:** `runs.jsonl` schreibt jetzt `inventory_start` (vor dem Task erfasst). Offen bleibt
   das bewusste Zurücksetzen für Szenarien mit Werkzeugpflicht (Testaufbau im Lauf dokumentieren).
+- **Stand 2026-12-07 15:35:** `farm-wheat` setzt jetzt `start_inventory {wooden_hoe: 1}`; die Samen
+  müssen weiterhin durch Abbauen von `short_grass` verdient werden, also bleibt der „Samen holen“-Schritt
+  im Test. Vorher erbte jeder Lauf den Rucksack des vorigen Tasks (1 Samen, 3 Schwerter, 35 Stöcke …).
 - **Neu 20:09 — zwei Läufe gleichzeitig, doppelter Datensatz:** Nach einem manuell gestarteten Server
   (ohne `DEEPSEEK_API_KEY`) brach Lauf 1 mit „no API key" ab, lief aber weiter und wertete um 20:08:29
   die Prüfungen gegen den inzwischen von Lauf 2 gestarteten Server aus — `runs.jsonl` enthält deshalb
@@ -485,6 +488,17 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   12:44 **22 Wasserblöcke** im Bereich `607..615 × 22..28 × 600..608` entfernt; der See bei
   `611,25,604` ist damit beschädigt. Das Szenario nutzt jetzt den intakten See bei
   `620,58,590` (`tp 619.5 59 590.5`).
+
+## 25. Neues Szenario `bread-from-wheat` (angelegt 2026-12-07 15:35, noch nie gelaufen)
+
+- **Ziel:** Drei Weizen anbauen und daraus ein Brot craften — prüft die Ackerbau-Kette aus
+  `farm-wheat` plus Crafting über eine 3-Zutaten-Reihe im 3×3-Grid.
+- **Testaufbau (dokumentiert):** `start_inventory {wooden_hoe 1, wheat_seeds 3, crafting_table 1}`,
+  `gamerule random_tick_speed 120` (Teardown auf 3). Kein `/give`, kein `/summon`; die Samen sind
+  Startmaterial, weil `farm-wheat` das Sammeln bereits prüft.
+- **Messgröße:** `check_gained_any("minecraft:bread")` — `bread +1` bei Startwert 0.
+- **Erwartete Fallen:** Stützfläche für den Crafting-Table, drei Farmland-Zellen mit Luft darüber,
+  `use_block` auf Farmland mit Samen, Reifegrad `age=7`; der Agent muss drei Zellen tillen.
 
 ## Erledigt
 

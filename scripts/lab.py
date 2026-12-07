@@ -382,7 +382,31 @@ SCENARIOS: list[dict] = [
         # "Incorrect argument" and changes nothing (measured 2026-12-07 15:14).
         "setup": ["gamerule random_tick_speed 120"],
         "teardown": ["gamerule random_tick_speed 3"],
+        # Reproducible start (BACKLOG 7): only the tool the scenario is about.
+        # The seeds must still be earned by breaking short grass, which keeps the
+        # "get seeds" step in the test; before this the runs inherited whatever
+        # the previous task had left in the backpack.
+        "start_inventory": {"minecraft:wooden_hoe": 1},
         "checks": [("wheat", check_gained_any("minecraft:wheat"))],
+        "timeout": 2400,
+    },
+    {
+        "id": "bread-from-wheat",
+        "title": "Brot backen",
+        "goal": "Drei Weizen anbauen und daraus ein Brot craften.",
+        "task": "You carry a hoe, three wheat seeds and a crafting table. Till three grass blocks "
+                "with air directly above them, plant one seed on each, wait for the wheat to grow "
+                "and harvest three ripe plants (scan_blocks shows age; ripe is age=7). Then place "
+                "the crafting table and craft bread from the three wheat. Report the bread count.",
+        # Same documented test setup as farm-wheat: growth is only accelerated in
+        # time (random_tick_speed), no items are granted. Without the acceleration
+        # three wheat plants need over an hour. Keep both scenarios on the same
+        # mechanic so a regression in tilling shows up in either.
+        "setup": ["gamerule random_tick_speed 120"],
+        "teardown": ["gamerule random_tick_speed 3"],
+        "start_inventory": {"minecraft:wooden_hoe": 1, "minecraft:wheat_seeds": 3,
+                            "minecraft:crafting_table": 1},
+        "checks": [("bread", check_gained_any("minecraft:bread"))],
         "timeout": 2400,
     },
 ]

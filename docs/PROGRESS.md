@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-07 15:28 · 9/9 Szenarien bestanden
+Stand: 2026-12-07 15:34 · 9/10 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -13,6 +13,7 @@ Stand: 2026-12-07 15:28 · 9/9 Szenarien bestanden
 | `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | bestanden | 2026-12-07 08:31:26 | alle Prüfungen grün (16 Läufe) |
 | `fish-with-rod` | Angelrute craften und einen Fisch fangen. | bestanden | 2026-12-07 12:33:56 | alle Prüfungen grün (6 Läufe) |
 | `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | bestanden | 2026-12-07 15:28:15 | alle Prüfungen grün (3 Läufe) |
+| `bread-from-wheat` | Drei Weizen anbauen und daraus ein Brot craften. | offen | – | noch nie gelaufen |
 
 ## Letzte Läufe
 
