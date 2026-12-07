@@ -416,6 +416,24 @@ Ein zweiter Rechner (Mac) kann stündlich auf `main` pushen — deshalb der Pull
 Lauf und der Merge vor jedem Push. Offene Entscheidungen aus `docs/stories/README.md`
 trifft der Cron nicht selbst; er nimmt die Empfehlung der Story oder überspringt sie.
 
+### Autonomie-Regeln (seit 2026-12-07, abends)
+
+Der Cron ist **Entwickler, nicht Berichterstatter**. Diese Sätze stehen bewusst hier,
+weil ein Lauf sonst mit „ruff fehlt / Server war aus / Schritte offen" endet:
+
+- **Fehlende Werkzeuge selbst installieren** (`uv tool install ruff`, apt, …) und
+  Version prüfen. „Fehlt mir X" ist eine Aufgabe, kein Ergebnis.
+- **Server selbst starten**: `docker compose up -d mc`, warten bis RCON 25576 antwortet,
+  Spiel-Prüfung fahren, danach die Story weiterführen.
+- **Blocker unter 10 Minuten selbst lösen** (Tool, Port, Container, Log, Config, Test).
+- **Story vollständig abarbeiten** (alle Schritte + ACs). Zu groß? So weit wie möglich,
+  präziser Fortsetzungspunkt in der Story-Datei; der nächste Lauf macht dort weiter.
+- **Nicht aus Token-Sparsamkeit stoppen.** Nur HTTP 402, nicht beschaffbare Zugangsdaten
+  oder ausdrücklich dem Inhaber vorbehaltene Entscheidungen beenden den Lauf — dann
+  dokumentieren und die nächste Story beginnen.
+- `ruff` ist installiert (`~/.local/bin/ruff`, 0.17.6); `ruff check --select F scripts/`
+  ist sauber und gehört vor jeden Commit.
+
 ---
 
 ## 8. Drei konkrete erste Aufgaben

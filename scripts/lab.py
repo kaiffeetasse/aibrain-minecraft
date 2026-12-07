@@ -625,17 +625,17 @@ def append_run(record: dict) -> None:
 
 def scenario_status(runs: list[dict]) -> dict[str, dict]:
     status: dict[str, dict] = {}
-    for run in runs:
+    for item in runs:
         # Infrastructure records (bot offline, no API key) say nothing about the
         # scenario and must not overwrite its state (backlog 10). The same holds
         # for measurements that were already satisfied before the run started
         # (backlog 13: a start inventory of 18 string made the bow a no-op).
-        if run.get("infra") or run.get("invalid"):
+        if item.get("infra") or item.get("invalid"):
             continue
-        entry = status.setdefault(run["id"], {"last": None, "passed": False, "runs": 0})
-        entry["last"] = run
+        entry = status.setdefault(item["id"], {"last": None, "passed": False, "runs": 0})
+        entry["last"] = item
         entry["runs"] += 1
-        entry["passed"] = entry["passed"] or bool(run.get("passed"))
+        entry["passed"] = entry["passed"] or bool(item.get("passed"))
     return status
 
 

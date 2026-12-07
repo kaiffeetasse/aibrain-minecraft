@@ -16,10 +16,8 @@ Usage: python3 scripts/connector_spike.py --version 26.3 --out connector
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
-import platform
 import sys
 import time
 import urllib.error
