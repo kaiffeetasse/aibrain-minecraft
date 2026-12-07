@@ -295,4 +295,21 @@ class NavigatorTest {
 		assertTrue(Navigator.budgetFor(START, new BlockPos(5, 1, 0)) > 6000);
 		assertEquals(6000, Navigator.budgetFor(START, new BlockPos(100, 1, 0)));
 	}
+
+	@Test
+	void stepUpNeedsHeadroomInTheSourceColumn() {
+		// A one-block step at x=1 (block on y=1, feet go to y=2) with an
+		// unbreakable ceiling above the source column at (0,3,0): rising inside
+		// the column is impossible, so that step must not be a planned edge.
+		// Measured 2026-12-07 18:23 in the survival world: the same shape made
+		// WalkTask retry an impossible waypoint for 57 s, twice.
+		FakeTerrain blocked = new FakeTerrain(0).block(1, 1, 0, -1.0).block(0, 3, 0, -1.0);
+		assertNull(Navigator.plan(blocked, START, new BlockPos(1, 2, 0), NODES, true));
+
+		// Control: without the ceiling the same step is a legal move.
+		FakeTerrain open = new FakeTerrain(0).block(1, 1, 0, -1.0);
+		List<Navigator.Step> path = Navigator.plan(open, START, new BlockPos(1, 2, 0), NODES, true);
+		assertNotNull(path);
+		assertEquals(new BlockPos(1, 2, 0), path.get(path.size() - 1).feet());
+	}
 }

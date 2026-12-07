@@ -538,6 +538,60 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   - **Restzustand der Welt:** drei Farmland-/Weizen-Zellen bei `566/567/570, 110/111, 601/602`
     (`random_tick_speed` per Teardown wieder 3, `forceload` der Probelieferung wieder entfernt).
 
+## 26. Neues Szenario `charcoal-torch` (angelegt 2026-12-07 18:36) — bestanden 18:42
+
+- **Ziel:** Ofen aus 8 Bruchstein craften, Holz zu Holzkohle schmelzen (Ofen öffnen, Einlage + Brennstoff,
+  warten, Holzkohle entnehmen) und daraus 4 Fackeln craften und zwei setzen.
+- **Testaufbau (dokumentiert, kein `/give`, kein `/summon`):** `start_inventory {cobblestone 8, oak_log 3,
+  crafting_table 1}`; `tp AIBrain 570.5 110 602.5` plus zwei `fill`-Aufrufe, die eine 5×5-Fläche einebnen
+  und drei Blöcke Luft darüber freilegen. Grund: der Hang fällt in eine Spruce-Schlucht; Lauf 1 fiel in
+  eine zwei Blöcke hohe Spalte und lief in eine Navigationsschleife (BACKLOG 27). Die Fills zerstören die
+  Weizen-Reste des `bread-from-wheat`-Laufs bei 570,110,601/602 (Testaufbau, im Lauf dokumentiert).
+- **Messgröße:** `check_gained_any("minecraft:torch", minimum=2)`.
+- **Lauf 1 (18:15–18:35, FAIL):** Die Kette lief bis zum Ende (Ofen 569,110,602, `container deposit
+  spruce_log`, `wait 15 s`, `withdraw charcoal`, `craft torch 4` → `minecraft:torch +2`), aber die
+  Prüfung `charcoal +1` musste scheitern: **das Craften der Fackeln verbraucht die Holzkohle**. Der Lauf
+  endete zusätzlich mit „step limit reached (200)“, weil der Bot nach erledigter Aufgabe weiter durch die
+  Schlucht irrte (57-s-`WalkTask`-Timeouts, BACKLOG 27).
+- **Fix am Szenario:** Holzkohle-Prüfung entfernt (Zwischenprodukt, nicht messbar); Beweis ist
+  `torch +2` (4 gecraftet, 2 gesetzt). Dazu die Einebnung im Setup.
+- **Lauf 2 (18:37–18:42, PASS):** 101 Schritte, `first_craft_step 2`, `minecraft:torch +2 (had 0)`.
+  Belege im Log: `craft furnace` (der erste Ofen war schräg neben dem Bot und wurde nicht geöffnet),
+  `mine_nearest stone` (8 Bruchstein), `craft furnace` → `place 576,99,607` → `container deposit
+  spruce_log` + `spruce_planks` → `wait` → `container withdraw charcoal` → `craft torch 4`.
+  `state/runs.jsonl` 18:42:59 `passed:true`.
+- **Offen:** der erste, schräg platzierte Ofen blieb ungeöffnet (BACKLOG 28).
+
+## 27. A* plante eine Stufe, unter der die Decke zu niedrig war (erledigt 2026-12-07 18:36)
+
+- **Beobachtung:** Lauf `charcoal-torch` 18:23: `WalkTask failed: timeout after 1149 ticks at waypoint 1/9`
+  zweimal hintereinander auf demselben Wegpunkt `576.5,101.0,604.5` (Körper `576.6,100.0,605.5`); jeder
+  Versuch verbrannte 57 s, drei Re-Plaans lieferten denselben Wegpunkt.
+- **Weltprobe (RCON):** Zielzelle `576,101,604` Luft, Boden `576,100,604` fest — aber die Kopfzelle der
+  **Quellspalte** `576,102,605` war Stein. Der Körper konnte weder hochsteigen (Decke) noch seitwärts
+  (Stufenblock auf Fußhöhe).
+- **Ursache:** `Navigator.walkCost()` erlaubte `dy > 0`, ohne die Luft im Quellfeld auf der neuen Fußhöhe
+  zu prüfen. `GridAStar` kennt nur ±1 in y, aber die Stufe ist für einen 1,8 hohen Körper unpassierbar.
+- **Fix:** Bei `dy > 0` zusätzlich `passable(fromX, y, fromZ)` und `passable(fromX, y+1, fromZ)` verlangen;
+  eine zerbrechbare Decke bleibt über die `digUp`-Kante erreichbar (Decke abbauen, dann steigen).
+- **Beleg:** Unit-Test `NavigatorTest.stepUpNeedsHeadroomInTheSourceColumn` (Decke blockiert → kein Pfad;
+  ohne Decke → Pfad); `./gradlew test` grün. End-zu-End: der Wiederholungslauf 18:37–18:42 enthält
+  **0** `timeout after … ticks at waypoint` (vorher 2 × 57 s); die verbleibenden 14
+  `left the planned path` werden sofort neu geplant und führen zu keinen Hängern.
+
+## 28. `use_block` auf einen schräg platzierten Ofen wird nicht wiederholt (offen)
+
+- **Beobachtung:** Lauf 2 (18:37): Ofen bei `571,110,603` platziert (diagonal neben dem Bot auf
+  `570.5,110,602.5`), `use_block` auf genau diese Zelle — danach **kein** `container`-Aufruf. Der Agent
+  holte sich stattdessen Holz und Bruchstein und baute um 18:42 einen zweiten Ofen an einer erreichbaren
+  Stelle, der dann funktionierte.
+- **Offen:** Die Antwort des `use_block`-Aufrufs wird nicht geloggt (`Tool use_block … -> immediate`,
+  aber kein Ergebnis-JSON); damit ist nicht belegt, ob die Reichweite (`block out of reach`) oder der
+  Menü-Zustand die Ursache war. Erste Messung: `use_block` für `immediate`-Tools mit Ergebnis loggen
+  (oder ein `--verify`-Kommando), dann denselben Aufbau wiederholen.
+- **Ziel:** Bei `out of reach` soll der Agent einen Schritt auf die Nachbarzelle gehen und erneut öffnen,
+  statt einen zweiten Ofen zu bauen.
+
 ## Erledigt
 
 ### `farm-wheat` — Tilling und Ernte (erledigt 2026-12-07 15:28, PASS)

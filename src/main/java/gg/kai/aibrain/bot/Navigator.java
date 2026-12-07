@@ -226,6 +226,21 @@ public final class Navigator {
 			if (dy > 0 && !isStandable(from)) {
 				return -1;
 			}
+			// A step up happens inside the source column: the body rises there to
+			// the target's feet level, so that cell and the head cell above it must
+			// be free. Without this check A* routed through a one-block step under
+			// a solid ceiling — measured 2026-12-07 18:23: the body stood at
+			// 576.6,100.0,605.5, the waypoint at 576.5,101.0,604.5, the source
+			// column's cell (576,102,605) was stone. The body could neither rise
+			// (head blocked) nor step across (the step block at feet level), and
+			// WalkTask retried the same impossible waypoint for 57 s twice.
+			if (dy > 0) {
+				if (!isPassable(new BlockPos(fromX, y, fromZ))
+					|| !isPassable(new BlockPos(fromX, y + 1, fromZ))) {
+					return -1;
+				}
+				extra += 1.2;
+			}
 			if (x != fromX && z != fromZ) {
 				if (!isPassable(new BlockPos(x, y, fromZ)) || !isPassable(new BlockPos(fromX, y, z))) {
 					return -1;

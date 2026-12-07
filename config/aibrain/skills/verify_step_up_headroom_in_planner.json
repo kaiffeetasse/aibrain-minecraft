@@ -1,0 +1,13 @@
+{
+  "name": "verify_step_up_headroom_in_planner",
+  "when_to_use": "WalkTask repeats the same waypoint ('left the planned path ... body N blocks below it') or burns a full timeout on a one-block step, and you must decide whether the terrain or the A* step-up rule is wrong.",
+  "steps": [
+    "read the failing line: it names waypoint, body position and the height gap; note the exact cells (feet, target, one block above each)",
+    "probe all four relevant cells with RCON: target feet, target head, and the SOURCE column at target feet level and one above it (execute if block <x> <y> <z> minecraft:air run time query gametime -- a tick reply means air)",
+    "if the source column's cell one above the new feet level is solid, the step-up is impossible for a 1.8-high body even though the target cell looks free -- this is a planner bug, not terrain",
+    "fix the edge rule in Navigator.walkCost: for dy > 0 require passable(fromX, y, fromZ) and passable(fromX, y+1, fromZ), so a breakable ceiling stays available only through the digUp edge",
+    "add a unit test with a FakeTerrain: blocked ceiling above the source column -> no path; same terrain without the ceiling -> path, and run ./gradlew test --tests gg.kai.aibrain.bot.NavigatorTest",
+    "prove it end-to-end by the absence of the loop: the repeated 'timeout after N ticks at waypoint 1/N' line must not come back, and a goal beyond the step must be reached or answered with a different, honest reason"
+  ],
+  "notes": "Measured 2026-12-07 18:23: body at 576.6,100.0,605.5 could not reach waypoint 576.5,101.0,604.5. RCON: target 576,101,604 air, floor 576,100,604 solid, but source head cell 576,102,605 was stone. Two 57-second WalkTask timeouts in a row on the identical waypoint. After the walkCost fix the next scenario run had zero waypoint timeouts. data get block answers 'not a block entity' for normal blocks, so it cannot distinguish air from stone -- use the execute-if-block probe."
+}

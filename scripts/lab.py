@@ -413,6 +413,38 @@ SCENARIOS: list[dict] = [
         "checks": [("bread", check_gained_any("minecraft:bread"))],
         "timeout": 2400,
     },
+    {
+        "id": "charcoal-torch",
+        "title": "Holzkohle und Fackeln",
+        "goal": "Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften.",
+        "task": "You carry 8 cobblestone, 3 oak logs and a crafting table. Do it all legitimately: "
+                "craft a furnace from the 8 cobblestone, place it on a solid block next to you, open it "
+                "with use_block, deposit one oak log plus fuel (craft planks from another log; planks "
+                "burn as fuel), wait for the log to turn into charcoal, withdraw the charcoal, then "
+                "craft sticks and 4 torches from charcoal + stick, and place two torches. Report the "
+                "charcoal and torch counts.",
+        # The check counts only the torches: charcoal is an intermediate that
+        # the torch craft consumes, so "charcoal +1 at the end" can never hold
+        # in a successful run (measured 18:35: charcoal +0, torch +2 — the bot
+        # had done the whole chain). Placing two of the four crafted torches
+        # leaves two in the inventory, so +2 proves both steps.
+        # Test setup (documented, no /give, no /summon): the smelting chain
+        # itself is the test. Mining cobblestone and chopping wood are already
+        # covered by wooden-pickaxe-stone and wood-to-sword, so the raw input
+        # is provided like in bread-from-wheat. The teleport uses the same
+        # verified meadow cell as bread-from-wheat (grass at 570,109,602/603,
+        # air above); the fills flatten a 5x5 area and clear three blocks of
+        # air, because the meadow slopes into a spruce ravine where the bot
+        # fell into a two-high gap and looped on an impossible step-up
+        # (18:23, BACKLOG 26).
+        "setup": ["tp AIBrain 570.5 110 602.5",
+                  "execute at AIBrain run fill ~-2 ~-1 ~-2 ~2 ~-1 ~2 minecraft:dirt",
+                  "execute at AIBrain run fill ~-2 ~ ~-2 ~2 ~2 ~2 minecraft:air"],
+        "start_inventory": {"minecraft:cobblestone": 8, "minecraft:oak_log": 3,
+                            "minecraft:crafting_table": 1},
+        "checks": [("torch", check_gained_any("minecraft:torch", minimum=2))],
+        "timeout": 1800,
+    },
 ]
 
 

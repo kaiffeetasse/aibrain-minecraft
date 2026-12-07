@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-07, 17:15 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-07, 18:45 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Zweck:** Dieses Dokument ist der Einstiegspunkt. Wer das Projekt, den Autor oder die
@@ -111,7 +111,7 @@ und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
 | Lab-Prüfungen unterscheiden Bot-weg von Item-weg | Backlog 10: `bot offline (…)`, Lauf als `INFRA` (Beleg: `farm-wheat` 22:33 mit `aibrain remove`) |
 | Fischen mit echter Angelrute (Server-Spieler) | Labor `fish-with-rod` PASS 12:33: Rute gecraftet, Bobber im Wasser, `minecraft:cod +1`; `fish`-Tool zielt selbst (`src/main/java/.../tasks/FishingTask.java`) |
 | Ackerbau: tillen, pflanzen, ernten | Labor `farm-wheat` PASS 15:28:15: Gras/Schnee über der Zelle abgebaut, mit der Hacke `farmland` erzeugt, Samen gepflanzt, Weizen bei `age=7` geerntet (`minecraft:wheat +1`) |
-| Labor-Szenarien | **9/10 bestanden**; offen: `bread-from-wheat` (15:51 FAIL: Bot hing im Krater am Spawn, BACKLOG 25) |
+| Labor-Szenarien | **11/11 bestanden** (neu 2026-12-07 18:42:59: `charcoal-torch` — Ofen, Holzkohle, Fackeln, `torch +2`, 101 Schritte) |
 | Unit-Tests | 5/5 (`./gradlew test`) |
 
 **Survival-Komplettlauf:** Lauf 9 (2026-12-07) bestand 7/7 ohne Cheats, per RCON/NBT und
@@ -341,9 +341,9 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 
 ## 8. Drei konkrete erste Aufgaben
 
-1. **`shelter-night` grün bekommen** (einziger Rückfall, Known Issue #20):
-   `python3 scripts/lab.py --next`; der Bot muss nach dem Bau durch die Tür auf die
-   Innenzelle laufen. Erwartung: `walls closed ≥3/4`, `alive` grün.
+1. **Labor aktuell halten:** alle 11 Szenarien grün (`python3 scripts/lab.py --status`); bei einem
+   Rückfall zuerst `state/runs.jsonl` und den Logabschnitt des Laufs lesen. Der oberste offene
+   Backlog-Punkt ist derzeit BACKLOG 28 (`use_block` auf schräg platzierten Ofen wiederholen).
 2. **Survival-Lauf als Regressionstest** nach größeren Änderungen:
    `scripts/survival_test.py` (Lauf 9 bestand 7/7) — Ergebnis in `state/runs.jsonl` (`survival-full`).
 3. **Connector als Körper für den Agenten**: Die Tools des Server-Mods (`move_to`,

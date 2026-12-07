@@ -1003,3 +1003,25 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Ein `disconnect()` auf einer `FakeConnection` ist keine Abmeldung. Bei jedem
   „Status sagt weg, Welt sagt da" zuerst `list` und `data get entity <Name>` prüfen, nicht
   `aibrain status`.
+
+## 2026-12-07 · Schritt hoch braucht Luft im Quellfeld (A* plante unmögliche Stufe)
+
+- **Symptom:** Lauf `charcoal-torch` 18:23 · `WalkTask failed: timeout after 1149 ticks at waypoint 1/9`,
+  zweimal hintereinander mit demselben Wegpunkt (`576.5,101.0,604.5`, Körper `576.6,100.0,605.5`),
+  dazwischen drei Re-Plaans mit identischem Ergebnis. Jeder Versuch verbrannte 57 s.
+- **Ursache:** `Navigator.walkCost()` erlaubte eine Ein-Block-Stufe (`dy > 0`), ohne die Luft über
+  dem Körper **in der Quellspalte** zu prüfen. Die Weltprobe per RCON zeigte: Zielzelle
+  `576,101,604` war Luft, ihr Boden `576,100,604` fest — aber `576,102,605` (Kopfzelle der
+  Quellspalte beim Hochsteigen) war **Stein**. Der Körper konnte weder hoch (Decke) noch
+  seitwärts (Stufenblock auf Fußhöhe), A* lieferte die Kante trotzdem immer wieder.
+- **Fix:** `walkCost` verlangt bei `dy > 0` zusätzlich `passable(fromX, y, fromZ)` und
+  `passable(fromX, y+1, fromZ)`. Ist die Decke zerbrechbar, bleibt die `digUp`-Kante
+  (Decke abbauen, dann steigen) als legaler Weg übrig.
+- **Beleg:** Unit-Test `NavigatorTest.stepUpNeedsHeadroomInTheSourceColumn` (blockierte Decke →
+  kein Pfad; ohne Decke → Pfad, Ziel erreicht), `./gradlew test` grün. End-zu-End im zweiten
+  Szenariolauf (`charcoal-torch` 18:37–18:42, PASS): **0** `timeout after … ticks at waypoint`
+  (Lauf 1: 2 × 57 s auf demselben Wegpunkt); die verbleibenden `left the planned path` werden
+  sofort neu geplant und hängen nicht mehr.
+- **Regel:** Eine Stufe ist nicht nur eine Frage der Zielzelle. Bei jedem `dy > 0` prüfen, ob der
+  Körper im Quellfeld auf die neue Fußhöhe passt (Fuß- **und** Kopfzelle), sonst ist die Kante
+  für einen 1,8 hohen Körper unpassierbar.
