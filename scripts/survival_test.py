@@ -67,6 +67,11 @@ def main() -> int:
     if start_inv:
         print("ABORT: bot does not start empty - use a fresh --bot name", file=sys.stderr)
         return 2
+    # Kill counters are kept by the server, not reported by the agent. They
+    # only observe: no item, effect or entity is created.
+    for obj, mob in KILL_OBJECTIVES.items():
+        cmd(f"scoreboard objectives remove {obj}", port)
+        cmd(f"scoreboard objectives add {obj} minecraft.killed:minecraft.{mob}", port)
     time.sleep(3)
     status = cmd("aibrain status", port)
     print(" ", status.strip())
@@ -112,12 +117,30 @@ def main() -> int:
     check("sticks crafted", inv.get("minecraft:stick", 0) >= 2, f"sticks={inv.get('minecraft:stick', 0)}")
     check("wood collected", any(key.endswith(("_log", "_planks")) for key in inv),
           str([k for k in inv if k.endswith(("_log", "_planks"))]))
-    check("mob killed (drops present)",
-          inv.get("minecraft:rotten_flesh", 0) > 0 or inv.get("minecraft:bone", 0) > 0,
-          f"flesh={inv.get('minecraft:rotten_flesh', 0)} bones={inv.get('minecraft:bone', 0)}")
+    kills = {mob: kill_count(BOT, obj, port) for obj, mob in KILL_OBJECTIVES.items()}
+    for obj in KILL_OBJECTIVES:
+        cmd(f"scoreboard objectives remove {obj}", port)
+    # A skeleton drops 0-2 bones and 0-2 arrows, so bones alone miss about a
+    # third of real kills (run 7: skeleton killed, 1 arrow, 0 bones). Arrows
+    # count because the bot starts empty and has no flint or feathers.
+    drops = {item: inv.get(f"minecraft:{item}", 0) for item in HOSTILE_DROPS}
+    check("hostile mob killed (server kill counter)", sum(kills.values()) > 0,
+          " ".join(f"{mob}={n}" for mob, n in kills.items()))
+    check("mob drops collected", any(drops.values()),
+          " ".join(f"{item}={n}" for item, n in drops.items()))
 
     print(f"\n{len(PASS)}/{len(PASS) + len(FAIL)} passed")
     return 0 if not FAIL else 1
+
+
+KILL_OBJECTIVES = {"aib_k_zombie": "zombie", "aib_k_skel": "skeleton"}
+HOSTILE_DROPS = ("rotten_flesh", "bone", "arrow")
+
+
+def kill_count(holder, objective, port):
+    reply = cmd(f"scoreboard players get {holder} {objective}", port)
+    match = re.search(r"has (\d+) ", reply)
+    return int(match.group(1)) if match else 0
 
 
 if __name__ == "__main__":
