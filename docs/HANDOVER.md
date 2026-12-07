@@ -102,7 +102,7 @@ und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
 | Lab-Prüfungen unterscheiden Bot-weg von Item-weg | Backlog 10: `bot offline (…)`, Lauf als `INFRA` (Beleg: `farm-wheat` 22:33 mit `aibrain remove`) |
 | Fischen mit echter Angelrute (Server-Spieler) | Labor `fish-with-rod` PASS 12:33: Rute gecraftet, Bobber im Wasser, `minecraft:cod +1`; `fish`-Tool zielt selbst (`src/main/java/.../tasks/FishingTask.java`) |
 | Ackerbau: tillen, pflanzen, ernten | Labor `farm-wheat` PASS 15:28:15: Gras/Schnee über der Zelle abgebaut, mit der Hacke `farmland` erzeugt, Samen gepflanzt, Weizen bei `age=7` geerntet (`minecraft:wheat +1`) |
-| Labor-Szenarien | **9/10 bestanden** (2026-12-07 15:28); offen: `bread-from-wheat` (neu, noch nie gelaufen) |
+| Labor-Szenarien | **9/10 bestanden**; offen: `bread-from-wheat` (15:51 FAIL: Bot hing im Krater am Spawn, BACKLOG 25) |
 | Unit-Tests | 5/5 (`./gradlew test`) |
 
 **Survival-Komplettlauf:** Lauf 9 (2026-12-07) bestand 7/7 ohne Cheats, per RCON/NBT und

@@ -499,6 +499,18 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Messgröße:** `check_gained_any("minecraft:bread")` — `bread +1` bei Startwert 0.
 - **Erwartete Fallen:** Stützfläche für den Crafting-Table, drei Farmland-Zellen mit Luft darüber,
   `use_block` auf Farmland mit Samen, Reifegrad `age=7`; der Agent muss drei Zellen tillen.
+- **Lauf 1 (2026-12-07 15:39–15:51, FAIL):** Startinventar und Setup griffen
+  (`inventory_start {wooden_hoe 1, wheat_seeds 3, crafting_table 1}`, `test_setup … random_tick_speed 120`),
+  aber der Bot verließ den Krater am Spawn nicht: 203 Schritte, `WalkTask stuck at 605, 99, 604
+  heading to waypoint 606.5,100.0,604.5` (1-Block-Diagonale, BACKLOG 18) und
+  `MoveToTask … search budget exhausted after 24000 nodes (6 blocks to the goal)`.
+  Er pflanzte/erntete 1 Weizen (`minecraft:wheat 1`), holzte 3 Stämme (101 Planken, 9 Setzlinge),
+  baute aber kein Brot. Teardown hat `random_tick_speed` wieder auf 3 gesetzt.
+- **Nächster Angriff:** Startzelle weg vom ausgehöhlten Spawn. Per RCON verifiziert (2026-12-07 15:29,
+  `forceload` + `execute if block`): Wiese bei `570,602` (Grasblock auf y=109, Luft darüber, kein Schnee),
+  ebenso `575,595` (y=102), `565,605` (y=107), `572,596` (y=108), `558,608` (y=104); `locate biome
+  minecraft:meadow` → 568,101,600. Vorschlag: Szenario-`setup` `tp AIBrain 570.5 110 602.5`, dann
+  tillen/pflanzen; das entfernt Krater, Schneeschicht und Baumhindernisse aus dem Test.
 
 ## Erledigt
 

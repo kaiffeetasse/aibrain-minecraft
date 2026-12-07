@@ -942,3 +942,19 @@ Der Stunden-Cronjob ergänzt diese Datei.
   `minecraft:wheat[age=7]`; die Aufgabe nennt `age=7` als Reifekriterium.
 - **Beleg:** Der PASS-Lauf 15:28:15 meldet „scan_blocks confirmed minecraft:wheat[age=7] at
   613,85,608“ und erntet dort `minecraft:wheat +1`.
+
+## 2026-12-07 · Am Krater-Spawn kommt der Bot nicht mehr hoch — Szenarien brauchen eine saubere Startzelle
+
+- **Symptom:** `bread-from-wheat` 15:39–15:51 (203 Schritte, step limit): kein Brot, stattdessen
+  `WalkTask stuck at 605, 99, 604 heading to waypoint 606.5,100.0,604.5` (83…112 Ticks, mehrfach)
+  und `MoveToTask … search budget exhausted after 24000 nodes (6 blocks to the goal)`. Der Bot hing
+  am Rand des selbst gegrabenen Kraters, obwohl das Ziel 6 Blöcke entfernt auf der Oberfläche lag.
+- **Ursache:** Der Weltspawn `600,101,600` liegt in einem Gebiet, das frühere Läufe bis y≈84
+  ausgehöhlt haben. Jeder Lauf startet dort und muss erst aus dem Loch heraus; A* verbraucht sein
+  Knotenbudget in den Hohlräumen, und 1-Block-Diagonalen bleiben stecken (BACKLOG 18).
+- **Nicht die Ursache:** Tilling/Pflanzen/Ernte — der Bot pflanzte und erntete 1 Weizen im selben Lauf
+  (`minecraft:wheat 1` im Endinventar), und `random_tick_speed` stand auf 120 (Setup + Teardown belegt).
+- **Fix (nächster Schritt, BACKLOG 25):** Szenario-Start per `tp` auf eine per `execute if block`
+  verifizierte Wiese (`570,602`: Gras auf y=109, Luft darüber, kein Schnee; `locate biome meadow`
+  liefert [568, 101, 600]) statt am Krater zu spawnen. Alternativ den Knoten-Deckel für Ziele ≤ 16 Blöcke
+  anheben und `nodes exhausted` im Fehlertext nennen (BACKLOG 18b).
