@@ -982,3 +982,24 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Jedes Szenario, das auf Wachstum, Schmelze oder Spawns wartet, muss `wait` benutzen;
   wenn ein Lauf mit „same call repeated four times" endet, ist zuerst zu prüfen, ob es für den
   beobachteten Vorgang überhaupt ein Warte-/Fortschritts-Primitiv gibt.
+
+## 2026-12-07 · `aibrain remove` blieb wirkungslos, weil die Abmeldung am Client hängt
+
+- **Symptom:** Nach `aibrain remove` meldete `aibrain status` „Kein AIBrain aktiv.", aber
+  `list` zeigte weiter `1 of a max of 20 players online: AIBrain` und
+  `data get entity AIBrain Pos` lieferte `[570.5d, 110.0d, 602.5d]` — Prüfungen konnten den
+  Rucksack eines Körpers lesen, den das Labor für entfernt hielt (BACKLOG 14).
+- **Ursache:** `discard()` stand zwar im Code, wurde aber durch `if (!removed.isRemoved())`
+  übersprungen; und `connection.disconnect()` endet bei einer `FakeConnection` in
+  `handleDisconnection()` (No-op) — die eigentliche Vanilla-Abmeldung läuft im Client-Listener,
+  den ein serverseitiger Fake-Spieler nicht hat. Der `ServerPlayer` blieb in `PlayerList.players`,
+  und genau über diese Liste lösen `list` und `data get entity <Name>` auf.
+- **Fix:** `BotManager.remove()` entfernt den Spieler explizit aus der `PlayerList`
+  (`list.getPlayer(uuid) != null → list.remove(removed)`) und ruft danach immer `discard()`.
+- **Beleg:** Vorher `1 … AIBrain` / `[570.5d, 110.0d, 602.5d]`; nach Build + Neustart
+  `aibrain remove` → `0 of a max of 20 players online`, `data get entity AIBrain Pos` =
+  `No entity was found`; erneutes `spawn` spielt das gespeicherte Inventar wieder ein
+  (wooden_hoe 1, bread 1, wheat_seeds 9).
+- **Regel:** Ein `disconnect()` auf einer `FakeConnection` ist keine Abmeldung. Bei jedem
+  „Status sagt weg, Welt sagt da" zuerst `list` und `data get entity <Name>` prüfen, nicht
+  `aibrain status`.

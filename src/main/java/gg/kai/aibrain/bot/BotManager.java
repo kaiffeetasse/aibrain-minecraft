@@ -210,9 +210,20 @@ public final class BotManager {
 		} catch (Exception exception) {
 			AIBrainMod.LOGGER.warn("Could not disconnect virtual player cleanly", exception);
 		}
-		if (!removed.isRemoved()) {
-			removed.discard();
+		// disconnect() only hands a packet to the connection; the real teardown
+		// normally runs in the client-side listener, which this fake player does
+		// not have. Measured 2026-12-07 17:22: after "aibrain remove" the server
+		// still listed AIBrain as online and "data get entity AIBrain Pos"
+		// returned 570.5 110 602.5, so checks could read the inventory of a body
+		// the lab believed gone (BACKLOG 14).
+		net.minecraft.server.MinecraftServer owner = removed.level().getServer();
+		if (owner != null) {
+			net.minecraft.server.players.PlayerList list = owner.getPlayerList();
+			if (list.getPlayer(removed.getUUID()) != null) {
+				list.remove(removed);
+			}
 		}
+		removed.discard();
 		AIBrainMod.LOGGER.info("Removed virtual player '{}'", removed.getGameProfile().name());
 		return true;
 	}

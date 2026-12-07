@@ -302,7 +302,7 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
     die Prüfung lautete `gained none of minecraft:bow (minecraft:bow +0)` — absolute Altbestände
     können keinen PASS mehr erzeugen.
 
-## 14. `aibrain remove` lässt die Spieler-Entity samt Inventar in der Welt
+## 14. ~~`aibrain remove` lässt die Spieler-Entity samt Inventar in der Welt~~ — erledigt 2026-12-07 17:30
 
 - **Beobachtung:** Nach `aibrain remove` (Antwort `AIBrain entfernt.`) meldet `aibrain status`
   `Kein AIBrain aktiv.`, aber `list` zeigt weiter `1 of a max of 20 players online: AIBrain` und
@@ -314,6 +314,20 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
 - **Ziel:** `BotManager.remove()` soll die Entity wirklich aus der Welt nehmen (`player.discard()` /
   `server.getPlayerList().remove(...)`), `AIBrainPlayer.die()` darf nicht stillschweigend respawnen;
   Prüfung: nach `remove` muss `data get entity AIBrain Pos` mit „No entity was found" antworten.
+- **Ursache (2026-12-07 17:22 nachgestellt):** `discard()` war längst vorhanden, wurde aber durch
+  `if (!removed.isRemoved())` übersprungen, und `connection.disconnect()` bleibt bei einer
+  `FakeConnection` folgenlos (`handleDisconnection()` ist ein No-op, es gibt keinen Client-Listener,
+  der die Vanilla-Abmeldung ausführt). Der `ServerPlayer` blieb damit in `PlayerList.players` —
+  `list` und `data get entity <Name>` lösen über diese Liste auf, obwohl die Entity nicht mehr in der
+  Welt stand. Vorher gemessen: `aibrain remove` → `list` = `1 … AIBrain`, `data get entity AIBrain Pos`
+  = `[570.5d, 110.0d, 602.5d]`.
+- **Fix:** `remove()` entfernt den Spieler jetzt explizit aus der `PlayerList`
+  (`list.getPlayer(uuid) != null → list.remove(removed)`) und ruft anschließend immer `discard()`.
+- **Beleg:** Build mit dem Fix, Serverneustart, `aibrain spawn` → `data get entity AIBrain Pos`
+  = `[600.5d, 101.0d, 601.5d]`; `aibrain remove` → `list` = `0 of a max of 20 players online`,
+  `data get entity AIBrain Pos` = **`No entity was found`**, `aibrain status` = `Kein AIBrain aktiv.`;
+  erneutes `spawn` stellt das Inventar aus `AIBrain-inventory.json` wieder her
+  (wooden_hoe 1, bread 1, wheat_seeds 9).
 
 
 ## 11. `inventory`-Tool zeigt nach `drop` veraltete Zahlen
