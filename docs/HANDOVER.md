@@ -54,8 +54,12 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 |---|---|
 | `scripts/live_test.py` | Baut Mod, startet Server, führt Szenarien aus, prüft per RCON (`selftest`, `actions`, `task`) |
 | `scripts/lab.py` | Stundenlabor: spielt ein Szenario aus dem Backlog, prüft unabhängig, schreibt `state/runs.jsonl` + `docs/PROGRESS.md` |
+| `scripts/serverlock.py` | Genau ein Prozess pro Testserver (`flock` auf `<server_dir>/aibrain-lab.lock`); `--hold N`/ohne Argument zeigt den Halter |
+| `scripts/sync_repo.sh` | Schritt 0 jedes Laufs: stash → `git pull --rebase` → stash pop → `check.sh --quick`; `--branch main` bricht auf fremdem Zweig ab |
+| `scripts/check.sh` | Lokales Gate: `--quick` = ruff (`--select F`) + Python-Unit-Tests; ohne Flag zusätzlich `./gradlew build` |
 | `scripts/survival_test.py` | Kompletter Survival-Lauf ohne Cheats |
 | `scripts/test_lab.py` | Unit-Tests für das Belegformat (`load_runs`, `write_progress`, `run_meta`) — ohne Server/.env |
+| `scripts/test_serverlock.py` | Unit-Tests für den Server-Lock (zweiter Prozess, `kill -9`, Fallback) — ohne Server |
 | `scripts/tame_test.py`, `scripts/blaze_test.py` | Spezialtests (Taming, Portal + Fernkampf) |
 | `scripts/rcon.py` | Minimaler RCON-Client (`AIBRAIN_RCON_PORT=… python3 scripts/rcon.py "list"`) |
 | `scripts/connector_spike.py` | Lädt Client-Jar, Libraries, Assets nach `connector/` |
@@ -68,6 +72,21 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-07, 23:10–23:59 (OPS-6, Schritte 2–3: Server-Lock, Pull-Gate, Hooks)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Server-Lock blockt (AC4a) | `survival_test.py --port 25576` im Hintergrund, dann `python3 scripts/lab.py --id wood-to-sword` | **Exit 3**, `server busy: survival (pid 3049664, seit 2026-12-07T22:13:27Z, host htpc)`; `holder()` (CLI `scripts/serverlock.py`) zeigt denselben Halter |
+| Kernel gibt den Lock frei (AC4a) | `kill -9 3049664`, Lock-Datei **nicht** gelöscht | `scripts/serverlock.py` → `free`; `lab.py --id wood-to-sword` läuft los (`=== wood-to-sword`, Agent `acting: mine_nearest`), Datei `testserver-survival/aibrain-lab.lock` bleibt liegen |
+| Lock-Unit-Tests | `python3 -m unittest scripts.test_serverlock -v` | **7/7 OK** (zweiter Prozess, Halter-Info, `kill -9`, Fallback auf `.local/locks`) |
+| Falscher Branch bricht ab (AC5) | Zweig `scratch/ops6-ac5`, dann `bash scripts/sync_repo.sh --branch main` | **Exit 1**, `FEHLER: HEAD steht auf 'scratch/ops6-ac5', erwartet 'main'`, `HEAD` unverändert `e99032b` |
+| Pull-Gate (AC8) | `~/.local/bin/ruff --version`, `ruff check --select F scripts/`, `scripts/check.sh --quick` | `ruff 0.17.6`; `All checks passed!`; `[check] OK` in **0,26 s**, 26 Unit-Tests grün |
+| Merge-Hook (AC3) | `git config core.hooksPath` → `.githooks`; `.githooks/post-merge 0` | Exit 0, `docs/PROGRESS.md` byte-gleich (kein `git status`-Eintrag) |
+
+**Was das nicht belegt:** macOS-Seite von AC4 (kein Mac-Zugriff aus dem Linux-Lauf; `fcntl.flock` ist
+plattformgleich, der Mac-Lauf von `scripts/test_serverlock.py` steht aus); Cron-PR-Weg (Schritt 4) hängt an
+der Branch-Schutz-Entscheidung des Inhabers.
+
 ### Zuletzt live geprüft — 2026-12-07, 23:00–23:45 (OPS-6, Schritt 1: mergebare Belege)
 
 | Prüfung | Kommando | Ergebnis |
@@ -79,9 +98,10 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | Datensatz-Felder | derselbe Lauf | `run_id` (uuid4), `host: htpc`, `commit` in jeder neuen Zeile |
 | `merge=ours` widerlegt | Probe-Repo mit `.gitattributes merge=ours` | `CONFLICT (content)` ohne `merge.ours.driver` → Story auf `merge=union` korrigiert |
 
-**Was das nicht belegt:** kein neuer Spiel-Szenariolauf in dieser Stunde (Server war aus, LLM-Guthaben
-geschont); der Server-Lock (`flock`), `sync_repo.sh --branch main`, `scripts/check.sh` und der Cron-PR-Weg
-sind OPS-6 Schritte 2–4 und weiter offen. `ruff` fehlt auf diesem Rechner.
+**Was das nicht belegt:** kein neuer Spiel-Szenariolauf in jener Stunde (Server war aus, LLM-Guthaben
+geschont). **Überholt durch den Block 23:10–23:59:** Server-Lock, `sync_repo.sh --branch main`,
+`scripts/check.sh` und die Hooks sind inzwischen umgesetzt und belegt; `ruff` liegt unter `~/.local/bin/ruff`.
+Offen bleiben nur der Cron-PR-Weg (Schritt 4) und der macOS-Lauf von AC4.
 
 ### Zuletzt live geprüft — 2026-12-07, 22:18–22:35
 
@@ -287,21 +307,43 @@ cd web && pnpm install && pnpm dev --port 3100
 ### D. Tests
 
 ```bash
-./gradlew test                                     # Unit
+./gradlew test                                     # Unit (Java)
+scripts/check.sh --quick                           # ruff --select F + Python-Unit-Tests (< 1 s)
+scripts/check.sh                                   # zusätzlich ./gradlew build
 python3 scripts/live_test.py --scenario selftest   # baut + startet Server + prüft
 python3 scripts/lab.py --status                    # Labor-Fortschritt
 python3 scripts/lab.py --next                      # nächstes Szenario spielen
+python3 scripts/serverlock.py                      # wer hält den Testserver (oder "free")
 ```
 
-### E. Vor jedem automatisierten Lauf: pullen
+Ein Testserver kann nur von **einem** Prozess benutzt werden. `lab.py`, `survival_test.py`,
+`live_test.py`, `tame_test.py` und `blaze_test.py` nehmen dafür automatisch `serverlock.server_lock()`
+(`flock`, plattformgleich Linux/macOS); ein zweiter Prozess endet mit Exit 3 und
+`server busy: <purpose> (pid …, seit …)`. Nach einem Absturz ist nichts zu löschen — der Kernel gibt
+den Lock frei.
+
+### E. Vor jedem automatisierten Lauf: pullen und prüfen
 
 ```bash
-scripts/sync_repo.sh          # stasht lokale Änderungen, `git pull --rebase`, spielt sie zurück
+scripts/sync_repo.sh --branch main   # stash → `git pull --rebase` → stash pop → `check.sh --quick`
 ```
 
 Der Stundenlabor-Cronjob führt das als Schritt 0 aus. Grund: Läufe auf einem veralteten
 Stand „beweisen" Verhalten, das im Repo längst gefixt ist (z. B. der Step-Up-Fix).
-Exit 1 bedeutet Pull-Konflikt → Lauf abbrechen, nicht weiterarbeiten.
+Exit 1 bedeutet: falscher Branch, Pull-Konflikt, Stash-Konflikt **oder** `check.sh --quick` rot
+(z. B. F821 durch einen textuell sauberen Merge) → Lauf abbrechen, nicht weiterarbeiten.
+`--no-check` überspringt nur das Gate, nicht den Pull.
+
+**Hooks einmalig je Clone aktivieren** (regeneriert `docs/PROGRESS.md` nach Merge/Rebase und warnt bei
+ruff-Funden):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+**Entwicklungs-Branches:** vor jedem Push `git fetch && git merge origin/main`, danach `scripts/check.sh`
+(voll, inkl. Gradle). `docs/PROGRESS.md` nie von Hand editieren — der Hook bzw. `lab.py --status`
+erzeugt sie.
 
 ---
 
@@ -321,7 +363,7 @@ Exit 1 bedeutet Pull-Konflikt → Lauf abbrechen, nicht weiterarbeiten.
 | Web-Admin-Token | `~/.secrets/aibrain-web-admin.txt` — **nie committen** |
 | RCON-Passwort | in `testserver-survival/server.properties` — **nie committen** |
 | Produktion Web | `152.53.237.118:/home/server/aibrain`, Container `aibrain-web`, <https://aibrain.kai.gg> |
-| Cron | Hermes-Job `cbe2160c3223` „AIBrain Stundenlabor", stündlich; **Schritt 0 ist `scripts/sync_repo.sh`** (pull vor jedem Lauf) |
+| Cron | Hermes-Job `cbe2160c3223` „AIBrain Stundenlabor", stündlich; **Schritt 0 ist `scripts/sync_repo.sh --branch main`** (pull + `check.sh --quick` vor jedem Lauf) |
 
 **Stolperfalle:** Serverstarts ohne `set -a && . ~/.hermes/.env` laufen, aber der Agent
 hat keinen API-Key. Immer zuerst die Env laden.

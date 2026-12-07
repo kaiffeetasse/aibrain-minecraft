@@ -225,6 +225,12 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   gemergt. Belegt mit zwei echten Klonen (Merge Exit 0, beide Zeilen da, `PROGRESS.md` nach Regeneration
   byte-gleich). Der PID-Lock aus 20:09 bleibt plattformabhängig (`/proc`) — `flock`-Lock ist OPS-6
   Schritt 2.
+- **Neu 23:50 — der Lock ist jetzt ein `flock`, kein PID-File mehr (OPS-6 Schritt 2):** `scripts/serverlock.py`
+  sperrt `<server_dir>/aibrain-lab.lock` (`fcntl.flock`, Linux und macOS, Freigabe durch den Kernel auch nach
+  `kill -9`). `lab.py`, `survival_test.py`, `live_test.py`, `tame_test.py`, `blaze_test.py` nehmen ihn; ein
+  zweiter Lauf endet mit Exit 3 und `server busy: <purpose> (pid …)`. Belegt: survival_test hielt den Lock →
+  `lab.py --id wood-to-sword` Exit 3; nach `kill -9` startete `lab.py` ohne manuelles Aufräumen (Datei blieb
+  liegen). Offen bleibt nur der macOS-Lauf von `scripts/test_serverlock.py`.
 
 ## 8. `AttackTask` kommt nach dem ersten Treffer nicht mehr heran
 

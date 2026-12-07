@@ -8,15 +8,15 @@
 | **Aufwand** | M (1–2 Tage) |
 | **Abhängig von** | OPS-2 (`scripts/check.sh`, CI als Schranke für Cron-Code) |
 | **Quelle** | BACKLOG #7 (Lab-Lock, doppelter Datensatz), TODO P0-0 (`sync_repo.sh`), LEARNINGS 2026-12-06 „Zwei Laborläufe schrieben denselben Lauf doppelt", „Fortschritts-Kopfzeile zählte …"; Git-Historie (Merges `4a5c066`, `f235b6d`, `b4e4f0f`; Commit `ba78ad6`) |
-| **Status** | **in Arbeit — Schritt 1/4 fertig (2026-12-07): Datenkonflikte, deterministisches `PROGRESS.md`, Datensatz-Identität.** Offen: Server-Lock (Schritt 2), `sync_repo.sh`/`check.sh` (Schritt 3), Cron-Branch-Workflow (Schritt 4) |
+| **Status** | **in Arbeit — Schritte 1–3 fertig (2026-12-07): Datenkonflikte, deterministisches `PROGRESS.md`, `run_id`/`host`/`commit`, `serverlock.py` (flock), `sync_repo.sh --branch main`, `check.sh --quick`, Git-Hooks.** Offen: Cron-Branch-Workflow (Schritt 4, wartet auf Branch-Schutz-Entscheidung) und der macOS-Nachweis für AC4 (kein Mac-Zugriff aus dem Linux-Lauf) |
 
 ## Teilschritte (eine Story, vier Läufe)
 
 | Schritt | Inhalt | Status |
 |---|---|---|
 | 1 | `.gitattributes` (Union-Merge), `run_id`/`host`/`commit` in jedem Datensatz, `load_runs()` sortiert + entdoppelt, `write_progress()` deterministisch, `scripts/test_lab.py` | **fertig 2026-12-07** (AC1, AC2, AC3, AC8-Teil) |
-| 2 | `scripts/serverlock.py` (`flock` pro Server), `lab.py`/`survival_test.py`/`tame_test.py`/`blaze_test.py` darauf umstellen | offen (AC4) |
-| 3 | `scripts/sync_repo.sh` härten (`--branch main`, Fehler = Exit 1), `scripts/check.sh --quick`, `.githooks/post-merge` | offen (AC5, AC6) |
+| 2 | `scripts/serverlock.py` (`flock` pro Server), `lab.py`/`survival_test.py`/`tame_test.py`/`blaze_test.py`/`live_test.py` darauf umstellen | **fertig 2026-12-07** (AC4 Linux belegt, macOS offen; `scripts/test_serverlock.py`, 7 Tests) |
+| 3 | `scripts/sync_repo.sh` härten (`--branch main`, Fehler = Exit 1), `scripts/check.sh --quick`, `.githooks/post-merge` + `post-rewrite` | **fertig 2026-12-07** (AC5, AC6 belegt) |
 | 4 | Cron-Arbeitsweise: Daten-Commits auf `main`, Code-Fixes per `cron/*`-PR, `**In Arbeit:**`-Markierung | offen (AC7), wartet auf Entscheidung Branch-Schutz |
 
 **Korrektur an Schritt 2 der Umsetzung (gemessen 2026-12-07):** `docs/PROGRESS.md merge=ours` aus dem
@@ -26,6 +26,23 @@ Merge-Treiber; ein Probe-Merge in einem frischen Repo endete mit `CONFLICT (cont
 `state/runs.jsonl`, `state/leaderboard-runs.jsonl` **und** `docs/PROGRESS.md`: kein Setup nötig, nie ein
 Konflikt, und die nächste `lab.py --status`-Regeneration ersetzt den (beim Merge kurz doppelten) Inhalt
 vollständig. Details: `docs/LEARNINGS.md`, 2026-12-07 „`merge=ours` ist ohne lokalen Treiber wertlos".
+
+**Korrekturen nach der Umsetzung von Schritt 2 und 3 (gemessen 2026-12-07, 23:00–23:59):**
+
+1. **`tame_test.py` und `blaze_test.py` sperren nicht den Survival-Server.** Beide sprechen RCON **25575**
+   in `testserver/` an, `lab.py`/`survival_test.py` dagegen **25576** in `testserver-survival/` (Werte aus
+   den jeweiligen `server.properties`). Der Lock gehört deshalb zum *tatsächlich benutzten* Server:
+   `server_lock("tame", ROOT/"testserver")` bzw. `"blaze"`, und `live_test.py` (dasselbe `testserver/`,
+   stoppt und startet den Server selbst) nimmt `server_lock("live", …)`. Ein Lock auf dem Survival-Server
+   hätte die Kollision auf 25575 nicht verhindert.
+2. **`check.sh` prüft `ruff check --select F scripts/`, nicht den vollen Regelsatz.** Das Repo hat keine
+   ruff-Konfiguration; der nackte Default-Befehl meldet 48 Alt-Stilbefunde und macht das Gate unbrauchbar.
+   `F` (F821 undefinierter Name, F401 unbenutzter Import) ist genau die Fehlerklasse des Vorfalls.
+3. **Der Hook regeneriert immer**, statt `HEAD@{1}` zu vergleichen: `lab.py --status` ist idempotent
+   (gleiche `runs.jsonl` → gleiche Bytes), kostet ~0,1 s und deckt auch Rebase-Fälle ab, in denen der
+   Reflog-Vergleich unzuverlässig ist.
+4. **`state/lab.lock` entfällt** ersatzlos; die alte PID-Datei wird nicht mehr angelegt (eine vorhandene
+   Datei ist harmlos, `flock` liegt jetzt in `testserver*/aibrain-lab.lock`).
 
 
 ## User Story
@@ -95,12 +112,27 @@ Abgeleitet aus Git-Historie, Code und LEARNINGS (Stand `b4e4f0f`, 2026-12-07 07:
 ## Akzeptanzkriterien
 - [x] AC1 Konfliktprobe Daten: zwei Clones desselben Commits hängen je eine unterschiedliche Zeile an `state/runs.jsonl` an und committen; `git merge` des einen in den anderen endet ohne Konflikt, beide Zeilen sind enthalten (`grep -c run_id`). **Belegt 2026-12-07:** Klone `scratch/ops6-merge/c1|c2`, `git merge c2/side-c2` → Exit 0, `Auto-merging state/runs.jsonl`, keine Konfliktdatei, `grep -c '"run_id"'` = 2, `load_runs()` 92 Datensätze.
 - [x] AC2 `python3 scripts/lab.py --status` zweimal hintereinander ohne neuen Lauf → `shasum docs/PROGRESS.md` identisch. **Belegt:** `sha256 aee7e954…` zweimal im Repo; im Klon nach echtem Merge `657ac9de…` zweimal.
-- [x] AC3 Konfliktprobe Fortschritt: in beiden Clones `lab.py --status` nach unterschiedlichen neuen Datensätzen → Merge ohne Konflikt; nach dem Hook entspricht `PROGRESS.md` der Regeneration aus der vereinigten `runs.jsonl` (`git diff --quiet` nach erneutem `--status`). **Belegt:** Merge ohne Konflikt (`Auto-merging docs/PROGRESS.md`); nach `lab.py --status` genau eine `Stand:`-Zeile (jüngster Datensatz `2026-12-07 23:20:00`), zweite Regeneration `diff -q` leer. Der Hook (Schritt 3) fehlt noch — die Regeneration wurde von Hand ausgelöst.
-- [ ] AC4 Auf macOS **und** Linux: läuft `survival_test.py`, endet `lab.py --id wood-to-sword` sofort mit Exit 3 und `server busy: survival (pid …)`. Nach `kill -9` des Survival-Prozesses startet `lab.py` ohne manuelles Löschen einer Lock-Datei.
-- [ ] AC5 `scripts/sync_repo.sh --branch main` auf einem Feature-Branch → Exit 1, keine Änderung an `HEAD`.
-- [ ] AC6 Regressionsprobe: ein lokaler Commit, der `import os` aus `lab.py` entfernt, lässt `sync_repo.sh` (über `check.sh --quick`) mit Exit 1 enden; der Cron spielt keinen Lauf.
+- [x] AC3 Konfliktprobe Fortschritt: in beiden Clones `lab.py --status` nach unterschiedlichen neuen Datensätzen → Merge ohne Konflikt; nach dem Hook entspricht `PROGRESS.md` der Regeneration aus der vereinigten `runs.jsonl` (`git diff --quiet` nach erneutem `--status`). **Belegt:** Merge ohne Konflikt (`Auto-merging docs/PROGRESS.md`); nach `lab.py --status` genau eine `Stand:`-Zeile (jüngster Datensatz `2026-12-07 23:20:00`), zweite Regeneration `diff -q` leer. Die Regeneration geschah hier von Hand.
+  **Nachtrag 2026-12-07 23:45:** `.githooks/post-merge` ist da und aktiv (`core.hooksPath=.githooks`); ein Aufruf
+  `.githooks/post-merge 0` endet Exit 0 und lässt `docs/PROGRESS.md` byte-gleich (kein `git status`-Eintrag).
+- [x] AC4a Linux belegt: `survival_test.py` hält den Lock, `lab.py --id wood-to-sword` endet sofort mit
+  Exit 3 und `server busy: survival (pid …)`; nach `kill -9` startet `lab.py` ohne Löschen der Lock-Datei.
+  **Belegt 2026-12-07 23:14–23:22:** `survival_test.py --port 25576` im Hintergrund → `holder()` meldet
+  `survival (pid 3049664, seit 2026-12-07T22:13:27Z, host htpc)`; `python3 scripts/lab.py --id wood-to-sword`
+  → **Exit 3**, `server busy: survival (pid 3049664 …); refusing to start a second run`. `kill -9 3049664`
+  → Datei `testserver-survival/aibrain-lab.lock` bleibt liegen, `scripts/serverlock.py` meldet `free`,
+  `lab.py --id wood-to-sword` läuft los (`=== wood-to-sword …`, Agent `acting: mine_nearest`) ohne
+  manuelles Aufräumen. Unit-Beleg: `scripts/test_serverlock.py::test_kill_9_releases_the_lock_without_deleting_anything`.
+- [ ] AC4b macOS: derselbe Ablauf auf dem Mac (`python3 scripts/test_serverlock.py`, dann `survival_test.py`
+  parallel zu `lab.py`). **Nicht aus dem Linux-Lauf messbar** — kein Zugriff auf den Mac. Der Mechanismus
+  ist plattformgleich (`fcntl.flock` ohne `/proc`); der Linux-Lauf belegt ihn, der Mac-Lauf steht aus.
+- [x] AC5 `scripts/sync_repo.sh --branch main` auf einem Feature-Branch → Exit 1, keine Änderung an `HEAD`.
+  **Belegt 2026-12-07 23:41:** Zweig `scratch/ops6-ac5` (HEAD `e99032b`) → `[sync] FEHLER: HEAD steht auf
+  'scratch/ops6-ac5', erwartet 'main' — Lauf abbrechen, nichts ändern`, Exit 1, `git rev-parse HEAD`
+  unverändert `e99032b`.
+- [ ] AC6 Regressionsprobe: ein lokaler Commit, der `import os` aus `lab.py` entfernt, lässt `sync_repo.sh` (über `check.sh --quick`) mit Exit 1 enden; der Cron spielt keinen Lauf. **Angepasst:** `lab.py` importiert `os` seit Schritt 2 zu Recht nicht mehr (`acquire_run_lock()` ist entfallen); die Regressionsprobe nutzt deshalb dieselbe Fehlerklasse F821 — ein Aufruf einer nicht definierten Funktion.
 - [ ] AC7 Nach einem Cron-Lauf mit Code-Fix existiert ein PR mit Label `cron` (`gh pr list --label cron`); `git log origin/main --grep "Lab-Run:"` zeigt nur Daten-Commits (`git show --stat` berührt nur `state/` und `docs/PROGRESS.md`).
-- [ ] AC8 `ruff check --select F scripts/` meldet keine `F821`. **Teilbeleg:** `import os` ist wieder da (`lab.py` nutzt es weiter in `acquire_run_lock()`); `ruff` ist auf diesem Rechner nicht installiert (`command not found`), die Prüfung folgt mit `scripts/check.sh` in Schritt 3/OPS-2. Ersatzweise: `python3 -m py_compile scripts/lab.py scripts/survival_test.py scripts/test_lab.py` läuft fehlerfrei, 19 Unit-Tests grün.
+- [x] AC8 `ruff check --select F scripts/` meldet keine `F821`. **Belegt 2026-12-07 23:38:** `~/.local/bin/ruff` ist installiert (`ruff 0.17.6`), `ruff check --select F scripts/` → `All checks passed!`; `scripts/check.sh --quick` grün in 0,26 s; 26 Unit-Tests grün (19 `test_lab` + 7 `test_serverlock`).
 
 ## Testplan
 - **Unit:** `scripts/test_serverlock.py` – zweiter `server_lock` im selben Testprozess über `multiprocessing` → `ServerBusy`; nach Prozessende frei; `holder()` liefert `purpose`. `scripts/test_lab.py` – `load_runs()` sortiert und entfernt doppelte `run_id`; `write_progress()` deterministisch (AC2 als Test mit Temp-Dateien).

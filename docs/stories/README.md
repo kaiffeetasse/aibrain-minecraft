@@ -158,7 +158,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [OPS-3](OPS-3-release-versionierte-jars.md) | Release, versionierte Jars | P2 | H2 | M |
 | [OPS-4](OPS-4-konfig-validierung-doctor.md) | Konfig-Validierung und `doctor` | P1 | H1 | M |
 | [OPS-5](OPS-5-oeffentliche-bestenliste.md) | Öffentliche Bestenliste je LLM | P2 | H2 | XL |
-| [OPS-6](OPS-6-parallelbetrieb-cron-und-entwicklung.md) | Labor-Cron und Entwicklung ohne Konflikte — **in Arbeit, Schritt 1/4 fertig 2026-12-07** (Union-Merge, `run_id`/`host`/`commit`, deterministisches `PROGRESS.md`); offen: Server-Lock, `check.sh`, Cron-PR-Weg | P0 | H1 | M |
+| [OPS-6](OPS-6-parallelbetrieb-cron-und-entwicklung.md) | Labor-Cron und Entwicklung ohne Konflikte — **in Arbeit, Schritte 1–3/4 fertig 2026-12-07** (Union-Merge, `run_id`/`host`/`commit`, deterministisches `PROGRESS.md`, `serverlock.py`/`flock`, `sync_repo.sh --branch main` + `check.sh --quick`, Git-Hooks); offen: Cron-PR-Weg (Entscheidung Branch-Schutz) und macOS-Nachweis AC4b | P0 | H1 | M |
 | [OPS-7](OPS-7-repo-historie-verkleinern.md) | Repo-Historie verkleinern (optional) | P2 | H2 | S |
 
 ## Verworfen oder angepasst

@@ -3,6 +3,28 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-07 · Ein PID-Lock war auf dem Mac keiner — `flock` ersetzt ihn
+
+- **Erkenntnis:** `acquire_run_lock()` hielt einen Lauf nur über `state/lab.lock` + `Path("/proc/<pid>").exists()` auf. macOS hat kein `/proc`: dort galt **jeder** vorhandene Lock als veraltet und wurde gelöscht — faktisch kein Schutz. `survival_test.py`, `tame_test.py`, `blaze_test.py` nahmen den Lock gar nicht, obwohl sie denselben Server fahren.
+- **Fix:** `scripts/serverlock.py` mit `fcntl.flock(LOCK_EX|LOCK_NB)` auf `<server_dir>/aibrain-lab.lock`. Der Kernel gibt ihn beim Prozessende frei, auch bei `kill -9`. `lab.py`/`survival_test.py` sperren `testserver-survival` (RCON 25576), `live_test.py`/`tame_test.py`/`blaze_test.py` sperren `testserver` (RCON 25575) — der Lock gehört zum Server, nicht zum Skript.
+- **Beleg:** `survival_test.py` im Hintergrund → `lab.py --id wood-to-sword` **Exit 3**, `server busy: survival (pid 3049664 …)`; nach `kill -9` meldet `scripts/serverlock.py` `free` und `lab.py` startet ohne Löschen der Datei. 7 Unit-Tests in `scripts/test_serverlock.py`.
+
+## 2026-12-07 · Eine `flock`-Datei darf man nicht löschen, um sie „freizugeben"
+
+- **Erkenntnis:** `unlink` + Neuanlegen ist ein Rennen: Prozess A hält einen fd auf Inode 1, B legt Inode 2 an und sperrt ihn — beide glauben, den Server zu haben.
+- **Fix:** Die Datei bleibt liegen; beim Halten wird sie gefüllt (`pid`, `host`, `purpose`, `started`), beim Freigeben geleert. `holder()` probiert die Sperre nicht-blockierend und liest nur dann die Halter-Info.
+
+## 2026-12-07 · `ruff check` ohne Repo-Config meint 818 Regeln, nicht die Fehlerklasse
+
+- **Erkenntnis:** Das Repo hat keine `ruff`-Konfiguration; `ruff check scripts/` (0.17.6) meldet **48** Alt-Stilbefunde (EXE001, PIE810, RUF100 …). Als Push-Gate wäre das nur Rauschen, und der eigentliche Vorfall (F821 nach einem Merge) ginge unter.
+- **Fix:** `scripts/check.sh` prüft `ruff check --select F scripts/` — genau F821/F401/F811. Ergebnis: `All checks passed!`, `check.sh --quick` grün in 0,26 s.
+
+## 2026-12-07 · Textuell sauberer Merge kann den Code kaputt machen → Gate nach dem Pull
+
+- **Erkenntnis:** `b4e4f0f` mergte ohne Konflikt und entfernte dabei `import os`; `lab.py` starb danach mit `NameError`, bevor ein Szenario begann. Pull allein beweist also nichts.
+- **Fix:** `scripts/sync_repo.sh` ruft nach dem Pull `scripts/check.sh --quick`; rot → Exit 1, der Lauf startet nicht. `--branch main` bricht zusätzlich auf jedem anderen Zweig ab (vorher zog `git pull origin HEAD` den Default-Branch des Remotes — gemessen an einem Wegwerf-Zweig).
+- **Hook:** `.githooks/post-merge`/`post-rewrite` regenerieren `docs/PROGRESS.md` deterministisch; Aktivierung je Clone: `git config core.hooksPath .githooks`.
+
 ## 2026-12-06 · macOS: „Plugin not found" war ein TLS-Proxy
 
 - **Erkenntnis:** Gradle meldete `Plugin net.fabricmc.fabric-loom 1.19.7 not found`, obwohl das Artefakt existiert.
