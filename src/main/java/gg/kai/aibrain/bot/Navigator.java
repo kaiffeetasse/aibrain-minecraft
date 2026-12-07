@@ -239,7 +239,6 @@ public final class Navigator {
 					|| !isPassable(new BlockPos(fromX, y + 1, fromZ))) {
 					return -1;
 				}
-				extra += 1.2;
 			}
 			if (x != fromX && z != fromZ) {
 				if (!isPassable(new BlockPos(x, y, fromZ)) || !isPassable(new BlockPos(fromX, y, z))) {
