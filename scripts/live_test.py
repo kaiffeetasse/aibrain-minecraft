@@ -32,6 +32,7 @@ BOT = "SelftestBot"
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from rcon import run as rcon  # noqa: E402
+from serverlock import ServerBusy, server_lock  # noqa: E402
 
 
 class Server:
@@ -319,7 +320,7 @@ def scenario_task(server: Server, checks: Checks, task: str, give: str = "", exp
         checks.check(f"container at {x},{y},{z} holds {count}x {item.strip()}", actual == int(count), f"actual={actual}")
 
 
-def main() -> int:
+def run_live() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-build", action="store_true")
     parser.add_argument("--scenario", default="selftest", choices=["selftest", "actions", "task"])
@@ -362,6 +363,17 @@ def main() -> int:
             server.stop()
 
     return checks.report()
+
+
+def main() -> int:
+    # live_test stops and starts the server in testserver/ itself; the flock
+    # keeps a parallel tame/blaze run from driving the same RCON port (OPS-6).
+    try:
+        with server_lock("live", SERVER_DIR):
+            return run_live()
+    except ServerBusy as busy:
+        print(f"{busy.message}; refusing to start", file=sys.stderr)
+        return 3
 
 
 if __name__ == "__main__":

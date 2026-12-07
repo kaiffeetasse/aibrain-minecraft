@@ -17,6 +17,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from rcon import run as rcon  # noqa: E402
+from serverlock import ServerBusy, server_lock  # noqa: E402
+
+# Same legacy live server as tame_test.py: RCON 25575 in testserver/ (OPS-6).
+SERVER_DIR = ROOT / "testserver"
 
 BOT = "BlazeBot"
 
@@ -59,7 +63,7 @@ def run_task(prompt: str, timeout: float = 300.0) -> str:
     return result
 
 
-def main() -> int:
+def run_checks() -> int:
     checks: list[tuple[str, bool, str]] = []
 
     print("== setup ==")
@@ -140,6 +144,15 @@ def main() -> int:
         failed += 0 if ok else 1
     print(f"\n{len(checks) - failed}/{len(checks)} checks passed")
     return 1 if failed else 0
+
+
+def main() -> int:
+    try:
+        with server_lock("blaze", SERVER_DIR):
+            return run_checks()
+    except ServerBusy as busy:
+        print(f"{busy.message}; refusing to start", file=sys.stderr)
+        return 3
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ from pathlib import Path
 from mcenv import rcon_settings
 from nbt_inventory import parse_inventory
 from rcon import run
+from serverlock import ServerBusy, server_lock
 
 BOT = "Survivor"
 PASS, FAIL = [], []
@@ -60,7 +61,7 @@ def inventory(port: int) -> dict[str, int]:
     return parse_inventory(cmd(f"data get entity {BOT} Inventory", port))
 
 
-def main() -> int:
+def run_checks() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=rcon_settings()[1])
     # Player data (inventory) persists across restarts, so a reused name would
@@ -166,6 +167,16 @@ def kill_count(holder, objective, port):
     reply = cmd(f"scoreboard players get {holder} {objective}", port)
     match = re.search(r"has (\d+) ", reply)
     return int(match.group(1)) if match else 0
+
+
+def main() -> int:
+    """One process per server: survive uses the same server as lab.py (OPS-6)."""
+    try:
+        with server_lock("survival"):
+            return run_checks()
+    except ServerBusy as busy:
+        print(f"{busy.message}; refusing to start", file=sys.stderr)
+        return 3
 
 
 if __name__ == "__main__":

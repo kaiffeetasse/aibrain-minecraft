@@ -14,6 +14,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from rcon import run as rcon  # noqa: E402
+from serverlock import ServerBusy, server_lock  # noqa: E402
+
+# This script drives the legacy live server on RCON 25575, not the survival
+# server (25576). The lock therefore belongs to testserver/ (OPS-6 step 2).
+SERVER_DIR = ROOT / "testserver"
 
 BOT = "ConsoleBot"
 
@@ -26,7 +31,7 @@ def agent_line() -> str:
     return cmd("aibrain agent").strip()
 
 
-def main() -> int:
+def run_checks() -> int:
     print("== setup ==")
     for command in [
         "difficulty normal",
@@ -93,6 +98,15 @@ def main() -> int:
     print(f"\n{len(checks) - failed}/{len(checks)} checks passed")
     print(f"bones still in inventory: {bone_count}; skeletons present: {'Test passed' in skeletons}")
     return 1 if failed else 0
+
+
+def main() -> int:
+    try:
+        with server_lock("tame", SERVER_DIR):
+            return run_checks()
+    except ServerBusy as busy:
+        print(f"{busy.message}; refusing to start", file=sys.stderr)
+        return 3
 
 
 if __name__ == "__main__":

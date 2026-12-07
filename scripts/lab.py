@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
 import re
 import socket
 import subprocess
@@ -28,6 +27,7 @@ from pathlib import Path
 
 import mcenv
 from rcon import run
+from serverlock import ServerBusy, server_lock
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
@@ -583,33 +583,6 @@ def run_meta() -> dict:
     return {"run_id": uuid.uuid4().hex, "host": socket.gethostname(), "commit": commit}
 
 
-def acquire_run_lock() -> Path | None:
-    """Exactly one lab run at a time.
-
-    Measured 2026-12-06 20:08: a run that had aborted on a missing API key was
-    still polling RCON when a second run started the server; it then evaluated
-    its checks against the *other* run and appended a duplicate record one
-    second later. A pid lockfile makes that impossible.
-    """
-    STATE.mkdir(exist_ok=True)
-    lock = STATE / "lab.lock"
-    if lock.exists():
-        try:
-            pid = int(lock.read_text(encoding="utf-8").strip())
-        except ValueError:
-            pid = 0
-        if pid and Path(f"/proc/{pid}").exists():
-            return None
-        lock.unlink(missing_ok=True)
-    try:
-        handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        return None
-    os.write(handle, str(os.getpid()).encode())
-    os.close(handle)
-    return lock
-
-
 def append_run(record: dict) -> None:
     """Append one record; every record carries run_id, host and commit.
 
@@ -942,23 +915,21 @@ def main() -> int:
         parser.print_help()
         return 1
 
-    lock = acquire_run_lock()
-    if lock is None:
-        print("another lab.py run is active (state/lab.lock); refusing to start a second one", file=sys.stderr)
-        return 3
     try:
-        record = run_scenario(scenario)
-        write_progress()
-        if record.get("infra"):
-            print("\nRESULT: INFRA (not counted as a scenario run) —", record["infra"])
-            return 0
-        if record.get("invalid"):
-            print("\nRESULT: INVALID (not counted as a scenario run) —", record["invalid"])
-            return 1
-        print("\nRESULT:", "PASS" if record.get("passed") else "FAIL")
-        return 0 if record.get("passed") else 1
-    finally:
-        lock.unlink(missing_ok=True)
+        with server_lock(f"lab:{scenario['id']}"):
+            record = run_scenario(scenario)
+            write_progress()
+    except ServerBusy as busy:
+        print(f"{busy.message}; refusing to start a second run", file=sys.stderr)
+        return 3
+    if record.get("infra"):
+        print("\nRESULT: INFRA (not counted as a scenario run) —", record["infra"])
+        return 0
+    if record.get("invalid"):
+        print("\nRESULT: INVALID (not counted as a scenario run) —", record["invalid"])
+        return 1
+    print("\nRESULT:", "PASS" if record.get("passed") else "FAIL")
+    return 0 if record.get("passed") else 1
 
 
 if __name__ == "__main__":

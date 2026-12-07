@@ -55,6 +55,8 @@ testserver/*.jar
 
 # hourly lab run logs (state/runs.jsonl is the tracked evidence)
 state/*.log
+# legacy pid lock (replaced by testserver*/aibrain-lab.lock, OPS-6 step 2)
+state/lab.lock
 state/*.out
 
 # headless connector runtime (client jar, libraries, assets) - rebuilt by scripts/connector_spike.py
