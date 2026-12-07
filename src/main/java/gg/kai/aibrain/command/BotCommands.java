@@ -198,6 +198,8 @@ public final class BotCommands {
 						cancelled ? "AIBrain: Aufgabe abgebrochen." : "AIBrain: nichts zu stoppen."), true);
 					return 1;
 				}))
+			.then(Commands.literal("fish")
+				.executes(context -> startFish(context.getSource())))
 			.then(Commands.literal("attack")
 				.then(Commands.argument("spec", StringArgumentType.greedyString())
 					.executes(context -> startAttack(context.getSource(),
@@ -220,6 +222,16 @@ public final class BotCommands {
 						return 1;
 					})))
 		);
+	}
+
+	private static int startFish(CommandSourceStack source) {
+		if (!BotManager.isSpawned()) {
+			source.sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+			return 0;
+		}
+		gg.kai.aibrain.bot.TaskManager.submit(new gg.kai.aibrain.bot.tasks.FishingTask());
+		source.sendSuccess(() -> Component.literal("fish task started"), false);
+		return 1;
 	}
 
 	private static int startAttack(CommandSourceStack source, String spec) {

@@ -48,7 +48,8 @@ public final class MoveToTask implements BotTask {
 			}
 			List<Navigator.Step> path = Navigator.findRoute(bot.level(), bot, bot.blockPosition(), goal);
 			if (path == null) {
-				fail("no path from " + bot.blockPosition().toShortString() + " to " + goal.toShortString());
+				fail("no path from " + bot.blockPosition().toShortString() + " to " + goal.toShortString()
+				+ ": " + Navigator.lastFailure());
 				return;
 			}
 			walk = WalkTask.route(path, goal);

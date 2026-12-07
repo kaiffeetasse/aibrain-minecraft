@@ -363,6 +363,13 @@ public final class BotManager {
 		Vec3 position = respawnPos != null ? respawnPos
 			: Vec3.atBottomCenterOf(tickingServer.overworld().getRespawnData().globalPos().pos());
 		ServerLevel level = respawnLevel != null ? respawnLevel : tickingServer.overworld();
+		// Remembering a "safe" spot is not enough: the world keeps its mobs,
+		// so the cell that was clear at noon is the middle of a zombie group
+		// at night. Measured 2026-12-07 06:48: ten respawns within two minutes
+		// at 102.5,137,-30, each followed by "was slain by Zombie" 12 s later,
+		// until the agent gave up with "virtual player disappeared". Re-check
+		// the candidate here and move to the nearest hostile-free cell.
+		position = safeRespawnSpot(level, position);
 		String name = bot != null ? bot.getGameProfile().name() : botName;
 		AIBrainPlayer fresh = spawn(tickingServer, level, position, 0.0f, 0.0f, name);
 		if (fresh == null) {
@@ -384,6 +391,66 @@ public final class BotManager {
 		fresh.setHealth(20.0f);
 		fresh.getFoodData().setFoodLevel(20);
 		AIBrainMod.LOGGER.info("Auto-respawned '{}' at {}", name, position);
+	}
+
+	/** Number of hostile mobs within {@link #SAFE_RESPAWN_RADIUS} of a point. */
+	private static int hostilesNear(ServerLevel level, Vec3 pos) {
+		var box = net.minecraft.world.phys.AABB.ofSize(pos,
+			SAFE_RESPAWN_RADIUS * 2, SAFE_RESPAWN_RADIUS * 2, SAFE_RESPAWN_RADIUS * 2);
+		return level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, box).size();
+	}
+
+	/** Two blocks of air with solid ground underneath. */
+	private static boolean isStandable(ServerLevel level, BlockPos feet) {
+		return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+			&& level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+			&& !level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty();
+	}
+
+	/**
+	 * Returns {@code preferred} when no hostile stands within
+	 * {@link #SAFE_RESPAWN_RADIUS}, else the nearest surface cell without one.
+	 *
+	 * <p>The caller is the auto-respawn, and a stale "last safe spot" is how
+	 * the bot ended up in a respawn/kill loop (2026-12-07 06:48, ten deaths in
+	 * two minutes at the same coordinates). The search walks rings of 4 blocks
+	 * out to 64 blocks, so a respawn near a mob group costs one scan, not a
+	 * new death. Nothing found means honesty, not a silent loop: the log says
+	 * so and the old position is kept.</p>
+	 */
+	private static Vec3 safeRespawnSpot(ServerLevel level, Vec3 preferred) {
+		if (hostilesNear(level, preferred) == 0) {
+			return preferred;
+		}
+		AIBrainMod.LOGGER.info("Auto-respawn: {} is not safe any more, searching for a hostile-free cell",
+			preferred);
+		int baseX = net.minecraft.util.Mth.floor(preferred.x);
+		int baseZ = net.minecraft.util.Mth.floor(preferred.z);
+		for (int radius = 8; radius <= 64; radius += 4) {
+			for (int dx = -radius; dx <= radius; dx += 4) {
+				for (int dz = -radius; dz <= radius; dz += 4) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) < radius) {
+						continue; // ring only, the inner area was already checked
+					}
+					int x = baseX + dx;
+					int z = baseZ + dz;
+					int y = level.getHeight(
+						net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+					BlockPos feet = new BlockPos(x, y, z);
+					if (!isStandable(level, feet)) {
+						continue;
+					}
+					Vec3 candidate = new Vec3(x + 0.5, y, z + 0.5);
+					if (hostilesNear(level, candidate) == 0) {
+						AIBrainMod.LOGGER.info("Auto-respawn: using {} ({} blocks away, no hostile within {} blocks)",
+							candidate, radius, (int) SAFE_RESPAWN_RADIUS);
+						return candidate;
+					}
+				}
+			}
+		}
+		AIBrainMod.LOGGER.warn("Auto-respawn: no hostile-free cell within 64 blocks of {}, keeping it", preferred);
+		return preferred;
 	}
 
 	private static String sanitizeName(String name) {

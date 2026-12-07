@@ -28,7 +28,36 @@ import gg.kai.aibrain.util.GridAStar;
 public final class Navigator {
 	public static final int MAX_RANGE = 128;
 	private static final int DEFAULT_NODES = 6000;
+	/**
+	 * Budget for goals up to {@link #SHORT_GOAL} blocks away.
+	 *
+	 * <p>With digging allowed every cell has up to 26 edges and the frontier
+	 * explodes inside a cave, so a five-block move ran out of the default
+	 * budget: measured 2026-12-07 08:25:50 {@code no path from 615, 84, 606 to
+	 * 620, 84, 606: search budget exhausted after 6000 nodes (5 blocks to the
+	 * goal)}. A short goal is cheap to verify, so it gets the larger budget;
+	 * long goals keep the small one so a hopeless search still ends quickly.</p>
+	 */
+	private static final int SHORT_NODES = 24000;
+	/** Distance up to which {@link #SHORT_NODES} applies. */
+	static final int SHORT_GOAL = 32;
 	private static final List<BlockPos> NO_DIG = List.of();
+
+	/**
+	 * Why the last {@link #plan} call returned null, or "" when it planned.
+	 *
+	 * <p>Planning runs on the server tick thread, so a single field is enough
+	 * and stays readable from the task that just failed. Before this, every
+	 * failure read "no path from A to B" — the agent could not tell a wall
+	 * from a used-up search budget and retried the same goal. Measured
+	 * 2026-12-07 08:13–08:18: 20 such messages in five minutes.</p>
+	 */
+	private static volatile String lastFailure = "";
+
+	/** Reason the last plan failed; empty when it succeeded. */
+	public static String lastFailure() {
+		return lastFailure;
+	}
 
 	/** One path node: where the feet go, and which blocks to break first (head, then feet). */
 	public record Step(BlockPos feet, List<BlockPos> dig) {
@@ -59,7 +88,12 @@ public final class Navigator {
 
 	/** Path that may dig through blocks the bot can break. */
 	public static List<Step> findRoute(ServerLevel level, AIBrainPlayer bot, BlockPos start, BlockPos goal) {
-		return plan(NavTerrain.of(level, bot), start, goal, DEFAULT_NODES, true);
+		return plan(NavTerrain.of(level, bot), start, goal, budgetFor(start, goal), true);
+	}
+
+	/** Node budget for this goal: a larger one for short, cave-sized moves. */
+	static int budgetFor(BlockPos start, BlockPos goal) {
+		return Math.sqrt(start.distSqr(goal)) <= SHORT_GOAL ? SHORT_NODES : DEFAULT_NODES;
 	}
 
 	/**
@@ -71,6 +105,8 @@ public final class Navigator {
 	 */
 	public static List<Step> plan(NavTerrain terrain, BlockPos start, BlockPos goal, int maxNodes, boolean allowDig) {
 		if (start.distSqr(goal) > (long) MAX_RANGE * MAX_RANGE) {
+			lastFailure = String.format("goal is %.0f blocks away, the planner stops at %d",
+				Math.sqrt(start.distSqr(goal)), MAX_RANGE);
 			return null;
 		}
 		// Standing on a partial block (dirt path, farmland, soul sand) puts the
@@ -79,8 +115,12 @@ public final class Navigator {
 		if (allowDig && !terrain.passable(start) && terrain.passable(start.above())) {
 			start = start.above();
 		}
+		if (!terrain.passable(goal) && !terrain.passable(goal.above())) {
+			lastFailure = "goal " + goal.toShortString() + " is solid, no room for a standing body";
+			return null;
+		}
 		Rules rules = new Rules(terrain, allowDig);
-		List<GridAStar.Node> nodes = GridAStar.find(
+		GridAStar.Outcome outcome = GridAStar.search(
 			rules,
 			new GridAStar.Node(start.getX(), start.getY(), start.getZ()),
 			new GridAStar.Node(goal.getX(), goal.getY(), goal.getZ()),
@@ -91,9 +131,16 @@ public final class Navigator {
 			// itself; an unreachable goal has to fail loudly instead.
 			0
 		);
+		List<GridAStar.Node> nodes = outcome.path();
 		if (nodes == null || nodes.isEmpty()) {
+			lastFailure = outcome.exhausted()
+				? String.format("search budget exhausted after %d nodes (%.0f blocks to the goal)",
+					outcome.expanded(), Math.sqrt(start.distSqr(goal)))
+				: String.format("no legal move reaches it (explored %d nodes, %.0f blocks to the goal)",
+					outcome.expanded(), Math.sqrt(start.distSqr(goal)));
 			return null;
 		}
+		lastFailure = "";
 		List<Step> steps = new ArrayList<>(nodes.size());
 		BlockPos previous = null;
 		for (GridAStar.Node node : nodes) {

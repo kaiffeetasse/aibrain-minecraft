@@ -72,11 +72,18 @@ public final class BotActions {
 		double dz = target.z - current.z;
 		double distance = Math.sqrt(dx * dx + dz * dz);
 		if (distance <= 0.25) {
-			if (Math.abs(target.y - current.y) <= 1.0) {
+			// A target one block above or below with no horizontal offset is
+			// a STEP, not an arrival. The old `|dy| <= 1.0` shortcut returned
+			// true without moving, so WalkTask burned the waypoint and finally
+			// reported arrival one block below the goal (measured 2026-12-07
+			// 06:23:53: "arrived" at 119,133,-10 for goal 118,134,-10) and
+			// hung in front of every one-block step (06:37:40: 81 ticks stuck
+			// at 124,136,-18, next waypoint 124.5,137.0,-17.5, body at
+			// 124.5,136.0,-17.5 — zero movement, three re-plans, same result).
+			// Only the same feet level is done; anything else climbs or drops.
+			if (Math.abs(target.y - current.y) <= 1.0e-3) {
 				return true;
 			}
-			// The target is straight above or below: there is no horizontal
-			// step to take, so climb or drop one block like a jump would.
 			return climbVertically(bot, level, current, target.y);
 		}
 		lookAt(bot, target);

@@ -78,6 +78,7 @@ public final class CoreTools {
 		registry.register(findEntitiesTool());
 		registry.register(enterPortalTool());
 		registry.register(shootTool());
+		registry.register(fishTool());
 		registry.register(finishTool());
 	}
 
@@ -802,6 +803,22 @@ public final class CoreTools {
 			schema(properties),
 			(bot, args) -> ToolCallResult.action(new gg.kai.aibrain.bot.tasks.EnterPortalTask(
 				args.has("radius") ? args.get("radius").getAsDouble() : 8.0)));
+	}
+
+	/**
+	 * The only way to fish for a server-side player: vanilla fishing is a
+	 * client loop (cast, watch the bobber, reel), and {@code use_block} cannot
+	 * cast a rod. Measured 2026-12-07 10:01: the agent crafted the rod, stood on
+	 * a clay shore and reported "use_block returns Pass[] on water and never
+	 * spawns a minecraft:fishing_bobber entity".
+	 */
+	private static AgentTool fishTool() {
+		return ToolRegistry.tool("fish",
+			"Casts the held fishing rod at the water in front of the bot, waits for a real bite and reels "
+				+ "the catch in. Craft and equip minecraft:fishing_rod first and stand within a few blocks of "
+				+ "open water, facing it.",
+			schema(props(), new String[0]),
+			(bot, args) -> ToolCallResult.action(new gg.kai.aibrain.bot.tasks.FishingTask()));
 	}
 
 	private static AgentTool shootTool() {

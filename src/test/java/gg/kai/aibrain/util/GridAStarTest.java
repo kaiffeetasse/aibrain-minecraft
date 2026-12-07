@@ -81,6 +81,30 @@ class GridAStarTest {
 	}
 
 	@Test
+	void searchNamesTheUsedUpBudget() {
+		GridAStar.World world = flat(200, java.util.Set.of());
+		GridAStar.Outcome outcome = GridAStar.search(world, new GridAStar.Node(0, 0, 0),
+			new GridAStar.Node(199, 0, 199), 50, 0);
+		assertNull(outcome.path());
+		assertTrue(outcome.exhausted(), "a tiny budget is an exhausted search, not a blocked goal");
+		assertEquals(50, outcome.expanded());
+	}
+
+	@Test
+	void searchSeparatesBlockedTerrainFromBudget() {
+		java.util.Set<GridAStar.Node> blocked = new java.util.HashSet<>();
+		for (int z = 0; z < 5; z++) {
+			for (int x = 0; x < 5; x++) {
+				blocked.add(new GridAStar.Node(x, 0, z));
+			}
+		}
+		GridAStar.Outcome outcome = GridAStar.search(flat(5, blocked), new GridAStar.Node(0, 0, 0),
+			new GridAStar.Node(4, 0, 4), 500, 0);
+		assertNull(outcome.path());
+		assertTrue(!outcome.exhausted(), "nothing is reachable, but the budget was not the limit");
+	}
+
+	@Test
 	void goalRadiusAcceptsNearbyNode() {
 		GridAStar.World world = flat(20, java.util.Set.of());
 		List<GridAStar.Node> path = GridAStar.find(world, new GridAStar.Node(0, 0, 0), new GridAStar.Node(10, 0, 10), 500, 2);

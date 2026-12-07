@@ -170,7 +170,7 @@ public final class AttackTask implements BotTask {
 				planFailures++;
 				if (planFailures >= 3) {
 					fail("no path from " + bot.blockPosition().toShortString() + " to target at "
-						+ goal.toShortString() + " (3 attempts)");
+						+ goal.toShortString() + " (3 attempts): " + Navigator.lastFailure());
 				}
 				return;
 			}
