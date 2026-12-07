@@ -29,10 +29,16 @@ public final class MineBlockTask implements BotTask {
 	private String result;
 	private String reason = "";
 	private int ticks;
+	private int breakTicks;
 	private int collected;
 
 	public MineBlockTask(BlockPos target) {
 		this.target = target.immutable();
+	}
+
+	/** Air means "already gone" only before our own break; afterwards the drops still need collecting. */
+	static boolean finishBecauseAir(boolean targetIsAir, boolean collecting) {
+		return targetIsAir && !collecting;
 	}
 
 	@Override
@@ -43,7 +49,7 @@ public final class MineBlockTask implements BotTask {
 		ticks++;
 		ServerLevel level = bot.level();
 
-		if (level.getBlockState(target).isAir()) {
+		if (finishBecauseAir(level.getBlockState(target).isAir(), phase == Phase.COLLECT)) {
 			BotActions.pickupNearbyItems(bot, 3.0);
 			collected = BotActions.countAllItems(bot);
 			finish(true, null);
@@ -93,6 +99,7 @@ public final class MineBlockTask implements BotTask {
 				return;
 			}
 			phase = Phase.COLLECT;
+			breakTicks = ticks;
 			ticks = 0;
 			return;
 		}
@@ -141,7 +148,8 @@ public final class MineBlockTask implements BotTask {
 			ok ? "" : ",\"error\":\"" + reason.replace("\"", "'") + "\""
 		);
 		if (ok) {
-			AIBrainMod.LOGGER.info("MineBlockTask broke {} in {} ticks", target.toShortString(), ticks);
+			AIBrainMod.LOGGER.info("MineBlockTask broke {} in {} ticks, collected after {} ticks",
+					target.toShortString(), phase == Phase.COLLECT ? breakTicks : ticks, phase == Phase.COLLECT ? ticks : 0);
 		} else {
 			AIBrainMod.LOGGER.warn("MineBlockTask failed: {}", reason);
 		}
