@@ -6,7 +6,8 @@ through the server API and acts through game methods, one tick at a time.
 
 > **New to this repo?** Start with [docs/HANDOVER.md](docs/HANDOVER.md) — it explains both
 > bodies, how to build and run everything, and how claims are verified.
-> Then read [docs/TODO.md](docs/TODO.md) (next steps, with acceptance criteria) and
+> Then read [docs/TODO.md](docs/TODO.md) (next steps, with acceptance criteria), the
+> implementable stories in [docs/stories/](docs/stories/README.md), and
 > [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (what does not work yet and why).
 > Long-term goals and product direction: [docs/VISION.md](docs/VISION.md);
 > game-sense curriculum S1–S9: [docs/CURRICULUM.md](docs/CURRICULUM.md).

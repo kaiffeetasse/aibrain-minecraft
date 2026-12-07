@@ -4,6 +4,11 @@
 > alles kann, was ein Spieler kann — auf eigenen und fremden Servern, schnell und
 > nachweisbar."
 > Jede Aufgabe nennt ein **Abnahmekriterium (AC)**, das unabhängig prüfbar ist.
+>
+> **Ausführliche, umsetzbare Stories** zu allen offenen Punkten liegen in
+> [`docs/stories/`](stories/README.md). Jede Story nennt Schritte, Akzeptanzkriterien, Testplan,
+> Alternativen und offene Fragen. Seit 2026-12-07 gilt die Leitlinie **Token-Diät**: Einfache
+> Dinge laufen deterministisch ohne LLM (Epic TOK).
 
 ## Definition of Done (Projektregel)
 
@@ -132,8 +137,8 @@ beantwortet, Quelle im Ergebnis.
 - **Persistenz:** Inventar und Position über Neustarts (Known Issue #4).
 - **Sicherheit:** Token-Pflicht für alle Web-Endpunkte, Rate-Limits, Audit-Log.
 - **Kosten:** Token-Verbrauch pro Aufgabe messen und im Dashboard anzeigen.
-- **Serverregeln:** Erkennung, ob ein Server Bots verbietet (MOTD/Regeln), Warnung
-  statt stiller Umgehung.
+- ~~**Serverregeln erkennen**~~ — verworfen 2026-12-07 (private Server, keine
+  Kennzeichnung; siehe `docs/stories/README.md`).
 
 ---
 
@@ -143,10 +148,12 @@ beantwortet, Quelle im Ergebnis.
    mehreren Sessions? (Technisch: je Client ein Token.)
 2. **Hosting:** Connector-Clients lokal beim Nutzer oder zentral auf einem Server mit
    GPU? (Kosten vs. Latenz.)
-3. **Rechtliches:** Bots auf fremden Servern sind oft verboten — Zustimmung des
-   Serverbetreibers einholen, im Web sichtbar machen.
-4. **Ein Gehirn oder zwei?** P0-3 entscheidet, ob der Java-Agent bleibt oder ein
-   gemeinsamer Python-Agent beide Körper steuert.
+3. ~~**Rechtliches/Kennzeichnung**~~ — entschieden 2026-12-07: Companion für private
+   Server, keine Kennzeichnung (VISION). Fremde Server nur auf Wunsch des Besitzers.
+4. ~~**Ein Gehirn oder zwei?**~~ — entschieden mit P0-3: ein Java-Agent, zwei Körper
+   (`BodyBackend`). Rest in CON-2…CON-4.
+5. Weitere offene Entscheidungen aus den Stories: siehe
+   [`docs/stories/README.md`](stories/README.md#offene-entscheidungen-für-den-projektinhaber).
 
 ---
 
