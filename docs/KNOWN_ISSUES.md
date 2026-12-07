@@ -63,16 +63,22 @@ per RCON/NBT, nicht über die Agentenantwort.
 | 3 | 2c1fda6 | 3/6 | Bot fiel in eine Grube und kam nicht heraus |
 | 4 | 92c76cc | 5/6 | Schwert fehlt; Schacht bis y47 gegraben, kein Aufstieg (vor `digUp`) |
 | 5 | ad80dd6 | 4/6 | Zombie tötete den Bot beim Holzhacken; Agent brach 1 s vor dem Auto-Respawn ab (`virtual player disappeared`), danach starb der untätige Bot 8-mal am Spawn |
+| 6 | 0a4ebcd | 4/6 | Tag, kein Tod. Schwert gecraftet, danach beim Graben (34 Blöcke) mit dem Schwert in der Hand zerbrochen; tagsüber keine Mobs gefunden |
 
 **Behoben auf dem Weg:** Stufe hoch trotz Hitbox (Task 5), Graben und Aufstieg aus Gruben
 im Server-Navigator (Task 6). Der alte `WalkTask`-Fehlalarm („arrived" bei Aufgabe) ist
 nicht mehr aufgetreten.
 
-**Offen:** Task 8 (Agent wartet den Respawn ab und meldet den Tod ans Modell). Der
-untätige Bot wehrt sich nicht und kann am Spawn in eine Todesschleife geraten, wenn
-dort nachts ein Zombie steht (`lastSafePos` bleibt am Spawn).
+**Behoben seit Lauf 5:** Agent überlebt den Tod des Bots (Task 8), Werktisch wird bei
+3×3-Rezepten selbst platziert (Task 9), 2×2-Raster ohne Tisch wie in Vanilla (Task 10),
+Abbau mit bloßer Hand schont Waffen und Angriff rüstet die beste Waffe aus (Task 11).
+Drops nach dem Abbau einsammeln: Task 12.
 
-**Nächster Schritt:** Survival-Lauf 6 nach Task 8. Abnahme: 6/6 ohne Cheats, Inventar am
+**Offen:** Der untätige Bot wehrt sich nicht und kann am Spawn in eine Todesschleife
+geraten, wenn dort nachts ein Zombie steht (`lastSafePos` bleibt am Spawn; auch BACKLOG 15).
+Tagsüber findet der Agent keine Feindmobs und gräbt dann einzeln nach unten.
+
+**Nächster Schritt:** Survival-Lauf 7 nach Task 12. Abnahme: 6/6 ohne Cheats, Inventar am
 Ende per NBT belegt.
 
 ---

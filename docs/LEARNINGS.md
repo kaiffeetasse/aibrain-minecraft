@@ -608,3 +608,50 @@ Der Stunden-Cronjob ergänzt diese Datei.
   mitten in der Zombie-Gruppe landete (23:54:21–23:56:03). Backlog 15.
 - **Regel:** „nichts im Suchradius" und „existiert nicht" müssen verschiedene Antworten sein — sonst sperrt
   der Anti-Wander-Schutz genau die Bewegung, die den Mob erreicht.
+
+## 2026-12-07 · Der Agent gab beim Tod des Bots 1 s vor dem Auto-Respawn auf
+
+- **Symptom (Survival-Lauf 5):** `Surv062344 was slain by Zombie` um 22:45:08 und `Agent failed: virtual player disappeared` um 22:45:10. Der Respawn folgte um 22:45:11. Danach starb der untätige Bot noch 8-mal am Spawn, Ergebnis 4/6.
+- **Ursache:** `AgentController.tick` bricht ab, sobald der Bot `null` oder `isRemoved()` ist. `BotManager` plant den Respawn aber erst 40 Ticks nach dem Tod.
+- **Fix (Task 8):**
+  - `BotManager.respawnPending()`; der Agent wartet bis zu 10 s.
+  - Ein laufendes Tool bekommt `{"ok":false,"died":true,"error":"bot died: …; respawned at …"}`.
+  - Im Denkzustand kommt ein `[event]`-Hinweis in dieselbe Anfrage.
+- **Regel:** Wenn ein Körper stirbt, muss der Agent das als Ereignis erfahren. Ein Abbruch ist die falsche Reaktion.
+
+## 2026-12-07 · Das Holzschwert ging beim Graben kaputt, nicht beim Kampf
+
+- **Symptom (Lauf 6):**
+  - 32 Stöcke gecraftet, am Ende 31. Das Schwert wurde also gebaut.
+  - Danach `equip wooden_sword` und 34 einzelne `mine_block` auf Erde und Stein.
+  - Am Ende fehlte das Schwert, die Prüfung schlug fehl.
+- **Ursache:** `BlockBreaker.bestToolSlot` meldet -1, wenn die Hand das beste Werkzeug ist. `equipBestTool` ließ das gehaltene Item dann in der Hand. Ein Schwert verliert beim Abbau 2 Haltbarkeit pro Block (59 gesamt).
+- **Fix (Task 11):**
+  - Abbau mit bloßer Hand wechselt auf einen leeren oder nicht beschädigbaren Slot. Notfalls wandert das Item in den Rucksack, mit Log-Zeile.
+  - `AttackTask` rüstet vor dem Schlag die stärkste Nahkampfwaffe aus. Bewertet wird der MAINHAND-`ATTACK_DAMAGE`-Bonus; Stacks mit ≤1 Haltbarkeit werden übersprungen.
+- **Beleg:** 3 Erdblöcke mit Schwert in Slot 0 abgebaut. Das Schwert hat danach keine `damage`-Komponente, und Slot 1 (leer) war ausgewählt.
+- **Regel:** Werkzeugwahl ist eine Spielerentscheidung pro Aktion. Die Hand ist auch ein Werkzeug.
+
+## 2026-12-07 · `craft` erlaubte ein 1×3-Schwert ohne Werktisch
+
+- **Symptom (Live-AC Task 9):** Ein Schwert wurde ohne Tisch in Reichweite gecraftet. Der Tisch blieb im Rucksack.
+- **Ursache:** `findPlan` verlangte einen Tisch erst ab mehr als 4 belegten Slots. Ein Schwert hat 3 Slots, aber 3 Zeilen. Das 2×2-Inventarraster fasst es in Vanilla nicht.
+- **Fix (Task 10):**
+  - Ohne Tisch nur Raster ≤ 2×2.
+  - Formlose Rezepte mit ≤ 4 Zutaten (Pilzsuppe) werden zeilenweise ins 2×2 gelegt, weil `ShapelessRecipe.matches` Positionen ignoriert.
+- **Fix (Task 9):** Braucht ein Rezept einen Tisch und liegt einer im Inventar, stellt `craft` ihn selbst neben den Bot und craftet. Das Ergebnis enthält `placed_table`.
+- **Beleg:**
+  - Pilzsuppe ohne Tisch: kein `placed_table`.
+  - Schwert: `placed_table` bei 304,100,303. `execute if block` findet dort den Tisch, und die Spitzhacke blieb in Slot 0.
+- **Regel:** Vanilla-Treue prüft man an der Rasterform, nicht an der Zahl der Zutaten.
+
+## 2026-12-07 · `mine_block` meldete Erfolg, bevor die Drops eingesammelt waren
+
+- **Symptom (Live-AC vor Task 12):** Der Block war Luft, das Tool meldete `ok:true`, aber die Erde lag noch als Item am Boden.
+- **Ursache:** `MineBlockTask` beendete sich, sobald das Ziel Luft war. Das galt auch in der COLLECT-Phase, die die Drops aufsammeln sollte.
+- **Fix (Task 12):**
+  - Luft am Ziel beendet die Aufgabe nur außerhalb von COLLECT.
+  - Gesammelt werden Drops im Umkreis von 3 Blöcken um die Blockmitte.
+  - Nach 240 Ticks ohne Einsammeln und bei vollem Inventar bleibt das Ergebnis `ok:true` mit Hinweis. Der Block ist ja abgebaut, und `mine_nearest` läuft weiter.
+- **Beleg:** Log `broke 304,100,306 in 15 ticks, collected after 31 ticks`; NBT zeigt die Erde im Inventar.
+- **Regel:** Ein Abbau ist erst fertig, wenn der Spieler die Beute hat. Fehlende Beute ist aber kein Fehlschlag des Abbaus.
