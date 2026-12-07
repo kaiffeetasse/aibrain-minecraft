@@ -66,6 +66,7 @@ per RCON/NBT, nicht über die Agentenantwort.
 | 6 | 0a4ebcd | 4/6 | Tag, kein Tod. Schwert gecraftet, danach beim Graben (34 Blöcke) mit dem Schwert in der Hand zerbrochen; tagsüber keine Mobs gefunden |
 | 7 | 35cdb2f | 5/6 | Schwert überlebt, Skelett und Spinne getötet, Pfeil eingesammelt. Das Skelett ließ 0 Knochen fallen (Vanilla 0–2); die Prüfung kannte nur Knochen/Fleisch. Seither zählt ein Server-Kill-Zähler (Scoreboard), Pfeile zählen als Drop. Ende durch das 900-s-Limit, Agent noch aktiv |
 | 8 | 36d0faf | 6/7 (Parser) | Kill-Zähler: 1 Zombie, 1 Skelett; Fleisch eingesammelt. Das Schwert lag mit `damage: 12` in Slot 0 (12 Schläge, 0 kaputt laut Spielerstatistik), aber der flache Regex im Testskript übersah Items mit Komponenten. Mit korrigiertem Parser per RCON nachgeprüft: alle 7 Prüfungen erfüllt. Der Lauf selbst endete mit exit 1, und der Agent brach mit DeepSeek HTTP 402 (Guthaben leer) ab. Kein sauberer PASS |
+| 9 | 89d4947 | **7/7 PASS** | Ohne Cheats. NBT: 4 Holzschwerter, 116 Stöcke, 88 Fichtenbretter, 4 Fleisch, 4 Knochen, 2 Pfeile. Server-Kill-Zähler: 2 Zombies. Bot starb 2-mal an Spinnen, der Agent machte nach dem Auto-Respawn weiter (Task 8). Die Agentenantwort nannte auch ein getötetes Skelett; der Zähler zeigt 0, die Knochen stammen von einem Skelett, das nicht durch den Bot starb |
 
 **Behoben auf dem Weg:** Stufe hoch trotz Hitbox (Task 5), Graben und Aufstieg aus Gruben
 im Server-Navigator (Task 6). Der alte `WalkTask`-Fehlalarm („arrived" bei Aufgabe) ist
@@ -80,7 +81,7 @@ Drops nach dem Abbau einsammeln (Task 12).
 geraten, wenn dort nachts ein Zombie steht (`lastSafePos` bleibt am Spawn; auch BACKLOG 15).
 Tagsüber findet der Agent keine Feindmobs und gräbt dann einzeln nach unten.
 
-**Nächster Schritt:** DeepSeek-Guthaben aufladen, dann Survival-Lauf 9 als sauberer Abnahmelauf. Abnahme: 6/6 ohne Cheats, Inventar am
+**Stand:** P0-1 erfüllt mit Lauf 9 (2026-12-07 06:42 UTC). Abnahme: 6/6 ohne Cheats, Inventar am
 Ende per NBT belegt.
 
 ---

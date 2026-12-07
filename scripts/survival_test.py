@@ -14,6 +14,7 @@ import json
 import re
 import sys
 import time
+from pathlib import Path
 
 from mcenv import rcon_settings
 from nbt_inventory import parse_inventory
@@ -21,6 +22,8 @@ from rcon import run
 
 BOT = "Survivor"
 PASS, FAIL = [], []
+CHECKS: list[dict] = []
+RUNS = Path(__file__).resolve().parent.parent / "state" / "runs.jsonl"
 
 
 def cmd(command: str, port: int) -> str:
@@ -33,6 +36,7 @@ def cmd(command: str, port: int) -> str:
 
 def check(name: str, ok: bool, detail: str = "") -> None:
     (PASS if ok else FAIL).append(name)
+    CHECKS.append({"name": name, "ok": bool(ok), "detail": detail})
     print(f"  [{'PASS' if ok else 'FAIL'}] {name}{(' — ' + detail) if detail else ''}")
 
 
@@ -121,7 +125,20 @@ def main() -> int:
           " ".join(f"{item}={n}" for item, n in drops.items()))
 
     print(f"\n{len(PASS)}/{len(PASS) + len(FAIL)} passed")
+    record_run(final, inv, start_inv)
     return 0 if not FAIL else 1
+
+
+def record_run(final: str, inv: dict[str, int], start_inv: dict[str, int]) -> None:
+    """Append the run to state/runs.jsonl in the lab's record format."""
+    record = {
+        "id": "survival-full", "ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "bot": BOT,
+        "passed": not FAIL, "checks": CHECKS, "agent": final.strip()[:600],
+        "inventory": inv, "inventory_start": start_inv,
+    }
+    RUNS.parent.mkdir(exist_ok=True)
+    with RUNS.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 KILL_OBJECTIVES = {"aib_k_zombie": "zombie", "aib_k_skel": "skeleton"}

@@ -758,3 +758,9 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Symptom (Lauf 7):** Ein Skelett wurde getötet und ein Pfeil eingesammelt, aber kein Knochen. Die Prüfung „flesh/bones“ schlug fehl.
 - **Ursache:** Vanilla lässt 0–2 Knochen und 0–2 Pfeile fallen. Etwa ein Drittel der echten Kills ergibt also keinen Knochen.
 - **Fix:** Der Kill wird über den Server-Zähler `minecraft.killed:minecraft.zombie|skeleton` (Scoreboard, nur beobachtend) belegt. Als Drop zählen Fleisch, Knochen oder Pfeil, denn ohne Feuerstein und Federn kann der Bot keinen Pfeil craften.
+
+## 2026-12-07 · Survival-Lauf 9 bestand 7/7, und die Agentenantwort übertrieb trotzdem
+
+- **Beleg:** NBT-Inventar per `data get entity`, Spielmodus 0, Server-Kill-Zähler zombie=2, skeleton=0.
+- **Beobachtung:** Der Agent meldete „killed 2 zombies plus a skeleton“. Der Zähler kennt kein vom Bot getötetes Skelett. Knochen und Pfeile lagen von einem Skelett herum, das anders starb.
+- **Regel:** Die Abnahme stützt sich nur auf Server-Zustand, also Zähler, NBT und Statistik. Die Zusammenfassung des Agenten ist eine Behauptung.

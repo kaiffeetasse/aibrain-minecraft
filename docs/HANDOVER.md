@@ -101,10 +101,9 @@ und Graben durch Wälder sind weiterhin offen (siehe `docs/KNOWN_ISSUES.md`).
 | Labor-Szenarien | **6/9 bestanden** (`docs/PROGRESS.md`, wird von `lab.py` erzeugt) |
 | Unit-Tests | 5/5 (`./gradlew test`) |
 
-**Offen:** Der große Survival-Komplettlauf ist zuletzt **gescheitert** (Bot steckte in
-einem unterirdischen Raum). Die Ursache ist gefixt (`WalkTask` prüft jetzt die echte
-Distanz), der Lauf wurde danach **nicht wiederholt**. Das ist die erste Aufgabe für den
-Nächsten (siehe `docs/TODO.md`).
+**Survival-Komplettlauf:** Lauf 9 (2026-12-07) bestand 7/7 ohne Cheats, per RCON/NBT und
+Server-Kill-Zähler belegt. Verlauf der Läufe 2–9 in `docs/KNOWN_ISSUES.md` (#2);
+`scripts/survival_test.py` schreibt jeden Lauf als `survival-full` nach `state/runs.jsonl`.
 
 ### Connector (Körper B)
 
@@ -331,8 +330,8 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 1. **`shelter-night` grün bekommen** (einziger Rückfall, Known Issue #20):
    `python3 scripts/lab.py --next`; der Bot muss nach dem Bau durch die Tür auf die
    Innenzelle laufen. Erwartung: `walls closed ≥3/4`, `alive` grün.
-2. **Survival-Lauf wiederholen** (Blockade verifizieren oder widerlegen):
-   `scripts/survival_test.py` — Ergebnis in `docs/PROGRESS.md` und `state/runs.jsonl` prüfen.
+2. **Survival-Lauf als Regressionstest** nach größeren Änderungen:
+   `scripts/survival_test.py` (Lauf 9 bestand 7/7) — Ergebnis in `state/runs.jsonl` (`survival-full`).
 3. **Connector als Körper für den Agenten**: Die Tools des Server-Mods (`move_to`,
    `mine_block`, …) sollen optional an die Connector-HTTP-API proxyen — dann kann
    derselbe Agent auf fremden Servern spielen (TODO P0-3).

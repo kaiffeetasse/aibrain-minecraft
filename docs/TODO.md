@@ -24,7 +24,7 @@ Eine Aufgabe ist fertig, wenn
 Schritt 0 im Cronjob `cbe2160c3223`. Beleg: Skript lief mit `HEAD 33e0b9a -> 33e0b9a`,
 Exit 0; Job-Prompt enthält den Schritt.
 
-### P0-1 · Survival-Komplettlauf verifizieren
+### P0-1 · Survival-Komplettlauf verifizieren — **erledigt 2026-12-07** (Lauf 9, 7/7, `state/runs.jsonl` `survival-full`)
 **Warum:** Letzter großer Lauf ist gescheitert; der Fix ist gebaut, aber ungeprüft.
 **Wie:** `python3 scripts/lab.py --next` bzw. `python3 scripts/survival_test.py`; Log und
 `state/runs.jsonl` auswerten; bei Fehlschlag Ursache isolieren (nicht mehrere Fixes
