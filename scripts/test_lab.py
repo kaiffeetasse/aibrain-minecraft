@@ -1,0 +1,131 @@
+"""Unit tests for the lab evidence format (OPS-6 step 1).
+
+No server, no .env, no LLM: these tests only read/write temporary files and
+prove the two properties that make merges conflict-free:
+
+* `load_runs()` returns one chronological list without repeated run_id lines.
+* `write_progress()` is deterministic — same runs.jsonl, same bytes.
+"""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import lab  # noqa: E402
+
+
+def line(**record) -> str:
+    return json.dumps(record, ensure_ascii=False) + "\n"
+
+
+class LoadRunsTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.runs = root / "runs.jsonl"
+        patcher = mock.patch.object(lab, "RUNS", self.runs)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_sorts_by_timestamp_regardless_of_line_order(self):
+        # A union merge appends the other side's lines at the end: the file is
+        # then not chronological. Readers must not depend on line order.
+        self.runs.write_text(
+            line(id="a", ts="2026-12-07T22:00:00")
+            + line(id="b", ts="2026-12-07T20:00:00")
+            + line(id="c", ts="2026-12-07T21:00:00"),
+            encoding="utf-8",
+        )
+        self.assertEqual([r["id"] for r in lab.load_runs()], ["b", "c", "a"])
+
+    def test_drops_repeated_run_id(self):
+        self.runs.write_text(
+            line(id="a", ts="2026-12-07T20:00:00", run_id="same")
+            + line(id="a", ts="2026-12-07T20:00:00", run_id="same")
+            + line(id="a", ts="2026-12-07T20:00:01", run_id="other"),
+            encoding="utf-8",
+        )
+        runs = lab.load_runs()
+        self.assertEqual(len(runs), 2)
+        self.assertEqual([r["run_id"] for r in runs], ["same", "other"])
+
+    def test_old_lines_without_run_id_stay_valid(self):
+        self.runs.write_text(
+            line(id="a", ts="2026-12-01T10:00:00")
+            + line(id="b", ts="2026-12-01T11:00:00"),
+            encoding="utf-8",
+        )
+        self.assertEqual(len(lab.load_runs()), 2)
+
+    def test_malformed_line_is_skipped(self):
+        self.runs.write_text(line(id="a", ts="2026-12-01T10:00:00") + "{broken\n",
+                             encoding="utf-8")
+        self.assertEqual([r["id"] for r in lab.load_runs()], ["a"])
+
+    def test_append_run_adds_identity_fields(self):
+        lab.append_run({"id": "a", "ts": "2026-12-07T22:00:00", "passed": True})
+        record = json.loads(self.runs.read_text(encoding="utf-8").strip())
+        self.assertTrue(record["run_id"])
+        self.assertEqual(record["host"], lab.socket.gethostname())
+        self.assertIn("commit", record)
+
+    def test_append_run_keeps_identity_of_the_caller(self):
+        lab.append_run({"id": "a", "ts": "2026-12-07T22:00:00", "run_id": "mine",
+                        "host": "mac"})
+        record = json.loads(self.runs.read_text(encoding="utf-8").strip())
+        self.assertEqual((record["run_id"], record["host"]), ("mine", "mac"))
+
+
+class WriteProgressTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self.runs = root / "runs.jsonl"
+        self.progress = root / "PROGRESS.md"
+        for name, value in (("RUNS", self.runs), ("PROGRESS", self.progress)):
+            patcher = mock.patch.object(lab, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        scenario = {"id": "alpha", "title": "A", "goal": "Ziel A"}
+        patcher = mock.patch.object(lab, "SCENARIOS", [scenario])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_two_generations_are_byte_identical(self):
+        self.runs.write_text(
+            line(id="alpha", ts="2026-12-07T20:00:00", passed=False,
+                 checks=[{"name": "x", "ok": False, "detail": "d"}]),
+            encoding="utf-8",
+        )
+        lab.write_progress()
+        first = self.progress.read_bytes()
+        lab.write_progress()
+        self.assertEqual(first, self.progress.read_bytes())
+        self.assertIn(b"Stand: 2026-12-07 20:00", first)
+
+    def test_header_uses_newest_record_not_wall_clock(self):
+        self.runs.write_text(
+            line(id="alpha", ts="2026-01-02T03:04:05", passed=True, checks=[]),
+            encoding="utf-8",
+        )
+        lab.write_progress()
+        text = self.progress.read_text(encoding="utf-8")
+        self.assertIn("Stand: 2026-01-02 03:04:05 · 1/1 Szenarien bestanden", text)
+
+    def test_empty_history_is_stable(self):
+        self.runs.write_text("", encoding="utf-8")
+        lab.write_progress()
+        first = self.progress.read_bytes()
+        lab.write_progress()
+        self.assertEqual(first, self.progress.read_bytes())
+        self.assertIn(b"Stand: \xe2\x80\x93 \xc2\xb7 0/1", first)
+
+
+if __name__ == "__main__":
+    unittest.main()

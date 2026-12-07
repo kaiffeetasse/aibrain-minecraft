@@ -12,8 +12,11 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import socket
+import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 from mcenv import rcon_settings
@@ -24,6 +27,19 @@ BOT = "Survivor"
 PASS, FAIL = [], []
 CHECKS: list[dict] = []
 RUNS = Path(__file__).resolve().parent.parent / "state" / "runs.jsonl"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def run_meta() -> dict:
+    """Same identity fields as lab.py: unique id, host, code version (OPS-6)."""
+    try:
+        commit = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=ROOT, capture_output=True, text=True, timeout=10, check=False,
+        ).stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        commit = None
+    return {"run_id": uuid.uuid4().hex, "host": socket.gethostname(), "commit": commit}
 
 
 def cmd(command: str, port: int) -> str:
@@ -136,6 +152,7 @@ def record_run(final: str, inv: dict[str, int], start_inv: dict[str, int]) -> No
         "passed": not FAIL, "checks": CHECKS, "agent": final.strip()[:600],
         "inventory": inv, "inventory_start": start_inv,
     }
+    record.update(run_meta())
     RUNS.parent.mkdir(exist_ok=True)
     with RUNS.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")

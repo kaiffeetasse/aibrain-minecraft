@@ -19,8 +19,11 @@ import json
 import math
 import os
 import re
+import socket
+import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import mcenv
@@ -34,14 +37,18 @@ SERVER_DIR = mcenv.server_dir()
 BOT = "AIBrain"
 # Needed already while the scenario list is built: a check may read the log.
 LOG = mcenv.log_path()
-_, PORT, PASSWORD = mcenv.rcon_settings()
 
 
 # --- rcon helpers ---------------------------------------------------------
 
 def cmd(command: str, timeout: float = 15.0) -> str:
     try:
-        return run("127.0.0.1", PORT, PASSWORD, command, timeout)
+        _, port, password = mcenv.rcon_settings()
+    except SystemExit as error:
+        # No .env: `--status` and the unit tests must still work (OPS-6 AC2).
+        return f"RCON error: {error}"
+    try:
+        return run("127.0.0.1", port, password, command, timeout)
     except Exception as error:  # noqa: BLE001
         return f"RCON error: {error}"
 
@@ -530,17 +537,50 @@ def ensure_server(wait_seconds: int = 120) -> bool:
 
 
 def load_runs() -> list[dict]:
+    """Read state/runs.jsonl as one chronological list.
+
+    Two machines append to this file (Linux cron and the Mac) and the merge
+    driver joins both sides, so line order is not chronological and the same
+    record can appear twice after a rebase. Sorting by timestamp and dropping
+    repeated run_id values makes every reader see the same history.
+    """
     if not RUNS.is_file():
         return []
-    runs = []
-    for line in RUNS.read_text(encoding="utf-8").splitlines():
+    runs: list[tuple[dict, int]] = []
+    seen: set[str] = set()
+    for index, line in enumerate(RUNS.read_text(encoding="utf-8").splitlines()):
         line = line.strip()
-        if line:
-            try:
-                runs.append(json.loads(line))
-            except json.JSONDecodeError:
+        if not line:
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        run_id = record.get("run_id")
+        if run_id:
+            if run_id in seen:
                 continue
-    return runs
+            seen.add(run_id)
+        runs.append((record, index))
+    runs.sort(key=lambda item: (item[0].get("ts") or "", item[1]))
+    return [record for record, _ in runs]
+
+
+def run_meta() -> dict:
+    """Identity every record carries: unique id, host, code version.
+
+    Without it `state/runs.jsonl` cannot tell which machine wrote a line, and a
+    unix merge that repeats a line (rebase of the same commit) is invisible.
+    Old lines stay valid: readers treat a missing run_id as unique.
+    """
+    try:
+        commit = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=ROOT, capture_output=True, text=True, timeout=10, check=False,
+        ).stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        commit = None
+    return {"run_id": uuid.uuid4().hex, "host": socket.gethostname(), "commit": commit}
 
 
 def acquire_run_lock() -> Path | None:
@@ -571,7 +611,14 @@ def acquire_run_lock() -> Path | None:
 
 
 def append_run(record: dict) -> None:
+    """Append one record; every record carries run_id, host and commit.
+
+    Central place on purpose: a new caller cannot forget the identity fields,
+    and `load_runs()` can drop a line that a merge repeated.
+    """
     STATE.mkdir(exist_ok=True)
+    for key, value in run_meta().items():
+        record.setdefault(key, value)
     with RUNS.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 
@@ -808,10 +855,16 @@ def write_progress() -> None:
         1 for scenario in SCENARIOS
         if status.get(scenario["id"], {}).get("last", {}).get("passed")
     )
+    # Deterministic header: the timestamp of the newest record, not the wall
+    # clock. Two machines regenerating from the same runs.jsonl then produce
+    # byte-identical files, so a merge cannot conflict on the timestamp
+    # (OPS-6; before this, 20:02 and 23:54 met in a conflict).
+    newest = max((record.get("ts") or "" for record in runs), default="")
+    stand = newest.replace("T", " ") if newest else "–"
     lines = [
         "# Fortschritt",
         "",
-        f"Stand: {time.strftime('%Y-%m-%d %H:%M')} · {passed}/{len(SCENARIOS)} Szenarien bestanden",
+        f"Stand: {stand} · {passed}/{len(SCENARIOS)} Szenarien bestanden",
         "",
         "| Szenario | Ziel | Status | Letzter Lauf | Ergebnis |",
         "|---|---|---|---|---|",
