@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-07, 15:30 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-07, 17:15 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Zweck:** Dieses Dokument ist der Einstiegspunkt. Wer das Projekt, den Autor oder die
@@ -64,6 +64,15 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-07, 16:55–17:15
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build grün | `./gradlew build -q` | Exit 0 (mit neuem `wait`-Tool) |
+| Neues Tool `wait(seconds)` | Agent-Lauf `bread-from-wheat` | drei Aufrufe `wait 100/100/80`, `Task finished: wait[2000/2000 ticks] -> OK {"waited_ticks":2000,"waited_seconds":100}` |
+| Labor-Fortschritt | `python3 scripts/lab.py --status` | **10/10 bestanden**; `bread-from-wheat` 17:10:49 `passed:true`, `minecraft:bread +1 (had 0)`, 48 Schritte |
+| Startzelle per `setup` | `tp AIBrain 570.5 110 602.5` + `gamerule random_tick_speed 120` | Bot pflanzte 3 Weizen auf der Wiese bei 569/570/601–603, wartete auf `age=7`, erntete, craftete Brot |
 
 ### Zuletzt live geprüft — 2026-12-06, 20:15–20:30
 

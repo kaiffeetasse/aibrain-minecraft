@@ -1,0 +1,14 @@
+{
+  "name": "verify_scenario_start_cell",
+  "when_to_use": "A lab scenario needs a documented tp/start position (spawn area is dug out, no water nearby, wrong biome) and you must prove the cells are usable before the run.",
+  "steps": [
+    "pick candidate columns from a fresh probe, not from an older log: terrain height differs per column (570,109,602 had grass, 567,110,602 did the work in the same meadow)",
+    "load the area first: forceload add <x1> <z1> <x2> <z2>, otherwise every probe answers 'That position is not loaded'",
+    "probe with 'execute if block <x> <y> <z> minecraft:<id>' and read the answer: 'Test passed' is true, 'Test failed' is false -- never treat any non-empty reply as a hit",
+    "check for every plant cell: solid soil at y, air at y+1, and no snow/plant layer above (a covered cell makes the hoe return Pass[])",
+    "check the stand cell too: two air blocks for the body and a solid block below",
+    "put the verified coordinates into the scenario's setup as 'tp AIBrain <x>.5 <y> <z>.5' and record it in the run (test_setup) and in BACKLOG/LEARNINGS",
+    "undo the probe: forceload remove <x1> <z1> <x2> <z2>, and leave gamerule teardown in the scenario"
+  ],
+  "notes": "Measured 2026-12-07: probing a 21x18 area with 'data get entity AIBrain Health' as the conditional body returns nothing once the bot is absent, so every cell looked empty; 'data get block' only works for block entities. Checking 'Test passed' explicitly is the only reliable reading. Also: grass at y=109 in one column does not mean y=109 in the next -- probe the exact columns used by the scenario."
+}

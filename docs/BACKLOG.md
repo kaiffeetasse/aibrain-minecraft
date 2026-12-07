@@ -489,7 +489,7 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   `611,25,604` ist damit beschädigt. Das Szenario nutzt jetzt den intakten See bei
   `620,58,590` (`tp 619.5 59 590.5`).
 
-## 25. Neues Szenario `bread-from-wheat` (angelegt 2026-12-07 15:35, noch nie gelaufen)
+## 25. ~~Neues Szenario `bread-from-wheat` (angelegt 2026-12-07 15:35)~~ — erledigt 2026-12-07 17:10
 
 - **Ziel:** Drei Weizen anbauen und daraus ein Brot craften — prüft die Ackerbau-Kette aus
   `farm-wheat` plus Crafting über eine 3-Zutaten-Reihe im 3×3-Grid.
@@ -511,6 +511,18 @@ Der Cronjob liest diese Datei und nimmt sich bei einem bestandenen Szenario den 
   ebenso `575,595` (y=102), `565,605` (y=107), `572,596` (y=108), `558,608` (y=104); `locate biome
   minecraft:meadow` → 568,101,600. Vorschlag: Szenario-`setup` `tp AIBrain 570.5 110 602.5`, dann
   tillen/pflanzen; das entfernt Krater, Schneeschicht und Baumhindernisse aus dem Test.
+- **Erledigt 2026-12-07 17:10, PASS:** Die Startzelle ist per `setup` gesetzt
+  (`tp AIBrain 570.5 110 602.5`, vorher per `execute if block` geprüft: Gras auf 569/570/571 y=109,
+  `570 110 602` Luft). Der Lauf brauchte **48 Schritte** statt 203, tilling/pflanzen/ernten liefen,
+  `minecraft:bread +1 (had 0)`, `first_craft_step 46`. Der eigentliche Blocker war aber nicht der
+  Krater allein: ein zweiter Lauf am selben Tag (16:56–16:59) pflanzte drei Weizen und wurde dann vom
+  Loop-Guard beendet, weil er `scan_blocks` wiederholte, statt auf das Wachstum zu warten — behoben
+  durch das neue `wait`-Tool (siehe LEARNINGS, Abschnitt „Kein Warte-Primitiv“).
+  - **Beleg:** `state/runs.jsonl` 17:10:49 `passed:true`; Log 17:05:24/17:07:06/17:08:49 drei
+    `Tool wait`-Aufrufe, `Task finished: wait[2000/2000 ticks]`, 17:10:27 `Tool craft
+    {"item":"minecraft:bread"}`.
+  - **Restzustand der Welt:** drei Farmland-/Weizen-Zellen bei `566/567/570, 110/111, 601/602`
+    (`random_tick_speed` per Teardown wieder 3, `forceload` der Probelieferung wieder entfernt).
 
 ## Erledigt
 

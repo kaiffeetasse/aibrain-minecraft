@@ -402,7 +402,11 @@ SCENARIOS: list[dict] = [
         # time (random_tick_speed), no items are granted. Without the acceleration
         # three wheat plants need over an hour. Keep both scenarios on the same
         # mechanic so a regression in tilling shows up in either.
-        "setup": ["gamerule random_tick_speed 120"],
+        # The teleport moves the bot out of the crater around the world spawn
+        # (602,101,603), where the 15:39 run got stuck on a 1-block diagonal
+        # (BACKLOG 18). The destination was verified per RCON before use:
+        # grass blocks at 570/571,109,602 and 570,109,603 with air above.
+        "setup": ["tp AIBrain 570.5 110 602.5", "gamerule random_tick_speed 120"],
         "teardown": ["gamerule random_tick_speed 3"],
         "start_inventory": {"minecraft:wooden_hoe": 1, "minecraft:wheat_seeds": 3,
                             "minecraft:crafting_table": 1},

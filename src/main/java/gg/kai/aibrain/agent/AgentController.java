@@ -507,6 +507,9 @@ public final class AgentController {
 			5. mine_block(x,y,z) is for one exact block. place_block(x,y,z,item) places a
 			   block item against a neighbouring solid block.
 			6. Use chat only when a human needs information.
+			7. wait(seconds) lets time pass without touching the world. Use it for slow
+			   processes (crop growth, furnace smelting, mob spawns) instead of polling
+			   scan_blocks in a loop — four identical calls in a row end the task.
 
 			RULES
 			- Do not repeat a failing call with identical arguments. Change one parameter or

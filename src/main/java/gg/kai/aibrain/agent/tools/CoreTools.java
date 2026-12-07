@@ -28,6 +28,7 @@ import gg.kai.aibrain.bot.AIBrainPlayer;
 import gg.kai.aibrain.bot.BotActions;
 import gg.kai.aibrain.bot.InventoryTools;
 import gg.kai.aibrain.bot.tasks.MineNearestTask;
+import gg.kai.aibrain.bot.tasks.WaitTask;
 import gg.kai.aibrain.body.BodyBackend;
 import gg.kai.aibrain.body.LocalBody;
 import gg.kai.aibrain.body.RemoteBody;
@@ -58,6 +59,7 @@ public final class CoreTools {
 	public static void register(ToolRegistry registry) {
 		registry.register(stateTool());
 		registry.register(scanTool());
+		registry.register(waitTool());
 		registry.register(inventoryTool());
 		registry.register(moveTool());
 		registry.register(mineTool());
@@ -200,6 +202,21 @@ public final class CoreTools {
 	}
 
 	// --- actions ------------------------------------------------------------
+
+	private static AgentTool waitTool() {
+		JsonObject properties = props(
+			"seconds", integer("How long to wait, 1-100 seconds. Default 30."));
+		return ToolRegistry.tool("wait",
+			"Pauses without touching the world, so slow processes can advance (wheat needs minutes "
+				+ "to reach age=7 even with random_tick_speed, a furnace needs seconds per item). "
+				+ "Use it instead of calling scan_blocks over and over: repeated identical calls are "
+				+ "counted as a loop and end the task.",
+			schema(properties),
+			(bot, args) -> {
+				int seconds = Math.max(1, Math.min(100, optInt(args, "seconds", 30)));
+				return ToolCallResult.action(new WaitTask(seconds * 20));
+			});
+	}
 
 	private static AgentTool moveTool() {
 		JsonObject properties = props(

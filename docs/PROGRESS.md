@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-07 15:51 · 9/10 Szenarien bestanden
+Stand: 2026-12-07 17:10 · 10/10 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -13,10 +13,12 @@ Stand: 2026-12-07 15:51 · 9/10 Szenarien bestanden
 | `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | bestanden | 2026-12-07 08:31:26 | alle Prüfungen grün (16 Läufe) |
 | `fish-with-rod` | Angelrute craften und einen Fisch fangen. | bestanden | 2026-12-07 12:33:56 | alle Prüfungen grün (6 Läufe) |
 | `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | bestanden | 2026-12-07 15:28:15 | alle Prüfungen grün (3 Läufe) |
-| `bread-from-wheat` | Drei Weizen anbauen und daraus ein Brot craften. | offen | 2026-12-07 15:51:34 | zuletzt offen: bread |
+| `bread-from-wheat` | Drei Weizen anbauen und daraus ein Brot craften. | bestanden | 2026-12-07 17:10:49 | alle Prüfungen grün (3 Läufe) |
 
 ## Letzte Läufe
 
+- 2026-12-07 17:10:49 · `bread-from-wheat` · PASS · bread✓
+- 2026-12-07 16:59:59 · `bread-from-wheat` · FAIL · bread✗
 - 2026-12-07 15:51:34 · `bread-from-wheat` · FAIL · bread✗
 - 2026-12-07 15:28:15 · `farm-wheat` · PASS · wheat✓
 - 2026-12-07 14:03:39 · `farm-wheat` · FAIL · wheat✗
@@ -25,5 +27,3 @@ Stand: 2026-12-07 15:51 · 9/10 Szenarien bestanden
 - 2026-12-07 12:30:04 · `fish-with-rod` · FAIL · fish✗
 - 2026-12-07 12:16:09 · `fish-with-rod` · FAIL · fish✗
 - 2026-12-07 11:57:37 · `fish-with-rod` · FAIL · fish✗
-- 2026-12-07 11:24:11 · `fish-with-rod` · FAIL · fish✗
-- 2026-12-07 10:01:05 · `fish-with-rod` · FAIL · fish✗

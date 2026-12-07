@@ -958,3 +958,27 @@ Der Stunden-Cronjob ergänzt diese Datei.
   verifizierte Wiese (`570,602`: Gras auf y=109, Luft darüber, kein Schnee; `locate biome meadow`
   liefert [568, 101, 600]) statt am Krater zu spawnen. Alternativ den Knoten-Deckel für Ziele ≤ 16 Blöcke
   anheben und `nodes exhausted` im Fehlertext nennen (BACKLOG 18b).
+
+## 2026-12-07 · Kein Warte-Primitiv: der Loop-Guard beendet jedes Szenario, das auf eine langsame Welt wartet
+
+- **Symptom:** `bread-from-wheat` 16:56–16:59: der Bot tillingte zwei Zellen, pflanzte und tillingte
+  die dritte, dann rief er im Zwei-Sekunden-Takt dasselbe
+  `scan_blocks {"block":"minecraft:wheat","limit":10,"radius":6}` (16:59:17–16:59:36) und starb an
+  `agent is looping: the same call (scan_blocks) repeated four times without progress` — 109 Schritte,
+  `bread +0`, drei Farmland- und drei Weizen-Zellen blieben in der Welt.
+- **Ursache:** `AgentController.repeatsWithoutProgress()` zählt jede identische Tool-Signatur, und
+  es gab **kein** Werkzeug, mit dem der Agent Zeit vergehen lassen kann. Für langsame Verfahren
+  (Weizen braucht Minuten bis `age=7`, ein Ofen Sekunden pro Item, Mob-Spawns) war wiederholtes
+  Beobachten die einzige legale Aktion — genau die der Guard verbietet. Bei `farm-wheat` fiel das
+  nicht auf, weil der Agent dort zufällig andere Aufrufe dazwischenschob.
+- **Fix:** neues Tool `wait(seconds)` (1–100 s, Default 30) auf Basis von `bot/tasks/WaitTask`
+  (max. 2000 Ticks = 100 s, also unter dem 120-s-`actionDeadline` des Agenten). Es läuft als Task,
+  der Agent bleibt im Zustand ACTING und verbraucht keine Schritte. Tool-Beschreibung und
+  Systemprompt (Punkt 7) nennen den Grund: nicht `scan_blocks` poll-en, sondern warten.
+- **Beleg:** Lauf 17:04–17:10: drei `Tool wait`-Aufrufe (`seconds 100/100/80`, Log 17:05:24,
+  17:07:06, 17:08:49), `Task finished: wait[2000/2000 ticks] -> OK {"waited_ticks":2000,…}`, danach
+  Ernte aller drei `wheat[age=7]` und 17:10:27 `Tool craft {"item":"minecraft:bread"}`;
+  `state/runs.jsonl` 17:10:49 `passed:true`, `bread +1 (had 0)`, 48 Schritte, `first_craft_step 46`.
+- **Regel:** Jedes Szenario, das auf Wachstum, Schmelze oder Spawns wartet, muss `wait` benutzen;
+  wenn ein Lauf mit „same call repeated four times" endet, ist zuerst zu prüfen, ob es für den
+  beobachteten Vorgang überhaupt ein Warte-/Fortschritts-Primitiv gibt.
