@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-08 18:46:14 · 12/12 Szenarien bestanden
+Stand: 2026-12-08 18:49:19 · 12/12 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -19,6 +19,8 @@ Stand: 2026-12-08 18:46:14 · 12/12 Szenarien bestanden
 
 ## Letzte Läufe
 
+- 2026-12-08 18:49:19 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 18:46:20 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓, skill gained == nbt delta✓
 - 2026-12-08 18:46:14 · `tall-tree` · PASS · skill✓, cleared✓
 - 2026-12-08 18:40:25 · `tall-tree` · PASS · skill✓, cleared✓
 - 2026-12-08 18:34:34 · `tall-tree` · PASS · skill✓, cleared✓
@@ -27,5 +29,3 @@ Stand: 2026-12-08 18:46:14 · 12/12 Szenarien bestanden
 - 2026-12-08 17:22:00 · `web-token` · PASS · build✓, lint-test✓, token-fail-closed✓, token-ok✓, ssrf✓, session✓, check✓
 - 2026-12-08 16:17:20 · `tall-tree` · FAIL · skill✗, cleared✗
 - 2026-12-08 16:11:18 · `tall-tree` · FAIL · skill✗, cleared✗
-- 2026-12-08 16:05:24 · `tall-tree` · FAIL · skill✗, cleared✗
-- 2026-12-08 14:49:42 · `bench-B6-torches-8` · PASS · gained minecraft:torch✓, skill gained == nbt delta✓
