@@ -55,6 +55,30 @@
 Antwort: `answers.next.choice = "weglaufen"`, `probabilities {weglaufen .468, zombie angreifen .413,
 weiter holz faellen .118}`, `confidence .202`. Antwort ist eine der Criteria-Keys.
 
+## CEO-Entscheidung 2026-12-08
+
+> „Passt, wenn du es später testest in der Story, dann und sinnvoll in unseren Agent
+> einbindest, um Kosten zu sparen."
+
+Daraus die Einbindungsregeln (gelten zusätzlich zu E-001):
+
+1. **Nur aufgezählte Entscheidungen:** Tool-/Skill-Auswahl, Reflex (kämpfen/fliehen/essen),
+   Zielwahl. Nie freie Planung, nie Text, nie Mengen (die kommen aus Regeln/TOK-5).
+2. **Zuerst Shadow-Modus:** Das Decision Model entscheidet mit, gehandelt wird weiter nach
+   LLM/Regeln; Übereinstimmung, Kosten und Latenz werden protokolliert. Kein Eingriff ohne
+   E-001-Ergebnis.
+3. **Regeln bleiben vorrangig** bei Sicherheitsentscheidungen (HP unter Schwelle, Lava,
+   Fallhöhe) — unabhängig vom Modell.
+4. **Kostenwächter:** aktiv erst, wenn DM-Kosten pro Entscheidung < 10 % der LLM-Kosten
+   derselben Entscheidung sind **und** die Übereinstimmung ≥ 90 % liegt (oder E-001 „besser"
+   bzw. „gleich" mit Kosten-Vorteil sagt).
+5. **Config-Schalter** `decision.provider = none | shadow | active`, A/B je Aufgabe,
+   Rollback ohne Deploy.
+6. **Ehrliche Erwartung:** Der größte Hebel sind deterministische Skills (TOK-2/TOK-3: 0 Calls),
+   nicht das DM. Beispiel „10 Holz": 55 LLM-Calls, davon ~40 reine Optionswahlen; ein DM
+   spart dort Cent-Bruchteile, die Skills sparen alles. Deshalb bleibt die Reihenfolge
+   TOK-2 → TOK-3 → DM.
+
 ## User Story
 Als Projektinhaber möchte ich messen, ob sehr günstige Decision Models (Modelle, die keinen Text
 erzeugen, sondern unter vorgegebenen Optionen wählen) Entscheidungen wie „welcher Skill?" oder „kämpfen

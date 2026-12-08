@@ -1377,3 +1377,15 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Walks entsprechend; Unit-Test `WalkDigBudgetTest`.
 - **Regel:** Zeitlimits nie als glatte Konstante gegen eine bekannte Vanilla-Formel setzen — aus
   der Blockeigenschaft ableiten und mit Rand rechnen.
+
+## 2026-12-08 · `git add -A`, während ein Cron läuft, verschluckt fremde Arbeit
+
+- **Erkenntnis:** Der 16:16-Lauf ließ laut Bericht „nicht committed" einen WIP-Stand liegen
+  (GatherWoodTask, `tall-tree`-Szenario, Scratch-Logs). Mein `git add -A` für einen reinen
+  Doku-Commit hat diesen WIP mit eingesammelt; der Commit `99dd26b` heißt „docs(tok-6)",
+  enthält aber 174 Zeilen Java und 109 Zeilen `lab.py`.
+- **Ursache:** `-A` staged alles, was gerade im Baum liegt — auch die Arbeit eines anderen
+  Agenten, der noch läuft.
+- **Regel:** Bei paralleler Arbeit nur genannte Dateien stagen (`git add <pfad>`), vor dem
+  Commit `git status` und `git show --stat` gegen die Absicht prüfen. Nichts ist verloren,
+  aber die Commit-Historie lügt sonst über den Inhalt.
