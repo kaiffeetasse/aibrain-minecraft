@@ -34,7 +34,8 @@ gebaut, nicht als neue LLM-Tools. Gemessen wird mit TOK-1, verglichen wird in TO
 2. **Token-Diät:** TOK-2 → TOK-3 → TOK-4 → TOK-5 → TOK-7, danach das Experiment TOK-6.
    Die Auswertung TOK-8 läuft ab TOK-1 schrittweise mit.
 3. **Zwei Körper gleichwertig:** CON-2 → CON-3 → CON-4, dazu CON-5 und CON-8 → CON-6.
-4. **Companion:** CMP-2 → CMP-1 → CMP-4 → CMP-3, dann die Fähigkeiten CMP-5 … CMP-12.
+4. **Companion:** CMP-2 → CMP-1 → CMP-4 → CMP-3, dann CMP-13 (Lotse, Coach-Modus) und die
+   Fähigkeiten CMP-5 … CMP-12.
 5. **Steuerung:** WEB-5 → WEB-1 → WEB-2 → WEB-3/WEB-4/WEB-6.
 6. **Lernen:** AI-3 → AI-4/AI-5/AI-7, dazu AI-1 (Routing) und AI-6 (Curriculum).
 7. **Messlatte:** IDX-1 (Itemdex) parallel ab TOK-1; liefert die Zahl, an der sich alle
@@ -130,6 +131,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [CMP-10](CMP-10-redstone-r1-testharness.md) | Redstone R1 und Schaltungs-Testharness | P2 | H3 | L |
 | [CMP-11](CMP-11-navigation.md) | Navigation, Wegpunkte, Nether 1:8 | P1/P2 | H2 | L |
 | [CMP-12](CMP-12-nether-end-sicher.md) | Nether und End sicher | P2 | H2 | L |
+| [CMP-13](CMP-13-lotse-coach.md) | Lotse: Coach-/Guide-/Lehr-/Pruefungsmodus (Farmen, Redstone, Nether, Enderdrache) | P1 | H2 | L |
 
 ### WEB – Steuerung
 

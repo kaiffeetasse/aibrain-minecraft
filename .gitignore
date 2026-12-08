@@ -85,3 +85,6 @@ survivalserver/
 docker-compose.override.yml
 docker/mc-data/
 .superpowers/
+
+# cron lock (runtime only)
+state/cron.lock

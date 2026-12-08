@@ -506,6 +506,9 @@ weil ein Lauf sonst mit „ruff fehlt / Server war aus / Schritte offen" endet:
 - **Nicht aus Token-Sparsamkeit stoppen.** Nur HTTP 402, nicht beschaffbare Zugangsdaten
   oder ausdrücklich dem Inhaber vorbehaltene Entscheidungen beenden den Lauf — dann
   dokumentieren und die nächste Story beginnen.
+- **Zwei Cron-Tracks, ein Lock:** Kern (`cbe2160c3223`, alle 30 min) und Produkt
+  (`5d49ffcd3718`, :15/:45) teilen sich `state/cron.lock` ueber `scripts/cron_lock.py`
+  (`acquire --track core|product`; Exit 3 => sofort `[SILENT]`). TTL 45 min, Release am Ende.
 - **Checkpoint ist Pflicht, auch ohne AC-Beweis.** „Kein halbfertiger Mischstand" heißt:
   kompilierend, getestet, dokumentiert — **nicht**: uncommittet liegen lassen. Ein Lauf,
   der ohne Push endet, gilt als nicht abgeliefert (Vorfall 16:16 am 2026-12-08).
