@@ -66,3 +66,15 @@ Ziel: von bestehenden Bots lernen, statt Eigenheiten neu zu erfinden.
 8. Mehrstufige Aufträge explizit trennen: sammeln → craften → bauen → verifizieren.
 9. Jede Stufe mit einem Werkzeug verifizieren, nie mit einer Behauptung.
 
+
+## 2026-12-08 · Fremd-Repos und Skill-Bundles geprüft
+
+- **ARTEX** (`BaaRai/ARTEX`, AGPL-3.0, 34,6k Sterne): Web-Konsole auf **Next 16.4 + React 19.2 + TypeScript
+  + Biome**, UI-Schicht mit `radix-ui`/`@base-ui/react`, `cva`+`clsx`, `geist`, `next-themes`, `recharts`,
+  `cmdk`, `dnd-kit`, `@xyflow/react`, `react-resizable-panels`, `react-markdown`. Unser Kern ist identisch
+  (Next 16.5/React 19.3/Tailwind 4), es fehlt die Komponenten-/UX-Schicht → Story **WEB-7**.
+  Kein Code übernommen (AGPL, anderer Zweck), nur Stack und Struktur.
+- **skills.sh-Bundle `aikusan/minecraft-agent-skills-bundle`**, Skill `minecraft-bot-qa`: Java-Bots über
+  **Mineflayer (1.21.x)**, Bedrock über `bedrock-protocol` + Geyser, deterministische Judges, optional
+  Laya, Mock-Bedrock-Server, Destructive-Button-Guard. Für 26.3 (Protokoll 777) ist der Kit unbrauchbar;
+  übernommen werden Judge-Schicht, Guard und Offline-Selbsttest → Story **QA-1**.
