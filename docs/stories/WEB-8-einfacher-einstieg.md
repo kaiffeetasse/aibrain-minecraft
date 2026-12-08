@@ -1,0 +1,90 @@
+# WEB-8 · Ein-Feld-Einstieg: IP rein, Aufgabe tippen, Agent läuft
+
+| Feld | Wert |
+|---|---|
+| **Epic** | WEB – Konsole und Onboarding |
+| **Priorität** | **P0** (CEO 2026-12-08: „der Einstieg MUSS simpel sein") |
+| **Horizont** | H1 |
+| **Aufwand** | M (1–2 Tage) |
+| **Abhängig von** | WEB-2 (Session-API, Token), BIZ-1 (Quoten), BIZ-2 (Rollen) |
+| **Quelle** | Projektinhaber 2026-12-08: „nur die IP vom Server + ein Chat-Textfeld wie ChatGPT" |
+| **Status** | in Arbeit — **2026-12-09 Ein-Feld-Einstieg live**: `/` = Adresse + Aufgabe + ein Absenden, danach Chat mit Statuszeile und Drawer; RCON-Passwort/Port/Zugangscode erscheinen als **eine** Inline-Zeile, wenn nötig; Vanilla-Status-Ping beim Tippen. Belege: `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200), Playwright 390/1440 (`scrollWidth == innerWidth`), echter Lauf auf `127.0.0.1:25566` (verbunden → gespawnt → Aufgabe → Ergebnis, 18,4 s). Offen: Zugangscode nur über Proxy-Injektion bzw. Inline-Feld (WEB-5), Rolle im Drawer live ungetestet, Session ist prozessglobal (mehrere Nutzer brauchen WEB-5), Beobachtung: Agent erfüllt „chop 2 logs“ aus dem Inventar (core) |
+
+## Ziel
+
+Ein neuer Nutzer soll in **unter 30 Sekunden** einen Agenten auf seinem Server haben, ohne Formularwand:
+
+```
+┌──────────────────────────────────────────────┐
+│              Blockmate                       │
+│   Dein Agent für deinen Minecraft-Server     │
+│                                              │
+│   ┌────────────────────────────────────┐     │
+│   │ Server-Adresse    mc.example.com   │     │
+│   └────────────────────────────────────┘     │
+│   ┌────────────────────────────────────┐     │
+│   │ Was soll er tun?                   │     │
+│   │ z. B. „fäll 10 Bäume und bring   ▷ │     │
+│   │ das Holz in die Kiste am Spawn"    │     │
+│   └────────────────────────────────────┘     │
+│                                              │
+│   Erweitert ▾                                │
+└──────────────────────────────────────────────┘
+```
+
+**Sichtbar beim Start: genau zwei Eingaben** — Server-Adresse und die erste Aufgabe. Alles andere
+(Port, RCON-Passwort, Bot-Name, Token, Rolle) ist versteckt oder wird abgeleitet.
+
+## Verhalten (progressive disclosure)
+
+1. **Adresse eingeben** → beim Verlassen des Feldes ein Ping (Server-Status: online/offline, Version).
+   Kein Blockieren der Eingabe.
+2. **Aufgabe tippen + Enter** → ein Klick, dann:
+   - Host/Port parsen (`host`, `host:port`, `https://…` tolerant), RCON-Port = `port - 25565 + 25575`
+     (Default 25575), Bot-Name `AIBrain`.
+   - Verbinden. Klappt es: **direkt spawnen** und die Aufgabe starten — der Chat beginnt.
+   - Fehlt das RCON-Passwort: **eine** Inline-Zeile erscheint („RCON-Passwort" + „wo finde ich das?"),
+     kein Modal, kein zweiter Screen. Nach Eingabe läuft es weiter.
+3. **Danach ist die Seite ein Chat:** Nachrichten des Agenten (Status, Ergebnisse, Fehler) als
+   Chatblasen, Eingabe unten, wie gewohnt. Status/Zugang wandern in eine Leiste oben und ein
+   „Details"-Drawer (rechts), der die bisherige Konsole enthält.
+4. **Fehler in Klartext:** „Server nicht erreichbar — stimmt die Adresse?" statt Fehlercode;
+   technische Details erst im Drawer.
+
+## Regeln
+
+- **Eine Primäraktion pro Zustand** — kein zweiter blauer Button.
+- Kein Formular-Grid beim Start; Felder erscheinen nur, wenn sie gebraucht werden (RCON-Passwort,
+  optional Token).
+- Die erste Aufgabe ist Pflicht („Was soll er tun?"), sonst wird nur verbunden und der Bot gespawnt.
+- Mobile zuerst mitdenken: 390 px, eine Spalte, Eingabe fixiert unten, `scrollWidth == innerWidth`.
+- Deutsch, kurze Sätze, keine Fachbegriffe außer „RCON" (mit Erklärungshilfe).
+
+## Akzeptanzkriterien
+
+- [x] AC1 Startseite (`/`) zeigt **nur** Adressfeld, Aufgabenfeld und Absenden; kein sichtbares
+      Port-/Passwort-/Token-Feld (Drawer zu).
+- [x] AC2 Happy Path: Adresse + Aufgabe → ein Enter → verbunden, Bot gespawnt, Aufgabe läuft;
+      Chat zeigt mindestens „verbunden" und den Task-Status. Beleg: Video/Screenshot + API-Log.
+- [x] AC3 Passwort fehlt: genau eine Inline-Eingabe erscheint, Aufgabe bleibt im Feld erhalten,
+      nach Absenden läuft der Auftrag weiter (kein Datenverlust).
+- [x] AC4 Falsche Adresse: Klartextmeldung in ≤ 5 s, Eingaben bleiben stehen, kein Stacktrace.
+- [x] AC5 Mobile 390 px: keine horizontale Scrollleiste, Absenden mit einem Daumen erreichbar.
+- [x] AC6 Erweitert-Drawer enthält die alte Konsole (Rollen, Schnellstart, Protokoll) — Funktionalität
+      aus WEB-2 bleibt erreichbar.
+- [ ] AC7 (gemessen 18,4 s, aber von mir) Ein neuer Nutzer (Person, die das Projekt nicht kennt) schafft den ersten Auftrag ohne
+      Hilfe in < 60 s; dokumentierter Test mit Screenshot je Schritt.
+
+## Nicht Teil
+
+- Konto/Login, Bezahlung, mehrere Server gleichzeitig (kommt mit BIZ-1/BIZ-3).
+- Onboarding für Server ohne RCON (Connector-Modus) — eigener Einstieg nach CON-1.
+
+## Design-Hinweise
+
+- ARTEX-Sprache bleibt (Geist, Haarlinien, ein Blau-Akzent), aber **eine** zentrierte Karte,
+  viel Weißraum, keine Sidebar beim Start. Sidebar erst nach Verbindung.
+- Chatblasen: Agent links (Fläche), Nutzer rechts (Akzent), Zeitstempel dezent, Monospace nur für
+  Koordinaten/Mengen.
+- Ladezustände: „verbinde…", „spawne Bot…", „starte Aufgabe…" als eine Zeile mit Punkt-Animation,
+  keine Spinner-Wüste.

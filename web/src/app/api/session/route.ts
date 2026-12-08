@@ -174,6 +174,21 @@ export async function POST(request: Request) {
     }
 
     try {
+      await validateTarget(host);
+    } catch (error) {
+      if (error instanceof TargetError && error.code === "target_not_allowed") {
+        return noStore({ ok: false, error: "target_not_allowed", detail: error.message }, 403);
+      }
+      if (error instanceof TargetError && error.code === "invalid_target") {
+        return noStore({ ok: false, error: "invalid_server", detail: error.message }, 400);
+      }
+      return noStore(
+        { ok: false, error: "unreachable", detail: error instanceof Error ? error.message : String(error) },
+        502,
+      );
+    }
+
+    try {
       const account = getAccount(accountId(request));
       if (!hostAllowed(account, host)) {
         return noStore(
@@ -187,21 +202,6 @@ export async function POST(request: Request) {
       }
     } catch (error) {
       return noStore({ ok: false, error: "unknown_account", detail: error instanceof Error ? error.message : String(error) }, 404);
-    }
-
-    try {
-      await validateTarget(host);
-    } catch (error) {
-      if (error instanceof TargetError && error.code === "target_not_allowed") {
-        return noStore({ ok: false, error: "target_not_allowed", detail: error.message }, 403);
-      }
-      if (error instanceof TargetError && error.code === "invalid_target") {
-        return noStore({ ok: false, error: "invalid_server", detail: error.message }, 400);
-      }
-      return noStore(
-        { ok: false, error: "unreachable", detail: error instanceof Error ? error.message : String(error) },
-        502,
-      );
     }
 
     try {

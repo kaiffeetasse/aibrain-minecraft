@@ -50,6 +50,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const active = NAV.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
 
+  // The entry (WEB-8) is a full page: no sidebar, no chrome around it.
+  if (pathname === "/") return <>{children}</>;
+
   return (
     <div className="flex min-h-screen bg-bg">
       <aside className="sticky top-0 hidden h-screen w-[232px] flex-none flex-col border-r border-line bg-surface lg:flex">

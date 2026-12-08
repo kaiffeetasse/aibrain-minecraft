@@ -3,6 +3,20 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-08 · Ein Gegner, der vor dem Taskstart stirbt, beweist nichts
+
+- **Erkenntnis:** In B7 stand der Zombie im `setup`, also **bevor** `gather_wood` eingereiht wurde.
+  Die Läufe 11–23 waren alle „PASS" (Holz +12, `bench_zk 1`, lebt), aber mit `interrupts: 0` — der
+  Zombie war beim Taskstart längst erledigt oder verbrannt (`time set day`). Ein grüner Haken ohne
+  Unterbrechung sagt nichts über die Reflexschicht; reps 9/10 kippten zusätzlich auf `bench_zk 0`,
+  weil der Zombie nur im Tageslicht brannte.
+- **Fix:** `bench_tasks.json` B7: `time set midnight` (Zombies verbrennen nicht) und
+  `"delayed_setup": [{"after_s": 6, "commands": ["summon … zombie …"]}]`; `bench.py` startet den
+  Block in einem eigenen Thread nach dem Taskstart. Seitdem tragen alle 10 Läufe `interrupts 1` und
+  im Log `Reflex start type=FIGHT … → Reflex done: attack[… 1/1 defeated] → Resume gather_wood[1/10 …]`.
+- **Regel:** Bei Angriffs-Tests muss der Gegner **nach** dem Taskstart entstehen und der Nachweis
+  (`interrupts ≥ 1`, Reflex-Zeile im Log) in der Prüfung stehen — nicht nur „Bot lebt".
+
 ## 2026-12-07 · Der letzte Wegpunkt ist das Ziel, nicht ein Punkt am Weg
 
 - **Erkenntnis:** `ReachRule.HORIZONTAL = 0.6` ist für Zwischenwegpunkte richtig (0,6 vor dem Wegpunkt heißt „weiterlaufen"), für den **letzten** falsch: die Zelle entscheidet über `floor(Pos)`. Gemessen 2026-12-06: `z = -30.94` (Türzelle, `floor -31`) → `walls 1/4`, `-31.06` (Mittelzelle, `floor -32`) → PASS. Ein halber Block Zufall entschied das Szenario.

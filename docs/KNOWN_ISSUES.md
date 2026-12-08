@@ -547,3 +547,23 @@ stand bereits jenseits der Plattformkante. Kein Reflex-Fehler, sondern die Grenz
 
 **Nächster Schritt:** BOT-4/BOT-6 (Gefahren- und Kantenpfade) oder `AttackTask` bekommt einen
  kurzen Abstieg (max. 3 Blöcke) für Ziele direkt unter der Kante.
+
+## 30. Die Bench-Welt ist um die Startpunkte leer gefällt — Serien messen den Weltzustand
+
+**Symptom:** `bench.py --task B1-wood-10 --reps 20 --variant skill --resume` (2026-12-09 00:00):
+rep 10–12 PASS (291/174/233 s, `gained 29/13/13`), rep 13 **FAIL** mit
+`stopped:"no_source"`, `error:"no natural tree within 96 blocks of 605, 102, 579"`, `gained 2`.
+Vorher an diesem Tag u. a. B7 rep 8 (`trees_abandoned 32`, `floating_logs_left 439`) — dieselbe
+Ursache: rund um die Startpunkte steht kein natürlicher Baum mehr.
+
+**Ursache:** `bench.py` läuft ohne `--reset template` (`--reset none` ist Default, OPS-1 fehlt) auf
+derselben Survival-Welt; alle B1/B7-Läufe des Tages haben den Wald an den 12 rotierenden
+Startpunkten abgeholzt. Die Wiederbewaldung fehlt, also hängt das Ergebnis vom Vortag ab — genau
+das, was TOK-1 bei der Baseline (90 %) noch nicht sah.
+
+**Workaround:** Vor Serien die Startpunkte prüfen (`/aibrain tool gather_wood` liefert `no_source`)
+oder weiter entfernte Startpunkte nutzen; für Einzelbelege reicht ein frischer Punkt.
+
+**Nächster Schritt:** OPS-1 (Template-Reset je Lauf) umsetzen oder `bench.py --reset` um ein
+Nachpflanzen (`/place`-Setzlinge + `bone_meal`, dokumentiert) erweitern. Serien-ACs (TOK-3 AC6,
+TOK-2 10er-Läufe) sind ohne reproduzierbare Welt nicht ehrlich messbar.

@@ -71,7 +71,7 @@ graph LR
 |---|---|---|---|---|
 | [TOK-1](TOK-1-token-messung-benchmark.md) | Token- und Erfolgsmessung mit Benchmark-Set — **fertig 2026-12-08** (40 gültige Läufe, 36/40 = 90 %) | P0 | H1/H2 | M |
 | [TOK-2](TOK-2-makro-skills.md) | Deterministische Makro-Skills `gather_wood`, `mine_resource`, `obtain_item` — **in Arbeit 2026-12-08** (live grün: B1 3/3+2/2, B2 2/2, `tall-tree` 3/3 mit 0 schwebenden Stämmen, 0 LLM-Calls; offen: dichte Laubdächer ohne Füllmaterial, 10er-Läufe) | P0 | H2 | L |
-| [TOK-3](TOK-3-reflexschicht.md) | Reflex- und Unterbrechungsschicht: kämpfen, fliehen, essen, weitermachen — **in Arbeit 2026-12-08** (AC1 172 Unit-Tests grün; AC2-Teilbeleg `wood-under-attack` 3/3 PASS mit `interrupts 2/1/1`, 0 LLM-Calls; offen: 10er-Serie, Flucht/Essen live) | P0 | H2 | L |
+| [TOK-3](TOK-3-reflexschicht.md) | Reflex- und Unterbrechungsschicht: kämpfen, fliehen, essen, weitermachen — **in Arbeit 2026-12-08** (AC1–AC5 belegt: B7 `wood-under-attack` 10/10 PASS mit `interrupts 1`/`llm_calls 0`, `trees_felled 3 ≤ B1-Median 2+1`; `flee-low-hp` 10/10, `eat-while-working` 10/10; offen: AC6 Fehlalarme, AC7 Agent-Loop, ESCAPE_HAZARD live) | P0 | H2 | L |
 | [TOK-4](TOK-4-llm-uebersetzer-pruefer.md) | LLM als Übersetzer und Prüfer: ein Call → Aktionsplan | P1 | H2 | L |
 | [TOK-5](TOK-5-intent-parser.md) | Regelbasierter Intent-Parser (de/en) mit LLM-Fallback | P1 | H2 | M |
 | [TOK-6](TOK-6-decision-models.md) | Experiment: Decision Models als „System 1" | P2 | H2 | L |
@@ -145,6 +145,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [WEB-5](WEB-5-web-sicherheit.md) | Web-Sicherheit: Token, Rate-Limits, Audit | P1 | H1 | M |
 | [WEB-6](WEB-6-kosten-pro-aufgabe.md) | Kosten pro Aufgabe im Dashboard | P2 | H2 | M |
 | [WEB-7](WEB-7-artex-design-system.md) | Design-System + Shell nach ARTEX-Vorbild (radix, cva, geist, recharts, cmdk, biome) | P1 | H2 | L |
+| [WEB-8](WEB-8-einfacher-einstieg.md) | Ein-Feld-Einstieg: Server-IP + Chat-Aufgabe, Chat wird die Konsole (P0) | **P0** | H1 | M |
 
 ### AI – Modelle und Lernen
 
@@ -169,6 +170,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [OPS-5](OPS-5-oeffentliche-bestenliste.md) | Öffentliche Bestenliste je LLM | P2 | H2 | XL |
 | [OPS-6](OPS-6-parallelbetrieb-cron-und-entwicklung.md) | Labor-Cron und Entwicklung ohne Konflikte — **Schritte 1–4 fertig/entschieden 2026-12-07** (Union-Merge, `run_id`/`host`/`commit`, deterministisches `PROGRESS.md`, `serverlock.py`/`flock`, `sync_repo.sh --branch main` + `check.sh --quick`, Git-Hooks, direkter Push statt PR); offen: nur macOS-Nachweis AC4b | P0 | H1 | M |
 | [OPS-7](OPS-7-multi-version.md) | Ein Server, viele Client-Versionen (ViaVersion/ViaBackwards; 26.4 + ältere Clients) + Update-Runbook | P1 | H1 | M |
+| [OPS-8](OPS-8-port-26-4.md) | Nativer Port auf Minecraft 26.4 (Command-API-Migration); Branch `mc-26.4` | P1 | H1 | M |
 | [OPS-7](OPS-7-repo-historie-verkleinern.md) | Repo-Historie verkleinern (optional) | P2 | H2 | S |
 
 ### QA – Prüfverfahren

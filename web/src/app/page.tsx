@@ -1,6 +1,9 @@
-import { redirect } from "next/navigation";
+import { EntryClient } from "./entry-client";
 
-/** The console is the product; the old marketing page stays in git history. */
+/**
+ * WEB-8: the product starts here. One address, one task, one button — the
+ * console behind it opens only after a session exists.
+ */
 export default function Home() {
-  redirect("/connect");
+  return <EntryClient />;
 }

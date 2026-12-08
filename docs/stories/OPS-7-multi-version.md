@@ -25,6 +25,10 @@ zwischen Client und Server. Der Agent läuft unverändert server-seitig weiter.
   ViaFabric nachgezogen war.
 - Protokoll-Proben gegen `mc.kai.gg:25565` (Login Start + UUID): **26.3 (777), 1.21.4 (769),
   1.21.9 (774)** erhalten alle eine Encryption Request → Via übersetzt.
+- **26.4 (778) geht noch nicht:** am Release-Tag (2026-12-08) hat Via keine 26.4-Builds
+  (Modrinth 0, CI vom 05./07.12.), der Client bekommt „Incompatible client". Lösung: auf
+  ViaBackwards warten **oder** nativ portieren → **OPS-8** (Branch `mc-26.4`, Compile grün,
+  Runtime-Blocker in der Command-API).
 - Bot `AIBrain` nach dem Neustart neu gespawnt (`list` zeigt ihn), Mod unverändert.
 
 ## Ist-Zustand vor der Umsetzung (belegt 2026-12-08)
