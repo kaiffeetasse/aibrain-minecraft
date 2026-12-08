@@ -436,3 +436,40 @@ Schritt „Säule aus Füllmaterial" (TOK-2 Schritt 2) ist nicht implementiert. 
 **Nächster Schritt:** Säule aus `#aibrain:filler` (Erde/Kies/Granit/Bruchstein): springen, Block
 unter sich platzieren, bis der Stamm in Reichweite ist, nach dem Fällen die Säule wieder abbauen.
 Fortsetzungspunkt in `docs/stories/TOK-2-makro-skills.md` (Schritt 2b).
+
+---
+
+## 26. `aibrain agent` meldet idle, während ein Task läuft — `aibrain stop` bricht nichts ab
+
+**Symptom (gemessen 2026-12-08, 10:50–11:11):** `aibrain status` zeigt
+`Task gather_wood[6/46 logs, tree 596, 93, 615]`, während `aibrain agent` dreimal `AGENT idle`
+ausgibt. `aibrain stop` antwortet `nichts zu stoppen.` Der Task lief danach weiter (über 20 min,
+teils ohne Fortschritt) und ließ sich nur durch einen Serverneustart beenden. Ein `aibrain remove`
+entfernt zwar die Entity, der Task lief nach dem Respawn weiter.
+
+**Ursache (vermutet):** `agent` liest nur den LLM-Controller-Status, nicht den `TaskManager`;
+`stop` prüft vermutlich den Controller statt der aktiven Task-Kette. Damit sind Statusabfragen
+und Testskripte blind bzw. falsch.
+
+**Nächster Schritt:** eine Wahrheitsquelle (`TaskManager.active()`), `agent` und `stop` darauf
+umstellen, `remove` muss die Task-Kette canceln. Abnahme: laufender `gather_wood` → `stop` →
+`status` zeigt `Task idle` innerhalb von 2 s, Welt unverändert.
+
+---
+
+## 27. `gather_wood` beendet am Ziel und lässt den Rest als schwebende Stämme stehen
+
+**Symptom (gemessen 2026-12-08):** Ein 2×2×20-Stamm (80 Logs) wurde von unten 8 Ebenen weit
+abgebaut (32 Logs, `gained: 32` bei `count: 20`), dann stoppte der Skill korrekt am Ziel. Die
+restlichen 48 Logs hatten danach keinen erreichbaren Fuß und wurden von `TreeFeller` nicht mehr
+als Baum erkannt (`logs_left_total 48`, `block_probe.py`). Ein zweiter Lauf nahm sie nicht auf,
+sondern sprang zwischen echten Bäumen (596→626→620→614→623) und blieb bei `77/118` stehen.
+
+**Ursache:** (a) Ziel ist eine Stop-Bedingung, nicht ein Minimum; (b) Baum-Erkennung braucht
+Blätter nahe dem *untersten* Log — nach dem Teilabbau wandert der Fuß nach oben, ohne Blätter;
+(c) kein Fortschritts-Wächter: 4,5 Minuten Stillstand bei `6/26`, danach Sprünge.
+
+**Nächster Schritt:** (1) Nach dem Teilabbau den Fuß neu bestimmen (höchstes verbleibendes Log
+der Säule) und weiterfellen, bis keine Logs der Säule übrig sind; (2) Fortschritts-Wächter
+(kein Log in N Ticks → Baum `gaveUp`, nächster); (3) `floating_logs_left` im Ergebnis als
+Pflichtfeld und im Bench als Assertion `== 0`.

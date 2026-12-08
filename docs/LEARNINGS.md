@@ -1316,3 +1316,17 @@ Der Stunden-Cronjob ergänzt diese Datei.
   nur, dass der Block von dort aus in Reichweite ist (`inReachFrom`: Augen 1,62 + 4,4 Blöcke).
   Beleg: `MineFinishTest.aStandSpotOnTheGroundReachesLogsAboveTheTrunkBase`; live stieg die Ausbeute
   pro Baum von ~1 auf ~5 Stämme (B1 08:54: 22 Stämme aus 4 Bäumen).
+
+## 2026-12-08 · Live-Test am 20-Block-Stamm: Fix wirkt, aber AC8 ist nicht erfüllt
+
+- **Aufbau:** frisches Jar (`aceb6f2`), Server neu gestartet, 2×2×20 `spruce_log` (80 Logs) mit
+  `persistent=false`-Blättern an Fuß und Krone, Bot daneben, `gather_wood {"count":20,"radius":4}`.
+- **Ergebnis:** Der Skill baute die Säule und holte 32 Logs aus Höhen, die vorher unerreichbar waren
+  (`gained: 32`, Probe 80 → 48). Das ist der Fortschritt gegenüber Known Issue #25 (vorher 104
+  schwebende Logs, nichts über ~5 Blöcken). Aber: nach Zielerreichung blieben 48 Logs ohne Fuß
+  stehen; ein zweiter Lauf nahm sie nicht auf und hing bei `77/118`.
+- **Zusatzbefunde:** `aibrain agent` meldet `idle` bei laufendem Task; `stop` bricht nichts ab;
+  nur ein Serverneustart beendet den Task. 4,5 Minuten Stillstand vor dem nächsten Fortschritt.
+- **Regel:** Ein Live-Test zählt nur mit unabhängiger Weltprobe (`block_probe.py`) und einer
+  Zielvorgabe, die den ganzen Baum erzwingt (`count` ≥ Baumgröße); sonst misst man den Stop-Pfad,
+  nicht die Fähigkeit.
