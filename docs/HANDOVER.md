@@ -460,6 +460,31 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 
 ---
 
+## LAN-Server auf dem HTPC (seit 2026-12-08)
+
+Der Projektinhaber spielt direkt mit seinem echten Account (`karottenbunker`); der Server läuft
+lokal auf dem HTPC, nicht auf einem Hoster.
+
+| Ding | Wert |
+|---|---|
+| Adresse im LAN | `192.168.178.107:25565` (Minecraft 26.3, Fabric + AIBrain) |
+| Web-Konsole | `http://192.168.178.107:3101/connect` (RCON-Port `25574`) |
+| Modus | `online-mode=true` (Mojang-Login), Whitelist: `karottenbunker` |
+| Welt | `lanserver/world`, Seed `blockmate` (gitignored, wie `testserver-survival/`) |
+| Dienst (Server) | `aibrain-lan.service` (Java 25, `-Xmx3G`, Restart=on-failure) |
+| Dienst (Konsole) | `aibrain-web.service` (Next.js, `PORT=3101`, `HOSTNAME=0.0.0.0`) |
+| RCON-Passwort | steht in `lanserver/server.properties` (nicht im Repo) |
+
+```bash
+sudo systemctl status aibrain-lan aibrain-web
+sudo systemctl restart aibrain-lan     # Welt wird beim Stoppen gespeichert (SIGINT)
+tail -f lanserver/logs/latest.log
+```
+
+Der Mod wird mit `aibrain spawn AIBrain` gestartet; der Bot ist ein echter `ServerPlayer` und
+erscheint in der Spielerliste. Ein Join-Test mit einem echten Mojang-Account ist nur durch den
+Inhaber möglich; der TCP-Port antwortet als Minecraft 26.3 (Handshake-Probe).
+
 ## 7.1 Arbeitsweise seit 2026-12-07: Stories + Stundenlabor
 
 Die Stories in `docs/stories/` sind die **verbindliche Arbeitsliste**. Reihenfolge und

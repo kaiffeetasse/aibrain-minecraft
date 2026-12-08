@@ -1,0 +1,21 @@
+[Unit]
+Description=AIBrain LAN Minecraft (Blockmate, karottenbunker)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kai
+Group=kai
+WorkingDirectory=/home/kai/workspace/minecraft-aibrain/lanserver
+EnvironmentFile=-/home/kai/.hermes/.env
+ExecStart=/home/kai/.local/jdk-25/bin/java -Xms1G -Xmx3G -jar fabric-server-launch.jar nogui
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGINT
+TimeoutStopSec=90
+StandardOutput=append:/home/kai/workspace/minecraft-aibrain/lanserver/logs/stdout.log
+StandardError=append:/home/kai/workspace/minecraft-aibrain/lanserver/logs/stdout.log
+
+[Install]
+WantedBy=multi-user.target

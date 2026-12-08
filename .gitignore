@@ -88,3 +88,6 @@ docker/mc-data/
 
 # cron lock (runtime only)
 state/cron.lock
+
+# local LAN server (world + jar + password)
+lanserver/
