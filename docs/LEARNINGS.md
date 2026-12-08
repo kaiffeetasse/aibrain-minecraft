@@ -1410,3 +1410,11 @@ Der Stunden-Cronjob ergänzt diese Datei.
   timing-safe über SHA-256-Digests und bremst nach 20 Fehlversuchen pro Minute mit **429**.
 - **Regel:** Eine Sicherheitsfunktion, die sich bei Fehlkonfiguration selbst abschaltet, ist keine
   Sicherheitsfunktion. Der Default muss sperren, nicht öffnen.
+
+## 2026-12-08 — Ein GET mit Body tötet jeden Poll still
+
+`fetch("/api/session", { method: "GET", body: JSON.stringify({}) })` wirft `TypeError`, und weil der
+Aufruf in einem `setInterval` ohne `catch` lag, gab es **null Requests** statt Fehlermeldungen: die
+Live-Karte blieb leer, obwohl die API Daten lieferte. Regel: Body nur bei POST/PUT/PATCH setzen
+(`const sendsBody = ...`), jeden Poll-Callback in try/catch, und im Browser die Request-Liste prüfen
+(`performance.getEntriesByType("resource")`) statt aus fehlenden Werten auf die API zu schließen.

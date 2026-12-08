@@ -1,11 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Play, Plug, Skull, TreePine, Unplug, Zap } from "lucide-react";
 
+import { Card, CardBody, CardHead } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge, StatusDot } from "@/components/ui/badge";
+import { Field, Input } from "@/components/ui/input";
 import { describeError } from "@/lib/error-text";
 
 type SessionInfo = { host: string; port: number; bot: string; connectedForSeconds: number };
-type State = { players: string; status: string; bot: string } | null;
+type State = { players?: string; status?: string; bot?: string } | null;
 type Answer = {
   ok: boolean;
   error?: string;
@@ -14,24 +19,106 @@ type Answer = {
   session?: SessionInfo | null;
   state?: State;
 };
+type LogLine = { at: string; kind: "ok" | "fail" | "info"; text: string };
 
 const STORAGE = "aibrain.session";
 
+const DIMENSION: Record<string, string> = {
+  "minecraft:overworld": "Oberwelt",
+  "minecraft:the_nether": "Nether",
+  "minecraft:the_end": "End",
+};
+
+const MODE: Record<string, string> = {
+  survival: "Überleben",
+  creative: "Kreativ",
+  adventure: "Abenteuer",
+  spectator: "Zuschauer",
+};
+
+type Parsed = {
+  name?: string;
+  pos?: string;
+  hp?: string;
+  food?: string;
+  dim?: string;
+  mode?: string;
+  task?: string;
+  last?: string;
+};
+
+/** The mod answers `aibrain status` as `Bot 'Name' | Pos x y z | HP n | …`. */
+function parseStatus(status: string | undefined): Parsed {
+  if (!status) return {};
+  const parsed: Parsed = {};
+  for (const raw of status.split("|")) {
+    const field = raw.trim();
+    if (!field) continue;
+    const space = field.indexOf(" ");
+    const key = space === -1 ? field : field.slice(0, space);
+    const value = space === -1 ? "" : field.slice(space + 1).trim();
+    if (!value) continue;
+    if (key === "Pos") parsed.pos = value;
+    else if (key === "HP") parsed.hp = value;
+    else if (key === "Food") parsed.food = value;
+    else if (key === "Dim") parsed.dim = value;
+    else if (key === "Mode") parsed.mode = value;
+    else if (key === "Task") parsed.task = value;
+    else if (key === "Last") parsed.last = value;
+    else if (field.includes("'")) parsed.name = field.split("'")[0].trim();
+  }
+  return parsed;
+}
+
+/** `FAIL 18:00:56 {"ok":false,"skill":"gather_wood","error":"…"}` → readable one-liner. */
+function summarizeLast(last: string | undefined): string | null {
+  if (!last || last === "no task yet") return null;
+  const head = last.match(/^(OK|FAIL)\s+(\d{2}:\d{2}:\d{2})\s*(.*)$/);
+  if (!head) return last;
+  const [, state, time, rest] = head;
+  let detail = rest;
+  try {
+    const data = JSON.parse(rest) as { skill?: string; error?: string; gained?: number; stopped?: string };
+    const bits = [data.skill, data.error ?? data.stopped, typeof data.gained === "number" ? `+${data.gained}` : null];
+    detail = bits.filter(Boolean).join(" · ");
+  } catch {
+    /* plain text stays as is */
+  }
+  return `${state === "OK" ? "erfolgreich" : "fehlgeschlagen"} ${time}${detail ? ` · ${detail}` : ""}`;
+}
+
+/** `There are 1 of a max of 10 players online: AIBrain` → `1/10 · AIBrain`. */
+function parsePlayers(players: string | undefined): string {
+  if (!players) return "—";
+  const match = players.match(/There are (\d+) of a max of (\d+) players online:?\s*(.*)/i);
+  if (!match) return players;
+  const [, online, max, names] = match;
+  return names.trim() ? `${online}/${max} · ${names.trim()}` : `${online}/${max}`;
+}
+
+function now(): string {
+  return new Date().toLocaleTimeString("de-DE", { hour12: false });
+}
+
 export default function ConnectPage() {
   const [host, setHost] = useState("127.0.0.1");
-  const [port, setPort] = useState("25576");
+  const [port, setPort] = useState("25574");
   const [password, setPassword] = useState("");
   const [bot, setBot] = useState("AIBrain");
   const [token, setToken] = useState("");
   const [task, setTask] = useState("chop 10 logs");
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [state, setState] = useState<State>(null);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [log, setLog] = useState<LogLine[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollError = useRef<string | null>(null);
+
+  const push = useCallback((kind: LogLine["kind"], text: string) => {
+    setLog((entries) => [{ at: now(), kind, text }, ...entries].slice(0, 60));
+  }, []);
 
   useEffect(() => {
-    // One-time, hydration-safe read of browser storage (see dashboard).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(sessionStorage.getItem("aibrain_token") ?? "");
     const saved = localStorage.getItem(STORAGE);
@@ -48,13 +135,15 @@ export default function ConnectPage() {
 
   const call = useCallback(
     async (body: Record<string, unknown>, method = "POST"): Promise<Answer> => {
+      // GET/DELETE must not carry a body: fetch throws and the poll dies silently.
+      const sendsBody = method === "POST" || method === "PUT" || method === "PATCH";
       const response = await fetch("/api/session", {
         method,
         headers: {
           "content-type": "application/json",
           ...(token ? { "x-aibrain-token": token } : {}),
         },
-        body: method === "DELETE" ? undefined : JSON.stringify(body),
+        body: sendsBody ? JSON.stringify(body) : undefined,
       });
       return (await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }))) as Answer;
     },
@@ -62,178 +151,328 @@ export default function ConnectPage() {
   );
 
   const refresh = useCallback(async () => {
-    const answer = await call({}, "GET");
-    if (answer.session) setSession(answer.session);
-    if (answer.state) setState(answer.state);
-  }, [call]);
+    try {
+      const answer = await call({}, "GET");
+      if (answer.session) setSession(answer.session);
+      if (answer.state) {
+        setState((current) => ({ ...current, ...answer.state }));
+      }
+      pollError.current = null;
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error);
+      if (pollError.current !== text) {
+        pollError.current = text;
+        push("fail", `Statusabfrage fehlgeschlagen: ${text}`);
+      }
+    }
+  }, [call, push]);
 
   useEffect(() => {
     if (timer.current) clearInterval(timer.current);
     if (!session) return;
-    timer.current = setInterval(() => {
-      void refresh();
-    }, 2000);
+    timer.current = setInterval(() => void refresh(), 2000);
     return () => {
       if (timer.current) clearInterval(timer.current);
     };
   }, [session, refresh]);
 
   async function connect() {
-    setMessage("");
-    if (!token.trim()) {
-      setMessage(describeError("unauthorized", undefined));
-      return;
-    }
-    setBusy(true);
-    sessionStorage.setItem("aibrain_token", token);
+    setBusy("connect");
+    if (token.trim()) sessionStorage.setItem("aibrain_token", token);
     localStorage.setItem(STORAGE, JSON.stringify({ host, port, bot }));
     const answer = await call({ action: "connect", host, port: Number(port), password, bot });
-    setBusy(false);
+    setBusy(null);
     if (answer.ok && answer.session) {
       setSession(answer.session);
       setState(answer.state ?? null);
-      setMessage("Verbunden. Jetzt Bot spawnen und Aufgabe geben.");
       setPassword("");
+      push("ok", `Verbunden mit ${answer.session.host}:${answer.session.port} als ${answer.session.bot}`);
+      void refresh();
     } else {
-      setMessage(describeError(answer.error, answer.detail));
+      push("fail", describeError(answer.error, answer.detail));
     }
   }
 
-  async function run(action: "spawn" | "task" | "remove") {
-    setBusy(true);
-    setMessage("");
-    const answer = await call(action === "task" ? { action, task } : { action });
-    setBusy(false);
-    if (answer.state) setState(answer.state);
-    setMessage(answer.ok ? (answer.output || "erledigt") : describeError(answer.error, answer.detail));
-  }
-
-  async function runLumberjack() {
-    setBusy(true);
-    setMessage("");
-    const answer = await call({ action: "skill", skill: "gather_wood", args: { count: 10 } });
-    setBusy(false);
-    if (answer.state) setState(answer.state);
-    setMessage(answer.ok ? (answer.output || "Holzfäller gestartet") : describeError(answer.error, answer.detail));
+  async function run(action: "spawn" | "task" | "remove" | "skill", skill?: string, args?: Record<string, unknown>) {
+    if (action === "remove" && !window.confirm("Virtuellen Spieler wirklich vom Server entfernen?")) return;
+    setBusy(action + (skill ?? ""));
+    const payload =
+      action === "task"
+        ? { action, task }
+        : action === "skill"
+          ? { action, skill, args }
+          : { action };
+    const answer = await call(payload);
+    setBusy(null);
+    if (answer.state) setState((current) => ({ ...current, ...answer.state }));
+    if (answer.ok) push("ok", answer.output || `${action} ausgeführt`);
+    else push("fail", describeError(answer.error, answer.detail));
   }
 
   async function disconnect() {
     await call({}, "DELETE");
     setSession(null);
     setState(null);
-    setMessage("Session beendet.");
+    push("info", "Session beendet.");
   }
 
+  const parsed = useMemo(() => parseStatus(state?.status), [state?.status]);
+  const players = useMemo(() => parsePlayers(state?.players), [state?.players]);
+  const taskLabel = !parsed.task || parsed.task === "idle" ? "keine Aufgabe" : parsed.task;
+  const isWorking = taskLabel !== "keine Aufgabe" && taskLabel !== "no task yet";
+  const uptime = session ? Math.floor(session.connectedForSeconds / 60) : 0;
+  const botOnline = Boolean(session && state?.players?.includes(session.bot));
+
+  const connectionChip = !session ? (
+    <Badge tone="neutral" dot>
+      nicht verbunden
+    </Badge>
+  ) : (
+    <Badge tone="accent" dot>
+      RCON verbunden{uptime >= 1 ? ` · ${uptime} min` : ""}
+    </Badge>
+  );
+
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Agent in deinen Server einladen</h1>
-        <p className="text-sm opacity-70">
-          Server-Adresse und RCON-Zugang eingeben. Der Agent läuft als echter Spieler auf dem Server;
-          du schaust in deinem eigenen Minecraft-Client zu.
-        </p>
-      </header>
-
-      <section className="grid gap-3 rounded-xl border border-black/10 p-4 dark:border-white/15 md:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          Server-IP / Host
-          <input className="rounded border px-3 py-2" value={host} onChange={(e) => setHost(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          RCON-Port
-          <input className="rounded border px-3 py-2" value={port} onChange={(e) => setPort(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          RCON-Passwort
-          <input
-            className="rounded border px-3 py-2"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="wird nur im Speicher gehalten"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Bot-Name
-          <input className="rounded border px-3 py-2" value={bot} onChange={(e) => setBot(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          Control-Token (AIBRAIN_WEB_TOKEN, Pflicht)
-          <input
-            className="rounded border px-3 py-2"
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder="ohne Token antwortet die Konsole mit 401"
-          />
-        </label>
-        <div className="flex gap-2 md:col-span-2">
-          <button
-            className="rounded bg-emerald-600 px-4 py-2 text-white disabled:opacity-50"
-            onClick={connect}
-            disabled={busy}
-          >
-            Verbinden
-          </button>
-          {session && (
-            <button className="rounded border px-4 py-2" onClick={disconnect} disabled={busy}>
-              Trennen
-            </button>
-          )}
-        </div>
-      </section>
-
-      {message && <p className="rounded bg-black/5 px-3 py-2 text-sm dark:bg-white/10">{message}</p>}
-
-      {session && (
-        <section className="grid gap-3 rounded-xl border border-black/10 p-4 dark:border-white/15">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>
-              <strong>{session.bot}</strong> @ {session.host}:{session.port} · seit{" "}
-              {Math.floor(session.connectedForSeconds / 60)} min
-            </span>
-            <span className="rounded bg-black/5 px-2 py-1 dark:bg-white/10">{state?.players ?? "…"}</span>
-          </div>
-          <pre className="max-h-40 overflow-auto rounded bg-black/5 p-3 text-xs dark:bg-white/10">
-            {state?.status ?? "kein Status"}
-          </pre>
-
-          <div className="flex flex-wrap gap-2">
-            <button className="rounded border px-4 py-2" onClick={() => run("spawn")} disabled={busy}>
-              Bot spawnen
-            </button>
-            <button
-              className="rounded bg-amber-600 px-4 py-2 text-white disabled:opacity-50"
-              onClick={runLumberjack}
-              disabled={busy}
-            >
-              Holzfäller: 10 Holz (ohne LLM)
-            </button>
-            <button className="rounded border px-4 py-2" onClick={() => run("remove")} disabled={busy}>
-              Bot entfernen
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-2 md:flex-row">
-            <input
-              className="flex-1 rounded border px-3 py-2"
-              value={task}
-              onChange={(e) => setTask(e.target.value)}
-              placeholder="z. B. chop 10 logs"
-            />
-            <button
-              className="rounded bg-emerald-600 px-4 py-2 text-white disabled:opacity-50"
-              onClick={() => run("task")}
-              disabled={busy}
-            >
-              Aufgabe starten
-            </button>
-          </div>
-          <p className="text-xs opacity-60">
-            Live zuschauen: in Minecraft auf denselben Server joinen. Der Status oben aktualisiert sich alle 2 Sekunden.
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">Live-Konsole</p>
+          <h2 className="mt-1 text-[19px] font-semibold tracking-[-0.01em]">
+            {session ? "Bot steuern" : "Agent in den Server einladen"}
+          </h2>
+          <p className="mt-1 max-w-2xl text-[12.5px] text-muted">
+            {session
+              ? "Verbunden. Aufgabe geben oder einen Schnellstart nutzen — der Agent läuft als echter Spieler auf dem Server."
+              : "RCON-Zugang eintragen, Bot spawnen, Aufgabe geben — der Agent läuft als echter Spieler auf dem Server. Du schaust in deinem eigenen Minecraft-Client zu."}
           </p>
-        </section>
-      )}
-    </main>
+        </div>
+        {connectionChip}
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[356px_minmax(0,1fr)]">
+        {/* Verbindung ------------------------------------------------------ */}
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHead
+              title="Server"
+              hint={session ? "verbunden — Felder gesperrt" : "RCON-Zugang, nur im Speicher gehalten"}
+              action={
+                session ? (
+                  <Button variant="secondary" size="sm" onClick={disconnect} disabled={busy !== null}>
+                    <Unplug size={13} strokeWidth={1.8} /> Trennen
+                  </Button>
+                ) : null
+              }
+            />
+            <CardBody className="flex flex-col gap-3.5">
+              <div className="grid grid-cols-[1fr_92px] gap-2.5">
+                <Field label="Host / IP">
+                  <Input
+                    value={host}
+                    onChange={(event) => setHost(event.target.value)}
+                    placeholder="127.0.0.1"
+                    disabled={session !== null}
+                  />
+                </Field>
+                <Field label="RCON-Port">
+                  <Input
+                    value={port}
+                    onChange={(event) => setPort(event.target.value)}
+                    placeholder="25574"
+                    disabled={session !== null}
+                  />
+                </Field>
+              </div>
+              <Field label="RCON-Passwort">
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="••••••••"
+                  disabled={session !== null}
+                />
+              </Field>
+              <Field label="Bot-Name" hint="Erscheint so in der Spielerliste.">
+                <Input value={bot} onChange={(event) => setBot(event.target.value)} placeholder="AIBrain" />
+              </Field>
+              <Field label="Control-Token" hint="Bei play.kai.gg setzt der Proxy ihn automatisch.">
+                <Input
+                  type="password"
+                  value={token}
+                  onChange={(event) => setToken(event.target.value)}
+                  placeholder="nur im LAN nötig"
+                />
+              </Field>
+
+              {session ? (
+                <Button variant="secondary" onClick={connect} disabled={busy !== null} className="w-full">
+                  <Plug size={14} strokeWidth={1.8} /> Neu verbinden
+                </Button>
+              ) : (
+                <Button variant="primary" onClick={connect} disabled={busy !== null} className="w-full">
+                  <Plug size={14} strokeWidth={1.8} /> Verbinden
+                </Button>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHead title="Schnellstart" hint="Läuft ohne LLM, deterministisch" />
+            <CardBody className="flex flex-col gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => run("skill", "gather_wood", { count: 10 })}
+                disabled={!session || busy !== null}
+                className="justify-start"
+              >
+                <TreePine size={14} strokeWidth={1.8} /> Holzfäller: 10 Holz
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => run("spawn")}
+                disabled={!session || botOnline || busy !== null}
+                className="justify-start"
+              >
+                <Zap size={14} strokeWidth={1.8} /> {botOnline ? "Bot ist online" : "Bot spawnen"}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => run("remove")}
+                disabled={!session || busy !== null}
+                className="justify-start"
+              >
+                <Skull size={14} strokeWidth={1.8} /> Bot entfernen
+              </Button>
+              {!session ? (
+                <p className="pt-1 text-[11.5px] text-muted">Erst verbinden — dann sind die Aktionen aktiv.</p>
+              ) : null}
+            </CardBody>
+          </Card>
+        </div>
+
+        {/* Live ------------------------------------------------------------ */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card>
+            <CardHead
+              title="Live-Status"
+              hint={session ? `${parsed.name ?? session.bot} auf ${session.host}:${session.port}` : "Noch nicht verbunden"}
+              action={
+                <span className="row text-[11.5px] text-muted">
+                  <StatusDot state={!session ? "idle" : isWorking ? "live" : "ok"} />
+                  {!session ? "offline" : isWorking ? "arbeitet" : "bereit"}
+                </span>
+              }
+            />
+            <CardBody className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
+              {!session || !state?.status ? (
+                <div className="md:col-span-2">
+                  <p className="py-6 text-center text-[12.5px] text-muted">
+                    {!session
+                      ? "Noch keine Verbindung. Trag Host, Port und RCON-Passwort links ein."
+                      : "Verbunden — warte auf die erste Statusmeldung des Bots …"}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <dl className="min-w-0">
+                    <div className="kv">
+                      <dt>Spieler</dt>
+                      <dd>{players}</dd>
+                    </div>
+                    <div className="kv">
+                      <dt>Position</dt>
+                      <dd>{parsed.pos ?? "—"}</dd>
+                    </div>
+                    <div className="kv">
+                      <dt>Leben</dt>
+                      <dd>{parsed.hp ?? "—"}</dd>
+                    </div>
+                    <div className="kv">
+                      <dt>Hunger</dt>
+                      <dd>{parsed.food ?? "—"}</dd>
+                    </div>
+                    <div className="kv">
+                      <dt>Dimension</dt>
+                      <dd>{DIMENSION[parsed.dim ?? ""] ?? parsed.dim?.replace("minecraft:", "") ?? "—"}</dd>
+                    </div>
+                    <div className="kv">
+                      <dt>Modus</dt>
+                      <dd>{MODE[parsed.mode ?? ""] ?? parsed.mode ?? "—"}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex min-w-0 flex-col gap-2.5 [min-width:0]">
+                    <div className="rounded-[8px] border border-line bg-surface-2 p-3">
+                      <p className="eyebrow">Aktuelle Aufgabe</p>
+                      <p className="mono mt-1 text-[12.5px] text-fg">{taskLabel}</p>
+                      {summarizeLast(parsed.last) ? (
+                        <p className="mt-1.5 line-clamp-2 text-[11.5px] text-muted [overflow-wrap:anywhere]">
+                          Mod-Protokoll: {summarizeLast(parsed.last)}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        value={task}
+                        onChange={(event) => setTask(event.target.value)}
+                        placeholder="z. B. chop 10 logs"
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" && session && task.trim() && busy === null) void run("task");
+                        }}
+                      />
+                      <Button
+                        variant="primary"
+                        onClick={() => run("task")}
+                        disabled={!session || !task.trim() || busy !== null}
+                      >
+                        <Play size={13} strokeWidth={2} /> Start
+                      </Button>
+                    </div>
+                    <p className="text-[11.5px] text-muted">
+                      Live zuschauen: mit deinem Account auf denselben Server joinen. Status aktualisiert
+                      sich alle 2 Sekunden.
+                    </p>
+                  </div>
+                </>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card className="min-h-0">
+            <CardHead
+              title="Protokoll"
+              hint="Aktionen dieser Sitzung"
+              action={
+                log.length ? (
+                  <Button variant="ghost" size="sm" onClick={() => setLog([])}>
+                    leeren
+                  </Button>
+                ) : null
+              }
+            />
+            <CardBody>
+              {log.length ? (
+                <div className="log">
+                  {log.map((line, index) => (
+                    <div key={`${line.at}-${index}`}>
+                      <span className="text-muted">{line.at}</span>{" "}
+                      <span className={line.kind === "fail" ? "text-danger" : line.kind === "ok" ? "text-ok" : "text-muted"}>
+                        {line.kind === "fail" ? "FEHLER" : line.kind === "ok" ? "OK" : "INFO"}
+                      </span>{" "}
+                      {line.text}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="py-6 text-center text-[12px] text-muted">
+                  Noch keine Aktionen. Verbinde dich mit dem Server, um zu starten.
+                </p>
+              )}
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+    </div>
   );
 }

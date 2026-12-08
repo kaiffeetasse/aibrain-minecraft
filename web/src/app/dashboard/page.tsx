@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { describeError } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
-  ArrowLeft,
   Bot,
   CircleStop,
   Heart,
@@ -13,7 +11,6 @@ import {
   MapPin,
   Play,
   Plus,
-  RefreshCw,
   Terminal,
   Trash2,
   Utensils,
@@ -36,6 +33,12 @@ type Status = {
   } | null;
   rcon: { host: string; port: number; configured: boolean };
 };
+
+/** The mod appends the last two results with " || "; identical halves are noise. */
+function collapseResult(result: string): string {
+  const parts = result.split(" || ").map((part) => part.trim());
+  return parts.length > 1 && parts.every((part) => part === parts[0]) ? parts[0] : result;
+}
 
 type HistoryEntry = { at: string; command: string; ok: boolean; output: string };
 
@@ -184,38 +187,9 @@ export default function Dashboard() {
       : { label: "kein Ergebnis", className: "text-ink-dim" };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b hairline bg-surface">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-5 sm:px-8">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-[13px] text-ink-soft hover:text-ink">
-              <ArrowLeft size={14} strokeWidth={1.5} /> AIBrain
-            </Link>
-            <span className="h-4 w-px bg-[var(--color-line)]" />
-            <span className="text-[14px] font-medium">Konsole</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="mono hidden text-[11.5px] text-ink-dim sm:inline">
-              {status.rcon.host}:{status.rcon.port}
-            </span>
-            <span className="inline-flex items-center gap-2 text-[12.5px]">
-              <span className={`marker ${status.online ? "marker-ok" : "marker-idle"}`} aria-hidden />
-              <span className={status.online ? "text-ink" : "text-ink-dim"}>
-                {status.online ? "online" : "offline"}
-              </span>
-            </span>
-            <button
-              onClick={refresh}
-              className="inline-flex h-8 items-center gap-1.5 border hairline bg-surface px-2.5 text-[12px] text-ink-soft transition-colors hover:text-ink"
-              type="button"
-            >
-              <RefreshCw size={13} strokeWidth={1.5} /> Neu laden
-            </button>
-          </div>
-        </div>
-      </header>
+    <div className="flex flex-col">
 
-      <main className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-6 sm:px-8">
+      <div className="flex flex-col">
         {notice && (
           <div className="mb-4 border-l-2 border-accent bg-surface px-3 py-2 text-[12.5px] text-ink-soft">{notice}</div>
         )}
@@ -389,7 +363,7 @@ export default function Dashboard() {
                 </div>
                 <p className="mono mt-1 max-h-[260px] overflow-y-auto whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-ink-soft">
                   {status.lastResult && status.lastResult !== "agent idle"
-                    ? status.lastResult
+                    ? collapseResult(status.lastResult)
                     : status.online
                       ? "noch kein Lauf abgeschlossen"
                       : status.error ?? "nicht verbunden"}
@@ -437,7 +411,7 @@ export default function Dashboard() {
             ))}
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }
