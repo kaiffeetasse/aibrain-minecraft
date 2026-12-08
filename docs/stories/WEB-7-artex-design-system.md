@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage für Shell + 3 Screens) |
 | **Abhängig von** | WEB-3 (Live-Daten), WEB-5 (Sicherheit) |
 | **Quelle** | Projektinhaber 2026-12-08 („gleiche Web-Frontend-Frameworks wie ARTEX, sieht professionell aus") |
-| **Status** | in Arbeit — **Design-System v1 umgesetzt 2026-12-08** (ARTEX-Stil): Tokens in `globals.css` (neutrale oklch-Flächen, Haarlinien, 10 px Radius, ein Blau-Akzent), Geist Sans/Mono lokal gebundelt, App-Shell mit Sidebar/Nav/Server-Karte, Primitives `ui/{button,card,input,badge}`, `/connect` neu gebaut (Formular + Live-Panel + Protokoll), `/dashboard` in die Shell integriert, `/` leitet auf `/connect` um. Belegt: Build exit 0, Lint 0 Fehler, Screenshots 1440/390 ohne Overflow (`scrollWidth-innerWidth = 0`), Live-Daten über play.kai.gg (Spieler 1/10, Position/Leben/Hunger gefüllt, Poll alle 2 s). Offen: Tabellen-/Chart-Komponenten, Dark Mode, Deploy in den Prod-Container `aibrain-web`. |
+| **Status** | in Arbeit — **Design-System v1 umgesetzt 2026-12-08** (ARTEX-Stil): Tokens in `globals.css` (neutrale oklch-Flächen, Haarlinien, 10 px Radius, ein Blau-Akzent), Geist Sans/Mono lokal gebundelt, App-Shell mit Sidebar/Nav/Server-Karte, Primitives `ui/{button,card,input,badge}`, `/connect` neu gebaut (Formular + Live-Panel + Protokoll), `/dashboard` in die Shell integriert, `/` war bis WEB-8 eine Weiterleitung auf `/connect`. Belegt: Build exit 0, Lint 0 Fehler, Screenshots 1440/390 ohne Overflow (`scrollWidth-innerWidth = 0`), Live-Daten über play.kai.gg (Spieler 1/10, Position/Leben/Hunger gefüllt, Poll alle 2 s). Offen: Tabellen-/Chart-Komponenten, Dark Mode, Deploy in den Prod-Container `aibrain-web`. |
 
 ## Ausgangslage
 

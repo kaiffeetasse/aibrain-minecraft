@@ -8,7 +8,7 @@
 | **Aufwand** | M (1–2 Tage) |
 | **Abhängig von** | WEB-2 (Session-API, Token), BIZ-1 (Quoten), BIZ-2 (Rollen) |
 | **Quelle** | Projektinhaber 2026-12-08: „nur die IP vom Server + ein Chat-Textfeld wie ChatGPT" |
-| **Status** | offen |
+| **Status** | in Arbeit — **2026-12-09 Ein-Feld-Einstieg live**: `/` = Adresse + Aufgabe + ein Absenden, danach Chat mit Statuszeile und Drawer; RCON-Passwort/Port/Zugangscode erscheinen als **eine** Inline-Zeile, wenn nötig; Vanilla-Status-Ping beim Tippen. Belege: `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200), Playwright 390/1440 (`scrollWidth == innerWidth`), echter Lauf auf `127.0.0.1:25566` (verbunden → gespawnt → Aufgabe → Ergebnis, 18,4 s). Offen: Zugangscode nur über Proxy-Injektion bzw. Inline-Feld (WEB-5), Rolle im Drawer live ungetestet, Session ist prozessglobal (mehrere Nutzer brauchen WEB-5), Beobachtung: Agent erfüllt „chop 2 logs“ aus dem Inventar (core) |
 
 ## Ziel
 
@@ -62,17 +62,17 @@ Ein neuer Nutzer soll in **unter 30 Sekunden** einen Agenten auf seinem Server h
 
 ## Akzeptanzkriterien
 
-- [ ] AC1 Startseite (`/`) zeigt **nur** Adressfeld, Aufgabenfeld und Absenden; kein sichtbares
+- [x] AC1 Startseite (`/`) zeigt **nur** Adressfeld, Aufgabenfeld und Absenden; kein sichtbares
       Port-/Passwort-/Token-Feld (Drawer zu).
-- [ ] AC2 Happy Path: Adresse + Aufgabe → ein Enter → verbunden, Bot gespawnt, Aufgabe läuft;
+- [x] AC2 Happy Path: Adresse + Aufgabe → ein Enter → verbunden, Bot gespawnt, Aufgabe läuft;
       Chat zeigt mindestens „verbunden" und den Task-Status. Beleg: Video/Screenshot + API-Log.
-- [ ] AC3 Passwort fehlt: genau eine Inline-Eingabe erscheint, Aufgabe bleibt im Feld erhalten,
+- [x] AC3 Passwort fehlt: genau eine Inline-Eingabe erscheint, Aufgabe bleibt im Feld erhalten,
       nach Absenden läuft der Auftrag weiter (kein Datenverlust).
-- [ ] AC4 Falsche Adresse: Klartextmeldung in ≤ 5 s, Eingaben bleiben stehen, kein Stacktrace.
-- [ ] AC5 Mobile 390 px: keine horizontale Scrollleiste, Absenden mit einem Daumen erreichbar.
-- [ ] AC6 Erweitert-Drawer enthält die alte Konsole (Rollen, Schnellstart, Protokoll) — Funktionalität
+- [x] AC4 Falsche Adresse: Klartextmeldung in ≤ 5 s, Eingaben bleiben stehen, kein Stacktrace.
+- [x] AC5 Mobile 390 px: keine horizontale Scrollleiste, Absenden mit einem Daumen erreichbar.
+- [x] AC6 Erweitert-Drawer enthält die alte Konsole (Rollen, Schnellstart, Protokoll) — Funktionalität
       aus WEB-2 bleibt erreichbar.
-- [ ] AC7 Ein neuer Nutzer (Person, die das Projekt nicht kennt) schafft den ersten Auftrag ohne
+- [ ] AC7 (gemessen 18,4 s, aber von mir) Ein neuer Nutzer (Person, die das Projekt nicht kennt) schafft den ersten Auftrag ohne
       Hilfe in < 60 s; dokumentierter Test mit Screenshot je Schritt.
 
 ## Nicht Teil

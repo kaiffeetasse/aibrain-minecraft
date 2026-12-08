@@ -1,6 +1,10 @@
 import dns from "node:dns/promises";
 import net from "node:net";
 
+import { HOST_PATTERN } from "./host-pattern";
+
+export { HOST_PATTERN } from "./host-pattern";
+
 /**
  * Target validation for the session form (WEB-2 AC4, SSRF guard).
  *
@@ -9,8 +13,6 @@ import net from "node:net";
  * every returned address is checked. `AIBRAIN_ALLOW_PRIVATE_TARGETS=1` lifts
  * the restriction for local development (the docker test server is `mc`).
  */
-
-export const HOST_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
 
 export class TargetError extends Error {
   readonly code: "invalid_target" | "target_not_allowed" | "dns_failed";

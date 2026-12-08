@@ -72,6 +72,20 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-09 00:15–00:19 (WEB-8: Ein-Feld-Einstieg)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| AC1 | Playwright, frischer Context, <https://play.kai.gg/> | genau zwei Felder (`entry-address`, `entry-task`), **0** `input[type=password]`, kein Port/Token sichtbar; `getComputedStyle`: `bg lab(97.9 …)`, `GeistSans`, Submit `lab(45.9 …)` 40 px |
+| AC2 | Adresse `127.0.0.1:25566`, Aufgabe `chop 2 logs` (Survival-Testserver, RCON 25576) | Chat nach 0,4 s, `AIBrain ist online` nach 2,3 s, `AIBrain-Agent gestartet: "chop 2 logs"`, Ergebnis `OK agent: Already carrying 6 minecraft:spruce_log …` |
+| AC3 | gleicher Lauf ohne Passwort | **eine** Inline-Zeile `RCON-Passwort` + „Wo finde ich das?“, Aufgabe blieb `chop 2 logs` |
+| AC4 | Adresse `falsche-adresse.invalid` | Fehler nach **0,21 s**: „Der Server ist nicht erreichbar. Stimmt die Adresse?“; Adresse + Aufgabe blieben stehen |
+| AC5 | Viewport 390×844, Formular und Chat | `scrollWidth == innerWidth == 390`, Senden-Button `bottom 832` von `844` |
+| AC6 | Drawer „Details“ | Session (RCON, Bot, Spieler `There are 1 of a max of 20 … AIBrain`, Position), Rollen-Auswahl (Alleskönner/Bauarbeiter/Holzfäller/Minenarbeiter), Link `/connect`; `/connect` 200 mit 5 Feldern und Styles |
+| AC7 | Zeitmessung Seitenaufruf → Ergebnis | **18,4 s** (gemessen von mir, nicht von einer unbeteiligten Person) |
+| Ping | `/api/ping` + Adressfeld | `online · 26.3 · 0/20 Spieler` (Vanilla-Status-Handshake, 3 s Timeout) |
+| Fix | `web/src/app/api/session/route.ts` | Zielprüfung (DNS/SSRF) läuft **vor** der Free-Host-Whitelist → Tippfehler heißt jetzt „nicht erreichbar“ statt „nicht freigeschaltet“ |
+
 ### Zuletzt live geprüft — 2026-12-08 21:20–2026-12-09 00:00 (TOK-3: AC2-Serie, AC3, AC4, AC5)
 
 | Prüfung | Kommando | Ergebnis |
@@ -305,6 +319,8 @@ für Online-Mode-Server.
 
 Next.js-Konsole gebaut und live getestet (Task über Browser → RCON → Agent → Welt).
 Produktion: <https://aibrain.kai.gg>. Lokal: `pnpm dev --port 3100`.
+Seit WEB-8 (2026-12-09) ist `/` der Ein-Feld-Einstieg (Adresse + Aufgabe → Chat); die alte
+Konsole bleibt unter `/connect`, die Manager-Sessions unter `/sessions`.
 
 ### Automatisierung
 
