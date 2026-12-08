@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# BIZ-1 quota store (accounts, audit) — machine state, not code
+/data

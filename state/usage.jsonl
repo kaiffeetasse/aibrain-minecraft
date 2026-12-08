@@ -1,0 +1,2 @@
+{"schema":"aibrain.usage-web/1","id":"u-mxf10u4e-br25bo","phase":"start","account":"local","tier":"free","role":null,"source":"skill","task":"guide_search {\"q\":\"torch\"}","at":"2026-12-08T18:22:18.494Z","quotaAfter":{"used":20,"limit":20,"credits":null}}
+{"schema":"aibrain.usage-web/1","id":"u-mxf10u4e-br25bo","phase":"finish","account":"local","tier":"free","role":null,"source":"skill","task":"guide_search {\"q\":\"torch\"}","at":"2026-12-08T18:22:18.559Z","quotaAfter":{"used":20,"limit":20,"credits":null},"outcome":"ok","durationMs":64}

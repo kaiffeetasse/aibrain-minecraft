@@ -43,7 +43,7 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | `connector/client/` | Fabric-Client-Installation (Loader 0.20.1, Fabric API, Mod-Jar in `mods/`) |
 | `scripts/` | Test- und Betriebsskripte (siehe unten) |
 | `guides/` bzw. `testserver-survival/config/aibrain/guides/` | 51 kategorisierte Wiki-Guides (CC BY-NC-SA) |
-| `web/` | Next.js-16-Konsole (Landing + Dashboard über RCON) |
+| `web/` | Next.js-16-Konsole (Landing, `/connect`-Session, RCON) + BIZ-1-Quoten (`lib/tiers|accounts|quota`, Store unter `web/data`, Ledger `state/usage.jsonl`) |
 | `testserver*/`, `survivalserver/` | lokale Testserver (Welten, Mods, Configs; **Welten nicht versioniert**) |
 | `docs/` | Diese Übergabe + Backlog, Learnings, Fortschritt, Fähigkeiten, Connector-Doku |
 | `state/runs.jsonl` | Labor-Historie (jeder Lauf, Ergebnis, Prüfungen) |
@@ -84,6 +84,23 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 **Was das nicht belegt:** `floating_logs_left == 0` im offenen Wald ohne Füllmaterial (2×2-Dschungel­stämme
 haben keinen standfähigen Nachbar), Cancellation mitten im Klettern, die 10er-Serien und AC9.
+
+### Zuletzt live geprüft — 2026-12-08, 19:15–19:22 (BIZ-1: harte Quoten im Ausführungspfad)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Tests | `pnpm build`, `pnpm lint`, `pnpm test` in `web/` | **Exit 0**; 25 Vitest (8 neue Quota-Fälle: 20er-Grenze, Race, Monatsreset, Guthaben-Verfall, Whitelist, Rolle, Ledger, Audit) |
+| AC1 live | 21× `POST /api/session` (Skill) gegen RCON-Stub, Free-Tier | 20× **200**, 21. **429** `quota_exhausted` „20/20 Aufgaben verbraucht — Paket kaufen …“ |
+| AC2 live | `used=19`, zwei gleichzeitige POSTs (Threads) | **genau 1×200 + 1×429**, `used=20`; atomic in `consumeTask()` (synchron + Lock-Datei) |
+| Laufzeitdeckel | Task mit 6-s-Stub-Antwort, Free-Deckel per Test-Hook auf 1,5 s | nach **1 s** ging `aibrain stop` an den Server; Verbrauch genau 1, `durationMs 6061` im Ledger |
+| AC4 live | `connect` auf nicht gelisteten Host (`192.168.178.107`, Whitelist nur `127.0.0.1`) | **403** `server_not_whitelisted` |
+| AC6 live | `POST /api/admin/account` (used=19, tier/credits) | 200; `data/audit.jsonl` mit `actor` + before/after |
+| Ledger | `state/usage.jsonl` | je Start eine `start`-Zeile, `finish` mit Dauer/Ergebnis; abgelehnter Start schreibt **0** Zeilen; `quota.used` = Starts seit Reset |
+| Deploy live | `systemctl restart aibrain-web`, `GET :3101/api/quota`, `connect` auf `192.168.178.107:25574` | **200**, Free 0/20, Spielerliste „1 of a max of 10 … AIBrain“; an der 19/20-Grenze: 1×200 + 1×429, danach zurückgesetzt |
+| UI | Browser `/connect` | Badge „Free · 18/20 Aufgaben“ + Free-Hinweis (5 min/Aufgabe) sichtbar |
+
+**Was das nicht belegt:** Monatswechsel live (nur mit injizierter Uhr im Unit-Test), Abgleich mit
+`runs.jsonl` (Web-Starts landen dort nicht), Bot-Anzahl je Tarif (WEB-1), Kauf/Guthaben aufladen (BIZ-3).
 
 ### Zuletzt live geprüft — 2026-12-08, 17:15–17:21 (WEB-2: Token-Pflicht + SSRF-Gate)
 

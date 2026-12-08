@@ -1,6 +1,8 @@
+import { getAccount } from "@/lib/accounts";
 import { requireAuth } from "@/lib/auth";
-import { rconWith } from "@/lib/rcon";
-import { clearSession, getSession, publicSession, putSession } from "@/lib/session";
+import { completeTask, hostAllowed, quotaState, refundStart, runtimeCapMs, startTask } from "@/lib/quota";
+import { type RconTarget, rconWith } from "@/lib/rcon";
+import { type Session, clearSession, getSession, publicSession, putSession } from "@/lib/session";
 import { HOST_PATTERN, TargetError, validateTarget } from "@/lib/targets";
 
 /**
@@ -16,6 +18,62 @@ const BOT_NAME = /^[A-Za-z0-9_]{3,16}$/;
 
 function noStore(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
+}
+
+function accountId(request: Request): string {
+  return (request.headers.get("x-aibrain-account") ?? "local").trim() || "local";
+}
+
+/**
+ * Every agent start goes through the entitlement gate (BIZ-1): check and
+ * decrement happen atomically before RCON, a rejected start consumes nothing.
+ * Free-tier runs also get a hard stop timer, so "max. Laufzeit" is real.
+ */
+async function runAccounted(
+  request: Request,
+  session: Session,
+  target: RconTarget,
+  input: { source: "task" | "skill"; task: string; command: string },
+) {
+  const id = accountId(request);
+  let started: ReturnType<typeof startTask>;
+  try {
+    started = startTask(id, { source: input.source, task: input.task });
+  } catch (error) {
+    return noStore({ ok: false, error: "unknown_account", detail: error instanceof Error ? error.message : String(error) }, 404);
+  }
+  if (!started.ok) {
+    return noStore({ ok: false, error: started.code, detail: started.detail, quota: started.quota }, 429);
+  }
+
+  const timer = setTimeout(() => {
+    void rconWith(target, "aibrain stop").catch(() => undefined);
+  }, runtimeCapMs(started.account.tier));
+  timer.unref?.();
+
+  const startedAt = Date.now();
+  try {
+    const output = await rconWith(target, input.command, 15000);
+    clearTimeout(timer);
+    if (/busy|konnte die Aufgabe nicht starten/i.test(output)) {
+      const account = refundStart(id, started.usage, output.slice(0, 200));
+      return noStore({ ok: false, error: "task_rejected", detail: output, quota: quotaState(account) }, 409);
+    }
+    completeTask(started.usage, /FAIL|error/i.test(output) ? "failed" : "ok", Date.now() - startedAt);
+    return noStore({
+      ok: true,
+      output,
+      quota: started.quota,
+      state: await snapshot(session.host, session.port, session.password, session.bot),
+    });
+  } catch (error) {
+    clearTimeout(timer);
+    const account = refundStart(id, started.usage, error instanceof Error ? error.message : String(error));
+    return noStore(
+      { ok: false, error: "rcon_failed", detail: error instanceof Error ? error.message : String(error), quota: quotaState(account) },
+      502,
+    );
+  }
 }
 
 async function snapshot(host: string, port: number, password: string, bot: string) {
@@ -86,6 +144,22 @@ export async function POST(request: Request) {
     if (!BOT_NAME.test(bot)) return noStore({ ok: false, error: "bot name: 3-16 letters, digits, _" }, 400);
 
     try {
+      const account = getAccount(accountId(request));
+      if (!hostAllowed(account, host)) {
+        return noStore(
+          {
+            ok: false,
+            error: "server_not_whitelisted",
+            detail: `${account.tier} darf nur bestätigte Server verbinden. ${host} freischalten lassen.`,
+          },
+          403,
+        );
+      }
+    } catch (error) {
+      return noStore({ ok: false, error: "unknown_account", detail: error instanceof Error ? error.message : String(error) }, 404);
+    }
+
+    try {
       await validateTarget(host);
     } catch (error) {
       if (error instanceof TargetError && error.code === "target_not_allowed") {
@@ -127,8 +201,11 @@ export async function POST(request: Request) {
     if (task.length > 500 || /["\r\n]/.test(task)) {
       return noStore({ ok: false, error: "task: max 500 chars, no quotes or newlines" }, 400);
     }
-    const output = await rconWith(target, `aibrain task "${task}"`, 15000);
-    return noStore({ ok: true, output, state: await snapshot(session.host, session.port, session.password, session.bot) });
+    return runAccounted(request, session, target, {
+      source: "task",
+      task,
+      command: `aibrain task "${task}"`,
+    });
   }
 
   if (action === "skill") {
@@ -139,8 +216,11 @@ export async function POST(request: Request) {
     }
     const payload = JSON.stringify(args);
     if (payload.length > 200) return noStore({ ok: false, error: "args too long" }, 400);
-    const output = await rconWith(target, `aibrain tool ${skill} ${payload}`, 15000);
-    return noStore({ ok: true, output, state: await snapshot(session.host, session.port, session.password, session.bot) });
+    return runAccounted(request, session, target, {
+      source: "skill",
+      task: `${skill} ${payload}`,
+      command: `aibrain tool ${skill} ${payload}`,
+    });
   }
 
   if (action === "remove") {

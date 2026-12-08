@@ -11,6 +11,19 @@ import { describeError } from "@/lib/error-text";
 
 type SessionInfo = { host: string; port: number; bot: string; connectedForSeconds: number };
 type State = { players?: string; status?: string; bot?: string } | null;
+type Quota = {
+  tier: string;
+  label: string;
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  credits: number | null;
+  maxRuntimeMin: number;
+  watermark: boolean;
+  exhausted: boolean;
+  upgrade: string | null;
+  resetsAt: string;
+};
 type Answer = {
   ok: boolean;
   error?: string;
@@ -18,6 +31,7 @@ type Answer = {
   output?: string;
   session?: SessionInfo | null;
   state?: State;
+  quota?: Quota;
 };
 type LogLine = { at: string; kind: "ok" | "fail" | "info"; text: string };
 
@@ -110,6 +124,7 @@ export default function ConnectPage() {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [state, setState] = useState<State>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [quota, setQuota] = useState<Quota | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollError = useRef<string | null>(null);
@@ -149,6 +164,21 @@ export default function ConnectPage() {
     },
     [token],
   );
+
+  const loadQuota = useCallback(async () => {
+    try {
+      const response = await fetch("/api/quota", { headers: token ? { "x-aibrain-token": token } : {} });
+      const answer = (await response.json()) as { ok: boolean; quota?: Quota; error?: string };
+      if (answer.ok && answer.quota) setQuota(answer.quota);
+    } catch {
+      /* the plan badge is informative; a failed fetch must not break the console */
+    }
+  }, [token]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadQuota();
+  }, [loadQuota]);
 
   const refresh = useCallback(async () => {
     try {
@@ -205,8 +235,10 @@ export default function ConnectPage() {
     const answer = await call(payload);
     setBusy(null);
     if (answer.state) setState((current) => ({ ...current, ...answer.state }));
+    if (answer.quota) setQuota(answer.quota);
     if (answer.ok) push("ok", answer.output || `${action} ausgeführt`);
     else push("fail", describeError(answer.error, answer.detail));
+    if (!answer.quota && action !== "spawn" && action !== "remove") void loadQuota();
   }
 
   async function disconnect() {
@@ -222,6 +254,17 @@ export default function ConnectPage() {
   const isWorking = taskLabel !== "keine Aufgabe" && taskLabel !== "no task yet";
   const uptime = session ? Math.floor(session.connectedForSeconds / 60) : 0;
   const botOnline = Boolean(session && state?.players?.includes(session.bot));
+
+  const quotaChip = quota ? (
+    <Badge tone={quota.exhausted ? "danger" : quota.watermark ? "neutral" : "accent"}>
+      {quota.label}
+      {quota.remaining === null
+        ? quota.credits !== null
+          ? ` · ${quota.credits} Guthaben`
+          : " · unbegrenzt"
+        : ` · ${quota.used}/${quota.limit} Aufgaben`}
+    </Badge>
+  ) : null;
 
   const connectionChip = !session ? (
     <Badge tone="neutral" dot>
@@ -247,8 +290,17 @@ export default function ConnectPage() {
               : "RCON-Zugang eintragen, Bot spawnen, Aufgabe geben — der Agent läuft als echter Spieler auf dem Server. Du schaust in deinem eigenen Minecraft-Client zu."}
           </p>
         </div>
-        {connectionChip}
+        <div className="flex flex-wrap items-center gap-2">
+          {quotaChip}
+          {connectionChip}
+        </div>
       </div>
+      {quota?.watermark ? (
+        <p className="text-[11px] text-muted">
+          Free-Tarif: {quota.maxRuntimeMin} min pro Aufgabe, keine Erinnerung über Sessions.
+          {quota.upgrade ? ` ${quota.upgrade}` : " Kontingent wird monatlich zurückgesetzt."}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[356px_minmax(0,1fr)]">
         {/* Verbindung ------------------------------------------------------ */}
