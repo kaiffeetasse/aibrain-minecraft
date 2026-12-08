@@ -8,7 +8,7 @@
 | **Aufwand** | M (1–2 Tage Via-Stack + Testmatrix), Runbook D (fortlaufend) |
 | **Abhängig von** | – (Mod bleibt server-seitig; keine Client-Installation nötig) |
 | **Quelle** | Projektinhaber 2026-12-08: „mach den Server kompatibel für viele Versionen (z. B. auch 26.4)" |
-| **Status** | offen |
+| **Status** | in Arbeit — **Via-Stack läuft (2026-12-08)**: ViaFabric 0.4.22 + ViaVersion/ViaBackwards 5.12.4, Protokoll-Proben für 1.21.4 (769) und 1.21.9 (774) akzeptiert; echte Client-Joins + 26.4 offen |
 
 ## Ziel
 
@@ -16,7 +16,18 @@ Spieler sollen mit **ihrer** Client-Version joinen können, ohne dass jeder den 
 `mc.kai.gg` bleibt auf einer Serverversion (heute 26.3), **ViaVersion + ViaBackwards** übersetzen
 zwischen Client und Server. Der Agent läuft unverändert server-seitig weiter.
 
-## Ist-Zustand (belegt 2026-12-08)
+## Umsetzung 2026-12-08 (erster Schritt live)
+
+- Installiert in `aibrain-mc/data/mods/`: **ViaFabric 0.4.22+197-26.x**, **ViaVersion 5.12.4**,
+  **ViaBackwards 5.12.4**. ViaVersion meldet: `detected server version: 26.3 (777)`.
+- Stolperstein (dokumentiert): ViaVersion/ViaBackwards allein starten auf Fabric **nicht** —
+  sie verlangen `viafabric >= 0.4.14`. Der Server blieb beim ersten Versuch im Crash-Loop, bis
+  ViaFabric nachgezogen war.
+- Protokoll-Proben gegen `mc.kai.gg:25565` (Login Start + UUID): **26.3 (777), 1.21.4 (769),
+  1.21.9 (774)** erhalten alle eine Encryption Request → Via übersetzt.
+- Bot `AIBrain` nach dem Neustart neu gespawnt (`list` zeigt ihn), Mod unverändert.
+
+## Ist-Zustand vor der Umsetzung (belegt 2026-12-08)
 
 - Server: Fabric 0.20.1, MC **26.3** (Protokoll 777), Mod `aibrain.jar` + `fabric-api.jar`.
 - Kein Via-Stack installiert → **jeder** Client muss exakt 26.3 sein, sonst

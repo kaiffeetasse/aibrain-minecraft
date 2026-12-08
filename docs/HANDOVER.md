@@ -526,7 +526,7 @@ lokal auf dem HTPC, nicht auf einem Hoster.
 
 | Ding | Wert |
 |---|---|
-| **Öffentlich** | `mc.kai.gg:25565` — Container `aibrain-mc` auf pils, hinter `mc-router` (Route per API registriert, `aibrain-mc-route` erneuert sie alle 5 min) |
+| **Öffentlich** | `mc.kai.gg:25565` — Container `aibrain-mc` auf pils, hinter `mc-router`; ViaFabric + ViaVersion + ViaBackwards installiert (Clients 1.21.x–26.3, 26.4 sobald Via es kann) (Route per API registriert, `aibrain-mc-route` erneuert sie alle 5 min) |
 | Adresse im LAN | `192.168.178.107:25565` (Backup-Instanz auf dem HTPC, `aibrain-lan`) |
 | RCON öffentlich | `100.72.111.97:25575` (nur über Tailscale gebunden, nicht im Internet) |
 | Web-Konsole (nur Heimnetz) | `http://192.168.178.107:3101/connect` (RCON-Port `25574`) — von außen NICHT erreichbar, dafür die öffentliche URL nutzen |
