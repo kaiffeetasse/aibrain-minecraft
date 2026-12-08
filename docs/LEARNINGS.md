@@ -1330,3 +1330,40 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Ein Live-Test zählt nur mit unabhängiger Weltprobe (`block_probe.py`) und einer
   Zielvorgabe, die den ganzen Baum erzwingt (`count` ≥ Baumgröße); sonst misst man den Stop-Pfad,
   nicht die Fähigkeit.
+
+## 2026-12-08 · Ein Statusbefehl, der nur den LLM-Loop liest, lügt bei Makro-Skills
+
+- **Erkenntnis:** `aibrain agent` und `stop` fragten `AgentController`; ein über `/aibrain tool`
+  gestarteter `gather_wood` läuft aber nur im `TaskManager`. Ergebnis: „AGENT idle" bei laufender
+  Arbeit, `stop` antwortete „nichts zu stoppen". Ursache war zusätzlich, dass
+  `AgentController.cancel()` bei `state == IDLE` zurückkehrte, *bevor* der TaskManager geleert wurde.
+- **Fix:** `TaskManager.clear()` gibt zurück, ob Arbeit da war; `agent` druckt `task <status>`;
+  `stop` fragt Queue und Agent; `cancel()` leert die Queue zuerst; `remove` cancelt vorher.
+- **Beleg:** Live 11:39 — `gather_wood[2/20 logs]` → `stop` → „Aufgabe abgebrochen", nach 2 s
+  `Task idle`, `agent` `task idle || FAIL task: cancelled`; Log `"stopped":"cancelled"`.
+- **Regel:** Status- und Stopp-Quelle ist immer die Task-Kette, nicht der LLM-Controller.
+
+## 2026-12-08 · 120 s pro Schritt sind kürzer als ein normaler Holzlauf
+
+- **Erkenntnis:** `ObtainItemTask` brach jeden Kind-Task nach 120 s ab. Ein `gather_wood`-Schritt
+  dauert aber schon 66–130 s (B1-Median), und ein Plan darf mehrere Bäume brauchen. B3 und B8
+  scheiterten deshalb mit „step minecraft:wooden_pickaxe did not finish in 120 s", obwohl der
+  Plan lief; die Fehlermeldung nannte zudem das Ziel-Item statt des Schritts.
+- **Fix:** Schritt-Limit 300 s, Gesamtlimit mindestens 900 s (`max(20*900, count*20*120)`), und
+  die Meldung nennt den Status des tatsächlich laufenden Kind-Tasks.
+- **Regel:** Ein Schritt-Limit muss über dem gemessenen Median der *Teilaufgabe* liegen, nicht
+  über dem der Gesamtaufgabe.
+
+## 2026-12-08 · Eine Säule im eigenen Loch hilft nicht — der Kopfraum fehlt
+
+- **Erkenntnis:** Beim 2×2×20-Fichtenstamm grub sich der Bot von unten in den Stamm und stand
+  danach in der ausgehöhlten Säule. Dort kann er nicht springen und keinen Block unter sich
+  setzen; die Diagnose (`climbBlocker`) meldete „no headroom"/„column limit reached", nachdem
+  23 Füllblöcke in einer Nachbarzelle verbaut waren. Der Skill meldete danach ehrlich
+  `trees_abandoned 1`, `floating_logs_left 31`.
+- **Fix (teilweise):** Jeder nicht erreichbare Stamm wird mit Grund geloggt; stehende Stämme
+  kommen einmal zurück in die Queue; `trees_felled` zählt nur Bäume ohne Rest.
+- **Offen:** Säulen-Zelle außerhalb des Stamms wählen; beim `stop` mitten im Klettern bleibt die
+  Säule stehen (`column_left 23`) — Abbruch muss die gebauten Blöcke mindestens melden.
+- **Regel:** Eine Säule braucht eine Zelle mit zwei Blöcken Luft über dem Bot, nicht die Zelle,
+  in der der Stamm steckt.

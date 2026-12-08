@@ -77,7 +77,7 @@ public final class ObtainItemTask implements BotTask {
 			finish(true, null);
 			return;
 		}
-		if (ticks > count * 3600 + 2400) {
+		if (ticks > Math.max(20 * 900, count * 20 * 120)) {
 			stop("timeout", "timeout after " + ticks + " ticks with "
 				+ InventoryTools.count(bot, item) + "/" + target + " " + itemId);
 			return;
@@ -85,10 +85,15 @@ public final class ObtainItemTask implements BotTask {
 
 		if (child != null) {
 			child.tick(bot);
-			if (ticks - childSince > 20 * 120) {
+			if (ticks - childSince > 20 * 300) {
+				// A gather step legitimately takes 70–130 s (B1 median), so the old
+				// 120 s limit killed working plans: B3 failed with "step
+				// minecraft:wooden_pickaxe did not finish in 120 s" while gather_wood
+				// was still felling a tree (measured 2026-12-08 10:23).
+				String step = child.status();
 				child.cancel(bot);
 				child = null;
-				stop("timeout", "step " + childStatus() + " did not finish in 120 s");
+				stop("timeout", "step " + step + " did not finish in 300 s");
 				return;
 			}
 			if (child.isDone()) {
@@ -126,10 +131,6 @@ public final class ObtainItemTask implements BotTask {
 		}
 		RecipePlanner.Step step = steps.get(index++);
 		start(bot, step);
-	}
-
-	private String childStatus() {
-		return itemId;
 	}
 
 	private void noteProgress(AIBrainPlayer bot) {

@@ -441,23 +441,46 @@ Fortsetzungspunkt in `docs/stories/TOK-2-makro-skills.md` (Schritt 2b).
 
 ## 26. `aibrain agent` meldet idle, während ein Task läuft — `aibrain stop` bricht nichts ab
 
+**Status: behoben 2026-12-08 (Commit folgt).** `agent` zeigt jetzt den `TaskManager`-Status,
+`stop` meldet den Queue-Zustand und `AgentController.cancel()` räumt die Task-Kette auch bei
+idlem LLM-Loop ab; `aibrain remove` cancelt vorher. Live belegt (2026-12-08 11:39, Server
+`testserver-survival`): laufender `gather_wood[2/20 logs]` → `aibrain stop` → „AIBrain: Aufgabe
+abgebrochen.", nach 2 s `Task idle`, `agent` → `task idle || FAIL task: cancelled || …`;
+Serverlog `Skill gather_wood failed after 25055 ms: … "stopped":"cancelled"`. Neuer Unit-Test
+`TaskManagerTest` (3 Fälle).
+
 **Symptom (gemessen 2026-12-08, 10:50–11:11):** `aibrain status` zeigt
 `Task gather_wood[6/46 logs, tree 596, 93, 615]`, während `aibrain agent` dreimal `AGENT idle`
 ausgibt. `aibrain stop` antwortet `nichts zu stoppen.` Der Task lief danach weiter (über 20 min,
 teils ohne Fortschritt) und ließ sich nur durch einen Serverneustart beenden. Ein `aibrain remove`
 entfernt zwar die Entity, der Task lief nach dem Respawn weiter.
 
-**Ursache (vermutet):** `agent` liest nur den LLM-Controller-Status, nicht den `TaskManager`;
-`stop` prüft vermutlich den Controller statt der aktiven Task-Kette. Damit sind Statusabfragen
-und Testskripte blind bzw. falsch.
+**Ursache:** `agent` las nur den LLM-Controller; `stop` und `cancel()` prüften den Controller
+statt der Task-Kette, und `cancel()` kehrte bei `state == IDLE` zurück, bevor der TaskManager
+geleert wurde. `remove` ließ die Task-Kette stehen.
 
-**Nächster Schritt:** eine Wahrheitsquelle (`TaskManager.active()`), `agent` und `stop` darauf
-umstellen, `remove` muss die Task-Kette canceln. Abnahme: laufender `gather_wood` → `stop` →
-`status` zeigt `Task idle` innerhalb von 2 s, Welt unverändert.
+**Behoben durch:** `TaskManager.clear()` gibt zurück, ob es Arbeit gab; `agent` druckt
+`task <status>`; `stop` fragt beide Quellen; `cancel()` leert den TaskManager zuerst;
+`remove` cancelt die Kette.
 
 ---
 
 ## 27. `gather_wood` beendet am Ziel und lässt den Rest als schwebende Stämme stehen
+
+**Status 2026-12-08: teilweise behoben.** Der Skill (a) gibt stehende Stämme einmal erneut in
+die Queue, damit die Säule sie jetzt erreichen kann, (b) hat einen Fortschritts-Wächter (150 s
+ohne Inventar-/Abbau-Fortschritt → Baum schließen, nächster Baum), (c) zählt `trees_felled`
+nur noch Bäume ohne stehengebliebene Stämme, `trees_abandoned` steht separat im JSON, und
+(d) schreibt für jeden nicht erreichbaren Stamm den Grund ins Serverlog
+(`GatherWoodTask no pillar for …: <Grund>`). Gemessen 2026-12-08 11:39 an einem 2×2×20-Fichten-
+stamm: Säule gebaut (`columns_built 23`), 34 Stämme gefällt, dann `gave up on 31 logs` und
+`trees_abandoned 1` — ehrlich, aber AC8 für Megabäume noch nicht erfüllt (siehe unten).
+
+**Offen:** (1) Die Säule wächst in der Bot-Zelle; steht der Bot im ausgehöhlten Stamm, fehlt
+der Kopfraum für die nächste Sprosse, und die Säule erreicht am Ende `MAX_COLUMN` (24), bevor
+die obersten Stämme erreichbar sind. (2) Ein mitten im Klettern abgebrochener Lauf
+(`aibrain stop`) lässt die Säule stehen (`column_left 23` im Skill-JSON). Nächster Schritt:
+Säulen-Zelle neben dem Stamm wählen und beim Abbruch mindestens die Drops sichern.
 
 **Symptom (gemessen 2026-12-08):** Ein 2×2×20-Stamm (80 Logs) wurde von unten 8 Ebenen weit
 abgebaut (32 Logs, `gained: 32` bei `count: 20`), dann stoppte der Skill korrekt am Ziel. Die

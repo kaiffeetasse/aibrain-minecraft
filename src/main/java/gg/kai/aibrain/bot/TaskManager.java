@@ -66,8 +66,19 @@ public final class TaskManager {
 		return lastResult;
 	}
 
-	/** Drops queued work and cancels the running task, so a remote body is stopped too. */
-	public static void clear() {
+	public static BotTask active() {
+		return current;
+	}
+
+	/**
+	 * Drops queued work and cancels the running task, so a remote body is stopped too.
+	 *
+	 * @return true when there was something to cancel; {@code /aibrain stop} reports
+	 *         this instead of the agent state, because a macro skill runs without the
+	 *         agent loop (KNOWN_ISSUES #26).
+	 */
+	public static boolean clear() {
+		boolean hadWork = current != null || !QUEUE.isEmpty();
 		QUEUE.clear();
 		BotTask running = current;
 		current = null;
@@ -77,7 +88,12 @@ public final class TaskManager {
 			} catch (Exception exception) {
 				AIBrainMod.LOGGER.warn("Cancel failed for {}", running.status(), exception);
 			}
+			// Keep the status truthful after a cancel: the skill's own JSON is the
+			// only result a cancelled run will ever produce.
+			String payload = running.resultJson();
+			lastResult = "FAIL " + (payload != null ? payload : running.status());
 		}
+		return hadWork;
 	}
 
 	public static void setLastResult(String result) {

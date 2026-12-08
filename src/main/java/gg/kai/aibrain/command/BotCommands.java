@@ -32,6 +32,10 @@ public final class BotCommands {
 					.executes(context -> spawn(context.getSource(), StringArgumentType.getString(context, "name")))))
 			.then(Commands.literal("remove")
 				.executes(context -> {
+					// A task chain outlives its body (measured 2026-12-08: after
+					// `aibrain remove` the task resumed on the next spawn), so the
+					// queue is cleared before the entity goes away.
+					gg.kai.aibrain.bot.TaskManager.clear();
 					boolean removed = BotManager.remove();
 					context.getSource().sendSuccess(() -> Component.literal(removed ? "AIBrain entfernt." : "Kein AIBrain aktiv."), true);
 					return removed ? 1 : 0;
@@ -142,6 +146,7 @@ public final class BotCommands {
 						.then(Commands.literal("agent")
 				.executes(context -> {
 					String line = "AGENT " + (gg.kai.aibrain.agent.AgentController.isBusy() ? "busy" : "idle")
+						+ " || task " + gg.kai.aibrain.bot.TaskManager.currentStatus()
 						+ " || " + gg.kai.aibrain.agent.AgentController.status()
 						+ " || " + gg.kai.aibrain.agent.AgentController.lastResult();
 					context.getSource().sendSuccess(() -> Component.literal(line), false);
@@ -275,11 +280,11 @@ public final class BotCommands {
 				}))
 			.then(Commands.literal("stop")
 				.executes(context -> {
-					boolean cancelled = gg.kai.aibrain.agent.AgentController.isBusy();
+					boolean agent = gg.kai.aibrain.agent.AgentController.isBusy();
+					boolean task = gg.kai.aibrain.bot.TaskManager.isBusy();
 					gg.kai.aibrain.agent.AgentController.cancel();
-					gg.kai.aibrain.bot.TaskManager.clear();
 					context.getSource().sendSuccess(() -> Component.literal(
-						cancelled ? "AIBrain: Aufgabe abgebrochen." : "AIBrain: nichts zu stoppen."), true);
+						agent || task ? "AIBrain: Aufgabe abgebrochen." : "AIBrain: nichts zu stoppen."), true);
 					return 1;
 				}))
 			.then(Commands.literal("fish")

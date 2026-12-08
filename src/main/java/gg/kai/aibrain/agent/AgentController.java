@@ -154,7 +154,14 @@ public final class AgentController {
 	}
 
 	public static void cancel() {
+		// The task queue must be cleared even when the LLM loop is idle: macro
+		// skills run without the agent (KNOWN_ISSUES #26 — "stop" answered
+		// "nichts zu stoppen" while gather_wood kept running).
+		boolean hadTask = TaskManager.clear();
 		if (state == State.IDLE) {
+			if (hadTask) {
+				lastResult = "FAIL task: cancelled";
+			}
 			return;
 		}
 		meter().finish("CANCELLED", "cancelled by command");
@@ -162,7 +169,6 @@ public final class AgentController {
 			pending.cancel(true);
 			pending = null;
 		}
-		TaskManager.clear();
 		state = State.IDLE;
 		resetWait();
 		pendingCalls = new ArrayList<>();

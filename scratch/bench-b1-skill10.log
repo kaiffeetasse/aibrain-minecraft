@@ -1,0 +1,156 @@
+
+=== B1-wood-10 rep 0 (de) start [617.5, 102, 566.5] ===
+  prompt: hol 10 holz
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  {"ok":true,"queued":true,"skill":"gather_wood","args":"{\"count\":10}"}
+  … AIBrain 'AIBrain' | Pos 621.5 100.0 570.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task
+  … AIBrain 'AIBrain' | Pos 623.5 98.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 98.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 98.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 98.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 98.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 98.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 623.5 97.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 626.8 95.0 572.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.4 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.4 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.7 94.0 574.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 630.4 94.0 571.6 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 630.4 94.0 571.6 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.8 94.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.8 94.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.8 94.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.8 94.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.8 94.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 630.4 94.0 571.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.8 94.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.8 94.0 571.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 630.7 94.0 571.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.0 94.0 571.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.3 94.0 571.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.3 94.0 571.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.3 94.0 571.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.3 94.0 571.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 631.0 94.0 571.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.9 95.0 570.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.5 94.0 572.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.5 94.0 574.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.5 94.0 571.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.5 94.0 571.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.5 94.0 573.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 629.5 94.0 574.1 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +10
+     [PASS] alive 
+     [PASS] skill gained == nbt delta reported 10, nbt +10, stopped None
+     usage: calls=0 prompt=0 completion=0 usd=0.0
+
+=== B1-wood-10 rep 1 (en) start [616.5, 102, 579.5] ===
+  prompt: chop 10 logs
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  {"ok":true,"queued":true,"skill":"gather_wood","args":"{\"count\":10}"}
+  … AIBrain 'AIBrain' | Pos 616.5 80.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 616.5 78.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 616.5 77.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 616.5 77.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 616.5 77.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 616.5 77.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 616.5 77.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 616.5 77.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.1 78.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.1 78.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.1 78.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.1 78.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.1 78.0 579.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 78.0 578.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 78.0 578.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 78.0 578.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 78.0 578.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 78.0 578.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 78.0 578.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 78.0 578.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 78.0 578.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 79.0 577.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 80.0 577.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 80.0 577.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 80.0 577.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 80.0 577.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 80.0 577.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 80.0 577.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 80.0 577.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 80.0 577.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 81.0 575.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 81.0 575.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 81.0 575.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 81.0 575.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 81.0 575.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 81.0 575.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 81.0 575.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 
+  … AIBrain 'AIBrain' | Pos 617.5 82.0 574.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task 

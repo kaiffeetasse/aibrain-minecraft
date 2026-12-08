@@ -1,0 +1,21 @@
+start 11:29:02
+usage tag set for the next task: AC8-tall-spruce rep 0 variant skill
+{"ok":true,"queued":true,"skill":"gather_wood","args":"{\"count\":20,\"radius\":8}"}
+11:30:02 AIBrain 'AIBrain' | Pos 613.5 101.0 615.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[0/20 logs, tree 616, 101, 617] | Last no task yet
+   agent: AGENT idle || task gather_wood[0/20 logs, tree 616, 101, 617] || agent idle || agent idle
+11:31:02 AIBrain 'AIBrain' | Pos 613.5 101.0 615.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[0/20 logs, tree 616, 101, 617] | Last no task yet
+   agent: AGENT idle || task gather_wood[0/20 logs, tree 616, 101, 617] || agent idle || agent idle
+11:32:02 AIBrain 'AIBrain' | Pos 614.5 102.5 615.9 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[0/20 logs, tree 616, 101, 617] | Last no task yet
+   agent: AGENT idle || task gather_wood[0/20 logs, tree 616, 101, 617] || agent idle || agent idle
+11:33:02 AIBrain 'AIBrain' | Pos 616.5 101.0 617.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[17/20 logs, tree 616, 101, 617] | Last no task yet
+   agent: AGENT idle || task gather_wood[17/20 logs, tree 616, 101, 617] || agent idle || agent idle
+11:34:02 AIBrain 'AIBrain' | Pos 616.4 101.0 617.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[30/20 logs, tree 616, 101, 617] | Last no task yet
+   agent: AGENT idle || task gather_wood[30/20 logs, tree 616, 101, 617] || agent idle || agent idle
+11:35:02 AIBrain 'AIBrain' | Pos 617.5 107.0 616.8 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[43/20 logs, tree 616, 101, 617] | Last no task yet
+   agent: AGENT idle || task gather_wood[43/20 logs, tree 616, 101, 617] || agent idle || agent idle
+11:36:02 AIBrain 'AIBrain' | Pos 616.8 101.0 618.5 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[46/20 logs] | Last no task yet
+   agent: AGENT idle || task gather_wood[46/20 logs] || agent idle || agent idle
+11:37:02 AIBrain 'AIBrain' | Pos 618.4 101.0 617.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[46/20 logs] | Last no task yet
+   agent: AGENT idle || task gather_wood[46/20 logs] || agent idle || agent idle
+IDLE AIBrain 'AIBrain' | Pos 617.1 101.0 616.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task idle | Last OK {"ok":true,"skill":"gather_wood","wanted":20,"have_before":0,"have_after":46,"gained":46,"stopped":null,"error":null,"ticks":10526,"trees_felled":0,"trees_abandoned":1,"floating_logs_left":34,"failed_breaks":69,"columns_built":23,"column_left":0,"trees":[{"base":"616,101,617","logs":80,"left":34}],"interrupts":0,"llm_calls":0}
+final AIBrain 'AIBrain' | Pos 617.1 101.0 616.7 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task idle | Last OK {"ok":true,"skill":"gather_wood","wanted":20,"have_before":0,"have_after":46,"gained":46,"stopped":null,"error":null,"ticks":10526,"trees_felled":0,"trees_abandoned":1,"floating_logs_left":34,"failed_breaks":69,"columns_built":23,"column_left":0,"trees":[{"base":"616,101,617","logs":80,"left":34}],"interrupts":0,"llm_calls":0}

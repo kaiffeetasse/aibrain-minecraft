@@ -70,10 +70,14 @@ public final class GatherWoodTask implements BotTask {
 	private int ticks;
 	private int radiusIndex;
 	private int treesFelled;
+	private int treesAbandoned;
 	private int mined;
 	private int floating;
 	private int failedBreaks;
 	private int columnsBuilt;
+	private int lastSeenProgress = -1;
+	private int stalledTicks;
+	private boolean treeRetried;
 	private List<BlockPos> currentLogs = List.of();
 	private BlockPos currentTree;
 	private boolean sweepPending;
@@ -124,6 +128,21 @@ public final class GatherWoodTask implements BotTask {
 			stop("timeout", "timeout after " + ticks + " ticks with " + countLogs(bot) + "/" + target + " logs");
 			return;
 		}
+		int seenProgress = mined + Math.max(0, countLogs(bot) - haveBefore);
+		if (seenProgress != lastSeenProgress) {
+			lastSeenProgress = seenProgress;
+			stalledTicks = 0;
+		} else {
+			stalledTicks++;
+		}
+		// Progress watchdog (KNOWN_ISSUES #27): an unreachable tree used to hold
+		// the skill for minutes at 6/26 while it tried the same logs. After two
+		// minutes without a single log in the inventory, close the tree honestly
+		// and let the next one be felled.
+		if (currentTree != null && stalledTicks > 20 * 150) {
+			closeTree(bot, "no inventory progress for " + stalledTicks + " ticks");
+			return;
+		}
 		// A good player does not stop halfway up a trunk: finish the tree in hand
 		// (including the temporary pillar) before reporting success, even when the
 		// count is already reached.
@@ -162,11 +181,18 @@ public final class GatherWoodTask implements BotTask {
 					// One unreachable block must not abort the skill: the other logs
 					// of the tree are still worth it. A log above the reachable
 					// height is exactly what the pillar (step 2b) is for.
-					if (attempted != null && !gaveUp.contains(attempted)
-						&& childStatus.contains("no standable spot") && canClimb(bot, attempted)) {
+					boolean reachableByPillar = attempted != null && !gaveUp.contains(attempted)
+						&& childStatus.contains("no standable spot") && canClimb(bot, attempted);
+					if (reachableByPillar) {
 						climbTarget = attempted;
 						climbTicks = 0;
 					} else {
+						String blocker = attempted == null || !childStatus.contains("no standable spot")
+							? null : climbBlocker(bot, attempted);
+						if (blocker != null) {
+							AIBrainMod.LOGGER.info("GatherWoodTask no pillar for {}: {}",
+								attempted.toShortString(), blocker);
+						}
 						failedBreaks++;
 					}
 				} else {
@@ -189,19 +215,15 @@ public final class GatherWoodTask implements BotTask {
 		}
 
 		if (currentTree != null) {
-			treesFelled++;
-			int left = countLogsLeft(bot, currentLogs);
-			floating += left;
-			trees.add(new TreeReport(currentTree, currentLogs.size(), left));
-			currentTree = null;
-			currentLogs = List.of();
-			sweepPending = true;
-			if (!column.isEmpty()) {
-				startTeardown();
+			// Logs that still stand get one retry: the pillar may reach them now
+			// that the trunk below is gone (KNOWN_ISSUES #27).
+			List<BlockPos> remaining = standingLogs(bot, currentLogs);
+			if (!remaining.isEmpty() && !treeRetried) {
+				treeRetried = true;
+				queue = new ArrayDeque<>(remaining);
 				return;
 			}
-			child = new CollectItemsTask(6);
-			childSince = ticks;
+			closeTree(bot, remaining.isEmpty() ? null : "gave up on " + remaining.size() + " logs");
 			return;
 		}
 
@@ -217,6 +239,7 @@ public final class GatherWoodTask implements BotTask {
 		}
 		tried.add(tree);
 		currentTree = tree;
+		treeRetried = false;
 		List<BlockPos> logs = TreeFeller.collect(TreeFeller.of(bot.level()), tree, GatherWoodTask::isLogId);
 		if (logs.isEmpty()) {
 			currentTree = null;
@@ -228,13 +251,52 @@ public final class GatherWoodTask implements BotTask {
 
 	/** Logs of the tree that are still standing — the honest "floating" number. */
 	private static int countLogsLeft(AIBrainPlayer bot, List<BlockPos> logs) {
-		int left = 0;
+		return standingLogs(bot, logs).size();
+	}
+
+	private static List<BlockPos> standingLogs(AIBrainPlayer bot, List<BlockPos> logs) {
+		List<BlockPos> left = new ArrayList<>();
 		for (BlockPos pos : logs) {
 			if (bot.level().getBlockState(pos).is(BlockTags.LOGS)) {
-				left++;
+				left.add(pos);
 			}
 		}
 		return left;
+	}
+
+	/**
+	 * Ends the tree in hand: one honest entry in the report, the rest counted as
+	 * floating logs, then the pillar is torn down and the drops are collected.
+	 * A tree only counts as felled when no log of it is left standing.
+	 */
+	private void closeTree(AIBrainPlayer bot, String reason) {
+		if (child != null) {
+			child.cancel(bot);
+			child = null;
+		}
+		queue.clear();
+		climbTarget = null;
+		climbTicks = 0;
+		int left = countLogsLeft(bot, currentLogs);
+		if (left == 0) {
+			treesFelled++;
+		} else {
+			treesAbandoned++;
+		}
+		floating += left;
+		trees.add(new TreeReport(currentTree, currentLogs.size(), left));
+		if (reason != null) {
+			AIBrainMod.LOGGER.info("GatherWoodTask {} at {}: {}", reason, currentTree.toShortString(), left + " logs left");
+		}
+		currentTree = null;
+		currentLogs = List.of();
+		sweepPending = true;
+		if (!column.isEmpty()) {
+			startTeardown();
+			return;
+		}
+		child = new CollectItemsTask(6);
+		childSince = ticks;
 	}
 
 	// --- pillar from filler material (TOK-2 step 2b) -------------------------
@@ -251,21 +313,31 @@ public final class GatherWoodTask implements BotTask {
 
 	/**
 	 * A pillar only helps for a log above the feet that lies within three blocks
-	 * horizontally: the column grows in the bot's own cell.
+	 * horizontally: the column grows in the bot's own cell. Returns the reason a
+	 * pillar is impossible (for the log), or {@code null} when it is possible.
 	 */
-	boolean canClimb(AIBrainPlayer bot, BlockPos log) {
+	String climbBlocker(AIBrainPlayer bot, BlockPos log) {
 		BlockPos feet = bot.blockPosition();
 		if (!columnCanReach(feet, log)) {
-			return false;
+			return "log is not above the bot within 3 blocks";
 		}
 		if (column.size() + 1 >= MAX_COLUMN) {
-			return false;
+			return "column limit reached";
 		}
 		if (fillerItem(bot) == null) {
-			return false;
+			return "no filler block in the inventory";
 		}
-		return BotActions.isPassable(bot.level(), feet.above())
-			&& BotActions.isPassable(bot.level(), feet.above(2));
+		if (!BotActions.isPassable(bot.level(), feet.above())) {
+			return "no headroom at " + feet.above().toShortString();
+		}
+		if (!BotActions.isPassable(bot.level(), feet.above(2))) {
+			return "no headroom above " + feet.above(2).toShortString();
+		}
+		return null;
+	}
+
+	boolean canClimb(AIBrainPlayer bot, BlockPos log) {
+		return climbBlocker(bot, log) == null;
 	}
 
 	/** Cheapest filler the bot actually carries; null means "no pillar today". */
@@ -453,6 +525,7 @@ public final class GatherWoodTask implements BotTask {
 		json.addProperty("error", message == null ? (ok ? null : "") : message);
 		json.addProperty("ticks", ticks);
 		json.addProperty("trees_felled", treesFelled);
+		json.addProperty("trees_abandoned", treesAbandoned);
 		json.addProperty("floating_logs_left", floating);
 		json.addProperty("failed_breaks", failedBreaks);
 		json.addProperty("columns_built", columnsBuilt);
