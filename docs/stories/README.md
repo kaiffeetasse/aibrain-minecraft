@@ -168,6 +168,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [OPS-4](OPS-4-konfig-validierung-doctor.md) | Konfig-Validierung und `doctor` | P1 | H1 | M |
 | [OPS-5](OPS-5-oeffentliche-bestenliste.md) | Öffentliche Bestenliste je LLM | P2 | H2 | XL |
 | [OPS-6](OPS-6-parallelbetrieb-cron-und-entwicklung.md) | Labor-Cron und Entwicklung ohne Konflikte — **Schritte 1–4 fertig/entschieden 2026-12-07** (Union-Merge, `run_id`/`host`/`commit`, deterministisches `PROGRESS.md`, `serverlock.py`/`flock`, `sync_repo.sh --branch main` + `check.sh --quick`, Git-Hooks, direkter Push statt PR); offen: nur macOS-Nachweis AC4b | P0 | H1 | M |
+| [OPS-7](OPS-7-multi-version.md) | Ein Server, viele Client-Versionen (ViaVersion/ViaBackwards; 26.4 + ältere Clients) + Update-Runbook | P1 | H1 | M |
 | [OPS-7](OPS-7-repo-historie-verkleinern.md) | Repo-Historie verkleinern (optional) | P2 | H2 | S |
 
 ### QA – Prüfverfahren
