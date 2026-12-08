@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-08 04:16:19 · 11/11 Szenarien bestanden
+Stand: 2026-12-08 09:31:00 · 11/11 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -18,13 +18,13 @@ Stand: 2026-12-08 04:16:19 · 11/11 Szenarien bestanden
 
 ## Letzte Läufe
 
-- 2026-12-08 04:16:19 · `bench-B6-torches-8` · PASS · gained minecraft:torch✓
-- 2026-12-08 04:13:55 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓
-- 2026-12-08 04:08:40 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓
-- 2026-12-08 04:03:40 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
-- 2026-12-08 03:58:05 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
-- 2026-12-08 03:55:10 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
-- 2026-12-08 03:51:25 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
-- 2026-12-08 03:48:40 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
-- 2026-12-08 03:45:54 · `bench-B7-wood-under-attack` · PASS · gained_tag #minecraft:logs✓, score bench_zk✓, alive✓
-- 2026-12-08 03:44:19 · `bench-B7-wood-under-attack` · FAIL · gained_tag #minecraft:logs✓, score bench_zk✗, alive✓
+- 2026-12-08 09:31:00 · `bench-B8-stone-pickaxe` · FAIL · gained minecraft:stone_pickaxe✗, skill gained == nbt delta✓
+- 2026-12-08 09:28:51 · `bench-B8-stone-pickaxe` · FAIL · gained minecraft:stone_pickaxe✗, skill gained == nbt delta✓
+- 2026-12-08 09:23:46 · `bench-B6-torches-8` · FAIL · gained minecraft:torch✗, skill gained == nbt delta✓
+- 2026-12-08 09:23:35 · `bench-B6-torches-8` · FAIL · gained minecraft:torch✗, skill gained == nbt delta✓
+- 2026-12-08 09:23:23 · `bench-B5-sand-8` · FAIL · gained minecraft:sand✗, skill gained == nbt delta✓
+- 2026-12-08 09:22:54 · `bench-B5-sand-8` · FAIL · gained minecraft:sand✗, skill gained == nbt delta✓
+- 2026-12-08 09:07:47 · `bench-B3-wooden-pickaxe` · FAIL · gained minecraft:wooden_pickaxe✗, skill gained == nbt delta✓
+- 2026-12-08 09:05:39 · `bench-B3-wooden-pickaxe` · FAIL · gained minecraft:wooden_pickaxe✗, skill gained == nbt delta✓
+- 2026-12-08 08:55:33 · `bench-B2-stone-10` · PASS · gained minecraft:cobblestone✓, skill gained == nbt delta✓
+- 2026-12-08 08:54:58 · `bench-B2-stone-10` · PASS · gained minecraft:cobblestone✓, skill gained == nbt delta✓
