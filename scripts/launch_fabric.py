@@ -60,6 +60,11 @@ def main() -> int:
         help="per-client instance dir (default <root>/client); mods/assets/libraries stay shared",
     )
     parser.add_argument("--display", default=os.environ.get("DISPLAY", ":99"), help="X display for LWJGL")
+    parser.add_argument(
+        "--account-file",
+        default="",
+        help="JSON mit {name, uuid, access_token} (z. B. ~/.secrets/mc-account.json); ohne: offline, accessToken 0",
+    )
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
@@ -113,17 +118,32 @@ def main() -> int:
     ]
     if args.server:
         command.append(f"-Dconnector.server={args.server}")
+    # Online-mode login: a real Microsoft session turns the headless client into
+    # a normal player (CON-1). Without an account file we stay offline with token 0.
+    username = args.username
+    access_token = "0"
+    account_uuid = ""
+    if args.account_file:
+        account = json.loads(Path(args.account_file).expanduser().read_text())
+        if not account.get("access_token"):
+            raise SystemExit(f"{args.account_file}: kein access_token")
+        username = account.get("name") or username
+        access_token = account["access_token"]
+        account_uuid = account.get("uuid") or ""
+
     command += [
         f"-Dfabric.gameJarPath={root / 'versions' / '26.3' / '26.3.jar'}",
         "-cp", ":".join(jars),
         main_class,
-        "--username", args.username,
+        "--username", username,
         "--version", "26.3",
         "--gameDir", str(game_dir),
         "--assetsDir", str(root / "assets"),
         "--assetIndex", vanilla_json["assetIndex"]["id"],
-        "--accessToken", "0",
+        "--accessToken", access_token,
     ]
+    if account_uuid:
+        command += ["--uuid", account_uuid]
     env = dict(os.environ)
     env["DISPLAY"] = args.display
     print("launching:", " ".join(command[:6]), "…")

@@ -2,6 +2,9 @@
 
 > **Aktueller PO-Plan (vom CEO genehmigt am 2026-12-08, 15:57).** Reihenfolge nach
 > Wirkung, nicht nach Liste:
+> 0. **BOT-12 (P0, CEO 2026-12-08)** — Beharrlichkeit: „no path“ ist kein Ergebnis. Budget-Retry,
+>    Etappen, Umweg, Wiki-/Scan-Suche; Auftrag endet nur mit Erfolg oder belegtem `BLOCKED`.
+>    Abnahme: „fäll 10 Fichten“ ab Spawn auf `mc.kai.gg` ohne Teleport.
 > 1. **TOK-2 AC8** — 20-Block-Stamm vollständig fällen, 0 schwebende Logs; Cancel/Status
 >    ehrlich (Known Issues #26/#27). Abnahme: Lab-Szenario `tall-tree`, 3 Läufe, Weltprobe 0.
 > 2. **TOK-3 Reflexschicht** — angegriffen → kämpfen → weiterarbeiten, ohne LLM.

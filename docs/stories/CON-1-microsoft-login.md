@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage, davon ½ Tag Azure-App-Freigabe abwarten) |
 | **Abhängig von** | – (CON-8 erleichtert den Test, ist aber keine Voraussetzung) |
 | **Quelle** | TODO P1-1, KNOWN_ISSUES #3, TODO „Offene Entscheidungen" 1, BACKLOG #9 („niemals Nutzerpasswörter speichern") |
-| **Status** | offen |
+| **Status** | in Arbeit — **Alternativweg ohne Azure-App implementiert (2026-12-08)** |
 
 ## User Story
 Als Besitzer eines privaten Servers mit `online-mode=true` möchte ich den Companion einmalig mit einem
@@ -226,3 +226,25 @@ Zusätzlich: KNOWN_ISSUES #3 auf „behoben" mit Beleg, `docs/CONNECTOR.md` Absc
 [Microsoft Learn – OAuth 2.0 device authorization grant](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code) ·
 [RaphiMC/MinecraftAuth](https://github.com/RaphiMC/MinecraftAuth) ·
 [HeadlessMC](https://github.com/headlesshq/headlessmc)
+
+## Alternativweg ohne Azure-App (zum schnellen Testen)
+
+Ziel: online-mode heute testen, ohne eine Azure-App zu registrieren. Zwei Wege sind implementiert:
+
+| Weg | Wie | Gültigkeit |
+|---|---|---|
+| **Token aus laufendem Launcher** | Minecraft einmal über den offiziellen Launcher starten (Reiter „Installationen" reicht), dann `python3 scripts/mc_account_import.py --from-process` — liest `--accessToken/--uuid` aus dem Java-Prozess | ~24 h |
+| **PrismLauncher-Import** | In Prism/MultiMC mit dem Microsoft-Konto anmelden, dann `python3 scripts/mc_account_import.py --from-prism` | bis Token-Ablauf |
+
+Danach startet der Connector mit echtem Login:
+
+```bash
+python3 scripts/launch_fabric.py --account-file ~/.secrets/mc-account.json --server mc.kai.gg:25565
+```
+
+`launch_fabric.py` übergibt jetzt `--accessToken` und `--uuid` (vorher hart `0`). Zusätzlich existiert
+`scripts/ms_login.py` (MSAL-Device-Code) — der alte öffentliche Client `00000000402b5328` wird von
+Microsoft inzwischen abgelehnt (`AADSTS700016`), das Skript ist erst mit eigener Azure-Client-ID nutzbar.
+
+Grenzen: Token läuft nach ~24 h ab (kein Refresh im Testweg); für Dauerbetrieb bleibt die eigene
+Azure-App nötig (CON-1, originaler Plan).

@@ -101,6 +101,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [BOT-9](BOT-9-remove-entfernt-entity.md) | `aibrain remove` entfernt den Spieler wirklich | P1 | H1 | S |
 | [BOT-10](BOT-10-bow-llm-timeout.md) | `bow-from-spider`: Timeout einordnen, weitersuchen | P2 | H1 | M |
 | [BOT-11](BOT-11-monster-peaceful.md) | Monster gehen nicht durch „Skipping Entity" verloren | P2 | H1 | S |
+| [BOT-12](BOT-12-beharrlichkeit.md) | Beharrlichkeit: Auftrag erfüllen statt „no path" (Budget-Retry, Etappen, Umweg, Wiki-Suche) | **P0** | H1 | M |
 
 ### CON – Connector (zweiter Körper)
 
