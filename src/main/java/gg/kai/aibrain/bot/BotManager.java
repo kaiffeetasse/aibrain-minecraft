@@ -121,7 +121,7 @@ public final class BotManager {
 		AIBrainPlayer player = new AIBrainPlayer(targetServer, level, profile, information);
 		player.setAfterSpawn(() -> player.snapTo(spawnPos.x, spawnPos.y, spawnPos.z, yaw, pitch));
 
-		CommonListenerCookie cookie = new CommonListenerCookie(profile, 0, information, false);
+		CommonListenerCookie cookie = new CommonListenerCookie(profile, 0, information, false, null);
 		targetServer.getPlayerList().placeNewPlayer(new FakeConnection(), player, cookie);
 		player.runAfterSpawn();
 

@@ -9,6 +9,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.phys.Vec3;
 
@@ -25,7 +27,7 @@ public final class BotCommands {
 
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("aibrain")
-			.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
+			.requires(new PermissionProviderCheck<CommandSourceStack>(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
 			.then(Commands.literal("spawn")
 				.executes(context -> spawn(context.getSource(), "AIBrain"))
 				.then(Commands.argument("name", StringArgumentType.word())
