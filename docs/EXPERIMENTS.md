@@ -61,3 +61,17 @@ Die Spalte „n“ nennt gültige Läufe; INFRA-Läufe (Anbieter 503/Connection 
 - **Entscheidung / nächste Schritte:** E-000 ist die Referenz. Die nächsten Experimente
   (E-001 Makro-Skills, E-003 Übersetzer, E-004 Regeln, E-006 günstiges Modell) vergleichen gegen
   diese Mediane.
+
+## Geplant: E-001 · Decision Models als „System 1" (TOK-6)
+
+- **Frage:** Treffen günstige Decision Models (Option wählen, kein freier Text) dieselbe
+  Entscheidung wie der heutige LLM-Agent — bei welchen Kosten und welcher Latenz?
+- **Daten:** 30 Entscheidungszustände aus E-000-Läufen (Tool-Liste + Zustand + gewählte Aktion
+  + Ergebnis), Optionen je Zustand in zufälliger Reihenfolge.
+- **Varianten:** R = Regeln (TOK-5) · D = DeepSeek-Tool-Call (heute) · M = Microsoft Decision-1
+  (OpenRouter, 0,042 $/1 M Input) · optional S = Strands Decider lokal (2B, CPU).
+- **Metrik:** Übereinstimmung mit der erfolgreichen Aktion, Erfolgsquote bei gleicher Aufgabe,
+  Kosten und Median-Latenz; Urteil nach der Entscheidungsregel oben.
+- **Voraussetzung:** TOK-3 und TOK-5 (Vergleichsarme), TOK-8 (Auswertung). Kein Produktivcode,
+  bis E-001 „besser" oder „gleich" mit klarem Kosten-Vorteil zeigt.
+- **Risiko:** Default-Option-Bias (97,5–99,9 % in der Literatur) → Reihenfolge randomisieren.

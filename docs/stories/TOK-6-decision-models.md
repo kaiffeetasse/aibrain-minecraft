@@ -8,7 +8,27 @@
 | **Aufwand** | L (3–5 Tage): M Client und Adapter, M Datensätze und Messung |
 | **Abhängig von** | TOK-1 (Messung), TOK-2 (Skills als Optionen), TOK-3 (Reflex-Entscheidung als Vergleich), TOK-5 (Regeln als Vergleich, Slot-Extraktion), TOK-8 (Auswertung) |
 | **Quelle** | Auftrag des Projektinhabers (Decision Models ausprobieren); Recherche 2026-12-07 (Quellen unten) |
-| **Status** | offen |
+| **Status** | offen — **recherchiert, nicht implementiert (2026-12-08)** |
+
+## Stand 2026-12-08 (geprüft)
+
+- Recherche vollständig (Tabelle unten, Quellen vom 2026-12-07): Preise und Lizenzen stehen,
+  offene `(?)` sind markiert.
+- **Kein Decision-Provider im Code:** `grep -ri systemone src scripts` → nichts; `docs/EXPERIMENTS.md`
+  führt in E-000 ausdrücklich „kein Decision-Provider".
+- **Kein Experiment gelaufen.** E-000 ist die LLM-Baseline (40 Läufe, 90 % Erfolg, 0,0327 USD
+  pro Erfolg); ein Decision-Model-Vergleich existiert nicht.
+- **Blockiert durch:** TOK-3 (Reflexe als Vergleich), TOK-5 (Regel-Parser), TOK-8 (Auswertung).
+  TOK-1 ist fertig, TOK-2 in Arbeit.
+- **Empfohlener nächster Schritt (E-001, klein):** 30 aufgezeichnete Entscheidungszustände aus
+  E-000 nehmen, Optionen in zufälliger Reihenfolge stellen und drei Wege vergleichen:
+  Regeln (TOK-5) · DeepSeek-Tool-Call · Microsoft Decision-1 über OpenRouter
+  (0,042 $/1 M Input, kein lokales Modell nötig). Metrik: Übereinstimmung mit der Aktion, die
+  im Erfolgslauf gewählt wurde, plus Kosten und Latenz. Lokale Modelle (Strands 2B, Liquid d1-3B)
+  erst danach, weil sie CPU/GPU und Download brauchen.
+- **Fallstrick aus der Forschung:** Decision Models wählen die hervorgehobene Default-Option in
+  97,5–99,9 % der Fälle. Im Test Optionen mischen und die Position protokollieren, sonst misst
+  man die Reihenfolge, nicht die Entscheidung.
 
 ## User Story
 Als Projektinhaber möchte ich messen, ob sehr günstige Decision Models (Modelle, die keinen Text
