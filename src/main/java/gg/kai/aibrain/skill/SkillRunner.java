@@ -39,7 +39,12 @@ public final class SkillRunner {
 
 	/** Runs or queues the tool; returns the JSON answer for the command. */
 	public static synchronized String start(AgentTool tool, AIBrainPlayer bot, JsonObject arguments) {
-		if (running || TaskManager.isBusy()) {
+		// A reflex task (TOK-3) owns the tick for a moment; the tool still has
+		// to be accepted and queued behind it, otherwise every zombie that
+		// shows up between two RCON commands turns a skill call into
+		// "busy" and the caller waits for a result that will never come
+		// (measured 22:16: B7 skill refused, bench hung for 900 s).
+		if (running || (TaskManager.isBusy() && !TaskManager.inReflex())) {
 			return "{\"ok\":false,\"error\":\"busy: another task is running\"}";
 		}
 		name = tool.name();
@@ -65,6 +70,12 @@ public final class SkillRunner {
 			record("{\"ok\":false,\"error\":\"" + exception.getMessage().replace("\"", "'") + "\"}", 0);
 			return "{\"ok\":false,\"error\":\"" + exception.getMessage().replace("\"", "'") + "\"}";
 		}
+	}
+
+	/** Test seam: forget the last queued task (see SkillRunnerReflexTest). */
+	static void resetForTest() {
+		task = null;
+		running = false;
 	}
 
 	/** Called every server tick: finalises the usage record when the task is done. */

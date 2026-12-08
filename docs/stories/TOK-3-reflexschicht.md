@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage) |
 | **Abhängig von** | TOK-2 (unterbrechbare, zielbasierte Makro-Tasks; `onPause`/`onResume`), TOK-1 (Messung B7). Nutzt BOT-4 (Kampf- und Selbstverteidigungs-Fähigkeit) als Aktion |
 | **Quelle** | Auftrag des Projektinhabers („wird er beim Holzfällen angegriffen, tötet er erst den Zombie und macht dann weiter"); Backlog 12, 15 (Tod auf dem Weg, 12 Tode in Folge); LEARNINGS 2026-12-07 „Agent gab beim Tod 1 s vor dem Auto-Respawn auf" |
-| **Status** | in Arbeit 2026-12-08 — Schritte 1–4 gebaut (Pause/Resume-Stack, `ReflexPolicy` mit Hysterese, `ThreatScanner`, `ReflexLayer` mit FIGHT/FLEE/EAT/ESCAPE-Notbehelf, Config-Block). AC1 grün (31 Tabellenfälle + Preempt-Test), AC2 live 3/3 über das neue Lab-Szenario `wood-under-attack`. Weiter bei: 10er-Serie, AC3–AC7. |
+| **Status** | in Arbeit 2026-12-08 21:20 — Schritte 1–4 gebaut (Pause/Resume-Stack, `ReflexPolicy` mit Hysterese, `ThreatScanner`, `ReflexLayer`, FLEE mit Kantenprüfung und Säule, EAT). AC1 grün (177 Tests: 172 + `FleeTargetTest` 5), AC2-Teilbeleg `wood-under-attack` 3/3 (19:28), **AC4 live 10/10 PASS** (`flee-low-hp`, 20:59–21:10: „+3 … +8 über Boden, pillar=yes", 0 Tode), AC5 live 4/10 (`eat-while-working`: `food 14` → Brot 4→2 nach 1,0 s, `min food 14`, Holz +20). Funde: `damage` braucht `minecraft:player_attack` (generic = „invulnerable"), Peaceful verhindert Hungerverlust, Hunger 100 leert 4 Brot in 13 s (Amplifier 30 im Test). Offen: AC2-10er-Serie auf `bench.py`/B7, AC3, AC5-Serie (4/10), AC6, AC7, ESCAPE_HAZARD live, Säule auf Baum statt Boden (KNOWN_ISSUES #30). |
 
 ## User Story
 Als Spieler möchte ich, dass mein Companion bei einem Angriff von selbst zurückschlägt, bei wenig

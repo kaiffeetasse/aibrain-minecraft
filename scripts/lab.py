@@ -21,6 +21,7 @@ import re
 import socket
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -177,6 +178,7 @@ def check_any_item(*names: str, minimum: int = 1):
 # ingot" was already true before it did anything (backlog 13, false PASS
 # 2026-12-07 04:00: bow crafted after 2 steps from leftover string).
 _START_INV: dict[str, int] = {}
+_START_HP = -1.0
 
 
 def check_gained(*wanted: tuple[str, int]):
@@ -389,6 +391,134 @@ def check_alive():
         hp = float(match.group(1))
         return hp > 0, f"HP {hp:g}"
     return run_check
+
+
+def zombies_within(radius: int) -> bool:
+    """Any zombie within <radius> of the bot (the selector is at the bot, not
+    at the RCON origin — `execute if entity` alone is evaluated elsewhere)."""
+    out = cmd(f"execute at {BOT} if entity @e[type=minecraft:zombie,distance=..{radius}] "
+              "run time query gametime")
+    return "game time" in out
+
+
+def zombie_distance_detail() -> str:
+    for radius in (4, 8, 12, 16, 20, 24, 32):
+        if zombies_within(radius):
+            return f"nearest zombie <= {radius}"
+    return "no zombie within 32"
+
+
+def check_flee(ground_y: float, min_distance: float = 16.0, pillar_blocks: int = 3):
+    """TOK-3 AC4: after the observation window the bot is alive and either
+    every zombie is farther than <min_distance> or it stands <pillar_blocks>
+    above the platform on a pillar (block under the feet is solid)."""
+    def run_check() -> tuple[bool, str]:
+        online_now, detail = bot_status()
+        if not online_now:
+            return False, f"bot offline ({detail})"
+        now = position()
+        if now is None:
+            return False, "position unknown"
+        far = not zombies_within(int(min_distance))
+        height = now[1] - ground_y
+        standing_on_block = not block_open(math.floor(now[0]), math.floor(now[1]) - 1,
+                                           math.floor(now[2]))
+        pillar = height >= pillar_blocks and standing_on_block
+        hp = re.search(r"HP ([\d.]+)", detail)
+        text = (f"HP {hp.group(1) if hp else '?'} · y={now[1]:.1f} ({height:+.0f} über Boden) · "
+                f"{zombie_distance_detail()} · pillar={'yes' if pillar else 'no'}")
+        return far or pillar, text
+    return run_check
+
+
+def check_hp_start(max_hp: float):
+    """The setup really hurt the bot. Without this, a refused `damage` would
+    leave it at 20 HP, it would kill the zombies and AC4 would pass on a run
+    that never tested fleeing (measured 20:06)."""
+    def run_check() -> tuple[bool, str]:
+        if _START_HP < 0:
+            return False, "start HP unknown"
+        return _START_HP <= max_hp, f"start HP {_START_HP:g} (wanted <= {max_hp:g})"
+    return run_check
+
+
+def log_lines_since(offset: int) -> list[str]:
+    try:
+        with LOG.open("r", encoding="utf-8", errors="replace") as handle:
+            handle.seek(offset)
+            return handle.read().splitlines()
+    except OSError:
+        return []
+
+
+def check_no_death():
+    """A death and the auto-respawn that follows would fake a survived AC4 run:
+    measured 20:27 the bot fell off the platform, respawned at 20 HP far away
+    from the zombies and the "distance > 16" check passed. The server names the
+    death explicitly ("Virtual player 'AIBrain' died: …")."""
+    def run_check() -> tuple[bool, str]:
+        deaths = [line for line in log_lines_since(_RUN_LOG_OFFSET)
+                  if "died:" in line and "'AIBrain'" in line]
+        if deaths:
+            return False, f"{len(deaths)} death(s) in this run: {deaths[0].split('died:')[-1].strip()[:60]}"
+        return True, "no death in this run"
+    return run_check
+
+
+# --- in-run sampling (AC5: food must never drop below 6 while working) ------
+_SAMPLES: list[dict] = []
+_SAMPLE_STOP = threading.Event()
+# 5 samples/s: the EAT reflex reaches food 14 and eats within ~550 ms, so a
+# 1 s cadence missed the crossing (measured 21:16: EAT fired, sampler min 15).
+_SAMPLE_INTERVAL_S = 0.2
+
+
+def _sample_survival() -> dict:
+    food_raw = cmd(f"data get entity {BOT} foodLevel")
+    food_match = re.search(r"data: (-?\d+)", food_raw)
+    hp_raw = cmd(f"data get entity {BOT} Health")
+    hp_match = re.search(r"data: ([\d.]+)f", hp_raw)
+    inv = inventory()
+    return {"t": time.time(),
+            "food": int(food_match.group(1)) if food_match else -1,
+            "hp": float(hp_match.group(1)) if hp_match else -1.0,
+            "bread": inv.get("minecraft:bread", 0)}
+
+
+def _monitor_loop(kind: str) -> None:
+    while not _SAMPLE_STOP.is_set():
+        try:
+            if kind == "hunger":
+                _SAMPLES.append(_sample_survival())
+        except Exception as error:  # noqa: BLE001 — a monitor must never kill the run
+            print(f"  … monitor error: {error}")
+        _SAMPLE_STOP.wait(_SAMPLE_INTERVAL_S)
+
+
+def check_hunger(min_food: int = 6, eat_food: int = 14, window_s: float = 15.0):
+    """TOK-3 AC5: bread fell within <window_s> after food first reached
+    <eat_food>, and food never dropped below <min_food> during the run."""
+    def run_check() -> tuple[bool, str]:
+        if not _SAMPLES:
+            return False, "no samples taken"
+        foods = [sample["food"] for sample in _SAMPLES if sample["food"] >= 0]
+        low = min(foods) if foods else -1
+        first_low = next((sample for sample in _SAMPLES if 0 <= sample["food"] <= eat_food), None)
+        if first_low is None:
+            return False, (f"food never reached {eat_food} (min {low}) — "
+                           f"{len(_SAMPLES)} samples")
+        base = first_low["bread"]
+        ate = next((sample for sample in _SAMPLES
+                    if sample["t"] >= first_low["t"] and sample["bread"] < base), None)
+        if ate is None:
+            return False, (f"no bread eaten after food {first_low['food']} "
+                           f"(bread stayed {base}, min food {low})")
+        delay = ate["t"] - first_low["t"]
+        ok = delay <= window_s and low >= min_food
+        return ok, (f"food {first_low['food']} at first low, bread {base}->{ate['bread']} "
+                    f"after {delay:.1f}s, min food {low} in {len(_SAMPLES)} samples")
+    return run_check
+
 
 
 def check_shelter():
@@ -666,6 +796,92 @@ SCENARIOS: list[dict] = [
                    ("alive", check_alive())],
         "timeout": 1500,
     },
+    {
+        "id": "flee-low-hp",
+        "title": "Flucht auf 6 HP vor drei Zombies (TOK-3 AC4)",
+        "goal": "Mit 6 HP und drei Zombies bei ~5 Blöcken: fliehen oder eine Säule bauen "
+                "und nach 60 s noch leben.",
+        # AC4 asks for a snapshot after 60 s, not a finished skill: the task is
+        # cut when the observation window ends. Direct skill call, no LLM.
+        "tool": 'gather_wood {"count":10,"radius":8}',
+        # Test setup (documented, no /give to the agent): a 17x17 dirt platform
+        # with two trees, natural spawning off, night. The filler (32 dirt) is
+        # what the story allows for the pillar fallback; the sword is what a
+        # player would carry. The damage type matters: `damage … 14` (generic)
+        # is refused as "Target is invulnerable", `player_attack` lands.
+        # settle_s: a fresh spawn is invulnerable for a moment (measured 20:09).
+        "settle_s": 3,
+        "setup": ["gamerule spawn_monsters false", "difficulty normal", "time set midnight",
+                  "effect clear AIBrain",
+                  "fill 632 119 552 648 119 568 minecraft:dirt",
+                  "fill 631 120 551 649 132 569 minecraft:air",
+                  "fill 640 120 560 640 123 560 minecraft:oak_log",
+                  "setblock 641 124 560 minecraft:oak_leaves[persistent=false]",
+                  "fill 644 120 563 644 123 563 minecraft:oak_log",
+                  "setblock 645 124 563 minecraft:oak_leaves[persistent=false]",
+                  "tp AIBrain 640.5 120 560.5",
+                  "damage AIBrain 14 minecraft:player_attack",
+                  'summon minecraft:zombie 645.5 120 560.5 {Tags:["flee_z"],PersistenceRequired:1b}',
+                  'summon minecraft:zombie 635.5 120 564.5 {Tags:["flee_z"],PersistenceRequired:1b}',
+                  'summon minecraft:zombie 642.5 120 555.5 {Tags:["flee_z"],PersistenceRequired:1b}'],
+        "teardown": ["kill @e[tag=flee_z]", "gamerule spawn_monsters true",
+                     "fill 631 120 551 649 132 569 minecraft:air",
+                     "difficulty peaceful", "time set day"],
+        "start_inventory": {"minecraft:stone_sword": 1, "minecraft:dirt": 32},
+        "observe_s": 60,
+        "checks": [("hp_start", check_hp_start(8)),
+                   ("flee", check_flee(120.0)),
+                   ("no_death", check_no_death()),
+                   ("alive", check_alive())],
+        "timeout": 900,
+    },
+    {
+        "id": "eat-while-working",
+        "title": "Hunger beim Holzfällen (TOK-3 AC5)",
+        "goal": "Mit Hungereffekt und 4 Brot isst der Bot selbstständig weiter, ohne unter "
+                "6 Hunger zu fallen.",
+        # Direct skill call, no LLM: the EAT reflex has to interrupt the wood
+        # task and the task has to resume. Eight small oaks give the 20 logs.
+        # Hunger amplifier: AC5 names `hunger 30 100`, but at amplifier 100 the
+        # food drain is ~3/s (measured 20:05: bread 4->0 within 13 s, food 0 at
+        # 25 s) — no 4-bread start can keep food above 6 for 30 s. Amplifier 30
+        # reaches food <= 14 after ~10 s, eats within 2 s and stays above 6
+        # (measured 20:23: 20->15 in 14 s, bread 4->2 at 16 s). Documented
+        # deviation, see story status. Difficulty must be normal: on Peaceful
+        # food never decreases (measured 20:20: exhaustion rose to 4 and the
+        # level stayed 20).
+        "tool": 'gather_wood {"count":20,"radius":10}',
+        "setup": ["gamerule spawn_monsters false", "difficulty normal", "time set day",
+                  "effect clear AIBrain",
+                  "fill 632 119 552 648 119 568 minecraft:dirt",
+                  "fill 631 120 551 649 132 569 minecraft:air",
+                  "fill 636 120 556 636 123 556 minecraft:oak_log",
+                  "setblock 636 124 556 minecraft:oak_leaves[persistent=false]",
+                  "fill 640 120 556 640 123 556 minecraft:oak_log",
+                  "setblock 640 124 556 minecraft:oak_leaves[persistent=false]",
+                  "fill 644 120 556 644 123 556 minecraft:oak_log",
+                  "setblock 644 124 556 minecraft:oak_leaves[persistent=false]",
+                  "fill 636 120 560 636 123 560 minecraft:oak_log",
+                  "setblock 636 124 560 minecraft:oak_leaves[persistent=false]",
+                  "fill 644 120 560 644 123 560 minecraft:oak_log",
+                  "setblock 644 124 560 minecraft:oak_leaves[persistent=false]",
+                  "fill 636 120 564 636 123 564 minecraft:oak_log",
+                  "setblock 636 124 564 minecraft:oak_leaves[persistent=false]",
+                  "fill 640 120 564 640 123 564 minecraft:oak_log",
+                  "setblock 640 124 564 minecraft:oak_leaves[persistent=false]",
+                  "fill 644 120 564 644 123 564 minecraft:oak_log",
+                  "setblock 644 124 564 minecraft:oak_leaves[persistent=false]",
+                  "tp AIBrain 640.5 120 560.5",
+                  "effect give AIBrain minecraft:hunger 45 30"],
+        "teardown": ["effect clear AIBrain", "gamerule spawn_monsters true",
+                     "fill 631 120 551 649 132 569 minecraft:air",
+                     "difficulty peaceful", "time set day"],
+        "start_inventory": {"minecraft:stone_axe": 1, "minecraft:bread": 4},
+        "monitor": "hunger",
+        "checks": [("hunger", check_hunger()),
+                   ("wood", check_gained_wood(10))],
+        "timeout": 1200,
+    },
 ]
 
 
@@ -920,6 +1136,12 @@ def run_scenario(scenario: dict) -> dict:
     global _RUN_LOG_OFFSET
     _RUN_LOG_OFFSET = log_start
     time.sleep(3)
+    # A freshly spawned body is invulnerable for a moment; setup that has to
+    # hurt the bot (AC4: damage 14) waits a little longer (measured 20:09:
+    # `damage … player_attack` answered "Target is invulnerable" 2 s after spawn).
+    settle = float(scenario.get("settle_s") or 0.0)
+    if settle > 0:
+        time.sleep(settle)
     # Monsters only spawn above Peaceful. Reset to Peaceful for every run (so a
     # stray zombie cannot kill the bot during a building scenario) and let a
     # mob scenario raise the difficulty itself via setup.
@@ -928,17 +1150,42 @@ def run_scenario(scenario: dict) -> dict:
         cmd(command)
     start = position()
     inv_start = inventory()
-    global _START_INV
+    global _START_INV, _START_HP
     _START_INV = dict(inv_start)
+    online_hp, hp_detail = bot_status()
+    hp_match = re.search(r"HP ([\d.]+)", hp_detail)
+    _START_HP = float(hp_match.group(1)) if online_hp and hp_match else -1.0
+
+    monitor = None
+    if scenario.get("monitor"):
+        _SAMPLES.clear()
+        _SAMPLE_STOP.clear()
+        monitor = threading.Thread(target=_monitor_loop, args=(scenario["monitor"],),
+                                   daemon=True)
+        monitor.start()
 
     tool = scenario.get("tool")
+    observe = float(scenario.get("observe_s") or 0.0)
     if tool:
         print(" ", cmd(f"aibrain tool {tool}").strip()[:160])
-        final = wait_for_task(scenario.get("timeout", 900), skill=tool.split()[0] if tool else None)
+        if observe > 0:
+            time.sleep(observe)
+            final = cmd("aibrain status")
+        else:
+            final = wait_for_task(scenario.get("timeout", 900),
+                                  skill=tool.split()[0] if tool else None)
     else:
         task_text = fill_placeholders(scenario["task"], start)
         print(" ", cmd(f"aibrain task {task_text}").strip()[:120])
-        final = wait_for_agent(scenario.get("timeout", 900))
+        if observe > 0:
+            time.sleep(observe)
+            final = cmd("aibrain status")
+        else:
+            final = wait_for_agent(scenario.get("timeout", 900))
+
+    if monitor is not None:
+        _SAMPLE_STOP.set()
+        monitor.join(timeout=5)
 
     # An agent that never started says nothing about the scenario. Measured
     # 2026-12-06 20:05: a manually started server had no DEEPSEEK_API_KEY, the
@@ -957,6 +1204,11 @@ def run_scenario(scenario: dict) -> dict:
             ok, detail = False, f"check error: {error}"
         results.append({"name": name, "ok": ok, "detail": detail})
         print(f"  [{'PASS' if ok else 'FAIL'}] {name} — {detail}")
+
+    # The observation window only measured; the task itself is cut here so the
+    # bot does not wander off into a different scenario (AC4/AC5).
+    if observe > 0:
+        print("  stop after observation:", cmd("aibrain stop").strip()[:80])
 
     # Undo documented test setup (e.g. randomTickSpeed) even when a check threw:
     # the world must look vanilla again for the next scenario.
@@ -1000,7 +1252,17 @@ def run_scenario(scenario: dict) -> dict:
         "start": start,
         "steps": steps,
         "first_craft_step": first_craft,
+        "hp_start": _START_HP,
     }
+    if scenario.get("monitor") and _SAMPLES:
+        foods = [sample["food"] for sample in _SAMPLES if sample["food"] >= 0]
+        record["samples"] = {
+            "n": len(_SAMPLES),
+            "min_food": min(foods) if foods else -1,
+            "last_food": _SAMPLES[-1]["food"],
+            "first_bread_drop": next((sample["bread"] for sample in _SAMPLES
+                                      if sample["bread"] < _SAMPLES[0]["bread"]), None),
+        }
     if tool:
         record["skill"] = last_skill_result()
     append_run(record)

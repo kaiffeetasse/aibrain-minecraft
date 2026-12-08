@@ -108,7 +108,7 @@ public final class TaskManager {
 	}
 
 	/** Test seam: install a running task without a server tick (see TaskManagerPreemptTest). */
-	static void installCurrentForTest(BotTask task) {
+	public static void installCurrentForTest(BotTask task) {
 		current = task;
 	}
 

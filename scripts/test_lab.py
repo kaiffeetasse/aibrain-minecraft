@@ -144,5 +144,38 @@ class LastSkillResultTest(unittest.TestCase):
         self.assertFalse(json.loads(match.group(1))["ok"])
 
 
+class HungerCheckTest(unittest.TestCase):
+    """AC5 sampler: the eat has to happen within 15 s of the first low food,
+    and food must never drop below 6 (the run is judged from samples, not from
+    what the agent claims)."""
+
+    def samples(self, rows):
+        return [{"t": t, "food": food, "hp": 20.0, "bread": bread} for t, food, bread in rows]
+
+    def check(self, rows):
+        with mock.patch.object(lab, "_SAMPLES", self.samples(rows)):
+            return lab.check_hunger()()
+
+    def test_eat_within_window_and_food_above_six_passes(self):
+        ok, detail = self.check([(0.0, 18, 4), (5.0, 14, 4), (6.0, 20, 2), (30.0, 16, 2)])
+        self.assertTrue(ok, detail)
+        self.assertIn("min food 14", detail)
+
+    def test_late_eat_fails(self):
+        ok, detail = self.check([(0.0, 14, 4), (20.0, 18, 2)])
+        self.assertFalse(ok)
+        self.assertIn("after 20.0s", detail)
+
+    def test_food_below_six_fails_even_when_eaten(self):
+        ok, detail = self.check([(0.0, 14, 4), (2.0, 20, 2), (3.0, 5, 2)])
+        self.assertFalse(ok)
+        self.assertIn("min food 5", detail)
+
+    def test_no_low_food_never_eats_fails(self):
+        ok, detail = self.check([(0.0, 20, 4), (5.0, 18, 4)])
+        self.assertFalse(ok)
+        self.assertIn("food never reached 14", detail)
+
+
 if __name__ == "__main__":
     unittest.main()
