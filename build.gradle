@@ -28,6 +28,12 @@ processResources {
 	def version = project.version
 	inputs.property "version", version
 
+	// BIZ-2: the role presets live once, in config/aibrain/roles/ — the mod
+	// bundles them as classpath fallbacks, the web console reads the same files.
+	from("config/aibrain/roles") {
+		into "roles"
+	}
+
 	filesMatching("fabric.mod.json") {
 		expand "version": version
 	}

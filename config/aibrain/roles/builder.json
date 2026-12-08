@@ -1,0 +1,19 @@
+{
+  "id": "builder",
+  "displayName": "Bauarbeiter",
+  "icon": "🧱",
+  "priceTier": "specialist",
+  "prompt": "ROLE builder — you are a builder, nothing else. Your job is structures: gather the material you need, then place floors, walls and roofs with build_box or place_block, and verify the result before you stop. You cannot fight mobs or mine ores for profit.",
+  "tools": [
+    "get_state", "scan_blocks", "inventory", "move_to",
+    "mine_block", "mine_nearest", "place_block", "build_box",
+    "obtain_item", "ensure_item", "craft", "collect_items",
+    "wait", "chat", "guide_search", "guide_read", "finish"
+  ],
+  "skills": ["build_box"],
+  "capabilities": {
+    "can": ["Bauen mit build_box", "Blöcke setzen", "Material besorgen", "Werkzeug craften"],
+    "cannot": ["Kampf", "Erz abbauen", "Handeln", "Angeln"]
+  },
+  "limits": { "maxSteps": 20, "maxRuntimeMin": 10 }
+}

@@ -9,7 +9,16 @@ import { Badge, StatusDot } from "@/components/ui/badge";
 import { Field, Input } from "@/components/ui/input";
 import { describeError } from "@/lib/error-text";
 
-type SessionInfo = { host: string; port: number; bot: string; connectedForSeconds: number };
+type SessionInfo = { host: string; port: number; bot: string; role?: string | null; connectedForSeconds: number };
+type Role = {
+  id: string;
+  displayName: string;
+  icon: string;
+  priceTier: string;
+  tools: string[];
+  skills: string[];
+  capabilities: { can: string[]; cannot: string[] };
+};
 type State = { players?: string; status?: string; bot?: string } | null;
 type Quota = {
   tier: string;
@@ -122,6 +131,8 @@ export default function ConnectPage() {
   const [token, setToken] = useState("");
   const [task, setTask] = useState("chop 10 logs");
   const [session, setSession] = useState<SessionInfo | null>(null);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [role, setRoleId] = useState("allrounder");
   const [state, setState] = useState<State>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
@@ -175,10 +186,21 @@ export default function ConnectPage() {
     }
   }, [token]);
 
+  const loadRoles = useCallback(async () => {
+    try {
+      const response = await fetch("/api/roles", { headers: token ? { "x-aibrain-token": token } : {} });
+      const answer = (await response.json()) as { ok: boolean; roles?: Role[] };
+      if (answer.ok && answer.roles) setRoles(answer.roles);
+    } catch {
+      /* the console stays usable without the presets */
+    }
+  }, [token]);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadQuota();
-  }, [loadQuota]);
+    void loadRoles();
+  }, [loadQuota, loadRoles]);
 
   const refresh = useCallback(async () => {
     try {
@@ -210,7 +232,7 @@ export default function ConnectPage() {
     setBusy("connect");
     if (token.trim()) sessionStorage.setItem("aibrain_token", token);
     localStorage.setItem(STORAGE, JSON.stringify({ host, port, bot }));
-    const answer = await call({ action: "connect", host, port: Number(port), password, bot });
+    const answer = await call({ action: "connect", host, port: Number(port), password, bot, role });
     setBusy(null);
     if (answer.ok && answer.session) {
       setSession(answer.session);
@@ -241,6 +263,20 @@ export default function ConnectPage() {
     if (!answer.quota && action !== "spawn" && action !== "remove") void loadQuota();
   }
 
+  async function switchRole(id: string) {
+    setBusy("role");
+    const answer = await call({ action: "role", role: id === "allrounder" ? "" : id });
+    setBusy(null);
+    if (answer.state) setState((current) => ({ ...current, ...answer.state }));
+    if (answer.ok) {
+      setRoleId(id);
+      if (answer.session) setSession(answer.session);
+      push("ok", `Rolle: ${id === "allrounder" ? "Alleskönner" : id}`);
+    } else {
+      push("fail", describeError(answer.error, answer.detail));
+    }
+  }
+
   async function disconnect() {
     await call({}, "DELETE");
     setSession(null);
@@ -254,6 +290,9 @@ export default function ConnectPage() {
   const isWorking = taskLabel !== "keine Aufgabe" && taskLabel !== "no task yet";
   const uptime = session ? Math.floor(session.connectedForSeconds / 60) : 0;
   const botOnline = Boolean(session && state?.players?.includes(session.bot));
+  const activeRole = roles.find((entry) => entry.id === role) ?? null;
+  const skillBlocked = (skill: string) =>
+    Boolean(activeRole && activeRole.tools.length > 0 && !activeRole.tools.includes(skill) && !activeRole.skills.includes(skill));
 
   const quotaChip = quota ? (
     <Badge tone={quota.exhausted ? "danger" : quota.watermark ? "neutral" : "accent"}>
@@ -370,12 +409,64 @@ export default function ConnectPage() {
           </Card>
 
           <Card>
+            <CardHead
+              title="Rolle"
+              hint="Weniger Tools = kürzerer Prompt, weniger Fehlgriffe"
+              action={
+                activeRole ? (
+                  <Badge tone={activeRole.id === "allrounder" ? "neutral" : "accent"}>{activeRole.priceTier}</Badge>
+                ) : null
+              }
+            />
+            <CardBody className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {roles.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => void switchRole(entry.id)}
+                    disabled={!session || busy !== null}
+                    className={
+                      "rounded-[3px] border px-2 py-1 text-[11.5px] transition-colors disabled:opacity-40 " +
+                      (entry.id === role
+                        ? "border-accent/60 bg-accent/10 text-accent"
+                        : "border-line text-muted hover:text-foreground")
+                    }
+                  >
+                    <span aria-hidden>{entry.icon} </span>
+                    {entry.displayName}
+                  </button>
+                ))}
+                {roles.length === 0 ? <p className="text-[11.5px] text-muted">Presets nicht ladbar (/api/roles).</p> : null}
+              </div>
+              {activeRole ? (
+                <div className="flex flex-col gap-1.5">
+                  <p className="text-[11.5px] text-muted">
+                    <span className="text-foreground">Kann:</span> {activeRole.capabilities.can.join(" · ")}
+                  </p>
+                  {activeRole.capabilities.cannot.length > 0 ? (
+                    <p className="text-[11.5px] text-muted">
+                      <span className="text-foreground">Kann nicht:</span> {activeRole.capabilities.cannot.join(" · ")}
+                    </p>
+                  ) : null}
+                  {activeRole.tools.length > 0 ? (
+                    <p className="font-mono text-[10.5px] leading-relaxed text-muted">
+                      {activeRole.tools.length} Tools registriert: {activeRole.tools.join(", ")}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+              {!session ? <p className="text-[11px] text-muted">Rolle gilt ab Verbindung.</p> : null}
+            </CardBody>
+          </Card>
+
+          <Card>
             <CardHead title="Schnellstart" hint="Läuft ohne LLM, deterministisch" />
             <CardBody className="flex flex-col gap-2">
               <Button
                 variant="secondary"
                 onClick={() => run("skill", "gather_wood", { count: 10 })}
-                disabled={!session || busy !== null}
+                disabled={!session || busy !== null || skillBlocked("gather_wood")}
                 className="justify-start"
               >
                 <TreePine size={14} strokeWidth={1.8} /> Holzfäller: 10 Holz

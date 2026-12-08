@@ -152,6 +152,39 @@ public final class BotCommands {
 					context.getSource().sendSuccess(() -> Component.literal(line), false);
 					return 1;
 				}))
+			.then(Commands.literal("role")
+				.executes(context -> {
+					context.getSource().sendSuccess(
+						() -> Component.literal(gg.kai.aibrain.agent.AgentController.roleStatus()), false);
+					return 1;
+				})
+				.then(Commands.literal("list")
+					.executes(context -> {
+						StringBuilder builder = new StringBuilder("ROLES");
+						for (var preset : gg.kai.aibrain.agent.RolePreset.all()) {
+							builder.append(" || ").append(preset.summary());
+						}
+						builder.append(" || allrounder (Alleskönner, keine Rollenmaske)");
+						context.getSource().sendSuccess(() -> Component.literal(builder.toString()), false);
+						return 1;
+					}))
+				.then(Commands.literal("reload")
+					.executes(context -> {
+						String answer = gg.kai.aibrain.agent.AgentController.reloadRole();
+						context.getSource().sendSuccess(() -> Component.literal(answer), false);
+						return 1;
+					}))
+				.then(Commands.argument("name", StringArgumentType.word())
+					.executes(context -> {
+						String answer = gg.kai.aibrain.agent.AgentController.setRole(
+							StringArgumentType.getString(context, "name"));
+						if (answer.startsWith("FAIL")) {
+							context.getSource().sendFailure(Component.literal(answer));
+							return 0;
+						}
+						context.getSource().sendSuccess(() -> Component.literal(answer), false);
+						return 1;
+					})))
 			.then(Commands.literal("usage")
 				.executes(context -> {
 					context.getSource().sendSuccess(
@@ -205,7 +238,15 @@ public final class BotCommands {
 							String name = StringArgumentType.getString(context, "name");
 							var tool = gg.kai.aibrain.agent.AgentController.registry().get(name);
 							if (tool == null) {
-								context.getSource().sendFailure(Component.literal("Unbekanntes Tool: " + name));
+								// BIZ-2 AC1: name the role, not just "unknown" — a tool the
+								// build has but the role does not is a different failure.
+								var preset = gg.kai.aibrain.agent.AgentController.role();
+								String error = preset == null
+									? "Unbekanntes Tool: " + name
+									: "tool not available for role '" + preset.id() + "': " + name
+										+ " (allowed: " + String.join(",",
+											gg.kai.aibrain.agent.AgentController.registry().names()) + ")";
+								context.getSource().sendFailure(Component.literal(error));
 								return 0;
 							}
 							com.google.gson.JsonObject args;

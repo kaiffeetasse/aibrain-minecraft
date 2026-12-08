@@ -7,6 +7,8 @@ import type { RconTarget } from "./rcon";
  */
 export type Session = RconTarget & {
   bot: string;
+  /** BIZ-2: active specialist role, null = all-rounder. */
+  role: string | null;
   createdAt: number;
   lastSeen: number;
 };
@@ -14,8 +16,13 @@ export type Session = RconTarget & {
 const TTL_MS = 2 * 60 * 60 * 1000;
 let active: Session | null = null;
 
-export function putSession(input: RconTarget & { bot: string }): Session {
-  active = { ...input, createdAt: Date.now(), lastSeen: Date.now() };
+export function putSession(input: RconTarget & { bot: string; role?: string | null }): Session {
+  active = { ...input, role: input.role ?? null, createdAt: Date.now(), lastSeen: Date.now() };
+  return active;
+}
+
+export function setSessionRole(role: string | null): Session | null {
+  if (active) active.role = role;
   return active;
 }
 
@@ -40,6 +47,7 @@ export function publicSession(session: Session | null) {
     host: session.host,
     port: session.port,
     bot: session.bot,
+    role: session.role,
     connectedForSeconds: Math.round((Date.now() - session.createdAt) / 1000),
   };
 }

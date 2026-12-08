@@ -30,7 +30,12 @@ public final class AgentController {
 
 	private static final Gson GSON = new Gson();
 	private static final LlmClient CLIENT = new LlmClient();
+	/** Every tool the mod has; a role narrows this into {@link #active}. */
 	private static final ToolRegistry REGISTRY = new ToolRegistry();
+	/** BIZ-2: null = all-rounder, otherwise the active specialist preset. */
+	private static volatile RolePreset role;
+	/** Registry the model sees right now: REGISTRY or a role subset of it. */
+	private static volatile ToolRegistry active = REGISTRY;
 	/**
 	 * TOK-1: one counter for every LLM call, one usage.jsonl line per task.
 	 * Created lazily: the unit tests instantiate this class without Fabric's
@@ -64,7 +69,85 @@ public final class AgentController {
 
 	/** Tool lookup for {@code /aibrain tool} — the same registry the model sees. */
 	public static ToolRegistry registry() {
-		return REGISTRY;
+		return active;
+	}
+
+	// --- specialist roles (BIZ-2) -------------------------------------------
+
+	/**
+	 * Switches the tool set and the prompt. Refused while a task runs: the model
+	 * already holds the old schema list, so a mid-task switch would be a lie.
+	 */
+	public static synchronized String setRole(String id) {
+		if (state != State.IDLE) {
+			return "FAIL role: agent busy (" + status() + ") — stop the task first";
+		}
+		if (id == null || id.isBlank() || RolePreset.ALLROUNDER.equalsIgnoreCase(id.trim())) {
+			role = null;
+			active = REGISTRY;
+			return status_line() + " || all " + REGISTRY.size() + " tools registered";
+		}
+		RolePreset preset;
+		try {
+			preset = RolePreset.load(id.trim());
+		} catch (RuntimeException error) {
+			return "FAIL role: " + error.getMessage();
+		}
+		if (preset == null) {
+			return "FAIL role: unknown role '" + id + "' (known: " + String.join(", ", RolePreset.ids()) + ")";
+		}
+		ToolRegistry subset = REGISTRY.filtered(preset.tools());
+		if (subset.size() == 0) {
+			return "FAIL role: '" + preset.id() + "' lists no tool that this build registers";
+		}
+		role = preset;
+		active = subset;
+		StringBuilder known = new StringBuilder();
+		for (String name : preset.tools()) {
+			if (REGISTRY.get(name) == null) {
+				known.append(known.length() == 0 ? "" : ",").append(name);
+			}
+		}
+		AIBrainMod.LOGGER.info("Role set to {} ({}/{} tools registered{})", preset.id(), subset.size(),
+			REGISTRY.size(), known.length() == 0 ? "" : ", not in this build: " + known);
+		return status_line() + " || tools " + subset.size() + "/" + REGISTRY.size()
+			+ (known.length() == 0 ? "" : " || unknown in this build: " + known);
+	}
+
+	/** Re-reads the active role JSON (AC5: edit the preset, no restart). */
+	public static synchronized String reloadRole() {
+		RolePreset current = role;
+		if (current == null) {
+			return "ROLE allrounder || reload: no active role preset";
+		}
+		return "reload: " + setRole(current.id());
+	}
+
+	public static RolePreset role() {
+		return role;
+	}
+
+	/** One line for {@code /aibrain role} and the web console. */
+	public static String roleStatus() {
+		return status_line() + " || tools " + active.size() + "/" + REGISTRY.size();
+	}
+
+	private static String status_line() {
+		RolePreset current = role;
+		if (current == null) {
+			return "ROLE allrounder";
+		}
+		return "ROLE " + current.id() + " (" + current.displayName() + ", " + current.priceTier() + ")";
+	}
+
+	/** Effective step budget: the role may tighten it, never raise it. */
+	private static int maxSteps() {
+		RolePreset current = role;
+		int global = AIBrainConfig.maxSteps();
+		if (current == null || current.maxSteps() <= 0) {
+			return global;
+		}
+		return Math.min(global, current.maxSteps());
 	}
 
 	private static State state = State.IDLE;
@@ -144,12 +227,13 @@ public final class AgentController {
 		resetWait();
 		history.clear();
 		gg.kai.aibrain.agent.tools.CoreTools.resetSearchGuard();
-		history.add(message("system", systemPrompt() + gg.kai.aibrain.memory.SkillStore.promptBlock(task)));
+		history.add(message("system", rolePrompt() + systemPrompt() + gg.kai.aibrain.memory.SkillStore.promptBlock(task)));
 		history.add(message("user", task));
 		state = State.THINKING;
 		lastResult = "agent running: " + task;
 		sendRequest();
-		AIBrainMod.LOGGER.info("Agent task started: {} (model {}, {} tools)", task, AIBrainConfig.model(), REGISTRY.all().size());
+		AIBrainMod.LOGGER.info("Agent task started: {} (model {}, role {}, {} tools)", task, AIBrainConfig.model(),
+			role == null ? RolePreset.ALLROUNDER : role.id(), active.size());
 		return true;
 	}
 
@@ -180,7 +264,7 @@ public final class AgentController {
 	public static String status() {
 		return switch (state) {
 			case IDLE -> lastResult;
-			case THINKING -> "thinking (step " + step + "/" + AIBrainConfig.maxSteps() + ")";
+			case THINKING -> "thinking (step " + step + "/" + maxSteps() + ")";
 			case ACTING -> "acting: " + TaskManager.currentStatus();
 		};
 	}
@@ -311,8 +395,8 @@ public final class AgentController {
 
 	private static void sendRequest() {
 		step++;
-		if (step > AIBrainConfig.maxSteps()) {
-			fail("step limit reached (" + AIBrainConfig.maxSteps() + ")");
+		if (step > maxSteps()) {
+			fail("step limit reached (" + maxSteps() + ")");
 			return;
 		}
 		String notice = null;
@@ -325,7 +409,7 @@ public final class AgentController {
 		}
 		JsonArray messages = buildRequest(history, notice, Math.max(8, AIBrainConfig.maxHistoryMessages()));
 		state = State.THINKING;
-		pending = CLIENT.chat(messages, REGISTRY.schemas());
+		pending = CLIENT.chat(messages, active.schemas());
 		requestDeadline = System.currentTimeMillis() + (AIBrainConfig.timeoutSeconds() + 15) * 1000L;
 	}
 
@@ -424,9 +508,16 @@ public final class AgentController {
 				fail("agent is looping: the same call (" + name + ") repeated four times without progress");
 				return;
 			}
-			AgentTool tool = REGISTRY.get(name);
+			AgentTool tool = active.get(name);
 			if (tool == null) {
-				appendToolResult(callId, "{\"ok\":false,\"error\":\"unknown tool: " + name + "\"}");
+				// BIZ-2 AC1: a tool that exists in the build but not in the role is
+				// a plain refusal, never a silent fallback to a similar tool.
+				String error = REGISTRY.get(name) != null
+					? "tool not available for role '" + (role == null ? RolePreset.ALLROUNDER : role.id())
+						+ "' (allowed: " + String.join(",", active.names()) + ")"
+					: "unknown tool: " + name;
+				appendToolResult(callId, "{\"ok\":false,\"error\":\"" + escape(error) + "\"}");
+				AIBrainMod.LOGGER.info("Tool {} refused: {}", name, error);
 				callIndex++;
 				continue;
 			}
@@ -578,6 +669,27 @@ public final class AgentController {
 		}
 		String single = json.replace('\n', ' ');
 		return single.length() <= 600 ? single : single.substring(0, 600) + "…(" + single.length() + " chars)";
+	}
+
+	/**
+	 * The role paragraph is prepended, not merged into the shared prompt: the
+	 * specialist gets a shorter, single-purpose instruction and the generic
+	 * text stays the same for every role.
+	 */
+	private static String rolePrompt() {
+		RolePreset current = role;
+		if (current == null) {
+			return "";
+		}
+		StringBuilder builder = new StringBuilder(current.prompt());
+		builder.append("\n\nTOOLS\nYou have exactly ").append(active.size())
+			.append(" tools: ").append(String.join(", ", active.names())).append('.');
+		if (!current.cannot().isEmpty()) {
+			builder.append("\nOut of scope: ").append(String.join(", ", current.cannot()))
+				.append(". If the task needs any of that, say so with finish(success=false) instead of trying.");
+		}
+		builder.append("\n\n");
+		return builder.toString();
 	}
 
 	private static String systemPrompt() {

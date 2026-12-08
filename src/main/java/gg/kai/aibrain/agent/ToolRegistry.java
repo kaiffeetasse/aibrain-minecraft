@@ -21,6 +21,30 @@ public final class ToolRegistry {
 		return tools.get(name);
 	}
 
+	/**
+	 * BIZ-2: a role gets its own registry. Tools outside the allowlist are not
+	 * registered at all, so they never reach the model's schema list (shorter
+	 * prompt, fewer wrong grabs) and a direct call cannot run them.
+	 */
+	public ToolRegistry filtered(java.util.Collection<String> allowed) {
+		ToolRegistry subset = new ToolRegistry();
+		for (String name : allowed) {
+			AgentTool tool = tools.get(name);
+			if (tool != null) {
+				subset.tools.put(name, tool);
+			}
+		}
+		return subset;
+	}
+
+	public java.util.Set<String> names() {
+		return tools.keySet();
+	}
+
+	public int size() {
+		return tools.size();
+	}
+
 	public Collection<AgentTool> all() {
 		return tools.values();
 	}

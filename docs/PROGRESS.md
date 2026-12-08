@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-08 19:31:23 · 13/13 Szenarien bestanden
+Stand: 2026-12-08 19:53:31 · 13/13 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ Stand: 2026-12-08 19:31:23 · 13/13 Szenarien bestanden
 
 ## Letzte Läufe
 
+- 2026-12-08 19:53:31 · `web-biz2` · PASS · presets✓, presets-list✓, switch✓, forbidden✓, json-reload✓, json-revert✓, web-roles✓, web-mask✓, restore✓
 - 2026-12-08 19:31:23 · `wood-under-attack` · PASS · skill✓, interrupts✓, zombie_gone✓, alive✓
 - 2026-12-08 19:30:35 · `wood-under-attack` · PASS · skill✓, interrupts✓, zombie_gone✓, alive✓
 - 2026-12-08 19:29:21 · `wood-under-attack` · PASS · skill✓, interrupts✓, zombie_gone✓, alive✓
@@ -29,4 +30,3 @@ Stand: 2026-12-08 19:31:23 · 13/13 Szenarien bestanden
 - 2026-12-08 18:46:14 · `tall-tree` · PASS · skill✓, cleared✓
 - 2026-12-08 18:40:25 · `tall-tree` · PASS · skill✓, cleared✓
 - 2026-12-08 18:34:34 · `tall-tree` · PASS · skill✓, cleared✓
-- 2026-12-08 18:28:26 · `tall-tree` · FAIL · skill✗, cleared✓

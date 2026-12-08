@@ -1,0 +1,19 @@
+{
+  "id": "miner",
+  "displayName": "Minenarbeiter",
+  "icon": "⛏️",
+  "priceTier": "specialist",
+  "prompt": "ROLE miner — you are a miner, nothing else. Your job is stone, sand, gravel, dirt and visible ores: locate the resource, mine the requested count, collect the drops, and stop. You cannot build structures, fight mobs or farm.",
+  "tools": [
+    "get_state", "scan_blocks", "inventory", "move_to",
+    "mine_block", "mine_nearest", "mine_resource", "collect_items",
+    "craft", "ensure_item", "wait", "chat",
+    "guide_search", "guide_read", "finish"
+  ],
+  "skills": ["mine_resource"],
+  "capabilities": {
+    "can": ["Stein und Erz abbauen", "Bruchstein sammeln", "Spitzhacke craften"],
+    "cannot": ["Bauen", "Kampf", "Bäume fällen", "Handeln"]
+  },
+  "limits": { "maxSteps": 12, "maxRuntimeMin": 5 }
+}

@@ -2,7 +2,8 @@ import { getAccount } from "@/lib/accounts";
 import { requireAuth } from "@/lib/auth";
 import { completeTask, hostAllowed, quotaState, refundStart, runtimeCapMs, startTask } from "@/lib/quota";
 import { type RconTarget, rconWith } from "@/lib/rcon";
-import { type Session, clearSession, getSession, publicSession, putSession } from "@/lib/session";
+import { roleAllowsSkill, roleById, loadRoles } from "@/lib/roles";
+import { type Session, clearSession, getSession, publicSession, putSession, setSessionRole } from "@/lib/session";
 import { HOST_PATTERN, TargetError, validateTarget } from "@/lib/targets";
 
 /**
@@ -25,6 +26,21 @@ function accountId(request: Request): string {
 }
 
 /**
+ * BIZ-2: the role is applied in the execution path, right before the start.
+ * If the mod does not confirm `ROLE <id>`, the task is rejected instead of
+ * running with the all-rounder tool set while the UI shows a specialist.
+ */
+async function applyRole(target: RconTarget, role: string | null): Promise<string | null> {
+  if (!role) return null;
+  try {
+    const output = await rconWith(target, `aibrain role ${role}`, 15000);
+    return new RegExp(`^ROLE ${role}\\b`).test(output.trim()) ? null : output.trim().slice(0, 200);
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+/**
  * Every agent start goes through the entitlement gate (BIZ-1): check and
  * decrement happen atomically before RCON, a rejected start consumes nothing.
  * Free-tier runs also get a hard stop timer, so "max. Laufzeit" is real.
@@ -35,6 +51,11 @@ async function runAccounted(
   target: RconTarget,
   input: { source: "task" | "skill"; task: string; command: string },
 ) {
+  const roleProblem = await applyRole(target, session.role);
+  if (roleProblem) {
+    return noStore({ ok: false, error: "role_rejected", detail: roleProblem }, 409);
+  }
+
   const id = accountId(request);
   let started: ReturnType<typeof startTask>;
   try {
@@ -84,7 +105,10 @@ async function snapshot(host: string, port: number, password: string, bot: strin
   const status = await rconWith(target, "aibrain status").catch(
     (error: Error) => `status failed: ${error.message}`,
   );
-  return { players, status, bot };
+  const role = await rconWith(target, "aibrain role").catch(
+    (error: Error) => `role failed: ${error.message}`,
+  );
+  return { players, status, role, bot };
 }
 
 export async function GET(request: Request) {
@@ -112,6 +136,7 @@ type Body = {
   port?: number;
   password?: string;
   bot?: string;
+  role?: string;
   task?: string;
   skill?: string;
   args?: Record<string, unknown>;
@@ -142,6 +167,11 @@ export async function POST(request: Request) {
     }
     if (!password) return noStore({ ok: false, error: "RCON password required" }, 400);
     if (!BOT_NAME.test(bot)) return noStore({ ok: false, error: "bot name: 3-16 letters, digits, _" }, 400);
+    const role = (body?.role ?? "").trim() || null;
+    if (role && !(await roleById(role))) {
+      const known = (await loadRoles()).map((preset) => preset.id);
+      return noStore({ ok: false, error: "unknown_role", detail: `role '${role}' unbekannt (${known.join(", ")})` }, 400);
+    }
 
     try {
       const account = getAccount(accountId(request));
@@ -176,7 +206,11 @@ export async function POST(request: Request) {
 
     try {
       const players = await rconWith({ host, port, password }, "list");
-      putSession({ host, port, password, bot });
+      putSession({ host, port, password, bot, role });
+      const applied = await applyRole({ host, port, password }, role);
+      if (applied) {
+        return noStore({ ok: false, error: "role_rejected", detail: applied }, 409);
+      }
       return noStore({ ok: true, session: publicSession(getSession()), state: { players } });
     } catch (error) {
       return noStore(
@@ -193,6 +227,27 @@ export async function POST(request: Request) {
   if (action === "spawn") {
     const output = await rconWith(target, "aibrain spawn");
     return noStore({ ok: true, output, state: await snapshot(session.host, session.port, session.password, session.bot) });
+  }
+
+  if (action === "role") {
+    const role = (body?.role ?? "").trim();
+    if (!role) {
+      setSessionRole(null);
+      const output = await rconWith(target, "aibrain role allrounder");
+      return noStore({ ok: true, output, session: publicSession(getSession()), state: await snapshot(session.host, session.port, session.password, session.bot) });
+    }
+    if (!(await roleById(role))) {
+      return noStore({ ok: false, error: "unknown_role", detail: `role '${role}' unbekannt` }, 400);
+    }
+    const problem = await applyRole(target, role);
+    if (problem) return noStore({ ok: false, error: "role_rejected", detail: problem }, 409);
+    setSessionRole(role);
+    return noStore({
+      ok: true,
+      output: `ROLE ${role}`,
+      session: publicSession(getSession()),
+      state: await snapshot(session.host, session.port, session.password, session.bot),
+    });
   }
 
   if (action === "task") {
@@ -213,6 +268,19 @@ export async function POST(request: Request) {
     const args = (body?.args ?? {}) as Record<string, unknown>;
     if (!ALLOWED_SKILLS.has(skill)) {
       return noStore({ ok: false, error: `skill not allowed: ${skill}` }, 400);
+    }
+    if (session.role) {
+      const preset = await roleById(session.role);
+      if (preset && !roleAllowsSkill(preset, skill)) {
+        return noStore(
+          {
+            ok: false,
+            error: "skill_not_in_role",
+            detail: `${preset.displayName} kann das nicht — erlaubt: ${preset.skills.join(", ") || preset.tools.slice(0, 6).join(", ")}`,
+          },
+          400,
+        );
+      }
     }
     const payload = JSON.stringify(args);
     if (payload.length > 200) return noStore({ ok: false, error: "args too long" }, 400);
