@@ -1,0 +1,76 @@
+skip B1-wood-10 rep 0 (already recorded)
+
+=== B1-wood-10 rep 1 (en) start [614.5, 102, 578.5] ===
+  prompt: chop 10 logs
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: chop 10 logs
+  … AGENT busy || thinking (step 5/200) || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: walk[5/25 digging 624,91,576] || acting: waiting for solid ground to plan to 627, 87, 59
+  … AGENT busy || acting: walk[19/20 digging 627,87,591] || acting: waiting for solid ground to plan to 627, 87, 5
+  … AGENT busy || acting: walk[1/5] || acting: waiting for solid ground to plan to 629, 87, 591
+  … AGENT busy || acting: walk[1/5] || acting: waiting for solid ground to plan to 629, 87, 591
+  … AGENT busy || acting: mine[631, 87, 591] || acting: mine[631, 87, 591]
+  … AGENT busy || acting: mine[631, 87, 591] || acting: mine[631, 87, 591]
+  … AGENT busy || acting: mine[629, 86, 591] || acting: mine[629, 86, 591]
+  … AGENT busy || acting: mine[629, 86, 591] || acting: mine[629, 86, 591]
+  … AGENT busy || acting: mine[631, 86, 591] || acting: mine[631, 86, 591]
+  … AGENT busy || acting: mine[631, 86, 591] || acting: mine[631, 86, 591]
+  … AGENT busy || thinking (step 20/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[629, 88, 591] || acting: mine[629, 88, 591]
+  … AGENT busy || thinking (step 26/200) || acting: waiting for solid ground to plan to 630, 87, 591
+  … AGENT busy || acting: mine[630, 87, 591] || acting: mine[630, 87, 591]
+  … AGENT busy || thinking (step 30/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[631, 85, 591] || acting: mine[631, 85, 591]
+  … AGENT busy || acting: collect[ticks=62] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 34/200) || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 37/200) || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 40/200) || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 44/200) || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 47/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[634, 86, 587] || acting: mine[634, 86, 587]
+  … AGENT busy || acting: collect[ticks=37] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 50/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[634, 87, 587] || acting: mine[634, 87, 587]
+  … AGENT busy || acting: collect[ticks=34] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 54/200) || acting: collect[ticks=0]
+  … AGENT idle || OK agent: Chopped spruce logs by hand and collected the drops. Verified with inventory: 11 minec
+  … AGENT idle || OK agent: Chopped spruce logs by hand and collected the drops. Verified with inventory: 11 minec
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +11
+     [PASS] alive 
+     usage: calls=55 prompt=637261 completion=3114 usd=0.03930678
+skip B1-wood-10 rep 2 (already recorded)
+
+=== B1-wood-10 rep 3 (en) start [616.5, 102, 579.5] ===
+  prompt: chop 10 logs
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: chop 10 logs
+  … AGENT busy || acting: walk[4/18] || acting: waiting for solid ground to plan to 629, 92, 583
+  … AGENT busy || acting: mine[630, 92, 583] || acting: mine[630, 92, 583]
+  … AGENT busy || thinking (step 6/200) || acting: mine[630, 93, 583]
+  … AGENT busy || acting: mine[630, 95, 583] || acting: mine[630, 95, 583]
+  … AGENT busy || acting: mine[630, 97, 583] || acting: mine[630, 97, 583]
+  … AGENT busy || thinking (step 15/200) || acting: waiting for solid ground to plan to 632, 86, 598
+  … AGENT busy || acting: walk[1/3] || acting: waiting for solid ground to plan to 630, 84, 596
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 2/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 25/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT idle || OK agent: Chopped 10 spruce logs. Started with no tools at (616,87,579) on a snowy spruce hillsi
+  … AGENT idle || OK agent: Chopped 10 spruce logs. Started with no tools at (616,87,579) on a snowy spruce hillsi
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +10
+     [PASS] alive 
+     usage: calls=26 prompt=268541 completion=2500 usd=0.007018812
+skip B1-wood-10 rep 4 (already recorded)
+
+2 runs, 2 valid, 2 passed
+| Aufgabe | n | Erfolg (95 %-Wilson) | Ø Calls | Ø Tokens | Ø USD | Ø Dauer |
+|---|---|---|---|---|---|---|
+| B1-wood-10 | 5 (+2 INFRA) | 5/5 (100 % [57–100]) | 9 | 72233 | 0.0022 | 80 s |
+| B2-stone-10 | 5 | 4/5 (80 % [38–96]) | 17 | 148584 | 0.0039 | 190 s |
+| B3-wooden-pickaxe | 5 | 4/5 (80 % [38–96]) | 16 | 120388 | 0.0039 | 50 s |
+| B4-kill-zombie | 5 | 5/5 (100 % [57–100]) | 6 | 42373 | 0.0017 | 30 s |
+| B5-sand-8 | 5 | 4/5 (80 % [38–96]) | 9 | 68452 | 0.0020 | 90 s |
+| B6-torches-8 | 4 (+1 INFRA) | 4/4 (100 % [51–100]) | 32 | 318318 | 0.0071 | 135 s |
+| B7-wood-under-attack | 5 | 4/5 (80 % [38–96]) | 9 | 67747 | 0.0030 | 90 s |
+| B8-stone-pickaxe | 5 | 5/5 (100 % [57–100]) | 57 | 622927 | 0.0437 | 210 s |

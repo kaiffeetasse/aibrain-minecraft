@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-07 23:51:24 · 11/11 Szenarien bestanden
+Stand: 2026-12-08 04:16:19 · 11/11 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -18,13 +18,13 @@ Stand: 2026-12-07 23:51:24 · 11/11 Szenarien bestanden
 
 ## Letzte Läufe
 
-- 2026-12-07 23:51:24 · `wood-to-sword` · PASS · sticks✓, sword✓, wood✓
-- 2026-12-07 23:47:56 · `kill-zombie-drops` · PASS · drops✓
-- 2026-12-07 23:47:03 · `wood-to-sword` · FAIL · sticks✓, sword✓, wood✗
-- 2026-12-07 23:43:22 · `shelter-night` · PASS · alive✓, shelter✓
-- 2026-12-07 23:42:47 · `shelter-night` · PASS · alive✓, shelter✓
-- 2026-12-07 23:42:23 · `shelter-night` · PASS · alive✓, shelter✓
-- 2026-12-07 23:40:02 · `shelter-night` · PASS · alive✓, shelter✓
-- 2026-12-07 21:13:11 · `fish-with-rod` · PASS · fish✓, fish_tool✓
-- 2026-12-07 21:11:12 · `fish-with-rod` · FAIL · fish✓, fish_tool✗
-- 2026-12-07 21:06:06 · `fish-with-rod` · PASS · fish✓
+- 2026-12-08 04:16:19 · `bench-B6-torches-8` · PASS · gained minecraft:torch✓
+- 2026-12-08 04:13:55 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓
+- 2026-12-08 04:08:40 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓
+- 2026-12-08 04:03:40 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
+- 2026-12-08 03:58:05 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
+- 2026-12-08 03:55:10 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
+- 2026-12-08 03:51:25 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
+- 2026-12-08 03:48:40 · `bench-B8-stone-pickaxe` · PASS · gained minecraft:stone_pickaxe✓
+- 2026-12-08 03:45:54 · `bench-B7-wood-under-attack` · PASS · gained_tag #minecraft:logs✓, score bench_zk✓, alive✓
+- 2026-12-08 03:44:19 · `bench-B7-wood-under-attack` · FAIL · gained_tag #minecraft:logs✓, score bench_zk✗, alive✓

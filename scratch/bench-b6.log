@@ -1,0 +1,40 @@
+
+=== B6-torches-8 rep 0 (de) start [616.5, 102, 579.5] ===
+  prompt: mach 8 fackeln
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: mach 8 fackeln
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 2/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 5/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 10/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 15/200) || acting: place[617, 102, 580]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || thinking (step 17/200) || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || thinking (step 19/200) || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: mine[615, 101, 582] || acting: mine[615, 101, 582]
+  … AGENT busy || acting: mine[615, 101, 582] || acting: mine[615, 101, 582]
+  … AGENT busy || thinking (step 25/200) || acting: mine[615, 99, 582]
+  … AGENT busy || acting: mine[615, 96, 582] || acting: mine[615, 96, 582]
+  … AGENT busy || acting: mine[615, 94, 582] || acting: mine[615, 94, 582]
+  … AGENT busy || thinking (step 32/200) || acting: mine[614, 94, 582]
+  … AGENT busy || thinking (step 34/200) || acting: mine[615, 94, 583]
+  … AGENT busy || acting: mine[616, 94, 584] || acting: mine[616, 94, 584]
+  … AGENT busy || acting: mine[616, 94, 584] || acting: mine[616, 94, 584]
+  … AGENT busy || thinking (step 39/200) || acting: collect[ticks=0]
+  … AGENT idle || OK agent: Crafted 8 torches (32 torch items). Mined spruce logs, crafted planks/sticks/wooden pi
+  … AGENT idle || OK agent: Crafted 8 torches (32 torch items). Mined spruce logs, crafted planks/sticks/wooden pi
+  -> PASS
+     [PASS] gained minecraft:torch +32
+     usage: calls=43 prompt=424273 completion=2749 usd=0.014711772
+
+1 runs, 1 valid, 1 passed
+| Aufgabe | n | Erfolg (95 %-Wilson) | Ø Calls | Ø Tokens | Ø USD | Ø Dauer |
+|---|---|---|---|---|---|---|
+| B1-wood-10 | 1 | 0/1 (0 % [0–79]) | 1 | 6453 | 0.0017 | 23 s |
+| B2-stone-10 | 0 | — | — | — | — | — |
+| B3-wooden-pickaxe | 0 | — | — | — | — | — |
+| B4-kill-zombie | 0 | — | — | — | — | — |
+| B5-sand-8 | 0 | — | — | — | — | — |
+| B6-torches-8 | 1 | 1/1 (100 % [21–100]) | 43 | 427022 | 0.0147 | 200 s |
+| B7-wood-under-attack | 0 | — | — | — | — | — |
+| B8-stone-pickaxe | 0 | — | — | — | — | — |

@@ -8,7 +8,7 @@
 | **Aufwand** | M (1–2 Tage) für Zähler und `bench.py`, danach ein Tag Baseline-Läufe |
 | **Abhängig von** | – . Nutzt, wenn vorhanden: OPS-1 (Welt-Template, fester Seed), AI-1 (`task_id`, Tier-Feld). AI-1 Schritt 5 verweist ausdrücklich auf diesen Zähler |
 | **Quelle** | VISION §4, §5, §10.3; TODO P2 „Kosten"; Auftrag des Projektinhabers (einfache Dinge kosten zu viele Tokens) |
-| **Status** | offen |
+| **Status** | **fertig 2026-12-08** — Zähler, `bench.py`, Baseline E-000 (40 gültige Läufe), s. Akzeptanzkriterien |
 
 ## User Story
 Als Projektinhaber möchte ich für eine feste Liste einfacher Aufgaben wissen, wie viele
@@ -170,24 +170,37 @@ Abo-Kalkulation (VISION §10.3) rechnen.
    AI-1 Schritt 9.
 
 ## Akzeptanzkriterien
-- [ ] AC1 `./gradlew test`: `UsageMeterTest` prüft Summen, Phasen, Kostenformel (Abweichung
+- [x] AC1 `./gradlew test`: `UsageMeterTest` prüft Summen, Phasen, Kostenformel (Abweichung
   < 1e-9 gegen handgerechnete Werte) und die Schätzung ohne `usage` (`estimated=true`).
   `UsageParseTest` deckt DeepSeek-Antworten mit und ohne Cache-Felder ab.
-- [ ] AC2 Nach einer Aufgabe über `/aibrain task` enthält `usage.jsonl` genau eine neue Zeile, die
+  — belegt 2026-12-08 02:10: `./gradlew test` + `scripts/check.sh --quick` grün (93 Java-Tests,
+  47 Python-Tests).
+- [x] AC2 Nach einer Aufgabe über `/aibrain task` enthält `usage.jsonl` genau eine neue Zeile, die
   `docs/schemas/usage.schema.json` erfüllt (Prüfung mit `python3 -m jsonschema` oder einem
   Minimalvalidator in `scripts/test_usage_schema.py`).
-- [ ] AC3 `scripts/usage_from_log.py` findet für 5 beliebige Aufgaben dieselbe Summe
+  — belegt: Lauf `20261208-010614-3481` (`warte 5 sekunden…`) → eine Zeile, `calls=2`,
+  `usd=0.00193554`; `scripts/test_usage_schema.py` prüft alle Zeilen gegen das Schema.
+- [x] AC3 `scripts/usage_from_log.py` findet für 5 beliebige Aufgaben dieselbe Summe
   `prompt+completion` wie `usage.jsonl` (Abweichung 0) und dieselbe Zahl Calls.
-- [ ] AC4 `bench.py --task all --reps 5 --variant A` erzeugt 40 Datensätze `kind:"bench"`, davon
+  — belegt 2026-12-08 02:46: `--last 5` → 5 Aufgaben, 0 Abweichungen
+  (`scratch/ac3_usage_from_log.txt`, u. a. 200/200 Calls und 3.912.394 Tokens bei `20261208-022813-0a5e`).
+- [x] AC4 `bench.py --task all --reps 5 --variant A` erzeugt 40 Datensätze `kind:"bench"`, davon
   ≤ 4 INFRA. Jeder gültige Datensatz hat `passed`, `checks`, `usage.llm.calls`,
   `usage.llm.usd` und `duration_s`.
-- [ ] AC5 Erfolg wird nur aus RCON/NBT/Scoreboard abgeleitet. Ein Test mit absichtlich leerem Lauf
+  — belegt 2026-12-08 04:08–04:18: **40 gültige** Datensätze, 3 INFRA (2× `Connection reset`,
+  1× `HTTP 503 service is too busy`; mit dem erweiterten `classify_infra` neu bewertet und mit
+  `--resume` nachgespielt). Feldprüfung: 40/40 vollständig.
+- [x] AC5 Erfolg wird nur aus RCON/NBT/Scoreboard abgeleitet. Ein Test mit absichtlich leerem Lauf
   (`aibrain stop` direkt nach Start) ergibt `passed:false` für B1, auch wenn die Agentenantwort
   „done" lautet.
-- [ ] AC6 `docs/EXPERIMENTS.md` enthält die Baseline-Tabelle (8 Aufgaben × Variante A) mit
+  — belegt: `--stop-after 3` → `passed:false`, `gained_tag #minecraft:logs +0` (Datensatz
+  `2026-12-08T01:06:51`, in `runs.jsonl` als `control:true` markiert und aus dem Bericht gefiltert).
+- [x] AC6 `docs/EXPERIMENTS.md` enthält die Baseline-Tabelle (8 Aufgaben × Variante A) mit
   Erfolgsquote, Median Calls, Median Tokens, Median USD und Median Dauer.
-- [ ] AC7 Laufzeit-Overhead des Zählers: < 1 ms je LLM-Aufruf (gemessen im Unit-Test über
+  — belegt: Abschnitt E-000 zwischen den Auto-Markern, erzeugt aus `scripts/bench.py --report`.
+- [x] AC7 Laufzeit-Overhead des Zählers: < 1 ms je LLM-Aufruf (gemessen im Unit-Test über
   10.000 `addLlm`-Aufrufe < 50 ms).
+  — belegt im Test `countingOverheadStaysBelowOneMillisecondPerCall` (grün).
 
 ## Testplan
 - **Unit:** `src/test/java/gg/kai/aibrain/agent/UsageMeterTest.java`, `UsageParseTest.java`;

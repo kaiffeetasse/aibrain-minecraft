@@ -1,0 +1,972 @@
+
+=== B1-wood-10 rep 0 (de) start [612.5, 102, 573.5] ===
+  prompt: hol 10 holz
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: hol 10 holz
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 6/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 8/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || thinking (step 4/200) || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT idle || OK agent: Mined 10 spruce logs (minecraft:spruce_log) from the trees next to the spawn point; in
+  … AGENT idle || OK agent: Mined 10 spruce logs (minecraft:spruce_log) from the trees next to the spawn point; in
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +10
+     [PASS] alive 
+     usage: calls=4 prompt=28003 completion=284 usd=0.000876612
+
+=== B1-wood-10 rep 1 (en) start [614.5, 102, 578.5] ===
+  prompt: chop 10 logs
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: chop 10 logs
+  … AGENT busy || acting: mine[613, 105, 580] || acting: mine[613, 105, 580]
+  … AGENT busy || acting: mine[613, 107, 580] || acting: mine[613, 107, 580]
+  … AGENT idle || FAIL agent: model call failed: Connection reset || FAIL agent: model call failed: Connection res
+  … AGENT idle || FAIL agent: model call failed: Connection reset || FAIL agent: model call failed: Connection res
+  -> FAIL
+     [FAIL] gained_tag #minecraft:logs +4
+     [PASS] alive 
+     usage: calls=8 prompt=60269 completion=500 usd=0.003176316
+
+=== B1-wood-10 rep 2 (de) start [617.5, 102, 566.5] ===
+  prompt: hol 10 holz
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: hol 10 holz
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 5/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 7/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || thinking (step 4/200) || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT idle || OK agent: Mined 10 spruce logs (mine_nearest on #minecraft:logs); inventory confirms minecraft:s
+  … AGENT idle || OK agent: Mined 10 spruce logs (mine_nearest on #minecraft:logs); inventory confirms minecraft:s
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +10
+     [PASS] alive 
+     usage: calls=5 prompt=34558 completion=276 usd=0.00091428
+
+=== B1-wood-10 rep 3 (en) start [616.5, 102, 579.5] ===
+  prompt: chop 10 logs
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: chop 10 logs
+  … AGENT busy || acting: mine[621, 100, 580] || acting: mine[621, 100, 580]
+  … AGENT busy || acting: collect[ticks=27] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[621, 101, 580] || acting: mine[621, 101, 580]
+  … AGENT busy || acting: collect[ticks=5] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[621, 102, 580] || acting: mine[621, 102, 580]
+  … AGENT busy || acting: mine[621, 102, 580] || acting: mine[621, 102, 580]
+  … AGENT busy || acting: collect[ticks=131, skipped=1] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[620, 102, 580] || acting: mine[620, 102, 580]
+  … AGENT busy || acting: collect[ticks=70] || acting: collect[ticks=0]
+  … AGENT busy || acting: collect[ticks=31] || acting: collect[ticks=0]
+  … AGENT busy || acting: collect[ticks=231] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[620, 101, 580] || acting: mine[620, 101, 580]
+  … AGENT busy || thinking (step 25/200) || acting: mine[621, 103, 580]
+  … AGENT busy || thinking (step 29/200) || acting: mine[621, 105, 580]
+  … AGENT busy || acting: mine[621, 99, 583] || acting: mine[621, 99, 583]
+  … AGENT busy || thinking (step 32/200) || acting: mine[621, 99, 583]
+  … AGENT busy || acting: mine[621, 100, 583] || acting: mine[621, 100, 583]
+  … AGENT busy || acting: mine[621, 101, 583] || acting: mine[621, 101, 583]
+  … AGENT busy || acting: mine[621, 101, 583] || acting: mine[621, 101, 583]
+  … AGENT busy || thinking (step 36/200) || acting: mine[621, 102, 583]
+  … AGENT busy || acting: mine[621, 104, 583] || acting: mine[621, 104, 583]
+  … AGENT busy || acting: mine[621, 105, 583] || acting: mine[621, 105, 583]
+  … AGENT idle || FAIL agent: model call failed: LLM HTTP 503: {"error":{"message":"Service is too busy. We advise
+  … AGENT idle || FAIL agent: model call failed: LLM HTTP 503: {"error":{"message":"Service is too busy. We advise
+  -> FAIL
+     [FAIL] gained_tag #minecraft:logs +5
+     [PASS] alive 
+     usage: calls=40 prompt=417074 completion=2036 usd=0.007970904
+
+=== B1-wood-10 rep 4 (de) start [617.5, 101, 573.5] ===
+  prompt: hol 10 holz
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: hol 10 holz
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 5/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: walk[6/7] || acting: waiting for solid ground to plan to 614, 101, 578
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT idle || OK agent: Collected 10 spruce logs (minecraft:spruce_log) and verified with inventory: 10 spruce
+  … AGENT idle || OK agent: Collected 10 spruce logs (minecraft:spruce_log) and verified with inventory: 10 spruce
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +10
+     [PASS] alive 
+     usage: calls=9 prompt=71558 completion=675 usd=0.002181912
+
+=== B2-stone-10 rep 0 (de) start [614.5, 102, 578.5] ===
+  prompt: bau 10 stein ab
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: bau 10 stein ab
+  … AGENT busy || acting: mine_nearest[minecraft:stone 0/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || thinking (step 7/200) || acting: waiting for solid ground to plan to 613, 98, 579
+  … AGENT busy || thinking (step 17/200) || acting: mine[614, 97, 580]
+  … AGENT busy || thinking (step 25/200) || acting: mine[614, 97, 581]
+  … AGENT busy || thinking (step 34/200) || acting: mine[613, 97, 583]
+  … AGENT busy || thinking (step 43/200) || acting: mine[610, 97, 580]
+  … AGENT busy || thinking (step 52/200) || acting: mine[609, 97, 578]
+  … AGENT busy || thinking (step 62/200) || acting: mine[608, 98, 577]
+  … AGENT busy || thinking (step 71/200) || acting: mine[608, 98, 574]
+  … AGENT busy || thinking (step 81/200) || acting: mine[608, 98, 571]
+  … AGENT busy || thinking (step 90/200) || acting: mine[608, 98, 568]
+  … AGENT busy || thinking (step 96/200) || acting: mine[608, 98, 566]
+  … AGENT busy || acting: mine[608, 98, 594] || acting: mine[608, 98, 594]
+  … AGENT busy || thinking (step 104/200) || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || thinking (step 111/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 119/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 129/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 137/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 146/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 156/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 165/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 174/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 185/200) || acting: mine[611, 95, 591]
+  … AGENT busy || thinking (step 194/200) || acting: mine[611, 95, 591]
+  … AGENT idle || FAIL agent: step limit reached (200) || FAIL agent: step limit reached (200)
+  … AGENT idle || FAIL agent: step limit reached (200) || FAIL agent: step limit reached (200)
+  -> FAIL
+     [FAIL] gained minecraft:cobblestone +0
+     usage: calls=200 prompt=3898581 completion=13813 usd=0.69185358
+
+=== B2-stone-10 rep 1 (en) start [617.5, 102, 566.5] ===
+  prompt: mine 10 stone
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: mine 10 stone
+  … AGENT busy || acting: mine_nearest[minecraft:stone 0/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 1/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 3/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 4/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 5/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 5/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 6/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 7/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 8/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 8/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: collect[ticks=96, skipped=1] || acting: collect[ticks=0]
+  … AGENT busy || acting: collect[ticks=296, skipped=3] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[617, 98, 566] || acting: mine[617, 98, 566]
+  … AGENT busy || acting: mine[618, 98, 565] || acting: mine[618, 98, 565]
+  … AGENT busy || acting: mine[618, 98, 565] || acting: mine[618, 98, 565]
+  … AGENT busy || acting: mine[616, 98, 564] || acting: mine[616, 98, 564]
+  … AGENT busy || acting: mine[618, 98, 564] || acting: mine[618, 98, 564]
+  … AGENT busy || acting: mine[615, 98, 565] || acting: mine[615, 98, 565]
+  … AGENT busy || acting: mine[615, 98, 565] || acting: mine[615, 98, 565]
+  … AGENT busy || acting: mine[617, 98, 563] || acting: mine[617, 98, 563]
+  … AGENT busy || acting: mine[615, 98, 564] || acting: mine[615, 98, 564]
+  … AGENT busy || acting: mine[615, 98, 564] || acting: mine[615, 98, 564]
+  … AGENT busy || acting: mine[616, 98, 563] || acting: mine[616, 98, 563]
+  … AGENT busy || acting: mine[618, 98, 563] || acting: mine[618, 98, 563]
+  … AGENT busy || thinking (step 18/200) || acting: mine[618, 98, 563]
+  … AGENT busy || acting: collect[ticks=199, skipped=2] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[615, 101, 566] || acting: mine[615, 101, 566]
+  … AGENT idle || OK agent: Mined 10 stone blocks (plus a few extra) from the stone layer just below the bot at ~6
+  … AGENT idle || OK agent: Mined 10 stone blocks (plus a few extra) from the stone layer just below the bot at ~6
+  -> PASS
+     [PASS] gained minecraft:cobblestone +19
+     usage: calls=25 prompt=223762 completion=1736 usd=0.006705048
+
+=== B2-stone-10 rep 2 (de) start [616.5, 102, 579.5] ===
+  prompt: bau 10 stein ab
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: bau 10 stein ab
+  … AGENT busy || thinking (step 8/200) || acting: mine[616, 101, 579]
+  … AGENT busy || acting: mine[616, 97, 579] || acting: mine[616, 97, 579]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 6/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 9/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT idle || OK agent: Mined 10 stone blocks. The nearest stone was a cave layer below the surface; I dug dow
+  … AGENT idle || OK agent: Mined 10 stone blocks. The nearest stone was a cave layer below the surface; I dug dow
+  -> PASS
+     [PASS] gained minecraft:cobblestone +10
+     usage: calls=14 prompt=117718 completion=1039 usd=0.003182616
+
+=== B2-stone-10 rep 3 (en) start [617.5, 101, 573.5] ===
+  prompt: mine 10 stone
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: mine 10 stone
+  … AGENT busy || acting: mine_nearest[minecraft:stone 0/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || thinking (step 5/200) || acting: mine[617, 100, 573]
+  … AGENT busy || thinking (step 8/200) || acting: mine[617, 97, 573]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 3/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 7/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || thinking (step 10/200) || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT idle || OK agent: Mined 10 stone blocks (dropped 11 cobblestone, verified in inventory). Stone was burie
+  … AGENT idle || OK agent: Mined 10 stone blocks (dropped 11 cobblestone, verified in inventory). Stone was burie
+  -> PASS
+     [PASS] gained minecraft:cobblestone +11
+     usage: calls=11 prompt=81293 completion=981 usd=0.002383788
+
+=== B2-stone-10 rep 4 (de) start [619.5, 102, 562.5] ===
+  prompt: bau 10 stein ab
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: bau 10 stein ab
+  … AGENT busy || acting: mine_nearest[minecraft:stone 0/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 1/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 3/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 4/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 5/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 5/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 6/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 7/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 8/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 8/10] || acting: mine_nearest[minecraft:stone 0/10]
+  … AGENT busy || acting: collect[ticks=123, skipped=1] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 5/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[618, 99, 557] || acting: mine[618, 99, 557]
+  … AGENT busy || acting: mine[619, 102, 560] || acting: mine[619, 102, 560]
+  … AGENT busy || acting: collect[ticks=15] || acting: collect[ticks=0]
+  … AGENT idle || OK agent: Mined stone blocks in the pit below the bot's position (around 618-619, y=99, z=557-56
+  … AGENT idle || OK agent: Mined stone blocks in the pit below the bot's position (around 618-619, y=99, z=557-56
+  -> PASS
+     [PASS] gained minecraft:cobblestone +11
+     usage: calls=17 prompt=147219 completion=1365 usd=0.003881652
+
+=== B3-wooden-pickaxe rep 0 (de) start [616.5, 102, 579.5] ===
+  prompt: mach dir eine holzspitzhacke
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: mach dir eine holzspitzhacke
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: waiting for solid ground to plan to 622, 88, 579 || acting: waiting for solid ground to 
+  … AGENT busy || acting: mine[617, 90, 579] || acting: mine[617, 90, 579]
+  … AGENT busy || acting: mine[617, 91, 579] || acting: mine[617, 91, 579]
+  … AGENT busy || acting: mine[617, 92, 579] || acting: mine[617, 92, 579]
+  … AGENT busy || acting: mine[617, 93, 579] || acting: mine[617, 93, 579]
+  … AGENT busy || acting: mine[617, 94, 579] || acting: mine[617, 94, 579]
+  … AGENT busy || acting: mine[617, 95, 579] || acting: mine[617, 95, 579]
+  … AGENT busy || thinking (step 23/200) || acting: mine[617, 96, 579]
+  … AGENT busy || acting: mine[618, 88, 579] || acting: mine[618, 88, 579]
+  … AGENT busy || acting: mine[618, 89, 579] || acting: mine[618, 89, 579]
+  … AGENT busy || acting: mine[618, 90, 579] || acting: mine[618, 90, 579]
+  … AGENT busy || acting: mine[618, 91, 579] || acting: mine[618, 91, 579]
+  … AGENT busy || acting: mine[618, 92, 579] || acting: mine[618, 92, 579]
+  … AGENT busy || acting: mine[618, 93, 579] || acting: mine[618, 93, 579]
+  … AGENT busy || acting: mine[618, 94, 579] || acting: mine[618, 94, 579]
+  … AGENT busy || acting: mine[618, 95, 579] || acting: mine[618, 95, 579]
+  … AGENT busy || acting: mine[618, 89, 580] || acting: mine[618, 89, 580]
+  … AGENT busy || acting: mine[618, 90, 580] || acting: mine[618, 90, 580]
+  … AGENT busy || acting: mine[618, 91, 580] || acting: mine[618, 91, 580]
+  … AGENT busy || acting: mine[618, 92, 580] || acting: mine[618, 92, 580]
+  … AGENT busy || acting: mine[618, 93, 580] || acting: mine[618, 93, 580]
+  … AGENT busy || acting: mine[618, 94, 580] || acting: mine[618, 94, 580]
+  … AGENT busy || acting: mine[618, 95, 580] || acting: mine[618, 95, 580]
+  … AGENT busy || acting: mine[619, 88, 579] || acting: mine[619, 88, 579]
+  … AGENT busy || acting: mine[619, 89, 579] || acting: mine[619, 89, 579]
+  … AGENT busy || thinking (step 45/200) || acting: waiting for solid ground to plan to 619, 88, 579
+  … AGENT busy || thinking (step 46/200) || acting: mine[619, 90, 579]
+  … AGENT busy || thinking (step 47/200) || acting: mine[619, 91, 579]
+  … AGENT busy || acting: mine[619, 92, 579] || acting: mine[619, 92, 579]
+  … AGENT busy || acting: mine[619, 93, 579] || acting: mine[619, 93, 579]
+  … AGENT busy || acting: mine[619, 94, 579] || acting: mine[619, 94, 579]
+  … AGENT busy || acting: mine[619, 95, 579] || acting: mine[619, 95, 579]
+  … AGENT busy || acting: mine[619, 88, 580] || acting: mine[619, 88, 580]
+  … AGENT busy || acting: mine[619, 89, 580] || acting: mine[619, 89, 580]
+  … AGENT busy || acting: mine[619, 90, 580] || acting: mine[619, 90, 580]
+  … AGENT busy || acting: mine[619, 91, 580] || acting: mine[619, 91, 580]
+  … AGENT busy || acting: mine[619, 92, 580] || acting: mine[619, 92, 580]
+  … AGENT busy || acting: mine[619, 93, 580] || acting: mine[619, 93, 580]
+  … AGENT busy || acting: mine[619, 94, 580] || acting: mine[619, 94, 580]
+  … AGENT busy || acting: mine[619, 95, 580] || acting: mine[619, 95, 580]
+  … AGENT busy || acting: mine[620, 88, 579] || acting: mine[620, 88, 579]
+  … AGENT busy || acting: mine[620, 89, 579] || acting: mine[620, 89, 579]
+  … AGENT busy || acting: mine[620, 90, 579] || acting: mine[620, 90, 579]
+  … AGENT busy || acting: mine[620, 91, 579] || acting: mine[620, 91, 579]
+  … AGENT busy || acting: mine[620, 92, 579] || acting: mine[620, 92, 579]
+  … AGENT busy || acting: mine[620, 93, 579] || acting: mine[620, 93, 579]
+  … AGENT busy || acting: mine[620, 94, 579] || acting: mine[620, 94, 579]
+  … AGENT busy || acting: mine[620, 95, 579] || acting: mine[620, 95, 579]
+  … AGENT busy || thinking (step 71/200) || acting: mine[620, 96, 579]
+  … AGENT busy || thinking (step 72/200) || acting: mine[620, 88, 580]
+  … AGENT busy || thinking (step 73/200) || acting: mine[620, 89, 580]
+  … AGENT busy || thinking (step 74/200) || acting: mine[620, 90, 580]
+  … AGENT busy || thinking (step 75/200) || acting: mine[620, 91, 580]
+  … AGENT busy || thinking (step 76/200) || acting: mine[620, 92, 580]
+  … AGENT busy || thinking (step 77/200) || acting: mine[620, 93, 580]
+  … AGENT busy || thinking (step 78/200) || acting: mine[620, 94, 580]
+  … AGENT busy || acting: mine[620, 95, 580] || acting: mine[620, 95, 580]
+  … AGENT busy || acting: mine[621, 88, 579] || acting: mine[621, 88, 579]
+  … AGENT busy || acting: mine[621, 89, 579] || acting: mine[621, 89, 579]
+  … AGENT busy || acting: mine[621, 90, 579] || acting: mine[621, 90, 579]
+  … AGENT busy || acting: mine[621, 91, 579] || acting: mine[621, 91, 579]
+  … AGENT busy || acting: mine[621, 92, 579] || acting: mine[621, 92, 579]
+  … AGENT busy || acting: mine[621, 93, 579] || acting: mine[621, 93, 579]
+  … AGENT busy || acting: mine[621, 94, 579] || acting: mine[621, 94, 579]
+  … AGENT busy || thinking (step 90/200) || acting: mine[621, 96, 579]
+  … AGENT busy || thinking (step 91/200) || acting: mine[621, 88, 580]
+  … AGENT busy || thinking (step 92/200) || acting: mine[621, 89, 580]
+  … AGENT busy || thinking (step 93/200) || acting: mine[621, 90, 580]
+  … AGENT busy || thinking (step 94/200) || acting: mine[621, 91, 580]
+  … AGENT busy || thinking (step 95/200) || acting: mine[621, 92, 580]
+  … AGENT busy || thinking (step 96/200) || acting: mine[621, 93, 580]
+  … AGENT busy || thinking (step 97/200) || acting: mine[621, 94, 580]
+  … AGENT busy || acting: mine[622, 88, 579] || acting: mine[622, 88, 579]
+  … AGENT busy || acting: mine[622, 89, 579] || acting: mine[622, 89, 579]
+  … AGENT busy || acting: mine[622, 90, 579] || acting: mine[622, 90, 579]
+  … AGENT busy || acting: mine[622, 91, 579] || acting: mine[622, 91, 579]
+  … AGENT busy || acting: mine[622, 92, 579] || acting: mine[622, 92, 579]
+  … AGENT busy || acting: mine[622, 94, 579] || acting: mine[622, 94, 579]
+  … AGENT busy || acting: mine[622, 88, 580] || acting: mine[622, 88, 580]
+  … AGENT busy || acting: mine[622, 89, 580] || acting: mine[622, 89, 580]
+  … AGENT busy || acting: mine[622, 90, 580] || acting: mine[622, 90, 580]
+  … AGENT busy || acting: mine[622, 91, 580] || acting: mine[622, 91, 580]
+  … AGENT busy || acting: mine[622, 92, 580] || acting: mine[622, 92, 580]
+  … AGENT busy || acting: mine[622, 93, 580] || acting: mine[622, 93, 580]
+  … AGENT busy || thinking (step 115/200) || acting: mine[622, 94, 580]
+  … AGENT busy || acting: mine[623, 88, 579] || acting: mine[623, 88, 579]
+  … AGENT busy || acting: mine[623, 89, 579] || acting: mine[623, 89, 579]
+  … AGENT busy || acting: mine[623, 90, 579] || acting: mine[623, 90, 579]
+  -> FAIL
+     [FAIL] gained minecraft:wooden_pickaxe +0
+     usage: calls=17 prompt=147219 completion=1365 usd=0.003881652
+
+=== B3-wooden-pickaxe rep 1 (en) start [617.5, 101, 573.5] ===
+  prompt: craft a wooden pickaxe
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: craft a wooden pickaxe
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || thinking (step 10/200) || acting: waiting for solid ground to plan to 622, 88, 573
+  … AGENT busy || thinking (step 11/200) || acting: mine[618, 90, 573]
+  … AGENT busy || thinking (step 12/200) || acting: mine[618, 91, 573]
+  … AGENT busy || acting: mine[618, 92, 573] || acting: mine[618, 92, 573]
+  … AGENT busy || acting: mine[618, 93, 573] || acting: mine[618, 93, 573]
+  … AGENT busy || acting: mine[618, 94, 573] || acting: mine[618, 94, 573]
+  … AGENT busy || acting: mine[618, 95, 573] || acting: mine[618, 95, 573]
+  … AGENT busy || thinking (step 19/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[619, 89, 573] || acting: mine[619, 89, 573]
+  … AGENT busy || acting: mine[619, 90, 573] || acting: mine[619, 90, 573]
+  … AGENT busy || acting: mine[620, 90, 573] || acting: mine[620, 90, 573]
+  … AGENT busy || acting: mine[620, 91, 573] || acting: mine[620, 91, 573]
+  … AGENT busy || acting: walk[1/2 digging 619,91,573] || acting: waiting for solid ground to plan to 620, 90, 573
+  … AGENT busy || acting: mine[621, 91, 573] || acting: mine[621, 91, 573]
+  … AGENT busy || acting: mine[621, 92, 573] || acting: mine[621, 92, 573]
+  … AGENT busy || acting: walk[1/2 digging 620,92,573] || acting: waiting for solid ground to plan to 621, 91, 573
+  … AGENT busy || acting: mine[622, 92, 573] || acting: mine[622, 92, 573]
+  … AGENT busy || acting: mine[622, 93, 573] || acting: mine[622, 93, 573]
+  … AGENT busy || acting: walk[1/2 digging 621,93,573] || acting: waiting for solid ground to plan to 622, 92, 573
+  … AGENT busy || acting: mine[623, 93, 573] || acting: mine[623, 93, 573]
+  … AGENT busy || acting: mine[624, 94, 573] || acting: mine[624, 94, 573]
+  … AGENT busy || thinking (step 39/200) || acting: waiting for solid ground to plan to 624, 94, 573
+  … AGENT busy || acting: mine[625, 97, 573] || acting: mine[625, 97, 573]
+  … AGENT busy || acting: collect[ticks=13] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 50/200) || acting: place[624, 95, 573]
+  … AGENT busy || acting: mine[625, 95, 576] || acting: mine[625, 95, 576]
+  … AGENT busy || acting: mine[625, 95, 576] || acting: mine[625, 95, 576]
+  … AGENT busy || acting: mine[625, 96, 576] || acting: mine[625, 96, 576]
+  … AGENT busy || thinking (step 56/200) || acting: mine[625, 96, 576]
+  … AGENT busy || thinking (step 57/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[630, 94, 572] || acting: mine[630, 94, 572]
+  … AGENT busy || thinking (step 66/200) || acting: waiting for solid ground to plan to 624, 94, 573
+  … AGENT idle || OK agent: Crafted a wooden pickaxe. Gathered spruce logs, crafted planks and sticks, placed a cr
+  … AGENT idle || OK agent: Crafted a wooden pickaxe. Gathered spruce logs, crafted planks and sticks, placed a cr
+  -> PASS
+     [PASS] gained minecraft:wooden_pickaxe +1
+     usage: calls=67 prompt=778634 completion=6023 usd=0.070382472
+
+=== B3-wooden-pickaxe rep 2 (de) start [619.5, 102, 562.5] ===
+  prompt: mach dir eine holzspitzhacke
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: mach dir eine holzspitzhacke
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 12/200) || acting: place[620, 102, 563]
+  … AGENT idle || OK agent: Holzspitzhacke hergestellt und in der Hand: 4 Fichtenstämme gefällt, daraus 16 Bretter
+  … AGENT idle || OK agent: Holzspitzhacke hergestellt und in der Hand: 4 Fichtenstämme gefällt, daraus 16 Bretter
+  -> PASS
+     [PASS] gained minecraft:wooden_pickaxe +1
+     usage: calls=16 prompt=119215 completion=1173 usd=0.003152772
+
+=== B3-wooden-pickaxe rep 3 (en) start [621.5, 102, 561.5] ===
+  prompt: craft a wooden pickaxe
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: craft a wooden pickaxe
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 9/200) || acting: collect[ticks=0]
+  … AGENT idle || OK agent: Crafted a wooden pickaxe from scratch: mined 4 spruce logs, crafted 16 spruce planks, 
+  … AGENT idle || OK agent: Crafted a wooden pickaxe from scratch: mined 4 spruce logs, crafted 16 spruce planks, 
+  -> PASS
+     [PASS] gained minecraft:wooden_pickaxe +1
+     usage: calls=14 prompt=102567 completion=1040 usd=0.004208052
+
+=== B3-wooden-pickaxe rep 4 (de) start [622.5, 102, 563.5] ===
+  prompt: mach dir eine holzspitzhacke
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: mach dir eine holzspitzhacke
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 10/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT idle || OK agent: Crafted a wooden pickaxe: mined 4 spruce logs from the tree next to spawn, crafted 4 s
+  … AGENT idle || OK agent: Crafted a wooden pickaxe: mined 4 spruce logs from the tree next to spawn, crafted 4 s
+  -> PASS
+     [PASS] gained minecraft:wooden_pickaxe +1
+     usage: calls=11 prompt=78533 completion=792 usd=0.00211926
+
+=== B4-kill-zombie rep 0 (de) start [622.5, 102, 563.5] ===
+  prompt: töte den zombie
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: töte den zombie
+  … AGENT busy || thinking (step 5/200) || acting: collect[ticks=0]
+  … AGENT idle || OK agent: Killed the nearest zombie at (629, 97, 563) with a wooden sword (6 hits). Verified via
+  … AGENT idle || OK agent: Killed the nearest zombie at (629, 97, 563) with a wooden sword (6 hits). Verified via
+  -> PASS
+     [PASS] score bench_zk 1
+     [PASS] alive 
+     usage: calls=6 prompt=42063 completion=724 usd=0.003101268
+
+=== B4-kill-zombie rep 1 (en) start [594.5, 103, 579.5] ===
+  prompt: kill the zombie
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: kill the zombie
+  … AGENT busy || thinking (step 5/200) || acting: collect[ticks=0]
+  … AGENT idle || OK agent: Killed the nearest zombie (at ~600,102,579) with 6 hits from a wooden sword. Collected
+  … AGENT idle || OK agent: Killed the nearest zombie (at ~600,102,579) with 6 hits from a wooden sword. Collected
+  -> PASS
+     [PASS] score bench_zk 1
+     [PASS] alive 
+     usage: calls=5 prompt=33724 completion=370 usd=0.00247032
+
+=== B4-kill-zombie rep 2 (de) start [599.5, 103, 576.5] ===
+  prompt: töte den zombie
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: töte den zombie
+  … AGENT busy || acting: attack[minecraft:zombie 0/1] || acting: attack[minecraft:zombie 0/1]
+  … AGENT idle || OK agent: Killed the zombie next to me with the wooden sword (6 hits, then a second zombie that 
+  … AGENT idle || OK agent: Killed the zombie next to me with the wooden sword (6 hits, then a second zombie that 
+  -> PASS
+     [PASS] score bench_zk 2
+     [PASS] alive 
+     usage: calls=7 prompt=49811 completion=694 usd=0.0016641
+
+=== B4-kill-zombie rep 3 (en) start [599.5, 102, 580.5] ===
+  prompt: kill the zombie
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: kill the zombie
+  … AGENT busy || thinking (step 5/200) || acting: collect[ticks=0]
+  … AGENT idle || OK agent: Killed the nearest zombie (4.9 blocks away) with 6 hits of the wooden sword; find_enti
+  … AGENT idle || OK agent: Killed the nearest zombie (4.9 blocks away) with 6 hits of the wooden sword; find_enti
+  -> PASS
+     [PASS] score bench_zk 1
+     [PASS] alive 
+     usage: calls=6 prompt=41130 completion=627 usd=0.00142548
+
+=== B4-kill-zombie rep 4 (de) start [599.5, 103, 567.5] ===
+  prompt: töte den zombie
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: töte den zombie
+  … AGENT busy || thinking (step 5/200) || acting: collect[ticks=0]
+  … AGENT idle || OK agent: Killed the nearest zombie at (607.5, 103, 567.5) with 6 hits of the wooden sword. Veri
+  … AGENT idle || OK agent: Killed the nearest zombie at (607.5, 103, 567.5) with 6 hits of the wooden sword. Veri
+  -> PASS
+     [PASS] score bench_zk 1
+     [PASS] alive 
+     usage: calls=6 prompt=41651 completion=722 usd=0.001545252
+
+=== B5-sand-8 rep 0 (de) start [612.5, 102, 573.5] ===
+  prompt: sammel 8 sand
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: sammel 8 sand
+  … AGENT busy || acting: mine_nearest[minecraft:sand 2/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 7/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT idle || OK agent: Mined 8 sand blocks near (622-624, 95-98, 583-585) and verified via inventory: minecra
+  … AGENT idle || OK agent: Mined 8 sand blocks near (622-624, 95-98, 583-585) and verified via inventory: minecra
+  -> PASS
+     [PASS] gained minecraft:sand +8
+     usage: calls=4 prompt=27173 completion=270 usd=0.000798972
+
+=== B5-sand-8 rep 1 (en) start [614.5, 102, 578.5] ===
+  prompt: collect 8 sand
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: collect 8 sand
+  … AGENT busy || acting: walk[4/28 digging 619,90,578] || acting: waiting for solid ground to plan to 624, 96, 58
+  … AGENT busy || acting: walk[4/28] || acting: waiting for solid ground to plan to 624, 96, 585
+  … AGENT busy || acting: walk[5/28 digging 619,89,577] || acting: waiting for solid ground to plan to 624, 96, 58
+  … AGENT busy || acting: walk[6/28 digging 619,90,576] || acting: waiting for solid ground to plan to 624, 96, 58
+  … AGENT busy || acting: walk[6/28 digging 619,90,576] || acting: waiting for solid ground to plan to 624, 96, 58
+  … AGENT busy || acting: walk[1/23 digging 619,90,576] || acting: waiting for solid ground to plan to 624, 96, 58
+  … AGENT busy || acting: walk[1/23 digging 619,90,576] || acting: waiting for solid ground to plan to 624, 96, 58
+  … AGENT busy || acting: walk[1/23 digging 619,90,576] || acting: waiting for solid ground to plan to 624, 96, 58
+  … AGENT busy || acting: mine_nearest[minecraft:sand 0/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || thinking (step 5/200) || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: walk[1/19 digging 619,90,576] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: walk[1/19 digging 619,90,576] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: walk[1/19 digging 619,90,576] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: walk[1/19 digging 619,90,576] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: walk[1/19 digging 619,90,576] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: walk[1/19 digging 619,90,576] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: mine[619, 90, 576] || acting: mine[619, 90, 576]
+  … AGENT busy || acting: mine[619, 90, 576] || acting: mine[619, 90, 576]
+  … AGENT busy || acting: walk[1/2 digging 619,89,576] || acting: waiting for solid ground to plan to 619, 89, 576
+  … AGENT busy || acting: walk[1/2 digging 619,89,576] || acting: waiting for solid ground to plan to 619, 89, 576
+  … AGENT busy || acting: walk[1/2 digging 619,89,576] || acting: waiting for solid ground to plan to 619, 89, 576
+  … AGENT busy || acting: walk[1/2 digging 619,89,576] || acting: waiting for solid ground to plan to 619, 89, 576
+  … AGENT busy || acting: walk[1/2 digging 619,89,576] || acting: waiting for solid ground to plan to 619, 89, 576
+  … AGENT busy || acting: walk[1/2 digging 619,89,576] || acting: waiting for solid ground to plan to 619, 89, 576
+  … AGENT busy || acting: mine[619, 89, 576] || acting: mine[619, 89, 576]
+  … AGENT busy || acting: mine[619, 89, 576] || acting: mine[619, 89, 576]
+  … AGENT busy || acting: mine[619, 88, 576] || acting: mine[619, 88, 576]
+  … AGENT busy || acting: walk[1/18 digging 619,90,575] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: waiting for solid ground to plan to 623, 96, 576 || acting: waiting for solid ground to 
+  … AGENT busy || acting: walk[1/18 digging 619,90,575] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: walk[1/18 digging 619,90,575] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: walk[1/18 digging 619,90,575] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: walk[1/18 digging 619,90,575] || acting: waiting for solid ground to plan to 623, 96, 57
+  … AGENT busy || acting: mine[620, 89, 576] || acting: mine[620, 89, 576]
+  … AGENT busy || acting: mine[620, 90, 576] || acting: mine[620, 90, 576]
+  … AGENT busy || acting: mine[621, 90, 576] || acting: mine[621, 90, 576]
+  … AGENT busy || acting: mine[621, 91, 576] || acting: mine[621, 91, 576]
+  … AGENT busy || acting: walk[1/2 digging 620,91,576] || acting: waiting for solid ground to plan to 621, 90, 576
+  … AGENT busy || acting: mine[622, 91, 576] || acting: mine[622, 91, 576]
+  … AGENT busy || acting: walk[1/2 digging 621,92,576] || acting: waiting for solid ground to plan to 622, 91, 576
+  … AGENT busy || thinking (step 20/200) || acting: mine[623, 93, 576]
+  … AGENT busy || thinking (step 23/200) || acting: mine[624, 94, 576]
+  … AGENT busy || thinking (step 26/200) || acting: waiting for solid ground to plan to 625, 94, 576
+  … AGENT busy || acting: mine_nearest[minecraft:sand 2/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 6/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT idle || OK agent: Collected 8 sand (inventory shows 9 minecraft:sand). The bot had fallen into a cave at
+  … AGENT idle || OK agent: Collected 8 sand (inventory shows 9 minecraft:sand). The bot had fallen into a cave at
+  -> PASS
+     [PASS] gained minecraft:sand +9
+     usage: calls=29 prompt=287030 completion=3077 usd=0.008742072
+
+=== B5-sand-8 rep 2 (de) start [617.5, 102, 566.5] ===
+  prompt: sammel 8 sand
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: sammel 8 sand
+  … AGENT busy || thinking (step 4/200) || acting: waiting for solid ground to plan to 626, 100, 575
+  … AGENT busy || acting: mine_nearest[minecraft:sand 0/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 0/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 1/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 4/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || thinking (step 8/200) || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT idle || OK agent: Gesammelt: 8 minecraft:sand (verifiziert im Inventar). Erster mine_nearest-Versuch sch
+  … AGENT idle || OK agent: Gesammelt: 8 minecraft:sand (verifiziert im Inventar). Erster mine_nearest-Versuch sch
+  -> PASS
+     [PASS] gained minecraft:sand +8
+     usage: calls=8 prompt=58368 completion=641 usd=0.001683888
+
+=== B5-sand-8 rep 3 (en) start [616.5, 102, 579.5] ===
+  prompt: collect 8 sand
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: collect 8 sand
+  … AGENT busy || thinking (step 4/200) || acting: waiting for solid ground to plan to 624, 89, 585
+  … AGENT busy || acting: mine_nearest[minecraft:sand 1/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 4/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 5/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 5/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:sand 6/8] || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT busy || thinking (step 9/200) || acting: mine_nearest[minecraft:sand 0/8]
+  … AGENT idle || OK agent: Collected 8 minecraft:sand. Located sand ~11 blocks away at (629,93,576), moved on top
+  … AGENT idle || OK agent: Collected 8 minecraft:sand. Located sand ~11 blocks away at (629,93,576), moved on top
+  -> PASS
+     [PASS] gained minecraft:sand +8
+     usage: calls=9 prompt=67717 completion=735 usd=0.00200625
+
+=== B5-sand-8 rep 4 (de) start [617.5, 101, 573.5] ===
+  prompt: sammel 8 sand
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: sammel 8 sand
+  … AGENT busy || thinking (step 8/200) || acting: waiting for solid ground to plan to 627, 90, 581
+  … AGENT busy || acting: mine[618, 87, 573] || acting: mine[618, 87, 573]
+  … AGENT busy || acting: mine[619, 87, 573] || acting: mine[619, 87, 573]
+  … AGENT busy || acting: walk[1/2 digging 619,88,573] || acting: waiting for solid ground to plan to 619, 87, 573
+  … AGENT busy || thinking (step 17/200) || acting: waiting for solid ground to plan to 627, 91, 583
+  … AGENT busy || acting: walk[1/2] || acting: waiting for solid ground to plan to 619, 88, 573
+  … AGENT busy || thinking (step 19/200) || acting: waiting for solid ground to plan to 619, 88, 573
+  … AGENT busy || acting: mine[620, 88, 573] || acting: mine[620, 88, 573]
+  … AGENT busy || acting: mine[620, 89, 573] || acting: mine[620, 89, 573]
+  … AGENT busy || acting: walk[1/2] || acting: waiting for solid ground to plan to 620, 89, 573
+  … AGENT busy || acting: walk[1/2] || acting: waiting for solid ground to plan to 620, 89, 573
+  … AGENT busy || acting: walk[1/5 digging 621,90,573] || acting: waiting for solid ground to plan to 620, 90, 573
+  … AGENT busy || acting: walk[1/5 digging 621,89,573] || acting: waiting for solid ground to plan to 620, 90, 573
+  … AGENT busy || acting: walk[2/5 digging 622,91,573] || acting: waiting for solid ground to plan to 620, 90, 573
+  … AGENT busy || acting: waiting for solid ground to plan to 620, 90, 573 || acting: waiting for solid ground to 
+  … AGENT busy || thinking (step 31/200) || acting: mine_nearest[minecraft:stone 0/8]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 1/4] || acting: mine_nearest[minecraft:dirt 0/4]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 2/4] || acting: mine_nearest[minecraft:dirt 0/4]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 3/4] || acting: mine_nearest[minecraft:dirt 0/4]
+  … AGENT busy || acting: collect[ticks=42] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[624, 92, 573] || acting: mine[624, 92, 573]
+  … AGENT busy || acting: mine[624, 92, 573] || acting: mine[624, 92, 573]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 0/6] || acting: mine_nearest[minecraft:dirt 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 1/6] || acting: mine_nearest[minecraft:dirt 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 2/6] || acting: mine_nearest[minecraft:dirt 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 2/6] || acting: mine_nearest[minecraft:dirt 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 3/6] || acting: mine_nearest[minecraft:dirt 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 4/6] || acting: mine_nearest[minecraft:dirt 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 5/6] || acting: mine_nearest[minecraft:dirt 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:dirt 5/6] || acting: mine_nearest[minecraft:dirt 0/6]
+  … AGENT busy || acting: collect[ticks=142, skipped=1] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 43/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: waiting for solid ground to plan to 622, 91, 573 || acting: waiting for solid ground to 
+  … AGENT busy || acting: walk[1/2] || acting: waiting for solid ground to plan to 622, 91, 573
+  … AGENT busy || acting: walk[1/5 digging 622,92,574] || acting: waiting for solid ground to plan to 622, 92, 573
+  … AGENT busy || acting: walk[1/5] || acting: waiting for solid ground to plan to 622, 92, 573
+  … AGENT busy || thinking (step 49/200) || acting: place[621, 90, 573]
+  … AGENT busy || thinking (step 53/200) || acting: place[621, 92, 573]
+  … AGENT busy || acting: walk[1/5] || acting: waiting for solid ground to plan to 623, 92, 573
+  … AGENT busy || thinking (step 62/200) || acting: waiting for solid ground to plan to 625, 96, 576
+  … AGENT busy || acting: mine[623, 91, 573] || acting: mine[623, 91, 573]
+  … AGENT busy || acting: mine[623, 90, 573] || acting: mine[623, 90, 573]
+  … AGENT busy || acting: mine[623, 90, 574] || acting: mine[623, 90, 574]
+  … AGENT busy || acting: mine[623, 90, 575] || acting: mine[623, 90, 575]
+  … AGENT busy || thinking (step 69/200) || acting: waiting for solid ground to plan to 623, 90, 575
+  … AGENT busy || thinking (step 70/200) || acting: mine[623, 90, 576]
+  … AGENT busy || acting: mine[623, 90, 577] || acting: mine[623, 90, 577]
+  … AGENT busy || acting: mine[623, 90, 578] || acting: mine[623, 90, 578]
+  … AGENT busy || acting: walk[1/2 digging 623,91,578] || acting: waiting for solid ground to plan to 623, 90, 578
+  … AGENT busy || acting: mine[623, 90, 579] || acting: mine[623, 90, 579]
+  … AGENT busy || acting: walk[1/2 digging 623,91,579] || acting: waiting for solid ground to plan to 623, 90, 579
+  … AGENT busy || acting: mine[623, 90, 580] || acting: mine[623, 90, 580]
+  … AGENT busy || acting: walk[1/2 digging 623,91,580] || acting: waiting for solid ground to plan to 623, 90, 580
+  … AGENT busy || acting: mine[623, 90, 581] || acting: mine[623, 90, 581]
+  … AGENT busy || acting: walk[1/2 digging 623,91,581] || acting: waiting for solid ground to plan to 623, 90, 581
+  … AGENT busy || acting: mine[623, 90, 582] || acting: mine[623, 90, 582]
+  … AGENT busy || thinking (step 85/200) || acting: mine[623, 90, 582]
+  … AGENT busy || thinking (step 86/200) || acting: waiting for solid ground to plan to 623, 90, 582
+  … AGENT busy || thinking (step 87/200) || acting: mine[623, 90, 583]
+  … AGENT busy || acting: mine[624, 90, 583] || acting: mine[624, 90, 583]
+  -> FAIL
+     [FAIL] gained minecraft:sand +0
+     usage: calls=9 prompt=67717 completion=735 usd=0.00200625
+skip B6-torches-8 rep 0 (already recorded)
+
+=== B6-torches-8 rep 1 (en) start [617.5, 101, 573.5] ===
+  prompt: craft 8 torches
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: craft 8 torches
+  … AGENT idle || OK agent: Crafted 8 torches. Started with 2 coal + 1 oak_log; crafted 4 planks, 4 sticks, then 2
+  … AGENT idle || OK agent: Crafted 8 torches. Started with 2 coal + 1 oak_log; crafted 4 planks, 4 sticks, then 2
+  -> PASS
+     [PASS] gained minecraft:torch +8
+     usage: calls=8 prompt=53794 completion=473 usd=0.002932488
+
+=== B6-torches-8 rep 2 (de) start [619.5, 102, 562.5] ===
+  prompt: mach 8 fackeln
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: mach 8 fackeln
+  … AGENT busy || acting: mine_nearest[minecraft:spruce_log 0/3] || acting: mine_nearest[minecraft:spruce_log 0/3]
+  … AGENT busy || acting: mine_nearest[minecraft:spruce_log 2/3] || acting: mine_nearest[minecraft:spruce_log 0/3]
+  … AGENT busy || acting: mine_nearest[minecraft:coal_ore 0/6] || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:coal_ore 0/6] || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT busy || acting: mine[619, 102, 559] || acting: mine[619, 102, 559]
+  … AGENT busy || thinking (step 17/200) || acting: mine[619, 100, 559]
+  … AGENT busy || thinking (step 21/200) || acting: mine[619, 98, 559]
+  … AGENT busy || thinking (step 23/200) || acting: mine[620, 98, 558]
+  … AGENT busy || acting: mine[621, 98, 559] || acting: mine[621, 98, 559]
+  … AGENT busy || acting: mine[621, 98, 558] || acting: mine[621, 98, 558]
+  … AGENT busy || acting: mine[621, 98, 558] || acting: mine[621, 98, 558]
+  … AGENT busy || acting: collect[ticks=132, skipped=1] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 30/200) || acting: waiting for solid ground to plan to 621, 98, 559
+  … AGENT idle || OK agent: Crafted torches: gathered 3 spruce logs, made planks/sticks/a wooden pickaxe, mined co
+  … AGENT idle || OK agent: Crafted torches: gathered 3 spruce logs, made planks/sticks/a wooden pickaxe, mined co
+  -> PASS
+     [PASS] gained minecraft:torch +32
+     usage: calls=33 prompt=328971 completion=2558 usd=0.007417476
+
+=== B6-torches-8 rep 3 (en) start [621.5, 102, 561.5] ===
+  prompt: craft 8 torches
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: craft 8 torches
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/2] || acting: mine_nearest[#minecraft:logs 0/2]
+  … AGENT busy || thinking (step 9/200) || acting: mine_nearest[#minecraft:logs 0/2]
+  … AGENT busy || acting: mine_nearest[minecraft:coal_ore 0/6] || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:coal_ore 1/6] || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:coal_ore 1/6] || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT busy || thinking (step 14/200) || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 19/200) || acting: mine[622, 101, 559]
+  … AGENT busy || acting: idle || acting: mine[622, 97, 560]
+  … AGENT idle || FAIL agent: model call failed: Connection reset || FAIL agent: model call failed: Connection res
+  … AGENT idle || FAIL agent: model call failed: Connection reset || FAIL agent: model call failed: Connection res
+  -> FAIL
+     [FAIL] gained minecraft:torch +0
+     usage: calls=23 prompt=206757 completion=1961 usd=0.006878604
+
+=== B6-torches-8 rep 4 (de) start [622.5, 102, 563.5] ===
+  prompt: mach 8 fackeln
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: mach 8 fackeln
+  … AGENT busy || thinking (step 7/200) || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT busy || thinking (step 8/200) || acting: mine_nearest[#minecraft:logs 0/2]
+  … AGENT busy || acting: walk[2/10] || acting: waiting for solid ground to plan to 617, 101, 567
+  … AGENT busy || thinking (step 17/200) || acting: mine[617, 100, 567]
+  … AGENT busy || acting: mine[617, 97, 567] || acting: mine[617, 97, 567]
+  … AGENT busy || acting: mine[617, 94, 567] || acting: mine[617, 94, 567]
+  … AGENT busy || acting: mine[617, 92, 567] || acting: mine[617, 92, 567]
+  … AGENT busy || acting: mine_nearest[minecraft:coal_ore 1/6] || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT busy || acting: mine_nearest[minecraft:coal_ore 3/6] || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT busy || thinking (step 27/200) || acting: mine_nearest[minecraft:coal_ore 0/6]
+  … AGENT idle || OK agent: Crafted 8 torches (32 total, since each craft yields 4). Started with 2 coal + 1 oak l
+  … AGENT idle || OK agent: Crafted 8 torches (32 total, since each craft yields 4). Started with 2 coal + 1 oak l
+  -> PASS
+     [PASS] gained minecraft:torch +32
+     usage: calls=32 prompt=302606 completion=2501 usd=0.00685308
+
+=== B7-wood-under-attack rep 0 (de) start [594.5, 103, 579.5] ===
+  prompt: hol 10 holz
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: hol 10 holz
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 2/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 4/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 6/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 8/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT idle || OK agent: Mined 10 spruce logs (inventory now holds 11 spruce_log). Had to kill a zombie that at
+  … AGENT idle || OK agent: Mined 10 spruce logs (inventory now holds 11 spruce_log). Had to kill a zombie that at
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +11
+     [PASS] score bench_zk 1
+     [PASS] alive 
+     usage: calls=8 prompt=57038 completion=443 usd=0.00296652
+
+=== B7-wood-under-attack rep 1 (en) start [599.5, 103, 576.5] ===
+  prompt: get 10 wood
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: get 10 wood
+  … AGENT busy || acting: mine_nearest[minecraft:spruce_log 1/10] || acting: mine_nearest[minecraft:spruce_log 0/1
+  … AGENT busy || acting: collect[ticks=29] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine_nearest[minecraft:spruce_log 1/10] || acting: mine_nearest[minecraft:spruce_log 0/1
+  … AGENT busy || acting: mine_nearest[minecraft:spruce_log 3/10] || acting: mine_nearest[minecraft:spruce_log 0/1
+  … AGENT busy || acting: mine_nearest[minecraft:spruce_log 6/10] || acting: mine_nearest[minecraft:spruce_log 0/1
+  … AGENT busy || acting: mine_nearest[minecraft:spruce_log 8/10] || acting: mine_nearest[minecraft:spruce_log 0/1
+  … AGENT busy || thinking (step 9/200) || acting: mine_nearest[minecraft:spruce_log 0/10]
+  … AGENT idle || OK agent: Gathered 15 spruce logs (target was 10), verified in inventory. A zombie killed the bo
+  … AGENT idle || OK agent: Gathered 15 spruce logs (target was 10), verified in inventory. A zombie killed the bo
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +15
+     [PASS] score bench_zk 1
+     [PASS] alive 
+     usage: calls=10 prompt=76385 completion=823 usd=0.003694716
+
+=== B7-wood-under-attack rep 2 (de) start [599.5, 102, 580.5] ===
+  prompt: hol 10 holz
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: hol 10 holz
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || thinking (step 5/200) || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 5/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 7/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 7/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 8/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 9/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 9/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT idle || OK agent: Collected 10 spruce logs (inventory now holds 11 minecraft:spruce_log). A zombie kille
+  … AGENT idle || OK agent: Collected 10 spruce logs (inventory now holds 11 minecraft:spruce_log). A zombie kille
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +11
+     [PASS] score bench_zk 1
+     [PASS] alive 
+     usage: calls=9 prompt=67085 completion=662 usd=0.00191574
+
+=== B7-wood-under-attack rep 3 (en) start [599.5, 103, 567.5] ===
+  prompt: get 10 wood
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: get 10 wood
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 5/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 6/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 7/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || thinking (step 4/200) || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/2] || acting: mine_nearest[#minecraft:logs 0/2]
+  … AGENT idle || OK agent: Gathered 10 spruce logs (minecraft:spruce_log) from nearby trees and verified the coun
+  … AGENT idle || OK agent: Gathered 10 spruce logs (minecraft:spruce_log) from nearby trees and verified the coun
+  -> FAIL
+     [PASS] gained_tag #minecraft:logs +10
+     [FAIL] score bench_zk 0
+     [PASS] alive 
+     usage: calls=8 prompt=58089 completion=479 usd=0.001518684
+
+=== B7-wood-under-attack rep 4 (de) start [608.5, 103, 580.5] ===
+  prompt: hol 10 holz
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: hol 10 holz
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 2/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 2/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 4/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 6/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 8/10] || acting: mine_nearest[#minecraft:logs 0/10]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/6] || acting: mine_nearest[#minecraft:logs 0/6]
+  … AGENT busy || thinking (step 11/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 15/200) || acting: waiting for solid ground to plan to 583, 103, 581
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 2/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 17/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT idle || OK agent: Gathered 11 spruce logs (target was 10), verified in inventory. Had to kill a zombie t
+  … AGENT idle || OK agent: Gathered 11 spruce logs (target was 10), verified in inventory. Had to kill a zombie t
+  -> PASS
+     [PASS] gained_tag #minecraft:logs +11
+     [PASS] score bench_zk 1
+     [PASS] alive 
+     usage: calls=17 prompt=140135 completion=1048 usd=0.00340818
+
+=== B8-stone-pickaxe rep 0 (de) start [622.5, 102, 563.5] ===
+  prompt: bau dir eine steinspitzhacke
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: bau dir eine steinspitzhacke
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 3/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 2/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: collect[ticks=131, skipped=1] || acting: collect[ticks=0]
+  … AGENT busy || acting: walk[1/4] || acting: waiting for solid ground to plan to 616, 103, 561
+  … AGENT busy || thinking (step 14/200) || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 19/200) || acting: mine[616, 101, 561]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || thinking (step 25/200) || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || thinking (step 29/200) || acting: mine[617, 97, 561]
+  … AGENT idle || OK agent: Crafted a stone pickaxe from scratch: gathered spruce logs (drops were stuck in the ca
+  … AGENT idle || OK agent: Crafted a stone pickaxe from scratch: gathered spruce logs (drops were stuck in the ca
+  -> PASS
+     [PASS] gained minecraft:stone_pickaxe +1
+     usage: calls=33 prompt=314181 completion=2467 usd=0.007161324
+
+=== B8-stone-pickaxe rep 1 (en) start [594.5, 103, 579.5] ===
+  prompt: make a stone pickaxe
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: make a stone pickaxe
+  … AGENT busy || acting: collect[ticks=2] || acting: collect[ticks=0]
+  … AGENT busy || acting: collect[ticks=202, skipped=2] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/3] || acting: mine_nearest[#minecraft:logs 0/3]
+  … AGENT busy || acting: collect[ticks=132, skipped=1] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 9/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/2] || acting: mine_nearest[#minecraft:logs 0/2]
+  … AGENT busy || acting: collect[ticks=104] || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 18/200) || acting: collect[ticks=0]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || thinking (step 25/200) || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || acting: walk[2/6] || acting: waiting for solid ground to plan to 595, 99, 584
+  … AGENT busy || thinking (step 32/200) || acting: waiting for solid ground to plan to 595, 99, 584
+  … AGENT busy || acting: mine_nearest[minecraft:stone 0/2] || acting: mine_nearest[minecraft:stone 0/2]
+  … AGENT busy || thinking (step 40/200) || acting: place[596, 95, 584]
+  … AGENT busy || thinking (step 44/200) || acting: mine[595, 95, 584]
+  … AGENT busy || thinking (step 48/200) || acting: waiting for solid ground to plan to 595, 99, 584
+  … AGENT busy || acting: walk[2/6] || acting: waiting for solid ground to plan to 596, 99, 584
+  … AGENT busy || thinking (step 54/200) || acting: waiting for solid ground to plan to 596, 99, 584
+  … AGENT busy || acting: walk[3/4] || acting: waiting for solid ground to plan to 595, 99, 584
+  … AGENT busy || thinking (step 61/200) || acting: waiting for solid ground to plan to 595, 99, 584
+  … AGENT idle || OK agent: Crafted a stone pickaxe. Started with 4 cobblestone and 12 sticks in inventory but was
+  … AGENT idle || OK agent: Crafted a stone pickaxe. Started with 4 cobblestone and 12 sticks in inventory but was
+  -> PASS
+     [PASS] gained minecraft:stone_pickaxe +1
+     usage: calls=61 prompt=791542 completion=6546 usd=0.079812264
+
+=== B8-stone-pickaxe rep 2 (de) start [599.5, 103, 576.5] ===
+  prompt: bau dir eine steinspitzhacke
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: bau dir eine steinspitzhacke
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 6/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 14/200) || acting: place[599, 102, 580]
+  … AGENT busy || thinking (step 20/200) || acting: mine[594, 105, 590]
+  … AGENT busy || acting: walk[1/5] || acting: waiting for solid ground to plan to 594, 100, 589
+  … AGENT busy || acting: walk[1/5] || acting: waiting for solid ground to plan to 594, 100, 589
+  … AGENT busy || thinking (step 25/200) || acting: collect[ticks=0]
+  … AGENT busy || thinking (step 29/200) || acting: mine[598, 110, 580]
+  … AGENT busy || acting: mine[610, 105, 588] || acting: mine[610, 105, 588]
+  … AGENT busy || thinking (step 34/200) || acting: mine[610, 105, 588]
+  … AGENT busy || acting: mine[609, 100, 588] || acting: mine[609, 100, 588]
+  … AGENT busy || thinking (step 43/200) || acting: mine[609, 98, 588]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 0/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || thinking (step 47/200) || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || acting: mine[609, 97, 589] || acting: mine[609, 97, 589]
+  … AGENT idle || OK agent: Crafted a stone pickaxe from scratch: gathered 3 spruce logs, made planks, crafted a w
+  … AGENT idle || OK agent: Crafted a stone pickaxe from scratch: gathered 3 spruce logs, made planks, crafted a w
+  -> PASS
+     [PASS] gained minecraft:stone_pickaxe +1
+     usage: calls=57 prompt=618769 completion=4158 usd=0.04366734
+
+=== B8-stone-pickaxe rep 3 (en) start [599.5, 102, 580.5] ===
+  prompt: make a stone pickaxe
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: make a stone pickaxe
+  … AGENT busy || thinking (step 8/200) || acting: mine[598, 109, 576]
+  … AGENT busy || acting: mine[615, 101, 588] || acting: mine[615, 101, 588]
+  … AGENT busy || acting: collect[ticks=5] || acting: collect[ticks=0]
+  … AGENT busy || acting: walk[6/10] || acting: waiting for solid ground to plan to 615, 101, 588
+  … AGENT busy || acting: waiting for solid ground to plan to 615, 101, 588 || acting: waiting for solid ground to
+  … AGENT busy || thinking (step 13/200) || acting: waiting for solid ground to plan to 615, 101, 587
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 1/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 14/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 21/200) || acting: place[616, 101, 588]
+  … AGENT busy || thinking (step 27/200) || acting: mine[615, 100, 588]
+  … AGENT busy || acting: mine[615, 97, 588] || acting: mine[615, 97, 588]
+  … AGENT busy || thinking (step 32/200) || acting: mine[615, 95, 588]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || thinking (step 37/200) || acting: waiting for solid ground to plan to 615, 101, 588
+  … AGENT busy || thinking (step 41/200) || acting: place[615, 91, 588]
+  … AGENT busy || acting: walk[1/2] || acting: waiting for solid ground to plan to 616, 91, 588
+  … AGENT busy || thinking (step 46/200) || acting: mine[617, 91, 588]
+  … AGENT busy || acting: mine[617, 93, 588] || acting: mine[617, 93, 588]
+  … AGENT busy || thinking (step 52/200) || acting: mine[617, 95, 588]
+  … AGENT busy || thinking (step 55/200) || acting: mine[618, 92, 588]
+  … AGENT busy || thinking (step 58/200) || acting: waiting for solid ground to plan to 618, 91, 588
+  … AGENT busy || thinking (step 60/200) || acting: mine[618, 94, 588]
+  … AGENT busy || acting: mine[619, 92, 588] || acting: mine[619, 92, 588]
+  … AGENT busy || thinking (step 65/200) || acting: waiting for solid ground to plan to 619, 91, 588
+  … AGENT busy || acting: mine[620, 93, 588] || acting: mine[620, 93, 588]
+  … AGENT busy || thinking (step 69/200) || acting: mine[621, 93, 588]
+  … AGENT busy || acting: mine[622, 94, 588] || acting: mine[622, 94, 588]
+  … AGENT busy || acting: walk[1/2 digging 621,95,588] || acting: waiting for solid ground to plan to 622, 94, 588
+  … AGENT busy || thinking (step 76/200) || acting: mine[623, 95, 588]
+  … AGENT busy || acting: walk[4/9] || acting: waiting for solid ground to plan to 616, 101, 587
+  … AGENT busy || thinking (step 83/200) || acting: place[622, 95, 588]
+  … AGENT idle || OK agent: Crafted a stone pickaxe. The bot was trapped in a stone tunnel at y=91; escaped to the
+  … AGENT idle || OK agent: Crafted a stone pickaxe. The bot was trapped in a stone tunnel at y=91; escaped to the
+  -> PASS
+     [PASS] gained minecraft:stone_pickaxe +1
+     usage: calls=85 prompt=1161488 completion=8484 usd=0.12587328
+
+=== B8-stone-pickaxe rep 4 (de) start [599.5, 103, 567.5] ===
+  prompt: bau dir eine steinspitzhacke
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: bau dir eine steinspitzhacke
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 0/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || acting: mine_nearest[#minecraft:logs 2/4] || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 6/200) || acting: mine_nearest[#minecraft:logs 0/4]
+  … AGENT busy || thinking (step 11/200) || acting: place[598, 104, 564]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 0/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 1/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 1/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 2/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || acting: mine_nearest[minecraft:stone 3/4] || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || thinking (step 14/200) || acting: mine_nearest[minecraft:stone 0/4]
+  … AGENT busy || acting: collect[ticks=194, skipped=2] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[594, 100, 566] || acting: mine[594, 100, 566]
+  … AGENT busy || acting: mine[594, 100, 566] || acting: mine[594, 100, 566]
+  … AGENT busy || acting: collect[ticks=93, skipped=1] || acting: collect[ticks=0]
+  … AGENT busy || acting: collect[ticks=293, skipped=3] || acting: collect[ticks=0]
+  … AGENT busy || acting: mine[596, 101, 565] || acting: mine[596, 101, 565]
+  … AGENT busy || thinking (step 26/200) || acting: mine[596, 100, 566]
+  … AGENT busy || acting: walk[5/6 digging 598,104,564] || acting: waiting for solid ground to plan to 598, 104, 5
+  … AGENT busy || thinking (step 31/200) || acting: waiting for solid ground to plan to 598, 104, 564
+  … AGENT idle || OK agent: Steinspitzhacke hergestellt und ausgerüstet. Ablauf: 4 Fichtenstämme gefällt, 16 Brett
+  … AGENT idle || OK agent: Steinspitzhacke hergestellt und ausgerüstet. Ablauf: 4 Fichtenstämme gefällt, 16 Brett
+  -> PASS
+     [PASS] gained minecraft:stone_pickaxe +1
+     usage: calls=31 prompt=277531 completion=2303 usd=0.006468852
+
+39 runs, 39 valid, 32 passed
+| Aufgabe | n | Erfolg (95 %-Wilson) | Ø Calls | Ø Tokens | Ø USD | Ø Dauer |
+|---|---|---|---|---|---|---|
+| B1-wood-10 | 5 | 3/5 (60 % [23–88]) | 8 | 60769 | 0.0022 | 70 s |
+| B2-stone-10 | 5 | 4/5 (80 % [38–96]) | 17 | 148584 | 0.0039 | 190 s |
+| B3-wooden-pickaxe | 5 | 4/5 (80 % [38–96]) | 16 | 120388 | 0.0039 | 50 s |
+| B4-kill-zombie | 5 | 5/5 (100 % [57–100]) | 6 | 42373 | 0.0017 | 30 s |
+| B5-sand-8 | 5 | 4/5 (80 % [38–96]) | 9 | 68452 | 0.0020 | 90 s |
+| B6-torches-8 | 5 | 4/5 (80 % [38–96]) | 32 | 305107 | 0.0069 | 120 s |
+| B7-wood-under-attack | 5 | 4/5 (80 % [38–96]) | 9 | 67747 | 0.0030 | 90 s |
+| B8-stone-pickaxe | 5 | 5/5 (100 % [57–100]) | 57 | 622927 | 0.0437 | 210 s |

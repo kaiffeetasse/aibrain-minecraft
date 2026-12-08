@@ -1223,6 +1223,34 @@ Der Stunden-Cronjob ergänzt diese Datei.
   ohne lokale Git-Konfiguration durchläuft. Und: eine generierte Datei darf keinen Wert enthalten, der
   nicht aus ihren Eingaben stammt.
 
+## 2026-12-08 · TOK-1: Baseline zeigt zwei verschiedene Kostenprobleme
+
+- **Messung statt Schätzung:** Die erste echte Baseline (Variante A, `deepseek-chat`) widerlegt die
+  Schätzung aus der Story („8.000–20.000 Prompt-Tokens je Schritt"). B6 (`mach 8 fackeln`) brauchte
+  **43 Calls / 427.022 Tokens / 0,0147 USD / 200 s**, B1 (`hol 10 holz`) im günstigen Fall
+  **4 Calls / 28.287 Tokens / 0,00088 USD**. Der Zähler (`usage.jsonl`, `scripts/bench.py --report`)
+  ist die einzige belastbare Quelle; Kontrollsumme `usage_from_log.py --last 5` → 5 Aufgaben,
+  0 Abweichungen (`scratch/ac3_usage_from_log.txt`).
+- **Kostenproblem 1 — Schleife ohne Fortschritt:** B2 rep 0 (`bau 10 stein ab`) lief 200 Schritte,
+  sammelte **0 Cobblestone**, verbrauchte **3.912.394 Prompt-Tokens / 0,6919 USD** und starb am
+  Schrittlimit. Der Agent stand ab Schritt 119 immer wieder auf derselben Koordinate
+  (`mine[611, 95, 591]`) und „dachte" ohne Tool-Aufruf. Ein einzelner Fehlversuch kostete damit mehr
+  als 40 erfolgreiche B1-Läufe. Genau dieses Muster muss TOK-2/TOK-3 abstellen (Makro-Skill mit
+  eigenem Budget, Reflex „kein Fortschritt → Plan ändern").
+- **Kostenproblem 2 — Anbieter-Last wird als Agentenfehler gezählt:** Zwei B1-Läufe endeten mit
+  `model call failed: Connection reset` bzw. `LLM HTTP 503 … Service is too busy` mitten in der
+  Aufgabe. Ohne Klassifizierung sähen sie wie Agentenschwäche aus. `bench.py` behandelt jetzt
+  `connection reset/error`, `HTTP 503/429` und `service is too busy` als INFRA (Unit-Tests
+  `test_connection_reset_is_infra`, `test_provider_overload_is_infra`); INFRA-Läufe zählen nicht in
+  die Erfolgsquote und werden mit `--resume` erneut gespielt.
+- **Regel:** Ein Benchmark-Lauf, der am Schrittlimit endet, ist ein Messergebnis, kein Infrastruktur-
+  fehler — aber die dabei verbrannten Tokens müssen als eigene Zahl sichtbar bleiben (`usage.llm.usd`
+  im Datensatz), sonst verschwindet der teuerste Fall aus der Statistik.
+- **Startpunkte ohne Welt-Reset sind zweitklassig:** `config/bench/starts.json` enthält 14 per
+  `execute if block` geprüfte Baumpositionen, aber nach ein paar Läufen ist der Wald um den Spawn
+  abgeholzt; B1 startete teils an Stümpfen. Die Baseline notiert das je Datensatz in `start` und
+  `world_template: null`; die saubere Lösung bleibt OPS-1.
+
 ## 2026-12-07 · Beleg-Zeiten waren erfunden (Lauf 23:11–23:18 schrieb 23:41/23:56)
 
 - **Erkenntnis:** Der OPS-6-Lauf dokumentierte AC5/AC6 als „Belegt 2026-12-07 23:41/23:56", obwohl er um

@@ -65,6 +65,21 @@ public final class AIBrainConfig {
 			root.add("llm", llm);
 			changed = true;
 		}
+		// TOK-1: token prices are configuration. DeepSeek peak prices as of
+		// 2026-12-07 (docs/stories/TOK-1, AI-1); verify before a baseline run.
+		JsonObject llmBlock = root.getAsJsonObject("llm");
+		if (!llmBlock.has("price")) {
+			JsonObject price = new JsonObject();
+			price.addProperty("currency", "USD");
+			JsonObject perMillion = new JsonObject();
+			perMillion.addProperty("inputHit", 0.006);
+			perMillion.addProperty("inputMiss", 0.30);
+			perMillion.addProperty("output", 1.20);
+			price.add("perMillion", perMillion);
+			price.addProperty("source", "https://api-docs.deepseek.com/quick_start/pricing (2026-12-07)");
+			llmBlock.add("price", price);
+			changed = true;
+		}
 		if (!root.has("agent")) {
 			JsonObject agent = new JsonObject();
 			agent.addProperty("maxSteps", 24);

@@ -30,6 +30,7 @@
 | 21 | Connector landet nach Reconnect am Weltspawn | Connector | niedrig |
 | 22 | Remote-Körper: Inventar, Crafting, Kampf und Zustand bleiben lokal | Beide | mittel |
 | 23 | Graben ignoriert Spielerbauten und Block-Entities | Beide | mittel |
+| 24 | Schleife ohne Fortschritt verbrennt LLM-Budget (B2-Ausreißer: 200 Calls / 3,9 Mio Tokens / 0,69 USD ohne Erfolg) | Server-Mod | mittel |
 
 ---
 
@@ -389,3 +390,27 @@ Gelände nutzen.
 
 **Nächster Schritt:** `breakCost = -1` für Block-Entities, Betten und Türen. Optional
 eine Schutzliste per Konfiguration.
+
+---
+
+## 24. Schleife ohne Fortschritt verbrennt LLM-Budget
+
+**Symptom:** In der TOK-1-Baseline (E-000) verbrauchte genau ein Lauf (B2-stone-10,
+Wiederholung 0) **200 LLM-Calls / 3,9 Mio Prompt-Tokens / 0,6919 USD** und förderte
+keinen einzigen Stein. Der Agent wiederholte denselben fehlschlagenden Schritt, bis das
+Step-Budget (200) erschöpft war. Der Median derselben Aufgabe liegt bei 17 Calls /
+0,0039 USD — der Ausreißer kostet rund das **180-Fache**.
+
+**Ursache:** Das Step-Budget zählt Schritte, nicht Fortschritt. Ein Schritt, der weder
+Inventar noch Position noch Zielzustand ändert, wird trotzdem als „ein Schritt"
+abgezogen und mit einem vollen LLM-Call bezahlt. Es gibt keine Erkennung für
+„mehrere Runden ohne messbaren Fortschritt".
+
+**Workaround:** Für Messläufe `--stop-after`/Step-Budget klein halten und den Bericht
+über `ctrl`-Datensätze filtern; `usage.model` in `state/runs.jsonl` zeigt den Verbrauch
+je Aufgabe.
+
+**Nächster Schritt:** In TOK-3/TOK-4 einen Fortschrittszähler einführen (Inventar-Delta
++ Positions-Delta + Zielzustand); nach N Runden ohne Delta den Lauf als `no-progress`
+abbrechen und die Strategie wechseln, statt weiter Calls zu verbrennen. Regressionsziel:
+kein Lauf über dem 5-Fachen des Aufgaben-Medians an Calls.

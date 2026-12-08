@@ -1,0 +1,26 @@
+skip B6-torches-8 rep 0 (already recorded)
+skip B6-torches-8 rep 1 (already recorded)
+skip B6-torches-8 rep 2 (already recorded)
+
+=== B6-torches-8 rep 3 (en) start [621.5, 102, 561.5] ===
+  prompt: craft 8 torches
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: craft 8 torches
+  … AGENT idle || OK agent: Crafted 8 torches. Started with 2 coal + 1 oak_log. Crafted the log into 4 planks, the
+  … AGENT idle || OK agent: Crafted 8 torches. Started with 2 coal + 1 oak_log. Crafted the log into 4 planks, the
+  -> PASS
+     [PASS] gained minecraft:torch +8
+     usage: calls=8 prompt=53937 completion=494 usd=0.001382412
+skip B6-torches-8 rep 4 (already recorded)
+
+1 runs, 1 valid, 1 passed
+| Aufgabe | n | Erfolg (95 %-Wilson) | Ø Calls | Ø Tokens | Ø USD | Ø Dauer |
+|---|---|---|---|---|---|---|
+| B1-wood-10 | 5 (+2 INFRA) | 5/5 (100 % [57–100]) | 9 | 72233 | 0.0022 | 80 s |
+| B2-stone-10 | 5 | 4/5 (80 % [38–96]) | 17 | 148584 | 0.0039 | 190 s |
+| B3-wooden-pickaxe | 5 | 4/5 (80 % [38–96]) | 16 | 120388 | 0.0039 | 50 s |
+| B4-kill-zombie | 5 | 5/5 (100 % [57–100]) | 6 | 42373 | 0.0017 | 30 s |
+| B5-sand-8 | 5 | 4/5 (80 % [38–96]) | 9 | 68452 | 0.0020 | 90 s |
+| B6-torches-8 | 5 (+1 INFRA) | 5/5 (100 % [57–100]) | 32 | 305107 | 0.0069 | 120 s |
+| B7-wood-under-attack | 5 | 4/5 (80 % [38–96]) | 9 | 67747 | 0.0030 | 90 s |
+| B8-stone-pickaxe | 5 | 5/5 (100 % [57–100]) | 57 | 622927 | 0.0437 | 210 s |

@@ -31,6 +31,23 @@ public final class AgentController {
 	private static final Gson GSON = new Gson();
 	private static final LlmClient CLIENT = new LlmClient();
 	private static final ToolRegistry REGISTRY = new ToolRegistry();
+	/**
+	 * TOK-1: one counter for every LLM call, one usage.jsonl line per task.
+	 * Created lazily: the unit tests instantiate this class without Fabric's
+	 * config directory, so a static initializer here would throw
+	 * (measured 2026-12-08, BotDeathTest -> ExceptionInInitializerError).
+	 */
+	private static UsageMeter meter;
+
+	private static synchronized UsageMeter meter() {
+		if (meter == null) {
+			meter = new UsageMeter(
+				AIBrainConfig.getDataDirectory().resolve("telemetry"),
+				AIBrainConfig.llm(),
+				commitId());
+		}
+		return meter;
+	}
 
 	static {
 		CoreTools.register(REGISTRY);
@@ -89,6 +106,11 @@ public final class AgentController {
 	}
 
 	public static boolean submit(String task) {
+		return submit(task, "command");
+	}
+
+	/** @param source where the task came from: command|chat|web|bench|lab */
+	public static boolean submit(String task, String source) {
 		if (state != State.IDLE) {
 			return false;
 		}
@@ -100,6 +122,8 @@ public final class AgentController {
 			lastResult = "FAIL agent: no API key (set AIBRAIN_API_KEY or DEEPSEEK_API_KEY)";
 			return false;
 		}
+		String taskId = newTaskId();
+		meter().start(taskId, task, source, "A");
 		taskText = task;
 		step = 0;
 		lastCallSignature = "";
@@ -122,6 +146,7 @@ public final class AgentController {
 		if (state == State.IDLE) {
 			return;
 		}
+		meter().finish("CANCELLED", "cancelled by command");
 		if (pending != null) {
 			pending.cancel(true);
 			pending = null;
@@ -145,6 +170,36 @@ public final class AgentController {
 
 	public static String lastResult() {
 		return lastResult;
+	}
+
+	// --- usage telemetry (TOK-1) ---------------------------------------------
+
+	/** Last {@code usage.jsonl} line, or a hint when nothing was measured yet. */
+	public static String usageLastLine() {
+		String line = UsageMeter.lastLine(AIBrainConfig.getDataDirectory().resolve("telemetry").resolve("usage.jsonl"));
+		return line == null ? "{\"error\":\"no usage recorded yet\"}" : line;
+	}
+
+	/** Counters of the task that is running right now. */
+	public static String usageLive() {
+		return meter().live().toString();
+	}
+
+	/** Benchmark attribution for the next task ({@code /aibrain usage tag …}). */
+	public static void usageTag(String benchId, int rep, String variant) {
+		meter().tag(benchId, rep, variant);
+	}
+
+	private static String newTaskId() {
+		String stamp = java.time.LocalDateTime.now()
+			.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+		int suffix = java.util.concurrent.ThreadLocalRandom.current().nextInt(0x10000);
+		return stamp + "-" + String.format(java.util.Locale.ROOT, "%04x", suffix);
+	}
+
+	private static String commitId() {
+		String commit = System.getenv("AIBRAIN_COMMIT");
+		return commit == null || commit.isBlank() ? "unknown" : commit;
 	}
 
 	/** Called by the finish tool. */
@@ -206,6 +261,12 @@ public final class AgentController {
 					return;
 				}
 				pending = null;
+				Usage usage = Usage.from(response,
+					response.has("_promptChars") ? response.get("_promptChars").getAsInt() : 0);
+				long latencyMs = response.has("_latencyMs") ? response.get("_latencyMs").getAsLong() : 0L;
+				String usedModel = response.has("model") && !response.get("model").isJsonNull()
+					? response.get("model").getAsString() : AIBrainConfig.model();
+				AIBrainMod.LOGGER.info(meter().addLlm(UsageMeter.Phase.LOOP, usedModel, usage, latencyMs));
 				handleResponse(bot, response);
 			}
 			case ACTING -> {
@@ -353,6 +414,7 @@ public final class AgentController {
 				continue;
 			}
 			ToolCallResult result;
+			meter().addToolCall(name);
 			try {
 				result = tool.call(bot, args);
 			} catch (Exception exception) {
@@ -431,6 +493,7 @@ public final class AgentController {
 	}
 
 	private static void finishAgent(String summary) {
+		meter().finish("OK", summary);
 		state = State.IDLE;
 		pendingCalls = new ArrayList<>();
 		pending = null;
@@ -441,6 +504,7 @@ public final class AgentController {
 	}
 
 	private static void fail(String reason) {
+		meter().finish("FAIL", reason);
 		state = State.IDLE;
 		resetWait();
 		pendingCalls = new ArrayList<>();

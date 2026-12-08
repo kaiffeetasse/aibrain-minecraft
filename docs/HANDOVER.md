@@ -72,6 +72,24 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-08, 02:00–05:19 (TOK-1: Token-/Erfolgsmessung + Baseline E-000)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Zähler + Schema | `./gradlew build` | **BUILD SUCCESSFUL**, 93 Java-Tests (u. a. `UsageMeterTest`, `UsageParseTest`); `scripts/check.sh --quick` grün, 47 Python-Tests |
+| AC3 Log-Gegenprobe | `python3 scripts/usage_from_log.py --last 5` | 5 Aufgaben, **0 Abweichungen** Log↔Datei (`scratch/ac3_usage_from_log.txt`) |
+| AC4 Datensätze | `state/runs.jsonl` Feldprüfung | **40 gültige** `kind:"bench"`-Läufe (Feldprüfung 40/40) + 3 als `infra` markiert (2× Connection reset, 1× HTTP 503, per `--resume` nachgespielt) |
+| AC5 Negativkontrolle | `bench.py --stop-after 3` | `passed:false`, **+0** Logs, als `control:true` aus dem Bericht gefiltert |
+| AC6 Baseline | `scratch/e000_report.md` | **36/40 = 90 % [77–96]**, gesamt **1,1773 USD**, **0,0327 USD je Erfolg** |
+
+Aufgaben-Mediane (aus E-000): B8-stone-pickaxe 57 Calls / 622.927 Tokens / 0,0437 USD /
+210 s; B2-Negativausreißer 200 Calls / 3,9 Mio Tokens / 0,6919 USD ohne einen Stein
+(→ KNOWN_ISSUES #24, zwei verschiedene Kostenprobleme in `docs/LEARNINGS.md`).
+
+**Was das nicht belegt:** Erfolgsquote ist ein Stichproben-Mittel über 8 Aufgaben × 5
+Wiederholungen (Wilson-Intervalle stehen in `e000_report.md`); die Verbesserung durch
+TOK-2/3/4 ist noch nicht gemessen (kommt in TOK-8).
+
 ### Zuletzt live geprüft — 2026-12-07, 23:36–23:58 (BOT-1: `shelter-night` dreimal grün)
 
 | Prüfung | Kommando | Ergebnis |

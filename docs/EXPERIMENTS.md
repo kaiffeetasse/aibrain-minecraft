@@ -1,0 +1,63 @@
+# Experimente: Token-Diät und deterministische Skills
+
+> Erzeugt teils von `scripts/bench.py --report`, Deutungen von Hand. Jede Zahl ist aus
+> `state/runs.jsonl` reproduzierbar (Filter: `kind=bench`, `variant=A`, `control` nicht gesetzt,
+> `infra` leer). Die Rohzeilen je Aufgabe stehen in `testserver-survival/config/aibrain/telemetry/usage.jsonl`.
+
+## Entscheidungsregel
+
+Eine Variante X **schlägt** A, wenn
+
+(a) Erfolgsquote(X) ≥ Erfolgsquote(A) − 5 Prozentpunkte **und** die untere Wilson-Grenze von X
+≥ untere Grenze von A − 10 Prozentpunkte,
+(b) Median-Tokens(X) ≤ 20 % von A (also ≥ 80 % weniger) **oder** Kosten pro Erfolg ≤ 25 % von A,
+(c) Median-Dauer(X) ≤ 1,5 × A.
+
+Urteil je Variante: `besser`, `gleich`, `schlechter` oder `unklar (n zu klein)`.
+
+## Übersicht
+
+| Experiment | Datum | Frage | Varianten | Ergebnis | Entscheidung |
+|---|---|---|---|---|---|
+| E-000 | 2026-12-08 | Baseline des heutigen Agenten (LLM-Schleife, 34 Tools) | A | siehe unten | Referenz für alle weiteren Experimente |
+
+## E-000 · Baseline heutiger Agent
+
+- **Frage/Hypothese:** Wie viele LLM-Aufrufe, Tokens, Dollar und Sekunden braucht der heutige
+  Agent für acht kurze, einzeln geprüfte Aufgaben, und wie oft gelingt jede?
+- **Aufbau:** Commit `68372ec` + TOK-1-Arbeitsstand, Modell `deepseek-chat`, kein Decision-Provider,
+  Welt `testserver-survival` (Spawn 600,101,600; ohne OPS-1 kein Welt-Reset, Startpunkte aus
+  `config/bench/starts.json`, je (Aufgabe, rep) ein anderer), 5 Wiederholungen, Sprache im Wechsel
+  de/en, gestartet 2026-12-08 02:16 CET (Off-Peak).
+- **Varianten-Config:** A = `pipeline loop`, `context.diet false`, `routing off`, `llm.model`
+  aus `config/aibrain/agent.json`.
+- **Ergebnis gesamt:**
+
+<!-- E-000:auto:start -->
+**Gesamt:** 40 gültige Läufe, 36 davon bestanden (90 %, 95-%-Wilson [77–96]), mittlere Kosten 0,0327 USD je Erfolg, 1,1773 USD für die ganze Baseline.
+
+| Aufgabe | n | Erfolg (95 %-Wilson) | Median Calls | Median Tokens | Median USD | Median Dauer |
+|---|---|---|---|---|---|---|
+| B1-wood-10 | 5 (+2 INFRA) | 5/5 (100 % [57–100]) | 9 | 72233 | 0.0022 | 80 s |
+| B2-stone-10 | 5 | 4/5 (80 % [38–96]) | 17 | 148584 | 0.0039 | 190 s |
+| B3-wooden-pickaxe | 5 | 4/5 (80 % [38–96]) | 16 | 120388 | 0.0039 | 50 s |
+| B4-kill-zombie | 5 | 5/5 (100 % [57–100]) | 6 | 42373 | 0.0017 | 30 s |
+| B5-sand-8 | 5 | 4/5 (80 % [38–96]) | 9 | 68452 | 0.0020 | 90 s |
+| B6-torches-8 | 5 (+1 INFRA) | 5/5 (100 % [57–100]) | 32 | 305107 | 0.0069 | 120 s |
+| B7-wood-under-attack | 5 | 4/5 (80 % [38–96]) | 9 | 67747 | 0.0030 | 90 s |
+| B8-stone-pickaxe | 5 | 5/5 (100 % [57–100]) | 57 | 622927 | 0.0437 | 210 s |
+
+Die Spalte „n“ nennt gültige Läufe; INFRA-Läufe (Anbieter 503/Connection reset) stehen in Klammern und sind nicht in der Quote.
+
+<!-- E-000:auto:end -->
+
+- **Auffälligkeiten:**
+  - INFRA getrennt gezählt (API 503 „Service is too busy", `Connection reset`, Timeout): solche
+    Läufe sind keine Agenten-Ergebnisse und gehen nicht in die Quoten ein.
+  - Die Startpunkte liegen ohne OPS-1 in einem bereits abgeholzten Waldstück; einzelne B1-Läufe
+    starteten neben Baumstümpfen. Das ist der in TOK-1 genannte Vorbehalt gegen Startpunkte ohne
+    Welt-Reset.
+- **Deutung:** folgt mit der vollständigen Tabelle.
+- **Entscheidung / nächste Schritte:** E-000 ist die Referenz. Die nächsten Experimente
+  (E-001 Makro-Skills, E-003 Übersetzer, E-004 Regeln, E-006 günstiges Modell) vergleichen gegen
+  diese Mediane.

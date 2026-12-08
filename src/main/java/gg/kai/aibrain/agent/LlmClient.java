@@ -43,14 +43,18 @@ public final class LlmClient {
 			body.addProperty("tool_choice", "auto");
 		}
 
-		HttpRequest request = HttpRequest.newBuilder(URI.create(base + "/chat/completions"))
+		// TOK-1: the meter needs the request size (fallback estimate) and the
+		// real round-trip time; both travel back inside the response object.
+		String payload = GSON.toJson(body);
+		HttpRequest timedRequest = HttpRequest.newBuilder(URI.create(base + "/chat/completions"))
 			.header("Authorization", "Bearer " + AIBrainConfig.apiKey())
 			.header("Content-Type", "application/json")
 			.timeout(Duration.ofSeconds(AIBrainConfig.timeoutSeconds()))
-			.POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body)))
+			.POST(HttpRequest.BodyPublishers.ofString(payload))
 			.build();
+		long startedNanos = System.nanoTime();
 
-		return http.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+		return http.sendAsync(timedRequest, HttpResponse.BodyHandlers.ofString())
 			.thenApply(response -> {
 				if (response.statusCode() != 200) {
 					throw new IllegalStateException("LLM HTTP " + response.statusCode() + ": " + truncate(response.body()));
@@ -59,6 +63,8 @@ public final class LlmClient {
 				if (json.has("error")) {
 					throw new IllegalStateException("LLM error: " + truncate(json.get("error").toString()));
 				}
+				json.addProperty("_latencyMs", (System.nanoTime() - startedNanos) / 1_000_000L);
+				json.addProperty("_promptChars", payload.length());
 				return json;
 			});
 	}

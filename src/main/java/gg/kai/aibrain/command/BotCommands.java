@@ -147,6 +147,34 @@ public final class BotCommands {
 					context.getSource().sendSuccess(() -> Component.literal(line), false);
 					return 1;
 				}))
+			.then(Commands.literal("usage")
+				.executes(context -> {
+					context.getSource().sendSuccess(
+						() -> Component.literal(gg.kai.aibrain.agent.AgentController.usageLastLine()), false);
+					return 1;
+				})
+				.then(Commands.literal("live")
+					.executes(context -> {
+						context.getSource().sendSuccess(
+							() -> Component.literal(gg.kai.aibrain.agent.AgentController.usageLive()), false);
+						return 1;
+					}))
+				.then(Commands.literal("tag")
+					.then(Commands.argument("bench", StringArgumentType.word())
+						.then(Commands.argument("rep", IntegerArgumentType.integer(0))
+							.then(Commands.argument("variant", StringArgumentType.word())
+								.executes(context -> {
+									gg.kai.aibrain.agent.AgentController.usageTag(
+										StringArgumentType.getString(context, "bench"),
+										IntegerArgumentType.getInteger(context, "rep"),
+										StringArgumentType.getString(context, "variant"));
+									context.getSource().sendSuccess(() -> Component.literal(
+										"usage tag set for the next task: "
+											+ StringArgumentType.getString(context, "bench") + " rep "
+											+ IntegerArgumentType.getInteger(context, "rep") + " variant "
+											+ StringArgumentType.getString(context, "variant")), false);
+									return 1;
+								}))))))
 			.then(Commands.literal("shoot")
 				.then(Commands.argument("type", StringArgumentType.string())
 					.executes(context -> {
