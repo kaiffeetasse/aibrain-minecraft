@@ -7,6 +7,8 @@
 > 2. **TOK-3 Reflexschicht** — angegriffen → kämpfen → weiterarbeiten, ohne LLM.
 > 3. **IDX-1 Itemdex** — Ledger + `/aibrain itemdex status`, Abdeckung als Messlatte.
 > 4. **OPS-6-Rest** — nur macOS-Nachweis AC4b (braucht den Mac).
+> 5. **Produkt (CEO 2026-12-08):** Task-Paket + Holzfäller — BIZ-1 (Quoten) → BIZ-2 (Rolle) →
+>    BIZ-3 (Stripe) → BIZ-5 (Recht) vor dem ersten Verkauf; BIZ-4 Stream bleibt P2.
 > P2 bleibt P2: TOK-6/E-001 (Decision Models) erst nach TOK-3/TOK-5/TOK-8.
 > Jeder Lauf endet grün, committet, gepusht und dokumentiert (HANDOVER §7.1).
 

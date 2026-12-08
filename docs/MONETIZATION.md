@@ -150,6 +150,12 @@ EULA/Usage Guidelines, Fernabsatz/Widerruf, Kleinunternehmerregelung/USt und DSG
 
 ## 10. Offene Entscheidungen (CEO)
 
+**Entschieden am 2026-12-08:** Erstes Produkt ist das **Task-Paket (50 Aufgaben, 4,99 €)** plus der
+**Spezialist „Holzfäller" (3,99 €/Monat)**. Begründung: schneller Umsatz ohne Abo-Zwang, der
+Holzfäller ist der am besten belegte Skill (TOK-2) und damit das geringste Lieferrisiko.
+Reihenfolge: BIZ-1 (Quoten) → BIZ-2 (Holzfäller-Rolle) → BIZ-3 (Stripe) → BIZ-5 (Recht) vor dem
+ersten Verkauf; BIZ-4 (Stream) bleibt P2. Offen bleiben die Fragen 2–5.
+
 1. **Erstes Produkt:** Task-Paket (schnell, kein Abo-Zwang) oder Spezialist-Abo (wiederkehrend)?
    Empfehlung: Task-Paket + ein Spezialist (Holzfäller) als Test.
 2. **Preisniveau:** 4,99 €/50 Aufgaben oder mutiger 6,99 €?

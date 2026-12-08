@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–3 Tage) |
 | **Abhängig von** | WEB-5 (Auth/Token), BIZ-3 (Billing) |
 | **Quelle** | Projektinhaber 2026-12-08; `docs/MONETIZATION.md` §2/§4 |
-| **Status** | offen |
+| **Status** | offen — entschieden 2026-12-08: erstes Produkt ist das Task-Paket; Quoten sind die Voraussetzung. |
 
 ## Ziel
 

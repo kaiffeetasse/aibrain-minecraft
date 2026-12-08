@@ -229,6 +229,7 @@ Gesammelt aus den Stories. Die Story nennt jeweils eine Empfehlung.
 | Lernen | Lehren in generierte `docs/LESSONS.md` oder direkt in LEARNINGS? Agent-Skills nur als Kandidaten? | AI-4, AI-5 |
 | Labor | Step-Budget ≥ 250 oder `max_steps` je Szenario? Easy + `doMobSpawning false` statt peaceful? Timeout als INFRA? `temperature` 0 für Messläufe? | BOT-7, BOT-10, BOT-11, OPS-1 |
 | Kosten | Token-Budget pro Tag? Echte Preise in `llm.price`? Kosten öffentlich in der Bestenliste? Welche drei Modelle zahlt wer? | TOK-1, WEB-6, OPS-5 |
+| Produkt | **Entschieden 2026-12-08: erstes Produkt = Task-Paket (50 Aufgaben, 4,99 €) + Spezialist „Holzfäller" (3,99 €/Monat).** Reihenfolge BIZ-1 → BIZ-2 → BIZ-3 → BIZ-5; Stream (BIZ-4) bleibt P2. | BIZ-1…5 |
 | Repo | **Entschieden 2026-12-07: kein Branch-Schutz, kein PR-Zwang** — Cron und Entwickler pushen direkt auf `main`, aber nur nach `fetch` + `merge` + `check.sh --quick`. Offen: Historie umschreiben (Force-Push, OPS-7)? Mod auf Modrinth (OPS-3)? | OPS-6, OPS-7, OPS-3 |
 
 ## Fehlende Stories (noch zu schreiben)

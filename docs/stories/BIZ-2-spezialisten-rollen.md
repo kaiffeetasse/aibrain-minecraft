@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–4 Tage für 3 Rollen) |
 | **Abhängig von** | TOK-2 (Makro-Skills), BIZ-1 (Entitlements) |
 | **Quelle** | Projektinhaber 2026-12-08; `docs/MONETIZATION.md` §3 |
-| **Status** | offen |
+| **Status** | offen — entschieden 2026-12-08: erster Spezialist ist der Holzfäller (gather_wood); Start nach TOK-2 AC8. |
 
 ## Ziel
 
