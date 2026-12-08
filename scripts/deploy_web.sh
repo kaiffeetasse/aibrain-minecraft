@@ -40,6 +40,9 @@ if systemctl is-enabled --quiet "$SERVICE" 2>/dev/null; then
 fi
 
 echo "[deploy] smoke test"
+[ "${SKIP_SMOKE:-0}" = "1" ] || bash "$HERE/smoke_web.sh" || { echo "[deploy] FEHLER: Smoke-Test rot — Deployment gilt als gescheitert" >&2; exit 1; }
+
+echo "[deploy] asset check"
 PAGE_STATUS=$(curl -s -o /tmp/deploy-page.html -w "%{http_code}" http://127.0.0.1:3101/connect)
 CSS_PATH=$(grep -oE '/_next/static/[^"]+\.css' /tmp/deploy-page.html | head -1)
 CSS_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:3101${CSS_PATH}")

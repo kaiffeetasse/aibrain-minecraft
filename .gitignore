@@ -91,3 +91,7 @@ state/cron.lock
 
 # local LAN server (world + jar + password)
 lanserver/
+
+# runtime output
+web/live/
+connector/bots/
