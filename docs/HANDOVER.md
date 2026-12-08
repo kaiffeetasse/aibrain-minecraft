@@ -526,7 +526,9 @@ lokal auf dem HTPC, nicht auf einem Hoster.
 
 | Ding | Wert |
 |---|---|
-| Adresse im LAN | `192.168.178.107:25565` (Minecraft 26.3, Fabric + AIBrain) |
+| **Öffentlich** | `mc.kai.gg:25565` — Container `aibrain-mc` auf pils, hinter `mc-router` (Route per API registriert, `aibrain-mc-route` erneuert sie alle 5 min) |
+| Adresse im LAN | `192.168.178.107:25565` (Backup-Instanz auf dem HTPC, `aibrain-lan`) |
+| RCON öffentlich | `100.72.111.97:25575` (nur über Tailscale gebunden, nicht im Internet) |
 | Web-Konsole (nur Heimnetz) | `http://192.168.178.107:3101/connect` (RCON-Port `25574`) — von außen NICHT erreichbar, dafür die öffentliche URL nutzen |
 | Web-Konsole (öffentlich) | `https://aibrain.kai.gg/connect` (Alias `https://play.kai.gg/connect`) — Container `play-proxy` auf pils (Traefik) → HTPC `100.68.37.7:3101`; Token-Header serverseitig, **keine** Basic-Auth (Entscheidung 2026-12-08). Alter Prod-Container `aibrain-web` gestoppt. |
 | UI-Stand | ARTEX-Stil (Sidebar, Haarlinien, Geist, Blau-Akzent): `web/src/components/app-shell.tsx`, Tokens in `web/src/app/globals.css` |

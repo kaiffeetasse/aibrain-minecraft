@@ -148,15 +148,25 @@ export default function ConnectPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(sessionStorage.getItem("aibrain_token") ?? "");
     const saved = localStorage.getItem(STORAGE);
-    if (!saved) return;
-    try {
-      const parsed = JSON.parse(saved) as { host?: string; port?: string; bot?: string };
-      if (parsed.host) setHost(parsed.host);
-      if (parsed.port) setPort(parsed.port);
-      if (parsed.bot) setBot(parsed.bot);
-    } catch {
-      /* ignore a broken localStorage entry */
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as { host?: string; port?: string; bot?: string };
+        if (parsed.host) setHost(parsed.host);
+        if (parsed.port) setPort(parsed.port);
+        if (parsed.bot) setBot(parsed.bot);
+        return;
+      } catch {
+        /* fall through to the server defaults */
+      }
     }
+    // First visit: prefill the RCON target the deployment ships with.
+    void fetch("/api/defaults", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { host?: string | null; port?: number | null }) => {
+        if (data.host) setHost(data.host);
+        if (data.port) setPort(String(data.port));
+      })
+      .catch(() => undefined);
   }, []);
 
   const call = useCallback(

@@ -22,6 +22,7 @@ check() {
 echo "[smoke] ${BASE}"
 check /api/health 200
 check /api/roles 200
+check /api/defaults 200
 check /api/session 200
 check /api/status 200
 check /api/quota 200

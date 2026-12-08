@@ -11,7 +11,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WEB="$HERE/../web"
-LIVE="$WEB/live"
+LIVE="${AIBRAIN_WEB_RELEASE:-/home/kai/aibrain-web-release}"
 SERVICE="aibrain-web"
 
 cd "$WEB"
@@ -19,6 +19,8 @@ echo "[deploy] build"
 pnpm build
 
 echo "[deploy] publish to $LIVE"
+rm -rf "$LIVE"
+mkdir -p "$LIVE"
 rm -rf "$LIVE.tmp"
 mkdir -p "$LIVE.tmp"
 cp -r .next/standalone/. "$LIVE.tmp/"
