@@ -127,5 +127,22 @@ class WriteProgressTest(unittest.TestCase):
         self.assertIn(b"Stand: \xe2\x80\x93 \xc2\xb7 0/1", first)
 
 
+class LastSkillResultTest(unittest.TestCase):
+    """The status line carries a timestamp between "Last OK" and the JSON."""
+
+    def test_pattern_matches_status_with_timestamp(self):
+        line = ('AIBrain | Task idle | Last OK 18:28:26 '
+                '{"ok":true,"skill":"gather_wood","gained":80}')
+        match = lab.RESULT_PATTERN.search(line)
+        assert match is not None
+        self.assertEqual(json.loads(match.group(1))["gained"], 80)
+
+    def test_pattern_matches_status_without_timestamp(self):
+        line = 'AIBrain | Task idle | Last FAIL {"ok":false,"skill":"gather_wood"}'
+        match = lab.RESULT_PATTERN.search(line)
+        assert match is not None
+        self.assertFalse(json.loads(match.group(1))["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

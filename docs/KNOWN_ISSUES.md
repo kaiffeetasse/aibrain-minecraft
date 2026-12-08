@@ -476,11 +476,23 @@ nur noch Bäume ohne stehengebliebene Stämme, `trees_abandoned` steht separat i
 stamm: Säule gebaut (`columns_built 23`), 34 Stämme gefällt, dann `gave up on 31 logs` und
 `trees_abandoned 1` — ehrlich, aber AC8 für Megabäume noch nicht erfüllt (siehe unten).
 
-**Offen:** (1) Die Säule wächst in der Bot-Zelle; steht der Bot im ausgehöhlten Stamm, fehlt
-der Kopfraum für die nächste Sprosse, und die Säule erreicht am Ende `MAX_COLUMN` (24), bevor
-die obersten Stämme erreichbar sind. (2) Ein mitten im Klettern abgebrochener Lauf
-(`aibrain stop`) lässt die Säule stehen (`column_left 23` im Skill-JSON). Nächster Schritt:
-Säulen-Zelle neben dem Stamm wählen und beim Abbruch mindestens die Drops sichern.
+**Status 2026-12-08 19:00: für hohe Stämme mit Füllmaterial behoben.** Drei `tall-tree`-Läufe
+(60 Minuten, 2×2×20-Fichtenstamm auf einer Plattform, 64 Erde im Startinventar) enden mit
+`gained 80/10`, `floating_logs_left 0`, `failed_breaks 0`, `columns_built 13–15`,
+`column_left 0`; die unabhängige Weltprobe (`fill … replace`, also kein Selbstbericht) findet
+0 Stämme im Stammkasten. Zwei Ursachen waren zu beheben: (1) `MineBlockTask` lief nach jedem
+gefällten Stamm zu den Drops am Boden und verließ damit die Säule — auf der Säule sammelt er
+jetzt nicht mehr (`new MineBlockTask(pos, false)`), die Drops holt ein `CollectItemsTask` am
+Baumende (Zwischenstand vorher: 12–13 Säulen, 3 Stämme stehen, `floating 3`); (2) die oberste
+Stammreihe scheiterte mit `no path to` statt `no standable spot` und galt damit nicht als
+säulenwürdig — beide Texte lösen jetzt die Säule aus.
+
+**Offen (Wald ohne Füllmaterial):** In B1 bleiben kleine Bäume im Laubdach stehen
+(2×2-Dschungelstämme: kein standfähiger Nachbar, Log `no pillar …: log is not above the bot
+within 3 blocks`, `columns_built 0`). `floating_logs_left` meldet das ehrlich (18:49: 8;
+18:46: 321, weil vier Basen denselben 77-Log-Riesen zählen). Nächster Schritt: den Stamm selbst
+als Säulen-Standort nutzen (oben aufsetzen) oder Laub über dem Fuß abbauen; im Bench wird
+`floating == 0` nur mit Füllmaterial als AC8-Assertion geprüft.
 
 **Symptom (gemessen 2026-12-08):** Ein 2×2×20-Stamm (80 Logs) wurde von unten 8 Ebenen weit
 abgebaut (32 Logs, `gained: 32` bei `count: 20`), dann stoppte der Skill korrekt am Ziel. Die

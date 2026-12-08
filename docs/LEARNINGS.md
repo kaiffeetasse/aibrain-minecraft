@@ -1418,3 +1418,31 @@ Aufruf in einem `setInterval` ohne `catch` lag, gab es **null Requests** statt F
 Live-Karte blieb leer, obwohl die API Daten lieferte. Regel: Body nur bei POST/PUT/PATCH setzen
 (`const sendsBody = ...`), jeden Poll-Callback in try/catch, und im Browser die Request-Liste prüfen
 (`performance.getEntriesByType("resource")`) statt aus fehlenden Werten auf die API zu schließen.
+
+## 2026-12-08 · Drops einsammeln ist ein Ortswechsel — auf der Säule verboten
+
+- **Erkenntnis:** `MineBlockTask` beendet jeden Abbau mit einem Lauf zu den Drops. Auf einer Säule
+  bedeutet das: der Bot steigt bis zum Boden ab und baut für den nächsten Stamm eine neue Säule
+  (gemessen 16:17: `columns_built 23`, 41 Stämme stehen, `gained 39`). Die Abbau-Teilaufgabe darf
+  ihr Ergebnis nicht selbst abholen, wenn der Aufrufer den Standort besitzt.
+- **Fix:** `new MineBlockTask(pos, false)` überspringt die COLLECT-Phase; `gather_wood` sammelt
+  einmal am Baumende (`CollectItemsTask(6)`). Danach: 13–15 Säulen, 0 schwebende Stämme, `gained 80`
+  in drei `tall-tree`-Läufen, unabhängig per `fill … replace` geprüft.
+
+## 2026-12-08 · `no path to` ist derselbe Befund wie `no standable spot`
+
+- **Erkenntnis:** Die oberste Stammreihe des 20-Block-Turms scheiterte nicht mit „no standable
+  spot", sondern mit „no path to 640,140,560": `findStandSpot` schlägt die Zelle **auf** dem Stamm
+  vor, zu der kein Weg führt. Die Säulen-Logik akzeptierte nur den ersten Text, also blieben drei
+  Stämme stehen, obwohl Füllmaterial da war (`failed_breaks 6`).
+- **Regel:** Wenn ein Log über dem Bot liegt und die Säule ihn erreichen kann, ist jeder
+  Erreichbarkeitsfehler ein Säulenfall — nicht nur der eine Fehlertext.
+
+## 2026-12-08 · Ein Prüf-Regex, der einen Zeitstempel ignoriert, meldet falsches Nein
+
+- **Erkenntnis:** `aibrain status` schreibt `Last OK 18:28:26 {json}`. `RESULT_PATTERN`
+  (`\| Last (?:OK|FAIL) (\{.*\})`) verlangte die Klammer direkt nach dem Wort und fand deshalb nie
+  ein Skill-Ergebnis: der 18:28-Lauf war korrekt (`gained 80`, `floating 0`, Weltprobe 0 Stämme),
+  die Prüfung meldete trotzdem „no gather_wood JSON".
+- **Regel:** Prüfmuster gegen die echte Ausgabe testen (Unit-Test mit Zeitstempel **und** ohne) —
+  ein grüner Code-Lauf ist kein Beweis für eine grüne Prüfung.

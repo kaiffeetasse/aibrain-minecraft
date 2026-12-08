@@ -21,6 +21,14 @@ public final class MineBlockTask implements BotTask {
 	private enum Phase { REACH, COLLECT }
 
 	private final BlockPos target;
+	/**
+	 * When false the task breaks the block and stops without walking to the
+	 * drops. The callers that own the walk (gather_wood standing on its pillar)
+	 * collect everything later with one {@link CollectItemsTask}; chasing every
+	 * drop on the ground is what used to pull the bot off the pillar after each
+	 * log (measured 2026-12-08: column restarted at the ground every trunk).
+	 */
+	private final boolean collectDrops;
 	private final BlockBreaker breaker = new BlockBreaker();
 	private Phase phase = Phase.REACH;
 	private WalkTask walk;
@@ -34,7 +42,12 @@ public final class MineBlockTask implements BotTask {
 	private int collected;
 
 	public MineBlockTask(BlockPos target) {
+		this(target, true);
+	}
+
+	public MineBlockTask(BlockPos target, boolean collectDrops) {
 		this.target = target.immutable();
+		this.collectDrops = collectDrops;
 	}
 
 	/** Air means "already gone" only before our own break; afterwards the drops still need collecting. */
@@ -109,9 +122,16 @@ public final class MineBlockTask implements BotTask {
 				finish(false, "break failed: " + breaker.error());
 				return;
 			}
-			phase = Phase.COLLECT;
 			breakTicks = ticks;
 			ticks = 0;
+			if (!collectDrops) {
+				// The owner collects at the end: walking to the ground now would
+				// leave the pillar and force a new one (TOK-2 AC8).
+				note = "drops left for the caller to collect";
+				finish(true, null);
+				return;
+			}
+			phase = Phase.COLLECT;
 			if (!BotActions.hasFreeSlot(bot)) {
 				collected = BotActions.countAllItems(bot);
 				note = "inventory full, drops left";
@@ -169,8 +189,12 @@ public final class MineBlockTask implements BotTask {
 			ok ? "" : ",\"error\":\"" + reason.replace("\"", "'") + "\""
 		);
 		if (ok) {
-			AIBrainMod.LOGGER.info("MineBlockTask broke {} in {} ticks, collected after {} ticks",
-					target.toShortString(), phase == Phase.COLLECT ? breakTicks : ticks, phase == Phase.COLLECT ? ticks : 0);
+			if (breakTicks > 0) {
+				AIBrainMod.LOGGER.info("MineBlockTask broke {} in {} ticks{}", target.toShortString(), breakTicks,
+					phase == Phase.COLLECT ? ", collected after " + ticks + " ticks" : "");
+			} else {
+				AIBrainMod.LOGGER.info("MineBlockTask {} was already air", target.toShortString());
+			}
 		} else {
 			AIBrainMod.LOGGER.warn("MineBlockTask failed: {}", reason);
 		}

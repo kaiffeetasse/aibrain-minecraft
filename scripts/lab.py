@@ -312,7 +312,10 @@ def check_position_moved(start: tuple[float, float, float] | None, minimum: floa
     return run_check
 
 
-RESULT_PATTERN = re.compile(r"\| Last (?:OK|FAIL) (\{.*\})")
+# `aibrain status` prints "| Last OK 18:28:26 {...}": the timestamp sits between
+# the word and the JSON, so a pattern without it silently never matched (the
+# tall-tree run at 18:28 was correct but the check reported "no JSON").
+RESULT_PATTERN = re.compile(r"\| Last (?:OK|FAIL)(?: \d{2}:\d{2}:\d{2})? (\{.*\})")
 
 
 def last_skill_result() -> dict | None:

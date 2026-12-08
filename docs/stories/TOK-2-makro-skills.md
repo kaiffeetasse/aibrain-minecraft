@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage): M für `gather_wood`/`mine_resource`, M für Rezeptplaner und `obtain_item` |
 | **Abhängig von** | TOK-1 (Messung, Benchmark B1–B3, B5, B6, B8). Wird ergänzt durch TOK-3 (Unterbrechung bei Gefahr). CMP-5 baut `stripmine`/`tree_farm` auf diesem Rahmen auf und nutzt `TreeFeller` aus dieser Story |
 | **Quelle** | Auftrag des Projektinhabers („Holz finden und fällen komplett deterministisch"); VISION §2 (Gewohnheiten/Techniken), §5; vorhandene Keime `EnsureItemTask`, `MineNearestTask`, `CraftingHelper` |
-| **Status** | **in Arbeit (2026-12-08)** — Skills und Planer laufen live, AC2–AC7 belegt mit kleinen n; offen: Säule für hohe Stämme (AC8), 10er-Läufe je Aufgabe |
+| **Status** | **in Arbeit (2026-12-08)** — Skills und Planer laufen live, AC2–AC7 belegt mit kleinen n; **AC8 für hohe Stämme mit Füllmaterial belegt** (`tall-tree` 3/3, Weltprobe 0 Stämme); offen: hohe Stämme ohne Füllmaterial im Laubdach, 10er-Läufe je Aufgabe |
 
 ## User Story
 Als Spieler möchte ich „hol 10 Holz" oder „mach dir eine Steinspitzhacke" sagen, und der Bot
@@ -274,16 +274,30 @@ Siehe `docs/TODO.md` (Build grün, Live-Test belegt, Lauf protokolliert, LEARNIN
 | B2 `mine_resource` stone 10 | 2 | 2/2, `cobblestone +10` = NBT | ~120 s | `state/runs.jsonl` |
 | B5 sand 8, B6 torches 8, B3 wooden pickaxe, B8 stone pickaxe | 2 | siehe `state/runs.jsonl` (`variant: skill`) | – | `scratch/bench/skill-batch1.log` |
 
-**Weiter bei Schritt 2b: Säule aus Füllmaterial** (einziger echter Blocker für AC8)
+**Weiter bei Schritt 2b: Säule aus Füllmaterial — erledigt 2026-12-08 18:49**
 
-1. In `GatherWoodTask`: wenn `MineBlockTask` „no standable spot" meldet und Füllmaterial im Inventar
-   liegt (`#aibrain:filler`: Erde, Kies, Granit, Bruchstein), am Stammfuß springen und einen Block
-   unter sich platzieren (`PlaceBlockTask` auf die eigene Zelle, danach `MineBlockTask` erneut),
-   bis der Stamm in Reichweite ist. Nach dem Fällen die Säule wieder abbauen (von oben nach unten)
-   und die Drops einsammeln.
-2. Danach AC8 nachweisen: Startinventar 64 Erde (`start_inventory` in `bench_tasks.json`), B1 laufen
-   lassen, `floating_logs_left == 0` **und** die gemeldeten Positionen per `execute if block` prüfen
-   (`lab.py count_cells` existiert nicht — die Prüfung muss als `execute if block`-Schleife neu
-   geschrieben oder in `lab.py` ergänzt werden).
-3. Dann die vollen 10er-Läufe aus dem Testplan (`bench.py --task B1-wood-10,... --variant skill
-   --reps 10`), AC9 (Vergleich gegen die TOK-1-Baseline) und Story-Status auf „fertig".
+1. `GatherWoodTask` wählt die Säulen-Zelle **neben** dem Stamm (`choosePillarSpot`: eigene Zelle,
+   sonst Nachbarzelle mit Weg), baut sie beim Klettern von oben weiter und baut sie nach dem Fällen
+   von oben nach unten ab. `MineBlockTask` sammelt auf der Säule keine Drops mehr
+   (`new MineBlockTask(pos, false)`); die Drops holt ein `CollectItemsTask` am Baumende.
+2. `tall-tree`-Szenario (`lab.py`): 2×2×20-Fichtenstamm auf einer Plattform, 64 Erde als
+   Füllmaterial, Skill direkt über `/aibrain tool gather_wood {"count":10,"radius":8}`.
+   **Drei Läufe (18:35, 18:42, 18:49), alle PASS:** `gained 80/10`, `floating_logs_left 0`,
+   `trees_felled 1`, `trees_abandoned 0`, `failed_breaks 0`, `columns_built 13–15`,
+   `column_left 0`, `llm_calls 0`. Die Prüfung `cleared` ist unabhängig vom Skill-JSON: sie zählt
+   per `fill … replace` die Stämme im Stammkasten (0 in allen drei Läufen). Läufe:
+   `state/runs.jsonl` (id `tall-tree`, 18:35/18:42/18:49).
+3. Zwischenstände (jeweils live gemessen, gleiche Plattform): vor dem Fix `columns_built 23`,
+   `floating 41`, `gained 39` (16:17); nach der Drops-Umstellung `columns_built 12`, `floating 3`,
+   `gained 77` (18:22) — die letzten drei Stämme scheiterten mit `no path to`.
+
+**Offen (nächstes Mal):**
+
+- **B1 im Laubdach:** Kleine Bäume, deren Stamm rundum von Laub/Stämmen umschlossen ist, haben
+  keinen standfähigen Nachbarn; die Säule kann nicht starten (`no pillar …: log is not above the
+  bot within 3 blocks`). AC8 im engeren Sinn („nach B1 `floating_logs_left 0`") ist damit noch
+  offen, ehrlich gemeldet (18:49 `floating 8`, 18:46 `floating 321` durch vier Basen desselben
+  77-Log-Riesen). Nächster Fix: oben auf den Stamm setzen oder das Laub über dem Fuß abbauen.
+- Cancellation mitten im Klettern (`column_left`) ist ungetestet.
+- Dann die vollen 10er-Läufe aus dem Testplan (`bench.py --task B1-wood-10,… --variant skill
+  --reps 10`), AC9 (Vergleich gegen die TOK-1-Baseline) und Story-Status auf „fertig".

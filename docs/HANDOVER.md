@@ -72,6 +72,19 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-08, 18:22–18:49 (TOK-2 AC8: Säule trägt, keine schwebenden Stämme)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Tests | `./gradlew build` | **Exit 0**, 141 Unit-Tests grün |
+| Gate | `scripts/check.sh --quick` | `[check] OK`, Python-Tests inkl. neuer `LastSkillResultTest` |
+| Megastamm fällen | `python3 scripts/lab.py --id tall-tree`, 3× (18:35/18:42/18:49) | je **PASS**: `gained 80/10`, `floating_logs_left 0`, `failed_breaks 0`, `columns_built 13–15`, `column_left 0`, `llm_calls 0` |
+| Unabhängige Weltprobe | `fill 640 120 560 641 139 561 minecraft:air replace minecraft:spruce_log` | **0 Stämme** in allen drei Läufen (kein Selbstbericht) |
+| Regressionslauf B1 | `python3 scripts/bench.py --task B1-wood-10 --reps 2 --variant skill` | 2/2 PASS, `gained` = NBT-Zuwachs (15/13); im Laubdach bleiben kleine Bäume stehen (`floating 8`) — KNOWN_ISSUES 27 |
+
+**Was das nicht belegt:** `floating_logs_left == 0` im offenen Wald ohne Füllmaterial (2×2-Dschungel­stämme
+haben keinen standfähigen Nachbar), Cancellation mitten im Klettern, die 10er-Serien und AC9.
+
 ### Zuletzt live geprüft — 2026-12-08, 17:15–17:21 (WEB-2: Token-Pflicht + SSRF-Gate)
 
 | Prüfung | Kommando | Ergebnis |

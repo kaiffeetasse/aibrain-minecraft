@@ -186,15 +186,21 @@ public final class GatherWoodTask implements BotTask {
 					// One unreachable block must not abort the skill: the other logs
 					// of the tree are still worth it. A log above the reachable
 					// height is exactly what the pillar (step 2b) is for.
-					boolean reachableByPillar = attempted != null && !gaveUp.contains(attempted)
-						&& childStatus.contains("no standable spot") && pillarWorthTrying(bot, attempted);
+					// Two honest failure texts mean "not reachable from the
+					// ground": no standing cell at all, or a cell on top of the
+					// trunk that no route leads to (measured 18:21: the top layer
+					// stayed standing because only "no standable spot" was
+					// treated as pillar-worthy).
+					boolean unreachable = attempted != null
+						&& (childStatus.contains("no standable spot") || childStatus.contains("no path to"));
+					boolean reachableByPillar = unreachable && !gaveUp.contains(attempted)
+						&& pillarWorthTrying(bot, attempted);
 					if (reachableByPillar) {
 						climbTarget = attempted;
 						climbSpot = null;
 						climbTicks = 0;
 					} else {
-						String blocker = attempted == null || !childStatus.contains("no standable spot")
-							? null : climbBlocker(bot, attempted);
+						String blocker = !unreachable ? null : climbBlocker(bot, attempted);
 						if (blocker != null) {
 							AIBrainMod.LOGGER.info("GatherWoodTask no pillar for {}: {}",
 								attempted.toShortString(), blocker);
@@ -214,7 +220,10 @@ public final class GatherWoodTask implements BotTask {
 			if (!state.is(BlockTags.LOGS)) {
 				return;
 			}
-			child = new MineBlockTask(next);
+			// On our own pillar the drops are collected once at the end: walking
+			// to them after every log used to pull the bot back to the ground and
+			// made it build a fresh column for each trunk (TOK-2 AC8).
+			child = new MineBlockTask(next, column.isEmpty());
 			mineTarget = next;
 			childSince = ticks;
 			return;
