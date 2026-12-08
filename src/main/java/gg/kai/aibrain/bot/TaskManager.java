@@ -66,6 +66,16 @@ public final class TaskManager {
 		return lastResult;
 	}
 
+	/**
+	 * Marks a finished payload with the wall-clock time. Without it a stale
+	 * "OK" from an earlier run reads exactly like the current one (the 14:56
+	 * run compared its own result against a leftover string).
+	 */
+	private static String stamp(String payload) {
+		return java.time.LocalTime.now()
+			.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")) + " " + payload;
+	}
+
 	public static BotTask active() {
 		return current;
 	}
