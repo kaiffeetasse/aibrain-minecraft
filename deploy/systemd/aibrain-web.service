@@ -12,11 +12,11 @@ Environment=NODE_ENV=production
 Environment=PORT=3101
 Environment=HOSTNAME=0.0.0.0
 Environment=PATH=/home/kai/.local/bin:/usr/local/bin:/usr/bin:/bin
-Environment=AIBRAIN_WEB_TOKEN=
 EnvironmentFile=-/home/kai/.hermes/.env
+EnvironmentFile=-/home/kai/.secrets/aibrain-web.env
 ExecStart=/home/kai/.hermes/tools/pnpm-12.15.0-linux-x64/pnpm start
-Restart=on-failure
-RestartSec=5
+Restart=always
+RestartSec=3
 
 [Install]
 WantedBy=multi-user.target

@@ -484,7 +484,8 @@ lokal auf dem HTPC, nicht auf einem Hoster.
 | Ding | Wert |
 |---|---|
 | Adresse im LAN | `192.168.178.107:25565` (Minecraft 26.3, Fabric + AIBrain) |
-| Web-Konsole | `http://192.168.178.107:3101/connect` (RCON-Port `25574`) |
+| Web-Konsole (LAN) | `http://192.168.178.107:3101/connect` (RCON-Port `25574`) |
+| Web-Konsole (öffentlich) | `https://play.kai.gg/connect` — nginx-Basic-Auth (`kai`) + interner Token-Header, Container `play-proxy` auf pils (Traefik, Host `play.kai.gg`) |
 | Modus | `online-mode=true` (Mojang-Login), Whitelist: `karottenbunker` |
 | Welt | `lanserver/world`, Seed `blockmate` (gitignored, wie `testserver-survival/`) |
 | Dienst (Server) | `aibrain-lan.service` (Java 25, `-Xmx3G`, Restart=on-failure) |
