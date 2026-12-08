@@ -31,6 +31,7 @@
 | 22 | Remote-Körper: Inventar, Crafting, Kampf und Zustand bleiben lokal | Beide | mittel |
 | 23 | Graben ignoriert Spielerbauten und Block-Entities | Beide | mittel |
 | 24 | Schleife ohne Fortschritt verbrennt LLM-Budget (B2-Ausreißer: 200 Calls / 3,9 Mio Tokens / 0,69 USD ohne Erfolg) | Server-Mod | mittel |
+| 25 | `gather_wood` lässt Stämme über Reichweite stehen (Dschungel-Megabäume, 2×2 bis y+20): keine Säule aus Füllmaterial | Server-Mod | mittel |
 
 ---
 
@@ -414,3 +415,24 @@ je Aufgabe.
 + Positions-Delta + Zielzustand); nach N Runden ohne Delta den Lauf als `no-progress`
 abbrechen und die Strategie wechseln, statt weiter Calls zu verbrennen. Regressionsziel:
 kein Lauf über dem 5-Fachen des Aufgaben-Medians an Calls.
+
+---
+
+## 25. `gather_wood` lässt hohe Stämme stehen — die Säule fehlt
+
+**Symptom:** Bei einem 2×2-Dschungelbaum (Stamm 603–604 / 562–563, y=105…124, 20 Blöcke hoch)
+meldet der Skill nach 22 gewonnenen Stämmen `floating_logs_left 104` und `failed_breaks 104`.
+Die Stämme oberhalb von ~5 Blöcken über dem Boden bleiben stehen. B1-Lauf 2026-12-08 08:54
+(`state/runs.jsonl`, `variant: skill`).
+
+**Ursache:** `MineBlockTask` sucht einen Standplatz nur im Umfeld des Zielblocks (bis 4 Blöcke
+tiefer, in Reichweite ab Augen). Für einen Stamm in 20 Blöcken Höhe gibt es keinen; der Story-
+Schritt „Säule aus Füllmaterial" (TOK-2 Schritt 2) ist nicht implementiert. 196×
+„no standable spot" im Serverlog.
+
+**Workaround:** In Wäldern mit normalen Bäumen (Eiche, Fichte, Birke) reicht die Reichweite;
+`floating_logs_left` im Ergebnis sagt ehrlich, wie viele Stämme stehen blieben.
+
+**Nächster Schritt:** Säule aus `#aibrain:filler` (Erde/Kies/Granit/Bruchstein): springen, Block
+unter sich platzieren, bis der Stamm in Reichweite ist, nach dem Fällen die Säule wieder abbauen.
+Fortsetzungspunkt in `docs/stories/TOK-2-makro-skills.md` (Schritt 2b).

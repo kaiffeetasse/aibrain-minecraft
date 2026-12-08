@@ -1,0 +1,7 @@
+2026-12-08T08:56:02+01:00
+>> aibrain plan minecraft:stone_pickaxe 1
+PLAN minecraft:stone_pickaxe x1: gather minecraft:oak_log 2, craft minecraft:oak_planks 1, craft minecraft:crafting_table 1, craft minecraft:oak_planks 1, craft minecraft:stick 1, craft minecraft:stone_pickaxe 1 | steps=6
+>> aibrain plan minecraft:wooden_pickaxe 1
+PLAN minecraft:wooden_pickaxe x1: already have it | steps=0
+>> aibrain plan minecraft:torch 8
+PLAN minecraft:torch x8: gather minecraft:coal 2, gather minecraft:oak_log 1, craft minecraft:oak_planks 1, craft minecraft:stick 1, craft minecraft:torch 2 | steps=5

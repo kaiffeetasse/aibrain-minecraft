@@ -13,6 +13,15 @@ class MineFinishTest {
 	}
 
 	@Test
+	void aStandSpotOnTheGroundReachesLogsAboveTheTrunkBase() {
+		BlockPos stand = new BlockPos(10, 64, 10);
+		// Same height and four blocks up are in reach; three diagonal-up is not.
+		assertTrue(MineBlockTask.inReachFrom(stand, new BlockPos(11, 64, 10)));
+		assertTrue(MineBlockTask.inReachFrom(stand, new BlockPos(11, 68, 10)));
+		assertFalse(MineBlockTask.inReachFrom(stand, new BlockPos(11, 70, 10)));
+	}
+
+	@Test
 	void keepsCollectingAfterOwnBreak() {
 		assertFalse(MineBlockTask.finishBecauseAir(true, true));
 	}

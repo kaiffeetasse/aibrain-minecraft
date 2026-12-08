@@ -49,6 +49,8 @@ public final class GatherWoodTask implements BotTask {
 	private int treesFelled;
 	private int mined;
 	private int floating;
+	private int failedBreaks;
+	private List<BlockPos> currentLogs = List.of();
 	private BlockPos currentTree;
 	private boolean sweepPending;
 	private Deque<BlockPos> queue = new ArrayDeque<>();
@@ -93,7 +95,9 @@ public final class GatherWoodTask implements BotTask {
 			stop("timeout", "timeout after " + ticks + " ticks with " + countLogs(bot) + "/" + target + " logs");
 			return;
 		}
-		if (countLogs(bot) >= target) {
+		// A good player does not stop halfway up a trunk: finish the tree in hand
+		// before reporting success, even when the count is already reached.
+		if (countLogs(bot) >= target && child == null && queue.isEmpty() && currentTree == null) {
 			finish(true, null);
 			return;
 		}
@@ -103,7 +107,7 @@ public final class GatherWoodTask implements BotTask {
 			if (ticks - childSince > 20 * 60) {
 				child.cancel(bot);
 				child = null;
-				floating++;
+				failedBreaks++;
 			} else if (child.isDone()) {
 				boolean childFailed = child.isFailed();
 				child = null;
@@ -111,14 +115,12 @@ public final class GatherWoodTask implements BotTask {
 					sweepPending = false;
 				} else if (childFailed) {
 					// One unreachable block must not abort the skill: the other logs
-					// of the tree are still worth it. Reported as floating.
-					floating++;
+					// of the tree are still worth it. Whether the tree is really left
+					// floating is measured at the end of the tree, not guessed here.
+					failedBreaks++;
 				} else {
 					mined++;
 				}
-			}
-			if (child == null && countLogs(bot) >= target) {
-				finish(true, null);
 			}
 			return;
 		}
@@ -136,7 +138,9 @@ public final class GatherWoodTask implements BotTask {
 
 		if (currentTree != null) {
 			treesFelled++;
+			floating += countLogsLeft(bot, currentLogs);
 			currentTree = null;
+			currentLogs = List.of();
 			sweepPending = true;
 			child = new CollectItemsTask(6);
 			childSince = ticks;
@@ -160,7 +164,19 @@ public final class GatherWoodTask implements BotTask {
 			currentTree = null;
 			return;
 		}
+		currentLogs = logs;
 		queue = new ArrayDeque<>(logs);
+	}
+
+	/** Logs of the tree that are still standing — the honest "floating" number. */
+	private static int countLogsLeft(AIBrainPlayer bot, List<BlockPos> logs) {
+		int left = 0;
+		for (BlockPos pos : logs) {
+			if (bot.level().getBlockState(pos).is(BlockTags.LOGS)) {
+				left++;
+			}
+		}
+		return left;
 	}
 
 	private static boolean isLogId(String id) {
@@ -227,6 +243,11 @@ public final class GatherWoodTask implements BotTask {
 		failed = !ok;
 		AIBrainPlayer bot = gg.kai.aibrain.bot.BotManager.getBot();
 		int haveAfter = bot == null ? 0 : countLogs(bot);
+		if (bot != null && !currentLogs.isEmpty()) {
+			// Stopped in the middle of a tree: those logs count as standing too.
+			floating += countLogsLeft(bot, currentLogs);
+			currentLogs = List.of();
+		}
 		int gained = haveBefore < 0 ? 0 : haveAfter - haveBefore;
 		JsonObject json = new JsonObject();
 		json.addProperty("ok", ok && gained >= count);
@@ -240,11 +261,13 @@ public final class GatherWoodTask implements BotTask {
 		json.addProperty("ticks", ticks);
 		json.addProperty("trees_felled", treesFelled);
 		json.addProperty("floating_logs_left", floating);
+		json.addProperty("failed_breaks", failedBreaks);
 		json.addProperty("interrupts", 0);
 		json.addProperty("llm_calls", 0);
 		result = json.toString();
-		AIBrainMod.LOGGER.info("GatherWoodTask {}: gained {}/{} logs, {} trees, {} floating left",
-			ok ? "ok" : "failed", gained, count, treesFelled, floating);
+		AIBrainMod.LOGGER.info(
+			"GatherWoodTask {}: gained {}/{} logs, {} trees, {} logs still standing, {} failed breaks",
+			ok ? "ok" : "failed", gained, count, treesFelled, floating, failedBreaks);
 	}
 
 	@Override

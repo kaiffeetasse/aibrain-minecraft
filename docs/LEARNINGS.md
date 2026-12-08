@@ -1263,3 +1263,56 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Commit die eigenen Belege gegenprüfen (Datei existiert? Commit existiert? Exit-Code wirklich gesehen?).
 - **Nachgeholt 23:19:** AC5 (Branch `scratch/verify-ac5` → Exit 1) und AC6 (Commit `ba69973` mit F821 →
   Exit 1, nach Reset Exit 0) in `scratch/ops6-verify-Y7rS` reproduziert; Story-Zeilen entsprechend ersetzt.
+
+## 2026-12-08 · Ein Tag ist keine Menge, sondern eine Wahl — alphabetisch gewinnt `blackstone`
+
+- **Erkenntnis:** `Ingredient.items()` in 26.3 liefert die Tag-Mitglieder korrekt (`.stream()` auf der
+  `HolderSet`), also lag es nicht an der Auflösung: `#minecraft:stone_tool_materials` enthält
+  `cobblestone`, `blackstone`, `cobbled_deepslate`, und der Planer nahm das alphabetisch **erste**
+  Mitglied, `minecraft:blackstone`. Das hat weder Blockquelle noch Rezept → `/aibrain plan
+  minecraft:stone_pickaxe 1` endete mit `no_recipe (at minecraft:blackstone)`.
+- **Fix:** `RecipePlanner.chooseVariant` bewertet jede Variante nach Erreichbarkeit (im Inventar 0,
+  sammelbar 1, sonst 1 + billigstes Rezept, `UNREACHABLE` wenn nichts geht) und nimmt die billigste;
+  Gleichstand bricht Vanilla-Vorgabe (Eiche, dann Bruchstein vor Tiefenschiefer). Beleg: nach dem Fix
+  liefert `/aibrain plan minecraft:stone_pickaxe 1` 7 Schritte mit `gather minecraft:cobblestone 3`
+  (`scratch/tok2-plan-stone-pickaxe.txt`), und `tagWithOnlyDeadVariantsIsReportedHonestly` hält fest,
+  dass ein Tag ohne lebende Variante weiterhin ehrlich `no_recipe` meldet.
+- **Regel:** Bei `anyOf`-Zutaten nie die erste ID nehmen; erst prüfen, ob sie beschaffbar ist.
+
+## 2026-12-08 · Werkzeuge werden benutzt, nicht verbraucht — sonst craftet der Plan drei Spitzhacken
+
+- **Erkenntnis:** `need()` modelliert Verbrauch. Der Werkzeug-Vorlauf rief es für jede Sammelstelle
+  erneut auf, also stand im Steinspitzhacken-Plan dreimal `craft minecraft:wooden_pickaxe`, obwohl
+  eine Hacke alle drei Gather bedient.
+- **Fix:** `ensure(item, n)` plant ein dauerhaftes Werkzeug höchstens einmal pro Plan (`ensured`-Set).
+  Beleg: Test `oneToolServesAllGathersInTheSamePlan` zählt genau eine Holzspitzhacke im Plan,
+  `/aibrain plan minecraft:stone_pickaxe 1` → `steps=7` statt 13.
+
+## 2026-12-08 · Ein guter Spieler hört nicht mitten im Stamm auf
+
+- **Erkenntnis:** Der Zielwert-Check lief nach jedem Kind-Task, also brach `gather_wood` mitten im
+  Baum ab, sobald 10 Stämme im Inventar lagen — der Rest des Baums blieb schweben (B1-Lauf 08:51:
+  `gained 10`, `floating_logs_left 80`, zwei Bäume halb gefällt).
+- **Fix:** `GatherWoodTask` prüft den Zielwert nur noch, wenn Baum, Queue und Kind leer sind; der
+  laufende Baum wird zu Ende gefällt. Beleg: Lauf 08:54 mit gleichem Start → `gained 22`,
+  `trees_felled 4`, `ok:true` (mehr Holz als gefordert, kein halber Stamm).
+
+## 2026-12-08 · `floating_logs_left` muss Stämme zählen, nicht Fehlversuche
+
+- **Erkenntnis:** Der Zähler erhöhte sich bei jedem fehlgeschlagenen `MineBlockTask`. Ein einzelner
+  2×2-Dschungelbaum (Stamm 603–604 / 562–563, y=105…124) erzeugte 104 Fehlversuche und damit
+  `floating_logs_left 104` — eine Zahl über Fehlversuche, nicht über stehengebliebene Stämme.
+- **Fix:** Nach dem Baum (und beim Abbruch mitten im Baum) werden die gesammelten Stammpositionen
+  erneut gelesen; nur noch vorhandene Stämme zählen. Fehlversuche stehen separat in `failed_breaks`.
+- **Offen (Fortsetzungspunkt TOK-2):** Für Stämme über Reichweite fehlt die Säule aus Füllmaterial.
+  Deshalb bleiben bei Dschungel-Megabäumen Stämme stehen — AC8 ist ohne diesen Schritt nicht erfüllbar.
+
+## 2026-12-08 · `findStandSpot` suchte nur auf gleicher Höhe
+
+- **Erkenntnis:** Ein Standplatz galt nur, wenn direkt darunter Boden war und der Block auf
+  Zielhöhe lag. Für einen Stamm bei y=110 existiert so ein Platz nicht (über dem Boden ist Luft),
+  also scheiterte jeder Stamm über dem untersten mit „no standable spot" (196× im Log).
+- **Fix:** `findStandSpot` sucht jetzt zusätzlich diagonal und bis 4 Blöcke **tiefer** und verlangt
+  nur, dass der Block von dort aus in Reichweite ist (`inReachFrom`: Augen 1,62 + 4,4 Blöcke).
+  Beleg: `MineFinishTest.aStandSpotOnTheGroundReachesLogsAboveTheTrunkBase`; live stieg die Ausbeute
+  pro Baum von ~1 auf ~5 Stämme (B1 08:54: 22 Stämme aus 4 Bäumen).

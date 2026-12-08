@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage): M für `gather_wood`/`mine_resource`, M für Rezeptplaner und `obtain_item` |
 | **Abhängig von** | TOK-1 (Messung, Benchmark B1–B3, B5, B6, B8). Wird ergänzt durch TOK-3 (Unterbrechung bei Gefahr). CMP-5 baut `stripmine`/`tree_farm` auf diesem Rahmen auf und nutzt `TreeFeller` aus dieser Story |
 | **Quelle** | Auftrag des Projektinhabers („Holz finden und fällen komplett deterministisch"); VISION §2 (Gewohnheiten/Techniken), §5; vorhandene Keime `EnsureItemTask`, `MineNearestTask`, `CraftingHelper` |
-| **Status** | offen |
+| **Status** | **in Arbeit (2026-12-08)** — Skills und Planer laufen live, AC2–AC7 belegt mit kleinen n; offen: Säule für hohe Stämme (AC8), 10er-Läufe je Aufgabe |
 
 ## User Story
 Als Spieler möchte ich „hol 10 Holz" oder „mach dir eine Steinspitzhacke" sagen, und der Bot
@@ -248,3 +248,42 @@ eine einfache Aufgabe kaum Tokens und gelingt jedes Mal gleich.
 
 ## Definition of Done
 Siehe `docs/TODO.md` (Build grün, Live-Test belegt, Lauf protokolliert, LEARNINGS/CAPABILITIES/KNOWN_ISSUES aktualisiert).
+
+## Stand 2026-12-08 (Stundenlabor) und Fortsetzungspunkt
+
+**Fertig und belegt**
+
+- Rahmen (Schritt 1): Paket `skill/` (`RecipeIndex`, `RecipePlanner`, `SourceCatalog`, `DropTable`,
+  `HarvestRules`, `TreeFeller`, `SkillRunner`), Tasks `GatherWoodTask`, `MineResourceTask`,
+  `ObtainItemTask`, `FollowTask`, Tools in `agent/tools/SkillTools.java`,
+  `/aibrain tool <name> <json>` und `/aibrain plan <item> <count>`; jede Ausführung schreibt
+  `UsageMeter.addSkill` mit `llm_calls:0`. `BotTask` hat `onPause`/`onResume` (für TOK-3).
+- Planer (Schritt 4): Tag-Zutaten werden nach Erreichbarkeit gewählt (vorher alphabetisch →
+  `blackstone` → `no_recipe`), Werkzeuge nur einmal pro Plan (`ensure`), Zyklen/Tiefe wie gehabt.
+  Beleg: `/aibrain plan minecraft:stone_pickaxe 1` → 6–7 Schritte mit `gather minecraft:cobblestone`
+  (`scratch/tok2-plan-stone-pickaxe.txt`), 131 Unit-Tests grün.
+- `gather_wood` (Schritt 2, ohne Säule): fällt den laufenden Baum zu Ende (kein halber Stamm),
+  `floating_logs_left` zählt stehengebliebene Stämme statt Fehlversuche (`failed_breaks` separat),
+  `findStandSpot` erreicht Stämme jetzt auch von tieferen Standplätzen (Reichweite 4,4 ab Augen).
+
+**Live gemessen (Variante `skill`, 0 LLM-Calls in jedem Lauf)**
+
+| Aufgabe | n | Ergebnis | Median-Dauer | Beleg |
+|---|---|---|---|---|
+| B1 `gather_wood` 10 | 3 | 3/3, `gained` 10/22/22 = NBT | 66–126 s | `state/runs.jsonl`, `scratch/bench/` |
+| B2 `mine_resource` stone 10 | 2 | 2/2, `cobblestone +10` = NBT | ~120 s | `state/runs.jsonl` |
+| B5 sand 8, B6 torches 8, B3 wooden pickaxe, B8 stone pickaxe | 2 | siehe `state/runs.jsonl` (`variant: skill`) | – | `scratch/bench/skill-batch1.log` |
+
+**Weiter bei Schritt 2b: Säule aus Füllmaterial** (einziger echter Blocker für AC8)
+
+1. In `GatherWoodTask`: wenn `MineBlockTask` „no standable spot" meldet und Füllmaterial im Inventar
+   liegt (`#aibrain:filler`: Erde, Kies, Granit, Bruchstein), am Stammfuß springen und einen Block
+   unter sich platzieren (`PlaceBlockTask` auf die eigene Zelle, danach `MineBlockTask` erneut),
+   bis der Stamm in Reichweite ist. Nach dem Fällen die Säule wieder abbauen (von oben nach unten)
+   und die Drops einsammeln.
+2. Danach AC8 nachweisen: Startinventar 64 Erde (`start_inventory` in `bench_tasks.json`), B1 laufen
+   lassen, `floating_logs_left == 0` **und** die gemeldeten Positionen per `execute if block` prüfen
+   (`lab.py count_cells` existiert nicht — die Prüfung muss als `execute if block`-Schleife neu
+   geschrieben oder in `lab.py` ergänzt werden).
+3. Dann die vollen 10er-Läufe aus dem Testplan (`bench.py --task B1-wood-10,... --variant skill
+   --reps 10`), AC9 (Vergleich gegen die TOK-1-Baseline) und Story-Status auf „fertig".

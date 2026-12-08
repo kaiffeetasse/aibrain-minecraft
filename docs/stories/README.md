@@ -64,7 +64,7 @@ graph LR
 | ID | Titel | Prio | Horizont | Aufwand |
 |---|---|---|---|---|
 | [TOK-1](TOK-1-token-messung-benchmark.md) | Token- und Erfolgsmessung mit Benchmark-Set — **fertig 2026-12-08** (40 gültige Läufe, 36/40 = 90 %) | P0 | H1/H2 | M |
-| [TOK-2](TOK-2-makro-skills.md) | Deterministische Makro-Skills `gather_wood`, `mine_resource`, `obtain_item` | P0 | H2 | L |
+| [TOK-2](TOK-2-makro-skills.md) | Deterministische Makro-Skills `gather_wood`, `mine_resource`, `obtain_item` — **in Arbeit 2026-12-08** (live grün: B1 3/3, B2 2/2, 0 LLM-Calls; offen: Säule für hohe Stämme, 10er-Läufe) | P0 | H2 | L |
 | [TOK-3](TOK-3-reflexschicht.md) | Reflex- und Unterbrechungsschicht: kämpfen, fliehen, essen, weitermachen | P0 | H2 | L |
 | [TOK-4](TOK-4-llm-uebersetzer-pruefer.md) | LLM als Übersetzer und Prüfer: ein Call → Aktionsplan | P1 | H2 | L |
 | [TOK-5](TOK-5-intent-parser.md) | Regelbasierter Intent-Parser (de/en) mit LLM-Fallback | P1 | H2 | M |

@@ -370,7 +370,8 @@ def report(variant: str | None) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", default="all", help="task id from bench_tasks.json or 'all'")
+    parser.add_argument("--task", default="all",
+                        help="task id(s) from bench_tasks.json, comma separated, or 'all'")
     parser.add_argument("--reps", type=int, default=5)
     parser.add_argument("--variant", default="A")
     parser.add_argument("--lang", default="mix", choices=["de", "en", "mix"])
@@ -389,7 +390,8 @@ def main() -> int:
 
     tasks = load_tasks()
     if args.task != "all":
-        tasks = [task for task in tasks if task["id"] == args.task]
+        wanted = {part.strip() for part in args.task.split(",") if part.strip()}
+        tasks = [task for task in tasks if task["id"] in wanted]
         if not tasks:
             print(f"unknown task {args.task}", file=sys.stderr)
             return 2

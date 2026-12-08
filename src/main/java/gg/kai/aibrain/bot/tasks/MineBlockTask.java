@@ -181,6 +181,12 @@ public final class MineBlockTask implements BotTask {
 		return findStandSpot(level, target, pos -> false);
 	}
 
+	private static final int[][] DIAGONALS = {{1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+
+	/** Eye height and vanilla block reach; a jump lifts the eyes another ~1.2 blocks. */
+	private static final double EYE_HEIGHT = 1.62;
+	private static final double BLOCK_REACH = 4.4;
+
 	/**
 	 * Same, but skips candidates the caller rejects. BuildBoxTask uses this to
 	 * never park the bot inside the box it is building: vanilla refuses to place
@@ -188,10 +194,20 @@ public final class MineBlockTask implements BotTask {
 	 * ends with gaps (measured 2026-12-06: 2 gaps in an otherwise complete box).
 	 */
 	public static BlockPos findStandSpot(ServerLevel level, BlockPos target, java.util.function.Predicate<BlockPos> reject) {
-		for (int dy = 0; dy >= -1; dy--) {
+		// Standing on the ground next to a trunk must work for the logs above it:
+		// vanilla reach is measured from the eyes, so a spot up to four blocks lower
+		// still reaches the block. Only the same-height search used to exist, which
+		// made every log above the base of a tree "no standable spot" (TOK-2 AC8).
+		for (int dy = 0; dy >= -4; dy--) {
 			for (Direction direction : Direction.Plane.HORIZONTAL) {
 				BlockPos candidate = target.offset(direction.getStepX(), dy, direction.getStepZ());
-				if (!reject.test(candidate) && isStandable(level, candidate)) {
+				if (!reject.test(candidate) && isStandable(level, candidate) && inReachFrom(candidate, target)) {
+					return candidate;
+				}
+			}
+			for (int[] diagonal : DIAGONALS) {
+				BlockPos candidate = target.offset(diagonal[0], dy, diagonal[1]);
+				if (!reject.test(candidate) && isStandable(level, candidate) && inReachFrom(candidate, target)) {
 					return candidate;
 				}
 			}
@@ -200,6 +216,14 @@ public final class MineBlockTask implements BotTask {
 			return target.above();
 		}
 		return null;
+	}
+
+	/** Eye-to-block-centre distance, the same quantity vanilla uses for interaction range. */
+	static boolean inReachFrom(BlockPos stand, BlockPos target) {
+		double dx = (target.getX() + 0.5) - (stand.getX() + 0.5);
+		double dy = (target.getY() + 0.5) - (stand.getY() + EYE_HEIGHT);
+		double dz = (target.getZ() + 0.5) - (stand.getZ() + 0.5);
+		return dx * dx + dy * dy + dz * dz <= BLOCK_REACH * BLOCK_REACH;
 	}
 
 	public static boolean isStandable(ServerLevel level, BlockPos pos) {
