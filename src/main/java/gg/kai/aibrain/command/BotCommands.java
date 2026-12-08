@@ -189,6 +189,62 @@ public final class BotCommands {
 							() -> Component.literal("shoot task started: " + target), false);
 						return 1;
 					})))
+			.then(Commands.literal("tool")
+				.then(Commands.argument("name", StringArgumentType.word())
+					.then(Commands.argument("args", StringArgumentType.greedyString())
+						.executes(context -> {
+							if (!BotManager.isSpawned()) {
+								context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+								return 0;
+							}
+							String name = StringArgumentType.getString(context, "name");
+							var tool = gg.kai.aibrain.agent.AgentController.registry().get(name);
+							if (tool == null) {
+								context.getSource().sendFailure(Component.literal("Unbekanntes Tool: " + name));
+								return 0;
+							}
+							com.google.gson.JsonObject args;
+							try {
+								args = gg.kai.aibrain.skill.SkillRunner.parse(
+									StringArgumentType.getString(context, "args"));
+							} catch (RuntimeException error) {
+								context.getSource().sendFailure(Component.literal("JSON ungültig: " + error.getMessage()));
+								return 0;
+							}
+							String answer = gg.kai.aibrain.skill.SkillRunner.start(tool, BotManager.getBot(), args);
+							context.getSource().sendSuccess(() -> Component.literal(answer), false);
+							return 1;
+						}))))
+			.then(Commands.literal("plan")
+				.then(Commands.argument("request", StringArgumentType.greedyString())
+					.executes(context -> {
+						if (!BotManager.isSpawned()) {
+							context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
+							return 0;
+						}
+						// Greedy string on purpose: identifiers with ':' do not parse as a
+						// plain string argument in 26.3 (measured 2026-12-08, /aibrain plan).
+						String request = StringArgumentType.getString(context, "request").trim();
+						String[] parts = request.split("\\s+");
+						String item = parts.length == 0 ? "" : parts[0];
+						int count = 1;
+						if (parts.length > 1) {
+							try {
+								count = Math.max(1, Math.min(256, Integer.parseInt(parts[parts.length - 1])));
+							} catch (NumberFormatException error) {
+								context.getSource().sendFailure(Component.literal("Anzahl muss eine Zahl sein: " + parts[parts.length - 1]));
+								return 0;
+							}
+						}
+						var bot = BotManager.getBot();
+						var plan = gg.kai.aibrain.skill.RecipePlanner.plan(item, count,
+							gg.kai.aibrain.skill.SkillRunner.worldView(bot),
+							gg.kai.aibrain.skill.RecipeIndex.get(bot.level().getServer()));
+						context.getSource().sendSuccess(() -> Component.literal(
+							"PLAN " + plan.explain() + " | steps=" + plan.steps().size()
+								+ (plan.blocked() ? " | blocked=" + plan.error() : "")), false);
+						return 1;
+					})))
 			.then(Commands.literal("status")
 				.executes(context -> status(context.getSource())))
 			.then(Commands.literal("guide")

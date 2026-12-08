@@ -54,6 +54,17 @@ public final class AgentController {
 		gg.kai.aibrain.agent.tools.GuideTools.register(REGISTRY);
 		gg.kai.aibrain.agent.tools.ResearchTools.register(REGISTRY);
 		gg.kai.aibrain.agent.tools.MemoryTools.register(REGISTRY);
+		gg.kai.aibrain.agent.tools.SkillTools.register(REGISTRY);
+	}
+
+	/** Usage meter shared with the deterministic skill runner (TOK-2, llm_calls:0). */
+	public static UsageMeter telemetry() {
+		return meter();
+	}
+
+	/** Tool lookup for {@code /aibrain tool} — the same registry the model sees. */
+	public static ToolRegistry registry() {
+		return REGISTRY;
 	}
 
 	private static State state = State.IDLE;
@@ -589,6 +600,10 @@ public final class AgentController {
 			7. wait(seconds) lets time pass without touching the world. Use it for slow
 			   processes (crop growth, furnace smelting, mob spawns) instead of polling
 			   scan_blocks in a loop — four identical calls in a row end the task.
+			8. For wood call gather_wood once. For any craftable item call obtain_item
+			   once; it crafts intermediates and tools itself.
+			9. mine_resource(block, count) is the deterministic path for stone, sand,
+			   gravel, dirt and visible ores; it reports needs=<tool> when a tool is missing.
 
 			RULES
 			- Do not repeat a failing call with identical arguments. Change one parameter or

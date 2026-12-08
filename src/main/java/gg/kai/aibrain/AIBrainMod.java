@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import gg.kai.aibrain.agent.AgentController;
 import gg.kai.aibrain.bot.BotManager;
 import gg.kai.aibrain.bot.TaskManager;
 import gg.kai.aibrain.command.BotCommands;
@@ -29,7 +30,8 @@ public final class AIBrainMod implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPING.register(BotManager::onServerStopping);
 		ServerTickEvents.END_SERVER_TICK.register(TaskManager::tick);
 		ServerTickEvents.END_SERVER_TICK.register(BotManager::tick);
-		ServerTickEvents.END_SERVER_TICK.register(gg.kai.aibrain.agent.AgentController::tick);
+		ServerTickEvents.END_SERVER_TICK.register(AgentController::tick);
+		ServerTickEvents.END_SERVER_TICK.register(gg.kai.aibrain.skill.SkillRunner::tick);
 		gg.kai.aibrain.memory.GuideStore.load();
 		LOGGER.info("AIBrain Companion initialized (Minecraft 26.3, server-side)");
 	}

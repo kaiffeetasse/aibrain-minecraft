@@ -29,6 +29,7 @@ from lab import (
     ensure_server,
     inventory,
     load_runs,
+    offline_detail,
     reset_inventory,
     server_lock,
     wait_for_agent,
@@ -175,6 +176,65 @@ def read_usage() -> dict | None:
         return None
 
 
+def read_skill_json(text: str) -> dict | None:
+    """The skill result rides in /aibrain status after the 'OK ' / 'FAIL ' prefix."""
+    if not text:
+        return None
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        return json.loads(text[start:end + 1])
+    except json.JSONDecodeError:
+        return None
+
+
+def wait_for_skill(timeout: int, previous_last: str) -> str:
+    """Poll /aibrain status until the queued macro skill finished.
+
+    The agent loop is idle during a skill run, so wait_for_agent would return at
+    once; the signal is the Task line plus a changed 'Last' payload.
+    """
+    deadline = time.time() + timeout
+    idle = 0
+    while time.time() < deadline:
+        time.sleep(3)
+        offline = offline_detail()
+        if offline is not None:
+            print(f"  … bot offline ({offline})")
+            return f"bot offline: {offline}"
+        line = cmd("aibrain status")
+        last = line.split("| Last ", 1)[1] if "| Last " in line else line
+        if "| Task idle" in line and last != previous_last:
+            idle += 1
+            if idle >= 2:
+                return last
+        else:
+            idle = 0
+        print("  …", line.strip()[:110])
+    return cmd("aibrain status")
+
+
+def skill_consistency(task: dict, ctx: dict, skill: dict) -> dict:
+    """AC7: the skill's own 'gained' must equal the NBT difference, and ok:true
+    must not be reported for a shortfall."""
+    spec = next((row for row in task["checks"] if row["type"] in ("gained", "gained_tag")), None)
+    if spec is None:
+        return {"name": "skill gained == nbt delta", "ok": True, "detail": "no item check"}
+    if spec["type"] == "gained":
+        observed = ctx["after"].get(spec["item"], 0) - ctx["before"].get(spec["item"], 0)
+    else:
+        observed = (family_count(ctx["after"], spec["tag"])
+                    - family_count(ctx["before"], spec["tag"]))
+    reported = skill.get("gained")
+    need = spec.get("min", 1)
+    honest = skill.get("ok") is not True or observed >= need
+    return {"name": "skill gained == nbt delta",
+            "ok": reported == observed and honest,
+            "detail": f"reported {reported}, nbt {observed:+d}, stopped {skill.get('stopped')}"}
+
+
 def read_scores(objectives: list[str]) -> dict[str, int]:
     scores: dict[str, int] = {}
     for objective in objectives:
@@ -214,13 +274,26 @@ def run_one(task: dict, rep: int, variant: str, lang: str, start: list[float],
     before = inventory()
     cmd(f"aibrain usage tag {task['id']} {rep} {variant}")
     started = time.time()
-    print(" ", cmd(f"aibrain task {prompt}").strip()[:110])
-    if stop_after is not None:
-        # AC5 negative control: cut the run short; the checks must still fail
-        # even if the agent claims success.
-        time.sleep(stop_after)
-        cmd("aibrain stop")
-    final = wait_for_agent(task.get("timeout_s", 600))
+    skill_call = task.get("skill_call") if variant.lower() == "skill" else None
+    skill_result = None
+    if skill_call:
+        payload = json.dumps(skill_call.get("args") or {}, separators=(",", ":"))
+        print(" ", cmd(f"aibrain tool {skill_call['tool']} {payload}").strip()[:130])
+        if stop_after is not None:
+            time.sleep(stop_after)
+            cmd("aibrain stop")
+        previous = cmd("aibrain status")
+        previous_last = previous.split("| Last ", 1)[1] if "| Last " in previous else previous
+        final = wait_for_skill(task.get("timeout_s", 600), previous_last)
+        skill_result = read_skill_json(final)
+    else:
+        print(" ", cmd(f"aibrain task {prompt}").strip()[:110])
+        if stop_after is not None:
+            # AC5 negative control: cut the run short; the checks must still fail
+            # even if the agent claims success.
+            time.sleep(stop_after)
+            cmd("aibrain stop")
+        final = wait_for_agent(task.get("timeout_s", 600))
     record["duration_s"] = round(time.time() - started, 1)
 
     after = inventory()
@@ -230,6 +303,9 @@ def run_one(task: dict, rep: int, variant: str, lang: str, start: list[float],
     record["checks"] = evaluate_checks(task["checks"], ctx)
     record["usage"] = read_usage()
     record["model"] = (record["usage"] or {}).get("model")
+    if skill_result is not None:
+        record["skill"] = skill_result
+        record["checks"].append(skill_consistency(task, ctx, skill_result))
 
     infra = classify_infra(final, alive)
     if infra:

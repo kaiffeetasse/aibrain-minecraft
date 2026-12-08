@@ -3,6 +3,7 @@
    "prompts": {"de": ["hol 10 holz", "fäll bäume bis du 10 stämme hast"],
                "en": ["get 10 wood", "chop 10 logs"]},
    "start_inventory": {}, "setup": ["difficulty peaceful", "time set day"],
+   "skill_call": {"tool": "gather_wood", "args": {"count": 10}},
    "checks": [{"type": "gained_tag", "tag": "#minecraft:logs", "min": 10}, {"type": "alive"}],
    "timeout_s": 600},
 
@@ -10,12 +11,14 @@
    "prompts": {"de": ["bau 10 stein ab"], "en": ["mine 10 stone"]},
    "start_inventory": {"minecraft:wooden_pickaxe": 1},
    "setup": ["difficulty peaceful", "time set day"],
+   "skill_call": {"tool": "mine_resource", "args": {"block": "minecraft:stone", "count": 10}},
    "checks": [{"type": "gained", "item": "minecraft:cobblestone", "min": 10}],
    "timeout_s": 600},
 
   {"id": "B3-wooden-pickaxe", "title": "Holzspitzhacke aus dem Nichts",
    "prompts": {"de": ["mach dir eine holzspitzhacke"], "en": ["craft a wooden pickaxe"]},
    "start_inventory": {}, "setup": ["difficulty peaceful", "time set day"],
+   "skill_call": {"tool": "obtain_item", "args": {"item": "minecraft:wooden_pickaxe", "count": 1}},
    "checks": [{"type": "gained", "item": "minecraft:wooden_pickaxe", "min": 1}],
    "timeout_s": 900},
 
@@ -33,6 +36,7 @@
    "prompts": {"de": ["sammel 8 sand"], "en": ["collect 8 sand"]},
    "start_inventory": {}, "setup": ["difficulty peaceful", "time set day",
              "execute at @p[name={bot}] run fill ~10 ~-1 ~10 ~12 ~-1 ~12 minecraft:sand"],
+   "skill_call": {"tool": "mine_resource", "args": {"block": "minecraft:sand", "count": 8}},
    "checks": [{"type": "gained", "item": "minecraft:sand", "min": 8}],
    "timeout_s": 600},
 
@@ -40,6 +44,7 @@
    "prompts": {"de": ["mach 8 fackeln"], "en": ["craft 8 torches"]},
    "start_inventory": {"minecraft:coal": 2, "minecraft:oak_log": 1},
    "setup": ["difficulty peaceful", "time set day"],
+   "skill_call": {"tool": "obtain_item", "args": {"item": "minecraft:torch", "count": 8}},
    "checks": [{"type": "gained", "item": "minecraft:torch", "min": 8}],
    "timeout_s": 300},
 
@@ -57,6 +62,7 @@
   {"id": "B8-stone-pickaxe", "title": "Steinspitzhacke aus dem Nichts",
    "prompts": {"de": ["bau dir eine steinspitzhacke"], "en": ["make a stone pickaxe"]},
    "start_inventory": {}, "setup": ["difficulty peaceful", "time set day"],
+   "skill_call": {"tool": "obtain_item", "args": {"item": "minecraft:stone_pickaxe", "count": 1}},
    "checks": [{"type": "gained", "item": "minecraft:stone_pickaxe", "min": 1}],
    "timeout_s": 1200}
 ]
