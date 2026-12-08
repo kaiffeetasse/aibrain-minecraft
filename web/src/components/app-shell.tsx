@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Boxes, Check, Copy, ExternalLink, LayoutDashboard, Terminal } from "lucide-react";
+import { Boxes, Check, Copy, ExternalLink, LayoutDashboard, Server, Terminal } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 
 const NAV = [
   { href: "/connect", label: "Konsole", icon: Terminal, hint: "Bot verbinden & steuern" },
+  { href: "/sessions", label: "Sessions", icon: Server, hint: "Eigener Server, Bot joint" },
   { href: "/dashboard", label: "Übersicht", icon: LayoutDashboard, hint: "Status & Verlauf" },
 ];
 

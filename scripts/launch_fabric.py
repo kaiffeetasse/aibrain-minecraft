@@ -54,6 +54,12 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8799)
     parser.add_argument("--memory", default="2G")
     parser.add_argument("--bind", default="127.0.0.1", help="API bind address (0.0.0.0 inside docker)")
+    parser.add_argument(
+        "--game-dir",
+        default="",
+        help="per-client instance dir (default <root>/client); mods/assets/libraries stay shared",
+    )
+    parser.add_argument("--display", default=os.environ.get("DISPLAY", ":99"), help="X display for LWJGL")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
@@ -84,6 +90,20 @@ def main() -> int:
     mods = root / "client" / "mods"
     mods.mkdir(parents=True, exist_ok=True)
 
+    # CON-7/WEB-1: several clients must not share options.txt, logs, saves or
+    # the lock files of one gameDir. A client dir is a thin instance: mods are
+    # shared through a symlink, options.txt is copied once. Libraries, assets
+    # and the version JSON stay in the shared root.
+    game_dir = Path(args.game_dir).resolve() if args.game_dir else (root / "client")
+    game_dir.mkdir(parents=True, exist_ok=True)
+    if game_dir != (root / "client").resolve():
+        client_mods = game_dir / "mods"
+        if not client_mods.exists():
+            client_mods.symlink_to(mods, target_is_directory=True)
+        options = game_dir / "options.txt"
+        if not options.exists() and (root / "client" / "options.txt").is_file():
+            shutil.copyfile(root / "client" / "options.txt", options)
+
     command = [
         find_java(),
         f"-Xmx{args.memory}",
@@ -99,13 +119,13 @@ def main() -> int:
         main_class,
         "--username", args.username,
         "--version", "26.3",
-        "--gameDir", str(root / "client"),
+        "--gameDir", str(game_dir),
         "--assetsDir", str(root / "assets"),
         "--assetIndex", vanilla_json["assetIndex"]["id"],
         "--accessToken", "0",
     ]
     env = dict(os.environ)
-    env.setdefault("DISPLAY", ":99")
+    env["DISPLAY"] = args.display
     print("launching:", " ".join(command[:6]), "…")
     return subprocess.call(command, env=env)
 

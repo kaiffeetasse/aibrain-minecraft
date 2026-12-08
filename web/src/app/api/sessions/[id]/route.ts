@@ -1,0 +1,44 @@
+import { connection } from "next/server";
+
+import { requireAuth } from "@/lib/auth";
+import { ManagerError, getClient, stopClient } from "@/lib/manager";
+import { sessionView } from "@/lib/sessions";
+
+
+function noStore(body: unknown, status = 200) {
+  return Response.json(body, { status, headers: { "cache-control": "no-store" } });
+}
+
+type Context = { params: Promise<{ id: string }> };
+
+function managerFailure(error: unknown) {
+  if (error instanceof ManagerError) {
+    return noStore({ ok: false, error: error.code, detail: error.message }, error.status || 502);
+  }
+  return noStore({ ok: false, error: "manager_error", detail: error instanceof Error ? error.message : String(error) }, 502);
+}
+
+export async function GET(request: Request, { params }: Context) {
+  const denied = requireAuth(request);
+  if (denied) return denied;
+  await connection();
+  const { id } = await params;
+  try {
+    return noStore({ ok: true, session: sessionView(await getClient(id)) });
+  } catch (error) {
+    return managerFailure(error);
+  }
+}
+
+export async function DELETE(request: Request, { params }: Context) {
+  const denied = requireAuth(request);
+  if (denied) return denied;
+  await connection();
+  const { id } = await params;
+  try {
+    await stopClient(id);
+    return noStore({ ok: true, status: "stopping" }, 202);
+  } catch (error) {
+    return managerFailure(error);
+  }
+}
