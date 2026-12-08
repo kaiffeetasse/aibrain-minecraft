@@ -1446,3 +1446,29 @@ Live-Karte blieb leer, obwohl die API Daten lieferte. Regel: Body nur bei POST/P
   die Prüfung meldete trotzdem „no gather_wood JSON".
 - **Regel:** Prüfmuster gegen die echte Ausgabe testen (Unit-Test mit Zeitstempel **und** ohne) —
   ein grüner Code-Lauf ist kein Beweis für eine grüne Prüfung.
+
+## 2026-12-08 · 26.3 hat die Gamerules auf snake_case umbenannt — der Monster-Schalter heißt `spawn_monsters`
+
+- **Erkenntnis:** `gamerule doMobSpawning false` und `do_mob_spawning` werden beide mit
+  „Incorrect argument" abgelehnt; `gamerule spawn_monsters false` funktioniert. Dasselbe Muster wie
+  `random_tick_speed` (LEARNINGS 2026-12-07). Ein unbemerkt gescheiterter Setup-Befehl macht das
+  Szenario still schmutziger: im ersten Lauf spawnten natürliche Mobs, der Test bestand trotzdem.
+- **Regel:** Jeden `gamerule`-Namen einmal per `help gamerule` gegen den Server prüfen und den
+  Setup-Output im Lauf mitlesen — ein bestandener Check beweist nicht, dass das Setup wirkte.
+
+## 2026-12-08 · Reflexe müssen sich vor dem TaskManager registrieren
+
+- **Erkenntnis:** `ServerTickEvents.END_SERVER_TICK` ruft Listener in Registrierungsreihenfolge. Mit
+  `TaskManager::tick` vor der Reflexschicht lief der Task noch einen Tick weiter, bevor der Kampf
+  begann (Schaden, Schritt in den Mob). Nach `ReflexLayer::tick` zuerst begann der Kampf im selben
+  Tick: Log zeigt `Reflex start … hp=20.0`, kein Zwischenschritt.
+- **Regel:** Unterbrecher vor der Arbeit registrieren; die Reihenfolge ist Teil des Vertrags, nicht
+  ein Implementierungsdetail.
+
+## 2026-12-08 · Ein Reflex-Stack braucht eine Testnaht für den laufenden Task
+
+- **Erkenntnis:** `TaskManager` tickt nur mit einem gespawnten Bot, also ließ sich „Task läuft, Reflex
+  kommt" nicht als Unit-Test aufbauen. Ein erster Test missbrauchte `preempt` zum Setzen des Tasks und
+  zählte damit den normalen Task als Reflex-Ebene — der Test war grün-logisch falsch.
+- **Regel:** Für den Stack eine package-private `installCurrentForTest`-Naht anbieten und im Test
+  normale Arbeit und Reflex sauber trennen (Tiefe 0 vs. 1). Erst dann prüfen Pause/Resume-Zähler etwas.

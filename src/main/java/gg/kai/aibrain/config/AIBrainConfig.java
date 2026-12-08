@@ -105,6 +105,12 @@ public final class AIBrainConfig {
 			root.add("body", block);
 			changed = true;
 		}
+		// TOK-3: reflexes are configuration; the defaults match the story so an
+		// existing config keeps the layer on without a manual edit.
+		if (!root.has("reflex")) {
+			root.add("reflex", gg.kai.aibrain.reflex.ReflexConfig.defaultJson());
+			changed = true;
+		}
 		if (changed) {
 			save();
 		}
@@ -195,6 +201,11 @@ public final class AIBrainConfig {
 
 	private static JsonObject bodyBlock() {
 		return root.has("body") ? root.getAsJsonObject("body") : new JsonObject();
+	}
+
+	/** TOK-3 reflex block; defaults apply when the file predates the layer. */
+	public static JsonObject reflex() {
+		return root.has("reflex") ? root.getAsJsonObject("reflex") : new JsonObject();
 	}
 
 	/** "local" drives the server-side fake player, "remote" the connector client. */

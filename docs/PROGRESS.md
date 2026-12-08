@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-08 18:49:19 · 12/12 Szenarien bestanden
+Stand: 2026-12-08 19:31:23 · 13/13 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -16,16 +16,17 @@ Stand: 2026-12-08 18:49:19 · 12/12 Szenarien bestanden
 | `bread-from-wheat` | Drei Weizen anbauen und daraus ein Brot craften. | bestanden | 2026-12-07 17:10:49 | alle Prüfungen grün (3 Läufe) |
 | `charcoal-torch` | Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften. | bestanden | 2026-12-07 19:58:54 | alle Prüfungen grün (4 Läufe) |
 | `tall-tree` | Einen 2x2-Stamm über 20 Blöcke vollständig fällen, ohne schwebende Stämme, obwohl die oberen Stämme außer Reichweite sind. | bestanden | 2026-12-08 18:46:14 | alle Prüfungen grün (8 Läufe) |
+| `wood-under-attack` | Zwei Bäume fällen, während ein Zombie angreift: der Bot kämpft zuerst, arbeitet danach weiter und meldet interrupts >= 1. | bestanden | 2026-12-08 19:31:23 | alle Prüfungen grün (3 Läufe) |
 
 ## Letzte Läufe
 
+- 2026-12-08 19:31:23 · `wood-under-attack` · PASS · skill✓, interrupts✓, zombie_gone✓, alive✓
+- 2026-12-08 19:30:35 · `wood-under-attack` · PASS · skill✓, interrupts✓, zombie_gone✓, alive✓
+- 2026-12-08 19:29:21 · `wood-under-attack` · PASS · skill✓, interrupts✓, zombie_gone✓, alive✓
+- 2026-12-08 19:22:45 · `web-biz1` · PASS · build✓, vitest✓, quota-20✓, race✓, runtime-cap✓, whitelist✓, admin-audit✓, deploy✓, check✓
 - 2026-12-08 18:49:19 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓, skill gained == nbt delta✓
 - 2026-12-08 18:46:20 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓, skill gained == nbt delta✓
 - 2026-12-08 18:46:14 · `tall-tree` · PASS · skill✓, cleared✓
 - 2026-12-08 18:40:25 · `tall-tree` · PASS · skill✓, cleared✓
 - 2026-12-08 18:34:34 · `tall-tree` · PASS · skill✓, cleared✓
 - 2026-12-08 18:28:26 · `tall-tree` · FAIL · skill✗, cleared✓
-- 2026-12-08 18:22:03 · `tall-tree` · FAIL · skill✗, cleared✗
-- 2026-12-08 17:22:00 · `web-token` · PASS · build✓, lint-test✓, token-fail-closed✓, token-ok✓, ssrf✓, session✓, check✓
-- 2026-12-08 16:17:20 · `tall-tree` · FAIL · skill✗, cleared✗
-- 2026-12-08 16:11:18 · `tall-tree` · FAIL · skill✗, cleared✗

@@ -28,6 +28,9 @@ public final class AIBrainMod implements ModInitializer {
 		BotCommands.register();
 		ServerLifecycleEvents.SERVER_STARTED.register(BotManager::onServerStarted);
 		ServerLifecycleEvents.SERVER_STOPPING.register(BotManager::onServerStopping);
+		// TOK-3: reflexes decide before the task manager ticks, so an attack is
+		// answered in the same tick and the paused task does not walk into it.
+		ServerTickEvents.END_SERVER_TICK.register(gg.kai.aibrain.reflex.ReflexLayer::tick);
 		ServerTickEvents.END_SERVER_TICK.register(TaskManager::tick);
 		ServerTickEvents.END_SERVER_TICK.register(BotManager::tick);
 		ServerTickEvents.END_SERVER_TICK.register(AgentController::tick);

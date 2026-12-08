@@ -13,6 +13,7 @@ agent's own summary. "Verified" means an independent check passed in a live serv
 | Precise arrival | `move_to`, `build_box` | verified | last waypoint consumed at ≤ 0.25 (`FINAL_ARRIVE`); `arrived:false` with `cell` instead of a claimed neighbour cell |
 | Containers | `container` | verified | deposit + withdraw with filter, 4/4 |
 | Melee combat | `attack` | verified | zombie + 3 skeletons killed, drops collected |
+| Reflexe (unterbrechen → kämpfen → weiterarbeiten) | automatisch (TOK-3) | verified (FIGHT) 2026-12-08 | `wood-under-attack` 3/3: `interrupts 2/1/1`, `gained 8/6`, `floating 0`, Mob-Tag weg, HP 20, `llm_calls 0`; FLEE/EAT/ESCAPE gebaut, live offen |
 | Ranged combat | `shoot` | verified | blaze killed, 2 arrows fired, arrows consumed, entity gone |
 | Portal travel | `enter_portal` | verified | dimension changed to `minecraft:the_nether`, position checked |
 | Taming | `interact_entity` | verified | wolf `Owner` + `Sitting:1b` in NBT |

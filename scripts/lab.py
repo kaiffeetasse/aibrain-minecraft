@@ -347,6 +347,26 @@ def check_skill_report(skill: str, wanted: int):
     return run_check
 
 
+def check_interrupts(minimum: int = 1):
+    """TOK-3 AC2: the skill JSON counted a reflex during its run."""
+    def run_check() -> tuple[bool, str]:
+        payload = last_skill_result()
+        if not payload or payload.get("skill") != "gather_wood":
+            return False, "no gather_wood JSON in aibrain status"
+        interrupts = int(payload.get("interrupts", 0))
+        return interrupts >= minimum, f"interrupts={interrupts}, gained={payload.get('gained')}"
+    return run_check
+
+
+def check_tag_gone(tag: str):
+    """Independent world probe: the tagged mob is no longer alive."""
+    def run_check() -> tuple[bool, str]:
+        raw = cmd(f"execute if entity @e[tag={tag}]")
+        gone = "Test failed" in raw or "No entity was found" in raw
+        return gone, raw.strip()[:80]
+    return run_check
+
+
 def check_logs_cleared(x1: int, y1: int, z1: int, x2: int, y2: int, z2: int,
                        block: str = "minecraft:spruce_log"):
     """Independent world probe: count logs left in the trunk box, then clear them."""
@@ -610,6 +630,40 @@ SCENARIOS: list[dict] = [
         "start_inventory": {"minecraft:dirt": 64},
         "checks": [("skill", check_skill_report("gather_wood", 10)),
                    ("cleared", check_logs_cleared(640, 120, 560, 641, 139, 561))],
+        "timeout": 1500,
+    },
+    {
+        "id": "wood-under-attack",
+        "title": "Holzfällen unter Zombie-Angriff (TOK-3 Reflex)",
+        "goal": "Zwei Bäume fällen, während ein Zombie angreift: der Bot kämpft zuerst, "
+                "arbeitet danach weiter und meldet interrupts >= 1.",
+        # Direct skill call, no LLM (TOK-2/TOK-3 AC2): the reflex layer, not the
+        # agent loop, has to answer the attack. The zombie has 60 HP and starts
+        # seven blocks away, so the fight lands inside the wood run and the
+        # interruption is measurable instead of ending before the skill starts.
+        "tool": 'gather_wood {"count":6,"radius":8}',
+        # Test setup (documented, no /give to the agent): a flat dirt platform
+        # with two natural oak trees, natural mob spawning off so only the
+        # tagged zombie is in play, night so it does not burn.
+        # 26.3 renamed the gamerules to snake_case; the monster toggle is
+        # `spawn_monsters` (measured: doMobSpawning/do_mob_spawning are rejected).
+        "setup": ["gamerule spawn_monsters false", "difficulty normal", "time set midnight",
+                  "fill 630 119 550 651 119 571 minecraft:dirt",
+                  "fill 629 120 549 652 135 572 minecraft:air",
+                  "fill 640 120 560 640 123 560 minecraft:oak_log",
+                  "setblock 641 124 560 minecraft:oak_leaves[persistent=false]",
+                  "fill 644 120 563 644 123 563 minecraft:oak_log",
+                  "setblock 645 124 563 minecraft:oak_leaves[persistent=false]",
+                  "tp AIBrain 640.5 120 560.5",
+                  'summon minecraft:zombie 644.5 120 565.5 {Tags:["reflex_target"],'
+                  'PersistenceRequired:1b,Attributes:[{id:"minecraft:max_health",base:60}],Health:60f}'],
+        "teardown": ["kill @e[tag=reflex_target]", "gamerule spawn_monsters true",
+                     "difficulty peaceful", "time set day"],
+        "start_inventory": {"minecraft:stone_sword": 1},
+        "checks": [("skill", check_skill_report("gather_wood", 6)),
+                   ("interrupts", check_interrupts(1)),
+                   ("zombie_gone", check_tag_gone("reflex_target")),
+                   ("alive", check_alive())],
         "timeout": 1500,
     },
 ]

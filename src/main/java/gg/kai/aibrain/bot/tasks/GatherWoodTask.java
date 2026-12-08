@@ -66,6 +66,7 @@ public final class GatherWoodTask implements BotTask {
 	private final List<TreeReport> trees = new ArrayList<>();
 
 	private int haveBefore = -1;
+	private int interruptsAtStart = -1;
 	private int target;
 	private int ticks;
 	private int radiusIndex;
@@ -123,6 +124,7 @@ public final class GatherWoodTask implements BotTask {
 		ticks++;
 		if (haveBefore < 0) {
 			haveBefore = countLogs(bot);
+			interruptsAtStart = gg.kai.aibrain.bot.TaskManager.interrupts();
 			target = haveBefore + count;
 			radiusIndex = 0;
 			while (radiusIndex < RADII.length - 1 && RADII[radiusIndex] < startRadius) {
@@ -672,7 +674,8 @@ public final class GatherWoodTask implements BotTask {
 			treeJson.add(entry);
 		}
 		json.add("trees", treeJson);
-		json.addProperty("interrupts", 0);
+		json.addProperty("interrupts", interruptsAtStart < 0 ? 0
+			: gg.kai.aibrain.bot.TaskManager.interrupts() - interruptsAtStart);
 		json.addProperty("llm_calls", 0);
 		result = json.toString();
 		AIBrainMod.LOGGER.info(
@@ -702,6 +705,25 @@ public final class GatherWoodTask implements BotTask {
 	@Override
 	public String resultJson() {
 		return result;
+	}
+
+	@Override
+	public void onPause(AIBrainPlayer bot) {
+		// The skill keeps its goal and tree; only the sub-task stops moving, so
+		// onResume can re-plan from the cell the fight ended on (TOK-3).
+		if (child != null) {
+			child.onPause(bot);
+		}
+	}
+
+	@Override
+	public void onResume(AIBrainPlayer bot) {
+		if (child != null) {
+			child.onResume(bot);
+		}
+		// A walk planned before the fight may lead straight into the mob.
+		walkToSpot = null;
+		stalledTicks = 0;
 	}
 
 	@Override

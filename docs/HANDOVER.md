@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-07, 23:45 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-08, 19:45 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -71,6 +71,19 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-08, 19:28–19:31 (TOK-3: Reflexe unterbrechen, kämpfen, weiterarbeiten)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Tests | `./gradlew build`, `./gradlew test` | **Exit 0**, 172 Unit-Tests grün (neu: `ReflexPolicyTest` 31 Fälle, `TaskManagerPreemptTest` 4 Fälle) |
+| Live-Szenario | `python3 scripts/lab.py --id wood-under-attack` ×3 (19:28/19:29/19:30) | alle **PASS**: `gained 8/6`, `floating 0`, `interrupts 2/1/1`, `llm_calls 0`; Mob-Tag per `execute if entity @e[tag=…]` weg, Bot HP 20 |
+| Unterbrechung im Log | `grep "Reflex" testserver-survival/logs/latest.log` | `Reflex start type=FIGHT … reason=threat minecraft:zombie@7.8`, danach `Reflex done`, `Resume gather_wood[…]` — TaskManager-Stack, kein LLM |
+| Setup-Fund | `gamerule doMobSpawning` | in 26.3 abgelehnt; der Monster-Schalter heißt **`spawn_monsters`** (snake_case), im Szenario korrigiert |
+
+**Was das nicht belegt:** AC2 verlangt 8/10 Läufe über `bench.py`/B7 mit Scoreboard; hier liefen 3/3 über
+das Lab-Szenario mit Mob-Tag. FLEE, EAT und ESCAPE_HAZARD sind gebaut, aber noch nicht live geprüft
+(AC4–AC6 offen), ebenso AC3 (kein Neustart des Baums) und AC7 (Agent-Loop mit Kampf).
 
 ### Zuletzt live geprüft — 2026-12-08, 18:22–18:49 (TOK-2 AC8: Säule trägt, keine schwebenden Stämme)
 

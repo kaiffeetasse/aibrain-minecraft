@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage) |
 | **Abhängig von** | TOK-2 (unterbrechbare, zielbasierte Makro-Tasks; `onPause`/`onResume`), TOK-1 (Messung B7). Nutzt BOT-4 (Kampf- und Selbstverteidigungs-Fähigkeit) als Aktion |
 | **Quelle** | Auftrag des Projektinhabers („wird er beim Holzfällen angegriffen, tötet er erst den Zombie und macht dann weiter"); Backlog 12, 15 (Tod auf dem Weg, 12 Tode in Folge); LEARNINGS 2026-12-07 „Agent gab beim Tod 1 s vor dem Auto-Respawn auf" |
-| **Status** | offen |
+| **Status** | in Arbeit 2026-12-08 — Schritte 1–4 gebaut (Pause/Resume-Stack, `ReflexPolicy` mit Hysterese, `ThreatScanner`, `ReflexLayer` mit FIGHT/FLEE/EAT/ESCAPE-Notbehelf, Config-Block). AC1 grün (31 Tabellenfälle + Preempt-Test), AC2 live 3/3 über das neue Lab-Szenario `wood-under-attack`. Weiter bei: 10er-Serie, AC3–AC7. |
 
 ## User Story
 Als Spieler möchte ich, dass mein Companion bei einem Angriff von selbst zurückschlägt, bei wenig
@@ -125,13 +125,15 @@ ein Sprachmodell gefragt wird. So bleibt er klug und kostet trotzdem keine Token
    Tasks unterbricht.
 
 ## Akzeptanzkriterien
-- [ ] AC1 `./gradlew test`: `ReflexPolicyTest` mit ≥ 20 Tabellenfällen (Angriff mit/ohne Waffe,
+- [x] AC1 `./gradlew test`: `ReflexPolicyTest` mit ≥ 20 Tabellenfällen (Angriff mit/ohne Waffe,
   wenig Leben, Creeper zündet, Warden, Hunger ohne/mit Bedrohung, Hysterese, Abkühlen).
   `TaskManagerPreemptTest` prüft, dass `onPause`/`onResume` je genau einmal aufgerufen werden und
   `suspended` nach `clear()` leer ist.
 - [ ] AC2 B7 `wood-under-attack` mit `/aibrain tool gather_wood {"count":10}` (ohne LLM): **≥ 8 von
   10** Läufen erfüllen alle drei Prüfungen (Holz +10, Scoreboard `bench_zk ≥ 1`, Bot lebt) mit
-  **0 LLM-Calls**. Im Log steht je Lauf mindestens ein `Reflex start type=FIGHT` und danach ein
+  **0 LLM-Calls**. *Teilbeleg 2026-12-08:* Lab-Szenario `wood-under-attack` (count 6, Zombie-Tag
+  statt Scoreboard) 3/3 PASS — `gained 8`, `floating 0`, `interrupts 2/1/1`, Mob-Tag weg, HP 20,
+  `llm_calls 0`; die 10er-Serie auf `bench.py`/B7 fehlt noch. Im Log steht je Lauf mindestens ein `Reflex start type=FIGHT` und danach ein
   `resume GatherWoodTask`.
 - [ ] AC3 Fortsetzung statt Neustart: In AC2 ist die Summe der gefällten Bäume (`trees_felled`) nicht
   größer als im Lauf ohne Zombie (B1-Median + 1). Es wird also nicht von vorn begonnen.

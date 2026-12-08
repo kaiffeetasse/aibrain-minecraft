@@ -32,6 +32,7 @@
 | 23 | Graben ignoriert Spielerbauten und Block-Entities | Beide | mittel |
 | 24 | Schleife ohne Fortschritt verbrennt LLM-Budget (B2-Ausreißer: 200 Calls / 3,9 Mio Tokens / 0,69 USD ohne Erfolg) | Server-Mod | mittel |
 | 25 | `gather_wood` lässt Stämme über Reichweite stehen (Dschungel-Megabäume, 2×2 bis y+20): keine Säule aus Füllmaterial | Server-Mod | mittel |
+| 29 | Reflex-FIGHT endet mit `no path`, wenn Rückstoß den Mob über eine Kante schiebt; der Mob überlebt mit 1,5 HP und wird erst im nächsten Scan erneut angegriffen | Server-Mod | niedrig |
 
 ---
 
@@ -531,3 +532,18 @@ weil das Erz der einzige Ausgang des Schachts war, galt jeder weitere Weg als �
 **Nächster Schritt (offen, eigenes Ticket):** Warum grub der Navigator überhaupt senkrecht in den
 Untergrund? Ein guter Spieler legt keinen Schacht ohne Ausgang an; die Pfadwahl sollte Abwärts-
 Grabungen ohne seitliche Öffnung meiden.
+
+## 29. Reflex-FIGHT am Plattformrand: Mob hinter der Kante ist nicht erreichbar
+
+**Symptom:** Im ersten `wood-under-attack`-Lauf (19:28, 10×10-Plattform) schlug der Bot den Zombie
+dreimal, der Rückstoß schob ihn über die Kante. `AttackTask` brach mit
+`no path from 642,120,564 to target at 645,120,566 … no legal move reaches it` ab, der Mob stand
+mit 1,5 HP außerhalb; ein zweiter Reflex tötete ihn erst nach dem nächsten Scan.
+
+**Ursache:** Der A*-Navigator plant keine Kante zu einer Zelle ohne Boden (Known Issue #8); der Mob
+stand bereits jenseits der Plattformkante. Kein Reflex-Fehler, sondern die Grenze des Wegfinders.
+
+**Workaround:** Größere Arena (14×14) im Szenario; danach 2/2 weitere Läufe ohne `no path`, Mob tot.
+
+**Nächster Schritt:** BOT-4/BOT-6 (Gefahren- und Kantenpfade) oder `AttackTask` bekommt einen
+ kurzen Abstieg (max. 3 Blöcke) für Ziele direkt unter der Kante.
