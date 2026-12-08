@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { describeError } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -77,10 +78,15 @@ export default function Dashboard() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [now, setNow] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    const savedToken = window.localStorage.getItem("aibrain_token");
+    // One-time, hydration-safe read of browser storage. Deriving it in a state
+    // initializer would mismatch the server render, so the effect is correct
+    // here even though the rule prefers otherwise.
+    const savedToken = window.sessionStorage.getItem("aibrain_token");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration-safe one-time read
     if (savedToken) setToken(savedToken);
     const savedHistory = window.localStorage.getItem("aibrain_history");
     if (savedHistory) {
@@ -98,19 +104,36 @@ export default function Dashboard() {
 
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch("/api/status", { cache: "no-store" });
-      const data = (await response.json()) as Status;
+      const response = await fetch("/api/status", {
+        cache: "no-store",
+        headers: token ? { "x-aibrain-token": token } : {},
+      });
+      const data = (await response.json()) as Status & { error?: string; detail?: string };
+      if (!response.ok) {
+        setNotice(describeError(data.error, data.detail));
+        setStatus((current) => ({
+          ...current,
+          online: false,
+          agentDetail: data.error === "web_token_not_configured" ? "Konsole gesperrt" : "nicht angemeldet",
+        }));
+        return;
+      }
       setStatus(data);
       setUpdatedAt(Date.now());
+      setNow(Date.now());
     } catch {
       setStatus((current) => ({ ...current, online: false, agentDetail: "Statusabfrage fehlgeschlagen" }));
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
-    refresh();
-    timer.current = setInterval(refresh, 3000);
+    const first = setTimeout(() => void refresh(), 0);
+    timer.current = setInterval(() => {
+      setNow(Date.now());
+      void refresh();
+    }, 3000);
     return () => {
+      clearTimeout(first);
       if (timer.current) clearInterval(timer.current);
     };
   }, [refresh]);
@@ -153,7 +176,7 @@ export default function Dashboard() {
 
   const bot = status.bot;
   const agentBusy = status.agentState !== "idle" && status.agentState !== "unknown";
-  const secondsAgo = updatedAt ? Math.max(0, Math.round((Date.now() - updatedAt) / 1000)) : null;
+  const secondsAgo = updatedAt && now ? Math.max(0, Math.round((now - updatedAt) / 1000)) : null;
   const resultState = status.lastResult.startsWith("FAIL")
     ? { label: "fehlgeschlagen", className: "text-accent" }
     : status.lastResult.startsWith("OK")
@@ -328,13 +351,13 @@ export default function Dashboard() {
                 <input
                   value={token}
                   onChange={(event) => setToken(event.target.value)}
-                  placeholder="optional"
+                  placeholder="AIBRAIN_WEB_TOKEN"
                   type="password"
                   className="mono ml-auto h-7 w-40 border hairline bg-paper px-2 text-[11.5px] outline-none placeholder:text-ink-dim"
                 />
                 <button
                   onClick={() => {
-                    window.localStorage.setItem("aibrain_token", token);
+                    window.sessionStorage.setItem("aibrain_token", token);
                     setNotice(token ? "Token in diesem Browser gespeichert" : "Token geleert");
                   }}
                   type="button"

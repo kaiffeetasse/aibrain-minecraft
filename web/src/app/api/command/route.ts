@@ -1,14 +1,10 @@
 import { isAllowedCommand } from "@/lib/agent";
+import { requireAuth } from "@/lib/auth";
 import { rcon, rconConfig } from "@/lib/rcon";
 
 export async function POST(request: Request) {
-  const expected = process.env.AIBRAIN_WEB_TOKEN ?? "";
-  if (expected) {
-    const provided = request.headers.get("x-aibrain-token") ?? "";
-    if (provided !== expected) {
-      return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
-    }
-  }
+  const denied = requireAuth(request);
+  if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as { command?: unknown } | null;
   const command = typeof body?.command === "string" ? body.command.trim() : "";

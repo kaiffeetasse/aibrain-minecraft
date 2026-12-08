@@ -72,6 +72,22 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-08, 17:15–17:21 (WEB-2: Token-Pflicht + SSRF-Gate)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Lint/Tests | `pnpm build`, `pnpm lint`, `pnpm test` in `web/` | alle **Exit 0**; Build-Routen `/api/health` ƒ (dynamisch), 17 Vitest-Fälle (Auth-Gate, SSRF, Session-TTL) |
+| Kein Token → gesperrt | `curl /api/status` (ohne Header) | **401** `unauthorized`; ohne konfigurierten Token **503** `web_token_not_configured` (Port 3102) |
+| Falscher Token | `-H 'authorization: Bearer wrong'` | **401**; nach 20 Fehlversuchen/min **429** `too_many_auth_failures` |
+| Richtiger Token | `-H "x-aibrain-token: $TOKEN" /api/status` | **200**, `rcon.configured:true`, Bot-Position aus RCON |
+| SSRF (Privatnetz) | `POST /api/session` `host:"127.0.0.1"` bzw. `"localhost"` auf Port 3103 (`AIBRAIN_ALLOW_PRIVATE_TARGETS=0`) | beide **403** `target_not_allowed` (`private address: 127.0.0.1` / `localhost -> 127.0.0.1`) |
+| Fehlermuster | `host:"http://evil/x"`, `bot:"a b"` | **400** `invalid_server` / Bot-Name-Meldung |
+| Funktion unverändert | `connect` auf `127.0.0.1:25576` (Dev, private erlaubt), `GET`, `DELETE` | **200** (`There are 1 of a max of 20 players online: AIBrain`), danach `session:null` |
+| Gate | `scripts/check.sh --quick` | `[check] OK`, 47 Python-Tests |
+
+**Was das nicht belegt:** Prozessmanager für Connector-Sessions (WEB-1) und ein Deploy auf `aibrain.kai.gg`;
+der Live-Test lief gegen den lokalen Next-Server (`PORT=3101` mit `web/.env.local`), nicht im Container.
+
 ### Zuletzt live geprüft — 2026-12-08, 02:00–05:19 (TOK-1: Token-/Erfolgsmessung + Baseline E-000)
 
 | Prüfung | Kommando | Ergebnis |

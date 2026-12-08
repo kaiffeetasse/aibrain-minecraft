@@ -1389,3 +1389,24 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Bei paralleler Arbeit nur genannte Dateien stagen (`git add <pfad>`), vor dem
   Commit `git status` und `git show --stat` gegen die Absicht prüfen. Nichts ist verloren,
   aber die Commit-Historie lügt sonst über den Inhalt.
+
+## 2026-12-08 · Next 16 backt einen Route Handler mit in das Image
+
+- **Erkenntnis:** `/api/health` war zuerst `export function GET()` ohne `connection()`. Der Build
+  stufte die Route als statisch (`○`) ein und fror `tokenConfigured:false` samt
+  `rconConfigured:false` ein — live antwortete die Route weiter mit den Build-Werten, obwohl
+  `.env.local` Token und RCON-Passwort lieferte.
+- **Fix:** `await connection()` in der Route (Cache Components), danach `ƒ` im Build-Report und
+  korrekte Flags zur Laufzeit.
+- **Regel:** Jede Route, die Umgebungsvariablen liest, ist dynamisch. Nach dem Build im
+  Routen-Report prüfen (`○` = vorgerendert) und den Live-Wert gegen den erwarteten Env-Wert stellen —
+  ein 200 allein beweist nichts.
+
+## 2026-12-08 · „Token optional" ist ein offenes RCON
+
+- **Erkenntnis:** Die alten Handler prüften `AIBRAIN_WEB_TOKEN` nur, wenn er gesetzt war. Ein
+  vergessener Token in `.env` machte die Konsole damit zum offenen RCON-Proxy für jeden im Netz.
+- **Fix:** `requireAuth()` antwortet ohne konfigurierten Token mit **503** (fail closed), vergleicht
+  timing-safe über SHA-256-Digests und bremst nach 20 Fehlversuchen pro Minute mit **429**.
+- **Regel:** Eine Sicherheitsfunktion, die sich bei Fehlkonfiguration selbst abschaltet, ist keine
+  Sicherheitsfunktion. Der Default muss sperren, nicht öffnen.

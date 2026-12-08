@@ -1,5 +1,7 @@
+import { requireAuth } from "@/lib/auth";
 import { rconWith } from "@/lib/rcon";
 import { clearSession, getSession, publicSession, putSession } from "@/lib/session";
+import { HOST_PATTERN, TargetError, validateTarget } from "@/lib/targets";
 
 /**
  * Session API for the prototype "join my server" flow.
@@ -11,16 +13,6 @@ import { clearSession, getSession, publicSession, putSession } from "@/lib/sessi
 const ALLOWED_PORT_MIN = 1024;
 const ALLOWED_PORT_MAX = 65535;
 const BOT_NAME = /^[A-Za-z0-9_]{3,16}$/;
-
-function unauthorized(request: Request): Response | null {
-  const expected = process.env.AIBRAIN_WEB_TOKEN ?? "";
-  if (!expected) return null;
-  const provided = request.headers.get("x-aibrain-token") ?? "";
-  if (provided !== expected) {
-    return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
-  }
-  return null;
-}
 
 function noStore(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -38,7 +30,7 @@ async function snapshot(host: string, port: number, password: string, bot: strin
 }
 
 export async function GET(request: Request) {
-  const denied = unauthorized(request);
+  const denied = requireAuth(request);
   if (denied) return denied;
 
   const session = getSession();
@@ -71,7 +63,7 @@ type Body = {
 const ALLOWED_SKILLS = new Set(["gather_wood", "mine_resource", "obtain_item", "build_box", "guide_search"]);
 
 export async function POST(request: Request) {
-  const denied = unauthorized(request);
+  const denied = requireAuth(request);
   if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as Body | null;
@@ -83,12 +75,30 @@ export async function POST(request: Request) {
     const password = body?.password ?? "";
     const bot = (body?.bot ?? "AIBrain").trim();
 
-    if (!host || host.length > 253) return noStore({ ok: false, error: "host required" }, 400);
+    if (!host) return noStore({ ok: false, error: "host required" }, 400);
+    if (!HOST_PATTERN.test(host)) {
+      return noStore({ ok: false, error: "invalid_server" }, 400);
+    }
     if (!Number.isInteger(port) || port < ALLOWED_PORT_MIN || port > ALLOWED_PORT_MAX) {
       return noStore({ ok: false, error: "port must be 1024-65535" }, 400);
     }
     if (!password) return noStore({ ok: false, error: "RCON password required" }, 400);
     if (!BOT_NAME.test(bot)) return noStore({ ok: false, error: "bot name: 3-16 letters, digits, _" }, 400);
+
+    try {
+      await validateTarget(host);
+    } catch (error) {
+      if (error instanceof TargetError && error.code === "target_not_allowed") {
+        return noStore({ ok: false, error: "target_not_allowed", detail: error.message }, 403);
+      }
+      if (error instanceof TargetError && error.code === "invalid_target") {
+        return noStore({ ok: false, error: "invalid_server", detail: error.message }, 400);
+      }
+      return noStore(
+        { ok: false, error: "unreachable", detail: error instanceof Error ? error.message : String(error) },
+        502,
+      );
+    }
 
     try {
       const players = await rconWith({ host, port, password }, "list");
@@ -142,7 +152,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const denied = unauthorized(request);
+  const denied = requireAuth(request);
   if (denied) return denied;
   clearSession();
   return noStore({ ok: true, session: null });

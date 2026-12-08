@@ -2,9 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { describeError } from "@/lib/error-text";
+
 type SessionInfo = { host: string; port: number; bot: string; connectedForSeconds: number };
 type State = { players: string; status: string; bot: string } | null;
-type Answer = { ok: boolean; error?: string; output?: string; session?: SessionInfo | null; state?: State };
+type Answer = {
+  ok: boolean;
+  error?: string;
+  detail?: string;
+  output?: string;
+  session?: SessionInfo | null;
+  state?: State;
+};
 
 const STORAGE = "aibrain.session";
 
@@ -22,6 +31,9 @@ export default function ConnectPage() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
+    // One-time, hydration-safe read of browser storage (see dashboard).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setToken(sessionStorage.getItem("aibrain_token") ?? "");
     const saved = localStorage.getItem(STORAGE);
     if (!saved) return;
     try {
@@ -32,7 +44,6 @@ export default function ConnectPage() {
     } catch {
       /* ignore a broken localStorage entry */
     }
-    setToken(sessionStorage.getItem("aibrain.token") ?? "");
   }, []);
 
   const call = useCallback(
@@ -68,9 +79,13 @@ export default function ConnectPage() {
   }, [session, refresh]);
 
   async function connect() {
-    setBusy(true);
     setMessage("");
-    sessionStorage.setItem("aibrain.token", token);
+    if (!token.trim()) {
+      setMessage(describeError("unauthorized", undefined));
+      return;
+    }
+    setBusy(true);
+    sessionStorage.setItem("aibrain_token", token);
     localStorage.setItem(STORAGE, JSON.stringify({ host, port, bot }));
     const answer = await call({ action: "connect", host, port: Number(port), password, bot });
     setBusy(false);
@@ -80,7 +95,7 @@ export default function ConnectPage() {
       setMessage("Verbunden. Jetzt Bot spawnen und Aufgabe geben.");
       setPassword("");
     } else {
-      setMessage(answer.error ?? "Verbindung fehlgeschlagen");
+      setMessage(describeError(answer.error, answer.detail));
     }
   }
 
@@ -90,7 +105,7 @@ export default function ConnectPage() {
     const answer = await call(action === "task" ? { action, task } : { action });
     setBusy(false);
     if (answer.state) setState(answer.state);
-    setMessage(answer.ok ? (answer.output || "erledigt") : (answer.error ?? "fehlgeschlagen"));
+    setMessage(answer.ok ? (answer.output || "erledigt") : describeError(answer.error, answer.detail));
   }
 
   async function runLumberjack() {
@@ -99,7 +114,7 @@ export default function ConnectPage() {
     const answer = await call({ action: "skill", skill: "gather_wood", args: { count: 10 } });
     setBusy(false);
     if (answer.state) setState(answer.state);
-    setMessage(answer.ok ? (answer.output || "Holzfäller gestartet") : (answer.error ?? "fehlgeschlagen"));
+    setMessage(answer.ok ? (answer.output || "Holzfäller gestartet") : describeError(answer.error, answer.detail));
   }
 
   async function disconnect() {
@@ -143,12 +158,13 @@ export default function ConnectPage() {
           <input className="rounded border px-3 py-2" value={bot} onChange={(e) => setBot(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          Web-Token (nur wenn auf dem Server gesetzt)
+          Control-Token (AIBRAIN_WEB_TOKEN, Pflicht)
           <input
             className="rounded border px-3 py-2"
             type="password"
             value={token}
             onChange={(e) => setToken(e.target.value)}
+            placeholder="ohne Token antwortet die Konsole mit 401"
           />
         </label>
         <div className="flex gap-2 md:col-span-2">

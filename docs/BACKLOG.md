@@ -893,8 +893,12 @@ ganze Holz-Familie statt nur Eiche. Belege: `state/runs.jsonl` 23:42:23/23:42:47
 
 - **Anforderung:** Auf unserer Webseite einloggen, Server-IP eintragen, ein virtueller Spieler
   betritt diesen Server — ohne dass wir Zugriff darauf haben.
-- **Stand:** nicht gebaut. Der heutige Bot ist ein serverseitiger Fabric-Mod (`aibrain.jar`) und
-  braucht Installation + RCON auf dem Zielserver.
+- **Stand (2026-12-08):** Als Web-MVP gebaut (`/connect` + `/api/session`, WEB-2). Dort steht der
+  Server-Mod mit RCON auf dem **eigenen** Server des Spielers; der Connector-Client im
+  Fremdserver-Modus ist lauffähig, aber noch nicht an die Konsole angebunden (Prozessmanager =
+  WEB-1). Jedes `/api/*` verlangt einen Control-Token, Ziele im Privatnetz sind gesperrt. Der
+  heutige Bot ist ein serverseitiger Fabric-Mod (`aibrain.jar`) und braucht Installation + RCON
+  auf dem Zielserver.
 - **Warum das ein zweites Produkt ist:** Ohne Zugriff auf den Server muss der Bot als **Client**
   sprechen (Minecraft-Protokoll). Dann entfällt `ServerPlayer`, und fast alle Tool-Implementierungen
   (Blockabbau, Platzieren, Inventar, Pathfinding) brauchen eine zweite Umsetzung.
