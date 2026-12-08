@@ -30,6 +30,31 @@
   97,5–99,9 % der Fälle. Im Test Optionen mischen und die Position protokollieren, sonst misst
   man die Reihenfolge, nicht die Entscheidung.
 
+## API-Probe 2026-12-08 (verifiziert)
+
+- **Zugang:** `OPENROUTER_API_KEY` vorhanden; `POST https://openrouter.ai/api/alpha/decisions`
+  antwortet **HTTP 200** mit `model: microsoft/microsoft-decision-1-20261009` (Provider Azure).
+- **Guthaben:** `/api/v1/credits` meldet `total_credits 60`, `total_usage 60.1964` → **rechnerisch
+  −0,20 USD**; `/api/v1/key` meldet dagegen `limit 10`, `limit_remaining 10` (Key-Budget).
+  Kleine Calls gehen durch, großer Puffer ist nicht garantiert → vor E-001 aufladen oder
+  Budget beobachten.
+- **Kosten/Latenz (gemessen):** 76 Input-Tokens → 1 Output-Token, **0,0000032 USD**,
+  **398 ms** pro Entscheidung. 100 Entscheidungen kosten damit ~0,0003 USD.
+- **Funktionierendes Schema** (die Doku verschweigt es, `questions` ist ein **Objekt**, jede
+  Frage braucht `criteria` als **Alternativen-Map**, nicht `options`):
+
+```json
+{"model":"microsoft/microsoft-decision-1",
+ "state":"Bot hat 3 Holz, ein Zombie ist 4 Bloecke entfernt, HP 20.",
+ "questions":{"next":{"type":"choice",
+   "criteria":{"weiter holz faellen":"sammelt Ressourcen, ignoriert Gefahr",
+               "zombie angreifen":"beseitigt Gefahr, kostet Zeit",
+               "weglaufen":"vermeidet Schaden, kein Fortschritt"}}}}
+```
+
+Antwort: `answers.next.choice = "weglaufen"`, `probabilities {weglaufen .468, zombie angreifen .413,
+weiter holz faellen .118}`, `confidence .202`. Antwort ist eine der Criteria-Keys.
+
 ## User Story
 Als Projektinhaber möchte ich messen, ob sehr günstige Decision Models (Modelle, die keinen Text
 erzeugen, sondern unter vorgegebenen Optionen wählen) Entscheidungen wie „welcher Skill?" oder „kämpfen

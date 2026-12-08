@@ -75,3 +75,6 @@ Die Spalte „n“ nennt gültige Läufe; INFRA-Läufe (Anbieter 503/Connection 
 - **Voraussetzung:** TOK-3 und TOK-5 (Vergleichsarme), TOK-8 (Auswertung). Kein Produktivcode,
   bis E-001 „besser" oder „gleich" mit klarem Kosten-Vorteil zeigt.
 - **Risiko:** Default-Option-Bias (97,5–99,9 % in der Literatur) → Reihenfolge randomisieren.
+- **Vorab verifiziert (2026-12-08):** OpenRouter-Alpha-Endpoint antwortet HTTP 200,
+  `microsoft/microsoft-decision-1-20261009`; Schema: `questions` als Objekt, `criteria` als
+  Alternativen-Map; 398 ms und 0,0000032 USD pro Entscheidung (76 Input-Tokens).

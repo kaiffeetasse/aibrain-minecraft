@@ -86,6 +86,11 @@ public final class GatherWoodTask implements BotTask {
 	private int childSince;
 	private BlockPos mineTarget;
 	private BlockPos climbTarget;
+	/** Base cell of the pillar for {@link #climbTarget}; chosen next to, never inside, the trunk. */
+	private BlockPos climbSpot;
+	private BotTask walkToSpot;
+	private int walkToSpotSince;
+	private int walkTries;
 	private int climbTicks;
 	private boolean tearingDown;
 	private Deque<BlockPos> tearDown = new ArrayDeque<>();
@@ -182,9 +187,10 @@ public final class GatherWoodTask implements BotTask {
 					// of the tree are still worth it. A log above the reachable
 					// height is exactly what the pillar (step 2b) is for.
 					boolean reachableByPillar = attempted != null && !gaveUp.contains(attempted)
-						&& childStatus.contains("no standable spot") && canClimb(bot, attempted);
+						&& childStatus.contains("no standable spot") && pillarWorthTrying(bot, attempted);
 					if (reachableByPillar) {
 						climbTarget = attempted;
+						climbSpot = null;
 						climbTicks = 0;
 					} else {
 						String blocker = attempted == null || !childStatus.contains("no standable spot")
@@ -276,6 +282,8 @@ public final class GatherWoodTask implements BotTask {
 		}
 		queue.clear();
 		climbTarget = null;
+		climbSpot = null;
+		walkToSpot = null;
 		climbTicks = 0;
 		int left = countLogsLeft(bot, currentLogs);
 		if (left == 0) {
@@ -302,42 +310,96 @@ public final class GatherWoodTask implements BotTask {
 	// --- pillar from filler material (TOK-2 step 2b) -------------------------
 
 	/**
-	 * Geometry of the pillar: it grows in the bot's own cell, so the log must lie
-	 * above the feet and at most three blocks away horizontally. Pure, unit-tested.
+	 * Geometry of the pillar: it starts at a free cell, so the log must lie above
+	 * that cell and at most three blocks away horizontally. Pure, unit-tested.
 	 */
-	static boolean columnCanReach(BlockPos feet, BlockPos log) {
-		return log.getY() > feet.getY()
-			&& Math.abs(log.getX() - feet.getX()) <= 3
-			&& Math.abs(log.getZ() - feet.getZ()) <= 3;
+	static boolean columnCanReach(BlockPos base, BlockPos log) {
+		return log.getY() > base.getY()
+			&& Math.abs(log.getX() - base.getX()) <= 3
+			&& Math.abs(log.getZ() - base.getZ()) <= 3;
 	}
 
 	/**
-	 * A pillar only helps for a log above the feet that lies within three blocks
-	 * horizontally: the column grows in the bot's own cell. Returns the reason a
-	 * pillar is impossible (for the log), or {@code null} when it is possible.
+	 * True when a pillar is worth trying at all, regardless of the cell the bot
+	 * currently stands in: the log must be above it nearby, filler in the pack,
+	 * and the column limit not exhausted. The actual spot is chosen in
+	 * {@link #choosePillarSpot}; measured 2026-12-08, a bot inside the hollowed
+	 * trunk has no headroom there but two blocks to the side it does.
 	 */
-	String climbBlocker(AIBrainPlayer bot, BlockPos log) {
+	boolean pillarWorthTrying(AIBrainPlayer bot, BlockPos log) {
 		BlockPos feet = bot.blockPosition();
-		if (!columnCanReach(feet, log)) {
+		return columnCanReach(feet, log)
+			&& column.size() + 1 < MAX_COLUMN
+			&& fillerItem(bot) != null;
+	}
+
+	/** Reason a pillar cannot start at {@code base} for {@code log}; null when it can. */
+	static String climbBlockerAt(net.minecraft.world.level.Level level, BlockPos base, BlockPos log,
+		boolean fillerAvailable, int columnLength) {
+		if (!columnCanReach(base, log)) {
 			return "log is not above the bot within 3 blocks";
 		}
-		if (column.size() + 1 >= MAX_COLUMN) {
+		if (columnLength + 1 >= MAX_COLUMN) {
 			return "column limit reached";
 		}
-		if (fillerItem(bot) == null) {
+		if (!fillerAvailable) {
 			return "no filler block in the inventory";
 		}
-		if (!BotActions.isPassable(bot.level(), feet.above())) {
-			return "no headroom at " + feet.above().toShortString();
+		if (!BotActions.isPassable(level, base)) {
+			return "no room at " + base.toShortString();
 		}
-		if (!BotActions.isPassable(bot.level(), feet.above(2))) {
-			return "no headroom above " + feet.above(2).toShortString();
+		if (!BotActions.isPassable(level, base.above())) {
+			return "no headroom at " + base.above().toShortString();
+		}
+		if (!BotActions.isPassable(level, base.above(2))) {
+			return "no headroom above " + base.above(2).toShortString();
 		}
 		return null;
 	}
 
-	boolean canClimb(AIBrainPlayer bot, BlockPos log) {
-		return climbBlocker(bot, log) == null;
+	/** Same, for a log the bot could not reach from where it stands. */
+	String climbBlocker(AIBrainPlayer bot, BlockPos log) {
+		return climbBlockerAt(bot.level(), bot.blockPosition(), log, fillerItem(bot) != null, column.size());
+	}
+
+	/**
+	 * The cell the pillar starts in: the bot's own cell when it has headroom,
+	 * else a free neighbour within two blocks of the bot, at most three from the
+	 * log, with solid ground and a walkable route. Null means "no pillar today",
+	 * reported honestly instead of mining into the trunk and standing stuck.
+	 */
+	BlockPos choosePillarSpot(AIBrainPlayer bot, BlockPos log) {
+		BlockPos feet = bot.blockPosition();
+		boolean filler = fillerItem(bot) != null;
+		List<BlockPos> candidates = new ArrayList<>();
+		candidates.add(feet);
+		for (int r = 1; r <= 2; r++) {
+			for (int dx = -r; dx <= r; dx++) {
+				for (int dz = -r; dz <= r; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+						continue;
+					}
+					candidates.add(feet.offset(dx, 0, dz));
+				}
+			}
+		}
+		for (BlockPos cell : candidates) {
+			if (climbBlockerAt(bot.level(), cell, log, filler, column.size()) != null) {
+				continue;
+			}
+			if (!cell.equals(feet)) {
+				// The pillar has to stand on something and be walkable; a cell in
+				// mid-air or behind a wall would trade one stuck spot for another.
+				if (BotActions.isPassable(bot.level(), cell.below())) {
+					continue;
+				}
+				if (Navigator.findRoute(bot.level(), bot, feet, cell) == null) {
+					continue;
+				}
+			}
+			return cell;
+		}
+		return null;
 	}
 
 	/** Cheapest filler the bot actually carries; null means "no pillar today". */
@@ -359,21 +421,75 @@ public final class GatherWoodTask implements BotTask {
 	 * refuses to place a block inside the player.
 	 */
 	private void tickClimb(AIBrainPlayer bot) {
+		if (!column.isEmpty()) {
+			// Already standing on the column: the next block goes under the feet.
+			// Walking back to the base cell would make WalkTask dig the block we
+			// just placed (measured 16:10: same cell filled 23 times, column
+			// never grew, "column limit reached").
+			climbSpot = bot.blockPosition();
+		}
+		if (climbSpot == null) {
+			climbSpot = choosePillarSpot(bot, climbTarget);
+			AIBrainMod.LOGGER.info("GatherWoodTask climb {} from {}: spot={} column={}", climbTarget.toShortString(),
+				bot.blockPosition().toShortString(), climbSpot == null ? "none" : climbSpot.toShortString(), column.size());
+			if (climbSpot == null) {
+				giveUpOnClimb("no pillar spot with headroom next to " + climbTarget.toShortString());
+				return;
+			}
+		}
+		if (walkToSpot != null) {
+			walkToSpot.tick(bot);
+			if (!walkToSpot.isDone()) {
+				if (ticks - walkToSpotSince > 20 * 45) {
+					walkToSpot.cancel(bot);
+					walkToSpot = null;
+					giveUpOnClimb("could not walk to pillar spot " + climbSpot.toShortString());
+				}
+				return;
+			}
+			boolean walked = !walkToSpot.isFailed();
+			walkToSpot = null;
+			BlockPos arrived = bot.blockPosition();
+			if (walked && climbBlockerAt(bot.level(), arrived, climbTarget,
+				fillerItem(bot) != null, column.size()) == null) {
+				// One block off the plan is fine: what counts is a valid base cell
+				// where the body actually stands (measured 16:04: the walk ended
+				// at y=121 for a plan to y=120 and looped forever).
+				climbSpot = arrived;
+				walkTries = 0;
+				return;
+			}
+			AIBrainMod.LOGGER.info("GatherWoodTask walk to {} ended at {} (tries {})",
+				climbSpot.toShortString(), arrived.toShortString(), walkTries + 1);
+			if (++walkTries >= 2) {
+				giveUpOnClimb("could not stand on pillar spot " + climbSpot.toShortString());
+			}
+			return;
+		}
 		BlockPos feet = bot.blockPosition();
+		if (!feet.equals(climbSpot)) {
+			walkToSpot = new MoveToTask(climbSpot);
+			walkToSpotSince = ticks;
+			return;
+		}
 		if (MineBlockTask.inReachFrom(feet, climbTarget)) {
 			// Back into the tree queue: the log is mined by the normal path.
+			AIBrainMod.LOGGER.info("GatherWoodTask log {} reachable from {} after {} column blocks",
+				climbTarget.toShortString(), feet.toShortString(), column.size());
 			queue.addFirst(climbTarget);
 			climbTarget = null;
+			climbSpot = null;
 			return;
 		}
 		climbTicks++;
-		if (climbTicks > 600 || !canClimb(bot, climbTarget)) {
-			giveUpOnClimb();
+		String blocker = climbBlockerAt(bot.level(), feet, climbTarget, fillerItem(bot) != null, column.size());
+		if (climbTicks > 20 * 45 || blocker != null) {
+			giveUpOnClimb(blocker == null ? "climb budget exhausted" : blocker);
 			return;
 		}
 		Item filler = fillerItem(bot);
 		if (filler == null || !InventoryTools.select(bot, filler)) {
-			giveUpOnClimb();
+			giveUpOnClimb("no filler block in the inventory");
 			return;
 		}
 		double feetY = feet.getY();
@@ -389,21 +505,29 @@ public final class GatherWoodTask implements BotTask {
 			bot.setDeltaMovement(Vec3.ZERO);
 			bot.setOnGround(true);
 			bot.resetFallDistance();
+			AIBrainMod.LOGGER.info("GatherWoodTask pillar block {} (column {}, feet now {})",
+				feet.toShortString(), column.size(), bot.blockPosition().toShortString());
 			return;
 		}
 		// Vanilla refused the placement: stand still again and report honestly.
 		bot.setPos(x, feetY, z);
 		bot.setDeltaMovement(Vec3.ZERO);
-		giveUpOnClimb();
+		giveUpOnClimb("vanilla refused the pillar block at " + feet.toShortString());
 	}
 
-	private void giveUpOnClimb() {
+	private void giveUpOnClimb(String why) {
 		if (climbTarget != null) {
+			AIBrainMod.LOGGER.info("GatherWoodTask no pillar for {}: {}", climbTarget.toShortString(), why);
 			gaveUp.add(climbTarget);
 			failedBreaks++;
 			queue.addFirst(climbTarget);
 		}
+		if (walkToSpot != null) {
+			// No cancel: the walk only wrote a route; dropping the reference stops it.
+			walkToSpot = null;
+		}
 		climbTarget = null;
+		climbSpot = null;
 	}
 
 	/** Removes the pillar from the top down, one block per landing. */

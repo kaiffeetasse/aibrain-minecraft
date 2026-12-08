@@ -312,6 +312,49 @@ def check_position_moved(start: tuple[float, float, float] | None, minimum: floa
     return run_check
 
 
+RESULT_PATTERN = re.compile(r"\| Last (?:OK|FAIL) (\{.*\})")
+
+
+def last_skill_result() -> dict | None:
+    """The skill JSON from `aibrain status` (none when the last task was an LLM run)."""
+    raw = cmd("aibrain status")
+    match = RESULT_PATTERN.search(raw)
+    if not match:
+        return None
+    try:
+        return json.loads(match.group(1))
+    except json.JSONDecodeError:
+        return None
+
+
+def check_skill_report(skill: str, wanted: int):
+    """AC7/AC8: the skill's own JSON says it is done without floating logs."""
+    def run_check() -> tuple[bool, str]:
+        payload = last_skill_result()
+        if not payload or payload.get("skill") != skill:
+            return False, f"no {skill} JSON in aibrain status"
+        gained = int(payload.get("gained", 0))
+        floating = payload.get("floating_logs_left")
+        detail = (f"gained {gained}/{wanted}, ok={payload.get('ok')}, "
+                  f"floating={floating}, trees={payload.get('trees_felled')} fell / "
+                  f"{payload.get('trees_abandoned')} abandoned, "
+                  f"columns={payload.get('columns_built')} built / {payload.get('column_left')} left")
+        ok = bool(payload.get("ok")) and gained >= wanted and floating == 0
+        return ok, detail
+    return run_check
+
+
+def check_logs_cleared(x1: int, y1: int, z1: int, x2: int, y2: int, z2: int,
+                       block: str = "minecraft:spruce_log"):
+    """Independent world probe: count logs left in the trunk box, then clear them."""
+    def run_check() -> tuple[bool, str]:
+        raw = cmd(f"fill {x1} {y1} {z1} {x2} {y2} {z2} minecraft:air replace {block}")
+        match = re.search(r"Successfully filled (\d+) block", raw)
+        left = int(match.group(1)) if match else 0
+        return left == 0, f"{left} {block} left in {x1},{y1},{z1}..{x2},{y2},{z2} ({raw.strip()[:60]})"
+    return run_check
+
+
 def check_alive():
     def run_check() -> tuple[bool, str]:
         online_now, detail = bot_status()
@@ -543,6 +586,29 @@ SCENARIOS: list[dict] = [
         "checks": [("torch", check_gained_any("minecraft:torch", minimum=2))],
         "timeout": 1800,
     },
+    {
+        "id": "tall-tree",
+        "title": "20-Block-Stamm fällen (Säule aus Füllmaterial)",
+        "goal": "Einen 2x2-Stamm über 20 Blöcke vollständig fällen, ohne schwebende Stämme, "
+                "obwohl die oberen Stämme außer Reichweite sind.",
+        # Direct skill call, no LLM (TOK-2): the whole point of this scenario is
+        # that the pillar is deterministic. The story's AC8 asks for
+        # floating_logs_left == 0 plus an independent block probe.
+        "tool": 'gather_wood {"count":10,"radius":8}',
+        # Test setup (documented, no /give to the agent): a 2x2x20 spruce trunk on
+        # a dirt platform in the air at 640,120,560, one natural leaf for the
+        # tree test, and 64 dirt as the only filler. The platform keeps the test
+        # independent of terrain; coordinates were probed as air first.
+        "setup": ["fill 636 119 556 645 119 565 minecraft:dirt",
+                  "fill 635 120 555 646 146 566 minecraft:air",
+                  "fill 640 120 560 641 139 561 minecraft:spruce_log",
+                  "setblock 643 123 563 minecraft:spruce_leaves[persistent=false]",
+                  "tp AIBrain 638.5 120 560.5"],
+        "start_inventory": {"minecraft:dirt": 64},
+        "checks": [("skill", check_skill_report("gather_wood", 10)),
+                   ("cleared", check_logs_cleared(640, 120, 560, 641, 139, 561))],
+        "timeout": 1500,
+    },
 ]
 
 
@@ -730,6 +796,36 @@ def wait_for_agent(timeout: int) -> str:
     return cmd("aibrain agent")
 
 
+def wait_for_task(timeout: int, skill: str | None = None) -> str:
+    """Wait until the task chain is idle and the skill's own JSON is visible.
+
+    Measured 2026-12-08 16:05: the status said "Task idle" a moment before the
+    task manager stamped "Last OK {…}", so the checks ran against the previous
+    (empty) result and failed although the run had finished.
+    """
+    deadline = time.time() + timeout
+    idle_seen = 0
+    last = ""
+    while time.time() < deadline:
+        time.sleep(2)
+        offline = offline_detail()
+        if offline is not None:
+            print(f"  … bot offline ({offline})")
+            return f"bot offline: {offline}"
+        status = cmd("aibrain status")
+        last = status
+        print("  …", status.strip()[:110])
+        if "Task idle" in status:
+            idle_seen += 1
+            if skill is None or f'"skill":"{skill}"' in status:
+                break
+            if idle_seen >= 5:  # 10 s: the tool never produced a result
+                break
+        else:
+            idle_seen = 0
+    return last
+
+
 def reset_inventory(items: dict[str, int]) -> None:
     """Give the scenario a defined start inventory (backlog 13 a).
 
@@ -778,9 +874,14 @@ def run_scenario(scenario: dict) -> dict:
     global _START_INV
     _START_INV = dict(inv_start)
 
-    task_text = fill_placeholders(scenario["task"], start)
-    print(" ", cmd(f"aibrain task {task_text}").strip()[:120])
-    final = wait_for_agent(scenario.get("timeout", 900))
+    tool = scenario.get("tool")
+    if tool:
+        print(" ", cmd(f"aibrain tool {tool}").strip()[:160])
+        final = wait_for_task(scenario.get("timeout", 900), skill=tool.split()[0] if tool else None)
+    else:
+        task_text = fill_placeholders(scenario["task"], start)
+        print(" ", cmd(f"aibrain task {task_text}").strip()[:120])
+        final = wait_for_agent(scenario.get("timeout", 900))
 
     # An agent that never started says nothing about the scenario. Measured
     # 2026-12-06 20:05: a manually started server had no DEEPSEEK_API_KEY, the
@@ -843,6 +944,8 @@ def run_scenario(scenario: dict) -> dict:
         "steps": steps,
         "first_craft_step": first_craft,
     }
+    if tool:
+        record["skill"] = last_skill_result()
     append_run(record)
     return record
 

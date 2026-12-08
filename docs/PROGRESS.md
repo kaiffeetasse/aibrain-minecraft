@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-08 11:39:48 · 11/11 Szenarien bestanden
+Stand: 2026-12-08 16:17:20 · 11/12 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -15,16 +15,17 @@ Stand: 2026-12-08 11:39:48 · 11/11 Szenarien bestanden
 | `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | bestanden | 2026-12-07 15:28:15 | alle Prüfungen grün (3 Läufe) |
 | `bread-from-wheat` | Drei Weizen anbauen und daraus ein Brot craften. | bestanden | 2026-12-07 17:10:49 | alle Prüfungen grün (3 Läufe) |
 | `charcoal-torch` | Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften. | bestanden | 2026-12-07 19:58:54 | alle Prüfungen grün (4 Läufe) |
+| `tall-tree` | Einen 2x2-Stamm über 20 Blöcke vollständig fällen, ohne schwebende Stämme, obwohl die oberen Stämme außer Reichweite sind. | offen | 2026-12-08 16:17:20 | zuletzt offen: skill, cleared (3 Läufe) |
 
 ## Letzte Läufe
 
-- 2026-12-08 11:39:48 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓, skill gained == nbt delta✓
-- 2026-12-08 10:21:19 · `bench-B3-wooden-pickaxe` · FAIL · gained minecraft:wooden_pickaxe✗, skill gained == nbt delta✓
-- 2026-12-08 10:21:05 · `bench-B6-torches-8` · PASS · gained minecraft:torch✓, skill gained == nbt delta✓
-- 2026-12-08 09:31:00 · `bench-B8-stone-pickaxe` · FAIL · gained minecraft:stone_pickaxe✗, skill gained == nbt delta✓
-- 2026-12-08 09:28:51 · `bench-B8-stone-pickaxe` · FAIL · gained minecraft:stone_pickaxe✗, skill gained == nbt delta✓
-- 2026-12-08 09:23:46 · `bench-B6-torches-8` · FAIL · gained minecraft:torch✗, skill gained == nbt delta✓
-- 2026-12-08 09:23:35 · `bench-B6-torches-8` · FAIL · gained minecraft:torch✗, skill gained == nbt delta✓
-- 2026-12-08 09:23:23 · `bench-B5-sand-8` · FAIL · gained minecraft:sand✗, skill gained == nbt delta✓
-- 2026-12-08 09:22:54 · `bench-B5-sand-8` · FAIL · gained minecraft:sand✗, skill gained == nbt delta✓
-- 2026-12-08 09:07:47 · `bench-B3-wooden-pickaxe` · FAIL · gained minecraft:wooden_pickaxe✗, skill gained == nbt delta✓
+- 2026-12-08 16:17:20 · `tall-tree` · FAIL · skill✗, cleared✗
+- 2026-12-08 16:11:18 · `tall-tree` · FAIL · skill✗, cleared✗
+- 2026-12-08 16:05:24 · `tall-tree` · FAIL · skill✗, cleared✗
+- 2026-12-08 14:49:42 · `bench-B6-torches-8` · PASS · gained minecraft:torch✓, skill gained == nbt delta✓
+- 2026-12-08 14:44:36 · `bench-B6-torches-8` · PASS · gained minecraft:torch✓, skill gained == nbt delta✓
+- 2026-12-08 14:44:25 · `bench-B6-torches-8` · PASS · gained minecraft:torch✓, skill gained == nbt delta✓
+- 2026-12-08 14:43:56 · `bench-B5-sand-8` · PASS · gained minecraft:sand✓, skill gained == nbt delta✓
+- 2026-12-08 14:43:26 · `bench-B5-sand-8` · PASS · gained minecraft:sand✓, skill gained == nbt delta✓
+- 2026-12-08 14:42:57 · `bench-B5-sand-8` · PASS · gained minecraft:sand✓, skill gained == nbt delta✓
+- 2026-12-08 14:42:28 · `bench-B5-sand-8` · FAIL · gained minecraft:sand✗, skill gained == nbt delta✓
