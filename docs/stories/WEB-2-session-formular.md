@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage) |
 | **Abhängig von** | WEB-1 (Manager + Entscheidung D2), WEB-5 (Auth, Rate-Limit, Audit; Pflicht vor Produktivbetrieb). Fachlich: CON-1 (Microsoft-Login) für Online-Mode-Server; CON-4 (RemoteBody-Parität, KNOWN_ISSUES #22) für Inventar, Crafting und Kampf im Fremdserver-Modus |
 | **Quelle** | TODO P1-4, BACKLOG #9, VISION §3 (Webinterface), TODO „Offene Entscheidungen" 3 (Zustimmung des Serverbetreibers) |
-| **Status** | offen |
+| **Status** | in Arbeit — **M1-Prototyp 2026-12-08**: `/connect` (Host, RCON-Port, Passwort, Bot-Name), `/api/session` (connect/spawn/task/skill/remove, RCON-Passwort nur im Speicher, 2 h TTL), Skill-Button „Holzfäller: 10 Holz" ohne LLM. Live belegt: connect → spawn → `gather_wood` `[40/49 logs]`, RCON-Antworten sequenziert (Interleaving-Fix). Offen: Auth/Token-Pflicht, Prozessmanager für Connector-Sessions, Deploy, Audit. |
 
 ## User Story
 Als Spieler mit einem eigenen oder befreundeten Server möchte ich in der Web-Konsole Server-Adresse

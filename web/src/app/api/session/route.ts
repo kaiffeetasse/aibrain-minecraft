@@ -1,0 +1,149 @@
+import { rconWith } from "@/lib/rcon";
+import { clearSession, getSession, publicSession, putSession } from "@/lib/session";
+
+/**
+ * Session API for the prototype "join my server" flow.
+ *
+ * Only a small, fixed command set is forwarded: the browser never gets raw
+ * RCON. The RCON password lives in process memory for at most two hours.
+ */
+
+const ALLOWED_PORT_MIN = 1024;
+const ALLOWED_PORT_MAX = 65535;
+const BOT_NAME = /^[A-Za-z0-9_]{3,16}$/;
+
+function unauthorized(request: Request): Response | null {
+  const expected = process.env.AIBRAIN_WEB_TOKEN ?? "";
+  if (!expected) return null;
+  const provided = request.headers.get("x-aibrain-token") ?? "";
+  if (provided !== expected) {
+    return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  }
+  return null;
+}
+
+function noStore(body: unknown, status = 200) {
+  return Response.json(body, { status, headers: { "cache-control": "no-store" } });
+}
+
+async function snapshot(host: string, port: number, password: string, bot: string) {
+  const target = { host, port, password };
+  // Sequential: two RCON sockets in parallel produced interleaved answers on
+  // the test server ("There are 1 ... AIBrain 'AIBrain' | ...").
+  const players = await rconWith(target, "list").catch((error: Error) => `list failed: ${error.message}`);
+  const status = await rconWith(target, "aibrain status").catch(
+    (error: Error) => `status failed: ${error.message}`,
+  );
+  return { players, status, bot };
+}
+
+export async function GET(request: Request) {
+  const denied = unauthorized(request);
+  if (denied) return denied;
+
+  const session = getSession();
+  if (!session) {
+    return noStore({ ok: true, session: null });
+  }
+  try {
+    const state = await snapshot(session.host, session.port, session.password, session.bot);
+    return noStore({ ok: true, session: publicSession(session), state });
+  } catch (error) {
+    return noStore(
+      { ok: false, session: publicSession(session), error: error instanceof Error ? error.message : String(error) },
+      502,
+    );
+  }
+}
+
+type Body = {
+  action?: string;
+  host?: string;
+  port?: number;
+  password?: string;
+  bot?: string;
+  task?: string;
+  skill?: string;
+  args?: Record<string, unknown>;
+};
+
+/** Deterministic skills the console may trigger directly (0 LLM calls). */
+const ALLOWED_SKILLS = new Set(["gather_wood", "mine_resource", "obtain_item", "build_box", "guide_search"]);
+
+export async function POST(request: Request) {
+  const denied = unauthorized(request);
+  if (denied) return denied;
+
+  const body = (await request.json().catch(() => null)) as Body | null;
+  const action = body?.action ?? "";
+
+  if (action === "connect") {
+    const host = (body?.host ?? "").trim();
+    const port = Number(body?.port ?? 25575);
+    const password = body?.password ?? "";
+    const bot = (body?.bot ?? "AIBrain").trim();
+
+    if (!host || host.length > 253) return noStore({ ok: false, error: "host required" }, 400);
+    if (!Number.isInteger(port) || port < ALLOWED_PORT_MIN || port > ALLOWED_PORT_MAX) {
+      return noStore({ ok: false, error: "port must be 1024-65535" }, 400);
+    }
+    if (!password) return noStore({ ok: false, error: "RCON password required" }, 400);
+    if (!BOT_NAME.test(bot)) return noStore({ ok: false, error: "bot name: 3-16 letters, digits, _" }, 400);
+
+    try {
+      const players = await rconWith({ host, port, password }, "list");
+      putSession({ host, port, password, bot });
+      return noStore({ ok: true, session: publicSession(getSession()), state: { players } });
+    } catch (error) {
+      return noStore(
+        { ok: false, error: `connect failed: ${error instanceof Error ? error.message : String(error)}` },
+        502,
+      );
+    }
+  }
+
+  const session = getSession();
+  if (!session) return noStore({ ok: false, error: "no session - connect first" }, 409);
+  const target = { host: session.host, port: session.port, password: session.password };
+
+  if (action === "spawn") {
+    const output = await rconWith(target, "aibrain spawn");
+    return noStore({ ok: true, output, state: await snapshot(session.host, session.port, session.password, session.bot) });
+  }
+
+  if (action === "task") {
+    const task = (body?.task ?? "").trim();
+    if (!task) return noStore({ ok: false, error: "task required" }, 400);
+    if (task.length > 500 || /["\r\n]/.test(task)) {
+      return noStore({ ok: false, error: "task: max 500 chars, no quotes or newlines" }, 400);
+    }
+    const output = await rconWith(target, `aibrain task "${task}"`, 15000);
+    return noStore({ ok: true, output, state: await snapshot(session.host, session.port, session.password, session.bot) });
+  }
+
+  if (action === "skill") {
+    const skill = (body?.skill ?? "").trim();
+    const args = (body?.args ?? {}) as Record<string, unknown>;
+    if (!ALLOWED_SKILLS.has(skill)) {
+      return noStore({ ok: false, error: `skill not allowed: ${skill}` }, 400);
+    }
+    const payload = JSON.stringify(args);
+    if (payload.length > 200) return noStore({ ok: false, error: "args too long" }, 400);
+    const output = await rconWith(target, `aibrain tool ${skill} ${payload}`, 15000);
+    return noStore({ ok: true, output, state: await snapshot(session.host, session.port, session.password, session.bot) });
+  }
+
+  if (action === "remove") {
+    const output = await rconWith(target, "aibrain remove");
+    return noStore({ ok: true, output, state: await snapshot(session.host, session.port, session.password, session.bot) });
+  }
+
+  return noStore({ ok: false, error: `unknown action: ${action}` }, 400);
+}
+
+export async function DELETE(request: Request) {
+  const denied = unauthorized(request);
+  if (denied) return denied;
+  clearSession();
+  return noStore({ ok: true, session: null });
+}

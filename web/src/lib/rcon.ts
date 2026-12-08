@@ -46,6 +46,60 @@ export function rconConfig() {
   return { host: HOST, port: PORT, configured: PASSWORD.length > 0 };
 }
 
+export type RconTarget = { host: string; port: number; password: string };
+
+/**
+ * RCON against an arbitrary server (the session form connects to the player's
+ * own host). The legacy `rcon()` keeps using the env-configured server.
+ */
+export async function rconWith(target: RconTarget, command: string, timeoutMs = 5000): Promise<string> {
+  const { host, port, password } = target;
+  if (!password) {
+    throw new Error("RCON password missing");
+  }
+  return new Promise<string>((resolve, reject) => {
+    const socket = net.createConnection({ host, port });
+    let buffer = Buffer.alloc(0);
+    let authenticated = false;
+    let answer = "";
+    let settled = false;
+
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      if (error) reject(error);
+      else resolve(answer.trim());
+    };
+
+    socket.setTimeout(timeoutMs, () => finish(new Error("RCON timeout")));
+    socket.on("error", (error) => finish(error));
+    socket.on("connect", () => socket.write(encode(1, TYPE_AUTH, password)));
+    socket.on("data", (chunk) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      const { packets, rest } = readPackets(buffer);
+      buffer = Buffer.from(rest);
+      for (const packet of packets) {
+        if (!authenticated) {
+          if (packet.id === -1) {
+            finish(new Error("RCON authentication failed"));
+            return;
+          }
+          if (packet.type === TYPE_AUTH_RESPONSE || packet.id === 1) {
+            authenticated = true;
+            socket.write(encode(2, TYPE_COMMAND, command));
+          }
+          continue;
+        }
+        if (packet.type === TYPE_RESPONSE) {
+          answer += packet.body;
+          setTimeout(() => finish(), 60);
+        }
+      }
+    });
+  });
+}
+
 export async function rcon(command: string, timeoutMs = 5000): Promise<string> {
   if (!PASSWORD) {
     throw new Error("RCON password not configured");
