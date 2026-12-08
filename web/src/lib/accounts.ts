@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 
+import { appendAudit as appendAuditLine, dataDir } from "./audit";
 import { type Tier, isTier } from "./tiers";
 
 /**
@@ -45,10 +46,7 @@ type Store = { schema: "aibrain.accounts/1"; accounts: Account[] };
 const LOCK_STALE_MS = 3_000;
 const LOCK_WAIT_MS = 1_000;
 
-export function dataDir(): string {
-  const configured = process.env.AIBRAIN_DATA_DIR?.trim();
-  return configured ? path.resolve(configured) : path.join(process.cwd(), "data");
-}
+export { auditFile, dataDir } from "./audit";
 
 export function accountsFile(): string {
   return path.join(dataDir(), "accounts.json");
@@ -59,9 +57,6 @@ export function usageFile(): string {
   return configured ? path.resolve(configured) : path.join(process.cwd(), "..", "state", "usage.jsonl");
 }
 
-export function auditFile(): string {
-  return path.join(dataDir(), "audit.jsonl");
-}
 
 /** UTC month key; the reset happens when the key changes. */
 export function periodOf(date: Date): string {
@@ -223,8 +218,7 @@ function snapshotOf(account: Account) {
 }
 
 function appendAudit(entry: Record<string, unknown>): void {
-  mkdirSync(dataDir(), { recursive: true });
-  appendFileSync(auditFile(), `${JSON.stringify(entry)}\n`, { mode: 0o600 });
+  appendAuditLine(entry);
 }
 
 export type UsageLine = {

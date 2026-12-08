@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 
+import { appendAudit, denialDetail } from "@/lib/audit";
 import { requireAuth } from "@/lib/auth";
 import { ManagerError, getClient, stopClient } from "@/lib/manager";
 import { sessionView } from "@/lib/sessions";
@@ -37,6 +38,7 @@ export async function DELETE(request: Request, { params }: Context) {
   const { id } = await params;
   try {
     await stopClient(id);
+    appendAudit({ actor: "web-console", action: "session.stop", id, gate: "web-token", ip: denialDetail(request) });
     return noStore({ ok: true, status: "stopping" }, 202);
   } catch (error) {
     return managerFailure(error);

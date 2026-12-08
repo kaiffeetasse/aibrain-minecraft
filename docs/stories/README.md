@@ -145,6 +145,7 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [WEB-5](WEB-5-web-sicherheit.md) | Web-Sicherheit: Token, Rate-Limits, Audit | P1 | H1 | M |
 | [WEB-6](WEB-6-kosten-pro-aufgabe.md) | Kosten pro Aufgabe im Dashboard | P2 | H2 | M |
 | [WEB-7](WEB-7-artex-design-system.md) | Design-System + Shell nach ARTEX-Vorbild (radix, cva, geist, recharts, cmdk, biome) | P1 | H2 | L |
+| [WEB-8](WEB-8-einfacher-einstieg.md) | Ein-Feld-Einstieg: Server-IP + Chat-Aufgabe, Chat wird die Konsole (P0) | **P0** | H1 | M |
 
 ### AI – Modelle und Lernen
 
