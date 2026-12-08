@@ -1,5 +1,15 @@
 # TODO und Ideen
 
+> **Aktueller PO-Plan (vom CEO genehmigt am 2026-12-08, 15:57).** Reihenfolge nach
+> Wirkung, nicht nach Liste:
+> 1. **TOK-2 AC8** — 20-Block-Stamm vollständig fällen, 0 schwebende Logs; Cancel/Status
+>    ehrlich (Known Issues #26/#27). Abnahme: Lab-Szenario `tall-tree`, 3 Läufe, Weltprobe 0.
+> 2. **TOK-3 Reflexschicht** — angegriffen → kämpfen → weiterarbeiten, ohne LLM.
+> 3. **IDX-1 Itemdex** — Ledger + `/aibrain itemdex status`, Abdeckung als Messlatte.
+> 4. **OPS-6-Rest** — nur macOS-Nachweis AC4b (braucht den Mac).
+> P2 bleibt P2: TOK-6/E-001 (Decision Models) erst nach TOK-3/TOK-5/TOK-8.
+> Jeder Lauf endet grün, committet, gepusht und dokumentiert (HANDOVER §7.1).
+
 > Stand 2026-12-06. Priorisiert nach Nutzen für das Projektziel: „Ein Agent, der
 > alles kann, was ein Spieler kann — auf eigenen und fremden Servern, schnell und
 > nachweisbar."
