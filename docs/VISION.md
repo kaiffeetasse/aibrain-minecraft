@@ -224,3 +224,74 @@ Diese Ideen sind nicht priorisiert, sie werden aber aufbewahrt:
    Das wird erst nach Modell-Routing und Kostenmessung belastbar.
 4. **Rechtliches:** Minecraft-EULA und Mojangs Regeln zur Monetarisierung von Servern
    und Bezahlfunktionen. Vor H3 rechtlich prüfen lassen.
+
+---
+
+## 11. Zielbild (Nordstern): der Itemdex — von jedem Item eines
+
+**Das letzte Ziel ist nicht „viele Aufgaben", sondern Vollständigkeit:** Der Companion
+besitzt irgendwann **ein Exemplar von jedem erhältlichen Item** — legitim erspielt, im
+Survival, ohne Cheats. Jedes Item ist ein Testfall. Die Gesamtheit ist ein Lehrplan, den
+sich der Agent selbst schreibt.
+
+Warum das das richtige Zielbild ist:
+- **Es erzwingt alles.** Werkzeugstufen, Rezeptketten, Schmelzen, Brauen, Handel, Drops,
+  Angeln, Landwirtschaft, Nether/End, Redstone-Zutaten, Mod-Items. Wer alle Items hat,
+  kann spielen.
+- **Es ist objektiv prüfbar.** Inventar und Container per NBT/RCON, nicht die Antwort des
+  Agenten. „Erhalten" ohne Weltbeleg zählt nicht.
+- **Es skaliert mit Modpacks.** Neue Mod = neue Items = neue Aufgaben, ohne Codeänderung;
+  Mod-Items kommen über die Registry, Rezepte aus Mod-JSON, Wissen aus Mod-Wiki/GitHub.
+- **Es macht Lernen messbar.** Abdeckung in Prozent, Kosten und Zeit pro Item, Fehlerklassen
+  über Zeit — der Agent wird nachweisbar besser statt nur beschäftigt.
+
+### Messung: das Ledger
+
+`state/itemdex.jsonl`, ein Datensatz pro Item:
+
+```json
+{"item":"minecraft:blaze_rod","status":"obtained","source":"mob:blaze","evidence_run":"<run_id>",
+ "nbt":"<hash>","attempts":4,"cost_usd":0.031,"ticks":1820,"first_seen":"2026-12-08"}
+```
+
+- **Abdeckung** = `obtained / obtainable`. Nicht erhältliche Items (creative-only, Debug,
+  Befehlsblöcke) werden mit Beleg als `unobtainable` geführt, nicht stillschweigend ignoriert.
+- **Dashboard:** Abdeckung, Median-Kosten pro Item, Top-Fehlergründe, längste offene Ketten.
+- **Beweisregel:** jeder `obtained`-Eintrag verweist auf einen Lauf und einen NBT-Beleg.
+
+### Die Lernschleife (der eigentliche Kern)
+
+1. Nächstes offenes Item wählen — billigste offene Kette zuerst, dann Fortschrittsgraph.
+2. **Wissen fehlt?** `guide_search`, minecraft.wiki, Mod-Doku, GitHub-Quellcode; Ergebnis
+   cachen und als Guide ablegen.
+3. **Können fehlt?** Makro-Skill bauen oder erweitern. Ein Item = ein Testfall, kein
+   Sonderfall im LLM-Prompt.
+4. **Fehlschlag klassifizieren:** Werkzeug, Rezeptkette, Pfad, Mob, Dimension, Drop-Chance,
+   Mod-API. Eine Ursache pro Fix.
+5. **Wiederholen und messen.** Drei Erfolge in Folge → Routine (0 LLM-Calls), ab in die
+   Skill-Bibliothek.
+6. **Meta-Lernen:** wöchentlich Fehlerklassen clustern; die häufigste Ursache zuerst beheben.
+
+### Stufen
+
+| Stufe | Ziel | Messlatte |
+|---|---|---|
+| H2 | 100 Vanilla-Items (Werkzeuge, einfache Rezepte, Drops) | Ledger + Dashboard, Median-Kosten/Item |
+| H3 | alle Vanilla-Items inkl. Nether/End, Brauen, Handel, Angeln | > 90 % Abdeckung, Routinen ohne LLM |
+| H4 | ein definiertes Modpack (z. B. Create/Mekanism) | 80 % der Mod-Items, ohne Codeänderung |
+| H5 | beliebiges Modpack | automatische Item-Erkennung, Recherche und Selbstausbau |
+
+### Abnahmekriterien (Auszug)
+
+- **AC1:** 10 Items end-to-end im Ledger, jeder mit NBT-Beleg; Routine-Items mit 0 LLM-Calls.
+- **AC2:** 100 Items; Abdeckung und Median-Kosten im Dashboard sichtbar.
+- **AC3:** Ein Item aus einer installierten Drittmod wird ohne Codeänderung erhalten
+  (Registry-Erkennung + Mod-Doku + Rezept).
+- **AC4:** Jeder Fehlschlag erzeugt automatisch eine Fehlerklasse und einen Guide-/Skill-
+  Kandidaten; die häufigste Klasse wird zuerst bearbeitet.
+
+### Verhältnis zu den Stories
+
+Der Itemdex ist **kein eigenes Riesenprojekt**, sondern die Messlatte über allen Stories:
+TOK-1 liefert die Kostenmessung, TOK-2 die Makro-Skills, CMP-* die Fähigkeiten, AI-* das
+Lernen. Die erste konkrete Story ist **IDX-1** (Ledger + `/aibrain itemdex` + Dashboard).

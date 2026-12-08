@@ -37,6 +37,8 @@ gebaut, nicht als neue LLM-Tools. Gemessen wird mit TOK-1, verglichen wird in TO
 4. **Companion:** CMP-2 → CMP-1 → CMP-4 → CMP-3, dann die Fähigkeiten CMP-5 … CMP-12.
 5. **Steuerung:** WEB-5 → WEB-1 → WEB-2 → WEB-3/WEB-4/WEB-6.
 6. **Lernen:** AI-3 → AI-4/AI-5/AI-7, dazu AI-1 (Routing) und AI-6 (Curriculum).
+7. **Messlatte:** IDX-1 (Itemdex) parallel ab TOK-1; liefert die Zahl, an der sich alle
+   anderen Stories messen lassen („1 von jedem Item").
 
 ```mermaid
 graph LR
@@ -160,6 +162,15 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | [OPS-5](OPS-5-oeffentliche-bestenliste.md) | Öffentliche Bestenliste je LLM | P2 | H2 | XL |
 | [OPS-6](OPS-6-parallelbetrieb-cron-und-entwicklung.md) | Labor-Cron und Entwicklung ohne Konflikte — **Schritte 1–4 fertig/entschieden 2026-12-07** (Union-Merge, `run_id`/`host`/`commit`, deterministisches `PROGRESS.md`, `serverlock.py`/`flock`, `sync_repo.sh --branch main` + `check.sh --quick`, Git-Hooks, direkter Push statt PR); offen: nur macOS-Nachweis AC4b | P0 | H1 | M |
 | [OPS-7](OPS-7-repo-historie-verkleinern.md) | Repo-Historie verkleinern (optional) | P2 | H2 | S |
+
+### IDX – Itemdex (Nordstern, `docs/VISION.md` §11)
+
+| ID | Titel | Prio | Horizont | Aufwand |
+|---|---|---|---|---|
+| [IDX-1](IDX-1-itemdex-ledger.md) | Ledger, `/aibrain itemdex`, Dashboard: „1 von jedem Item" | P1 | H2 | M |
+
+Der Itemdex ist die Messlatte über allen Epics: Abdeckung in Prozent, Kosten pro Item,
+Fehlerklassen. Er ersetzt kein Epic, sondern macht Fortschritt vergleichbar.
 
 ## Verworfen oder angepasst
 
