@@ -17,6 +17,7 @@ import json
 import math
 import statistics
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -274,6 +275,17 @@ def run_one(task: dict, rep: int, variant: str, lang: str, start: list[float],
     before = inventory()
     cmd(f"aibrain usage tag {task['id']} {rep} {variant}")
     started = time.time()
+    # AC2: the zombie has to show up while the task runs, not before it is
+    # even queued (otherwise the reflex is over before the skill starts and
+    # "interrupts: 0" proves nothing). delayed_setup runs in its own thread.
+    delayed = task.get("delayed_setup") or []
+    if delayed:
+        def _delayed_steps():
+            for step in delayed:
+                time.sleep(float(step.get("after_s", 0)))
+                for command in step.get("commands", []):
+                    cmd(command.replace("{bot}", BOT))
+        threading.Thread(target=_delayed_steps, daemon=True).start()
     skill_call = task.get("skill_call") if variant.lower() == "skill" else None
     skill_result = None
     if skill_call:

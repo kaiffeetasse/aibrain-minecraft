@@ -71,7 +71,7 @@ graph LR
 |---|---|---|---|---|
 | [TOK-1](TOK-1-token-messung-benchmark.md) | Token- und Erfolgsmessung mit Benchmark-Set — **fertig 2026-12-08** (40 gültige Läufe, 36/40 = 90 %) | P0 | H1/H2 | M |
 | [TOK-2](TOK-2-makro-skills.md) | Deterministische Makro-Skills `gather_wood`, `mine_resource`, `obtain_item` — **in Arbeit 2026-12-08** (live grün: B1 3/3+2/2, B2 2/2, `tall-tree` 3/3 mit 0 schwebenden Stämmen, 0 LLM-Calls; offen: dichte Laubdächer ohne Füllmaterial, 10er-Läufe) | P0 | H2 | L |
-| [TOK-3](TOK-3-reflexschicht.md) | Reflex- und Unterbrechungsschicht: kämpfen, fliehen, essen, weitermachen — **in Arbeit 2026-12-08** (AC1 172 Unit-Tests grün; AC2-Teilbeleg `wood-under-attack` 3/3 PASS mit `interrupts 2/1/1`, 0 LLM-Calls; offen: 10er-Serie, Flucht/Essen live) | P0 | H2 | L |
+| [TOK-3](TOK-3-reflexschicht.md) | Reflex- und Unterbrechungsschicht: kämpfen, fliehen, essen, weitermachen — **in Arbeit 2026-12-08** (AC1–AC5 belegt: B7 `wood-under-attack` 10/10 PASS mit `interrupts 1`/`llm_calls 0`, `trees_felled 3 ≤ B1-Median 2+1`; `flee-low-hp` 10/10, `eat-while-working` 10/10; offen: AC6 Fehlalarme, AC7 Agent-Loop, ESCAPE_HAZARD live) | P0 | H2 | L |
 | [TOK-4](TOK-4-llm-uebersetzer-pruefer.md) | LLM als Übersetzer und Prüfer: ein Call → Aktionsplan | P1 | H2 | L |
 | [TOK-5](TOK-5-intent-parser.md) | Regelbasierter Intent-Parser (de/en) mit LLM-Fallback | P1 | H2 | M |
 | [TOK-6](TOK-6-decision-models.md) | Experiment: Decision Models als „System 1" | P2 | H2 | L |

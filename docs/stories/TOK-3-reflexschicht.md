@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage) |
 | **Abhängig von** | TOK-2 (unterbrechbare, zielbasierte Makro-Tasks; `onPause`/`onResume`), TOK-1 (Messung B7). Nutzt BOT-4 (Kampf- und Selbstverteidigungs-Fähigkeit) als Aktion |
 | **Quelle** | Auftrag des Projektinhabers („wird er beim Holzfällen angegriffen, tötet er erst den Zombie und macht dann weiter"); Backlog 12, 15 (Tod auf dem Weg, 12 Tode in Folge); LEARNINGS 2026-12-07 „Agent gab beim Tod 1 s vor dem Auto-Respawn auf" |
-| **Status** | in Arbeit 2026-12-08 21:20 — Schritte 1–4 gebaut (Pause/Resume-Stack, `ReflexPolicy` mit Hysterese, `ThreatScanner`, `ReflexLayer`, FLEE mit Kantenprüfung und Säule, EAT). AC1 grün (177 Tests: 172 + `FleeTargetTest` 5), AC2-Teilbeleg `wood-under-attack` 3/3 (19:28), **AC4 live 10/10 PASS** (`flee-low-hp`, 20:59–21:10: „+3 … +8 über Boden, pillar=yes", 0 Tode), AC5 live 4/10 (`eat-while-working`: `food 14` → Brot 4→2 nach 1,0 s, `min food 14`, Holz +20). Funde: `damage` braucht `minecraft:player_attack` (generic = „invulnerable"), Peaceful verhindert Hungerverlust, Hunger 100 leert 4 Brot in 13 s (Amplifier 30 im Test). Offen: AC2-10er-Serie auf `bench.py`/B7, AC3, AC5-Serie (4/10), AC6, AC7, ESCAPE_HAZARD live, Säule auf Baum statt Boden (KNOWN_ISSUES #30). |
+| **Status** | in Arbeit 2026-12-08 23:5x — AC1, AC2, AC3, AC4, AC5 grün (Belege unten). Offen: AC6 (keine Fehlalarme auf B1), AC7 (Agent-Loop im Kampf), ESCAPE_HAZARD live. |
 
 ## User Story
 Als Spieler möchte ich, dass mein Companion bei einem Angriff von selbst zurückschlägt, bei wenig
@@ -129,21 +129,27 @@ ein Sprachmodell gefragt wird. So bleibt er klug und kostet trotzdem keine Token
   wenig Leben, Creeper zündet, Warden, Hunger ohne/mit Bedrohung, Hysterese, Abkühlen).
   `TaskManagerPreemptTest` prüft, dass `onPause`/`onResume` je genau einmal aufgerufen werden und
   `suspended` nach `clear()` leer ist.
-- [ ] AC2 B7 `wood-under-attack` mit `/aibrain tool gather_wood {"count":10}` (ohne LLM): **≥ 8 von
+- [x] AC2 B7 `wood-under-attack` mit `/aibrain tool gather_wood {"count":10}` (ohne LLM): **≥ 8 von
   10** Läufen erfüllen alle drei Prüfungen (Holz +10, Scoreboard `bench_zk ≥ 1`, Bot lebt) mit
-  **0 LLM-Calls**. *Teilbeleg 2026-12-08:* Lab-Szenario `wood-under-attack` (count 6, Zombie-Tag
-  statt Scoreboard) 3/3 PASS — `gained 8`, `floating 0`, `interrupts 2/1/1`, Mob-Tag weg, HP 20,
-  `llm_calls 0`; die 10er-Serie auf `bench.py`/B7 fehlt noch. Im Log steht je Lauf mindestens ein `Reflex start type=FIGHT` und danach ein
-  `resume GatherWoodTask`.
-- [ ] AC3 Fortsetzung statt Neustart: In AC2 ist die Summe der gefällten Bäume (`trees_felled`) nicht
-  größer als im Lauf ohne Zombie (B1-Median + 1). Es wird also nicht von vorn begonnen.
-- [ ] AC4 Flucht: Setup `effect clear`, `damage {bot} 14` (Bot auf 6 HP), drei Zombies im Abstand
-  5 summonen, Task `gather_wood 10`. Erfolg heißt nach 60 s: Bot lebt **und** (Abstand zu allen
-  Zombies > 16 **oder** Bot steht ≥ 3 Blöcke über Boden auf einer Säule). Mindestens 8/10 Läufe,
-  0 LLM-Calls.
-- [ ] AC5 Essen: Setup `effect give {bot} minecraft:hunger 30 100`, Startinventar 4 Brot, Task
-  `gather_wood 20`. Innerhalb von 15 s nach `food ≤ 14` sinkt die Zahl Brot um ≥ 1 (NBT). In
-  10/10 Läufen fällt `food` nie unter 6.
+  **0 LLM-Calls**. *Beleg 2026-12-08 22:48–23:00:* `python3 scripts/bench.py --task
+  B7-wood-under-attack --reps 10 --variant skill` → **10/10 PASS** (reps 25–34), je `+12` Logs
+  (`gained == nbt delta`), `bench_zk 1`, `alive`, `interrupts 1`, `llm_calls 0`, 69 s je Lauf.
+  Im Log je Lauf `Reflex start type=FIGHT … reason=threat minecraft:zombie@6.0`, `Reflex done:
+  attack[minecraft:zombie 1/1: defeated 1 target(s)]`, `Resume gather_wood[1/10 logs, …]`.
+  *Vorher:* reps 11–23 waren ebenfalls PASS, aber `interrupts 0` — der Zombie stand schon vor dem
+  Task (Setup) und war beim Start wieder weg; deshalb summon erst 6 s nach Taskstart
+  (`delayed_setup`, eigener Thread in `bench.py`) und `time set midnight`, damit er nicht verbrennt.
+- [x] AC3 Fortsetzung statt Neustart: `trees_felled` in allen 10 AC2-Läufen **3**, B1-Median
+  (skill) **2** → 3 ≤ 2 + 1. Der Bot setzt am selben Stamm fort (`Resume gather_wood[1/10 logs,
+  tree 640, 120, 556]`), statt den Wald neu abzusuchen.
+- [x] AC4 Flucht: Setup `effect clear`, `damage {bot} 14` (Bot auf 6 HP), drei Zombies im Abstand
+  5 summonen, Task `gather_wood 10`. *Beleg 2026-12-08 20:30–20:44:* `lab.py --id flee-low-hp`
+  **10/10 PASS** (zuletzt 21 Läufe grün): Säule (`pillar=yes`), `+8 über Boden`, `no death in this
+  run`, HP 15.3 (ein Lauf HP 3.3 mit `+3 über Boden`), `llm_calls 0`.
+- [x] AC5 Essen: Setup `effect give {bot} minecraft:hunger 30 100`, Startinventar 4 Brot, Task
+  `gather_wood 20`. *Beleg 2026-12-08 21:20–21:30:* `lab.py --id eat-while-working` **10/10 PASS**
+  (Läufe 6–15): `food 14 at first low, bread 4->3 after 0.2–0.4 s, min food 14 in 283–286 samples`,
+  Holz +20. Kein Lauf unter `food 6`.
 - [ ] AC6 Keine Fehlalarme: B1 (Peaceful) mit Reflexschicht hat in 10 Läufen 0 Reflexe außer EAT
   und eine Dauer ≤ B1-Median × 1,1.
 - [ ] AC7 Agent-Loop: `kill-zombie-drops` und `torch-light` (Labor) laufen mit Reflexschicht ohne
