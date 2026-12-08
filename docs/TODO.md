@@ -10,6 +10,8 @@
 > 2. **TOK-3 Reflexschicht** — angegriffen → kämpfen → weiterarbeiten, ohne LLM.
 > 3. **IDX-1 Itemdex** — Ledger + `/aibrain itemdex status`, Abdeckung als Messlatte.
 > 4. **OPS-6-Rest** — nur macOS-Nachweis AC4b (braucht den Mac).
+> 4c. **OPS-8 (CEO 2026-12-08):** 26.4-Port — Command-API migrieren, Server starten, Lab 11/11,
+>    dann mc.kai.gg umstellen (Rollback-Jar bereit). Bis dahin bleibt 26.4 extern blockiert.
 > 4b. **OPS-7 (CEO 2026-12-08):** Multi-Version-Server — ViaVersion + ViaBackwards installieren,
 >    Testmatrix 1.21.x/26.2/26.3/26.4; Update-Runbook für Versionssprünge.
 > 5. **Produkt (CEO 2026-12-08):** Task-Paket + Holzfäller — BIZ-1 (Quoten) → BIZ-2 (Rolle) →
