@@ -11,10 +11,11 @@ WorkingDirectory=/home/kai/workspace/minecraft-aibrain/web
 Environment=NODE_ENV=production
 Environment=PORT=3101
 Environment=HOSTNAME=0.0.0.0
+Environment=AIBRAIN_ROLES_DIR=/home/kai/workspace/minecraft-aibrain/config/aibrain/roles
 Environment=PATH=/home/kai/.local/bin:/usr/local/bin:/usr/bin:/bin
 EnvironmentFile=-/home/kai/.hermes/.env
 EnvironmentFile=-/home/kai/.secrets/aibrain-web.env
-ExecStart=/home/kai/.hermes/tools/pnpm-12.15.0-linux-x64/pnpm start
+ExecStart=/home/kai/.local/bin/node live/server.js
 Restart=always
 RestartSec=3
 

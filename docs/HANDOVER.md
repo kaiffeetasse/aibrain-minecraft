@@ -530,6 +530,7 @@ lokal auf dem HTPC, nicht auf einem Hoster.
 | Web-Konsole (LAN) | `http://192.168.178.107:3101/connect` (RCON-Port `25574`) |
 | Web-Konsole (öffentlich) | `https://aibrain.kai.gg/connect` (Alias `https://play.kai.gg/connect`) — Container `play-proxy` auf pils (Traefik) → HTPC `100.68.37.7:3101`; Token-Header serverseitig, **keine** Basic-Auth (Entscheidung 2026-12-08). Alter Prod-Container `aibrain-web` gestoppt. |
 | UI-Stand | ARTEX-Stil (Sidebar, Haarlinien, Geist, Blau-Akzent): `web/src/components/app-shell.tsx`, Tokens in `web/src/app/globals.css` |
+| Deploy | `bash scripts/deploy_web.sh` baut nach `web/live/` (Release-Dir, atomarer Swap) und startet `aibrain-web` neu; `bash scripts/smoke_web.sh` prüft API + Stylesheet. Rollen-Presets: `config/aibrain/roles/*.json` (`AIBRAIN_ROLES_DIR`). |
 | Modus | `online-mode=true` (Mojang-Login), Whitelist: `karottenbunker` |
 | Welt | `lanserver/world`, Seed `blockmate` (gitignored, wie `testserver-survival/`) |
 | Dienst (Server) | `aibrain-lan.service` (Java 25, `-Xmx3G`, Restart=on-failure) |

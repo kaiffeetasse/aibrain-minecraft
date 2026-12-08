@@ -1472,3 +1472,13 @@ Live-Karte blieb leer, obwohl die API Daten lieferte. Regel: Body nur bei POST/P
   zählte damit den normalen Task als Reflex-Ebene — der Test war grün-logisch falsch.
 - **Regel:** Für den Stack eine package-private `installCurrentForTest`-Naht anbieten und im Test
   normale Arbeit und Reflex sauber trennen (Tiefe 0 vs. 1). Erst dann prüfen Pause/Resume-Zähler etwas.
+
+## 2026-12-08 — Nie in das Verzeichnis bauen, das der laufende Server ausliefert
+
+Ein Cron-Lauf hat `pnpm build` in `web/` ausgeführt, während `next start` aus genau diesem
+`.next` lief. Der Prozess hält Build-ID und Asset-Hashes im Speicher, die Dateien waren aber
+schon ersetzt: HTML referenzierte `0ou_-bv10q2ns.css`, auf der Platte lag
+`2emezc9s4twnu.css` → jedes Stylesheet **500**, die Seite kam ohne CSS. Merkregel: Build und
+Live-Auslieferung trennen (`web/live/` als Release-Verzeichnis, `scripts/deploy_web.sh` kopiert
+das Standalone-Output atomar) und nach jedem Deploy **das Stylesheet** prüfen, nicht nur den
+HTML-Status. `curl /connect` = 200 heißt nicht „gestylt".
