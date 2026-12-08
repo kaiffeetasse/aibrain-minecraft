@@ -72,6 +72,16 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-09 00:30–00:31 (OPS-8: nativer 26.4-Port, Befehle live)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build 26.4 | `./gradlew build` (Branch `mc-26.4`, nach Merge von `origin/main`) | **Exit 0** |
+| Serverstart (AC1) | `~/.local/jdk-25/bin/java -jar fabric-server-launch.jar nogui` in `aibrain-264/t264` | `Done (0.342s)`, **0** Exception; vorher `UnsupportedOperationException: Invalid argument type: string()` |
+| Ursache/Fix | `javap` auf `minecraft-merged-deobf-26.4.jar` | 26.4 nutzt `SerializableArgument`; `BotCommands` von `StringArgumentType`/`IntegerArgumentType` auf `net.minecraft.commands.arguments.StringArgument`/`IntegerArgument` umgestellt (Tabelle: `docs/research/mc-26.4-command-api.md`) |
+| Befehle (AC4) | RCON 25578: `status`, `spawn`, `status`, `role list`, `role lumberjack`, `usage`, `goto 5 68 5`, `mine 5 67 5`, `buildbox …`, `craft stick 4`, `tool nonexistent {}`, `task chop one log`, `stop`, `remove` | alle beantwortet; `task` startete den LLM-Loop (15 Calls, `gather_wood`/`scan_blocks`/`move_to`), `stop` brach ab, `remove` entfernte den Bot |
+| Offen | AC2/AC3 (26.4- und Via-Clients joinen), AC5 (Lab 11/11 auf 26.4), AC6 (Rollback-Zeit) | Story `docs/stories/OPS-8-port-26-4.md` |
+
 ### Zuletzt live geprüft — 2026-12-09 00:15–00:19 (WEB-8: Ein-Feld-Einstieg)
 
 | Prüfung | Kommando | Ergebnis |

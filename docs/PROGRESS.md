@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-08 21:29:48 · 15/15 Szenarien bestanden
+Stand: 2026-12-08 23:47:20 · 15/15 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -22,13 +22,13 @@ Stand: 2026-12-08 21:29:48 · 15/15 Szenarien bestanden
 
 ## Letzte Läufe
 
-- 2026-12-08 21:29:48 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:28:46 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:27:44 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:26:40 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:25:38 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:24:35 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:23:29 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:22:27 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:21:25 · `eat-while-working` · PASS · hunger✓, wood✓
-- 2026-12-08 21:20:22 · `eat-while-working` · PASS · hunger✓, wood✓
+- 2026-12-08 23:47:20 · `bench-B1-wood-10` · FAIL · gained_tag #minecraft:logs✗, alive✓, skill gained == nbt delta✓
+- 2026-12-08 23:43:22 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 23:38:56 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 23:33:44 · `bench-B1-wood-10` · PASS · gained_tag #minecraft:logs✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 22:59:38 · `bench-B7-wood-under-attack` · PASS · gained_tag #minecraft:logs✓, score bench_zk✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 22:58:24 · `bench-B7-wood-under-attack` · PASS · gained_tag #minecraft:logs✓, score bench_zk✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 22:57:09 · `bench-B7-wood-under-attack` · PASS · gained_tag #minecraft:logs✓, score bench_zk✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 22:55:53 · `bench-B7-wood-under-attack` · PASS · gained_tag #minecraft:logs✓, score bench_zk✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 22:54:39 · `bench-B7-wood-under-attack` · PASS · gained_tag #minecraft:logs✓, score bench_zk✓, alive✓, skill gained == nbt delta✓
+- 2026-12-08 22:53:24 · `bench-B7-wood-under-attack` · PASS · gained_tag #minecraft:logs✓, score bench_zk✓, alive✓, skill gained == nbt delta✓

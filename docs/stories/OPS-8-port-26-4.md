@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–4 Tage inkl. Tests), abhängig vom Umfang der Brigadier-Änderungen |
 | **Abhängig von** | OPS-7 (Via-Stack, Update-Runbook) |
 | **Quelle** | Projektinhaber 2026-12-08: „26.4 sagt incompatible client" |
-| **Status** | in Arbeit — Branch `mc-26.4` (Compile grün, Runtime-Blocker offen) |
+| **Status** | in Arbeit — Branch `mc-26.4`: Server startet, `/aibrain` live (AC1/AC4); AC2/AC3/AC5/AC6 offen |
 
 ## Warum
 
@@ -32,10 +32,21 @@ Erledigt:
 - `./gradlew build` grün (184 Tests, ein lastabhängiger Perf-Test `UsageMeterTest` schlug unter Last
   fehl und lief einzeln durch).
 
-**Runtime-Blocker:** Server startet, scheitert aber beim Registrieren der Befehle:
-`java.lang.UnsupportedOperationException: Invalid argument type: string()`. In 26.4 wurde die
-Argument-API umgebaut; `StringArgumentType` (und vermutlich `IntegerArgumentType`) werden nicht mehr
-akzeptiert. Das ist der Kern dieser Story.
+**Runtime-Blocker (gelöst 2026-12-09):** Server scheiterte beim Registrieren der Befehle mit
+`java.lang.UnsupportedOperationException: Invalid argument type: string()`. Ursache: 26.4 führt
+`SerializableArgument` ein; rohe Brigadier-Typen (`StringArgumentType`, `IntegerArgumentType`) werden
+von Fabric command-api-v2 nicht mehr akzeptiert. Fix: alle Argumente in `BotCommands` auf
+`net.minecraft.commands.arguments.StringArgument` / `IntegerArgument` umgestellt
+(`word/string/greedyString/getString`, `integer/getInteger`). Javap-Nachweis und Migrationstabelle:
+`docs/research/mc-26.4-command-api.md`.
+
+**Live-Beleg (2026-12-09 00:30–00:31 CET, Server lokal t264, Java 25):** `Done (0.342s)`, keine
+Exception im Log. Per RCON aufgerufen und beantwortet: `status` („Kein AIBrain aktiv"),
+`spawn` („gespawnt bei 0.0 68.0 0.0"), `status` (Pos/HP/Task), `role list`, `role lumberjack`,
+`usage`, `goto 5 68 5`, `mine 5 67 5`, `buildbox …` (abgelehnt: zu wenig Stein),
+`craft stick 4` (nichts craftbar), `tool nonexistent {}` („Unbekanntes Tool"), `task chop one log`
+(Agent gestartet, 15 LLM-Loop-Calls, Tools `gather_wood`/`scan_blocks`/`move_to`, danach `stop`),
+`remove` („AIBrain entfernt").
 
 ## Aufgaben
 
@@ -51,12 +62,16 @@ akzeptiert. Das ist der Kern dieser Story.
 
 ## Akzeptanzkriterien
 
-- [ ] AC1 Server startet auf 26.4, `Done` im Log, keine `UnsupportedOperationException`.
+- [x] AC1 Server startet auf 26.4, `Done` im Log, keine `UnsupportedOperationException`.
+  Beleg: `[00:30:14] Done (0.342s)`; `grep -c 'Invalid argument type'` = 0.
 - [ ] AC2 26.4-Client joint **ohne** Via-Übersetzung (Handshake 778 → Encryption Request).
 - [ ] AC3 Ältere Clients (1.21.4, 1.21.9) joinen weiter über ViaVersion.
-- [ ] AC4 `/aibrain`-Befehle vollständig: spawn, remove, status, task, tool, role, goto, mine,
-      buildbox, craft — je ein Live-Aufruf mit Beleg.
+- [x] AC4 `/aibrain`-Befehle vollständig: spawn, remove, status, task, tool, role, goto, mine,
+      buildbox, craft — je ein Live-Aufruf mit Beleg (RCON 2026-12-09 00:30–00:31, s. o.;
+      `task` läuft bis zum LLM-Loop, `stop` bricht ab).
 - [ ] AC5 Lab 11/11 grün auf 26.4; `gather_wood` und `mine_resource` mit Inventar-Delta belegt.
+      Teilbeleg: `gather_wood` lief im Live-Task (FAIL `no_source`, Welt leer um 0,68,0 — erwartbar
+      auf frischer Welt), `mine_resource` noch nicht gelaufen.
 - [ ] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert.
 
 ## Risiken
