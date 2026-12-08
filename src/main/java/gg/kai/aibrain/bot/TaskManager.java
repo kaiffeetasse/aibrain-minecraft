@@ -44,7 +44,7 @@ public final class TaskManager {
 		if (current.isDone()) {
 			lastFinished = current;
 			String payload = current.resultJson();
-			lastResult = (current.isFailed() ? "FAIL " : "OK ") + (payload != null ? payload : current.status());
+			lastResult = (current.isFailed() ? "FAIL " : "OK ") + stamp(payload != null ? payload : current.status());
 			AIBrainMod.LOGGER.info("Task finished: {} -> {}", current.status(), lastResult);
 			current = null;
 		}

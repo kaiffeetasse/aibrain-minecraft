@@ -1367,3 +1367,13 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Säule stehen (`column_left 23`) — Abbruch muss die gebauten Blöcke mindestens melden.
 - **Regel:** Eine Säule braucht eine Zelle mit zwei Blöcken Luft über dem Bot, nicht die Zelle,
   in der der Stamm steckt.
+
+## 2026-12-08 · Ein festes Abbau-Budget trifft die Härtegrenze exakt
+
+- **Erkenntnis:** `WalkTask` gab jeder Grabe-Zelle 300 Ticks. Kohleerz (Härte 3) braucht per Hand
+  genau 3 × 5 s = 15 s = 300 Ticks — der Abbau endete einen Tick vor dem Durchbruch. In einem
+  1×2-Schacht ohne anderen Ausgang war der Bot danach eingesperrt (`dig timeout`, 10 min Stillstand).
+- **Fix:** Budget aus der Härte (`max(300, ceil(h * 100) + 20)`, Deckel 800), Gesamt-Timeout des
+  Walks entsprechend; Unit-Test `WalkDigBudgetTest`.
+- **Regel:** Zeitlimits nie als glatte Konstante gegen eine bekannte Vanilla-Formel setzen — aus
+  der Blockeigenschaft ableiten und mit Rand rechnen.

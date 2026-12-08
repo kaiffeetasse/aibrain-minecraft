@@ -441,7 +441,7 @@ Fortsetzungspunkt in `docs/stories/TOK-2-makro-skills.md` (Schritt 2b).
 
 ## 26. `aibrain agent` meldet idle, während ein Task läuft — `aibrain stop` bricht nichts ab
 
-**Status: behoben 2026-12-08 (Commit folgt).** `agent` zeigt jetzt den `TaskManager`-Status,
+**Status: behoben 2026-12-08 (Commit `852e630`).** `agent` zeigt jetzt den `TaskManager`-Status,
 `stop` meldet den Queue-Zustand und `AgentController.cancel()` räumt die Task-Kette auch bei
 idlem LLM-Loop ab; `aibrain remove` cancelt vorher. Live belegt (2026-12-08 11:39, Server
 `testserver-survival`): laufender `gather_wood[2/20 logs]` → `aibrain stop` → „AIBrain: Aufgabe
@@ -496,3 +496,26 @@ Blätter nahe dem *untersten* Log — nach dem Teilabbau wandert der Fuß nach o
 der Säule) und weiterfellen, bis keine Logs der Säule übrig sind; (2) Fortschritts-Wächter
 (kein Log in N Ticks → Baum `gaveUp`, nächster); (3) `floating_logs_left` im Ergebnis als
 Pflichtfeld und im Bench als Assertion `== 0`.
+
+---
+
+## 28. `WalkTask` gräbt sich in einen Schacht und kommt nicht mehr heraus (Dig-Timeout)
+
+**Status: behoben 2026-12-08 (Commit folgt).** Der Dig-Budget folgt jetzt der Blockhärte:
+`WalkTask.digBudget(hardness)` = `max(300, ceil(hardness * 100) + 20)` Ticks, gedeckelt bei 800
+(unzerstörbar: 40). Kohleerz (Härte 3) bekommt 320 statt 300 Ticks, Tiefenschiefererz 470.
+Der Gesamt-Timeout eines Walks rechnet mit dem Deckel pro Zelle. Unit-Test
+`WalkDigBudgetTest` (4 Fälle, 141 Tests grün).
+
+**Symptom (gemessen 2026-12-08 13:53–14:05, B1 rep 1):** Der Bot stand in einem 1×2-Schacht
+auf y=82 (`617,82–83,574`), vor sich Kohleerz auf `617,82/83,573`, links/rechts/unten Stein.
+Serverlog: `WalkTask failed: dig timeout at 617,83,573 … MineBlockTask failed: could not reach
+block`; der Bot blieb über 10 Minuten auf derselben Position.
+
+**Ursache:** Das feste Budget `DIG_TICKS = 300` entspricht exakt der Hand-Abbauzeit von Kohleerz
+(Härte 3 → 3 × 5 s = 15 s = 300 Ticks). Der Abbau endete damit einen Tick vor dem Durchbruch, und
+weil das Erz der einzige Ausgang des Schachts war, galt jeder weitere Weg als “dig timeout”.
+
+**Nächster Schritt (offen, eigenes Ticket):** Warum grub der Navigator überhaupt senkrecht in den
+Untergrund? Ein guter Spieler legt keinen Schacht ohne Ausgang an; die Pfadwahl sollte Abwärts-
+Grabungen ohne seitliche Öffnung meiden.

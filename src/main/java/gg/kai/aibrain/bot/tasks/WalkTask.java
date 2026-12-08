@@ -38,7 +38,15 @@ import gg.kai.aibrain.util.ReachRule;
  */
 public final class WalkTask implements BotTask {
 	private static final double SPEED = 0.28;
-	private static final int DIG_TICKS = 300;
+	/** A dig cell always gets at least this many ticks, even for soft blocks. */
+	private static final int MIN_DIG_TICKS = 300;
+	/**
+	 * Upper bound per dig cell. Hand-mining costs 5 s per hardness point, so
+	 * coal ore (hardness 3) needs exactly 300 ticks — the old flat 300 tick
+	 * budget timed out on the last tick and left the bot trapped in a 1x2
+	 * shaft whose only way out was that ore (measured 2026-12-08, B1 rep 1).
+	 */
+	private static final int MAX_DIG_TICKS = 800;
 	/**
 	 * Gravel starts to fall about 2 ticks after its support breaks and needs
 	 * 7-10 ticks to land, so a check in the tick of the last break sees an
@@ -112,7 +120,22 @@ public final class WalkTask implements BotTask {
 			digBlocks += step.dig().size();
 			digSteps += step.dig().isEmpty() ? 0 : 1;
 		}
-		this.timeoutTicks = 80 + path.size() * 16 + digBlocks * DIG_TICKS + digSteps * SETTLE_TICKS;
+		this.timeoutTicks = 80 + path.size() * 16 + digBlocks * MAX_DIG_TICKS + digSteps * SETTLE_TICKS;
+	}
+
+	/**
+	 * Ticks one dig cell may take, from its hardness. Hand-mining costs 5 s per
+	 * hardness point, i.e. {@code hardness * 100} ticks; the budget adds a
+	 * second of margin and a floor for blocks that break instantly. Pure so the
+	 * rule is unit-tested.
+	 */
+	static int digBudget(double hardness) {
+		if (hardness < 0) {
+			// Unbreakable (bedrock, barrier): never wait for it.
+			return 40;
+		}
+		long needed = (long) Math.ceil(hardness * 100) + 20;
+		return (int) Math.min(MAX_DIG_TICKS, Math.max(MIN_DIG_TICKS, needed));
 	}
 
 	private static List<Navigator.Step> toSteps(List<Vec3> path) {
@@ -272,7 +295,7 @@ public final class WalkTask implements BotTask {
 					return;
 				}
 			}
-			if (digSpent.merge(block, 1, Integer::sum) > DIG_TICKS) {
+			if (digSpent.merge(block, 1, Integer::sum) > digBudget(level.getBlockState(block).getDestroySpeed(level, block))) {
 				breaker.cancel(bot);
 				digging = null;
 				fail("dig timeout at " + coords(block));
