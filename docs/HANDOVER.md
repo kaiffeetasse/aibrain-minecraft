@@ -72,6 +72,19 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-08 21:20–2026-12-09 00:00 (TOK-3: AC2-Serie, AC3, AC4, AC5)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| AC2 (10/10) | `bench.py --task B7-wood-under-attack --reps 10 --variant skill` | **10/10 PASS** (22:48–23:00, reps 25–34): `+12` Logs, `bench_zk 1`, lebt, `interrupts 1`, `llm_calls 0`, 69 s/Lauf |
+| Unterbrechung im Log | `zcat testserver-survival/logs/2026-12-08-6.log.gz \| grep "Reflex "` | 12× im Fenster 22:45–22:59 `Reflex start type=FIGHT … reason=threat minecraft:zombie@6.0` → `Reflex done: attack[… 1/1 defeated]` → `Resume gather_wood[1/10 logs, tree 640, 120, 556]` |
+| AC3 | `state/runs.jsonl` | `trees_felled 3` in allen 10 Läufen, B1-Median 2 → 3 ≤ 3 |
+| AC4 | `lab.py --id flee-low-hp` ×21 | **10/10** der letzten zehn PASS: `pillar=yes`, `+8 über Boden`, kein Tod, HP 15.3 |
+| AC5 | `lab.py --id eat-while-working` ×15 | **10/10** (21:20–21:30): `food 14` → Brot 4→3 nach 0,2–0,4 s, `min food 14`, Holz +20 |
+| Fix | `scripts/bench.py`, `scripts/bench_tasks.json` | B7 summonte den Zombie im Setup (**vor** dem Task) → `interrupts 0`; jetzt `time set midnight` + `delayed_setup {after_s:6}` in eigenem Thread |
+| AC6 offen | `bench.py --task B1-wood-10 --reps 20 --variant skill --resume` | rep 10–12 PASS (291/174/233 s), rep 13 **FAIL** `no_source` (kein Baum ≤ 96 Blöcke) — Welt um die Startpunkte leergeholzt, **KNOWN_ISSUES #30** |
+| AC7 offen | `lab.py --id kill-zombie-drops` (00:00) | Agent blieb in `wait`-Schleifen, kein Kampf, **kein** `Reflex` im Log → Aussage nicht belegt |
+
 ### Zuletzt live geprüft — 2026-12-08, 19:28–19:31 (TOK-3: Reflexe unterbrechen, kämpfen, weiterarbeiten)
 
 | Prüfung | Kommando | Ergebnis |

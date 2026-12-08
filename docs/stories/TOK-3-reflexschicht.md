@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage) |
 | **Abhängig von** | TOK-2 (unterbrechbare, zielbasierte Makro-Tasks; `onPause`/`onResume`), TOK-1 (Messung B7). Nutzt BOT-4 (Kampf- und Selbstverteidigungs-Fähigkeit) als Aktion |
 | **Quelle** | Auftrag des Projektinhabers („wird er beim Holzfällen angegriffen, tötet er erst den Zombie und macht dann weiter"); Backlog 12, 15 (Tod auf dem Weg, 12 Tode in Folge); LEARNINGS 2026-12-07 „Agent gab beim Tod 1 s vor dem Auto-Respawn auf" |
-| **Status** | in Arbeit 2026-12-08 23:5x — AC1, AC2, AC3, AC4, AC5 grün (Belege unten). Offen: AC6 (keine Fehlalarme auf B1), AC7 (Agent-Loop im Kampf), ESCAPE_HAZARD live. |
+| **Status** | in Arbeit 2026-12-09 00:05 — AC1, AC2, AC3, AC4, AC5 grün (Belege unten). AC6 angebrochen, aber **nicht messbar**: B1 rep 10–12 PASS, rep 13 `no_source` (Wald um die Startpunkte abgeholzt, KNOWN_ISSUES #30) → Serien brauchen OPS-1/template reset. AC7 (Agent-Loop `kill-zombie-drops`) lief 00:00–00:10 nur in `wait`-Schleifen, kein Kampf, kein `Reflex` im Log — Aussage offen. ESCAPE_HAZARD weiterhin nur gebaut, nicht live geprüft. |
 
 ## User Story
 Als Spieler möchte ich, dass mein Companion bei einem Angriff von selbst zurückschlägt, bei wenig
