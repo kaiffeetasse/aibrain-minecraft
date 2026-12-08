@@ -40,6 +40,8 @@ gebaut, nicht als neue LLM-Tools. Gemessen wird mit TOK-1, verglichen wird in TO
 7. **Messlatte:** IDX-1 (Itemdex) parallel ab TOK-1; liefert die Zahl, an der sich alle
    anderen Stories messen lassen („1 von jedem Item").
 8. **Oberfläche/QA:** WEB-7 (Design-System) nach WEB-5, QA-1 (Judge/Guard) parallel zu TOK-3.
+9. **Produkt:** BIZ-5 (Recht) vor jedem Verkauf, dann BIZ-1 → BIZ-2 → BIZ-3; BIZ-4 (Stream)
+   erst mit QA-2 und WEB-3.
 
 ```mermaid
 graph LR
@@ -170,9 +172,24 @@ Die übrigen Modelle sind nur durch Blogs belegt.
 | ID | Titel | Prio | Horizont | Aufwand |
 |---|---|---|---|---|
 | [QA-1](QA-1-bot-qa-konzepte.md) | Judge-Schicht, Destructive-Guard und Offline-Selbsttest (Konzepte aus `minecraft-bot-qa`) | P2 | H2 | M |
+| [QA-2](QA-2-guard-konfigurierbar.md) | Destructive-Guard schaltbar/konfigurierbar (Modi, Black-/Whitelist, Panic, Audit) | P2 | H2 | S |
 
 Der Mineflayer-Bot-Kit des Bundles ist 1.21.x und für 26.3 unbrauchbar; übernommen werden die
 Ideen, nicht der Code.
+
+### BIZ – Produkt und Erlöse
+
+| ID | Titel | Prio | Horizont | Aufwand |
+|---|---|---|---|---|
+| [BIZ-1](BIZ-1-free-tier-entitlements.md) | Free Tier, Entitlements und harte Quoten | P1 | H2 | M |
+| [BIZ-2](BIZ-2-spezialisten-rollen.md) | Spezialisten-Agenten (Holzfäller, Erzsucher, Miner, Bauarbeiter, Alchemist, Farmer, Wächter) | P1 | H2 | M |
+| [BIZ-3](BIZ-3-billing.md) | Bezahlung, Lizenzen, Rechnungen (Stripe, USt, Idempotenz) | P1 | H2 | M |
+| [BIZ-4](BIZ-4-stream-modus.md) | Stream-Modus: Chat/Abstimmung/Supporter steuern den Bot | P2 | H2 | L |
+| [BIZ-5](BIZ-5-recht-und-eula.md) | Recht: EULA/Usage Guidelines, Kennzeichnung, DSGVO | P0 vor Verkauf | H1 | S |
+
+Grundlage und Preise: **[docs/MONETIZATION.md](../MONETIZATION.md)** (Produktleiter, Unit Economics,
+Stream, Rechtsrahmen). Der Free-Tier ist Funnel, nicht Wohltat; Spezialisten sind billiger, weil sie
+weniger Tools und deterministische Skills haben.
 
 ### IDX – Itemdex (Nordstern, `docs/VISION.md` §11)
 

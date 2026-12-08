@@ -447,6 +447,7 @@ python3 scripts/rcon.py "execute if entity @e[type=minecraft:zombie,distance=..1
 | **[docs/VISION.md](VISION.md)** | Langfristziele und Produktrichtung (Horizont 1–3 Jahre) |
 | **[docs/CURRICULUM.md](CURRICULUM.md)** | Lehrplan Spielverständnis S1–S9: Regeln, Zahlen, Prüfungen, Quellen |
 | **[docs/TODO.md](TODO.md)** | Priorisierte nächste Aufgaben mit Abnahmekriterien |
+| **[docs/MONETIZATION.md](MONETIZATION.md)** | Produktleiter, Preise, Unit Economics, Stream, Rechtsrahmen |
 | **[docs/stories/](stories/README.md)** | Umsetzbare Stories je Epic (TOK, BOT, CON, CMP, WEB, AI, OPS) mit Schritten, ACs, Alternativen |
 | **[docs/KNOWN_ISSUES.md](KNOWN_ISSUES.md)** | Bekannte Fehler, Ursachen, Workarounds |
 | `docs/CAPABILITIES.md` | Fähigkeitsmatrix des Server-Mods |

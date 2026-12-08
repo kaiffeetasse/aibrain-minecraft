@@ -122,6 +122,9 @@ alle). Außerdem zerstört er nichts, was einem anderen Spieler gehört.
 
 ## 4. Hosting / Server-Vermietung (ab H3)
 
+> Produktleiter, Preise und Unit Economics: **[MONETIZATION.md](MONETIZATION.md)** (Stand 2026-12-08,
+> Vorschlag des PO; rechtliche Prüfung steht aus).
+
 Bewusst später. Die Ideen werden hier gesammelt, damit sie nicht verloren gehen:
 
 - **One-Click-Server** (Vanilla, Fabric, Modpack) mit vorinstalliertem Companion.
