@@ -528,7 +528,7 @@ lokal auf dem HTPC, nicht auf einem Hoster.
 |---|---|
 | Adresse im LAN | `192.168.178.107:25565` (Minecraft 26.3, Fabric + AIBrain) |
 | Web-Konsole (LAN) | `http://192.168.178.107:3101/connect` (RCON-Port `25574`) |
-| Web-Konsole (öffentlich) | `https://play.kai.gg/connect` — nginx-Basic-Auth (`kai`) + interner Token-Header, Container `play-proxy` auf pils (Traefik, Host `play.kai.gg`) |
+| Web-Konsole (öffentlich) | `https://aibrain.kai.gg/connect` (Alias `https://play.kai.gg/connect`) — Container `play-proxy` auf pils (Traefik) → HTPC `100.68.37.7:3101`; Token-Header serverseitig, **keine** Basic-Auth (Entscheidung 2026-12-08). Alter Prod-Container `aibrain-web` gestoppt. |
 | UI-Stand | ARTEX-Stil (Sidebar, Haarlinien, Geist, Blau-Akzent): `web/src/components/app-shell.tsx`, Tokens in `web/src/app/globals.css` |
 | Modus | `online-mode=true` (Mojang-Login), Whitelist: `karottenbunker` |
 | Welt | `lanserver/world`, Seed `blockmate` (gitignored, wie `testserver-survival/`) |

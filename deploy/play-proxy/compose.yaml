@@ -1,0 +1,19 @@
+services:
+  play-proxy:
+    image: nginx:1.27-alpine
+    container_name: play-proxy
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - web
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.play.rule: "Host(`aibrain.kai.gg`) || Host(`play.kai.gg`)"
+      traefik.http.routers.play.entrypoints: "websecure"
+      traefik.http.routers.play.tls.certresolver: "myresolver"
+      traefik.http.services.play.loadbalancer.server.port: "80"
+
+networks:
+  web:
+    external: true
