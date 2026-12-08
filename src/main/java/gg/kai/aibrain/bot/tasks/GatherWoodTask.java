@@ -1,5 +1,6 @@
 package gg.kai.aibrain.bot.tasks;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -17,10 +18,16 @@ import java.util.function.Predicate;
 
 import gg.kai.aibrain.AIBrainMod;
 import gg.kai.aibrain.bot.AIBrainPlayer;
+import gg.kai.aibrain.bot.BotActions;
 import gg.kai.aibrain.bot.BotTask;
+import gg.kai.aibrain.bot.InventoryTools;
 import gg.kai.aibrain.bot.Navigator;
 import gg.kai.aibrain.skill.TreeFeller;
 import gg.kai.aibrain.util.BlockScan;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Deterministic macro skill "get N more logs" (TOK-2 step 2).
@@ -36,11 +43,27 @@ import gg.kai.aibrain.util.BlockScan;
 public final class GatherWoodTask implements BotTask {
 	private static final int[] RADII = {32, 64, 96};
 	private static final int CANDIDATES = 5;
+	/** A pillar of at most this many blocks is worth building for one tree. */
+	static final int MAX_COLUMN = 24;
+	/**
+	 * Blocks a player would use to pillar up. Deliberately worthless material:
+	 * dirt, gravel, granite, cobblestone. Sand is left out because it falls.
+	 */
+	private static final String[] FILLERS = {
+		"minecraft:dirt", "minecraft:coarse_dirt", "minecraft:gravel", "minecraft:cobblestone",
+		"minecraft:cobbled_deepslate", "minecraft:granite", "minecraft:andesite", "minecraft:diorite",
+		"minecraft:netherrack", "minecraft:stone",
+	};
 
 	private final int count;
 	private final int startRadius;
 	private final Predicate<ItemStack> itemFilter;
 	private final Set<BlockPos> tried = new HashSet<>();
+	/** Logs a pillar could not reach either: retried at most once. */
+	private final Set<BlockPos> gaveUp = new HashSet<>();
+	/** Filler blocks this skill placed and still has to remove. */
+	private final List<BlockPos> column = new ArrayList<>();
+	private final List<TreeReport> trees = new ArrayList<>();
 
 	private int haveBefore = -1;
 	private int target;
@@ -50,12 +73,18 @@ public final class GatherWoodTask implements BotTask {
 	private int mined;
 	private int floating;
 	private int failedBreaks;
+	private int columnsBuilt;
 	private List<BlockPos> currentLogs = List.of();
 	private BlockPos currentTree;
 	private boolean sweepPending;
 	private Deque<BlockPos> queue = new ArrayDeque<>();
 	private BotTask child;
 	private int childSince;
+	private BlockPos mineTarget;
+	private BlockPos climbTarget;
+	private int climbTicks;
+	private boolean tearingDown;
+	private Deque<BlockPos> tearDown = new ArrayDeque<>();
 	private boolean done;
 	private boolean failed;
 	private String stopped;
@@ -96,9 +125,21 @@ public final class GatherWoodTask implements BotTask {
 			return;
 		}
 		// A good player does not stop halfway up a trunk: finish the tree in hand
-		// before reporting success, even when the count is already reached.
-		if (countLogs(bot) >= target && child == null && queue.isEmpty() && currentTree == null) {
+		// (including the temporary pillar) before reporting success, even when the
+		// count is already reached.
+		if (countLogs(bot) >= target && child == null && queue.isEmpty() && currentTree == null
+			&& climbTarget == null && !tearingDown) {
 			finish(true, null);
+			return;
+		}
+
+		// The pillar is part of the tree: climb first, tear it down afterwards.
+		if (tearingDown) {
+			tickTeardown(bot);
+			return;
+		}
+		if (climbTarget != null) {
+			tickClimb(bot);
 			return;
 		}
 
@@ -107,17 +148,27 @@ public final class GatherWoodTask implements BotTask {
 			if (ticks - childSince > 20 * 60) {
 				child.cancel(bot);
 				child = null;
+				mineTarget = null;
 				failedBreaks++;
 			} else if (child.isDone()) {
 				boolean childFailed = child.isFailed();
+				String childStatus = child.status();
+				BlockPos attempted = mineTarget;
 				child = null;
+				mineTarget = null;
 				if (sweepPending) {
 					sweepPending = false;
 				} else if (childFailed) {
 					// One unreachable block must not abort the skill: the other logs
-					// of the tree are still worth it. Whether the tree is really left
-					// floating is measured at the end of the tree, not guessed here.
-					failedBreaks++;
+					// of the tree are still worth it. A log above the reachable
+					// height is exactly what the pillar (step 2b) is for.
+					if (attempted != null && !gaveUp.contains(attempted)
+						&& childStatus.contains("no standable spot") && canClimb(bot, attempted)) {
+						climbTarget = attempted;
+						climbTicks = 0;
+					} else {
+						failedBreaks++;
+					}
 				} else {
 					mined++;
 				}
@@ -132,16 +183,23 @@ public final class GatherWoodTask implements BotTask {
 				return;
 			}
 			child = new MineBlockTask(next);
+			mineTarget = next;
 			childSince = ticks;
 			return;
 		}
 
 		if (currentTree != null) {
 			treesFelled++;
-			floating += countLogsLeft(bot, currentLogs);
+			int left = countLogsLeft(bot, currentLogs);
+			floating += left;
+			trees.add(new TreeReport(currentTree, currentLogs.size(), left));
 			currentTree = null;
 			currentLogs = List.of();
 			sweepPending = true;
+			if (!column.isEmpty()) {
+				startTeardown();
+				return;
+			}
 			child = new CollectItemsTask(6);
 			childSince = ticks;
 			return;
@@ -179,8 +237,143 @@ public final class GatherWoodTask implements BotTask {
 		return left;
 	}
 
+	// --- pillar from filler material (TOK-2 step 2b) -------------------------
+
+	/**
+	 * Geometry of the pillar: it grows in the bot's own cell, so the log must lie
+	 * above the feet and at most three blocks away horizontally. Pure, unit-tested.
+	 */
+	static boolean columnCanReach(BlockPos feet, BlockPos log) {
+		return log.getY() > feet.getY()
+			&& Math.abs(log.getX() - feet.getX()) <= 3
+			&& Math.abs(log.getZ() - feet.getZ()) <= 3;
+	}
+
+	/**
+	 * A pillar only helps for a log above the feet that lies within three blocks
+	 * horizontally: the column grows in the bot's own cell.
+	 */
+	boolean canClimb(AIBrainPlayer bot, BlockPos log) {
+		BlockPos feet = bot.blockPosition();
+		if (!columnCanReach(feet, log)) {
+			return false;
+		}
+		if (column.size() + 1 >= MAX_COLUMN) {
+			return false;
+		}
+		if (fillerItem(bot) == null) {
+			return false;
+		}
+		return BotActions.isPassable(bot.level(), feet.above())
+			&& BotActions.isPassable(bot.level(), feet.above(2));
+	}
+
+	/** Cheapest filler the bot actually carries; null means "no pillar today". */
+	static Item fillerItem(AIBrainPlayer bot) {
+		for (String id : FILLERS) {
+			Item item = BuiltInRegistries.ITEM.getOptional(Identifier.parse(id)).orElse(null);
+			if (item != null && InventoryTools.count(bot, item) > 0) {
+				return item;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * One pillar block per tick: jump off the ground and place the filler into the
+	 * cell the feet just left — the same motion a player uses to pillar up. The
+	 * jump is kinematic like every other move of this body, so both happen in one
+	 * tick; otherwise gravity pulls the bot back into the target cell and vanilla
+	 * refuses to place a block inside the player.
+	 */
+	private void tickClimb(AIBrainPlayer bot) {
+		BlockPos feet = bot.blockPosition();
+		if (MineBlockTask.inReachFrom(feet, climbTarget)) {
+			// Back into the tree queue: the log is mined by the normal path.
+			queue.addFirst(climbTarget);
+			climbTarget = null;
+			return;
+		}
+		climbTicks++;
+		if (climbTicks > 600 || !canClimb(bot, climbTarget)) {
+			giveUpOnClimb();
+			return;
+		}
+		Item filler = fillerItem(bot);
+		if (filler == null || !InventoryTools.select(bot, filler)) {
+			giveUpOnClimb();
+			return;
+		}
+		double feetY = feet.getY();
+		double x = bot.getX();
+		double z = bot.getZ();
+		bot.setPos(x, feetY + 1.05, z);
+		bot.setDeltaMovement(Vec3.ZERO);
+		boolean invoked = BotActions.placeBlock(bot, feet);
+		if (invoked && !bot.level().getBlockState(feet).isAir()) {
+			column.add(feet);
+			columnsBuilt++;
+			bot.setPos(x, feetY + 1.0, z);
+			bot.setDeltaMovement(Vec3.ZERO);
+			bot.setOnGround(true);
+			bot.resetFallDistance();
+			return;
+		}
+		// Vanilla refused the placement: stand still again and report honestly.
+		bot.setPos(x, feetY, z);
+		bot.setDeltaMovement(Vec3.ZERO);
+		giveUpOnClimb();
+	}
+
+	private void giveUpOnClimb() {
+		if (climbTarget != null) {
+			gaveUp.add(climbTarget);
+			failedBreaks++;
+			queue.addFirst(climbTarget);
+		}
+		climbTarget = null;
+	}
+
+	/** Removes the pillar from the top down, one block per landing. */
+	private void startTeardown() {
+		tearingDown = true;
+		tearDown = new ArrayDeque<>();
+		for (int i = column.size() - 1; i >= 0; i--) {
+			tearDown.add(column.get(i));
+		}
+	}
+
+	private void tickTeardown(AIBrainPlayer bot) {
+		if (child != null) {
+			child.tick(bot);
+			if (child.isDone()) {
+				child = null;
+			}
+			return;
+		}
+		while (!tearDown.isEmpty()) {
+			BlockPos cell = tearDown.poll();
+			if (bot.level().getBlockState(cell).isAir()) {
+				continue;
+			}
+			// Standing on the block being mined is the intended move: breaking it
+			// drops the bot exactly one block, which is a safe landing.
+			child = new MineBlockTask(cell);
+			childSince = ticks;
+			return;
+		}
+		column.clear();
+		tearingDown = false;
+		child = new CollectItemsTask(6);
+		childSince = ticks;
+	}
+
 	private static boolean isLogId(String id) {
 		return id.endsWith("_log") || id.endsWith("_wood") || id.endsWith("_stem") || id.endsWith("_hyphae");
+	}
+
+	/** One felled tree, as reported in the skill JSON (for the AC8 block probe). */
+	record TreeReport(BlockPos base, int logs, int left) {
 	}
 
 	/** Nearest natural tree base inside the current radius, preferring the cheapest path. */
@@ -262,6 +455,17 @@ public final class GatherWoodTask implements BotTask {
 		json.addProperty("trees_felled", treesFelled);
 		json.addProperty("floating_logs_left", floating);
 		json.addProperty("failed_breaks", failedBreaks);
+		json.addProperty("columns_built", columnsBuilt);
+		json.addProperty("column_left", column.size());
+		JsonArray treeJson = new JsonArray();
+		for (TreeReport tree : trees) {
+			JsonObject entry = new JsonObject();
+			entry.addProperty("base", tree.base().getX() + "," + tree.base().getY() + "," + tree.base().getZ());
+			entry.addProperty("logs", tree.logs());
+			entry.addProperty("left", tree.left());
+			treeJson.add(entry);
+		}
+		json.add("trees", treeJson);
 		json.addProperty("interrupts", 0);
 		json.addProperty("llm_calls", 0);
 		result = json.toString();

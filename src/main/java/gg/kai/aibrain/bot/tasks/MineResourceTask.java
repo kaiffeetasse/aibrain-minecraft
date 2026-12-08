@@ -34,11 +34,13 @@ public final class MineResourceTask implements BotTask {
 	private final Item dropItem;
 	private final int count;
 	private final int radius;
+	private final java.util.Set<BlockPos> skipped = new java.util.HashSet<>();
 
 	private int haveBefore = -1;
 	private int target;
 	private int ticks;
 	private int mined;
+	private int failedBlocks;
 	private BlockPos current;
 	private BotTask child;
 	private int childSince;
@@ -85,16 +87,35 @@ public final class MineResourceTask implements BotTask {
 			if (ticks - childSince > 20 * 30) {
 				child.cancel(bot);
 				child = null;
-				stop("unreachable", "could not mine " + (current == null ? spec : current.toShortString()) + " in 30 s");
+				if (current != null) {
+					skipped.add(current);
+				}
+				current = null;
+				failedBlocks++;
+				if (failedBlocks >= 5) {
+					stop("unreachable", "5 blocks could not be mined within 30 s each");
+				}
 				return;
 			}
 			if (child.isDone()) {
 				boolean childFailed = child.isFailed();
 				String detail = child.status();
+				BlockPos attempted = current;
 				child = null;
 				current = null;
 				if (childFailed) {
-					stop("unreachable", "mining failed: " + detail);
+					// One block the bot cannot reach must not throw away the other
+					// seven (B5 sand, 2026-12-08 09:23: the first sand block sat on
+					// a slope the walker could not climb and the skill stopped with
+					// 0/8 although a whole beach stood around). Blacklist it and try
+					// the next candidate.
+					failedBlocks++;
+					if (attempted != null) {
+						skipped.add(attempted);
+					}
+					if (failedBlocks >= 5) {
+						stop("unreachable", "5 blocks could not be mined, last: " + detail);
+					}
 					return;
 				}
 				mined++;

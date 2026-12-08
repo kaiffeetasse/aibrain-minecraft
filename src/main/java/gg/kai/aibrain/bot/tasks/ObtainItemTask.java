@@ -188,7 +188,12 @@ public final class ObtainItemTask implements BotTask {
 	private void start(AIBrainPlayer bot, RecipePlanner.Step step) {
 		if (step instanceof RecipePlanner.Gather gather) {
 			if (SourceCatalog.isLog(gather.item())) {
-				child = new GatherWoodTask(gather.count(), 48, gather.item());
+				// The planner names one species as the cheapest tag variant (oak by
+				// default). In a spruce forest that species is simply absent and the
+				// whole plan died with no_source although trees stood right there.
+				// Any log satisfies #minecraft:logs, so gather the family and let the
+				// re-plan pick the matching planks variant.
+				child = new GatherWoodTask(gather.count(), 48, null);
 			} else if (SourceCatalog.blockFor(gather.item()).isPresent()) {
 				String block = gather.sourceBlock();
 				Predicate<net.minecraft.world.level.block.state.BlockState> filter = CoreTools.filterFor(block);
@@ -208,11 +213,25 @@ public final class ObtainItemTask implements BotTask {
 			return;
 		}
 		if (step instanceof RecipePlanner.Craft craft) {
-			JsonObject json = CraftingHelper.craft(bot, item, craft.crafts());
-			if (!json.has("ok") || !json.get("ok").getAsBoolean()) {
-				noteProgress(bot);
-				replan(bot);
+			// Craft the ingredient this step is about, not the plan's goal.
+			// Measured 2026-12-08 09:23 (B6 torches): every step asked
+			// CraftingHelper for the goal item, so "craft oak_planks" only ever
+			// tried to craft a torch, failed without consuming anything and the
+			// skill stopped after five ticks with no_progress.
+			Item wanted = resolve(craft.item());
+			if (wanted == null) {
+				stop("no_recipe", "unknown craft step item " + craft.item());
+				return;
 			}
+			JsonObject json = CraftingHelper.craft(bot, wanted, craft.crafts());
+			if (!json.has("ok") || !json.get("ok").getAsBoolean()) {
+				AIBrainMod.LOGGER.info("ObtainItemTask craft step {}{} failed: {}",
+					craft.item(), " x" + craft.crafts(), json.get("error"));
+			}
+			noteProgress(bot);
+			// The plan is a snapshot; every finished step has to be re-planned
+			// against the real inventory (drops and whole output stacks differ).
+			replan(bot);
 			return;
 		}
 		stop("no_recipe", "unknown plan step " + step);
