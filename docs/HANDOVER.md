@@ -505,6 +505,9 @@ weil ein Lauf sonst mit „ruff fehlt / Server war aus / Schritte offen" endet:
 - **Nicht aus Token-Sparsamkeit stoppen.** Nur HTTP 402, nicht beschaffbare Zugangsdaten
   oder ausdrücklich dem Inhaber vorbehaltene Entscheidungen beenden den Lauf — dann
   dokumentieren und die nächste Story beginnen.
+- **Checkpoint ist Pflicht, auch ohne AC-Beweis.** „Kein halbfertiger Mischstand" heißt:
+  kompilierend, getestet, dokumentiert — **nicht**: uncommittet liegen lassen. Ein Lauf,
+  der ohne Push endet, gilt als nicht abgeliefert (Vorfall 16:16 am 2026-12-08).
 - `ruff` ist installiert (`~/.local/bin/ruff`, 0.17.6); `ruff check --select F scripts/`
   ist sauber und gehört vor jeden Commit.
 - **Branch-Schutz: entschieden am 2026-12-07 — keiner.** `main` bleibt ungeschützt,
