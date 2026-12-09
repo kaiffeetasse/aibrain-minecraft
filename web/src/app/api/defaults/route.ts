@@ -18,10 +18,12 @@ export async function GET(request: Request) {
   const host = (process.env.AIBRAIN_DEFAULT_RCON_HOST ?? "").trim();
   const port = (process.env.AIBRAIN_DEFAULT_RCON_PORT ?? "").trim();
   const gameHost = (process.env.AIBRAIN_DEFAULT_GAME_HOST ?? "").trim();
+  const preset = Boolean(host && port && (process.env.AIBRAIN_DEFAULT_RCON_PASSWORD ?? "").trim());
   return noStore({
     ok: true,
     host: host || null,
     port: port ? Number(port) : null,
     gameHost: gameHost || null,
+    preset,
   });
 }

@@ -5,7 +5,7 @@ import { guard, guardRead, throttle } from "@/lib/guard";
 import { clientIp, type LimitClass } from "@/lib/ratelimit";
 import { completeTask, hostAllowed, quotaState, refundStart, roleGate, runtimeCapMs, startTask } from "@/lib/quota";
 import { type RconTarget, rconWith } from "@/lib/rcon";
-import { roleAllowsSkill, roleById, loadRoles } from "@/lib/roles";
+import { ALLROUNDER, roleAllowsSkill, roleById, loadRoles } from "@/lib/roles";
 import { MAX_SESSIONS, type Session, clearSession, getSession, newSessionId, publicSession, putSession, sessionCount, setSessionRole } from "@/lib/session";
 import { clearedCookie, sessionCookie, sessionIdFrom } from "@/lib/session-id";
 import { closesTask, outcomeOf, parseTelemetry, peekPending, setPending, takePending, taskIdFromOutput, telemetryDetail } from "@/lib/ledger";
@@ -203,6 +203,7 @@ type Body = {
   host?: string;
   port?: number;
   password?: string;
+  preset?: boolean;
   bot?: string;
   role?: string;
   task?: string;
@@ -289,9 +290,22 @@ export async function POST(request: Request) {
   if (denied) return denied;
 
   if (action === "connect") {
-    const host = (body?.host ?? "").trim();
-    const port = Number(body?.port ?? 25575);
-    const password = body?.password ?? "";
+    let host = (body?.host ?? "").trim();
+    let port = Number(body?.port ?? 25575);
+    let password = body?.password ?? "";
+    // Unser eigener Server: Zugang liegt in der Umgebung, das Passwort wird nie
+    // an den Browser gegeben. `preset: true` verbindet ohne Passworteingabe.
+    if (body?.preset === true) {
+      const presetHost = (process.env.AIBRAIN_DEFAULT_RCON_HOST ?? "").trim();
+      const presetPort = Number((process.env.AIBRAIN_DEFAULT_RCON_PORT ?? "").trim() || 25575);
+      const presetPassword = (process.env.AIBRAIN_DEFAULT_RCON_PASSWORD ?? "").trim();
+      if (!presetHost || !presetPassword) {
+        return noStore({ ok: false, error: "preset_unavailable" }, 400);
+      }
+      host = presetHost;
+      port = presetPort;
+      password = presetPassword;
+    }
     const bot = (body?.bot ?? "AIBrain").trim();
 
     if (!host) return noStore({ ok: false, error: "host required" }, 400);
@@ -303,7 +317,10 @@ export async function POST(request: Request) {
     }
     if (!password) return noStore({ ok: false, error: "RCON password required" }, 400);
     if (!BOT_NAME.test(bot)) return noStore({ ok: false, error: "bot name: 3-16 letters, digits, _" }, 400);
-    const role = (body?.role ?? "").trim() || null;
+    // `allrounder` ist der Anzeige-Default der Konsole (siehe /api/roles), kein
+    // Preset auf der Platte: als "keine Rolle" behandeln, sonst 400.
+    const requestedRole = (body?.role ?? "").trim() || null;
+    const role = requestedRole === ALLROUNDER ? null : requestedRole;
     if (role && !(await roleById(role))) {
       const known = (await loadRoles()).map((preset) => preset.id);
       return noStore({ ok: false, error: "unknown_role", detail: `role '${role}' unbekannt (${known.join(", ")})` }, 400);
@@ -387,7 +404,9 @@ export async function POST(request: Request) {
   }
 
   if (action === "role") {
-    const role = (body?.role ?? "").trim();
+    const requestedRole = (body?.role ?? "").trim();
+    // `allrounder` heißt: Standard, also Rolle zurücksetzen (siehe /api/roles).
+    const role = requestedRole === ALLROUNDER ? "" : requestedRole;
     if (!role) {
       setSessionRole(sid, null);
       const output = await rconWith(target, "aibrain role allrounder");

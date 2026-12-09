@@ -144,6 +144,7 @@ export default function ConnectPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [guard, setGuard] = useState<GuardInfo | null>(null);
+  const [preset, setPreset] = useState(false);
   const [log, setLog] = useState<LogLine[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollError = useRef<string | null>(null);
@@ -154,22 +155,25 @@ export default function ConnectPage() {
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE);
+    let prefilled = false;
     if (saved) {
       try {
         const parsed = JSON.parse(saved) as { host?: string; port?: string; bot?: string };
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration-safe one-time read
         if (parsed.host) setHost(parsed.host);
         if (parsed.port) setPort(parsed.port);
         if (parsed.bot) setBot(parsed.bot);
-        return;
+        prefilled = true;
       } catch {
         /* fall through to the server defaults */
       }
     }
-    // First visit: prefill the RCON target the deployment ships with.
+    // Immer die Deployment-Defaults holen: sie sagen, ob unser Server mit
+    // hinterlegtem Zugang existiert (`preset`) — dann braucht es kein Passwort.
     void fetch("/api/defaults", { cache: "no-store" })
       .then((response) => response.json())
-      .then((data: { host?: string | null; port?: number | null }) => {
+      .then((data: { host?: string | null; port?: number | null; preset?: boolean }) => {
+        setPreset(Boolean(data.preset));
+        if (prefilled) return;
         if (data.host) setHost(data.host);
         if (data.port) setPort(String(data.port));
       })
@@ -288,7 +292,14 @@ export default function ConnectPage() {
     setBusy("connect");
     if (token.trim()) await loginWithToken(token);
     localStorage.setItem(STORAGE, JSON.stringify({ host, port, bot }));
-    const answer = await call({ action: "connect", host, port: Number(port), password, bot, role });
+    // Rolle nur mitschicken, wenn die Liste sie kennt: der Anzeige-Default
+    // ("allrounder") ist kein Preset und wurde sonst mit 400 abgelehnt.
+    const chosenRole = roles.some((entry) => entry.id === role) ? role : undefined;
+    const answer = password
+      ? await call({ action: "connect", host, port: Number(port), password, bot, role: chosenRole })
+      : preset
+        ? await call({ action: "connect", preset: true, bot, role: chosenRole })
+        : await call({ action: "connect", host, port: Number(port), password, bot, role: chosenRole });
     setBusy(null);
     if (answer.ok && answer.session) {
       setSession(answer.session);
@@ -444,12 +455,15 @@ export default function ConnectPage() {
                   />
                 </Field>
               </div>
-              <Field label="RCON-Passwort">
+              <Field
+                label="RCON-Passwort"
+                hint={preset ? "Leer lassen — unser Server hat den Zugang hinterlegt." : undefined}
+              >
                 <Input
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="••••••••"
+                  placeholder={preset ? "hinterlegt (mc.kai.gg)" : "••••••••"}
                   disabled={session !== null}
                 />
               </Field>
