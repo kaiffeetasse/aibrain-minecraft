@@ -59,6 +59,7 @@ public final class CoreTools {
 	public static void register(ToolRegistry registry) {
 		registry.register(stateTool());
 		registry.register(scanTool());
+		registry.register(locateBiomeTool());
 		registry.register(waitTool());
 		registry.register(inventoryTool());
 		registry.register(moveTool());
@@ -134,6 +135,74 @@ public final class CoreTools {
 			});
 	}
 
+	/**
+	 * Nächstes Biom über den Weltgenerator finden — der Weg aus einer Wüste ohne
+	 * Bäume. Nutzt dieselbe Suche wie /locate biome, ohne Command-Output zu parsen.
+	 */
+	private static AgentTool locateBiomeTool() {
+		JsonObject properties = props("biome",
+			string("Biome id or tag, e.g. minecraft:forest or #minecraft:is_forest"));
+		properties.add("radius", integer("Search radius in blocks, default 640, max 3200"));
+		return ToolRegistry.tool("locate_biome",
+			"Finds the nearest biome of a type (id or #tag) and returns its coordinates, distance and "
+				+ "compass direction. Use it when scan_blocks finds nothing of the needed kind nearby: "
+				+ "do not wander, locate the biome, then walk there in move_to steps of at most 128 blocks.",
+			schema(properties),
+			(bot, args) -> {
+				String raw = args.has("biome") ? args.get("biome").getAsString().trim() : "";
+				int radius = Math.max(64, Math.min(3200, optInt(args, "radius", 640)));
+				if (raw.isEmpty()) {
+					return ToolCallResult.immediate(
+						"{\"ok\":false,\"error\":\"biome required, e.g. minecraft:forest or #minecraft:is_forest\"}");
+				}
+				boolean isTag = raw.startsWith("#");
+				String idText = isTag ? raw.substring(1) : raw;
+				if (!idText.contains(":")) {
+					idText = "minecraft:" + idText;
+				}
+				net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(idText);
+				if (id == null) {
+					return ToolCallResult.immediate("{\"ok\":false,\"error\":\"invalid biome id\"}");
+				}
+				net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome> tagKey = isTag
+					? net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME, id)
+					: null;
+				java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> predicate =
+					holder -> tagKey != null ? holder.is(tagKey)
+						: holder.unwrapKey().map(key -> key.identifier().equals(id)).orElse(false);
+				com.mojang.datafixers.util.Pair<net.minecraft.core.BlockPos,
+					net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> found;
+				try {
+					net.minecraft.server.level.ServerLevel level = bot.level();
+					found = level.getChunkSource().getGenerator().getBiomeSource().findClosestBiome3d(
+						bot.blockPosition(), radius, 32, 64, predicate,
+						level.getChunkSource().randomState(), level);
+				} catch (RuntimeException error) {
+					return ToolCallResult.immediate("{\"ok\":false,\"error\":\"biome search failed: "
+						+ error.getMessage() + "\"}");
+				}
+				JsonObject json = new JsonObject();
+				if (found == null) {
+					json.addProperty("ok", false);
+					json.addProperty("error", "no " + raw + " within " + radius + " blocks");
+					json.addProperty("hint", "try another biome tag (e.g. #minecraft:is_forest) or a larger radius");
+					return ToolCallResult.immediate(json.toString());
+				}
+				net.minecraft.core.BlockPos pos = found.getFirst();
+				double dx = pos.getX() - bot.getX();
+				double dz = pos.getZ() - bot.getZ();
+				json.addProperty("ok", true);
+				json.add("pos", numbers(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+				json.addProperty("block_pos", pos.toShortString());
+				json.addProperty("distance", round(Math.sqrt(dx * dx + dz * dz)));
+				json.addProperty("direction", compass(dx, dz));
+				json.addProperty("biome", found.getSecond().unwrapKey()
+					.map(key -> key.identifier().toString()).orElse("unknown"));
+				json.addProperty("hint", "walk there with move_to calls of at most 128 blocks, then scan again");
+				return ToolCallResult.immediate(json.toString());
+			});
+	}
+
 	private static AgentTool scanTool() {
 		JsonObject properties = props(
 			"block", string("Block id like minecraft:oak_log or a tag like #minecraft:logs (optional)."),
@@ -144,7 +213,7 @@ public final class CoreTools {
 				+ "histogram of nearby blocks. Use it to locate resources instead of guessing coordinates.",
 			schema(properties),
 			(bot, args) -> {
-				int radius = Math.max(1, Math.min(24, optInt(args, "radius", 8)));
+				int radius = Math.max(1, Math.min(32, optInt(args, "radius", 8)));
 				int limit = Math.max(1, Math.min(40, optInt(args, "limit", 10)));
 				String spec = args.has("block") ? args.get("block").getAsString().trim() : "";
 				JsonObject json = new JsonObject();
@@ -218,6 +287,25 @@ public final class CoreTools {
 			});
 	}
 
+	/** Nächste Zelle um {@code wanted}, in der der Körper stehen kann (max. ±12 y). */
+	private static BlockPos snapToStandable(net.minecraft.server.level.ServerLevel level, BlockPos wanted) {
+		for (int offset = 0; offset <= 12; offset++) {
+			for (int direction : new int[] {1, -1}) {
+				BlockPos candidate = wanted.offset(0, offset * direction, 0);
+				if (!level.isLoaded(candidate)) {
+					continue;
+				}
+				boolean feet = level.getBlockState(candidate).isAir();
+				boolean head = level.getBlockState(candidate.above()).isAir();
+				boolean ground = !level.getBlockState(candidate.below()).isAir();
+				if (feet && head && ground) {
+					return candidate;
+				}
+			}
+		}
+		return wanted;
+	}
+
 	private static AgentTool moveTool() {
 		JsonObject properties = props(
 			"x", integer("Target block x"),
@@ -228,7 +316,11 @@ public final class CoreTools {
 				+ "with a reason when the goal is unreachable, so chain shorter moves if needed.",
 			schema(properties, "x", "y", "z"),
 			(bot, args) -> {
-				BlockPos goal = new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z"));
+				BlockPos wanted = new BlockPos(reqInt(args, "x"), reqInt(args, "y"), reqInt(args, "z"));
+				// Der Agent rät die y-Höhe oft (Startwert minus eins). Ein Ziel mitten im
+				// Sand scheitert dann mit "goal is solid". Wir snappen auf die nächste
+				// Zelle mit zwei freien Blöcken über festem Boden (2026-12-09).
+				BlockPos goal = snapToStandable(bot.level(), wanted);
 				BodyBackend body = AIBrainConfig.body();
 				// The guard measures from the fake player, so it only applies to the local body.
 				double distance = Math.sqrt(goal.distSqr(bot.blockPosition()));
@@ -335,10 +427,12 @@ public final class CoreTools {
 	private static AgentTool craftTool() {
 		JsonObject properties = props(
 			"item", string("Item id to craft, e.g. minecraft:oak_planks"),
-			"count", integer("How many to craft, default 1, max 64"));
+			"count", integer("How many result items you want, default 1, max 64 — "
+				+ "recipe output counts, e.g. 4 planks from one log"));
 		return ToolRegistry.tool("craft",
 			"Crafts an item from the real recipe list using items in the inventory. Checks the shape against "
-				+ "the recipe, consumes exactly the ingredients and reports how many were made.",
+				+ "the recipe, consumes exactly the ingredients and reports how many result items were made. "
+				+ "count is the number of result items, not the number of craft operations.",
 			schema(properties, "item"),
 			(bot, args) -> {
 				Item item = resolveItem(args.get("item").getAsString().trim());
@@ -346,7 +440,7 @@ public final class CoreTools {
 					return ToolCallResult.error("unknown item: " + args.get("item").getAsString());
 				}
 				int count = Math.max(1, Math.min(64, optInt(args, "count", 1)));
-				return ToolCallResult.immediate(gg.kai.aibrain.bot.CraftingHelper.craft(bot, item, count).toString());
+				return ToolCallResult.immediate(gg.kai.aibrain.bot.CraftingHelper.craftItems(bot, item, count).toString());
 			});
 	}
 
@@ -619,6 +713,11 @@ public final class CoreTools {
 		int inserted = 0;
 		for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) {
 			for (int slot = 0; slot < container.getContainerSize() && !stack.isEmpty(); slot++) {
+				// canPlaceItem keeps a furnace's fuel out of the input slot and
+				// anything out of the result slot; chests answer true for all.
+				if (!container.canPlaceItem(slot, stack)) {
+					continue;
+				}
 				ItemStack existing = container.getItem(slot);
 				if (pass == 0 && !existing.isEmpty() && ItemStack.isSameItemSameComponents(existing, stack)) {
 					int space = existing.getMaxStackSize() - existing.getCount();

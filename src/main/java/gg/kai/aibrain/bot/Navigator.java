@@ -27,7 +27,7 @@ import gg.kai.aibrain.util.GridAStar;
  */
 public final class Navigator {
 	public static final int MAX_RANGE = 128;
-	private static final int DEFAULT_NODES = 6000;
+	private static final int DEFAULT_NODES = 30000; // 6000 exhausted on 20-block desert walks (2026-12-09)
 	/**
 	 * Budget for goals up to {@link #SHORT_GOAL} blocks away.
 	 *
@@ -38,9 +38,9 @@ public final class Navigator {
 	 * goal)}. A short goal is cheap to verify, so it gets the larger budget;
 	 * long goals keep the small one so a hopeless search still ends quickly.</p>
 	 */
-	private static final int SHORT_NODES = 24000;
+	private static final int SHORT_NODES = 60000;
 	/** Distance up to which {@link #SHORT_NODES} applies. */
-	static final int SHORT_GOAL = 32;
+	static final int SHORT_GOAL = 64;
 	private static final List<BlockPos> NO_DIG = List.of();
 
 	/**
@@ -88,7 +88,10 @@ public final class Navigator {
 
 	/** Path that may dig through blocks the bot can break. */
 	public static List<Step> findRoute(ServerLevel level, AIBrainPlayer bot, BlockPos start, BlockPos goal) {
-		return plan(NavTerrain.of(level, bot), start, goal, budgetFor(start, goal), true);
+		// Graben ist teuer: für weite Strecken (Wüste, Ebene) reicht das Laufen.
+		// 2026-12-09: 128 Blöcke Wüste mit Grab-Kanten sprengten 30000 Knoten.
+		boolean allowDig = start.distSqr(goal) <= 48L * 48L;
+		return plan(NavTerrain.of(level, bot), start, goal, budgetFor(start, goal), allowDig);
 	}
 
 	/** Node budget for this goal: a larger one for short, cave-sized moves. */
@@ -104,7 +107,7 @@ public final class Navigator {
 	 * used, so the returned steps always match the edges A* chose.</p>
 	 */
 	public static List<Step> plan(NavTerrain terrain, BlockPos start, BlockPos goal, int maxNodes, boolean allowDig) {
-		if (start.distSqr(goal) > (long) MAX_RANGE * MAX_RANGE) {
+		if (start.distSqr(goal) > (long) (MAX_RANGE + 2) * (MAX_RANGE + 2)) {
 			lastFailure = String.format("goal is %.0f blocks away, the planner stops at %d",
 				Math.sqrt(start.distSqr(goal)), MAX_RANGE);
 			return null;
@@ -215,6 +218,11 @@ public final class Navigator {
 
 			boolean standable = isStandable(to);
 			double extra = 0.0;
+			// Water is crossable but expensive: 2026-12-09 the bot walked a river
+			// and drowned after 15 s. Dry detours win now, wide water still counts.
+			if (isWater(to)) {
+				extra += 6.0;
+			}
 			if (!standable) {
 				double fall = fallCost(to);
 				if (fall < 0.0) {

@@ -212,6 +212,14 @@ public final class WalkTask implements BotTask {
 			return;
 		}
 
+		// Drowning guard: a path may cross water, the body must not sink with it.
+		// Measured 2026-12-09 10:58: crossing a river dropped air to zero while
+		// every reflex attempt still walked forward; the bot drowned at 0.5 HP.
+		if (bot.isInWater() && bot.getAirSupply() < 220) {
+			net.minecraft.world.phys.Vec3 motion = bot.getDeltaMovement();
+			bot.setDeltaMovement(motion.x, 0.22, motion.z);
+		}
+
 		boolean stepped = BotActions.stepToward(bot, next, SPEED);
 		if (!stepped) {
 			refusedSteps++;

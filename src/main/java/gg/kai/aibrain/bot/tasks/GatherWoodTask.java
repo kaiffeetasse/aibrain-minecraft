@@ -70,6 +70,9 @@ public final class GatherWoodTask implements BotTask {
 	private int target;
 	private int ticks;
 	private int radiusIndex;
+	/** Wald-Ziel, wenn im Suchradius kein Baum steht (Wüste). */
+	private BlockPos travelGoal;
+	private boolean travelTried;
 	private int treesFelled;
 	private int treesAbandoned;
 	private int mined;
@@ -250,6 +253,36 @@ public final class GatherWoodTask implements BotTask {
 				radiusIndex++;
 				return;
 			}
+			// Kein Baum in Reichweite heißt nicht "es gibt keinen": 2026-12-09 stand
+			// der Bot in einer Wüste und gab nach 96 Blöcken auf. Jetzt läuft er zum
+			// nächsten Wald und sucht dort weiter.
+			if (travelGoal == null && !travelTried) {
+				travelTried = true;
+				travelGoal = forestTarget(bot);
+				if (travelGoal != null) {
+					AIBrainMod.LOGGER.info("GatherWoodTask: kein Baum in {} Blöcken, laufe zum Wald bei {}",
+						RADII[RADII.length - 1], travelGoal.toShortString());
+				}
+			}
+			if (travelGoal != null) {
+				double left = Math.sqrt(travelGoal.distSqr(bot.blockPosition()));
+				if (left <= 48) {
+					travelGoal = null;
+					radiusIndex = 0;
+					return;
+				}
+				for (int step : new int[] {96, 64, 32}) {
+					BlockPos leg = legGoal(bot.level(), bot.blockPosition(), travelGoal, step);
+					List<net.minecraft.world.phys.Vec3> path = Navigator.findPath(bot.level(), bot.blockPosition(), leg);
+					if (path != null && path.size() > 1) {
+						child = new WalkTask(path, leg);
+						childSince = ticks;
+						return;
+					}
+				}
+				stop("no_path", "Wald bei " + travelGoal.toShortString() + " ist nicht erreichbar");
+				return;
+			}
 			stop("no_source", "no natural tree within " + RADII[RADII.length - 1] + " blocks of "
 				+ bot.blockPosition().toShortString());
 			return;
@@ -264,6 +297,47 @@ public final class GatherWoodTask implements BotTask {
 		}
 		currentLogs = logs;
 		queue = new ArrayDeque<>(logs);
+	}
+
+
+	/** Nächster Wald über den Weltgenerator; null, wenn keiner in 3200 Blöcken liegt. */
+	private static BlockPos forestTarget(AIBrainPlayer bot) {
+		net.minecraft.server.level.ServerLevel level = bot.level();
+		try {
+			com.mojang.datafixers.util.Pair<BlockPos,
+				net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> found =
+				level.getChunkSource().getGenerator().getBiomeSource().findClosestBiome3d(
+					bot.blockPosition(), 3200, 32, 64,
+					holder -> holder.is(net.minecraft.tags.BiomeTags.IS_FOREST),
+					level.getChunkSource().randomState(), level);
+			return found == null ? null : found.getFirst();
+		} catch (RuntimeException error) {
+			AIBrainMod.LOGGER.warn("GatherWoodTask: Waldsuche fehlgeschlagen: {}", error.getMessage());
+			return null;
+		}
+	}
+
+	/** Zwischenziel höchstens {@code step} Blöcke in Richtung {@code target}, auf festen Boden gesetzt. */
+	private static BlockPos legGoal(net.minecraft.server.level.ServerLevel level, BlockPos from,
+			BlockPos target, int step) {
+		double dx = target.getX() - from.getX();
+		double dz = target.getZ() - from.getZ();
+		double len = Math.sqrt(dx * dx + dz * dz);
+		int x = len <= step ? target.getX() : (int) Math.round(from.getX() + dx / len * step);
+		int z = len <= step ? target.getZ() : (int) Math.round(from.getZ() + dz / len * step);
+		for (int offset = 0; offset <= 24; offset++) {
+			for (int direction : new int[] {1, -1}) {
+				BlockPos candidate = new BlockPos(x, target.getY() + offset * direction, z);
+				if (!level.isLoaded(candidate)) {
+					continue;
+				}
+				if (level.getBlockState(candidate).isAir() && level.getBlockState(candidate.above()).isAir()
+					&& !level.getBlockState(candidate.below()).isAir()) {
+					return candidate;
+				}
+			}
+		}
+		return new BlockPos(x, target.getY(), z);
 	}
 
 	/** Logs of the tree that are still standing — the honest "floating" number. */

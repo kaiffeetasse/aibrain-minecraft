@@ -21,7 +21,8 @@ class RolePresetTest {
 		"interact_entity", "collect_items", "find_entities", "enter_portal", "shoot",
 		"fish", "finish", "gather_wood", "mine_resource", "obtain_item", "follow_player",
 		"guide_read", "guide_search", "recall", "remember", "save_skill", "list_skills",
-		"recall_skills", "web_search", "fetch_url", "github_file", "list_mods");
+		"recall_skills", "web_search", "fetch_url", "github_file", "list_mods",
+		"locate_biome");
 
 	private static final java.util.List<String> ALL_ROLES = java.util.List.of(
 		"lumberjack", "miner", "prospector", "builder",

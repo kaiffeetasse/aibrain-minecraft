@@ -1511,3 +1511,20 @@ Libraries und rollt bei fehlendem `Done (` automatisch zurück. Einzeltausch nur
 `Permission denied` ab. Richtig ist ein Wegwerf-Container:
 `docker run --rm -v $PWD/data:/data -v $PWD/backups:/backup eclipse-temurin:25-jre tar czf …`.
 Das ist jetzt fester Teil von `deploy_mc.py`; ein Backup, das still scheitert, zählt nicht.
+
+## 2026-12-09 — Wüste ist kein „kein Holz": erst lokalisieren, dann laufen
+
+Ein Spawn in der Wüste ließ `gather_wood` nach 96 Blöcken aufgeben, obwohl 736 Blöcke
+weiter ein Wald stand. Regel: findet die Suche nichts, wird das Biom über den Generator
+gesucht (`locate_biome` / `BiomeSource.findClosestBiome3d`) und in Etappen von höchstens
+96 Blöcken dorthin gelaufen; erst wenn wirklich kein passendes Biom in 3200 Blöcken liegt,
+darf die Aufgabe mit `no_source` enden. Der Agent darf dabei nicht raten — er bekommt
+Koordinaten, Distanz und Himmelsrichtung.
+
+## 2026-12-09 — Lange Strecken werden gelaufen, nicht gegraben
+
+A* mit Grabe-Kanten sprengte auf 128 Blöcken Wüste 30000 Knoten (und der Bot grub sich
+durch Sand, was wie „Sand abbauen" aussah). Regel: Graben nur bis 48 Blöcke Entfernung;
+darüber läuft der Pfad über die Oberfläche. Wasser ist passierbar, kostet aber das Sechsfache,
+und wer beim Schwimmen unter 220 Luft fällt, bekommt einen Auftriebsschub — am 10:58 ist der
+Bot sonst in einem Fluss ertrunken.

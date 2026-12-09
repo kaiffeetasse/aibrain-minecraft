@@ -291,9 +291,10 @@ class NavigatorTest {
 	@Test
 	void shortGoalsGetTheLargerNodeBudget() {
 		// 2026-12-07 08:25:50: a five-block move inside a cave exhausted the
-		// 6000-node default. Short goals are cheap to finish, so they get more.
-		assertTrue(Navigator.budgetFor(START, new BlockPos(5, 1, 0)) > 6000);
-		assertEquals(6000, Navigator.budgetFor(START, new BlockPos(100, 1, 0)));
+		// 6000-node default. 2026-12-09: a straight 20-block desert walk did too,
+		// so the default is now 30000 and short goals get twice that.
+		assertTrue(Navigator.budgetFor(START, new BlockPos(5, 1, 0)) > 30000);
+		assertEquals(30000, Navigator.budgetFor(START, new BlockPos(100, 1, 0)));
 	}
 
 	@Test

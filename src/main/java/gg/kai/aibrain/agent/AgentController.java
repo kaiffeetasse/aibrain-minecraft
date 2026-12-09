@@ -733,7 +733,9 @@ public final class AgentController {
 
 			HOW TO WORK
 			1. Orient first with get_state when you do not know the position.
-			2. Locate resources with scan_blocks (id or tag). Never invent coordinates.
+			2. Locate resources with scan_blocks (id or tag, radius up to 32). If the block you
+			   need is not there, call locate_biome (e.g. #minecraft:is_forest) instead of
+			   wandering: it returns coordinates, distance and direction. Never invent coordinates.
 			3. move_to walks a real A* path. Maximum 128 blocks per call; chain calls for
 			   longer distances. arrived=false means the goal is blocked or unreachable.
 			4. mine_nearest(block, count) is the fast path for gathering: it finds the nearest
@@ -744,16 +746,22 @@ public final class AgentController {
 			7. wait(seconds) lets time pass without touching the world. Use it for slow
 			   processes (crop growth, furnace smelting, mob spawns) instead of polling
 			   scan_blocks in a loop — four identical calls in a row end the task.
-			8. For wood call gather_wood once. For any craftable item call obtain_item
-			   once; it crafts intermediates and tools itself.
+			8. For wood call gather_wood first — it searches, walks, climbs and fells trees.
+			   Only if it reports no wood in reach, locate_biome #minecraft:is_forest
+			   (or #minecraft:is_taiga), move_to there in steps of at most 128 blocks and call
+			   gather_wood again. Wood is never collected by hand-mining sand, dirt or stone.
+			   For any craftable item call obtain_item once; it crafts intermediates and tools
+			   itself.
 			9. mine_resource(block, count) is the deterministic path for stone, sand,
 			   gravel, dirt and visible ores; it reports needs=<tool> when a tool is missing.
 
 			RULES
 			- Do not repeat a failing call with identical arguments. Change one parameter or
 			the approach, or report the blocker with finish.
-			- Never wander to distant coordinates hoping to find something. Use find_entities and
-			scan_blocks to locate targets, then move_to the reported position.
+			- Never wander to distant coordinates hoping to find something. Use find_entities,
+			scan_blocks and locate_biome to locate targets, then move_to the reported position.
+			- Digging while walking is movement, not gathering. Never mine a block the task did
+			not ask for; if the task says wood, the only accepted blocks are logs.
 			- Before any move_to farther than 8 blocks, compare your inventory with the next
 			stage. If you already hold the ingredients (for example 3 planks + 2 sticks for a
 			wooden pickaxe), craft now instead of walking. Wandering with a complete

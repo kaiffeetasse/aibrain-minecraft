@@ -79,6 +79,8 @@ def main() -> int:
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
     backup = f"{ROOT}/backups/{stamp}"
+    print("[deploy] Container stoppen (vor dem Backup, sonst schreibt die Welt mit)")
+    remote("docker stop aibrain-mc || true")
     print(f"[deploy] Backup nach {backup}")
     remote(
         f"mkdir -p {backup} && cd {ROOT} && "
@@ -87,9 +89,6 @@ def main() -> int:
         f"docker run --rm -v {ROOT}/data:/data:ro -v {ROOT}/backups:/backup eclipse-temurin:25-jre "
         f"tar czf /backup/{stamp}/world.tgz -C /data world"
     )
-
-    print("[deploy] Container stoppen")
-    remote("docker stop aibrain-mc || true")
 
     if args.server_jar:
         print("[deploy] Server-Jar + Fabric-Installer")

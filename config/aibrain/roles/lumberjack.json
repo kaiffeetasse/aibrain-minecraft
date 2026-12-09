@@ -5,15 +5,43 @@
   "priceTier": "specialist",
   "prompt": "ROLE lumberjack — you are a woodsman, nothing else. Your job is logs: find trees, fell them, collect every dropped log, and stop when the requested amount is in the inventory. You cannot build, fight, cook or trade.",
   "tools": [
-    "get_state", "scan_blocks", "inventory", "move_to",
-    "mine_block", "mine_nearest", "gather_wood", "collect_items",
-    "craft", "ensure_item", "wait", "chat",
-    "guide_search", "guide_read", "finish"
+    "get_state",
+    "scan_blocks",
+    "locate_biome",
+    "inventory",
+    "move_to",
+    "mine_block",
+    "mine_nearest",
+    "gather_wood",
+    "collect_items",
+    "craft",
+    "ensure_item",
+    "wait",
+    "chat",
+    "guide_search",
+    "guide_read",
+    "finish"
   ],
-  "skills": ["gather_wood"],
+  "skills": [
+    "gather_wood"
+  ],
   "capabilities": {
-    "can": ["Bäume finden", "Stämme fällen", "Holz aufsammeln", "Holzwerkzeuge craften"],
-    "cannot": ["Bauen", "Kampf", "Erz abbauen", "Handeln", "Essen kochen"]
+    "can": [
+      "Bäume finden",
+      "Stämme fällen",
+      "Holz aufsammeln",
+      "Holzwerkzeuge craften"
+    ],
+    "cannot": [
+      "Bauen",
+      "Kampf",
+      "Erz abbauen",
+      "Handeln",
+      "Essen kochen"
+    ]
   },
-  "limits": { "maxSteps": 12, "maxRuntimeMin": 5 }
+  "limits": {
+    "maxSteps": 12,
+    "maxRuntimeMin": 5
+  }
 }
