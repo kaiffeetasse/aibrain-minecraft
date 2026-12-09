@@ -1,28 +1,22 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { LEGAL_DOCS, LEGAL_LINKS, legalDoc } from "@/lib/legal";
+import { LEGAL_LINKS, legalDoc } from "@/lib/legal";
 
 /**
- * BIZ-5: one route for all four legal drafts. The texts live in lib/legal.ts so
- * the footer, the tests and these pages cannot drift apart. The banner is not
- * decoration: the texts are a pre-lawyer draft and must say so.
+ * BIZ-5: one view for the four legal drafts. Each route is a real static page
+ * (no dynamic segment): with `cacheComponents` a dynamic route streams the
+ * shell for any slug and commits HTTP 200 before `notFound()` can run, so
+ * /recht/gibtsnicht answered 200 on the first request after a restart.
  */
 
-type Params = { params: Promise<{ slug: string }> };
-
-export function generateStaticParams() {
-  return LEGAL_DOCS.map((doc) => ({ slug: doc.slug }));
+export function legalMetadata(slug: string, base: string) {
+  const doc = legalDoc(slug);
+  return { title: doc ? `${doc.title} — ${base}` : `Rechtliches — ${base}` };
 }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const doc = legalDoc((await params).slug);
-  return { title: doc ? `${doc.title} — Blockmate` : "Rechtliches — Blockmate" };
-}
-
-export default async function LegalPage({ params }: Params) {
-  const doc = legalDoc((await params).slug);
+export function LegalView({ slug }: { slug: string }) {
+  const doc = legalDoc(slug);
   if (!doc) notFound();
 
   return (

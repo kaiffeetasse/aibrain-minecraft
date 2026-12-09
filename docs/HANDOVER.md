@@ -77,7 +77,7 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 | Prüfung | Kommando | Ergebnis |
 |---|---|---|
-| Build/Lint/Tests | `deploy_web.sh`, `pnpm lint`, `tsc --noEmit`, `pnpm test` | **Exit 0**; **111 Vitest** (16 Dateien, +6 `legal.test.ts`), Smoke 8/8, `/connect` 200 + CSS 200; Build listet `/recht/{impressum,datenschutz,agb,widerruf}` als statisch vorgerendert |
+| Build/Lint/Tests | `deploy_web.sh`, `pnpm lint`, `tsc --noEmit`, `pnpm test` | **Exit 0**; **111 Vitest** (16 Dateien, +6 `legal.test.ts`), Smoke 8/8, `/connect` 200 + CSS 200; Build listet `/recht/{impressum,datenschutz,agb,widerruf}` als **vier eigene statische Routen** (kein dynamisches Segment — mit `cacheComponents` streamte `[slug]` beim ersten Request nach einem Restart HTTP 200 für `/recht/gibtsnicht`; jetzt **404**, zweimal geprüft) |
 | Rechtsseiten | Playwright, Cookie-Login, 1440/390 | `/recht/impressum` 1124 px, `datenschutz` 1690 px, `agb` 1794 px, `widerruf` 1103 px hoch (1440); **genau ein `h1`** je Seite (Impressum/Datenschutzerklärung/AGB/Widerrufsbelehrung), Entwurfs-Banner auf allen vier, **0 4xx/5xx** |
 | Disclaimer | `data-testid="legal-footer"` auf `/`, `/connect`, allen Rechtsseiten | sichtbar (deutscher Hinweis + vier Links); Startseite kompakt unter der Karte, Shell unten mit Trennlinie |
 | Mobile/Dark | 390 px, `color_scheme=dark` | `scrollWidth == innerWidth` (390/390, 1440/1440); Hintergrund `lab(3.3…)`/Text `lab(93.0…)` in Dark, Themen-Tokens greifen, keine Überläufe |
