@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–4 Tage inkl. Tests), abhängig vom Umfang der Brigadier-Änderungen |
 | **Abhängig von** | OPS-7 (Via-Stack, Update-Runbook) |
 | **Quelle** | Projektinhaber 2026-12-08: „26.4 sagt incompatible client" |
-| **Status** | in Arbeit — Branch `mc-26.4`: Server startet, `/aibrain` live (AC1/AC4); 26.4-Login 778→PLAY auf Protokollebene belegt (AC2); AC3 extern blockiert (kein Via-26.4); AC5 Lab-26.4-Lauf aktiv, AC6 offen |
+| **Status** | in Arbeit — Branch `mc-26.4`: Server startet, `/aibrain` live (AC1/AC4); 26.4-Login 778→PLAY auf Protokollebene belegt (AC2); AC3 extern blockiert (kein Via-26.4); AC5: auf fairer 26.3-Kopie + maxSteps 40 jetzt pickaxe/torch/furnace PASS (Rest = Weltvorrat/LLM-Budget); AC6 offen |
 
 ## Warum
 
@@ -85,6 +85,20 @@ Exception im Log. Per RCON aufgerufen und beantwortet: `status` („Kein AIBrain
       nicht Port-Regression. **Für den fairen AC5-Endlauf** die bekannte 26.3-Lab-Welt
       (`testserver-survival/world-survival`, DataVersion 5023) als Kopie unter 26.4 starten — dann ist der
       Port die einzige Variable, nicht die frische 26.4-Weltgenerierung.
+      **Befund 2026-12-09 (fairer Lauf) — Ursache der 6 Fails = Welt, nicht Port:** Der 26.4-Lauf lief
+      bis dato auf einer **anderen** Welt (`t264/world`, Spawn `739,102,39`, DataVersion 5136) als die
+      26.3-Lab-Welt (`world-survival`, Spawn `600,101,600`, DV 5023). Mehrere Szenarien hardcoden
+      26.3-Welt-Koordinaten (`tp 570,110,602` / `619,59,590`, Plattform `636/640,120,560`) → auf der
+      fremden Welt ins Leere/Solid; `MoveToTask` meldete `goal … is solid` / `search budget exhausted`.
+      **Behoben:** `world-survival` → `t264/world` kopiert (Backup `t264/world-264fresh-bak-20261209`,
+      Server hebt DV 5023→5136 beim Laden auf 26.4). Die Bot-Java ist zwischen `main` und `mc-26.4`
+      byte-identisch, `main` ist auf dieser Welt 15/15 → jeder Restfail ist Welt-/Budget-, kein Port-Effekt.
+      **Weiter:** `agent.maxSteps` von 24 auf 40 (`t264/config/aibrain.json`) — 24 reicht auf der (über
+      272 Läufe teils leergeholzten) Welt nicht für mehrstufige Ketten. Ergebnisse auf der fairen Welt
+      (40 Steps): `wooden-pickaxe-stone` **PASS** (pickaxe +1, cobble +5), `torch-light` **PASS**
+      (torch +14, 43 Steps), `furnace-smelt` **PASS** (iron_ingot +4, 32 Steps).
+      Noch FAIL (Weltvorrat/LLM-Planung, kein Port): `charcoal-torch` (Agent wartet, statt Fackeln zu
+      craften), `farm-wheat` (keine Samen/Acker nahe Spawn), `bow-from-spider` (keine Spinnen gefunden).
 - [ ] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert. Belegt: 26.4 zieht
       `level.dat` auf DataVersion **5136** hoch, 26.3 = **5023** (`testserver-survival/world-survival`) →
       Rollback braucht den Welt-Snapshot von vor dem Start, nicht nur das alte Jar. Zeitmessung steht aus.

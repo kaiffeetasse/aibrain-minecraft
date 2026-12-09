@@ -72,6 +72,18 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-09 05:30–05:50 (OPS-8: fairer AC5-Lauf auf 26.3-Kopie)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Welt-Ursache | `level.dat` NBT 26.3 vs. `t264/world` | 26.4 lief auf **anderer** Welt (Spawn `739,102,39`, DV 5136) als 26.3-Lab (`world-survival`, Spawn `600,101,600`, DV 5023) → Szenarien mit 26.3-Koordinaten trafen ins Leere (`goal … is solid`, `search budget exhausted`) |
+| Fairer Lauf | `cp world-survival t264/world` (Backup `t264/world-264fresh-bak-20261209`), `agent.maxSteps` 24→40 | Server hebt DV 5023→5136; Bot-Java `main`==`mc-26.4` (byte-identisch), `main` auf dieser Welt 15/15 |
+| `wooden-pickaxe-stone` | `lab.py --id wooden-pickaxe-stone` | **PASS** — `wooden_pickaxe +1`, `cobblestone +5` |
+| `torch-light` | `lab.py --id torch-light` (40 Steps) | **PASS** — `torch +14`, 43 Steps |
+| `furnace-smelt` | `lab.py --id furnace-smelt` (40 Steps) | **PASS** — `iron_ingot +4`, 32 Steps |
+| Noch FAIL | charcoal-torch / farm-wheat / bow-from-spider | Weltvorrat (Kohle/Erz/Samen/Spinnen) + LLM-Budget, **kein** Port-Effekt |
+| Offen | AC5 volles 11/11, AC6 Zeitmessung | Story `docs/stories/OPS-8-port-26-4.md` |
+
 ### Zuletzt live geprüft — 2026-12-09 04:38 (OPS-8: AC2 778→PLAY, AC5-Teilbeleg)
 
 | Prüfung | Kommando | Ergebnis |
