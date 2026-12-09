@@ -8,6 +8,7 @@ import {
   periodOf,
   refundTask,
 } from "./accounts";
+import { reconcile } from "./billing";
 import { TIERS, type Tier } from "./tiers";
 
 /**
@@ -176,6 +177,9 @@ export function startTask(
   input: { source: "task" | "skill"; task: string; role?: string | null },
   now = new Date(),
 ): StartResult {
+  // BIZ-3 AC3: a cancellation that reached its period end drops the tier
+  // before the quota is read, so no task starts on an expired subscription.
+  reconcile(accountId, now);
   const account = getAccount(accountId, now);
   const limits = TIERS[account.tier];
 

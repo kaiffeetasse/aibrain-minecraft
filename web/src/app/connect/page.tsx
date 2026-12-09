@@ -154,9 +154,12 @@ export default function ConnectPage() {
   }, []);
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE);
+    // One tick later: the prefill must not become part of the first render's
+    // state cascade (react-hooks/set-state-in-effect).
     let prefilled = false;
-    if (saved) {
+    const prefill = setTimeout(() => {
+      const saved = localStorage.getItem(STORAGE);
+      if (!saved) return;
       try {
         const parsed = JSON.parse(saved) as { host?: string; port?: string; bot?: string };
         if (parsed.host) setHost(parsed.host);
@@ -166,7 +169,7 @@ export default function ConnectPage() {
       } catch {
         /* fall through to the server defaults */
       }
-    }
+    }, 0);
     // Immer die Deployment-Defaults holen: sie sagen, ob unser Server mit
     // hinterlegtem Zugang existiert (`preset`) — dann braucht es kein Passwort.
     void fetch("/api/defaults", { cache: "no-store" })
@@ -178,6 +181,7 @@ export default function ConnectPage() {
         if (data.port) setPort(String(data.port));
       })
       .catch(() => undefined);
+    return () => clearTimeout(prefill);
   }, []);
 
   // The login cookie authenticates the first poll. The header stays for the

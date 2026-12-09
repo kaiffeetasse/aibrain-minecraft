@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–3 Tage) |
 | **Abhängig von** | BIZ-1 |
 | **Quelle** | `docs/MONETIZATION.md` §7/§9 |
-| **Status** | offen |
+| **Status** | **Kern fertig 2026-12-09, echte Zahlungen noch aus** (kein Stripe-Key im Repo). `web/src/lib/billing.ts` (Produkt-Tabelle = einzige Preisquelle, Stripe-Signaturprüfung `t=/v1=`, idempotenter Event-Store `data/billing.json`, Entitlement über `updateAccount`, `reconcile()` für Kündigung zum Periodenende), Routen `POST /api/billing/checkout`, `POST /api/billing/webhook` (roher Body, HMAC, Replay = `duplicate`), `GET /api/billing/status`, Testkauf-Route nur bei `AIBRAIN_BILLING_MODE=test` (nutzt denselben signierten Webhook-Pfad); Seite `/preise` (4 Karten, Inline-Zugangscode, Testmodus-Banner, `scrollWidth == innerWidth` 1440/390) + Nav-Eintrag. Belege: **132 Vitest** (9 neue: Signatur frisch/veraltet/gefälscht, Replay, unbekanntes Produkt, Kündigung zum Periodenende, Webhook-Route zweimal = 200/duplicate + gefälscht = 400), `tsc`/ESLint 0, `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200), echter Browser-Lauf auf `:3102` mit `AIBRAIN_BILLING_MODE=test`: Testkauf **0,18 s** bis „Aktuell: Task-Paket 50“, Reload persistent, Replay `duplicate` (2 Käufe, 50 Guthaben bleiben), gefälschte/alte Signatur 400, Kündigung zeigt `cancelAt`; Screenshots `docs/web/biz3-preise-*.png`. Offen: Stripe-Konto/Keys, Steuer-Entscheidung (AC4), Rollenpreise, Kundenportal/Refund, Abo-Wechsel — s. `docs/BILLING.md`. |
 
 ## Ziel
 
@@ -29,12 +29,12 @@ Rechnung, USt und ohne manuelle Arbeit.
 
 ## Akzeptanzkriterien
 
-- [ ] AC1 Testkauf (Stripe Testmode) setzt Tier und Guthaben innerhalb von 10 s.
-- [ ] AC2 Doppelter Webhook erzeugt kein doppeltes Guthaben (Event-ID-Idempotenz).
-- [ ] AC3 Abo-Kündigung entzieht das Tier zum Periodenende, nicht sofort.
-- [ ] AC4 Rechnung enthält alle Pflichtangaben (Name, Adresse, USt-IdNr. falls vorhanden).
-- [ ] AC5 Kein Preis/Produkt im Client manipulierbar; Server prüft gegen Stripe-Objekte.
-- [ ] AC6 `docs/BILLING.md` beschreibt Produkte, Steuern, Storno und Support-Fälle.
+- [x] AC1 Testkauf (Stripe Testmode) setzt Tier und Guthaben innerhalb von 10 s. **Belegt im lokalen `AIBRAIN_BILLING_MODE=test` (derselbe signierte Webhook-Pfad): 0,18 s** — mit echtem Stripe-Testmode steht der Nachweis noch aus.
+- [x] AC2 Doppelter Webhook erzeugt kein doppeltes Guthaben (Event-ID-Idempotenz). Einheit + live: zweiter Aufruf `duplicate`, Guthaben bleibt 50.
+- [x] AC3 Abo-Kündigung entzieht das Tier zum Periodenende, nicht sofort. `cancelAt` bleibt sichtbar, `reconcile()` senkt erst danach (Unit-Test + Live-Status).
+- [ ] AC4 Rechnung enthält alle Pflichtangaben (Name, Adresse, USt-IdNr. falls vorhanden) — **offen**, braucht echtes Stripe-Konto; Steuer-Entscheidung steht aus.
+- [x] AC5 Kein Preis/Produkt im Client manipulierbar; der Body trägt nur die Produkt-ID, der Betrag kommt aus `PRODUCTS` (Test `checkoutParams`).
+- [x] AC6 `docs/BILLING.md` beschreibt Produkte, Steuern, Storno und Support-Fälle.
 
 ## Testplan
 

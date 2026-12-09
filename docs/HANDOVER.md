@@ -505,6 +505,12 @@ Seit WEB-6 6b (2026-12-09) zeigt `/runs` unter dem Labor die **echten Kosten all
 `telemetry/usage.jsonl` (Kacheln heute/7 Tage/Ø je Aufgabe/Ø je Spielstunde, Tabelle je Aufgabe,
 „Preis fehlt“ statt 0, „≈“ für Schätzungen). API: `GET /api/costs?days=1..30`; Gegenprobe
 `python3 scripts/usage_crosscheck.py --json` rechnet dieselben Summen nach (zuletzt identisch).
+Seit BIZ-3 (2026-12-09) verkauft `/preise` die vier Tarife (4,99 € / 3,99 € / 9,99 € / 24,99 €);
+`POST /api/billing/checkout` kennt nur Produkt-IDs, `POST /api/billing/webhook` prüft die
+Stripe-Signatur und ist über die Event-ID idempotent, Kündigungen laufen bis `cancelAt` und fallen
+erst dann auf `free`. **Echte Zahlungen sind aus** (`STRIPE_SECRET_KEY` fehlt); belegt ist der
+vollständige Pfad im `AIBRAIN_BILLING_MODE=test` (Testkauf 0,18 s, Replay = `duplicate`),
+Details und offene Punkte in `docs/BILLING.md`.
 
 ### Automatisierung
 

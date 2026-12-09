@@ -17,6 +17,8 @@
 > 4d. **WEB-8 (P0, CEO 2026-12-08):** Ein-Feld-Einstieg — nur Server-IP + Chat-Aufgabe, danach Chat-Konsole.
 > 5. **Produkt (CEO 2026-12-08):** Task-Paket + Holzfäller — BIZ-1 (Quoten) → BIZ-2 (Rolle) →
 >    BIZ-3 (Stripe) → BIZ-5 (Recht) vor dem ersten Verkauf; BIZ-4 Stream bleibt P2.
+>    **BIZ-3-Kern fertig 2026-12-09** (Webhook, Idempotenz, Kündigungsfrist, `/preise`);
+>    es fehlen Stripe-Keys + Steuer-Entscheidung (AC4) — `docs/BILLING.md`.
 > P2 bleibt P2: TOK-6/E-001 (Decision Models) erst nach TOK-3/TOK-5/TOK-8.
 > Jeder Lauf endet grün, committet, gepusht und dokumentiert (HANDOVER §7.1).
 
