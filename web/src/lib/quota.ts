@@ -128,8 +128,14 @@ export function startTask(
   return { ok: true, usage: result.usage, account: result.account, quota: quotaState(result.account, now) };
 }
 
-export function completeTask(usage: UsageLine, outcome: "ok" | "failed", durationMs: number, detail?: string): void {
-  finishTask(usage, outcome, durationMs, detail);
+export function completeTask(
+  usage: UsageLine,
+  outcome: "ok" | "failed" | "unknown",
+  durationMs: number,
+  detail?: string,
+  extra: { taskId?: string; llmUsd?: number; llmCalls?: number } = {},
+): void {
+  finishTask(usage, outcome, durationMs, detail, extra);
 }
 
 export function refundStart(accountId: string, usage: UsageLine, detail?: string): Account {

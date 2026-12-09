@@ -386,7 +386,8 @@ public final class BotCommands {
 								"AIBrain konnte die Aufgabe nicht starten: " + gg.kai.aibrain.agent.AgentController.status()));
 							return 0;
 						}
-						context.getSource().sendSuccess(() -> Component.literal("AIBrain-Agent gestartet: " + task), true);
+						context.getSource().sendSuccess(() -> Component.literal("AIBrain-Agent gestartet: " + task
+							+ " || id " + gg.kai.aibrain.agent.AgentController.lastTaskId()), true);
 						return 1;
 					})))
 		);

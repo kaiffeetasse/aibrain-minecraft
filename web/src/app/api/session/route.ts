@@ -4,6 +4,7 @@ import { completeTask, hostAllowed, quotaState, refundStart, runtimeCapMs, start
 import { type RconTarget, rconWith } from "@/lib/rcon";
 import { roleAllowsSkill, roleById, loadRoles } from "@/lib/roles";
 import { type Session, clearSession, getSession, publicSession, putSession, setSessionRole } from "@/lib/session";
+import { closesTask, outcomeOf, parseTelemetry, peekPending, setPending, takePending, taskIdFromOutput, telemetryDetail } from "@/lib/ledger";
 import { HOST_PATTERN, TargetError, validateTarget } from "@/lib/targets";
 
 /**
@@ -80,7 +81,16 @@ async function runAccounted(
       const account = refundStart(id, started.usage, output.slice(0, 200));
       return noStore({ ok: false, error: "task_rejected", detail: output, quota: quotaState(account) }, 409);
     }
-    completeTask(started.usage, /FAIL|error/i.test(output) ? "failed" : "ok", Date.now() - startedAt);
+    // BIZ-1 AC5: a task is only dispatched here — the LLM loop keeps running.
+    // Closing the ledger now would book a success and a 74 ms duration for a
+    // run that has not started yet, so the finish line is written by the next
+    // status poll once `aibrain usage` shows this task id.
+    const taskId = input.source === "task" ? taskIdFromOutput(output) : null;
+    if (taskId) {
+      setPending({ usage: started.usage, startedAt, taskId });
+    } else {
+      completeTask(started.usage, /FAIL|error/i.test(output) ? "failed" : "ok", Date.now() - startedAt);
+    }
     return noStore({
       ok: true,
       output,
@@ -94,6 +104,38 @@ async function runAccounted(
       { ok: false, error: "rcon_failed", detail: error instanceof Error ? error.message : String(error), quota: quotaState(account) },
       502,
     );
+  }
+}
+
+/**
+ * BIZ-1 AC5: close the open ledger line as soon as the mod's telemetry tells us
+ * how the run really ended. Reads one RCON line per poll, only while a task is
+ * open. No match after 15 min → `unknown`, never an invented success.
+ */
+async function closePending(target: RconTarget) {
+  const entry = peekPending();
+  if (!entry) return;
+  const age = Date.now() - entry.startedAt;
+  if (age < 1200) return;
+  let raw = "";
+  try {
+    raw = await rconWith(target, "aibrain usage", 8000);
+  } catch {
+    return;
+  }
+  const telemetry = parseTelemetry(raw);
+  if (closesTask(entry, telemetry)) {
+    takePending();
+    completeTask(entry.usage, outcomeOf(telemetry), telemetry.durationMs, telemetryDetail(telemetry), {
+      taskId: telemetry.taskId,
+      llmUsd: telemetry.usd,
+      llmCalls: telemetry.calls,
+    });
+    return;
+  }
+  if (age > 15 * 60_000) {
+    takePending();
+    completeTask(entry.usage, "unknown", age, "kein Telemetrie-Eintrag nach 15 min", { taskId: entry.taskId });
   }
 }
 
@@ -120,6 +162,7 @@ export async function GET(request: Request) {
     return noStore({ ok: true, session: null });
   }
   try {
+    await closePending({ host: session.host, port: session.port, password: session.password });
     const state = await snapshot(session.host, session.port, session.password, session.bot);
     return noStore({ ok: true, session: publicSession(session), state });
   } catch (error) {
@@ -328,6 +371,16 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const denied = requireAuth(request);
   if (denied) return denied;
+  const session = getSession();
+  if (session) {
+    await closePending({ host: session.host, port: session.port, password: session.password });
+  }
+  const orphan = takePending();
+  if (orphan) {
+    completeTask(orphan.usage, "unknown", Date.now() - orphan.startedAt, "Session beendet, bevor Telemetrie vorlag", {
+      taskId: orphan.taskId,
+    });
+  }
   clearSession();
   return noStore({ ok: true, session: null });
 }

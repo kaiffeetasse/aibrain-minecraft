@@ -43,7 +43,7 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | `connector/client/` | Fabric-Client-Installation (Loader 0.20.1, Fabric API, Mod-Jar in `mods/`) |
 | `scripts/` | Test- und Betriebsskripte (siehe unten) |
 | `guides/` bzw. `testserver-survival/config/aibrain/guides/` | 51 kategorisierte Wiki-Guides (CC BY-NC-SA) |
-| `web/` | Next.js-16-Konsole (Landing, `/connect`-Session, RCON) + BIZ-1-Quoten (`lib/tiers|accounts|quota`, Store unter `web/data`, Ledger `state/usage.jsonl`) |
+| `web/` | Next.js-16-Konsole (Landing, `/connect`-Session, RCON) + BIZ-1-Quoten (`lib/tiers|accounts|quota|ledger`, Store unter `web/data`, Ledger `state/usage.jsonl` mit `taskId` aus der Mod-Telemetrie) |
 | `testserver*/`, `survivalserver/` | lokale Testserver (Welten, Mods, Configs; **Welten nicht versioniert**) |
 | `docs/` | Diese Übergabe + Backlog, Learnings, Fortschritt, Fähigkeiten, Connector-Doku |
 | `state/runs.jsonl` | Labor-Historie (jeder Lauf, Ergebnis, Prüfungen) |
@@ -57,6 +57,7 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | `scripts/serverlock.py` | Genau ein Prozess pro Testserver (`flock` auf `<server_dir>/aibrain-lab.lock`); `--hold N`/ohne Argument zeigt den Halter |
 | `scripts/sync_repo.sh` | Schritt 0 jedes Laufs: stash → `git pull --rebase` → stash pop → `check.sh --quick`; `--branch main` bricht auf fremdem Zweig ab |
 | `scripts/check.sh` | Lokales Gate: `--quick` = ruff (`--select F`) + Python-Unit-Tests; ohne Flag zusätzlich `./gradlew build` |
+| `scripts/usage_reconcile.py` | BIZ-1 AC5: verbindet `state/usage.jsonl` (Konto) über `taskId` mit `telemetry/usage.jsonl` (echte Dauer/Kosten), meldet offene Zeilen und Abweichungen; `--json`, `--runs` |
 | `scripts/survival_test.py` | Kompletter Survival-Lauf ohne Cheats |
 | `scripts/test_lab.py` | Unit-Tests für das Belegformat (`load_runs`, `write_progress`, `run_meta`) — ohne Server/.env |
 | `scripts/test_serverlock.py` | Unit-Tests für den Server-Lock (zweiter Prozess, `kill -9`, Fallback) — ohne Server |
@@ -97,7 +98,7 @@ entfällt die Zeile.
 | AC3 | gleicher Lauf ohne Passwort | **eine** Inline-Zeile `RCON-Passwort` + „Wo finde ich das?“, Aufgabe blieb `chop 2 logs` |
 | AC4 | Adresse `falsche-adresse.invalid` | Fehler nach **0,21 s**: „Der Server ist nicht erreichbar. Stimmt die Adresse?“; Adresse + Aufgabe blieben stehen |
 | AC5 | Viewport 390×844, Formular und Chat | `scrollWidth == innerWidth == 390`, Senden-Button `bottom 832` von `844` |
-| AC6 | Drawer „Details“ | Session (RCON, Bot, Spieler `There are 1 of a max of 20 … AIBrain`, Position), Rollen-Auswahl (Alleskönner/Bauarbeiter/Holzfäller/Minenarbeiter), Link `/connect`; `/connect` 200 mit 5 Feldern und Styles |
+| AC6 | Drawer „Details“ | Session (RCON, Bot, Spieler `There are 1 of a max of 20 … AIBrain`, Position), Rollen-Auswahl (seit 2026-12-09 neun Chips: Alleskönner + acht Berufe), Link `/connect`; `/connect` 200 mit 5 Feldern und Styles |
 | AC7 | Zeitmessung Seitenaufruf → Ergebnis | **18,4 s** (gemessen von mir, nicht von einer unbeteiligten Person) |
 | Ping | `/api/ping` + Adressfeld | `online · 26.3 · 0/20 Spieler` (Vanilla-Status-Handshake, 3 s Timeout) |
 | Fix | `web/src/app/api/session/route.ts` | Zielprüfung (DNS/SSRF) läuft **vor** der Free-Host-Whitelist → Tippfehler heißt jetzt „nicht erreichbar“ statt „nicht freigeschaltet“ |

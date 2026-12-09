@@ -232,8 +232,12 @@ export type UsageLine = {
   task: string;
   at: string;
   durationMs?: number;
-  outcome?: "ok" | "failed" | "refunded";
+  outcome?: "ok" | "failed" | "refunded" | "unknown";
   detail?: string;
+  /** BIZ-1 AC5: join key into the mod's telemetry/usage.jsonl. */
+  taskId?: string;
+  llmUsd?: number;
+  llmCalls?: number;
   quotaAfter: { used: number; limit: number | null; credits: number | null };
 };
 
@@ -328,7 +332,14 @@ export function refundTask(id: string, usage: UsageLine, now = new Date(), detai
   });
 }
 
-export function finishTask(usage: UsageLine, outcome: "ok" | "failed", durationMs: number, detail?: string, now = new Date()): void {
+export function finishTask(
+  usage: UsageLine,
+  outcome: "ok" | "failed" | "unknown",
+  durationMs: number,
+  detail?: string,
+  extra: { taskId?: string; llmUsd?: number; llmCalls?: number } = {},
+  now = new Date(),
+): void {
   appendUsage({
     ...usage,
     phase: "finish",
@@ -336,5 +347,6 @@ export function finishTask(usage: UsageLine, outcome: "ok" | "failed", durationM
     outcome,
     durationMs,
     detail: detail?.slice(0, 300),
+    ...extra,
   });
 }

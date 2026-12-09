@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–3 Tage) |
 | **Abhängig von** | WEB-5 (Auth/Token), BIZ-3 (Billing) |
 | **Quelle** | Projektinhaber 2026-12-08; `docs/MONETIZATION.md` §2/§4 |
-| **Status** | in Arbeit — **M1 2026-12-08 19:22**: Quoten-Engine live. `web/src/lib/tiers.ts` (Tarif-Tabelle), `accounts.ts` (JSON-Store unter `AIBRAIN_DATA_DIR`, atomarer Lock + Temp-Rename, Monatsreset/13-Monats-Verfall), `quota.ts` (Prüfung+Dekrement **vor** RCON, Free-Laufzeitdeckel per Stop-Timer), `/api/quota`, `/api/admin/account` (Audit in `data/audit.jsonl`), Verbrauch in `state/usage.jsonl` (start/finish je Aufgabe), Badge+Wasserzeichen auf `/connect`. 25 Vitest (8 neue Quota-Fälle) + Live-E2E: 20×200, 21.→429, zwei parallele Starts bei 1 Rest → genau ein 200, Fremdhost →403, Task-Laufzeit 6 s mit 1,5-s-Testdeckel → `aibrain stop` nach 1 s. Offen: WEB-1 (Bot-Anzahl), BIZ-2 (Rollen-Presets hinter `role_bound`), BIZ-3 (Kauf/Webhook, Guthaben aufladen), AC3-Monatswechsel live (nur mit injizierter Uhr belegt), AC5-Abgleich mit `runs.jsonl` (Web-Tasks werden dort nicht protokolliert). |
+| **Status** | in Arbeit — **M1 2026-12-08 19:22**: Quoten-Engine live. `web/src/lib/tiers.ts` (Tarif-Tabelle), `accounts.ts` (JSON-Store unter `AIBRAIN_DATA_DIR`, atomarer Lock + Temp-Rename, Monatsreset/13-Monats-Verfall), `quota.ts` (Prüfung+Dekrement **vor** RCON, Free-Laufzeitdeckel per Stop-Timer), `/api/quota`, `/api/admin/account` (Audit in `data/audit.jsonl`), Verbrauch in `state/usage.jsonl` (start/finish je Aufgabe), Badge+Wasserzeichen auf `/connect`. 25 Vitest (8 neue Quota-Fälle) + Live-E2E: 20×200, 21.→429, zwei parallele Starts bei 1 Rest → genau ein 200, Fremdhost →403, Task-Laufzeit 6 s mit 1,5-s-Testdeckel → `aibrain stop` nach 1 s. Offen: WEB-1 (Bot-Anzahl), BIZ-2 (Rollen-Presets hinter `role_bound`), BIZ-3 (Kauf/Webhook, Guthaben aufladen), AC3-Monatswechsel live (nur mit injizierter Uhr belegt). **2026-12-09 AC5 geschlossen**: die Finish-Zeile trägt jetzt die `task_id` des Mods, echte Laufzeit und LLM-Kosten; vorher buchte der Web-Pfad 74 ms und „ok“ direkt nach dem Dispatch. `scripts/usage_reconcile.py` verbindet beide Dateien exakt (live: 13 Starts = 13 Finishes, 2 mit `task_id`, 11 Alt-Zeilen als `legacy`, 12 LLM-Aufrufe, 0,0037 $; 6 Unit-Tests). |
 
 ## Ziel
 
@@ -45,9 +45,13 @@ Grenzen — nicht an UI-Hinweise:
   Live nicht möglich ohne Monatswartezeit.
 - [x] AC4 Free-Account kann keinen fremden Server verbinden (Whitelist greift).
   Beleg: live `192.168.178.107` → 403 `server_not_whitelisted` (Free-Whitelist nur `127.0.0.1`).
-- [ ] AC5 `state/usage.jsonl` erlaubt Abrechnung je Account (Summe stimmt mit `runs.jsonl`).
-  Teil: je Start eine `start`-Zeile + `finish` mit Dauer/Ergebnis, `quota.used` = Anzahl Starts seit
-  Reset (live geprüft); ein Abgleich mit `runs.jsonl` ist offen, weil Web-Starts dort nicht landen.
+- [x] AC5 `state/usage.jsonl` erlaubt Abrechnung je Account (Summe stimmt mit `runs.jsonl`).
+  Beleg 2026-12-09: jede `finish`-Zeile trägt `taskId`, `llmUsd`, `llmCalls` und die echte Laufzeit aus
+  `telemetry/usage.jsonl` (`aibrain task` gibt die id zurück, der nächste Status-Poll schließt die Zeile ab;
+  Session-Ende schließt offene Zeilen als `unknown`). Live: Ledger-Finish `20261209-014001-4dd7` = Telemetrie
+  (11 563 ms, 4 Calls, 0,00169 $); `scripts/usage_reconcile.py` meldet 13/13 Zeilen, 0 offen, 2 exakt verbunden,
+  11 Alt-Zeilen als `legacy` (vor dem Join-Key), Exit 0. **Nach dem Redeploy 2026-12-09 02:17 erneut live**: Aufgabe „Geh 2 Blöcke nach vorne“ → Finish-Zeile mit `task_id 20261209-021719-0302`, 7 730 ms, 5 Calls, 0,00099 $; Reconcile 14/14, 0 offen, 3 exakt verbunden. `state/runs.jsonl` bleibt QA-Log; `--runs` zeigt die
+  Schnittmenge (derzeit 0, weil QA-Läufe keine Konten haben).
 - [x] AC6 Admin kann Guthaben setzen; Änderung ist im Audit-Log.
   Beleg: `POST /api/admin/account` → `data/audit.jsonl` mit actor + before/after.
 

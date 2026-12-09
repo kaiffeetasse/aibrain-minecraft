@@ -45,6 +45,8 @@ public final class AgentController {
 	 * (measured 2026-12-08, BotDeathTest -> ExceptionInInitializerError).
 	 */
 	private static UsageMeter meter;
+	/** BIZ-1: id of the last started task, so the web ledger can join telemetry. */
+	private static volatile String lastTaskId;
 
 	private static synchronized UsageMeter meter() {
 		if (meter == null) {
@@ -225,6 +227,7 @@ public final class AgentController {
 			return false;
 		}
 		String taskId = newTaskId();
+		lastTaskId = taskId;
 		meter().start(taskId, task, source, "A");
 		taskText = task;
 		step = 0;
@@ -282,6 +285,11 @@ public final class AgentController {
 	}
 
 	// --- usage telemetry (TOK-1) ---------------------------------------------
+
+	/** BIZ-1: the id the ledger uses to find this task in {@code usage.jsonl}. */
+	public static String lastTaskId() {
+		return lastTaskId;
+	}
 
 	/** Last {@code usage.jsonl} line, or a hint when nothing was measured yet. */
 	public static String usageLastLine() {
