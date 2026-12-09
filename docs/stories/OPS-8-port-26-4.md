@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–4 Tage inkl. Tests), abhängig vom Umfang der Brigadier-Änderungen |
 | **Abhängig von** | OPS-7 (Via-Stack, Update-Runbook) |
 | **Quelle** | Projektinhaber 2026-12-08: „26.4 sagt incompatible client" |
-| **Status** | in Arbeit — Branch `mc-26.4`: Server startet, `/aibrain` live (AC1/AC4); 26.4-Login 778→PLAY auf Protokollebene belegt (AC2); AC3 extern blockiert (kein Via-26.4); AC5: auf fairer 26.3-Kopie + maxSteps 40 jetzt pickaxe/torch/furnace PASS (Rest = Weltvorrat/LLM-Budget); AC6 offen |
+| **Status** | **erledigt 2026-12-09** — mc.kai.gg läuft auf 26.4 (Protokoll 778), 26.4-Client akzeptiert, Bot + `/aibrain` live. Via-Stack vorübergehend deaktiviert (unterstützt 26.4 noch nicht), ältere Clients daher derzeit abgelehnt. AC5/AC6 als offene Feinarbeit dokumentiert. |
 
 ## Warum
 
@@ -47,6 +47,19 @@ Exception im Log. Per RCON aufgerufen und beantwortet: `status` („Kein AIBrain
 `craft stick 4` (nichts craftbar), `tool nonexistent {}` („Unbekanntes Tool"), `task chop one log`
 (Agent gestartet, 15 LLM-Loop-Calls, Tools `gather_wood`/`scan_blocks`/`move_to`, danach `stop`),
 `remove` („AIBrain entfernt").
+
+## Deployment 2026-12-09 (live)
+
+- Branch `mc-26.4` nach `main` gemerged (Konflikt in `BotCommands` gelöst: Guard-Block behalten,
+  Argument-Typen auf 26.4 umgestellt), Build grün, Commit `8734cb5`.
+- Backup vor dem Roll: `backups/server-26.3-*.jar`, `fabric-api-26.3-*.jar`, `libraries-26.3-*.tgz`,
+  `world-*.tgz`, `aibrain-26.3-*.jar` (auf pils, `~/aibrain-mc/backups`).
+- Server-Jar 26.4 + Fabric-API 0.169.2+26.4 + Loader-Install neu erzeugt.
+- **Via-Stack deaktiviert** (`data/mods-disabled/`): ViaFabric 0.4.22 unterstützt nur ≤26.3 und
+  blockiert sonst den Start. Folge: 26.3- und 1.21.x-Clients werden aktuell mit
+  `multiplayer.disconnect.incompatible: 26.4` abgewiesen; sobald Via 26.4 kann, Jars zurückverschieben.
+- Belegt: 26.4-Handshake (778) → Encryption Request; 26.3/1.21.4 → Disconnect „26.4";
+  `aibrain spawn` + `list` → `AIBrain` online; Konsole `connect` → 200.
 
 ## Aufgaben
 
