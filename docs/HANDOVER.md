@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 03:05 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-09, 04:30 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -72,6 +72,17 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-09 04:10–04:30 (WEB-7 Charts + Palette, Commit)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Deploy | `bash scripts/deploy_web.sh` | Build grün, Smoke **8/8**, `/connect` 200, CSS 200 |
+| Tests | `pnpm test`, `npx tsc --noEmit`, `pnpm lint` | **76** Vitest (12 Dateien), 0 Typfehler, 0 Lint-Fehler |
+| Matrix | Playwright 1440×900 und 390×844, hell **und** dunkel, `/`, `/connect`, `/dashboard`, `/sessions`, `/runs` | **20/20** `scrollWidth == innerWidth`, 0 Console-Fehler, 0 4xx/5xx (Token im Context); Körperfläche hell `lab(97,9 …)`, dunkel `lab(3,35 …)` |
+| `/runs` | DOM-Zählung + API | 2 `svg.recharts-surface`, 8 Tabellenzeilen, Kopf „8 Läufe · 40 · 90 % · $0,0034“ |
+| Palette | `/dashboard` → `Ctrl+K` → „läufe“ → `↵` | genau ein Treffer „Zu Läufen“, URL `/runs`, `Esc` schließt (0 Optionen) |
+| Commit | `git` | WEB-7 AC1/2/4/5/6 jetzt eingecheckt und gepusht (vorher nur live gebaut) |
 
 ### Zuletzt live geprüft — 2026-12-09 02:50–03:05 (WEB-7 Dark Mode)
 
