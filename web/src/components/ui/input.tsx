@@ -3,7 +3,7 @@ import type { InputHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/cn";
 
 const field =
-  "h-9 w-full rounded-[8px] border border-line bg-surface px-2.5 text-[13px] text-fg outline-none transition-colors placeholder:text-[oklch(0.66_0.008_262)] hover:border-[oklch(0.86_0.006_262)] focus:border-accent focus:ring-2 focus:ring-accent-soft";
+  "h-9 w-full rounded-[8px] border border-line bg-surface px-2.5 text-[13px] text-fg outline-none transition-colors placeholder:text-placeholder hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent-soft";
 
 export function Input({
   className,

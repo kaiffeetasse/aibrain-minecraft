@@ -44,10 +44,15 @@ export default function SessionsPage() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const headers = useCallback(
-    (json = false) => ({
-      ...(json ? { "content-type": "application/json" } : {}),
-      ...(token ? { "x-aibrain-token": token } : {}),
-    }),
+    (json = false) => {
+      // The first render still has an empty `token`; use the stored code so the
+      // initial poll does not answer 401 before the state effect runs.
+      const current = token || (typeof window === "undefined" ? "" : sessionStorage.getItem("aibrain_token") || "");
+      return {
+        ...(json ? { "content-type": "application/json" } : {}),
+        ...(current ? { "x-aibrain-token": current } : {}),
+      };
+    },
     [token],
   );
 
@@ -192,7 +197,7 @@ export default function SessionsPage() {
                 type="checkbox"
                 checked={consent}
                 onChange={(event) => setConsent(event.target.checked)}
-                className="mt-0.5 h-3.5 w-3.5 accent-[oklch(0.55_0.13_258)]"
+                className="mt-0.5 h-3.5 w-3.5 accent-[var(--check-accent)]"
               />
               <span>Ich betreibe diesen Server oder habe die Erlaubnis des Betreibers, hier einen Bot einzusetzen.</span>
             </label>

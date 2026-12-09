@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Boxes, ChevronDown, ExternalLink, Loader2, PanelRightOpen, Plug, X } from "lucide-react";
 
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { describeError } from "@/lib/error-text";
@@ -385,7 +386,7 @@ export function EntryClient() {
   );
 
   const statusText = busy ? busy : session ? (online ? "online" : "verbinde…") : "bereit";
-  const statusTone = busy ? "bg-accent" : session ? (online ? "bg-ok" : "bg-warn") : "bg-[oklch(0.75_0.008_262)]";
+  const statusTone = busy ? "bg-accent" : session ? (online ? "bg-ok" : "bg-warn") : "bg-[var(--status-idle)]";
   const chat = session !== null;
   const quotaText = quota
     ? quota.remaining === null
@@ -397,7 +398,7 @@ export function EntryClient() {
     <div className="flex h-[100dvh] min-h-0 flex-col bg-bg">
       <header className="flex h-14 flex-none items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-7 w-7 flex-none place-items-center rounded-[7px] bg-fg text-white">
+          <span className="grid h-7 w-7 flex-none place-items-center rounded-[7px] bg-fg text-bg">
             <Boxes size={15} strokeWidth={2} />
           </span>
           <div className="min-w-0 leading-tight">
@@ -412,6 +413,7 @@ export function EntryClient() {
             <span className={`h-1.5 w-1.5 rounded-full ${statusTone}`} />
             {statusText}
           </span>
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => setDrawer(true)}
@@ -478,7 +480,7 @@ export function EntryClient() {
                   }}
                   rows={3}
                   placeholder="z. B. „fäll 10 Bäume und bring das Holz in die Kiste am Spawn“"
-                  className="w-full resize-none rounded-[8px] border border-line bg-surface px-2.5 py-2 text-[13px] leading-relaxed text-fg outline-none transition-colors placeholder:text-[oklch(0.66_0.008_262)] hover:border-[oklch(0.86_0.006_262)] focus:border-accent focus:ring-2 focus:ring-accent-soft"
+                  className="w-full resize-none rounded-[8px] border border-line bg-surface px-2.5 py-2 text-[13px] leading-relaxed text-fg outline-none transition-colors placeholder:text-placeholder hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent-soft"
                   data-testid="entry-task"
                 />
               </label>
@@ -632,7 +634,7 @@ export function EntryClient() {
                 }}
                 rows={1}
                 placeholder="Was soll er als Nächstes tun?"
-                className="max-h-32 min-h-[40px] w-full resize-none rounded-[8px] border border-line bg-surface px-3 py-2.5 text-[13px] leading-snug text-fg outline-none transition-colors placeholder:text-[oklch(0.66_0.008_262)] focus:border-accent focus:ring-2 focus:ring-accent-soft"
+                className="max-h-32 min-h-[40px] w-full resize-none rounded-[8px] border border-line bg-surface px-3 py-2.5 text-[13px] leading-snug text-fg outline-none transition-colors placeholder:text-placeholder focus:border-accent focus:ring-2 focus:ring-accent-soft"
                 data-testid="chat-input"
                 disabled={busy !== null}
               />
@@ -653,7 +655,7 @@ export function EntryClient() {
 
       {drawer ? (
         <div className="fixed inset-0 z-40 flex justify-end">
-          <button type="button" aria-label="Details schließen" className="absolute inset-0 bg-[oklch(0.2_0.01_262/0.28)]" onClick={() => setDrawer(false)} />
+          <button type="button" aria-label="Details schließen" className="absolute inset-0 bg-[var(--overlay)]" onClick={() => setDrawer(false)} />
           <aside
             className="relative flex h-full w-[360px] max-w-[92vw] flex-col overflow-y-auto border-l border-line bg-surface"
             data-testid="entry-drawer"

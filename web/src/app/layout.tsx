@@ -11,10 +11,22 @@ export const metadata: Metadata = {
     "Konsole für den Minecraft-Agenten: Server verbinden, Bot spawnen, Aufgabe geben, live zuschauen.",
 };
 
+/**
+ * Runs before the first paint so the stored theme never flashes light on a dark
+ * screen. Kept inline (and tiny) because an async theme library would paint
+ * the wrong colours first; `suppressHydrationWarning` covers the class we add.
+ */
+const THEME_SCRIPT = `(function(){try{var k="blockmate-theme",s=localStorage.getItem(k),d=s?s==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="de" className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}>
+    <html
+      lang="de"
+      suppressHydrationWarning
+      className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
+    >
       <body className="min-h-full">
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <AppShell>{children}</AppShell>
       </body>
     </html>

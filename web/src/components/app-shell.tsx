@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Boxes, Check, Copy, ExternalLink, LayoutDashboard, Server, Terminal } from "lucide-react";
 
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/cn";
 
 const NAV = [
@@ -30,7 +31,7 @@ function CopyServer() {
           setDone(false);
         }
       }}
-      className="group flex w-full items-center justify-between gap-2 rounded-[8px] border border-line bg-surface-2 px-2.5 py-2 text-left transition-colors hover:border-[oklch(0.86_0.006_262)]"
+      className="group flex w-full items-center justify-between gap-2 rounded-[8px] border border-line bg-surface-2 px-2.5 py-2 text-left transition-colors hover:border-line-strong"
     >
       <span className="min-w-0">
         <span className="eyebrow block">Spielserver</span>
@@ -57,7 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen bg-bg">
       <aside className="sticky top-0 hidden h-screen w-[232px] flex-none flex-col border-r border-line bg-surface lg:flex">
         <div className="flex h-14 items-center gap-2.5 border-b border-line px-4">
-          <span className="grid h-7 w-7 place-items-center rounded-[7px] bg-fg text-white">
+          <span className="grid h-7 w-7 place-items-center rounded-[7px] bg-fg text-bg">
             <Boxes size={15} strokeWidth={2} />
           </span>
           <div className="leading-tight">
@@ -104,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid h-6 w-6 place-items-center rounded-[6px] bg-fg text-white lg:hidden">
+            <span className="grid h-6 w-6 place-items-center rounded-[6px] bg-fg text-bg lg:hidden">
               <Boxes size={13} strokeWidth={2} />
             </span>
             <div className="min-w-0">
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
             <span className="mono hidden text-[11px] text-muted sm:inline">{SERVER}</span>
+            <ThemeToggle />
             <Link
               href="/connect"
               className="inline-flex h-8 items-center rounded-[8px] border border-line bg-surface px-2.5 text-[12px] text-fg transition-colors hover:bg-surface-2 lg:hidden"

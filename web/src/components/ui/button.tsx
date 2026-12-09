@@ -11,10 +11,10 @@ const base =
   "inline-flex items-center justify-center gap-1.5 rounded-[8px] border text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45";
 
 const variants: Record<Variant, string> = {
-  primary: "border-transparent bg-accent text-white hover:bg-[oklch(0.5_0.163_258)]",
+  primary: "border-transparent bg-accent text-bg hover:bg-accent-hover",
   secondary: "border-line bg-surface text-fg hover:bg-surface-2",
   ghost: "border-transparent bg-transparent text-muted hover:text-fg hover:bg-surface-2",
-  danger: "border-line bg-surface text-danger hover:bg-[oklch(0.97_0.03_25)]",
+  danger: "border-line bg-surface text-danger hover:bg-danger-soft",
 };
 
 const sizes: Record<Size, string> = {

@@ -56,7 +56,13 @@ Eine Konsole, die **auf demselben Stack** steht und sich wie ein Produkt anfühl
 - [ ] AC1 `pnpm build` grün; Bundle-Größe des Dashboards steigt um < 150 kB gzip gegenüber heute.
 - [ ] AC2 Dashboard, Bot-Detail und Läufe-Ansicht nutzen ausschließlich `components/ui/*` und die Shell
   (kein Ad-hoc-`<button className="...">` mehr in diesen drei Seiten).
-- [ ] AC3 Dark/Light umschaltbar, System-Default; Kontrast ≥ WCAG AA (Axe-Check in CI oder manuell belegt).
+- [x] AC3 Dark/Light umschaltbar, System-Default; Kontrast ≥ WCAG AA (Axe-Check in CI oder manuell belegt).
+      **2026-12-09:** Umschalter im Header (`theme-toggle`), System-Default ohne gespeicherte Wahl,
+      `localStorage`-Persistenz über Reload; Kontraste berechnet (sRGB/WCAG): hell fg/surface 16,7:1,
+      muted 5,3:1, Akzent 5,0:1, ok 5,2:1, danger 5,4:1, Chips 4,9–5,1:1, Primär-Button 4,79:1;
+      dunkel fg 15,3:1, muted 7,4:1, Akzent 6,8:1, ok 8,7:1, danger 6,9:1, Chips 6,1–8,2:1,
+      Primär-Button 7,26:1. Playwright: 1440/390, `/`+`/connect`+`/dashboard`+`/sessions`, kein
+      Overflow, keine 4xx/5xx, keine Console-Fehler.
 - [ ] AC4 Command-Palette öffnet mit `Strg/Cmd+K` und führt mindestens „zu Dashboard", „zu Bot",
   „zu Läufen" aus.
 - [ ] AC5 `recharts` zeigt Kosten pro Aufgabe und Erfolgsquote aus `state/runs.jsonl` (Werte stimmen

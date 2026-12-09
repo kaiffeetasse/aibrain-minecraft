@@ -107,9 +107,12 @@ export default function Dashboard() {
 
   const refresh = useCallback(async () => {
     try {
+      // Read the stored code as a fallback: on the first render `token` is still
+      // empty, and a bare request would answer 401 before the effect catches up.
+      const current = token || window.sessionStorage.getItem("aibrain_token") || "";
       const response = await fetch("/api/status", {
         cache: "no-store",
-        headers: token ? { "x-aibrain-token": token } : {},
+        headers: current ? { "x-aibrain-token": current } : {},
       });
       const data = (await response.json()) as Status & { error?: string; detail?: string };
       if (!response.ok) {
@@ -146,11 +149,12 @@ export default function Dashboard() {
       setBusy(command);
       setNotice(null);
       try {
+        const current = token || window.sessionStorage.getItem("aibrain_token") || "";
         const response = await fetch("/api/command", {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            ...(token ? { "x-aibrain-token": token } : {}),
+            ...(current ? { "x-aibrain-token": current } : {}),
           },
           body: JSON.stringify({ command }),
         });

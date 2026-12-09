@@ -4,10 +4,10 @@ type Tone = "neutral" | "accent" | "ok" | "warn" | "danger";
 
 const tones: Record<Tone, string> = {
   neutral: "border-line bg-surface-2 text-muted",
-  accent: "border-[oklch(0.88_0.04_258)] bg-accent-soft text-accent",
-  ok: "border-[oklch(0.88_0.05_152)] bg-[oklch(0.97_0.03_152)] text-ok",
-  warn: "border-[oklch(0.9_0.06_78)] bg-[oklch(0.975_0.04_78)] text-[oklch(0.52_0.12_78)]",
-  danger: "border-[oklch(0.9_0.05_25)] bg-[oklch(0.972_0.025_25)] text-danger",
+  accent: "border-chip-accent-line bg-chip-accent-bg text-accent",
+  ok: "border-chip-ok-line bg-chip-ok-bg text-ok",
+  warn: "border-chip-warn-line bg-chip-warn-bg text-chip-warn-fg",
+  danger: "border-chip-danger-line bg-chip-danger-bg text-danger",
 };
 
 export function Badge({

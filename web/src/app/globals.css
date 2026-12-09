@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Class-based theme switch (WEB-7): the toggle sets `.dark` on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Blockmate design tokens — modelled on the ARTEX console: neutral, low-chroma
  * surfaces, hairline borders, small radii, one blue accent for live state.
@@ -17,6 +20,18 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
+  --color-line-strong: var(--line-strong);
+  --color-placeholder: var(--placeholder);
+  --color-danger-soft: var(--danger-soft);
+  --color-chip-accent-bg: var(--chip-accent-bg);
+  --color-chip-accent-line: var(--chip-accent-line);
+  --color-chip-ok-bg: var(--chip-ok-bg);
+  --color-chip-ok-line: var(--chip-ok-line);
+  --color-chip-warn-bg: var(--chip-warn-bg);
+  --color-chip-warn-line: var(--chip-warn-line);
+  --color-chip-warn-fg: var(--chip-warn-fg);
+  --color-chip-danger-bg: var(--chip-danger-bg);
+  --color-chip-danger-line: var(--chip-danger-line);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
@@ -37,10 +52,62 @@
   --line: oklch(0.922 0.005 262);
   --accent: oklch(0.545 0.163 258);
   --accent-soft: oklch(0.962 0.022 258);
-  --ok: oklch(0.58 0.135 152);
+  --ok: oklch(0.52 0.13 152);
   --warn: oklch(0.7 0.14 78);
-  --danger: oklch(0.575 0.19 25);
+  --danger: oklch(0.55 0.19 25);
   --radius: 10px;
+
+  /* derived tokens so no component hard-codes a light-only colour */
+  --accent-hover: oklch(0.5 0.163 258);
+  --danger-soft: oklch(0.97 0.03 25);
+  --line-strong: oklch(0.86 0.006 262);
+  --placeholder: oklch(0.66 0.008 262);
+  --status-idle: oklch(0.75 0.008 262);
+  --overlay: oklch(0.2 0.01 262 / 0.28);
+  --check-accent: oklch(0.55 0.13 258);
+  --chip-accent-bg: oklch(0.962 0.022 258);
+  --chip-accent-line: oklch(0.88 0.04 258);
+  --chip-ok-bg: oklch(0.978 0.025 152);
+  --chip-ok-line: oklch(0.88 0.05 152);
+  --chip-warn-bg: oklch(0.975 0.04 78);
+  --chip-warn-line: oklch(0.9 0.06 78);
+  --chip-warn-fg: oklch(0.52 0.12 78);
+  --chip-danger-bg: oklch(0.978 0.02 25);
+  --chip-danger-line: oklch(0.9 0.05 25);
+}
+
+/* Dark theme: same token names, low-chroma panels with a lighter blue accent.
+ * Body text stays near-white; the accent is only used for live state. */
+.dark {
+  color-scheme: dark;
+  --bg: oklch(0.155 0.006 262);
+  --surface: oklch(0.195 0.008 262);
+  --surface-2: oklch(0.235 0.009 262);
+  --fg: oklch(0.94 0.004 262);
+  --muted-fg: oklch(0.72 0.01 262);
+  --line: oklch(0.3 0.008 262);
+  --accent: oklch(0.7 0.15 258);
+  --accent-soft: oklch(0.27 0.045 258);
+  --ok: oklch(0.75 0.14 152);
+  --warn: oklch(0.8 0.13 78);
+  --danger: oklch(0.72 0.16 25);
+
+  --accent-hover: oklch(0.76 0.14 258);
+  --danger-soft: oklch(0.27 0.05 25);
+  --line-strong: oklch(0.38 0.01 262);
+  --placeholder: oklch(0.55 0.012 262);
+  --status-idle: oklch(0.45 0.01 262);
+  --overlay: oklch(0 0 0 / 0.55);
+  --check-accent: oklch(0.7 0.15 258);
+  --chip-accent-bg: oklch(0.26 0.04 258);
+  --chip-accent-line: oklch(0.36 0.06 258);
+  --chip-ok-bg: oklch(0.24 0.035 152);
+  --chip-ok-line: oklch(0.34 0.05 152);
+  --chip-warn-bg: oklch(0.26 0.04 78);
+  --chip-warn-line: oklch(0.38 0.06 78);
+  --chip-warn-fg: oklch(0.8 0.13 78);
+  --chip-danger-bg: oklch(0.25 0.04 25);
+  --chip-danger-line: oklch(0.37 0.06 25);
 }
 
 html {

@@ -273,6 +273,7 @@ export default function ConnectPage() {
   useEffect(() => {
     // The session lives in the server process: after a reload the console must
     // re-attach instead of pretending nobody is connected.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh() adopts the live session
     void refresh();
   }, [refresh]);
 
@@ -564,7 +565,7 @@ export default function ConnectPage() {
                   type="button"
                   onClick={() => void guardOp(guard?.panic ? "clear" : "panic")}
                   disabled={!session || busy !== null}
-                  className="rounded-[3px] border border-[oklch(0.9_0.05_25)] bg-[oklch(0.972_0.025_25)] px-2 py-1 text-[11px] text-danger transition-opacity disabled:opacity-40"
+                  className="rounded-[3px] border border-chip-danger-line bg-chip-danger-bg px-2 py-1 text-[11px] text-danger transition-opacity disabled:opacity-40"
                 >
                   {guard?.panic ? "Panic lösen" : "Panic"}
                 </button>
@@ -573,7 +574,7 @@ export default function ConnectPage() {
                 <ul className="flex flex-col gap-1">
                   {guard.recent.map((entry) => (
                     <li key={entry.ts + entry.tool + entry.target} className="font-mono text-[10.5px] text-muted">
-                      <span className={entry.verdict === "deny" ? "text-danger" : "text-[oklch(0.52_0.12_78)]"}>
+                      <span className={entry.verdict === "deny" ? "text-danger" : "text-chip-warn-fg"}>
                         {entry.verdict}
                       </span>{" "}
                       {entry.ts.slice(11)} {entry.tool} → {entry.target} <span className="text-foreground/60">({entry.rule})</span>

@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 01:25 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-09, 03:05 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -73,6 +73,22 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-09 02:50–03:05 (WEB-7 Dark Mode)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Deploy | `bash scripts/deploy_web.sh` | Build grün, Smoke **8/8**, `/connect` 200, CSS 200 |
+| Themes | Playwright 1440×900 und 390×844, `/`, `/connect`, `/dashboard`, `/sessions` | `documentElement.classList` folgt System (`prefers-color-scheme: dark`) ohne Speicher, Toggle setzt `blockmate-theme`, Reload behält Wahl; `scrollWidth == innerWidth` überall, **0** 4xx/5xx, keine Console-Fehler |
+| Kontrast | eigenes OKLCH→sRGB→WCAG-Skript | hell ≥ 4,79:1, dunkel ≥ 6,10:1 für alle Text/Fläche-Paare; Primär-Button hell 4,79:1, dunkel 7,26:1 |
+| Token-Audit | `getComputedStyle` | Karten `lab(6.67 …)` auf `lab(3.35 …)` (dunkel), Primär-Button-Text = `--bg` statt `white`; keine hartkodierten Hell-Werte mehr in `ui/*` |
+| Regression | `pnpm test`, `pnpm lint` | 61 Tests grün, ESLint 0 Fehler (vorher 1 Fehler in `/connect`) |
+| Screenshots | `docs/web/web7-dark-entry-1440.png`, `-390.png`, `web7-dark-connect-1440.png` | dunkler Einstieg + Konsole |
+
+Hinweis: Die lokale Konsole antwortet ohne Proxy mit **401**, bis der Code in der Inline-Zeile steht
+(fail-closed). In Produktion (`https://play.kai.gg`) injiziert der Proxy den Token-Header, dort
+entfällt die Zeile. Seit 2026-12-09 nutzen auch `/dashboard` und `/sessions` den gespeicherten
+Code schon beim ersten Abruf, sodass ein bereits angemeldeter Browser keine 401 mehr sieht.
+
 ### Zuletzt live geprüft — 2026-12-09 01:10–01:25 (QA-2 Guard + WEB-8 AC7)
 
 | Prüfung | Kommando | Ergebnis |
@@ -84,10 +100,6 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | Guard `panic` | Agent-Task „Fälle 2 Bäume“ + `aibrain guard panic` | nach **0,6 s** `Last FAIL guard: panic — task stopped`, Position unverändert; `clear` hebt auf |
 | Web | `bash scripts/deploy_web.sh` | Smoke 8/8, `/connect` 200, CSS 200 |
 | WEB-8 AC7 | frischer Chromium-Context (kein Storage), 40 ms/Zeichen, `127.0.0.1:3101` | Start 2 Felder; Inline `RCON-Passwort` bei 2,25 s, Inline `Zugangscode` bei 3,1 s (Aufgabe blieb), Bot online 6,8 s, **Aufgabe 15,7 s**; 390 px `scrollWidth==innerWidth`; Screenshots `/tmp/qa2-web8-{start,password,chat}-1440.png`, `chat-390.png` |
-
-Hinweis: Die lokale Konsole antwortet ohne Proxy mit **401**, bis der Code in der Inline-Zeile steht
-(fail-closed). In Produktion (`https://play.kai.gg`) injiziert der Proxy den Token-Header, dort
-entfällt die Zeile.
 
 ### Zuletzt live geprüft — 2026-12-09 00:15–00:19 (WEB-8: Ein-Feld-Einstieg)
 
