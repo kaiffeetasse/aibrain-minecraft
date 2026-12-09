@@ -478,7 +478,7 @@ public final class GatherWoodTask implements BotTask {
 				if (BotActions.isPassable(bot.level(), cell.below())) {
 					continue;
 				}
-				if (Navigator.findRoute(bot.level(), bot, feet, cell) == null) {
+				if (Navigator.findWalkRoute(bot.level(), bot, feet, cell) == null) {
 					continue;
 				}
 			}
@@ -682,7 +682,7 @@ public final class GatherWoodTask implements BotTask {
 		BlockPos best = null;
 		int bestLength = Integer.MAX_VALUE;
 		for (BlockPos candidate : candidates) {
-			List<Navigator.Step> route = Navigator.findRoute(bot.level(), bot, bot.blockPosition(),
+			List<Navigator.Step> route = Navigator.findWalkRoute(bot.level(), bot, bot.blockPosition(),
 				candidate.above());
 			if (route != null && route.size() < bestLength) {
 				bestLength = route.size();

@@ -57,6 +57,14 @@ def main() -> int:
     jar = Path(args.jar).expanduser().resolve()
     if not jar.is_file():
         raise SystemExit(f"Jar fehlt: {jar}")
+    # Schutz gegen den Fehler vom 2026-12-09: Build rot, Deploy lief trotzdem und
+    # schob das alte Jar auf den Server. Ein Jar, das älter als die Quellen ist,
+    # wird nicht deployt.
+    sources = Path(__file__).resolve().parent.parent / "src"
+    newest = max((f.stat().st_mtime for f in sources.rglob("*.java")), default=0)
+    if jar.stat().st_mtime < newest:
+        raise SystemExit(
+            f"{jar.name} ist älter als die Java-Quellen — erst './gradlew build', dann deployen")
 
     print(f"[deploy] Ziel: {ROOT}, Minecraft {args.version}, Mod {jar.name}")
     if not args.skip_preflight:

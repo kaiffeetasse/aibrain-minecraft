@@ -86,12 +86,18 @@ public final class Navigator {
 		return path;
 	}
 
-	/** Path that may dig through blocks the bot can break. */
+	/** Path that may dig through blocks the bot can break — only for mining a target block. */
 	public static List<Step> findRoute(ServerLevel level, AIBrainPlayer bot, BlockPos start, BlockPos goal) {
-		// Graben ist teuer: für weite Strecken (Wüste, Ebene) reicht das Laufen.
-		// 2026-12-09: 128 Blöcke Wüste mit Grab-Kanten sprengten 30000 Knoten.
-		boolean allowDig = start.distSqr(goal) <= 48L * 48L;
-		return plan(NavTerrain.of(level, bot), start, goal, budgetFor(start, goal), allowDig);
+		return plan(NavTerrain.of(level, bot), start, goal, budgetFor(start, goal), true);
+	}
+
+	/**
+	 * Walking route that never digs. MoveTo and every "go there" step use this:
+	 * 2026-12-09 the user watched the bot mine sand while it was only supposed to
+	 * bring wood — the digging came from the path, not from the task.
+	 */
+	public static List<Step> findWalkRoute(ServerLevel level, AIBrainPlayer bot, BlockPos start, BlockPos goal) {
+		return plan(NavTerrain.of(level, bot), start, goal, budgetFor(start, goal), false);
 	}
 
 	/** Node budget for this goal: a larger one for short, cave-sized moves. */

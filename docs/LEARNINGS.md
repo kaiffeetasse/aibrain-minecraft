@@ -1528,3 +1528,11 @@ durch Sand, was wie „Sand abbauen" aussah). Regel: Graben nur bis 48 Blöcke E
 darüber läuft der Pfad über die Oberfläche. Wasser ist passierbar, kostet aber das Sechsfache,
 und wer beim Schwimmen unter 220 Luft fällt, bekommt einen Auftriebsschub — am 10:58 ist der
 Bot sonst in einem Fluss ertrunken.
+
+## 2026-12-09 — Laufen gräbt nicht
+
+„Der Bot baut Sand ab, obwohl er Holz holen soll" war kein Aufgabenfehler, sondern der Pfad:
+`move_to` plante mit Grab-Kanten und brach Blöcke weg. Regel: `move_to` und jedes „geh dorthin"
+nutzt `Navigator.findWalkRoute` (nie graben). Graben gibt es nur dort, wo eine Aufgabe einen Block
+abbauen will (`mine_block`, `mine_nearest`, `mine_resource`) — und auch da nur, um den Zielblock zu
+erreichen.
