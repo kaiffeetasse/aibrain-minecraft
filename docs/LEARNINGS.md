@@ -1496,3 +1496,18 @@ schon ersetzt: HTML referenzierte `0ou_-bv10q2ns.css`, auf der Platte lag
 Live-Auslieferung trennen (`web/live/` als Release-Verzeichnis, `scripts/deploy_web.sh` kopiert
 das Standalone-Output atomar) und nach jedem Deploy **das Stylesheet** prüfen, nicht nur den
 HTML-Status. `curl /connect` = 200 heißt nicht „gestylt".
+
+## 2026-12-09 — Mod-Version und Server-Version sind ein Paar
+
+Ein 26.4-Mod auf einem 26.3-Server crasht beim Start (`ClassNotFoundException:
+net.minecraft.commands.arguments.StringArgument`), ein 26.3-Mod mit 26.4-Server analog. Regel: vor
+jedem Deploy den Preflight (`scripts/mc_preflight.py`) laufen lassen und nur mit
+`scripts/deploy_mc.py` deployen — das Skript prüft Version + Mod-Abhängigkeiten, sichert Welt/Jars/
+Libraries und rollt bei fehlendem `Done (` automatisch zurück. Einzeltausch nur noch im Notfall.
+
+## 2026-12-09 — Backups von Container-Dateien laufen als Container-Root
+
+`world/` gehört root (der Server-Container), der SSH-User `server` darf nicht lesen: `tar` bricht mit
+`Permission denied` ab. Richtig ist ein Wegwerf-Container:
+`docker run --rm -v $PWD/data:/data -v $PWD/backups:/backup eclipse-temurin:25-jre tar czf …`.
+Das ist jetzt fester Teil von `deploy_mc.py`; ein Backup, das still scheitert, zählt nicht.

@@ -6,7 +6,7 @@ committet. Keine Behauptung ohne Quelle; "nicht gefunden" ist ein gültiges Erge
 
 | # | Thema | Warum | Status |
 |---|---|---|---|
-| R1 | **26.4 Command-API**: Wie registriert man Argumente (`StringArgumentType`-Ersatz), PermissionProvider, Beispiele aus echten Mods | blockiert OPS-8 | offen |
+| R1 | **26.4 Command-API**: Wie registriert man Argumente (`StringArgumentType`-Ersatz), PermissionProvider, Beispiele aus echten Mods | blockiert OPS-8 | erledigt 2026-12-09 → `docs/research/01-26-4-command-api.md` |
 | R2 | ViaVersion/ViaBackwards 26.4: Release-Status, Issues, Workarounds, typische Verzögerung | 26.4-Clients | offen |
 | R3 | Connector-Login ohne Azure-App: Token-Refresh aus Prism/Launcher, Haltbarkeit, Alternativen (msal, authlib-injector) | CON-1 Testweg | offen |
 | R4 | Chat-First-Onboarding für Agenten-Tools: Muster, Fehlermeldungen, Progressive Disclosure (Beispiele: Vercel, Railway, Replit) | WEB-8 | offen |
