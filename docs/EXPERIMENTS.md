@@ -80,6 +80,24 @@ eingetragen in die Web-Ledger-Zeile über `taskId` (BIZ-1 AC5), ausgelesen mit `
 - **Offen:** je Rolle dieselbe Aufgabe mit n ≥ 5 auf zurückgesetzter Welt (OPS-1), plus Erfolgsquote.
   Erst dann darf AC4 als geschlossen gelten.
 
+**Nachtrag 2026-12-09 02:20–02:45 (Rollen-Attribution + Anbieterstörung):**
+`telemetry/usage.jsonl` schreibt seit diesem Lauf ein Feld `role` (Default `allrounder`,
+gesetzt in `AgentController.setRole`, Test in `UsageMeterTest`) — damit ist jeder Lauf ohne
+Handbuch-Zuordnung einer Rolle zuzuordnen.
+
+- `gather_wood` unter `lumberjack` (RCON, `count 20`): **llm_calls 0** (Routine, kein Modell),
+  aber `wanted 20 / have_before 6 / gained 35`, `floating_logs_left 79`, `trees_abandoned 10`,
+  `failed_breaks 164`, 302 s. Die 79 hängenden Stämme stammen aus früheren Läufen (Welt nicht
+  zurückgesetzt, OPS-1); der Überschuss kommt von „Baum zu Ende fällen“ (17er-Baum bei 24/26).
+  → AC2 bleibt offen: 0-LLM-Teil belegt, „sauberer 20-Holz-Lauf“ nicht.
+- `Geh 3 Blöcke nach vorne` unter `farmer`, 5 Dispatches (02:27–02:44): **1× OK**
+  (6,5 s, 4 Calls, 0,000817 $, `role=farmer` im Datensatz), **4× FAIL** mit `0` Calls und 150 s
+  `model call failed: request timed out` (zwei weitere Timeouts 02:31/02:33 unter `allrounder`-Rest).
+  Das ist eine Anbieterstörung (DeepSeek), keine Rollen-Eigenschaft — die FAIL-Zeilen sind ehrlich
+  (0 Calls, 0 $, kein erfundener Erfolg), taugen aber nicht als Messpunkt.
+- **Konsequenz:** Die Matrix n ≥ 5 je Rolle wartet auf ein stabiles API-Fenster und eine
+  zurückgesetzte Welt; die Attribution ist jetzt technisch sauber.
+
 ## Geplant: E-001 · Decision Models als „System 1" (TOK-6)
 
 - **Frage:** Treffen günstige Decision Models (Option wählen, kein freier Text) dieselbe

@@ -88,6 +88,7 @@ public final class AgentController {
 		}
 		if (id == null || id.isBlank() || RolePreset.ALLROUNDER.equalsIgnoreCase(id.trim())) {
 			role = null;
+			UsageMeter.roleId = RolePreset.ALLROUNDER;
 			active = REGISTRY;
 			return status_line() + " || all " + REGISTRY.size() + " tools registered";
 		}
@@ -105,6 +106,7 @@ public final class AgentController {
 			return "FAIL role: '" + preset.id() + "' lists no tool that this build registers";
 		}
 		role = preset;
+		UsageMeter.roleId = preset.id();
 		active = subset;
 		StringBuilder known = new StringBuilder();
 		for (String name : preset.tools()) {

@@ -75,6 +75,16 @@ class UsageMeterTest {
 		assertEquals(3, tools.get("total").getAsInt());
 		assertEquals(2, tools.getAsJsonObject("by_name").get("move_to").getAsInt());
 
+		// BIZ-2 AC4: the role id travels with the record; default is the allrounder.
+		assertEquals("allrounder", record.get("role").getAsString());
+		UsageMeter.roleId = "farmer";
+		try {
+			UsageMeter second = new UsageMeter(dir, configuredPrice(), "abc1234");
+			second.start("20261209-030000-0002", "pflanze", "bench", "A");
+			assertEquals("farmer", second.finish("OK", "ok").get("role").getAsString());
+		} finally {
+			UsageMeter.roleId = "allrounder";
+		}
 		assertEquals("abc1234", record.get("commit").getAsString());
 		assertEquals("OK", record.get("outcome").getAsString());
 	}

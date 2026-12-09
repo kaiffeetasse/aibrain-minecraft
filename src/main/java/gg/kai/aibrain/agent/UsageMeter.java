@@ -73,6 +73,8 @@ public final class UsageMeter {
 
 	private final Path directory;
 	private final String commit;
+	/** BIZ-2 AC4: role id at finish time, so experiments per role stay attributable. */
+	public static volatile String roleId = "allrounder";
 	private Price price;
 
 	private String taskId;
@@ -255,6 +257,7 @@ public final class UsageMeter {
 		record.add("tool_calls", tools);
 		record.add("skills", skills);
 		record.add("interrupts", interrupts);
+		record.addProperty("role", roleId == null ? "allrounder" : roleId);
 		record.addProperty("model", model == null ? "unknown" : model);
 		record.addProperty("commit", commit == null ? "unknown" : commit);
 		append(record);
