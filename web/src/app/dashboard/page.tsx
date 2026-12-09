@@ -1,11 +1,12 @@
 "use client";
 
-import { describeError } from "@/lib/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   Bot,
   CircleStop,
+  FlaskConical,
   Heart,
   KeyRound,
   MapPin,
@@ -15,6 +16,12 @@ import {
   Trash2,
   Utensils,
 } from "lucide-react";
+
+import { Badge, StatusDot } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHead } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { describeError } from "@/lib/error-text";
 
 type Status = {
   online: boolean;
@@ -185,187 +192,207 @@ export default function Dashboard() {
   const agentBusy = status.agentState !== "idle" && status.agentState !== "unknown";
   const secondsAgo = updatedAt && now ? Math.max(0, Math.round((now - updatedAt) / 1000)) : null;
   const resultState = status.lastResult.startsWith("FAIL")
-    ? { label: "fehlgeschlagen", className: "text-accent" }
+    ? { label: "fehlgeschlagen", tone: "danger" as const }
     : status.lastResult.startsWith("OK")
-      ? { label: "bestätigt", className: "text-ok" }
-      : { label: "kein Ergebnis", className: "text-ink-dim" };
+      ? { label: "bestätigt", tone: "ok" as const }
+      : { label: "kein Ergebnis", tone: "neutral" as const };
 
   return (
-    <div className="flex flex-col">
-
-      <div className="flex flex-col">
-        {notice && (
-          <div className="mb-4 border-l-2 border-accent bg-surface px-3 py-2 text-[12.5px] text-ink-soft">{notice}</div>
-        )}
-
-        {/* Vier klare Statuskacheln */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="border hairline bg-surface p-4">
-            <div className="flex items-center gap-1.5 text-[11.5px] text-ink-dim">
-              <Activity size={12} strokeWidth={1.5} /> Agent
-            </div>
-            <div className={`mt-1.5 text-[19px] font-medium ${agentBusy ? "text-accent" : ""}`}>
-              {STATE_LABEL[status.agentState]}
-            </div>
-            <div className="mono mt-0.5 truncate text-[11px] text-ink-dim">{status.agentDetail || "—"}</div>
-          </div>
-          <div className="border hairline bg-surface p-4">
-            <div className="flex items-center gap-1.5 text-[11.5px] text-ink-dim">
-              <Heart size={12} strokeWidth={1.5} /> Leben
-              <Utensils size={11} strokeWidth={1.5} className="ml-1" /> Hunger
-            </div>
-            <div className="mono mt-1.5 text-[19px] font-medium">
-              {bot ? `${bot.health.toFixed(0)} · ${bot.food}` : "—"}
-            </div>
-            <div className="mono mt-0.5 text-[11px] text-ink-dim">{bot ? bot.mode : "kein Spieler"}</div>
-          </div>
-          <div className="border hairline bg-surface p-4">
-            <div className="flex items-center gap-1.5 text-[11.5px] text-ink-dim">
-              <MapPin size={12} strokeWidth={1.5} /> Position
-            </div>
-            <div className="mono mt-1.5 text-[15px] font-medium">
-              {bot ? bot.pos.map((value) => value.toFixed(0)).join(" ") : "—"}
-            </div>
-            <div className="mono mt-0.5 text-[11px] text-ink-dim">
-              {bot ? bot.dimension.replace("minecraft:", "") : "—"}
-            </div>
-          </div>
-          <div className="border hairline bg-surface p-4">
-            <div className="flex items-center gap-1.5 text-[11.5px] text-ink-dim">
-              <Bot size={12} strokeWidth={1.5} /> Aufgabe
-            </div>
-            <div className="mt-1.5 truncate text-[13.5px] font-medium">{bot?.task || "keine"}</div>
-            <div className="mono mt-0.5 truncate text-[11px] text-ink-dim">{bot?.name ?? "nicht gespawnt"}</div>
-          </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">Übersicht</p>
+          <h2 className="mt-1 text-[19px] font-semibold tracking-[-0.01em]">Was der Agent gerade tut</h2>
         </div>
+        <div className="flex items-center gap-2">
+          <Badge tone={status.online ? "ok" : "warn"} dot>
+            {status.online ? "verbunden" : "getrennt"}
+          </Badge>
+          <Link
+            href="/runs"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-line bg-surface px-2.5 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            <FlaskConical size={13} strokeWidth={1.8} /> Läufe
+          </Link>
+        </div>
+      </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-          {/* Steuerung */}
-          <section>
-            <h2 className="text-[13px] font-medium text-ink-dim">Neue Aufgabe</h2>
-            <div className="mt-2 border hairline bg-surface">
-              <textarea
-                value={task}
-                onChange={(event) => setTask(event.target.value)}
-                rows={3}
-                placeholder="Beschreibe die Aufgabe. Koordinaten, Blocknamen und Mengen machen sie eindeutig."
-                className="w-full resize-none bg-transparent px-4 py-3 text-[13.5px] leading-relaxed outline-none placeholder:text-ink-dim"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t hairline px-4 py-2.5">
-                <div className="flex flex-wrap gap-1.5">
-                  {EXAMPLES.map((example) => (
-                    <button
-                      key={example}
-                      onClick={() => setTask(example)}
-                      type="button"
-                      className="border hairline px-2 py-0.5 text-[11px] text-ink-soft transition-colors hover:text-ink"
-                    >
-                      {example.length > 34 ? `${example.slice(0, 34)}…` : example}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => send("aibrain stop", "aibrain stop")}
-                    disabled={!status.online || !agentBusy || busy !== null}
-                    className="inline-flex h-8 items-center gap-1.5 border hairline px-2.5 text-[12px] text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
-                    type="button"
-                  >
-                    <CircleStop size={12} strokeWidth={1.5} /> Stopp
-                  </button>
-                  <button
-                    onClick={() => send(`aibrain task ${task.trim()}`, `aibrain task “${task.trim()}”`)}
-                    disabled={!task.trim() || !status.online || agentBusy || busy !== null}
-                    className="inline-flex h-8 items-center gap-1.5 bg-ink px-3 text-[12px] font-medium text-surface transition-colors hover:bg-[#2b2f38] disabled:opacity-40"
-                    type="button"
-                  >
-                    <Play size={12} strokeWidth={1.75} /> Starten
-                  </button>
-                </div>
-              </div>
-            </div>
+      {notice ? (
+        <p className="border-l-2 border-accent bg-surface px-3 py-2 text-[12.5px] text-fg" role="status">
+          {notice}
+        </p>
+      ) : null}
 
-            <h2 className="mt-5 text-[13px] font-medium text-ink-dim">Szenarien (ein Klick)</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {SCENARIOS.map((scenario) => (
-                <button
-                  key={scenario.label}
-                  onClick={() => send(`aibrain task ${scenario.task}`, scenario.label)}
-                  disabled={!status.online || agentBusy || busy !== null}
-                  type="button"
-                  className="border hairline bg-surface px-3 py-1.5 text-[12px] text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card>
+          <CardBody>
+            <p className="flex items-center gap-1.5 text-[11.5px] text-muted">
+              <Activity size={12} strokeWidth={1.6} /> Agent
+            </p>
+            <p className={`mt-1.5 text-[19px] font-medium ${agentBusy ? "text-accent" : ""}`}>
+              {STATE_LABEL[status.agentState]}
+            </p>
+            <p className="mono mt-0.5 truncate text-[11px] text-muted">{status.agentDetail || "—"}</p>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            <p className="flex items-center gap-1.5 text-[11.5px] text-muted">
+              <Heart size={12} strokeWidth={1.6} /> Leben
+              <Utensils size={11} strokeWidth={1.6} className="ml-1" /> Hunger
+            </p>
+            <p className="mono mt-1.5 text-[19px] font-medium tabular-nums">
+              {bot ? `${bot.health.toFixed(0)} · ${bot.food}` : "—"}
+            </p>
+            <p className="mono mt-0.5 text-[11px] text-muted">{bot ? bot.mode : "kein Spieler"}</p>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            <p className="flex items-center gap-1.5 text-[11.5px] text-muted">
+              <MapPin size={12} strokeWidth={1.6} /> Position
+            </p>
+            <p className="mono mt-1.5 text-[15px] font-medium tabular-nums">
+              {bot ? bot.pos.map((value) => value.toFixed(0)).join(" ") : "—"}
+            </p>
+            <p className="mono mt-0.5 text-[11px] text-muted">{bot ? bot.dimension.replace("minecraft:", "") : "—"}</p>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            <p className="flex items-center gap-1.5 text-[11.5px] text-muted">
+              <Bot size={12} strokeWidth={1.6} /> Aufgabe
+            </p>
+            <p className="mt-1.5 truncate text-[13.5px] font-medium">{bot?.task || "keine"}</p>
+            <p className="mono mt-0.5 truncate text-[11px] text-muted">{bot?.name ?? "nicht gespawnt"}</p>
+          </CardBody>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <Card>
+          <CardHead
+            title="Neue Aufgabe"
+            hint="Koordinaten, Blocknamen und Mengen machen sie eindeutig"
+            action={
+              <>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => void send("aibrain stop", "aibrain stop")}
+                  disabled={!status.online || !agentBusy || busy !== null}
                 >
-                  {scenario.label}
-                </button>
+                  <CircleStop size={12} strokeWidth={1.6} /> Stopp
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void send(`aibrain task ${task.trim()}`, `aibrain task “${task.trim()}”`)}
+                  disabled={!task.trim() || !status.online || agentBusy || busy !== null}
+                >
+                  <Play size={12} strokeWidth={1.75} /> Starten
+                </Button>
+              </>
+            }
+          />
+          <CardBody className="flex flex-col gap-3">
+            <textarea
+              value={task}
+              onChange={(event) => setTask(event.target.value)}
+              rows={3}
+              placeholder="Beschreibe die Aufgabe. Koordinaten, Blocknamen und Mengen machen sie eindeutig."
+              className="w-full resize-none rounded-[8px] border border-line bg-surface px-3 py-2.5 text-[13.5px] leading-relaxed outline-none placeholder:text-placeholder focus:border-accent"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {EXAMPLES.map((example) => (
+                <Button key={example} variant="ghost" size="sm" onClick={() => setTask(example)}>
+                  {example.length > 32 ? `${example.slice(0, 32)}…` : example}
+                </Button>
               ))}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-[12px]">
-              <button
-                onClick={() => send("aibrain spawn ConsoleBot", "aibrain spawn ConsoleBot")}
+            <div>
+              <p className="mb-1.5 text-[11.5px] text-muted">Szenarien (ein Klick)</p>
+              <div className="flex flex-wrap gap-2">
+                {SCENARIOS.map((scenario) => (
+                  <Button
+                    key={scenario.label}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void send(`aibrain task ${scenario.task}`, scenario.label)}
+                    disabled={!status.online || agentBusy || busy !== null}
+                  >
+                    {scenario.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void send("aibrain spawn ConsoleBot", "aibrain spawn ConsoleBot")}
                 disabled={!status.online || busy !== null}
-                type="button"
-                className="inline-flex h-8 items-center gap-1.5 border hairline px-2.5 text-ink-soft hover:text-ink disabled:opacity-40"
               >
-                <Plus size={12} strokeWidth={1.5} /> Spieler spawnen
-              </button>
-              <button
+                <Plus size={12} strokeWidth={1.6} /> Spieler spawnen
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   if (window.confirm("Virtuellen Spieler vom Server entfernen?")) {
-                    send("aibrain remove", "aibrain remove");
+                    void send("aibrain remove", "aibrain remove");
                   }
                 }}
                 disabled={!status.online || busy !== null}
-                type="button"
-                className="inline-flex h-8 items-center gap-1.5 border hairline px-2.5 text-ink-dim hover:text-accent disabled:opacity-40"
               >
-                <Trash2 size={12} strokeWidth={1.5} /> Entfernen
-              </button>
+                <Trash2 size={12} strokeWidth={1.6} /> Entfernen
+              </Button>
             </div>
 
-            <div className="mt-4 border hairline bg-surface px-3 py-2.5">
-              <label className="flex items-center gap-2 text-[11.5px] text-ink-dim">
-                <KeyRound size={12} strokeWidth={1.5} /> Control-Token
-                <input
-                  value={token}
-                  onChange={(event) => setToken(event.target.value)}
-                  placeholder="AIBRAIN_WEB_TOKEN"
-                  type="password"
-                  className="mono ml-auto h-7 w-40 border hairline bg-paper px-2 text-[11.5px] outline-none placeholder:text-ink-dim"
-                />
-                <button
-                  onClick={() => {
-                    window.sessionStorage.setItem("aibrain_token", token);
-                    setNotice(token ? "Token in diesem Browser gespeichert" : "Token geleert");
-                  }}
-                  type="button"
-                  className="h-7 border hairline px-2 text-[11.5px] text-ink-soft hover:text-ink"
-                >
-                  Speichern
-                </button>
-              </label>
+            <div className="flex items-center gap-2 border-t border-line pt-3">
+              <KeyRound size={12} strokeWidth={1.6} className="flex-none text-muted" />
+              <span className="text-[11.5px] text-muted">Control-Token</span>
+              <Input
+                value={token}
+                onChange={(event) => setToken(event.target.value)}
+                placeholder="AIBRAIN_WEB_TOKEN"
+                type="password"
+                className="mono ml-auto h-7 w-40 text-[11.5px]"
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  window.sessionStorage.setItem("aibrain_token", token);
+                  setNotice(token ? "Token in diesem Browser gespeichert" : "Token geleert");
+                }}
+              >
+                Speichern
+              </Button>
             </div>
-          </section>
+          </CardBody>
+        </Card>
 
-          {/* Live */}
-          <section>
-            <div className="flex items-center justify-between">
-              <h2 className="text-[13px] font-medium text-ink-dim">Live</h2>
-              <span className="mono text-[11px] text-ink-dim">
-                {status.online ? `aktualisiert vor ${secondsAgo ?? 0}s` : "getrennt"}
-              </span>
-            </div>
-            <div className="mt-2 border hairline bg-surface">
-              <div className="border-b hairline px-4 py-2.5">
-                <div className="text-[11.5px] text-ink-dim">aktueller Schritt</div>
-                <div className="mono mt-1 min-h-[18px] text-[12px]">{status.agentDetail || "—"}</div>
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHead
+              title="Live"
+              hint={status.online ? "aktualisiert alle 3 s" : "getrennt"}
+              action={<StatusDot state={status.online ? "live" : "idle"} />}
+            />
+            <CardBody className="flex flex-col gap-3">
+              <div>
+                <p className="text-[11.5px] text-muted">aktueller Schritt</p>
+                <p className="mono mt-1 min-h-[18px] text-[12px]">{status.agentDetail || "—"}</p>
               </div>
-              <div className="px-4 py-2.5">
+              <div className="border-t border-line pt-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="text-[11.5px] text-ink-dim">letztes Ergebnis</div>
-                  <span className={`mono text-[11px] ${resultState.className}`}>{resultState.label}</span>
+                  <p className="text-[11.5px] text-muted">letztes Ergebnis</p>
+                  <Badge tone={resultState.tone}>{resultState.label}</Badge>
                 </div>
-                <p className="mono mt-1 max-h-[260px] overflow-y-auto whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-ink-soft">
+                <p className="mono mt-1 max-h-[260px] overflow-y-auto whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-muted">
                   {status.lastResult && status.lastResult !== "agent idle"
                     ? collapseResult(status.lastResult)
                     : status.online
@@ -373,49 +400,49 @@ export default function Dashboard() {
                       : status.error ?? "nicht verbunden"}
                 </p>
               </div>
-            </div>
-            <p className="mt-3 text-[11.5px] leading-relaxed text-ink-dim">
-              Das Stundenlabor spielt automatisch neue Szenarien und schreibt sie nach{" "}
-              <span className="mono">docs/PROGRESS.md</span>.
-            </p>
-          </section>
-        </div>
-
-        {/* Verlauf */}
-        <section className="mt-6 border hairline bg-surface">
-          <div className="flex items-center justify-between border-b hairline px-4 py-2.5">
-            <div className="flex items-center gap-2 text-[13px] font-medium">
-              <Terminal size={13} strokeWidth={1.5} className="text-ink-soft" /> Verlauf dieser Sitzung
-            </div>
-            <button
-              onClick={() => setHistory([])}
-              className="text-[11.5px] text-ink-dim transition-colors hover:text-ink"
-              type="button"
-            >
-              leeren
-            </button>
-          </div>
-          <div className="max-h-[260px] overflow-y-auto px-4 py-2">
-            {history.length === 0 && (
-              <p className="py-5 text-center text-[12px] text-ink-dim">
-                Befehle aus diesem Browser erscheinen hier und überleben einen Reload.
+              <p className="text-[11px] text-muted">
+                {status.online ? `aktualisiert vor ${secondsAgo ?? 0} s` : "getrennt"} · Stundenlabor schreibt nach{" "}
+                <Link href="/runs" className="text-accent underline-offset-2 hover:underline">
+                  Läufe
+                </Link>
               </p>
-            )}
-            {history.map((entry, index) => (
-              <div className="border-b hairline py-2 last:border-b-0" key={`${entry.at}-${index}`}>
-                <div className="flex items-baseline gap-2">
-                  <span className={`marker ${entry.ok ? "marker-ok" : "marker"}`} aria-hidden />
-                  <span className="mono text-[11px] text-ink-dim">{entry.at}</span>
-                  <span className="mono truncate text-[11.5px]">{entry.command}</span>
-                </div>
-                <p className="mono ml-[18px] mt-1 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-ink-soft">
-                  {entry.output || "—"}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+            </CardBody>
+          </Card>
+        </div>
       </div>
+
+      <Card>
+        <CardHead
+          title={
+            <span className="inline-flex items-center gap-1.5">
+              <Terminal size={13} strokeWidth={1.6} className="text-muted" /> Verlauf dieser Sitzung
+            </span>
+          }
+          hint="Befehle aus diesem Browser, überleben einen Reload"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setHistory([])}>
+              leeren
+            </Button>
+          }
+        />
+        <CardBody className="max-h-[300px] overflow-y-auto">
+          {history.length === 0 ? (
+            <p className="py-5 text-center text-[12px] text-muted">Noch kein Befehl in dieser Sitzung.</p>
+          ) : null}
+          {history.map((entry, index) => (
+            <div className="border-b border-line py-2 last:border-b-0" key={`${entry.at}-${index}`}>
+              <div className="flex items-baseline gap-2">
+                <StatusDot state={entry.ok ? "ok" : "warn"} />
+                <span className="mono text-[11px] text-muted">{entry.at}</span>
+                <span className="mono truncate text-[11.5px]">{entry.command}</span>
+              </div>
+              <p className="mono ml-[18px] mt-1 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-muted">
+                {entry.output || "—"}
+              </p>
+            </div>
+          ))}
+        </CardBody>
+      </Card>
     </div>
   );
 }

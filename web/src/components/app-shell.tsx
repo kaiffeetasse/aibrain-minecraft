@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Boxes, Check, Copy, ExternalLink, LayoutDashboard, Server, Terminal } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Boxes, Check, Copy, ExternalLink, FlaskConical, LayoutDashboard, Search, Server, Terminal } from "lucide-react";
 
+import { CommandPalette } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/cn";
 
@@ -12,6 +13,7 @@ const NAV = [
   { href: "/connect", label: "Konsole", icon: Terminal, hint: "Bot verbinden & steuern" },
   { href: "/sessions", label: "Sessions", icon: Server, hint: "Eigener Server, Bot joint" },
   { href: "/dashboard", label: "Übersicht", icon: LayoutDashboard, hint: "Status & Verlauf" },
+  { href: "/runs", label: "Läufe", icon: FlaskConical, hint: "Labor, Erfolgsquote, Kosten" },
 ];
 
 const SERVER = "192.168.178.107:25565";
@@ -50,6 +52,19 @@ function CopyServer() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const active = NAV.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // WEB-7 AC4: one shortcut, no per-page wiring.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // The entry (WEB-8) is a full page: no sidebar, no chrome around it.
   if (pathname === "/") return <>{children}</>;
@@ -116,7 +131,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="mono hidden text-[11px] text-muted sm:inline">{SERVER}</span>
+            <span className="mono hidden text-[11px] text-muted lg:inline">{SERVER}</span>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Befehlspalette öffnen"
+              title="Befehlspalette (Strg/Cmd+K)"
+              data-testid="palette-trigger"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-line bg-surface px-2 text-[12px] text-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            >
+              <Search size={13} strokeWidth={1.8} />
+              <span className="mono hidden text-[10.5px] sm:inline">⌘K</span>
+            </button>
             <ThemeToggle />
             <Link
               href="/connect"
@@ -129,6 +155,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">{children}</main>
       </div>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }

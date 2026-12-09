@@ -21,6 +21,15 @@ function apply(theme: "dark" | "light") {
   document.documentElement.classList.toggle("dark", theme === "dark");
 }
 
+/** Shared with the command palette, so both paths persist the same choice. */
+export function toggleTheme() {
+  const next = current() === "dark" ? "light" : "dark";
+  apply(next);
+  localStorage.setItem(KEY, next);
+  window.dispatchEvent(new Event(EVENT));
+  return next;
+}
+
 export function ThemeToggle({ className, withLabel = false }: { className?: string; withLabel?: boolean }) {
   const [theme, setTheme] = useState<"dark" | "light" | null>(null);
 
@@ -44,11 +53,7 @@ export function ThemeToggle({ className, withLabel = false }: { className?: stri
   }, []);
 
   const toggle = () => {
-    const next = current() === "dark" ? "light" : "dark";
-    apply(next);
-    localStorage.setItem(KEY, next);
-    setTheme(next);
-    window.dispatchEvent(new Event(EVENT));
+    setTheme(toggleTheme());
   };
 
   return (
