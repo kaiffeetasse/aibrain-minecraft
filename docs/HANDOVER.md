@@ -758,6 +758,17 @@ Der Mod wird mit `aibrain spawn AIBrain` gestartet; der Bot ist ein echter `Serv
 erscheint in der Spielerliste. Ein Join-Test mit einem echten Mojang-Account ist nur durch den
 Inhaber möglich; der TCP-Port antwortet als Minecraft 26.3 (Handshake-Probe).
 
+### 7.1.1 Branch-Disziplin (seit 2026-12-09, verbindlich)
+
+- Ein Arbeitsbranch lebt **maximal 48 h**; vor der ersten Änderung eines Laufs
+  `python3 scripts/branch_guard.py sync --branch <name>` (merged `origin/main` und pusht).
+- `python3 scripts/branch_guard.py report` zeigt ahead/behind/Alter; `prune --apply` löscht
+  vollständig gemergte Branches. Details: `docs/BRANCHING.md`.
+- Cron **AIBrain Branch-Hygiene** (täglich 03:10) zieht offene Branches automatisch nach und
+  löscht gemergte — die Regel hängt damit nicht an der Disziplin eines einzelnen Laufs.
+- Grund: der 26.4-Port lag ~10 h neben `main`; `BotCommands.java` und `HANDOVER.md`
+  kollidierten erst beim Merge.
+
 ## 7.1 Arbeitsweise seit 2026-12-07: Stories + Stundenlabor
 
 Die Stories in `docs/stories/` sind die **verbindliche Arbeitsliste**. Reihenfolge und

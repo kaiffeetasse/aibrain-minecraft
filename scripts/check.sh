@@ -45,6 +45,12 @@ echo "[check] python unit tests (scripts/test_*.py)"
 python3 -m unittest discover -s scripts -p 'test_*.py' || fail=1
 
 if [ "$QUICK" -eq 0 ]; then
+  echo "[check] branch guard (nur Hinweis, blockiert nicht)"
+  python3 scripts/branch_guard.py report \
+    || echo "[check] Hinweis: Branch ist stale — vor der Arbeit 'python3 scripts/branch_guard.py sync'"
+fi
+
+if [ "$QUICK" -eq 0 ]; then
   echo "[check] gradle build"
   ./gradlew build -q || fail=1
 fi
