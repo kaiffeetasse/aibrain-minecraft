@@ -73,6 +73,21 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-09 08:10–08:25 (BIZ-5: Rechtstexte als Entwurf + Footer-Disclaimer)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Lint/Tests | `deploy_web.sh`, `pnpm lint`, `tsc --noEmit`, `pnpm test` | **Exit 0**; **111 Vitest** (16 Dateien, +6 `legal.test.ts`), Smoke 8/8, `/connect` 200 + CSS 200; Build listet `/recht/{impressum,datenschutz,agb,widerruf}` als statisch vorgerendert |
+| Rechtsseiten | Playwright, Cookie-Login, 1440/390 | `/recht/impressum` 1124 px, `datenschutz` 1690 px, `agb` 1794 px, `widerruf` 1103 px hoch (1440); **genau ein `h1`** je Seite (Impressum/Datenschutzerklärung/AGB/Widerrufsbelehrung), Entwurfs-Banner auf allen vier, **0 4xx/5xx** |
+| Disclaimer | `data-testid="legal-footer"` auf `/`, `/connect`, allen Rechtsseiten | sichtbar (deutscher Hinweis + vier Links); Startseite kompakt unter der Karte, Shell unten mit Trennlinie |
+| Mobile/Dark | 390 px, `color_scheme=dark` | `scrollWidth == innerWidth` (390/390, 1440/1440); Hintergrund `lab(3.3…)`/Text `lab(93.0…)` in Dark, Themen-Tokens greifen, keine Überläufe |
+| Inhalt | `web/src/lib/legal.ts` | Datenschutz nennt Spielername, Zielserver-IP, RCON-Passwort (nur RAM, 2 h), Inventar, Cookie 12 h, Audit 90-Tage-Ziel, KI-Anbieter + EU-Hosting; AGB mit Preisen 4,99 €/50 Aufgaben und 3,99 €/Monat; Widerruf mit § 356 Abs. 5 BGB |
+| Screenshots | `docs/web/biz5-legal-{start,recht-impressum,recht-datenschutz,recht-agb,recht-widerruf,connect}-{1440,390}.png` | 12 Dateien, erzeugt aus dem laufenden Dienst auf `127.0.0.1:3101` |
+
+**Ehrliche Grenzen:** Die Texte sind **Entwurf** (Banner auf jeder Seite, „«…»" für fehlende Angaben);
+Impressum-Angaben, Widerrufs-Checkbox (BIZ-3) und Anwaltstermin fehlen bewusst — `docs/LEGAL.md`
+führt sie als offene Punkte. „Stream-Overlay" aus AC2 gibt es noch nicht (BIZ-4 baut den Stream).
+
 ### Zuletzt live geprüft — 2026-12-09 07:50–08:05 (WEB-5 AC3/AC4/AC6/AC9: Cookie-Login, Origin, viewer)
 
 | Prüfung | Kommando | Ergebnis |

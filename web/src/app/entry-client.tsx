@@ -5,6 +5,7 @@ import { loginWithToken } from "@/lib/client-auth";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Boxes, ChevronDown, ExternalLink, Loader2, PanelRightOpen, Plug, X } from "lucide-react";
 
+import { LegalFooter } from "@/components/legal-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -598,6 +599,10 @@ export function EntryClient() {
               Läuft ohne Mod-Installation auf deinem Client. Der Bot braucht die Blockmate-Mod auf dem Server und{" "}
               <span className="font-mono">online-mode=false</span>.
             </p>
+
+            <div className="mt-6 border-t border-line pt-3">
+              <LegalFooter compact />
+            </div>
           </div>
         </main>
       ) : (

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Boxes, Check, Copy, ExternalLink, FlaskConical, LayoutDashboard, Search, Server, Terminal } from "lucide-react";
 
 import { CommandPalette } from "@/components/command-palette";
+import { LegalFooter } from "@/components/legal-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/cn";
 
@@ -125,9 +126,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
             <div className="min-w-0">
               <p className="eyebrow leading-none">Blockmate</p>
-              <h1 className="truncate text-[13.5px] font-semibold leading-tight">
-                {active?.label ?? "Konsole"}
-              </h1>
+              {active ? (
+                <h1 className="truncate text-[13.5px] font-semibold leading-tight">{active.label}</h1>
+              ) : (
+                <p className="truncate text-[13.5px] font-semibold leading-tight">Blockmate</p>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -154,6 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">{children}</main>
+        <LegalFooter />
       </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
