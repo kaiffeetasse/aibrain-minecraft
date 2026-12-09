@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 06:30 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-09, 09:00 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -126,6 +126,23 @@ führt sie als offene Punkte. „Stream-Overlay" aus AC2 gibt es noch nicht (BIZ
 | Live (Free) | Account zurück auf `free` | Hinweis weg, alle Presets wählbar: Wechsel auf „Wächter“ → `ROLE guard (Wächter, specialist) || tools 14/40`, zurück auf Alleskönner `40/40`; 0 Console-Fehler, 0 4xx/5xx |
 | Deploy | `bash scripts/deploy_web.sh` | Build grün, Smoke **8/8**, `/connect` 200, CSS 200; Screenshots `~/.hermes/cache/scratch/web8/biz1-{specialist,free}-drawer-{1440,390}.png` |
 | Hinweis | Testserver | `lanserver` (RCON 25574) läuft mit altem Jar ohne `aibrain role`; Live-Tests brauchen `testserver-survival` (25576) **mit** `DEEPSEEK_API_KEY` aus `~/.hermes/.env` (BACKLOG 14) |
+
+### Zuletzt live geprüft — 2026-12-09 08:50–09:00 (WEB-1 AC1–AC9 + CON-8)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Unit | `bash scripts/check.sh --quick` | ruff 0, **75** Python-Tests grün (13 in `test_client_manager.py`) |
+| Mod-Jar | `./gradlew -p connector/mod build` | grün; `aibrain-connector-0.1.0.jar` nach `connector/client/mods` kopiert, `/connection` im Bytecode |
+| AC1 | 3 Clients `poolbot`/`poolbot2`/`AIBrain` auf `:25566` | online nach 26,1 s / parallel / 10,0 s; `rcon 25576 list` → 2 Spieler |
+| AC2 | `GET /clients/{id}/api/goto?x=603&y=101&z=600` | nach 6 s bei `[602.50, 101.0, 601.10]` = **1,21** Blöcke (RCON `Pos` identisch) |
+| AC3 | `DELETE /clients/{id}` | 202 → `stopped` in **0,1 s**, `ports.free 8→9`, Prozess weg nach ~5 s, RCON-Liste ohne den Namen |
+| AC4 | dritter `POST` bei `max=2` | 409 `pool_full`, `KnotClient` bleibt 2 |
+| AC5 | `wlbot` auf `testserver-via` (Whitelist nur `poolbot2`) | **failed/whitelist nach 21,1 s** mit echtem Servertext; Serverlog: genau ein Join-Versuch. Vorher lief das in den 120-s-`join_timeout` — jetzt `GET /connection` im Client-Mod (Commit `aed702c`) |
+| AC6 | `curl` mit/ohne Token | 401 / 401 / `GET /health` → 200 `{"ok":true,"version":"0.1.0"}` |
+| AC7 | `GET /clients/{id}/logs?tail=200` | 200, Zeile `control API` enthalten |
+| AC8 | Manager-Neustart (Prozess, nicht docker) | 0 `KnotClient`, alle früheren Clients `stopped`/`failed`, `/health` `clients:0`, `ports.free:10` |
+| AC9 | `MANAGER_ALLOW_PRIVATE=0` | 403 `target_not_allowed` für `127.0.0.1:25575` und `100.119.46.32:25565`; danach wieder `1` für die Labor-Server |
+| Grenze | Manager läuft als Prozess (`state/manager.log`), **nicht** als Compose-Dienst `connector-pool` | AC3/AC8 ohne `docker exec` geprüft; Compose-Wiring bleibt offen |
 
 ### Zuletzt live geprüft — 2026-12-09 04:10–04:30 (WEB-7 Charts + Palette, Commit)
 

@@ -8,7 +8,7 @@
 | **Aufwand** | L (3–5 Tage, inkl. Architekturentscheidung und Docker-Umbau) |
 | **Abhängig von** | CON-7 (`launch_fabric.py --game-dir`, Bot-Verzeichnisse `connector/bots/<name>/`); optional CON-6/CON-8 (`GET /connection` mit Kick-Grund und `GAVE_UP`), OPS-Epic „zweiter Testserver in Compose" (Story fehlt noch) |
 | **Quelle** | TODO P1-3, BACKLOG #9 („Server-IP eingeben, Bot joint" – Architekturentscheidung), KNOWN_ISSUES #6, #11, #12, #14, TODO „Offene Entscheidungen" 2 und 4 |
-| **Status** | offen |
+| **Status** | **fertig 2026-12-09** (AC1–AC9 live auf `testserver-survival` :25566 + `testserver-via` :25567 belegt; Manager läuft als eigener Prozess `scripts/client_manager.py --port 18790 --port-range 18800-18809`, noch **nicht** im Docker-Compose-Pool — AC3/AC8 deshalb ohne `docker exec`, s. Belege) |
 
 ## User Story
 Als Betreiber der Web-Konsole möchte ich über eine kleine HTTP-API mehrere headless
@@ -228,28 +228,49 @@ Ein Compose-Dienst `mc2` (Profil `pool-test`, Port `127.0.0.1:25567`, eigenes Da
 Linux-Maschine (HANDOVER §5).
 
 ## Akzeptanzkriterien
-- [ ] AC1 Zwei Clients parallel: `POST /clients {"server":"mc:25565","username":"headlessbot"}` und
+- [x] AC1 Zwei Clients parallel: `POST /clients {"server":"mc:25565","username":"headlessbot"}` und
   `{"server":"mc2:25565","username":"poolbot2"}` erreichen beide `status:"online"` in ≤ 120 s.
   `python3 scripts/rcon.py "list"` (mc) zeigt `headlessbot`, RCON auf mc2 zeigt `poolbot2`.
-- [ ] AC2 Steuerbar: `GET /clients/{id}/api/goto?x=…&y=…&z=…` bewegt den Client. Nach ≤ 60 s liegt
+  **2026-12-09 live:** `poolbot` online nach 26,1 s, `poolbot2` parallel, `AIBrain` nach 10,0 s;
+  `rcon.py --port 25576 list` → „There are 2 of a max of 20 players online: poolbot2, AIBrain".
+- [x] AC2 Steuerbar: `GET /clients/{id}/api/goto?x=…&y=…&z=…` bewegt den Client. Nach ≤ 60 s liegt
   `data get entity headlessbot Pos` (RCON) höchstens 1,5 Blöcke vom Ziel entfernt.
-- [ ] AC3 Sauber beendbar: Nach `DELETE /clients/{id}` meldet `GET /clients/{id}` in ≤ 20 s
+  **2026-12-09 live:** `goto` von `[600.3, 101.0, 600.7]` nach `[603,101,600]`; nach 6 s
+  `data get entity poolbot Pos` = `[602.50, 101.0, 601.10]` → **1,21 Blöcke** Abstand.
+- [x] AC3 Sauber beendbar: Nach `DELETE /clients/{id}` meldet `GET /clients/{id}` in ≤ 20 s
   `stopped`. `docker exec aibrain-connector-pool pgrep -f "connector.port=18800"` ist leer,
   RCON `list` enthält den Namen nicht mehr, `/health` zeigt `ports.free` wieder um 1 höher.
-- [ ] AC4 Grenze: Ein dritter `POST /clients` bei `MANAGER_MAX_CLIENTS=2` liefert 409 `pool_full`.
+  **2026-12-09 live (ohne docker exec):** `DELETE` → 202, Status `stopped/pid=null` nach **0,1 s**,
+  `ports.free 8 → 9`, `pgrep -f connector.port=18802` leer nach ~5 s (SIGTERM, Client fährt
+  seine Welt noch herunter), `rcon list` ohne `AIBrain`.
+- [x] AC4 Grenze: Ein dritter `POST /clients` bei `MANAGER_MAX_CLIENTS=2` liefert 409 `pool_full`.
   `pgrep -c KnotClient` bleibt 2.
-- [ ] AC5 Whitelist-Fehler: Ein nicht gelisteter Name liefert in ≤ 60 s `status:"failed"`,
+  **2026-12-09 live:** dritter `POST` → `409 {"error":"pool_full"}`, `KnotClient`-Prozesse blieben 2.
+- [x] AC5 Whitelist-Fehler: Ein nicht gelisteter Name liefert in ≤ 60 s `status:"failed"`,
   `errorCode:"whitelist"`, kein laufender Prozess. Das Server-Log zeigt danach keine weiteren
   Join-Versuche dieses Namens.
-- [ ] AC6 Auth: `curl -i :18790/clients` ohne Token → 401, mit falschem Token → 401, `GET /health`
+  **2026-12-09 live:** `wlbot` auf `testserver-via` (Whitelist = nur `poolbot2`) → `starting` →
+  `connecting` (11 s) → **`failed/whitelist` nach 21,1 s**, `error` = echter Servertext
+  „You are not white-listed on this server!", `pid=null`; Serverlog zeigt **einen** Versuch
+  („Disconnecting wlbot … You are not white-listed") und danach nichts. Ohne CON-8-`/connection`
+  wäre das erst nach dem 120-s-`join_timeout` aufgefallen (Commit `aed702c`).
+- [x] AC6 Auth: `curl -i :18790/clients` ohne Token → 401, mit falschem Token → 401, `GET /health`
   ohne Token → 200 mit genau den Schlüsseln `ok` und `version`.
-- [ ] AC7 Logs: `GET /clients/{id}/logs?tail=200` enthält die Zeile
+  **2026-12-09 live:** 401 / 401 / 200 `{"ok":true,"version":"0.1.0"}` (Zusatzschlüssel nur mit Token).
+- [x] AC7 Logs: `GET /clients/{id}/logs?tail=200` enthält die Zeile
   `[connector] control API on 127.0.0.1:18800`.
-- [ ] AC8 Neustart des Managers (`docker compose restart connector-pool`): danach gibt es keine
+  **2026-12-09 live:** `GET /clients/c-…/logs?tail=200` → 200, Zeile enthalten.
+- [x] AC8 Neustart des Managers (`docker compose restart connector-pool`): danach gibt es keine
   verwaisten `KnotClient`-Prozesse, und `GET /clients` zeigt alle früheren Clients als `stopped`.
   Ein Restart beendet den Container und damit alle Kindprozesse.
-- [ ] AC9 Privatziel gesperrt: Mit `MANAGER_ALLOW_PRIVATE=0` liefert
+  **2026-12-09 live (Prozess-Neustart statt `docker compose restart connector-pool`, s. Status):**
+  Manager beendet → 0 `KnotClient`, `GET /clients` zeigt **alle** früheren Clients als
+  `stopped`/`failed` (u. a. `AIBrain` → `stopped`), `/health` `clients:0`, `ports.free:10`.
+- [x] AC9 Privatziel gesperrt: Mit `MANAGER_ALLOW_PRIVATE=0` liefert
   `POST /clients {"server":"127.0.0.1:25575",…}` 403 `target_not_allowed`.
+  **2026-12-09 live:** mit `MANAGER_ALLOW_PRIVATE=0` → 403 `target_not_allowed` für
+  `127.0.0.1:25575` **und** `100.119.46.32:25565` (Tailnet); danach Manager wieder mit `1`
+  gestartet, weil die Labor-Server lokal laufen.
 
 ## Testplan
 - **Unit:** `scripts/test_client_manager.py` (neu, `unittest`, Aufruf
