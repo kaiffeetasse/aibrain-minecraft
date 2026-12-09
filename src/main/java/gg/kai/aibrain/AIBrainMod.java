@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import gg.kai.aibrain.agent.AgentController;
 import gg.kai.aibrain.bot.BotManager;
 import gg.kai.aibrain.bot.TaskManager;
+import gg.kai.aibrain.chat.IngameChat;
 import gg.kai.aibrain.command.BotCommands;
 import gg.kai.aibrain.config.AIBrainConfig;
 
@@ -26,6 +27,8 @@ public final class AIBrainMod implements ModInitializer {
 		AIBrainConfig.load();
 		BotManager.initialize();
 		BotCommands.register();
+		// Ingame-Chat: „AIBrain <Auftrag>“ startet eine Aufgabe (ohne Slash).
+		IngameChat.register();
 		ServerLifecycleEvents.SERVER_STARTED.register(BotManager::onServerStarted);
 		ServerLifecycleEvents.SERVER_STOPPING.register(BotManager::onServerStopping);
 		// TOK-3: reflexes decide before the task manager ticks, so an attack is
@@ -37,6 +40,6 @@ public final class AIBrainMod implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(gg.kai.aibrain.skill.SkillRunner::tick);
 		ServerTickEvents.END_SERVER_TICK.register(gg.kai.aibrain.guard.Guard::tick);
 		gg.kai.aibrain.memory.GuideStore.load();
-		LOGGER.info("AIBrain Companion initialized (Minecraft 26.3, server-side)");
+		LOGGER.info("AIBrain Companion initialized (Minecraft 26.4, server-side, ingame chat active)");
 	}
 }
