@@ -78,7 +78,7 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | Prüfung | Kommando | Ergebnis |
 |---|---|---|
 | Build/Deploy | `bash scripts/deploy_web.sh` | Build grün, Smoke **8/8**, `/connect` 200, CSS 200 |
-| Themes | Playwright 1440×900 und 390×844, `/`, `/connect`, `/dashboard`, `/sessions` | `documentElement.classList` folgt System (`prefers-color-scheme: dark`) ohne Speicher, Toggle setzt `blockmate-theme`, Reload behält Wahl; `scrollWidth == innerWidth` überall, **0** 4xx/5xx, keine Console-Fehler |
+| Themes | Playwright 1440×900 und 390×844, `/`, `/connect`, `/dashboard`, `/sessions` | `documentElement.classList` folgt System (`prefers-color-scheme: dark`) ohne Speicher, Toggle setzt `blockmate-theme`, Reload behält Wahl; `scrollWidth == innerWidth` überall, **0** 4xx/5xx (Kontext mit gespeichertem Code; ein frischer Einstieg erhält designgemäß 401, bis der Code inline steht), keine Console-Fehler |
 | Kontrast | eigenes OKLCH→sRGB→WCAG-Skript | hell ≥ 4,79:1, dunkel ≥ 6,10:1 für alle Text/Fläche-Paare; Primär-Button hell 4,79:1, dunkel 7,26:1 |
 | Token-Audit | `getComputedStyle` | Karten `lab(6.67 …)` auf `lab(3.35 …)` (dunkel), Primär-Button-Text = `--bg` statt `white`; keine hartkodierten Hell-Werte mehr in `ui/*` |
 | Regression | `pnpm test`, `pnpm lint` | 61 Tests grün, ESLint 0 Fehler (vorher 1 Fehler in `/connect`) |
