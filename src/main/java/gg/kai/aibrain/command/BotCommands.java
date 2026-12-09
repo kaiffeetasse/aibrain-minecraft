@@ -2,6 +2,7 @@ package gg.kai.aibrain.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.LongArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,6 +31,12 @@ public final class BotCommands {
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("aibrain")
 			.requires(new PermissionProviderCheck<CommandSourceStack>(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
+			.then(Commands.literal("reload")
+				.executes(context -> {
+					String answer = gg.kai.aibrain.agent.AgentController.hotReload();
+					context.getSource().sendSuccess(() -> Component.literal(answer), false);
+					return 1;
+				}))
 			.then(Commands.literal("spawn")
 				.executes(context -> spawn(context.getSource(), "AIBrain"))
 				.then(Commands.argument("name", StringArgument.word())
@@ -44,6 +51,26 @@ public final class BotCommands {
 					context.getSource().sendSuccess(() -> Component.literal(removed ? "AIBrain entfernt." : "Kein AIBrain aktiv."), true);
 					return removed ? 1 : 0;
 				}))
+			// WEB-3: structured JSON for the web hub. One line per answer.
+			.then(Commands.literal("live")
+				.executes(context -> {
+					String json = gg.kai.aibrain.agent.AgentController.liveSnapshot();
+					context.getSource().sendSuccess(() -> Component.literal(json), false);
+					return 1;
+				}))
+			.then(Commands.literal("events")
+				.then(Commands.argument("since", LongArgument.longArg(0))
+					.executes(context -> events(context.getSource(),
+						LongArgument.getLong(context, "since"), 50))
+					.then(Commands.argument("limit", IntegerArgument.integer(1, 100))
+						.executes(context -> events(context.getSource(),
+							LongArgument.getLong(context, "since"),
+							IntegerArgument.getInteger(context, "limit"))))))
+			.then(Commands.literal("history")
+				.executes(context -> history(context.getSource(), 20))
+				.then(Commands.argument("limit", IntegerArgument.integer(1, 50))
+					.executes(context -> history(context.getSource(),
+						IntegerArgument.getInteger(context, "limit")))))
 			.then(Commands.literal("goto")
 				.then(Commands.argument("x", IntegerArgument.integer())
 					.then(Commands.argument("y", IntegerArgument.integer())
@@ -476,6 +503,18 @@ public final class BotCommands {
 			gg.kai.aibrain.bot.TaskManager.lastResult()
 		);
 		source.sendSuccess(() -> Component.literal(text), false);
+		return 1;
+	}
+
+	private static int events(CommandSourceStack source, long since, int limit) {
+		String json = gg.kai.aibrain.agent.AgentController.eventsSince(since, limit);
+		source.sendSuccess(() -> Component.literal(json), false);
+		return 1;
+	}
+
+	private static int history(CommandSourceStack source, int limit) {
+		String json = gg.kai.aibrain.agent.AgentController.history(limit);
+		source.sendSuccess(() -> Component.literal(json), false);
 		return 1;
 	}
 }

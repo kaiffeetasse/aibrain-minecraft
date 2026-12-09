@@ -36,6 +36,9 @@ public final class AgentController {
 	private static final ToolRegistry REGISTRY = new ToolRegistry();
 	/** BIZ-2: null = all-rounder, otherwise the active specialist preset. */
 	private static volatile RolePreset role;
+	/** Prompt aus prompt.md im Config-Ordner; null = eingebauter Text. */
+	private static volatile String promptOverride;
+	private static volatile boolean promptLoadTried;
 	/** Registry the model sees right now: REGISTRY or a role subset of it. */
 	private static volatile ToolRegistry active = REGISTRY;
 	/**
@@ -121,6 +124,39 @@ public final class AgentController {
 	}
 
 	/** Re-reads the active role JSON (AC5: edit the preset, no restart). */
+	/**
+	 * Prompt und Daten ohne Server-Neustart neu laden: <config>/aibrain/prompt.md,
+	 * Rollen-Presets, Guides, Guard-Regeln. Java-Code lässt sich damit nicht
+	 * tauschen — dafür muss der Server einmal neu starten.
+	 */
+	public static synchronized String hotReload() {
+		String prompt = reloadPrompt();
+		String roleAnswer = reloadRole();
+		gg.kai.aibrain.memory.GuideStore.load();
+		String guardAnswer = gg.kai.aibrain.guard.Guard.reload();
+		return "RELOAD " + prompt + " || " + roleAnswer + " || guides neu geladen || " + guardAnswer;
+	}
+
+	/** Liest prompt.md; fehlt sie, gilt wieder der eingebaute Prompt. */
+	public static String reloadPrompt() {
+		try {
+			java.nio.file.Path file = gg.kai.aibrain.config.AIBrainConfig.getDataDirectory().resolve("prompt.md");
+			if (!java.nio.file.Files.isRegularFile(file)) {
+				promptOverride = null;
+				return "prompt: eingebauter Text (keine prompt.md)";
+			}
+			String text = java.nio.file.Files.readString(file).strip();
+			if (text.isEmpty()) {
+				promptOverride = null;
+				return "prompt: prompt.md ist leer, eingebauter Text gilt";
+			}
+			promptOverride = text;
+			return "prompt: prompt.md geladen (" + text.length() + " Zeichen)";
+		} catch (java.io.IOException error) {
+			return "prompt: FEHLER " + error.getMessage();
+		}
+	}
+
 	public static synchronized String reloadRole() {
 		RolePreset current = role;
 		if (current == null) {
@@ -159,6 +195,9 @@ public final class AgentController {
 	private static State state = State.IDLE;
 	private static final List<JsonObject> history = new ArrayList<>();
 	private static String taskText = "";
+	/** WEB-3: where the task came from and when it started (live snapshot). */
+	private static volatile String taskSource = "command";
+	private static volatile String taskStartedAt;
 	private static int step;
 	private static String lastCallSignature = "";
 	private static int sameCallCount;
@@ -232,6 +271,15 @@ public final class AgentController {
 		lastTaskId = taskId;
 		meter().start(taskId, task, source, "A");
 		taskText = task;
+		taskSource = source;
+		taskStartedAt = java.time.LocalDateTime.now()
+			.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+		JsonObject started = new JsonObject();
+		started.addProperty("id", taskId);
+		started.addProperty("text", EventLog.clip(task));
+		started.addProperty("source", source);
+		started.addProperty("role", role == null ? RolePreset.ALLROUNDER : role.id());
+		EventLog.record("task_started", started);
 		step = 0;
 		lastCallSignature = "";
 		sameCallCount = 0;
@@ -270,6 +318,11 @@ public final class AgentController {
 		resetWait();
 		pendingCalls = new ArrayList<>();
 		lastResult = "FAIL agent: cancelled";
+		JsonObject stopped = new JsonObject();
+		stopped.addProperty("ok", false);
+		stopped.addProperty("reason", "cancelled");
+		stopped.addProperty("steps", step);
+		EventLog.record("task_finished", stopped);
 		broadcast("[AIBrain] Task cancelled.");
 		AIBrainMod.LOGGER.info("Agent task cancelled");
 	}
@@ -291,6 +344,67 @@ public final class AgentController {
 	/** BIZ-1: the id the ledger uses to find this task in {@code usage.jsonl}. */
 	public static String lastTaskId() {
 		return lastTaskId;
+	}
+
+	// --- WEB-3: live snapshot, event tail, history --------------------------
+
+	/** {@code aibrain live}: one JSON document for the web hub (WEB-3 3a). */
+	public static String liveSnapshot() {
+		AIBrainPlayer bot = BotManager.getBot();
+		JsonObject snapshot = null;
+		if (bot != null && !bot.isRemoved()) {
+			snapshot = CoreTools.snapshot(bot);
+			// The web snapshot deliberately omits entities: 3500 bytes is the cap.
+			snapshot.remove("entities");
+		}
+		boolean busyNow = state != State.IDLE;
+		String stateName = switch (state) {
+			case IDLE -> "idle";
+			case THINKING -> "thinking";
+			case ACTING -> "acting";
+		};
+		JsonObject json = LiveJson.build(stateName, busyNow ? status() : "idle", lastResult,
+			busyNow ? lastTaskId : null, taskText, taskSource, step, maxSteps(), taskStartedAt,
+			snapshot, null, null, EventLog.lastSeq());
+		return LiveJson.fit(json).toString();
+	}
+
+	/** {@code aibrain events <since> [limit]}: everything after {@code since}. */
+	public static String eventsSince(long since, int limit) {
+		JsonObject json = new JsonObject();
+		JsonArray events = new JsonArray();
+		for (JsonObject event : EventLog.since(since, limit)) {
+			events.add(event);
+		}
+		json.add("events", events);
+		json.addProperty("next", EventLog.lastSeq());
+		// Drop the oldest entries until the answer fits one RCON write.
+		while (LiveJson.size(json) > LiveJson.MAX_BYTES && !events.isEmpty()) {
+			events.remove(0);
+			json.addProperty("truncated", true);
+		}
+		return json.toString();
+	}
+
+	/** {@code aibrain history [limit]}: the last tasks from {@code usage.jsonl}. */
+	public static String history(int limit) {
+		JsonObject json = new JsonObject();
+		JsonArray tasks = new JsonArray();
+		try {
+			java.nio.file.Path file = AIBrainConfig.getDataDirectory()
+				.resolve("telemetry").resolve("usage.jsonl");
+			for (JsonObject task : HistoryTail.read(file, limit)) {
+				tasks.add(task);
+			}
+		} catch (java.io.IOException error) {
+			json.addProperty("error", "history unreadable: " + error.getMessage());
+		}
+		json.add("tasks", tasks);
+		while (LiveJson.size(json) > LiveJson.MAX_BYTES && !tasks.isEmpty()) {
+			tasks.remove(0);
+			json.addProperty("truncated", true);
+		}
+		return json.toString();
 	}
 
 	/** Last {@code usage.jsonl} line, or a hint when nothing was measured yet. */
@@ -549,6 +663,10 @@ public final class AgentController {
 			}
 			ToolCallResult result;
 			meter().addToolCall(name);
+			JsonObject called = new JsonObject();
+			called.addProperty("name", name);
+			called.addProperty("args", EventLog.clipJson(args));
+			EventLog.record("tool_call", called);
 			try {
 				result = tool.call(bot, args);
 			} catch (Exception exception) {
@@ -610,6 +728,10 @@ public final class AgentController {
 	}
 
 	private static void appendToolResult(String callId, String content) {
+		JsonObject done = new JsonObject();
+		done.addProperty("ok", content != null && content.trim().startsWith("{\"ok\":true"));
+		done.addProperty("text", EventLog.clip(content));
+		EventLog.record("tool_result", done);
 		JsonObject toolMessage = new JsonObject();
 		toolMessage.addProperty("role", "tool");
 		toolMessage.addProperty("tool_call_id", callId);
@@ -633,6 +755,11 @@ public final class AgentController {
 		pending = null;
 		lastResult = "OK agent: " + summary;
 		TaskManager.setLastResult(lastResult);
+		JsonObject finished = new JsonObject();
+		finished.addProperty("ok", true);
+		finished.addProperty("summary", EventLog.clip(summary));
+		finished.addProperty("steps", step);
+		EventLog.record("task_finished", finished);
 		broadcast("[AIBrain] " + summary);
 		AIBrainMod.LOGGER.info("Agent finished: {}", summary);
 	}
@@ -645,6 +772,11 @@ public final class AgentController {
 		pending = null;
 		lastResult = "FAIL agent: " + reason;
 		TaskManager.setLastResult(lastResult);
+		JsonObject failed = new JsonObject();
+		failed.addProperty("ok", false);
+		failed.addProperty("reason", EventLog.clip(reason));
+		failed.addProperty("steps", step);
+		EventLog.record("task_finished", failed);
 		broadcast("[AIBrain] Task failed: " + reason);
 		AIBrainMod.LOGGER.warn("Agent failed: {}", reason);
 	}
@@ -719,6 +851,14 @@ public final class AgentController {
 	}
 
 	private static String systemPrompt() {
+		if (!promptLoadTried) {
+			promptLoadTried = true;
+			reloadPrompt();
+		}
+		String override = promptOverride;
+		if (override != null && !override.isBlank()) {
+			return override;
+		}
 		return """
 			You are AIBrain, an autonomous Minecraft Java player on a multiplayer server.
 			You control exactly one player through tools. You have no screen and no keyboard:

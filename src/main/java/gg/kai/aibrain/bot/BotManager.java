@@ -297,6 +297,15 @@ public final class BotManager {
 		String deathMessage = source.getLocalizedDeathMessage(player).getString();
 		lastDeathMessage = deathMessage;
 		AIBrainMod.LOGGER.info("Virtual player '{}' died: {}", player.getGameProfile().name(), deathMessage);
+		// WEB-3: the web event feed shows the death with the exact position.
+		com.google.gson.JsonObject death = new com.google.gson.JsonObject();
+		death.addProperty("text", gg.kai.aibrain.agent.EventLog.clip(deathMessage));
+		com.google.gson.JsonArray pos = new com.google.gson.JsonArray();
+		pos.add(Math.round(player.getX() * 10.0) / 10.0);
+		pos.add(Math.round(player.getY() * 10.0) / 10.0);
+		pos.add(Math.round(player.getZ() * 10.0) / 10.0);
+		death.add("pos", pos);
+		gg.kai.aibrain.agent.EventLog.record("bot_died", death);
 		if (!AIBrainConfig.autoRespawn() || bot == null || server == null) {
 			return;
 		}

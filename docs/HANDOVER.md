@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 11:25 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-09, 12:05 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -73,6 +73,28 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-09 11:30–12:05 (WEB-3 3a: Mod-Daten als JSON)
+
+- Drei neue RCON-Befehle liefern strukturierte Daten statt Freitext (alles eine Zeile JSON, ≤ 3500 B
+  gekappt): `aibrain live` (v/ts, `agent` mit `state|detail|lastResult|task{id,text,source,step,maxSteps,startedAt}`,
+  `bot{pos,dimension,health,food,held,gamemode,inventory}`, `mode`, `queue`, `eventSeq`),
+  `aibrain events <since> [limit]` (Ringpuffer: `task_started/tool_call/tool_result/task_finished/bot_died`,
+  `next` = letzte Sequenznummer) und `aibrain history [limit]` (letzte Zeilen aus `telemetry/usage.jsonl`
+  mit `task_id/source/outcome/duration_ms`, auch nach Serverneustart).
+- Java: `EventLog` (Ringpuffer + `clip`/`clipJson`), `LiveJson` (`build`/`fit`, Kappung erst Inventar von
+  kleinen Stacks, dann ganz, dann `truncated:true`), `HistoryTail` (`@TempDir`-Test, kaputte Zeilen werden
+  übersprungen); `taskSource`/`taskStartedAt` im `AgentController`, `bot_died` mit Position in `BotManager`.
+- Beleg: **216 JUnit grün** (`./gradlew test --rerun-tasks`, 35 Klassen), `./gradlew build` grün; live auf
+  Fabric 26.4: `testserver-264` (Spiel 25567/RCON 25577) `aibrain live` 285 B, `bot.pos` ==
+  `data get entity AIBrain Pos` (Δ 0,000), Inventar == `data get entity AIBrain Inventory`, `events` mit
+  den vier Task-Ereignissen, `history` 388 B — 21/21 Checks. Nachprüfung 12:05 auf `lanserver`
+  (25565/RCON 25574, dort ist gerade kein Bot gespawnt): `aibrain live` → `{"v":1,…,"bot":null,"queue":[]}`,
+  `aibrain events 0 5` → `{"events":[],"next":0}`, `aibrain history 2` → zwei Zeilen mit
+  `outcome:"OK"`/`source:"command"`.
+- Einschränkung: `aibrain queue list` gibt es noch nicht (CMP-1/3c), das Web pollt weiter `/api/session`
+  (SSE-Hub ist 3b). RCON im pause-Modus („Server empty … pausing") antwortet nur über `::1`,
+  `127.0.0.1` wird abgelehnt — beim Prüfen `--host ::1` verwenden.
 
 ### Zuletzt live geprüft — 2026-12-09 11:18–11:21 (WEB-8: Live-Zeile, Stopp, Kauf-Hinweis im Chat)
 

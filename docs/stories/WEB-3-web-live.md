@@ -8,7 +8,7 @@
 | **Aufwand** | XL. In drei Teile schneiden: **3a** Mod-Daten (`aibrain live/events/queue/history`, M), **3b** Live-Hub + SSE + Status/Inventar (M), **3c** Queue-, Verlauf- und Karten-UI (M) |
 | **Abhängig von** | WEB-5 (Cookie-Login, weil `EventSource` keine Header senden kann); TOK-1 (`usage.jsonl` als Verlauf, `task_id`, `source`); CMP-1 (`WorkQueue`, Modus im Status). Optional: WEB-6 (Kostenspalte), WEB-2 (Connector-Sessions als zweite Quelle), CON-3 (`/inventory` im Connector) |
 | **Quelle** | VISION §3 (Webinterface live: Status, Queue, Verlauf, Karte), VISION H2, TODO P1-4 („Status aktualisiert sich ohne Reload") |
-| **Status** | offen |
+| **Status** | **3a fertig (2026-12-09)** — Mod-Daten als JSON: `aibrain live` (ein Dokument, ≤ 3500 B, Position/Dimension/HP/Food/Inventar/Agent-Aufgabe/events-Seq), `aibrain events <since> [limit]` (Ringpuffer) und `aibrain history [limit]` (letzte `usage.jsonl`-Zeilen mit `outcome`/`source`/`task_id`); `bot_died` im Ereignisfeed. Belege: 3 neue Testklassen (`EventLogTest`, `HistoryTailTest`, `LiveJsonTest`, Größenkappung), `./gradlew build` grün, `./gradlew test --rerun-tasks` grün (216 Tests); live auf Fabric 26.4 (`testserver-264`, Spiel 25567 / RCON 25577): `aibrain live` 285 B gültiges JSON, `bot.pos` == `data get entity AIBrain Pos` (Δ 0,000), Inventar == `data get entity AIBrain Inventory`; `aibrain events` liefert `task_started/tool_call/tool_result/task_finished`, `aibrain history` 388 B mit `task_id/outcome/source` — 21/21 Checks. **Offen: 3b (SSE-Hub `/api/live`, Kacheln), 3c (Queue-/Verlaufs-/Karten-UI)**; AC2–AC8 noch nicht abgehakt. |
 
 ## User Story
 Als Spieler, der neben Minecraft die Web-Konsole offen hat, möchte ich live sehen, wo der Bot ist,
