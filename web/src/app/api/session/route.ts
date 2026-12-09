@@ -171,10 +171,15 @@ async function snapshot(host: string, port: number, password: string, bot: strin
   const status = await rconWith(target, "aibrain status").catch(
     (error: Error) => `status failed: ${error.message}`,
   );
+  // WEB-8 live: a free-text task never appears in `TaskManager`, so the chat
+  // needs the agent loop state (thinking step x/y) to show that work is running.
+  const agent = await rconWith(target, "aibrain agent").catch(
+    (error: Error) => `agent failed: ${error.message}`,
+  );
   const role = await rconWith(target, "aibrain role").catch(
     (error: Error) => `role failed: ${error.message}`,
   );
-  return { players, status, role, bot };
+  return { players, status, agent, role, bot };
 }
 
 export async function GET(request: Request) {
@@ -225,6 +230,7 @@ const ACTION_CLASS: Record<string, LimitClass> = {
   skill: "task",
   spawn: "command",
   role: "command",
+  stop: "command",
   guard: "command",
   remove: "command",
 };
@@ -482,6 +488,14 @@ export async function POST(request: Request) {
     });
     if (response.status === 200) auditOk(request, "session.skill", `${skill} ${payload}`);
     return response;
+  }
+
+  if (action === "stop") {
+    // WEB-8 live: the chat's stop button. Cancels the running task only — the
+    // session and the spawned bot stay, so the next task can start right away.
+    const output = await rconWith(target, "aibrain stop", 15000);
+    auditOk(request, "session.stop");
+    return noStore({ ok: true, output });
   }
 
   if (action === "guard") {

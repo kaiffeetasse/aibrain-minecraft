@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanTask, parseEntryAddress } from "../entry";
+import { cleanTask, liveActivity, needsUpgrade, parseAgentLine, parseEntryAddress, parseStatusLine, plainActivity } from "../entry";
 
 describe("parseEntryAddress (WEB-8)", () => {
   it("derives the RCON port from a bare host", () => {
@@ -51,5 +51,107 @@ describe("cleanTask", () => {
   it("flattens newlines and quotes and caps the length", () => {
     expect(cleanTask('  fäll 10 "Bäume"\nund bring sie hin  ')).toBe("fäll 10 Bäume und bring sie hin");
     expect(cleanTask("x".repeat(700)).length).toBe(500);
+  });
+});
+
+describe("parseStatusLine (WEB-8 live)", () => {
+  const line =
+    "AIBrain 'AIBrain' | Pos 344.6 101.0 600.3 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task gather_wood[7/20 logs, tree 21 99 -3] | Last OK 04:29:51 {\"gained\":20}";
+
+  it("reads position, the running task and the last result", () => {
+    expect(parseStatusLine(line)).toEqual({
+      pos: "345 / 101 / 600",
+      task: "gather_wood[7/20 logs, tree 21 99 -3]",
+      last: 'OK 04:29:51 {"gained":20}',
+    });
+  });
+
+  it("treats an idle bot as having no task", () => {
+    const idle = "AIBrain 'AIBrain' | Pos 0.0 64.0 0.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task idle | Last no task yet";
+    expect(parseStatusLine(idle)).toEqual({ pos: "0 / 64 / 0", task: null, last: null });
+  });
+
+  it("keeps the task when the mod has not finished anything yet", () => {
+    const running =
+      "AIBrain 'AIBrain' | Pos 1.0 2.0 3.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task thinking (step 2/40) | Last no task yet";
+    expect(parseStatusLine(running).task).toBe("thinking (step 2/40)");
+    expect(parseStatusLine(running).last).toBeNull();
+  });
+
+  it("returns nulls for an empty answer (bot not spawned)", () => {
+    expect(parseStatusLine(undefined)).toEqual({ pos: null, task: null, last: null });
+    expect(parseStatusLine("Kein AIBrain aktiv.")).toEqual({ pos: null, task: null, last: null });
+  });
+});
+
+describe("parseAgentLine (WEB-8 live)", () => {
+  it("reads the agent loop state and the task manager line", () => {
+    const line = "AGENT busy || task gather_wood[7/20 logs] || thinking (step 2/40) || OK 04:29:51 {\"gained\":20}";
+    expect(parseAgentLine(line)).toEqual({
+      busy: true,
+      state: "thinking (step 2/40)",
+      task: "gather_wood[7/20 logs]",
+    });
+  });
+
+  it("is idle without a running task", () => {
+    expect(parseAgentLine("AGENT idle || task idle || FAIL agent: no API key || FAIL agent: no API key")).toEqual({
+      busy: false,
+      state: "FAIL agent: no API key",
+      task: null,
+    });
+  });
+
+  it("has no state for an empty answer", () => {
+    expect(parseAgentLine(undefined)).toEqual({ busy: false, state: "", task: null });
+  });
+});
+
+describe("plainActivity", () => {
+  it("translates the agent loop states", () => {
+    expect(plainActivity("thinking (step 3/40)")).toBe("denkt nach · Schritt 3/40");
+    expect(plainActivity("acting: gather_wood[2/20 logs]")).toBe("arbeitet · gather_wood[2/20 logs]");
+    expect(plainActivity("FAIL agent: no API key")).toBe("FAIL agent: no API key");
+  });
+});
+
+describe("liveActivity (WEB-8 chat line)", () => {
+  const status = (task: string) =>
+    `AIBrain 'AIBrain' | Pos 1.0 2.0 3.0 | HP 20.0 | Food 20 | Dim minecraft:overworld | Mode survival | Task ${task} | Last no task yet`;
+
+  it("prefers the skill progress from the task manager", () => {
+    expect(liveActivity(status("gather_wood[7/20 logs]"), "AGENT busy || task gather_wood[7/20 logs] || acting: gather_wood[7/20 logs] || –")).toBe(
+      "gather_wood[7/20 logs]",
+    );
+  });
+
+  it("falls back to the agent loop for free-text tasks", () => {
+    expect(liveActivity(status("idle"), "AGENT busy || task idle || thinking (step 2/200) || agent running: \"…\"")).toBe(
+      "denkt nach · Schritt 2/200",
+    );
+  });
+
+  it("shows nothing while the bot is idle", () => {
+    expect(liveActivity(status("idle"), "AGENT idle || task idle || FAIL agent: no API key || FAIL agent: no API key")).toBeNull();
+    expect(liveActivity(status("idle"), undefined)).toBeNull();
+  });
+
+  it("never shows the internal placeholder", () => {
+    expect(liveActivity(status("idle"), "AGENT busy || task idle || task idle || task idle")).toBeNull();
+  });
+});
+
+describe("needsUpgrade", () => {
+  it("links to the plans for quota and role refusals", () => {
+    expect(needsUpgrade("quota_exhausted", 429)).toBe(true);
+    expect(needsUpgrade("role_not_entitled", 403)).toBe(true);
+    expect(needsUpgrade("role_not_allowed", 403)).toBe(true);
+    expect(needsUpgrade("anything", 429)).toBe(true);
+  });
+
+  it("stays quiet for ordinary errors", () => {
+    expect(needsUpgrade("unreachable", 502)).toBe(false);
+    expect(needsUpgrade("invalid_server", 400)).toBe(false);
+    expect(needsUpgrade(undefined, 200)).toBe(false);
   });
 });

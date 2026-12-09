@@ -63,3 +63,87 @@ export const DEFAULT_BOT = "AIBrain";
 export function cleanTask(input: string): string {
   return input.replace(/["\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
 }
+
+export type BotStatus = {
+  /** Rounded block position, ready for display. */
+  pos: string | null;
+  /** Current work (`gather_wood[7/20 logs]`), null when the bot is idle. */
+  task: string | null;
+  /** Last finished task line (`OK 12:00:01 {…}`), null when there is none. */
+  last: string | null;
+};
+
+/**
+ * One `aibrain status` line ->
+ * `AIBrain 'AIBrain' | Pos 1.5 2.0 3.0 | HP 20.0 | Food 20 | Dim … | Mode … | Task … | Last …`.
+ *
+ * WEB-8 live: the entry chat shows what the agent is doing right now instead
+ * of three pulsing dots. Parsing lives here (not in the component) so the
+ * format is pinned by tests — the mod owns it.
+ */
+export function parseStatusLine(line: string | null | undefined): BotStatus {
+  if (!line) return { pos: null, task: null, last: null };
+  const pos = line.match(/\bPos (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/);
+  const task = line.match(/ \| Task (.*?)(?: \| Last |$)/);
+  const last = line.match(/ \| Last (.*)$/);
+  const taskText = task?.[1]?.trim() ?? "";
+  const lastText = last?.[1]?.trim() ?? "";
+  return {
+    pos: pos ? `${Math.round(Number(pos[1]))} / ${Math.round(Number(pos[2]))} / ${Math.round(Number(pos[3]))}` : null,
+    task: taskText && taskText !== "idle" ? taskText : null,
+    last: lastText && lastText !== "no task yet" ? lastText : null,
+  };
+}
+
+export type AgentLine = {
+  busy: boolean;
+  /** `thinking (step 2/40)` / `acting: …` while the loop runs, else the last result. */
+  state: string;
+  /** What the task manager works on (`task idle` → null). */
+  task: string | null;
+};
+
+/**
+ * `AGENT idle || task gather_wood[3/20 logs] || thinking (step 2/40) || OK …`
+ * (BotCommands `aibrain agent`). The live line in the chat needs the agent loop
+ * state, because a free-text task never shows up in `TaskManager`.
+ */
+export function parseAgentLine(line: string | null | undefined): AgentLine {
+  if (!line) return { busy: false, state: "", task: null };
+  const parts = line.split("||").map((part) => part.trim());
+  const state = (parts[0] ?? "").replace(/^AGENT\s*/i, "").trim();
+  const taskText = (parts[1] ?? "").replace(/^task\s*/i, "").trim();
+  return {
+    busy: state !== "idle" && state !== "",
+    state: parts[2] ?? "",
+    task: taskText && taskText !== "idle" ? taskText : null,
+  };
+}
+
+/** `thinking (step 2/40)` → `denkt nach · Schritt 2/40`; anything else stays. */
+export function plainActivity(state: string): string {
+  const thinking = state.match(/^thinking \(step (\d+)\/(\d+)\)$/);
+  if (thinking) return `denkt nach · Schritt ${thinking[1]}/${thinking[2]}`;
+  if (state.startsWith("acting:")) return `arbeitet ·${state.slice("acting:".length)}`;
+  return state;
+}
+
+/**
+ * What the chat's live line shows: `TaskManager` progress for skill runs, the
+ * agent loop state for free-text runs, nothing when the bot is idle. Internal
+ * placeholders (`task idle`) never reach the user.
+ */
+export function liveActivity(statusLine: string | null | undefined, agentLine: string | null | undefined): string | null {
+  const task = parseStatusLine(statusLine).task;
+  if (task) return task;
+  const agent = parseAgentLine(agentLine);
+  if (!agent.busy) return null;
+  const text = plainActivity(agent.state).trim();
+  if (!text || /^(?:task\s*)?idle$/i.test(text)) return null;
+  return text;
+}
+
+/** Codes that mean "your plan is the limit" get a link to `/preise`. */
+export function needsUpgrade(code: string | undefined, status: number): boolean {
+  return status === 429 || ["quota_exhausted", "role_not_entitled", "role_not_allowed"].includes(code ?? "");
+}

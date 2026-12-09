@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 10:45 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-09, 11:25 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -73,6 +73,27 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-09 11:18–11:21 (WEB-8: Live-Zeile, Stopp, Kauf-Hinweis im Chat)
+
+- Die Chat-Seite zeigt jetzt, was der Agent **gerade tut**: `parseStatusLine`/`parseAgentLine`/
+  `liveActivity` in `web/src/lib/entry.ts` lesen `aibrain status` (Skill-Fortschritt, z. B.
+  `gather_wood[7/20 logs]`) und `aibrain agent` (LLM-Loop, `thinking (step 3/200)` →
+  „denkt nach · Schritt 3/200“). Interne Platzhalter (`task idle`) werden nie angezeigt.
+- `POST /api/session {action:"stop"}` → `aibrain stop` (Klasse `command`, Audit `session.stop`,
+  kein Quotenverbrauch); „Stopp“ sitzt in der Live-Zeile über der Eingabe.
+- `/api/session` liefert zusätzlich `state.agent` (weiter sequenzielles RCON wie bisher).
+- Lehnt Quota/Rolle ab (`quota_exhausted`, `role_not_entitled`, `role_not_allowed`, HTTP 429),
+  erscheint ein Link „Tarife ansehen“ auf `/preise` — kein Modal, kein zweiter Screen.
+- Beleg: 146 Vitest, `tsc`/ESLint 0, `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200);
+  Chromium über Token-Proxy (Produktionspfad) auf `127.0.0.1:3102` → `:3101`, echter Bot auf
+  `testserver-survival` :25566/RCON 25576: Adresse → Aufgabe → Inline-Passwort → Chat in **2,1 s**
+  (Eingaben bleiben), Live-Zeile nach 7,3 s „denkt nach · Schritt 2/200“, nach 7 s „7/200“ und
+  Uhr 00:07, **Stopp** → „Angehalten.“, Zeile verschwindet; 390 px **390/390**; `getComputedStyle`
+  GeistMono 11,5 px, Fläche `lab(96,3 …)`, Höhe 41 px; **0 4xx/5xx, 0 Console-Fehler**.
+  Screenshots `docs/web/web8-live-{1440,390}.png`, `-stopped-390.png`.
+- Einschränkung: die Live-Zeile ist Polling (2 s pro Tab; ein Hub/SSE bleibt WEB-3). „Session
+  beenden“ stoppt eine laufende Aufgabe bewusst nicht — dafür ist der Stopp-Button da.
 
 ### Zuletzt live geprüft — 2026-12-09 08:10–08:25 (BIZ-5: Rechtstexte als Entwurf + Footer-Disclaimer)
 

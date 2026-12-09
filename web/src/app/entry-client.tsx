@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { describeError } from "@/lib/error-text";
-import { DEFAULT_BOT, cleanTask, parseEntryAddress } from "@/lib/entry";
+import { DEFAULT_BOT, cleanTask, liveActivity, needsUpgrade, parseEntryAddress, parseStatusLine } from "@/lib/entry";
 
 /**
  * WEB-8: the one-field entry. Visible at start: server address, one chat box,
@@ -19,7 +19,7 @@ import { DEFAULT_BOT, cleanTask, parseEntryAddress } from "@/lib/entry";
  */
 
 type SessionInfo = { host: string; port: number; bot: string; role: string | null; connectedForSeconds: number };
-type BotState = { players?: string; status?: string; role?: string; bot?: string } | null;
+type BotState = { players?: string; status?: string; agent?: string; role?: string; bot?: string } | null;
 type Quota = {
   label: string;
   used: number;
@@ -52,6 +52,12 @@ function stamp(): string {
   return new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 }
 
+/** `01:23` – elapsed time of the running task, refreshed with every poll. */
+function elapsed(since: number): string {
+  const total = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
 /** Raw API codes from the prototype routes get a human sentence here. */
 function plainError(code: string | undefined, detail: string | undefined): string {
   if (!code) return detail ?? "Etwas ist schiefgelaufen. Bitte noch einmal versuchen.";
@@ -61,17 +67,6 @@ function plainError(code: string | undefined, detail: string | undefined): strin
   if (code === "server_not_whitelisted") return "Dieser Server ist im Free-Tarif noch nicht freigeschaltet.";
   if (code === "unauthorized" || code === "web_token_not_configured") return "Zugangscode fehlt oder ist falsch.";
   return describeError(code, detail);
-}
-
-/** `AIBrain 'AIBrain' | Pos 1 2 3 | … | Last OK …` → position and last result. */
-function readStatus(line: string | undefined): { pos: string | null; last: string | null } {
-  if (!line) return { pos: null, last: null };
-  const pos = line.match(/Pos (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)/);
-  const last = line.match(/\| Last (.*)$/);
-  return {
-    pos: pos ? `${Math.round(Number(pos[1]))} / ${Math.round(Number(pos[2]))} / ${Math.round(Number(pos[3]))}` : null,
-    last: last && last[1] && last[1] !== "no task yet" ? last[1] : null,
-  };
 }
 
 function shortResult(last: string): string {
@@ -108,6 +103,9 @@ export function EntryClient() {
   const [role, setRole] = useState("");
   const [quota, setQuota] = useState<Quota | null>(null);
   const [online, setOnline] = useState(false);
+  // WEB-8 live: what the agent is doing right now, straight from `aibrain status`.
+  const [live, setLive] = useState<{ text: string; since: number } | null>(null);
+  const [needsPlan, setNeedsPlan] = useState(false);
   const passwordRef = useRef<HTMLInputElement | null>(null);
   const didInit = useRef(false);
   const messagesRef = useRef<HTMLDivElement | null>(null);
@@ -223,7 +221,13 @@ export function EntryClient() {
         if (answer.session) setSession(answer.session);
         const bot = answer.session?.bot ?? session.bot;
         setOnline(Boolean(answer.state?.players?.includes(bot)));
-        const result = readStatus(answer.state?.status).last;
+        const parsed = parseStatusLine(answer.state?.status);
+        // Skill runs report progress in `TaskManager`; free-text runs only in the
+        // agent loop ("thinking step 3/40"). Keep `since` across step changes so
+        // the elapsed clock measures the task, not the current step.
+        const activity = liveActivity(answer.state?.status, answer.state?.agent);
+        setLive((previous) => (activity ? { text: activity, since: previous?.since ?? Date.now() } : null));
+        const result = parsed.last;
         if (result && result !== lastResult.current) {
           lastResult.current = result;
           push("agent", shortResult(result));
@@ -291,11 +295,13 @@ export function EntryClient() {
       setBusy(null);
       const message = plainError(answer.error, answer.detail);
       setError(message);
+      setNeedsPlan(needsUpgrade(answer.error, status));
       if (answer.error?.startsWith("connect failed") || answer.error === "unreachable") setNeedPort(true);
       push("agent", message);
       return;
     }
 
+    setNeedsPlan(false);
     setSession(answer.session ?? null);
     setState(answer.state ?? null);
     // A bound tier (specialist) runs its own role even without an explicit pick.
@@ -327,7 +333,7 @@ export function EntryClient() {
       return;
     }
     // Only *new* task results belong in the chat; an old one is history.
-    lastResult.current = readStatus(statusLine).last;
+    lastResult.current = parseStatusLine(statusLine).last;
     push("agent", `${answer.session?.bot ?? DEFAULT_BOT} ist online.`);
     setBusy(null);
 
@@ -359,10 +365,13 @@ export function EntryClient() {
     const { answer } = await call({ action: "task", task: clean });
     setBusy(null);
     if (answer.quota) setQuota(answer.quota);
-    if (answer.ok) push("agent", answer.output?.trim() || "Aufgabe gestartet.");
-    else {
+    if (answer.ok) {
+      setNeedsPlan(false);
+      push("agent", answer.output?.trim() || "Aufgabe gestartet.");
+    } else {
       const message = plainError(answer.error, answer.detail);
       setError(message);
+      setNeedsPlan(needsUpgrade(answer.error, 200));
       push("agent", message);
       setTask(clean);
     }
@@ -396,6 +405,19 @@ export function EntryClient() {
     },
     [call, push, role, roles, session],
   );
+
+  const stopTask = useCallback(async () => {
+    setBusy("stoppe…");
+    const { answer } = await call({ action: "stop" });
+    setBusy(null);
+    setLive(null);
+    if (answer.ok) push("agent", "Angehalten. Sag mir, was als Nächstes passieren soll.");
+    else {
+      const message = plainError(answer.error, answer.detail);
+      setError(message);
+      push("agent", message);
+    }
+  }, [call, push]);
 
   const statusText = busy ? busy : session ? (online ? "online" : "verbinde…") : "bereit";
   const statusTone = busy ? "bg-accent" : session ? (online ? "bg-ok" : "bg-warn") : "bg-[var(--status-idle)]";
@@ -571,6 +593,17 @@ export function EntryClient() {
                 </p>
               ) : null}
 
+              {needsPlan ? (
+                <Link
+                  href="/preise"
+                  className="inline-flex items-center gap-1 text-[12px] font-medium text-accent underline-offset-2 hover:underline"
+                  data-testid="entry-plans-link"
+                >
+                  Tarife ansehen
+                  <ExternalLink size={12} />
+                </Link>
+              ) : null}
+
               <Button
                 variant="primary"
                 onClick={() => void connect()}
@@ -637,6 +670,42 @@ export function EntryClient() {
             ) : null}
           </div>
 
+          {needsPlan ? (
+            <div className="flex-none border-t border-line bg-surface px-4 py-2" data-testid="entry-plan-hint">
+              <div className="mx-auto flex w-full max-w-[760px] flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted">
+                <span>Das geht mit deinem aktuellen Tarif nicht.</span>
+                <Link href="/preise" className="inline-flex items-center gap-1 font-medium text-accent underline-offset-2 hover:underline">
+                  Tarife ansehen
+                  <ExternalLink size={12} />
+                </Link>
+              </div>
+            </div>
+          ) : null}
+
+          {live ? (
+            <div className="flex-none border-t border-line bg-surface-2 px-4 py-1.5" data-testid="entry-live-task">
+              <div className="mx-auto flex w-full max-w-[760px] items-center gap-2 text-[11.5px] text-muted">
+                <span className="h-1.5 w-1.5 flex-none animate-pulse rounded-full bg-accent" />
+                <span className="min-w-0 flex-1 truncate font-mono" title={live.text} data-testid="entry-live-text">
+                  {live.text}
+                </span>
+                <span className="flex-none tabular-nums" data-testid="entry-live-time">
+                  {elapsed(live.since)}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="flex-none"
+                  onClick={() => void stopTask()}
+                  disabled={busy !== null}
+                  data-testid="entry-stop"
+                >
+                  Stopp
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex-none border-t border-line bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
             <div className="mx-auto flex w-full max-w-[760px] items-end gap-2">
               <textarea
@@ -700,7 +769,7 @@ export function EntryClient() {
                     <dt className="text-muted">Spieler</dt>
                     <dd className="truncate">{state?.players ?? "–"}</dd>
                     <dt className="text-muted">Position</dt>
-                    <dd className="font-mono">{readStatus(state?.status).pos ?? "–"}</dd>
+                    <dd className="font-mono">{parseStatusLine(state?.status).pos ?? "–"}</dd>
                   </dl>
                 ) : (
                   <p className="text-[12px] text-muted">Noch keine Verbindung.</p>
