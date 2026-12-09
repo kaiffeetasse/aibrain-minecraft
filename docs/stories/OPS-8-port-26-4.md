@@ -82,7 +82,9 @@ Exception im Log. Per RCON aufgerufen und beantwortet: `status` („Kein AIBrain
       der „pickaxe gained“-Prüfung, weil der Bot eine Hacke aus dem Vorlauf erbte. Harness-Fix: `start_inventory:{}`
       für dieses Szenario. Voller 11/11-Re-Run läuft als abgesetzter Driver `scratch/run_lab_264.sh` →
       `state/lab264_runner.log`; die Welt ist teils leergeholzt, einzelne Fails sind Weltvorrat (Kohle/Erz),
-      nicht Port-Regression.
+      nicht Port-Regression. **Für den fairen AC5-Endlauf** die bekannte 26.3-Lab-Welt
+      (`testserver-survival/world-survival`, DataVersion 5023) als Kopie unter 26.4 starten — dann ist der
+      Port die einzige Variable, nicht die frische 26.4-Weltgenerierung.
 - [ ] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert. Belegt: 26.4 zieht
       `level.dat` auf DataVersion **5136** hoch, 26.3 = **5023** (`testserver-survival/world-survival`) →
       Rollback braucht den Welt-Snapshot von vor dem Start, nicht nur das alte Jar. Zeitmessung steht aus.
