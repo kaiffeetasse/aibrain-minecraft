@@ -72,6 +72,18 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-09 04:38 (OPS-8: AC2 778→PLAY, AC5-Teilbeleg)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Serverstart (AC1) | `t264` 26.4, Java 25, 04:38 | `Done (0.381s)`, RCON 25578, 0 Exception |
+| 26.4-Login (AC2) | `protocol_probe.py --port 25568 --matrix 778,774,769` | `778 -> PLAY: Login Finished received`; `774/769 -> disconnect.incompatible ["26.4"]` |
+| Befehle (AC4) | RCON `aibrain status`, `aibrain role list` | „Kein AIBrain aktiv.“; 4 Rollen (lumberjack/miner/builder/allrounder) |
+| gather_wood-Delta (AC5) | `wood-to-sword` 03:13 (Commit `0504c66`) | **PASS**: `oak_planks +10`, `stick +15`, `wooden_sword +1` |
+| mine_resource-Delta (AC5) | `wooden-pickaxe-stone` 04:39 | `cobblestone +5` (mine ok); FAIL nur „pickaxe gained“ (geerbte Hacke) → Harness-Fix `start_inventory:{}` |
+| DataVersion (AC6) | `level.dat` NBT | 26.4 = **5136**, 26.3 = **5023** → Rollback braucht Welt-Snapshot |
+| Offen | AC5 volles 11/11 (Driver `scratch/run_lab_264.sh` → `state/lab264_runner.log`), AC6 Zeitmessung | Story `docs/stories/OPS-8-port-26-4.md` |
+
 ### Zuletzt live geprüft — 2026-12-09 00:30–00:31 (OPS-8: nativer 26.4-Port, Befehle live)
 
 | Prüfung | Kommando | Ergebnis |

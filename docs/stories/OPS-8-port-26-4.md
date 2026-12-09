@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–4 Tage inkl. Tests), abhängig vom Umfang der Brigadier-Änderungen |
 | **Abhängig von** | OPS-7 (Via-Stack, Update-Runbook) |
 | **Quelle** | Projektinhaber 2026-12-08: „26.4 sagt incompatible client" |
-| **Status** | in Arbeit — Branch `mc-26.4`: Server startet, `/aibrain` live (AC1/AC4); AC2/AC3/AC5/AC6 offen |
+| **Status** | in Arbeit — Branch `mc-26.4`: Server startet, `/aibrain` live (AC1/AC4); 26.4-Login 778→PLAY auf Protokollebene belegt (AC2); AC3 extern blockiert (kein Via-26.4); AC5 Lab-26.4-Lauf aktiv, AC6 offen |
 
 ## Warum
 
@@ -64,15 +64,28 @@ Exception im Log. Per RCON aufgerufen und beantwortet: `status` („Kein AIBrain
 
 - [x] AC1 Server startet auf 26.4, `Done` im Log, keine `UnsupportedOperationException`.
   Beleg: `[00:30:14] Done (0.342s)`; `grep -c 'Invalid argument type'` = 0.
-- [ ] AC2 26.4-Client joint **ohne** Via-Übersetzung (Handshake 778 → Encryption Request).
-- [ ] AC3 Ältere Clients (1.21.4, 1.21.9) joinen weiter über ViaVersion.
+- [x] AC2 26.4-Client joint **ohne** Via-Übersetzung. Beleg (`scripts/protocol_probe.py`, 2026-12-09 04:38):
+      `LOGIN protocol=778 (26.4) -> PLAY: Login Finished received, server switched to PLAY`; 774/769 →
+      `multiplayer.disconnect.incompatible ["26.4"]`. Ablauf (Set Compression 0x03 → Login Finished 0x02 mit
+      neuem `sessionId`/`options`) in `docs/research/mc-26.4-protocol.md`. Ein echter Launcher-Join bleibt
+      Endabnahme beim Inhaber, ist aber keine Server-Frage mehr.
+- [ ] AC3 Ältere Clients (1.21.4, 1.21.9) joinen weiter über ViaVersion. **Extern blockiert**: ViaVersion
+      (5.12.4-SNAPSHOT+1147, 07.12.), ViaBackwards (683, 05.12.) und ViaFabric kennen nur bis 26.3, keine
+      26.4-Builds am 09.12. (Details `docs/research/mc-26.4-protocol.md` §4).
 - [x] AC4 `/aibrain`-Befehle vollständig: spawn, remove, status, task, tool, role, goto, mine,
       buildbox, craft — je ein Live-Aufruf mit Beleg (RCON 2026-12-09 00:30–00:31, s. o.;
       `task` läuft bis zum LLM-Loop, `stop` bricht ab).
 - [ ] AC5 Lab 11/11 grün auf 26.4; `gather_wood` und `mine_resource` mit Inventar-Delta belegt.
-      Teilbeleg: `gather_wood` lief im Live-Task (FAIL `no_source`, Welt leer um 0,68,0 — erwartbar
-      auf frischer Welt), `mine_resource` noch nicht gelaufen.
-- [ ] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert.
+      Teilbeleg (26.4, Server `t264`, Commit `0504c66`): `wood-to-sword` **PASS** (Agent-Loop: 6 Eichen
+      per Hand, `gather_wood`/craft/place; Delta `oak_planks +10`, `stick +15`, `wooden_sword +1`, 03:13);
+      `wooden-pickaxe-stone`-Lauf lieferte `mine_resource`-Delta `cobblestone +5` (04:39), scheiterte aber an
+      der „pickaxe gained“-Prüfung, weil der Bot eine Hacke aus dem Vorlauf erbte. Harness-Fix: `start_inventory:{}`
+      für dieses Szenario. Voller 11/11-Re-Run läuft als abgesetzter Driver `scratch/run_lab_264.sh` →
+      `state/lab264_runner.log`; die Welt ist teils leergeholzt, einzelne Fails sind Weltvorrat (Kohle/Erz),
+      nicht Port-Regression.
+- [ ] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert. Belegt: 26.4 zieht
+      `level.dat` auf DataVersion **5136** hoch, 26.3 = **5023** (`testserver-survival/world-survival`) →
+      Rollback braucht den Welt-Snapshot von vor dem Start, nicht nur das alte Jar. Zeitmessung steht aus.
 
 ## Risiken
 

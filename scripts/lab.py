@@ -566,6 +566,11 @@ SCENARIOS: list[dict] = [
         "goal": "Holzspitzhacke craften und damit 5 Bruchstein abbauen (Werkzeugpflicht verstehen).",
         "task": "Craft a wooden pickaxe (3 planks + 2 sticks) and mine 5 stone blocks into cobblestone. "
                 "If you lack wood, chop a tree first. Report the cobblestone count.",
+        # Clean start: the scenario measures *gaining* a wooden pickaxe. Without
+        # a reset the bot inherits a pickaxe from a previous run and mines stone
+        # without crafting one, so the check fails on a mod that works fine
+        # (measured 2026-12-09 04:39 on 26.4: "+0 pickaxe, cobblestone all gained").
+        "start_inventory": {},
         "checks": [("pickaxe", check_gained_any("minecraft:wooden_pickaxe")),
                    ("cobblestone", check_gained(("minecraft:cobblestone", 5)))],
         "timeout": 1200,
