@@ -40,6 +40,8 @@ SERVER_RE = re.compile(r"^[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?$")
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,16}$")
 MEMORY_RE = re.compile(r"^[1-4]G$")
 ALLOWED_ENDPOINTS = {"state", "block", "debug", "goto", "move", "mine", "place", "chat", "stop"}
+# Codes that end the session immediately when the client names the reason (CON-8).
+FINAL_CODES = {"whitelist", "online_mode", "version_mismatch", "port_in_use"}
 
 # Log lines that end a session for good (HANDOVER §3, KNOWN_ISSUES #3, #12, #19).
 LOG_PATTERNS: list[tuple[str, str]] = [
@@ -522,6 +524,17 @@ class Manager:
         except (urllib.error.URLError, OSError, ValueError):
             return None
 
+    def _fetch_connection(self, client: Client) -> dict | None:
+        """CON-8 view: phase and the last disconnect reason the client screen showed."""
+        try:
+            with urllib.request.urlopen(  # noqa: S310 - loopback only
+                f"http://127.0.0.1:{client.port}/connection", timeout=1
+            ) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except (urllib.error.URLError, OSError, ValueError):
+            return None
+        return payload if isinstance(payload, dict) else None
+
     def _scan_log(self, client: Client) -> None:
         path = self._instance_dir(client.id) / "client.log"
         try:
@@ -567,6 +580,18 @@ class Manager:
                             changed = True
                     else:
                         client.status = "connecting"
+            if client.status in {"starting", "connecting"}:
+                connection = self._fetch_connection(client)
+                info = (connection or {}).get("lastDisconnect") or {}
+                reason = str(info.get("reason") or "").strip() if isinstance(info, dict) else ""
+                code = classify_log(reason) if reason else None
+                if code in FINAL_CODES:
+                    self._fail(client, code, reason[:200])
+                    self.pool.release(client.port)
+                    self.procs.pop(client.id, None)
+                    client.pid = None
+                    changed = True
+                    continue
             self._scan_log(client)
             if client.status == "failed":
                 self.pool.release(client.port)

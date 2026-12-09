@@ -18,6 +18,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -104,6 +106,15 @@ public final class ConnectorClient implements ClientModInitializer {
 	/** A player was in the world last tick; false while in menus or connecting. */
 	private static boolean joined;
 	private static volatile String lastBlock;
+	/**
+	 * CON-8: the last disconnect reason the client showed on screen. The manager
+	 * turns it into an errorCode; without it a whitelist kick only shows up as
+	 * join_timeout after two minutes (the client log does not carry the reason).
+	 */
+	private static volatile String lastDisconnectReason;
+	private static volatile String lastDisconnectKind;
+	private static volatile long lastDisconnectAt;
+	private static java.lang.reflect.Field disconnectDetailsField;
 
 	@Override
 	public void onInitializeClient() {
@@ -163,6 +174,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			server = HttpServer.create(new InetSocketAddress(BIND, PORT), 0);
 			server.setExecutor(Executors.newSingleThreadExecutor());
 			server.createContext("/state", exchange -> respond(exchange, state()));
+			server.createContext("/connection", exchange -> respond(exchange, connection()));
 			server.createContext("/chat", exchange -> {
 				String text = query(exchange).getOrDefault("text", "");
 				Minecraft client = Minecraft.getInstance();
@@ -338,6 +350,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			clearTasks();
 			digTarget = null;
 			joined = false;
+			captureDisconnect(client);
 			return;
 		}
 		if (keyForward == null) {
@@ -348,6 +361,8 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (!joined) {
 			joined = true;
 			lastDetail = "idle";
+			lastDisconnectReason = null;
+			lastDisconnectKind = null;
 		}
 
 		// Dead: ask the server to respawn (as the death screen's button does), then close that screen.
@@ -687,6 +702,64 @@ public final class ConnectorClient implements ClientModInitializer {
 			keyForward.setDown(false);
 			keyJump.setDown(false);
 		}
+	}
+
+	/** Structured connection view for the manager (CON-8): phase and last kick reason. */
+	private static String connection() {
+		boolean inPlay = Minecraft.getInstance().player != null;
+		String reason = lastDisconnectReason;
+		String phase = inPlay ? "PLAY" : (reason != null ? "DISCONNECTED" : "CONNECTING");
+		String last = reason == null ? "null" : String.format(
+			"{\"reason\":\"%s\",\"kind\":\"%s\",\"at\":%d}",
+			reason.replace("\\", "\\\\").replace("\"", "'").replace("\n", " ").replace("\r", ""),
+			lastDisconnectKind == null ? "transient" : lastDisconnectKind, lastDisconnectAt);
+		return String.format("{\"phase\":\"%s\",\"lastDisconnect\":%s}", phase, last);
+	}
+
+	/** Read the reason off the vanilla disconnect screen (private field, unnamed module). */
+	private static void captureDisconnect(Minecraft client) {
+		if (!(client.gui.screen() instanceof DisconnectedScreen screen)) {
+			return;
+		}
+		try {
+			if (disconnectDetailsField == null) {
+				java.lang.reflect.Field field = DisconnectedScreen.class.getDeclaredField("details");
+				field.setAccessible(true);
+				disconnectDetailsField = field;
+			}
+			Object details = disconnectDetailsField.get(screen);
+			if (details == null) {
+				return;
+			}
+			Object reasonObject = details.getClass().getMethod("reason").invoke(details);
+			if (!(reasonObject instanceof Component component)) {
+				return;
+			}
+			String text = component.getString().strip();
+			if (text.isEmpty() || text.equals(lastDisconnectReason)) {
+				return;
+			}
+			lastDisconnectReason = text;
+			lastDisconnectKind = kindFor(text);
+			lastDisconnectAt = System.currentTimeMillis();
+		} catch (ReflectiveOperationException | RuntimeException ignored) {
+			// Older clients without the field keep the log fallback (join_timeout).
+		}
+	}
+
+	private static String kindFor(String reason) {
+		String lowered = reason.toLowerCase(java.util.Locale.ROOT);
+		if (lowered.contains("white-list") || lowered.contains("whitelist") || lowered.contains("banned")) {
+			return "permanent";
+		}
+		if (lowered.contains("another location")) {
+			return "duplicate";
+		}
+		if (lowered.contains("verify username") || lowered.contains("invalid session")
+			|| lowered.contains("authenticat") || lowered.contains("not authenticated")) {
+			return "auth";
+		}
+		return "transient";
 	}
 
 	private static String state() {

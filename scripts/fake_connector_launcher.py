@@ -34,16 +34,33 @@ def main() -> int:
     if mode == "crash":
         write("[fake] boom")
         return 3
-    if mode == "whitelist":
-        write("[Render thread/INFO]: Disconnecting: You are not white-listed on this server!")
-        time.sleep(30)
-        return 0
 
     class State(BaseHTTPRequestHandler):
         def log_message(self, *a):  # silence
             pass
 
         def do_GET(self):  # noqa: N802
+            if self.path.startswith("/connection"):
+                body = json.dumps(
+                    {
+                        "phase": "DISCONNECTED" if mode == "whitelist" else "PLAY",
+                        "lastDisconnect": (
+                            {
+                                "reason": "You are not white-listed on this server!",
+                                "kind": "permanent",
+                                "at": int(time.time() * 1000),
+                            }
+                            if mode == "whitelist"
+                            else None
+                        ),
+                    }
+                ).encode()
+                self.send_response(200)
+                self.send_header("content-type", "application/json")
+                self.send_header("content-length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path.startswith(("/goto", "/mine", "/place", "/stop")):
                 with open(Path(args.game_dir) / "actions.txt", "a", encoding="utf-8") as handle:
                     handle.write(self.path + "\n")

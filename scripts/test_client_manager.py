@@ -130,7 +130,9 @@ class ClientManagerTest(unittest.TestCase):
         self.assertEqual(code, 201, body)
         client = self.server.wait_for(body["id"], "failed")
         self.assertEqual(client["errorCode"], "whitelist")
-        self.assertEqual(client["error"], cm.ERROR_TEXT["whitelist"])
+        # Der echte Disconnect-Grund des Servers (CON-8) ist hilfreicher als der
+        # generische ERROR_TEXT; der Code bleibt die stabile Klassifikation.
+        self.assertIn("white-listed", client["error"])
         self.assertIsNone(self.server.manager.clients[body["id"]].pid)
         os.environ["FAKE_MODE"] = "online"
         code, again = self.server.request("POST", "/clients", {"server": "127.0.0.1:25565", "username": "bot2"})
