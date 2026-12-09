@@ -20,6 +20,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import http.cookiejar
 import json
 import os
 import sys
@@ -69,6 +70,14 @@ def cmd(command: str) -> str:
     return rcon(host, port, password, command)
 
 
+# WEB-5: the console keeps one session per browser, identified by an httpOnly
+# cookie. A CLI client therefore has to behave like one: remember the cookie of
+# `connect` and send it with the follow-up calls.
+COOKIES = http.cookiejar.CookieJar()
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(COOKIES), urllib.request.HTTPSHandler())
+OPENER.addheaders = [("content-type", "application/json")]
+
+
 def http(path: str, body: dict | None = None, method: str = "GET") -> tuple[int, dict]:
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(WEB + path, data=data, method=method)
@@ -76,7 +85,7 @@ def http(path: str, body: dict | None = None, method: str = "GET") -> tuple[int,
     if TOKEN:
         request.add_header("x-aibrain-token", TOKEN)
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with OPENER.open(request, timeout=20) as response:
             return response.status, json.loads(response.read() or b"{}")
     except urllib.error.HTTPError as error:
         return error.code, json.loads(error.read() or b"{}")

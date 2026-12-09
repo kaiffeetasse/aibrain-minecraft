@@ -8,7 +8,7 @@
 | **Aufwand** | M (1–2 Tage) |
 | **Abhängig von** | – (Grundlage für WEB-2, WEB-3, WEB-6). OPS-4 (`doctor.py` prüft `AIBRAIN_WEB_TOKEN`, `AIBRAIN_SESSION_SECRET`), OPS-2 (CI baut `web/` mit Dummy-Env); Volume für `web/data` und Traefik-Middleware auf dem VPS (keine OPS-Story) |
 | **Quelle** | TODO P2 „Betrieb und Qualität → Sicherheit: Token-Pflicht für alle Web-Endpunkte, Rate-Limits, Audit-Log"; HANDOVER §5 (Produktion `aibrain.kai.gg`, Web-Admin-Token) |
-| **Status** | offen |
+| **Status** | in Arbeit — Token-Pflicht, fail-closed und SSRF-Gate live seit 2026-12-08 (s. WEB-2). **2026-12-09 Sitzung pro Browser**: `/api/session` hält den RCON-Zugang in einer Map je `bm_sid`-Cookie (httpOnly, `SameSite=Lax`, `Secure` hinter TLS, TTL 2 h, max. 32 gleichzeitige Sitzungen, abgelaufene werden beim Zugriff verworfen); Rollenwechsel und die offene Ledger-Zeile (`pending`) hängen an derselben ID, `DELETE` räumt nur die eigene Sitzung auf. Belege: 86 Vitest (neu: Isolation zweier IDs, Cap, Cookie-Parsing, Secure-Flag, Session-TTL), Live in Chromium: Browser B ohne Cookie sieht `session: null` (vorher die fremde Session), B mit eigenem Connect `bot: Bob` + eigenem `bm_sid`, A bleibt nach Reload `AIBrain` (sieht „Bob“ nie), `DELETE` auf B lässt A verbunden; ein CookieJar-Client (`http.cookiejar`) fährt denselben Flow. Offen: Rate-Limits je Endpunkt/Konto, Audit für alle Routen, Sitzungs-Owner an ein Konto binden (WEB-1). |
 
 ## User Story
 Als Betreiber der öffentlich erreichbaren Konsole `https://aibrain.kai.gg` möchte ich, dass jeder Endpunkt

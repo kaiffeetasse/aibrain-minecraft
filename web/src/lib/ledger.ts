@@ -26,25 +26,33 @@ export type Telemetry = {
   calls: number;
 };
 
-let pending: TaskPending | null = null;
+/**
+ * WEB-5: the open ledger line belongs to the browser that started the task.
+ * A status poll from a second tab or a second user must not close it, so the
+ * map is keyed by the session id (the same id the session store uses).
+ */
+const pending = new Map<string, TaskPending>();
 
-export function setPending(entry: TaskPending): void {
-  pending = entry;
+export function setPending(sid: string, entry: TaskPending): void {
+  pending.set(sid, entry);
 }
 
-export function peekPending(): TaskPending | null {
-  return pending;
+export function peekPending(sid: string | null | undefined): TaskPending | null {
+  if (!sid) return null;
+  return pending.get(sid) ?? null;
 }
 
-export function takePending(): TaskPending | null {
-  const current = pending;
-  pending = null;
+export function takePending(sid: string | null | undefined): TaskPending | null {
+  if (!sid) return null;
+  const current = pending.get(sid) ?? null;
+  pending.delete(sid);
   return current;
 }
 
-/** Test hook: forget a pending entry. */
-export function resetPending(): void {
-  pending = null;
+/** Test hook: forget every pending entry. */
+export function resetPending(sid?: string): void {
+  if (sid) pending.delete(sid);
+  else pending.clear();
 }
 
 /**

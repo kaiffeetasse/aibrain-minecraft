@@ -3,7 +3,8 @@ import { requireAuth } from "@/lib/auth";
 import { completeTask, hostAllowed, quotaState, refundStart, roleGate, runtimeCapMs, startTask } from "@/lib/quota";
 import { type RconTarget, rconWith } from "@/lib/rcon";
 import { roleAllowsSkill, roleById, loadRoles } from "@/lib/roles";
-import { type Session, clearSession, getSession, publicSession, putSession, setSessionRole } from "@/lib/session";
+import { MAX_SESSIONS, type Session, clearSession, getSession, newSessionId, publicSession, putSession, sessionCount, setSessionRole } from "@/lib/session";
+import { clearedCookie, sessionCookie, sessionIdFrom } from "@/lib/session-id";
 import { closesTask, outcomeOf, parseTelemetry, peekPending, setPending, takePending, taskIdFromOutput, telemetryDetail } from "@/lib/ledger";
 import { HOST_PATTERN, TargetError, validateTarget } from "@/lib/targets";
 
@@ -18,8 +19,8 @@ const ALLOWED_PORT_MIN = 1024;
 const ALLOWED_PORT_MAX = 65535;
 const BOT_NAME = /^[A-Za-z0-9_]{3,16}$/;
 
-function noStore(body: unknown, status = 200) {
-  return Response.json(body, { status, headers: { "cache-control": "no-store" } });
+function noStore(body: unknown, status = 200, extra: Record<string, string> = {}) {
+  return Response.json(body, { status, headers: { "cache-control": "no-store", ...extra } });
 }
 
 function accountId(request: Request): string {
@@ -58,6 +59,7 @@ async function runAccounted(
   request: Request,
   session: Session,
   target: RconTarget,
+  sid: string,
   input: { source: "task" | "skill"; task: string; command: string },
 ) {
   const id = accountId(request);
@@ -106,7 +108,7 @@ async function runAccounted(
     // status poll once `aibrain usage` shows this task id.
     const taskId = input.source === "task" ? taskIdFromOutput(output) : null;
     if (taskId) {
-      setPending({ usage: started.usage, startedAt, taskId });
+      setPending(sid, { usage: started.usage, startedAt, taskId });
     } else {
       completeTask(started.usage, /FAIL|error/i.test(output) ? "failed" : "ok", Date.now() - startedAt);
     }
@@ -131,8 +133,8 @@ async function runAccounted(
  * how the run really ended. Reads one RCON line per poll, only while a task is
  * open. No match after 15 min → `unknown`, never an invented success.
  */
-async function closePending(target: RconTarget) {
-  const entry = peekPending();
+async function closePending(target: RconTarget, sid: string) {
+  const entry = peekPending(sid);
   if (!entry) return;
   const age = Date.now() - entry.startedAt;
   if (age < 1200) return;
@@ -144,7 +146,7 @@ async function closePending(target: RconTarget) {
   }
   const telemetry = parseTelemetry(raw);
   if (closesTask(entry, telemetry)) {
-    takePending();
+    takePending(sid);
     completeTask(entry.usage, outcomeOf(telemetry), telemetry.durationMs, telemetryDetail(telemetry), {
       taskId: telemetry.taskId,
       llmUsd: telemetry.usd,
@@ -153,7 +155,7 @@ async function closePending(target: RconTarget) {
     return;
   }
   if (age > 15 * 60_000) {
-    takePending();
+    takePending(sid);
     completeTask(entry.usage, "unknown", age, "kein Telemetrie-Eintrag nach 15 min", { taskId: entry.taskId });
   }
 }
@@ -176,12 +178,13 @@ export async function GET(request: Request) {
   const denied = requireAuth(request);
   if (denied) return denied;
 
-  const session = getSession();
-  if (!session) {
+  const sid = sessionIdFrom(request);
+  const session = getSession(sid);
+  if (!sid || !session) {
     return noStore({ ok: true, session: null });
   }
   try {
-    await closePending({ host: session.host, port: session.port, password: session.password });
+    await closePending({ host: session.host, port: session.port, password: session.password }, sid);
     const state = await snapshot(session.host, session.port, session.password, session.bot);
     return noStore({ ok: true, session: publicSession(session), state });
   } catch (error) {
@@ -276,12 +279,25 @@ export async function POST(request: Request) {
 
     try {
       const players = await rconWith({ host, port, password }, "list");
-      putSession({ host, port, password, bot, role: effectiveRole });
+      const sid = sessionIdFrom(request) ?? newSessionId();
+      const stored = putSession(sid, { host, port, password, bot, role: effectiveRole });
+      if (!stored) {
+        return noStore(
+          {
+            ok: false,
+            error: "too_many_sessions",
+            detail: `Gerade sind ${sessionCount()} von ${MAX_SESSIONS} Sitzungen belegt. Bitte später noch einmal verbinden.`,
+          },
+          503,
+        );
+      }
       const applied = await applyRole({ host, port, password }, effectiveRole);
       if (applied) {
         return noStore({ ok: false, error: "role_rejected", detail: applied }, 409);
       }
-      return noStore({ ok: true, session: publicSession(getSession()), state: { players } });
+      return noStore({ ok: true, session: publicSession(stored), state: { players } }, 200, {
+        "set-cookie": sessionCookie(sid, request),
+      });
     } catch (error) {
       return noStore(
         { ok: false, error: `connect failed: ${error instanceof Error ? error.message : String(error)}` },
@@ -290,8 +306,9 @@ export async function POST(request: Request) {
     }
   }
 
-  const session = getSession();
-  if (!session) return noStore({ ok: false, error: "no session - connect first" }, 409);
+  const sid = sessionIdFrom(request);
+  const session = getSession(sid);
+  if (!sid || !session) return noStore({ ok: false, error: "no session - connect first" }, 409);
   const target = { host: session.host, port: session.port, password: session.password };
 
   if (action === "spawn") {
@@ -302,9 +319,9 @@ export async function POST(request: Request) {
   if (action === "role") {
     const role = (body?.role ?? "").trim();
     if (!role) {
-      setSessionRole(null);
+      setSessionRole(sid, null);
       const output = await rconWith(target, "aibrain role allrounder");
-      return noStore({ ok: true, output, session: publicSession(getSession()), state: await snapshot(session.host, session.port, session.password, session.bot) });
+      return noStore({ ok: true, output, session: publicSession(getSession(sid)), state: await snapshot(session.host, session.port, session.password, session.bot) });
     }
     if (!(await roleById(role))) {
       return noStore({ ok: false, error: "unknown_role", detail: `role '${role}' unbekannt` }, 400);
@@ -323,11 +340,11 @@ export async function POST(request: Request) {
     }
     const problem = await applyRole(target, role);
     if (problem) return noStore({ ok: false, error: "role_rejected", detail: problem }, 409);
-    setSessionRole(role);
+    setSessionRole(sid, role);
     return noStore({
       ok: true,
       output: `ROLE ${role}`,
-      session: publicSession(getSession()),
+      session: publicSession(getSession(sid)),
       state: await snapshot(session.host, session.port, session.password, session.bot),
     });
   }
@@ -338,7 +355,7 @@ export async function POST(request: Request) {
     if (task.length > 500 || /["\r\n]/.test(task)) {
       return noStore({ ok: false, error: "task: max 500 chars, no quotes or newlines" }, 400);
     }
-    return runAccounted(request, session, target, {
+    return runAccounted(request, session, target, sid, {
       source: "task",
       task,
       command: `aibrain task "${task}"`,
@@ -366,7 +383,7 @@ export async function POST(request: Request) {
     }
     const payload = JSON.stringify(args);
     if (payload.length > 200) return noStore({ ok: false, error: "args too long" }, 400);
-    return runAccounted(request, session, target, {
+    return runAccounted(request, session, target, sid, {
       source: "skill",
       task: `${skill} ${payload}`,
       command: `aibrain tool ${skill} ${payload}`,
@@ -408,16 +425,17 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const denied = requireAuth(request);
   if (denied) return denied;
-  const session = getSession();
-  if (session) {
-    await closePending({ host: session.host, port: session.port, password: session.password });
+  const sid = sessionIdFrom(request);
+  const session = getSession(sid);
+  if (sid && session) {
+    await closePending({ host: session.host, port: session.port, password: session.password }, sid);
   }
-  const orphan = takePending();
+  const orphan = takePending(sid);
   if (orphan) {
     completeTask(orphan.usage, "unknown", Date.now() - orphan.startedAt, "Session beendet, bevor Telemetrie vorlag", {
       taskId: orphan.taskId,
     });
   }
-  clearSession();
-  return noStore({ ok: true, session: null });
+  if (sid) clearSession(sid);
+  return noStore({ ok: true, session: null }, 200, { "set-cookie": clearedCookie(request) });
 }

@@ -77,11 +77,11 @@ describe("BIZ-1 AC5 ledger join", () => {
 
   it("only closes the line whose task id matches", () => {
     const entry = { usage: start(), startedAt: Date.now(), taskId: "20261209-013543-4d9a" };
-    setPending(entry);
+    setPending("sid-a", entry);
     const other = parseTelemetry(TELEMETRY.replace("4d9a", "aaaa"));
-    setPending(entry);
+    setPending("sid-a", entry);
     expect(closesTask(entry, other)).toBe(false);
-    expect(peekPending()).not.toBeNull();
+    expect(peekPending("sid-a")).not.toBeNull();
     const own = parseTelemetry(TELEMETRY);
     expect(closesTask(entry, own)).toBe(true);
     expect(telemetryDetail(own!)).toContain("6 LLM-Aufrufe");
@@ -89,9 +89,9 @@ describe("BIZ-1 AC5 ledger join", () => {
 
   it("writes task id, real duration and LLM cost into the finish line", () => {
     const usage = start();
-    setPending({ usage, startedAt: Date.now(), taskId: "20261209-013543-4d9a" });
-    const entry = takePending();
-    expect(peekPending()).toBeNull();
+    setPending("sid-a", { usage, startedAt: Date.now(), taskId: "20261209-013543-4d9a" });
+    const entry = takePending("sid-a");
+    expect(peekPending("sid-a")).toBeNull();
     const telemetry = parseTelemetry(TELEMETRY)!;
     completeTask(entry!.usage, outcomeOf(telemetry), telemetry.durationMs, telemetryDetail(telemetry), {
       taskId: telemetry.taskId,

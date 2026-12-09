@@ -203,6 +203,22 @@ haben keinen standfähigen Nachbar), Cancellation mitten im Klettern, die 10er-S
 **Was das nicht belegt:** Monatswechsel live (nur mit injizierter Uhr im Unit-Test), Abgleich mit
 `runs.jsonl` (Web-Starts landen dort nicht), Bot-Anzahl je Tarif (WEB-1), Kauf/Guthaben aufladen (BIZ-3).
 
+### Zuletzt live geprüft — 2026-12-09, 05:14–05:22 (WEB-5: eine Sitzung pro Browser)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Lint/Tests | `pnpm build` via `deploy_web.sh`, `pnpm test` in `web/` | **Exit 0**; 86 Vitest (13 Dateien), Smoke 8/8, `/connect` 200 + CSS 200 |
+| Isolation (vorher: prozessglobal) | Chromium B ohne Cookie, A verbunden | `GET /api/session` → `session: null` (vorher kam A's Session); B-Connect `bot: Bob` setzt eigenes `bm_sid` (`httpOnly`, `SameSite=Lax`), A-Reload zeigt weiter `AIBrain`, nie „Bob“ |
+| Abmelden trifft nur einen | `DELETE /api/session` in B | B `session: null`, A bleibt verbunden (`bot: AIBrain`); Cookie-Ablauf `Max-Age=0` |
+| Kein-Browser-Client | `http.cookiejar` + `POST connect`/`GET`/`DELETE` | 200/`CookieProbe`/200, danach `session: null` — `scripts/roles_check.py` nutzt jetzt denselben Jar |
+| Chat-Pfad unverändert | Ein-Feld-Einstieg `127.0.0.1:25564` (RCON 25574, lanserver) | Inline-Passwortzeile, Chat nach 2,9 s, Bot online, Aufgabe dispatcht und als „OK agent: …“ im Chat; Drawer vollständig; 1440/390 `scrollWidth == innerWidth`, 0 Console-/HTTP-Fehler |
+| Ledger | `state/usage.jsonl` | Start + Finish je Aufgabe, `used` 17→18, `role: null` (Alleskönner) |
+
+**Ehrliche Lücke:** der lanserver läuft mit einem älteren Jar — `aibrain task` antwortet dort ohne ` || id …`,
+deshalb schließt die Web-Seite die Ledger-Zeile über den Fallback (69 ms, `ok`) statt über die Telemetrie;
+der Chat-Status kommt in diesem Fall aus `Last OK …`. Mit dem frischen Jar (testserver-survival) ist der
+ID-Pfad belegt (Zeile oben, `20261209-045629-685f`).
+
 ### Zuletzt live geprüft — 2026-12-08, 17:15–17:21 (WEB-2: Token-Pflicht + SSRF-Gate)
 
 | Prüfung | Kommando | Ergebnis |
