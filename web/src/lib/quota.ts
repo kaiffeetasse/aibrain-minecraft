@@ -31,6 +31,8 @@ export type QuotaState = {
   maxRuntimeMin: number;
   priority: string;
   watermark: boolean;
+  /** Role a bound tier owns (BIZ-2); null = any preset or the all-rounder. */
+  boundRole: string | null;
   exhausted: boolean;
   upgrade: string | null;
 };
@@ -65,6 +67,7 @@ export function quotaState(account: Account, now = new Date()): QuotaState {
     maxRuntimeMin: limits.maxRuntimeMin,
     priority: limits.priority,
     watermark: limits.watermark,
+    boundRole: limits.roleBound ? account.role : null,
     exhausted: remaining !== null && remaining <= 0,
     upgrade: remaining !== null && remaining <= 0 ? UPGRADE[account.tier] : null,
   };
@@ -86,9 +89,56 @@ export function hostAllowed(account: Account, host: string): boolean {
   return account.whitelist.some((allowed) => allowed === wanted);
 }
 
+/**
+ * BIZ-1/BIZ-2: which role a tier may run. The specialist tier is *bound* to the
+ * one role that was bought; asking for another preset would hand out a product
+ * the account does not own. Free/pack50/allrounder/operator are not bound: they
+ * may start any preset, the monthly counter still limits them.
+ *
+ * The returned role is the one that actually runs — for a bound tier without an
+ * explicit request that is the bound role, not the all-rounder default.
+ */
+export type RoleGate =
+  /** `substituted`: the request was empty and the bound role runs instead. */
+  | { ok: true; role: string | null; substituted: boolean }
+  | { ok: false; code: "role_not_allowed" | "role_not_entitled"; detail: string; quota: QuotaState };
+
+export function roleGate(
+  account: Account,
+  requested: string | null,
+  now = new Date(),
+  label: (id: string) => string = (id) => id,
+): RoleGate {
+  const limits = TIERS[account.tier];
+  if (!limits.roleBound) return { ok: true, role: requested ?? null, substituted: false };
+  if (!account.role) {
+    return {
+      ok: false,
+      code: "role_not_allowed",
+      detail: "Dieser Tarif ist an eine Spezialisten-Rolle gebunden; zuerst eine Rolle wählen (BIZ-2).",
+      quota: quotaState(account, now),
+    };
+  }
+  if (requested && requested !== account.role) {
+    return {
+      ok: false,
+      code: "role_not_entitled",
+      detail: `Der Spezialist-Tarif enthält nur „${label(account.role)}“. „${label(requested)}“ gibt es im Allrounder-Tarif (9,99 €/Monat).`,
+      quota: quotaState(account, now),
+    };
+  }
+  return { ok: true, role: account.role, substituted: !requested };
+}
+
 export type StartResult =
   | { ok: true; usage: UsageLine; account: Account; quota: QuotaState }
-  | { ok: false; code: "quota_exhausted" | "role_not_allowed"; detail: string; account: Account; quota: QuotaState };
+  | {
+      ok: false;
+      code: "quota_exhausted" | "role_not_allowed" | "role_not_entitled";
+      detail: string;
+      account: Account;
+      quota: QuotaState;
+    };
 
 export function startTask(
   accountId: string,
@@ -98,17 +148,9 @@ export function startTask(
   const account = getAccount(accountId, now);
   const limits = TIERS[account.tier];
 
-  if (limits.roleBound) {
-    const role = input.role ?? account.role;
-    if (!role) {
-      return {
-        ok: false,
-        code: "role_not_allowed",
-        detail: "Dieser Tarif ist an eine Spezialisten-Rolle gebunden; zuerst eine Rolle wählen (BIZ-2).",
-        account,
-        quota: quotaState(account, now),
-      };
-    }
+  const gate = roleGate(account, input.role ?? null, now);
+  if (!gate.ok) {
+    return { ok: false, code: gate.code, detail: gate.detail, account, quota: gate.quota };
   }
 
   const result = consumeTask(
@@ -118,6 +160,7 @@ export function startTask(
       task: input.task,
       limit: limits.tasksPerMonth,
       creditBased: limits.creditGrant !== null,
+      role: gate.role,
     },
     now,
   );

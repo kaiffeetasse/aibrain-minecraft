@@ -1,6 +1,6 @@
 import { getAccount } from "@/lib/accounts";
 import { requireAuth } from "@/lib/auth";
-import { completeTask, hostAllowed, quotaState, refundStart, runtimeCapMs, startTask } from "@/lib/quota";
+import { completeTask, hostAllowed, quotaState, refundStart, roleGate, runtimeCapMs, startTask } from "@/lib/quota";
 import { type RconTarget, rconWith } from "@/lib/rcon";
 import { roleAllowsSkill, roleById, loadRoles } from "@/lib/roles";
 import { type Session, clearSession, getSession, publicSession, putSession, setSessionRole } from "@/lib/session";
@@ -41,10 +41,18 @@ async function applyRole(target: RconTarget, role: string | null): Promise<strin
   }
 }
 
+/** Klartext names for the role-ownership messages ("Holzfäller", not "lumberjack"). */
+async function roleNames(): Promise<(id: string) => string> {
+  const roles = await loadRoles();
+  const byId = new Map(roles.map((role) => [role.id, role.displayName]));
+  return (id) => byId.get(id) ?? (id === "allrounder" ? "Alleskönner" : id);
+}
+
 /**
- * Every agent start goes through the entitlement gate (BIZ-1): check and
- * decrement happen atomically before RCON, a rejected start consumes nothing.
- * Free-tier runs also get a hard stop timer, so "max. Laufzeit" is real.
+ * Every agent start goes through the entitlement gate (BIZ-1): role ownership
+ * and the quota check run before RCON, a rejected start consumes nothing and
+ * never switches the bot's role. Free-tier runs also get a hard stop timer, so
+ * "max. Laufzeit" is real.
  */
 async function runAccounted(
   request: Request,
@@ -52,15 +60,26 @@ async function runAccounted(
   target: RconTarget,
   input: { source: "task" | "skill"; task: string; command: string },
 ) {
-  const roleProblem = await applyRole(target, session.role);
+  const id = accountId(request);
+  let account: ReturnType<typeof getAccount>;
+  try {
+    account = getAccount(id);
+  } catch (error) {
+    return noStore({ ok: false, error: "unknown_account", detail: error instanceof Error ? error.message : String(error) }, 404);
+  }
+  const gate = roleGate(account, session.role, new Date(), await roleNames());
+  if (!gate.ok) {
+    return noStore({ ok: false, error: gate.code, detail: gate.detail, quota: gate.quota }, 403);
+  }
+
+  const roleProblem = await applyRole(target, gate.role);
   if (roleProblem) {
     return noStore({ ok: false, error: "role_rejected", detail: roleProblem }, 409);
   }
 
-  const id = accountId(request);
   let started: ReturnType<typeof startTask>;
   try {
-    started = startTask(id, { source: input.source, task: input.task });
+    started = startTask(id, { source: input.source, task: input.task, role: gate.role });
   } catch (error) {
     return noStore({ ok: false, error: "unknown_account", detail: error instanceof Error ? error.message : String(error) }, 404);
   }
@@ -233,6 +252,7 @@ export async function POST(request: Request) {
       );
     }
 
+    let effectiveRole = role;
     try {
       const account = getAccount(accountId(request));
       if (!hostAllowed(account, host)) {
@@ -245,14 +265,19 @@ export async function POST(request: Request) {
           403,
         );
       }
+      const gate = roleGate(account, role, new Date(), await roleNames());
+      if (!gate.ok) {
+        return noStore({ ok: false, error: gate.code, detail: gate.detail, quota: gate.quota }, 403);
+      }
+      effectiveRole = gate.role;
     } catch (error) {
       return noStore({ ok: false, error: "unknown_account", detail: error instanceof Error ? error.message : String(error) }, 404);
     }
 
     try {
       const players = await rconWith({ host, port, password }, "list");
-      putSession({ host, port, password, bot, role });
-      const applied = await applyRole({ host, port, password }, role);
+      putSession({ host, port, password, bot, role: effectiveRole });
+      const applied = await applyRole({ host, port, password }, effectiveRole);
       if (applied) {
         return noStore({ ok: false, error: "role_rejected", detail: applied }, 409);
       }
@@ -283,6 +308,18 @@ export async function POST(request: Request) {
     }
     if (!(await roleById(role))) {
       return noStore({ ok: false, error: "unknown_role", detail: `role '${role}' unbekannt` }, 400);
+    }
+    // BIZ-1: a specialist tier owns exactly one role. Reject the switch here so
+    // the drawer shows the plan limit instead of failing at the next task.
+    let owned: ReturnType<typeof getAccount>;
+    try {
+      owned = getAccount(accountId(request));
+    } catch (error) {
+      return noStore({ ok: false, error: "unknown_account", detail: error instanceof Error ? error.message : String(error) }, 404);
+    }
+    const gate = roleGate(owned, role, new Date(), await roleNames());
+    if (!gate.ok) {
+      return noStore({ ok: false, error: gate.code, detail: gate.detail, quota: gate.quota }, 403);
     }
     const problem = await applyRole(target, role);
     if (problem) return noStore({ ok: false, error: "role_rejected", detail: problem }, 409);

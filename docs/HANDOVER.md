@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 04:30 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-09, 05:05 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -80,6 +80,19 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | Sauberer Holzlauf | `testserver-survival` (25566/RCON 25576), `tp AIBrain 344 110 600`, `aibrain role lumberjack`, `aibrain tool gather_wood {"count":20,"radius":48}` | `{"ok":true,"wanted":20,"have_before":82,"have_after":102,"gained":20,"floating_logs_left":0,"failed_breaks":0,"trees_felled":3,"llm_calls":0}`, 2738 Ticks ≈ **137 s**; vorher auf altem Spawn: `gained 35`, `floating_logs_left 79` (Altlasten) |
 | Rollen-Kosten | dieselbe Aufgabe „Geh 3 Blöcke nach vorne und bleib stehen“ unter allen acht Presets + Alleskönner, je 1 Lauf | 3–6 Calls, **0,001739–0,002462 $**, 4,1–14,0 s, alle OK; Median **0,002151 $** (5 Calls), min farmer, max guard; Tabelle E-002 |
 | Zuordnung | `telemetry/usage.jsonl` | jede Zeile trägt das `role`-Feld des aktiven Presets; `task_id` 20261209-0430…/0431…/0432… |
+
+### Zuletzt live geprüft — 2026-12-09 04:50–05:05 (BIZ-1 × BIZ-2: Rollen-Besitz im Tarif)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Gate | `web/src/lib/quota.ts` `roleGate()`, `startTask(..., { role })`; `web/src/app/api/session/route.ts` prüft vor RCON | Spezialist-Tarif ist an **eine** Rolle gebunden; fremde Rolle → `role_not_entitled` (403), kein Verbrauch, kein Rollenwechsel; Ledger-Zeile trägt die **ausgeführte** Rolle |
+| Unit | `pnpm test` | **78** Vitest (12 Dateien), 2 neue Fälle: fremde Rolle abgelehnt + nichts verbraucht; freie Tiers dürfen jedes Preset, Ledger bucht es |
+| Live (API) | Account `specialist`/`lumberjack`, Connect mit `role=guard` | 403, Detail „Der Spezialist-Tarif enthält nur „Holzfäller“. „Wächter“ gibt es im Allrounder-Tarif (9,99 €/Monat).“; Server blieb `ROLE lumberjack (Holzfäller) || tools 15/40` |
+| Live (Task) | Connect ohne Rollenwahl → Aufgabe „Geh 2 Blöcke nach vorne und bleib stehen“ | Session-Rolle `lumberjack` (gebundene Rolle ersetzt den Alleskönner), Task-ID `20261209-045629-685f`, Ergebnis `Moved 2 blocks forward … arrived=true`; `used` 13→14, Usage-Zeile `role: "lumberjack"` |
+| Live (Drawer) | Playwright 1440/390, Spezialist-Tarif | Rollen-Select = „Holzfäller“, Hinweis „Dein Tarif umfasst nur „Holzfäller“.“, Optionen Wächter/Alleskönner `disabled`; Wechselversuch per API 403, Session-Rolle bleibt; 390: `scrollWidth == innerWidth == 390` |
+| Live (Free) | Account zurück auf `free` | Hinweis weg, alle Presets wählbar: Wechsel auf „Wächter“ → `ROLE guard (Wächter, specialist) || tools 14/40`, zurück auf Alleskönner `40/40`; 0 Console-Fehler, 0 4xx/5xx |
+| Deploy | `bash scripts/deploy_web.sh` | Build grün, Smoke **8/8**, `/connect` 200, CSS 200; Screenshots `~/.hermes/cache/scratch/web8/biz1-{specialist,free}-drawer-{1440,390}.png` |
+| Hinweis | Testserver | `lanserver` (RCON 25574) läuft mit altem Jar ohne `aibrain role`; Live-Tests brauchen `testserver-survival` (25576) **mit** `DEEPSEEK_API_KEY` aus `~/.hermes/.env` (BACKLOG 14) |
 
 ### Zuletzt live geprüft — 2026-12-09 04:10–04:30 (WEB-7 Charts + Palette, Commit)
 

@@ -254,7 +254,7 @@ export function appendUsage(line: UsageLine): void {
  */
 export function consumeTask(
   id: string,
-  input: { source: "task" | "skill"; task: string; limit: number | null; creditBased: boolean },
+  input: { source: "task" | "skill"; task: string; limit: number | null; creditBased: boolean; role?: string | null },
   now = new Date(),
 ): { ok: true; usage: UsageLine; account: Account } | { ok: false; code: string; detail: string; account: Account } {
   return withStoreLock(() => {
@@ -294,7 +294,7 @@ export function consumeTask(
       phase: "start",
       account: id,
       tier: account.tier,
-      role: account.role,
+      role: input.role ?? account.role,
       source: input.source,
       task: input.task.slice(0, 200),
       at: now.toISOString(),

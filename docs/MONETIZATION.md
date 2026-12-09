@@ -49,6 +49,8 @@ eigene Preisstufe. Technisch: `agent.role = lumberjack|prospector|miner|builder|
 | **Angler** | Angeln, Fänge sortieren | alles andere | 2,99 € |
 | **Allrounder** | alles | – | 9,99 € |
 
+Der Tarif **besitzt** seine Rolle: Ein Spezialist-Abo läuft nur unter der gebundenen Rolle, jede andere wird im Ausführungspfad abgelehnt (`role_not_entitled`, Allrounder-Tarif für alle Rollen). Kostenlose und Paket-Tarife dürfen Presets testen; ihre Grenze ist der Aufgaben-Zähler.
+
 Vorteil für uns: Ein Spezialist hat ~8 statt ~34 Tools → kürzere Prompts, weniger Fehlgriffe,
 bessere Erfolgsquote, billigeres Modell möglich (Routing AI-1). Das ist die **technische**
 Begründung für den niedrigeren Preis, nicht nur Marketing.

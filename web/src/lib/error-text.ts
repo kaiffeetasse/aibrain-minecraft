@@ -10,6 +10,8 @@ const TEXTS: Record<string, string> = {
   no_session: "Noch keine Session. Erst verbinden.",
   quota_exhausted: "Monatskontingent verbraucht. Task-Paket kaufen oder bis zum Monatswechsel warten.",
   role_not_allowed: "Dieser Tarif braucht eine Spezialisten-Rolle.",
+  role_not_entitled:
+    "Diese Rolle ist in deinem Tarif nicht enthalten. Der Spezialist-Tarif umfasst genau eine Rolle; alle Rollen gibt es im Allrounder-Tarif.",
   server_not_whitelisted: "Dieser Server ist für den Free-Tarif nicht freigeschaltet. Nur eigene Server sind erlaubt.",
   task_rejected: "Der Agent ist belegt oder konnte die Aufgabe nicht starten — es wurde nichts berechnet.",
   rcon_failed: "Der Server hat nicht geantwortet. Die Aufgabe wurde nicht berechnet.",

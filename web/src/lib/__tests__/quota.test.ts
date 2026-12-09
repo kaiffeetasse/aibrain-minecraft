@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { auditFile, getAccount, updateAccount, usageFile } from "../accounts";
-import { hostAllowed, quotaState, startTask, completeTask, refundStart } from "../quota";
+import { hostAllowed, quotaState, roleGate, startTask, completeTask, refundStart } from "../quota";
 import { TIERS } from "../tiers";
 
 let dir: string;
@@ -109,6 +109,45 @@ describe("free tier quota (BIZ-1)", () => {
     const bound = startTask("local", { source: "task", task: "chop" });
     expect(bound.ok).toBe(true);
     expect(TIERS.specialist.tasksPerMonth).toBeNull();
+  });
+
+  it("lets a specialist run only the role it owns (BIZ-1 × BIZ-2)", () => {
+    updateAccount("local", { tier: "specialist", role: "lumberjack" });
+    const foreign = startTask("local", { source: "task", task: "bewache die Basis", role: "guard" });
+    expect(foreign.ok).toBe(false);
+    if (foreign.ok) throw new Error("unreachable");
+    expect(foreign.code).toBe("role_not_entitled");
+    // a refused start costs nothing and does not touch the role
+    expect(getAccount().used).toBe(0);
+    expect(getAccount().role).toBe("lumberjack");
+
+    const names: Record<string, string> = { lumberjack: "Holzfäller", guard: "Wächter" };
+    const gate = roleGate(getAccount(), "guard", new Date(), (id) => names[id] ?? id);
+    expect(gate.ok).toBe(false);
+    if (gate.ok) throw new Error("unreachable");
+    expect(gate.detail).toContain("Holzfäller");
+    expect(gate.detail).toContain("Wächter");
+
+    const own = startTask("local", { source: "task", task: "fäll 5 Bäume", role: "lumberjack" });
+    expect(own.ok).toBe(true);
+    if (!own.ok) throw new Error("unreachable");
+    expect(own.usage.role).toBe("lumberjack");
+  });
+
+  it("runs the owned role when a specialist just connects, and lets other tiers pick any preset", () => {
+    updateAccount("local", { tier: "specialist", role: "farmer" });
+    const substituted = roleGate(getAccount(), null);
+    expect(substituted.ok).toBe(true);
+    if (!substituted.ok) throw new Error("unreachable");
+    expect(substituted.role).toBe("farmer");
+    expect(substituted.substituted).toBe(true);
+
+    updateAccount("local", { tier: "free", role: null });
+    const trial = startTask("local", { source: "task", task: "fäll 5 Bäume", role: "lumberjack" });
+    expect(trial.ok).toBe(true);
+    if (!trial.ok) throw new Error("unreachable");
+    // the ledger books the role that actually ran, not the account default
+    expect(trial.usage.role).toBe("lumberjack");
   });
 
   it("expires unused credits after twelve months", () => {

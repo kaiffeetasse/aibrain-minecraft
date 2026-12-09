@@ -18,7 +18,14 @@ import { DEFAULT_BOT, cleanTask, parseEntryAddress } from "@/lib/entry";
 
 type SessionInfo = { host: string; port: number; bot: string; role: string | null; connectedForSeconds: number };
 type BotState = { players?: string; status?: string; role?: string; bot?: string } | null;
-type Quota = { label: string; used: number; limit: number | null; remaining: number | null; exhausted: boolean };
+type Quota = {
+  label: string;
+  used: number;
+  limit: number | null;
+  remaining: number | null;
+  exhausted: boolean;
+  boundRole?: string | null;
+};
 type Role = { id: string; displayName: string; icon: string };
 type Answer = {
   ok: boolean;
@@ -147,6 +154,7 @@ export function EntryClient() {
       if (answer.ok && answer.session) {
         setSession(answer.session);
         setState(answer.state ?? null);
+        if (answer.session.role) setRole(answer.session.role);
         setAddress(answer.session.host);
         push("agent", `Session von vorher ist noch offen: ${answer.session.bot} auf ${answer.session.host}. Sag mir, was ich tun soll.`);
       }
@@ -290,6 +298,8 @@ export function EntryClient() {
 
     setSession(answer.session ?? null);
     setState(answer.state ?? null);
+    // A bound tier (specialist) runs its own role even without an explicit pick.
+    if (answer.session?.role) setRole(answer.session.role);
     setPassword("");
     // A failed attempt happened in the form, not in this conversation.
     setMessages([]);
@@ -372,6 +382,7 @@ export function EntryClient() {
 
   const switchRole = useCallback(
     async (id: string) => {
+      const previous = role;
       setRole(id);
       if (!session) return;
       const { answer } = await call({ action: "role", role: id });
@@ -379,10 +390,11 @@ export function EntryClient() {
         setState(answer.state ?? null);
         push("agent", `Rolle: ${roles.find((entry) => entry.id === id)?.displayName ?? id}.`);
       } else {
+        setRole(previous);
         push("agent", plainError(answer.error, answer.detail));
       }
     },
-    [call, push, roles, session],
+    [call, push, role, roles, session],
   );
 
   const statusText = busy ? busy : session ? (online ? "online" : "verbinde…") : "bereit";
@@ -696,19 +708,31 @@ export function EntryClient() {
                 <select
                   value={role}
                   onChange={(event) => void switchRole(event.target.value)}
-                  className="h-9 w-full rounded-[8px] border border-line bg-surface px-2 text-[12.5px] text-fg outline-none focus:border-accent"
+                  className="h-9 w-full rounded-[8px] border border-line bg-surface px-2 text-[12.5px] text-fg outline-none focus:border-accent disabled:opacity-60"
                   data-testid="entry-role"
                   disabled={!session}
                 >
-                  <option value="">Alleskönner</option>
+                  <option value="" disabled={Boolean(quota?.boundRole)}>
+                    Alleskönner
+                  </option>
                   {roles
                     .filter((entry) => entry.id !== "allrounder")
                     .map((entry) => (
-                      <option key={entry.id} value={entry.id}>
+                      <option
+                        key={entry.id}
+                        value={entry.id}
+                        disabled={Boolean(quota?.boundRole) && quota?.boundRole !== entry.id}
+                      >
                         {entry.displayName}
                       </option>
                     ))}
                 </select>
+                {quota?.boundRole ? (
+                  <p className="text-[11px] leading-snug text-muted" data-testid="entry-role-bound">
+                    Dein Tarif umfasst nur „
+                    {roles.find((entry) => entry.id === quota.boundRole)?.displayName ?? quota.boundRole}“.
+                  </p>
+                ) : null}
               </section>
 
               {!session ? (
