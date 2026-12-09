@@ -19,6 +19,8 @@ import gg.kai.aibrain.bot.BotManager;
 import gg.kai.aibrain.bot.BotTask;
 import gg.kai.aibrain.bot.TaskManager;
 import gg.kai.aibrain.config.AIBrainConfig;
+import gg.kai.aibrain.guard.Guard;
+import gg.kai.aibrain.guard.GuardRules;
 
 /**
  * Think -> act -> observe loop. The LLM only chooses tool calls; every world
@@ -206,6 +208,12 @@ public final class AgentController {
 	/** @param source where the task came from: command|chat|web|bench|lab */
 	public static boolean submit(String task, String source) {
 		if (state != State.IDLE) {
+			return false;
+		}
+		// QA-2: the panic switch is a hard stop for new tasks too.
+		GuardRules.Decision guardTask = Guard.checkTask(task);
+		if (guardTask.denied()) {
+			lastResult = "FAIL " + guardTask.reason();
 			return false;
 		}
 		if (!BotManager.isSpawned()) {
@@ -507,6 +515,14 @@ public final class AgentController {
 				// (measured 2026-12-06: 160 steps of "move_to 96,135,-32").
 				fail("agent is looping: the same call (" + name + ") repeated four times without progress");
 				return;
+			}
+			GuardRules.Decision guard = Guard.check(name, args, bot);
+			if (guard.denied()) {
+				appendToolResult(callId, "{\"ok\":false,\"error\":\"" + escape(guard.reason())
+					+ "\",\"denied_by\":\"guard\",\"rule\":\"" + escape(guard.rule()) + "\"}");
+				AIBrainMod.LOGGER.info("Tool {} denied by guard: {}", name, guard.reason());
+				callIndex++;
+				continue;
 			}
 			AgentTool tool = active.get(name);
 			if (tool == null) {

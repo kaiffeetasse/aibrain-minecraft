@@ -10,6 +10,12 @@ import { Field, Input } from "@/components/ui/input";
 import { describeError } from "@/lib/error-text";
 
 type SessionInfo = { host: string; port: number; bot: string; role?: string | null; connectedForSeconds: number };
+type GuardInfo = {
+  mode: string;
+  panic: boolean;
+  denials: number;
+  recent: { ts: string; tool: string; target: string; rule: string; verdict: string }[];
+};
 type Role = {
   id: string;
   displayName: string;
@@ -136,6 +142,7 @@ export default function ConnectPage() {
   const [state, setState] = useState<State>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
+  const [guard, setGuard] = useState<GuardInfo | null>(null);
   const [log, setLog] = useState<LogLine[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollError = useRef<string | null>(null);
@@ -169,6 +176,14 @@ export default function ConnectPage() {
       .catch(() => undefined);
   }, []);
 
+  // The token can arrive from sessionStorage, so the first render's effects
+  // (quota, roles, guard) must not depend on the state variable that is set in
+  // a later effect — that race sent three 401s on every fresh load.
+  const authHeaders = useCallback((): Record<string, string> => {
+    const current = token || (typeof window === "undefined" ? "" : sessionStorage.getItem("aibrain_token") ?? "");
+    return current ? { "x-aibrain-token": current } : {};
+  }, [token]);
+
   const call = useCallback(
     async (body: Record<string, unknown>, method = "POST"): Promise<Answer> => {
       // GET/DELETE must not carry a body: fetch throws and the poll dies silently.
@@ -177,40 +192,66 @@ export default function ConnectPage() {
         method,
         headers: {
           "content-type": "application/json",
-          ...(token ? { "x-aibrain-token": token } : {}),
+          ...authHeaders(),
         },
         body: sendsBody ? JSON.stringify(body) : undefined,
       });
       return (await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }))) as Answer;
     },
-    [token],
+    [authHeaders],
   );
 
   const loadQuota = useCallback(async () => {
     try {
-      const response = await fetch("/api/quota", { headers: token ? { "x-aibrain-token": token } : {} });
+      const response = await fetch("/api/quota", { headers: authHeaders() });
       const answer = (await response.json()) as { ok: boolean; quota?: Quota; error?: string };
       if (answer.ok && answer.quota) setQuota(answer.quota);
     } catch {
       /* the plan badge is informative; a failed fetch must not break the console */
     }
-  }, [token]);
+  }, [authHeaders]);
 
   const loadRoles = useCallback(async () => {
     try {
-      const response = await fetch("/api/roles", { headers: token ? { "x-aibrain-token": token } : {} });
+      const response = await fetch("/api/roles", { headers: authHeaders() });
       const answer = (await response.json()) as { ok: boolean; roles?: Role[] };
       if (answer.ok && answer.roles) setRoles(answer.roles);
     } catch {
       /* the console stays usable without the presets */
     }
-  }, [token]);
+  }, [authHeaders]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadQuota();
     void loadRoles();
   }, [loadQuota, loadRoles]);
+
+  const loadGuard = useCallback(async () => {
+    if (!session) {
+      setGuard(null);
+      return;
+    }
+    const status = await call({ action: "guard", op: "status" });
+    const log = await call({ action: "guard", op: "log" });
+    const text = typeof status.output === "string" ? status.output : "";
+    const mode = text.match(/mode=([a-z-]+)/)?.[1] ?? "?";
+    const panic = /panic=true/.test(text);
+    const denials = Number(text.match(/denials=(\d+)/)?.[1] ?? 0);
+    let recent: GuardInfo["recent"] = [];
+    try {
+      const entries = JSON.parse(typeof log.output === "string" ? log.output : "[]") as GuardInfo["recent"];
+      if (Array.isArray(entries)) recent = entries.slice(-3).reverse();
+    } catch {
+      /* a broken audit file must not break the card */
+    }
+    setGuard({ mode, panic, denials, recent });
+  }, [call, session]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadGuard();
+  }, [loadGuard]);
 
   const refresh = useCallback(async () => {
     try {
@@ -228,6 +269,12 @@ export default function ConnectPage() {
       }
     }
   }, [call, push]);
+
+  useEffect(() => {
+    // The session lives in the server process: after a reload the console must
+    // re-attach instead of pretending nobody is connected.
+    void refresh();
+  }, [refresh]);
 
   useEffect(() => {
     if (timer.current) clearInterval(timer.current);
@@ -282,6 +329,19 @@ export default function ConnectPage() {
       setRoleId(id);
       if (answer.session) setSession(answer.session);
       push("ok", `Rolle: ${id === "allrounder" ? "Alleskönner" : id}`);
+    } else {
+      push("fail", describeError(answer.error, answer.detail));
+    }
+  }
+
+  async function guardOp(op: string, mode?: string) {
+    if (op === "panic" && !window.confirm("Guard-Panic stoppt sofort jede laufende Aufgabe. Fortfahren?")) return;
+    setBusy("guard");
+    const answer = await call({ action: "guard", op, mode });
+    setBusy(null);
+    if (answer.ok) {
+      push("ok", typeof answer.output === "string" ? answer.output : `guard ${op}`);
+      void loadGuard();
     } else {
       push("fail", describeError(answer.error, answer.detail));
     }
@@ -351,7 +411,7 @@ export default function ConnectPage() {
         </p>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[356px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[356px_minmax(0,1fr)]">
         {/* Verbindung ------------------------------------------------------ */}
         <div className="flex flex-col gap-4">
           <Card>
@@ -467,6 +527,64 @@ export default function ConnectPage() {
                 </div>
               ) : null}
               {!session ? <p className="text-[11px] text-muted">Rolle gilt ab Verbindung.</p> : null}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHead
+              title="Guard"
+              hint="Was der Bot nicht anfassen darf — hart auf dem Server"
+              action={
+                guard ? (
+                  <Badge tone={guard.panic ? "danger" : guard.mode === "off" ? "warn" : "ok"}>
+                    {guard.panic ? "PANIC" : guard.mode}
+                  </Badge>
+                ) : null
+              }
+            />
+            <CardBody className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {["off", "warn", "block", "dry-run"].map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => void guardOp("mode", mode)}
+                    disabled={!session || busy !== null}
+                    className={
+                      "rounded-[3px] border px-2 py-1 font-mono text-[11px] transition-colors disabled:opacity-40 " +
+                      (guard?.mode === mode
+                        ? "border-accent/60 bg-accent/10 text-accent"
+                        : "border-line text-muted hover:text-foreground")
+                    }
+                  >
+                    {mode}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => void guardOp(guard?.panic ? "clear" : "panic")}
+                  disabled={!session || busy !== null}
+                  className="rounded-[3px] border border-[oklch(0.9_0.05_25)] bg-[oklch(0.972_0.025_25)] px-2 py-1 text-[11px] text-danger transition-opacity disabled:opacity-40"
+                >
+                  {guard?.panic ? "Panic lösen" : "Panic"}
+                </button>
+              </div>
+              {guard?.recent.length ? (
+                <ul className="flex flex-col gap-1">
+                  {guard.recent.map((entry) => (
+                    <li key={entry.ts + entry.tool + entry.target} className="font-mono text-[10.5px] text-muted">
+                      <span className={entry.verdict === "deny" ? "text-danger" : "text-[oklch(0.52_0.12_78)]"}>
+                        {entry.verdict}
+                      </span>{" "}
+                      {entry.ts.slice(11)} {entry.tool} → {entry.target} <span className="text-foreground/60">({entry.rule})</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[11.5px] text-muted">
+                  {session ? "Keine Verweigerungen seit dem Start." : "Modus und letzte Verweigerungen erscheinen nach dem Verbinden."}
+                </p>
+              )}
             </CardBody>
           </Card>
 

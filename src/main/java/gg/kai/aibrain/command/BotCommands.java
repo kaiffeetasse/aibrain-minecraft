@@ -14,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 
 import gg.kai.aibrain.bot.AIBrainPlayer;
 import gg.kai.aibrain.bot.BotManager;
+import gg.kai.aibrain.guard.Guard;
+import gg.kai.aibrain.guard.GuardRules;
 
 public final class BotCommands {
 	private BotCommands() {
@@ -70,6 +72,15 @@ public final class BotCommands {
 									IntegerArgumentType.getInteger(context, "x"),
 									IntegerArgumentType.getInteger(context, "y"),
 									IntegerArgumentType.getInteger(context, "z"));
+								var mineArgs = new com.google.gson.JsonObject();
+								mineArgs.addProperty("x", target.getX());
+								mineArgs.addProperty("y", target.getY());
+								mineArgs.addProperty("z", target.getZ());
+								GuardRules.Decision deniedMine = Guard.check("mine_block", mineArgs, BotManager.getBot());
+								if (deniedMine.denied()) {
+									context.getSource().sendFailure(Component.literal(deniedMine.reason()));
+									return 0;
+								}
 								gg.kai.aibrain.bot.TaskManager.submit(new gg.kai.aibrain.bot.tasks.MineBlockTask(target));
 								context.getSource().sendSuccess(() -> Component.literal("AIBrain baut Block bei " + target.toShortString()), true);
 								return 1;
@@ -97,6 +108,13 @@ public final class BotCommands {
 								return 0;
 							}
 							String door = parts.length > 7 ? parts[7].toLowerCase(java.util.Locale.ROOT) : "";
+							var buildArgs = new com.google.gson.JsonObject();
+							buildArgs.addProperty("block", parts[6]);
+							GuardRules.Decision deniedBuild = Guard.check("build_box", buildArgs, BotManager.getBot());
+							if (deniedBuild.denied()) {
+								context.getSource().sendFailure(Component.literal(deniedBuild.reason()));
+								return 0;
+							}
 							String problem = gg.kai.aibrain.bot.tasks.BuildBoxTask.preflight(
 								BotManager.getBot(), a, b, item, true, door);
 							if (problem != null) {
@@ -227,6 +245,26 @@ public final class BotCommands {
 							() -> Component.literal("shoot task started: " + target), false);
 						return 1;
 					})))
+			.then(Commands.literal("guard")
+				.executes(context -> guard(context.getSource(), "status"))
+				.then(Commands.literal("status")
+					.executes(context -> guard(context.getSource(), "status")))
+				.then(Commands.literal("mode")
+					.then(Commands.argument("mode", StringArgumentType.word())
+						.executes(context -> guard(context.getSource(),
+							"mode " + StringArgumentType.getString(context, "mode")))))
+				.then(Commands.literal("on")
+					.executes(context -> guard(context.getSource(), "mode block")))
+				.then(Commands.literal("off")
+					.executes(context -> guard(context.getSource(), "mode off")))
+				.then(Commands.literal("panic")
+					.executes(context -> guard(context.getSource(), "panic")))
+				.then(Commands.literal("clear")
+					.executes(context -> guard(context.getSource(), "clear")))
+				.then(Commands.literal("reload")
+					.executes(context -> guard(context.getSource(), "reload")))
+				.then(Commands.literal("log")
+					.executes(context -> guard(context.getSource(), "log"))))
 			.then(Commands.literal("tool")
 				.then(Commands.argument("name", StringArgumentType.word())
 					.then(Commands.argument("args", StringArgumentType.greedyString())
@@ -386,6 +424,25 @@ public final class BotCommands {
 			new gg.kai.aibrain.bot.tasks.AttackTask(hostiles ? "" : id, hostiles, wanted));
 		source.sendSuccess(() -> Component.literal("attack task started: " + id + " x" + wanted), false);
 		return 1;
+	}
+
+	/** QA-2: one command surface for mode, lists, panic and the audit. */
+	private static int guard(CommandSourceStack source, String action) {
+		try {
+			String answer = switch (action) {
+				case "status" -> Guard.status();
+				case "reload" -> Guard.reload();
+				case "panic" -> Guard.panic();
+				case "clear" -> Guard.clearPanic();
+				case "log" -> Guard.recent(5).toString();
+				default -> action.startsWith("mode ") ? Guard.setMode(action.substring(5)) : "FAIL guard: unknown action " + action;
+			};
+			source.sendSuccess(() -> Component.literal(answer), false);
+			return 1;
+		} catch (RuntimeException error) {
+			source.sendFailure(Component.literal("FAIL guard: " + error.getMessage()));
+			return 0;
+		}
 	}
 
 	private static int spawn(CommandSourceStack source, String name) {

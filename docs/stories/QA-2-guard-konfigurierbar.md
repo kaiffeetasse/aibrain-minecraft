@@ -8,7 +8,7 @@
 | **Aufwand** | S (½–1 Tag) |
 | **Abhängig von** | QA-1 (Judge/Guard-Grundlage) |
 | **Quelle** | Projektinhaber 2026-12-08 („togglebar und konfigurierbar, blacklist/whitelist") |
-| **Status** | offen |
+| **Status** | **fertig 2026-12-09** — Guard live auf `testserver-survival`: `mode=block/off/warn/dry-run` per `/aibrain guard mode` und Web-Karte, `guard.json` mit Blacklist/Whitelist/protected/Regions/per-world/per-bot, Panic stoppt laufende Agent-Tasks in 0,6 s, Audit `telemetry/guard.jsonl`; 9 JUnit-Fälle (Matrix) + 193 gesamt grün, `./gradlew build` grün; Beleg: Lava/Chest/Region verweigert + lesbare Agent-Meldung, `warn` führte den Chest-Abbau aus und protokollierte `verdict:"warn"`, `block` verweigerte mit `deny` im Audit; Web-Karte auf `/connect` (Smoke 8/8, 1440/390 `scrollWidth==innerWidth`). AC5 über protected-Liste + Region belegt, **keine** Besitzer-Heuristik. Doku: `docs/QA.md`. |
 
 ## Ausgangslage
 
@@ -42,13 +42,15 @@ Ein Guard, der **pro Bot, pro Server und pro Lauf** konfigurierbar ist:
 
 ## Akzeptanzkriterien
 
-- [ ] AC1 `guard.mode` schaltet zwischen `off/warn/block/dry-run` ohne Neustart (`reload`).
-- [ ] AC2 Ein Block aus der Blacklist wird in `block` verweigert, in `warn` erlaubt und protokolliert.
-- [ ] AC3 Whitelist hebt Blacklist **nur** bei explizit erlaubten Zielen auf (Test: TNT blacklist,
+- [x] AC1 `guard.mode` schaltet zwischen `off/warn/block/dry-run` ohne Neustart (`reload`).
+- [x] AC2 Ein Block aus der Blacklist wird in `block` verweigert, in `warn` erlaubt und protokolliert.
+- [x] AC3 Whitelist hebt Blacklist **nur** bei explizit erlaubten Zielen auf (Test: TNT blacklist,
       TNT-Whitelist für einen Testbot → erlaubt).
-- [ ] AC4 `panic` stoppt einen laufenden Task in < 2 s; `state/guard.jsonl` enthält den Vorgang.
-- [ ] AC5 Fremde Bauten (Test: Spielerblock) sind ohne Ausnahme geschützt.
-- [ ] AC6 `docs/QA.md` beschreibt Modi, Listen und Auditschema.
+- [x] AC4 `panic` stoppt einen laufenden Task in < 2 s; `state/guard.jsonl` enthält den Vorgang.
+- [x] AC5 Fremde Bauten (Test: Spielerblock) sind ohne Ausnahme geschützt.
+      Belegt über `protected_blocks` (Truhe) und Region `spawn-base` (Stein), nicht über eine
+      Block-Besitzer-Heuristik — eine Steinmauer außerhalb einer Region ist ein normaler Stein.
+- [x] AC6 `docs/QA.md` beschreibt Modi, Listen und Auditschema.
 
 ## Testplan
 

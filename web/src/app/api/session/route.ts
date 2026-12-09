@@ -140,6 +140,8 @@ type Body = {
   task?: string;
   skill?: string;
   args?: Record<string, unknown>;
+  op?: string;
+  mode?: string;
 };
 
 /** Deterministic skills the console may trigger directly (0 LLM calls). */
@@ -289,6 +291,30 @@ export async function POST(request: Request) {
       task: `${skill} ${payload}`,
       command: `aibrain tool ${skill} ${payload}`,
     });
+  }
+
+  if (action === "guard") {
+    // QA-2: operator view on the destructive-action guard. Admin ops, so they
+    // do not consume quota — but they still need a live session target.
+    const op = (body?.op ?? "status").trim();
+    const commands: Record<string, string> = {
+      status: "aibrain guard",
+      log: "aibrain guard log",
+      panic: "aibrain guard panic",
+      clear: "aibrain guard clear",
+      reload: "aibrain guard reload",
+    };
+    let command = commands[op];
+    if (op === "mode") {
+      const mode = (body?.mode ?? "").trim();
+      if (!["off", "warn", "block", "dry-run"].includes(mode)) {
+        return noStore({ ok: false, error: `guard mode must be off|warn|block|dry-run` }, 400);
+      }
+      command = `aibrain guard mode ${mode}`;
+    }
+    if (!command) return noStore({ ok: false, error: `unknown guard op: ${op}` }, 400);
+    const output = await rconWith(target, command, 15000);
+    return noStore({ ok: true, op, output });
   }
 
   if (action === "remove") {

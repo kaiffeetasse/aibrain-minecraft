@@ -14,6 +14,8 @@ import gg.kai.aibrain.bot.BotTask;
 import gg.kai.aibrain.bot.TaskManager;
 import gg.kai.aibrain.bot.CraftingHelper;
 import gg.kai.aibrain.bot.InventoryTools;
+import gg.kai.aibrain.guard.Guard;
+import gg.kai.aibrain.guard.GuardRules;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -46,6 +48,13 @@ public final class SkillRunner {
 		// (measured 22:16: B7 skill refused, bench hung for 900 s).
 		if (running || (TaskManager.isBusy() && !TaskManager.inReflex())) {
 			return "{\"ok\":false,\"error\":\"busy: another task is running\"}";
+		}
+		// QA-2: the deterministic skill path uses the same guard as the agent,
+		// otherwise /aibrain tool would be a second, unchecked door.
+		GuardRules.Decision guard = Guard.check(tool.name(), arguments, bot);
+		if (guard.denied()) {
+			return "{\"ok\":false,\"error\":\"" + guard.reason().replace("\"", "'") + "\""
+					+ ",\"denied_by\":\"guard\",\"rule\":\"" + guard.rule() + "\"}";
 		}
 		name = tool.name();
 		args = arguments == null ? new JsonObject() : arguments;
