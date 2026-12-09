@@ -374,7 +374,8 @@ export default function ConnectPage() {
   const skillBlocked = (skill: string) =>
     Boolean(activeRole && activeRole.tools.length > 0 && !activeRole.tools.includes(skill) && !activeRole.skills.includes(skill));
 
-  const quotaChip = quota ? (
+  // Ohne Limit (Dev) gibt es nichts anzuzeigen — kein "16/20 Aufgaben"-Badge.
+  const quotaChip = quota && (quota.limit !== null || quota.credits !== null) ? (
     <Badge tone={quota.exhausted ? "danger" : quota.watermark ? "neutral" : "accent"}>
       {quota.label}
       {quota.remaining === null

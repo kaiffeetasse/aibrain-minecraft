@@ -45,6 +45,15 @@ const UPGRADE: Record<Tier, string | null> = {
   operator: null,
 };
 
+/**
+ * Dev switch: `AIBRAIN_QUOTA_DISABLED=1` lifts the monthly task limit while the
+ * agent is being tested. The account keeps counting usage; only the gate and
+ * the "x/y Aufgaben" badge go away.
+ */
+export function quotaDisabled(): boolean {
+  return (process.env.AIBRAIN_QUOTA_DISABLED ?? "").trim() === "1";
+}
+
 export function quotaState(account: Account, now = new Date()): QuotaState {
   const limits = TIERS[account.tier];
   const creditBased = limits.creditGrant !== null;
@@ -53,6 +62,26 @@ export function quotaState(account: Account, now = new Date()): QuotaState {
     : limits.tasksPerMonth === null
       ? null
       : Math.max(0, limits.tasksPerMonth - account.used);
+  if (quotaDisabled()) {
+    return {
+      account: account.id,
+      tier: account.tier,
+      label: "Ohne Limit",
+      period: periodOf(now),
+      resetsAt: nextPeriodStart(now),
+      limit: null,
+      used: account.used,
+      remaining: null,
+      credits: null,
+      creditsExpireAt: null,
+      maxRuntimeMin: 60,
+      priority: limits.priority,
+      watermark: false,
+      boundRole: limits.roleBound ? account.role : null,
+      exhausted: false,
+      upgrade: null,
+    };
+  }
   return {
     account: account.id,
     tier: account.tier,
@@ -75,6 +104,8 @@ export function quotaState(account: Account, now = new Date()): QuotaState {
 
 /** Free-tier runtime cap in ms. The env hook exists for the E2E proof only. */
 export function runtimeCapMs(tier: Tier): number {
+  // Dev-Betrieb ohne Limit: 60 Minuten pro Aufgabe statt der 5 des Free-Tarifs.
+  if (quotaDisabled()) return 60 * 60_000;
   if (tier === "free") {
     const override = Number(process.env.AIBRAIN_FREE_MAX_RUNTIME_MS ?? "");
     if (Number.isFinite(override) && override > 0) return override;
@@ -158,7 +189,7 @@ export function startTask(
     {
       source: input.source,
       task: input.task,
-      limit: limits.tasksPerMonth,
+      limit: quotaDisabled() ? null : limits.tasksPerMonth,
       creditBased: limits.creditGrant !== null,
       role: gate.role,
     },
