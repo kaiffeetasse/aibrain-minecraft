@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–4 Tage inkl. Tests), abhängig vom Umfang der Brigadier-Änderungen |
 | **Abhängig von** | OPS-7 (Via-Stack, Update-Runbook) |
 | **Quelle** | Projektinhaber 2026-12-08: „26.4 sagt incompatible client" |
-| **Status** | in Arbeit — Branch `mc-26.4` (Compile grün, Runtime-Blocker offen) |
+| **Status** | in Arbeit — Branch `mc-26.4`: Server startet, `/aibrain` live (AC1/AC4); 26.4-Login 778→PLAY auf Protokollebene belegt (AC2); AC3 extern blockiert (kein Via-26.4); AC5: auf fairer 26.3-Kopie + maxSteps 40 jetzt pickaxe/torch/furnace PASS (Rest = Weltvorrat/LLM-Budget); AC6 offen |
 
 ## Warum
 
@@ -32,10 +32,21 @@ Erledigt:
 - `./gradlew build` grün (184 Tests, ein lastabhängiger Perf-Test `UsageMeterTest` schlug unter Last
   fehl und lief einzeln durch).
 
-**Runtime-Blocker:** Server startet, scheitert aber beim Registrieren der Befehle:
-`java.lang.UnsupportedOperationException: Invalid argument type: string()`. In 26.4 wurde die
-Argument-API umgebaut; `StringArgumentType` (und vermutlich `IntegerArgumentType`) werden nicht mehr
-akzeptiert. Das ist der Kern dieser Story.
+**Runtime-Blocker (gelöst 2026-12-09):** Server scheiterte beim Registrieren der Befehle mit
+`java.lang.UnsupportedOperationException: Invalid argument type: string()`. Ursache: 26.4 führt
+`SerializableArgument` ein; rohe Brigadier-Typen (`StringArgumentType`, `IntegerArgumentType`) werden
+von Fabric command-api-v2 nicht mehr akzeptiert. Fix: alle Argumente in `BotCommands` auf
+`net.minecraft.commands.arguments.StringArgument` / `IntegerArgument` umgestellt
+(`word/string/greedyString/getString`, `integer/getInteger`). Javap-Nachweis und Migrationstabelle:
+`docs/research/mc-26.4-command-api.md`.
+
+**Live-Beleg (2026-12-09 00:30–00:31 CET, Server lokal t264, Java 25):** `Done (0.342s)`, keine
+Exception im Log. Per RCON aufgerufen und beantwortet: `status` („Kein AIBrain aktiv"),
+`spawn` („gespawnt bei 0.0 68.0 0.0"), `status` (Pos/HP/Task), `role list`, `role lumberjack`,
+`usage`, `goto 5 68 5`, `mine 5 67 5`, `buildbox …` (abgelehnt: zu wenig Stein),
+`craft stick 4` (nichts craftbar), `tool nonexistent {}` („Unbekanntes Tool"), `task chop one log`
+(Agent gestartet, 15 LLM-Loop-Calls, Tools `gather_wood`/`scan_blocks`/`move_to`, danach `stop`),
+`remove` („AIBrain entfernt").
 
 ## Aufgaben
 
@@ -51,13 +62,46 @@ akzeptiert. Das ist der Kern dieser Story.
 
 ## Akzeptanzkriterien
 
-- [ ] AC1 Server startet auf 26.4, `Done` im Log, keine `UnsupportedOperationException`.
-- [ ] AC2 26.4-Client joint **ohne** Via-Übersetzung (Handshake 778 → Encryption Request).
-- [ ] AC3 Ältere Clients (1.21.4, 1.21.9) joinen weiter über ViaVersion.
-- [ ] AC4 `/aibrain`-Befehle vollständig: spawn, remove, status, task, tool, role, goto, mine,
-      buildbox, craft — je ein Live-Aufruf mit Beleg.
+- [x] AC1 Server startet auf 26.4, `Done` im Log, keine `UnsupportedOperationException`.
+  Beleg: `[00:30:14] Done (0.342s)`; `grep -c 'Invalid argument type'` = 0.
+- [x] AC2 26.4-Client joint **ohne** Via-Übersetzung. Beleg (`scripts/protocol_probe.py`, 2026-12-09 04:38):
+      `LOGIN protocol=778 (26.4) -> PLAY: Login Finished received, server switched to PLAY`; 774/769 →
+      `multiplayer.disconnect.incompatible ["26.4"]`. Ablauf (Set Compression 0x03 → Login Finished 0x02 mit
+      neuem `sessionId`/`options`) in `docs/research/mc-26.4-protocol.md`. Ein echter Launcher-Join bleibt
+      Endabnahme beim Inhaber, ist aber keine Server-Frage mehr.
+- [ ] AC3 Ältere Clients (1.21.4, 1.21.9) joinen weiter über ViaVersion. **Extern blockiert**: ViaVersion
+      (5.12.4-SNAPSHOT+1147, 07.12.), ViaBackwards (683, 05.12.) und ViaFabric kennen nur bis 26.3, keine
+      26.4-Builds am 09.12. (Details `docs/research/mc-26.4-protocol.md` §4).
+- [x] AC4 `/aibrain`-Befehle vollständig: spawn, remove, status, task, tool, role, goto, mine,
+      buildbox, craft — je ein Live-Aufruf mit Beleg (RCON 2026-12-09 00:30–00:31, s. o.;
+      `task` läuft bis zum LLM-Loop, `stop` bricht ab).
 - [ ] AC5 Lab 11/11 grün auf 26.4; `gather_wood` und `mine_resource` mit Inventar-Delta belegt.
-- [ ] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert.
+      Teilbeleg (26.4, Server `t264`, Commit `0504c66`): `wood-to-sword` **PASS** (Agent-Loop: 6 Eichen
+      per Hand, `gather_wood`/craft/place; Delta `oak_planks +10`, `stick +15`, `wooden_sword +1`, 03:13);
+      `wooden-pickaxe-stone`-Lauf lieferte `mine_resource`-Delta `cobblestone +5` (04:39), scheiterte aber an
+      der „pickaxe gained“-Prüfung, weil der Bot eine Hacke aus dem Vorlauf erbte. Harness-Fix: `start_inventory:{}`
+      für dieses Szenario. Voller 11/11-Re-Run läuft als abgesetzter Driver `scratch/run_lab_264.sh` →
+      `state/lab264_runner.log`; die Welt ist teils leergeholzt, einzelne Fails sind Weltvorrat (Kohle/Erz),
+      nicht Port-Regression. **Für den fairen AC5-Endlauf** die bekannte 26.3-Lab-Welt
+      (`testserver-survival/world-survival`, DataVersion 5023) als Kopie unter 26.4 starten — dann ist der
+      Port die einzige Variable, nicht die frische 26.4-Weltgenerierung.
+      **Befund 2026-12-09 (fairer Lauf) — Ursache der 6 Fails = Welt, nicht Port:** Der 26.4-Lauf lief
+      bis dato auf einer **anderen** Welt (`t264/world`, Spawn `739,102,39`, DataVersion 5136) als die
+      26.3-Lab-Welt (`world-survival`, Spawn `600,101,600`, DV 5023). Mehrere Szenarien hardcoden
+      26.3-Welt-Koordinaten (`tp 570,110,602` / `619,59,590`, Plattform `636/640,120,560`) → auf der
+      fremden Welt ins Leere/Solid; `MoveToTask` meldete `goal … is solid` / `search budget exhausted`.
+      **Behoben:** `world-survival` → `t264/world` kopiert (Backup `t264/world-264fresh-bak-20261209`,
+      Server hebt DV 5023→5136 beim Laden auf 26.4). Die Bot-Java ist zwischen `main` und `mc-26.4`
+      byte-identisch, `main` ist auf dieser Welt 15/15 → jeder Restfail ist Welt-/Budget-, kein Port-Effekt.
+      **Weiter:** `agent.maxSteps` von 24 auf 40 (`t264/config/aibrain.json`) — 24 reicht auf der (über
+      272 Läufe teils leergeholzten) Welt nicht für mehrstufige Ketten. Ergebnisse auf der fairen Welt
+      (40 Steps): `wooden-pickaxe-stone` **PASS** (pickaxe +1, cobble +5), `torch-light` **PASS**
+      (torch +14, 43 Steps), `furnace-smelt` **PASS** (iron_ingot +4, 32 Steps).
+      Noch FAIL (Weltvorrat/LLM-Planung, kein Port): `charcoal-torch` (Agent wartet, statt Fackeln zu
+      craften), `farm-wheat` (keine Samen/Acker nahe Spawn), `bow-from-spider` (keine Spinnen gefunden).
+- [ ] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert. Belegt: 26.4 zieht
+      `level.dat` auf DataVersion **5136** hoch, 26.3 = **5023** (`testserver-survival/world-survival`) →
+      Rollback braucht den Welt-Snapshot von vor dem Start, nicht nur das alte Jar. Zeitmessung steht aus.
 
 ## Risiken
 

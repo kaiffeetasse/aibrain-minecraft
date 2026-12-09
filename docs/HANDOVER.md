@@ -183,6 +183,40 @@ Code schon beim ersten Abruf, sodass ein bereits angemeldeter Browser keine 401 
 | Web | `bash scripts/deploy_web.sh` | Smoke 8/8, `/connect` 200, CSS 200 |
 | WEB-8 AC7 | frischer Chromium-Context (kein Storage), 40 ms/Zeichen, `127.0.0.1:3101` | Start 2 Felder; Inline `RCON-Passwort` bei 2,25 s, Inline `Zugangscode` bei 3,1 s (Aufgabe blieb), Bot online 6,8 s, **Aufgabe 15,7 s**; 390 px `scrollWidth==innerWidth`; Screenshots `/tmp/qa2-web8-{start,password,chat}-1440.png`, `chat-390.png` |
 
+### Zuletzt live geprüft — 2026-12-09 05:30–05:50 (OPS-8: fairer AC5-Lauf auf 26.3-Kopie)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Welt-Ursache | `level.dat` NBT 26.3 vs. `t264/world` | 26.4 lief auf **anderer** Welt (Spawn `739,102,39`, DV 5136) als 26.3-Lab (`world-survival`, Spawn `600,101,600`, DV 5023) → Szenarien mit 26.3-Koordinaten trafen ins Leere (`goal … is solid`, `search budget exhausted`) |
+| Fairer Lauf | `cp world-survival t264/world` (Backup `t264/world-264fresh-bak-20261209`), `agent.maxSteps` 24→40 | Server hebt DV 5023→5136; Bot-Java `main`==`mc-26.4` (byte-identisch), `main` auf dieser Welt 15/15 |
+| `wooden-pickaxe-stone` | `lab.py --id wooden-pickaxe-stone` | **PASS** — `wooden_pickaxe +1`, `cobblestone +5` |
+| `torch-light` | `lab.py --id torch-light` (40 Steps) | **PASS** — `torch +14`, 43 Steps |
+| `furnace-smelt` | `lab.py --id furnace-smelt` (40 Steps) | **PASS** — `iron_ingot +4`, 32 Steps |
+| Noch FAIL | charcoal-torch / farm-wheat / bow-from-spider | Weltvorrat (Kohle/Erz/Samen/Spinnen) + LLM-Budget, **kein** Port-Effekt |
+| Offen | AC5 volles 11/11, AC6 Zeitmessung | Story `docs/stories/OPS-8-port-26-4.md` |
+
+### Zuletzt live geprüft — 2026-12-09 04:38 (OPS-8: AC2 778→PLAY, AC5-Teilbeleg)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Serverstart (AC1) | `t264` 26.4, Java 25, 04:38 | `Done (0.381s)`, RCON 25578, 0 Exception |
+| 26.4-Login (AC2) | `protocol_probe.py --port 25568 --matrix 778,774,769` | `778 -> PLAY: Login Finished received`; `774/769 -> disconnect.incompatible ["26.4"]` |
+| Befehle (AC4) | RCON `aibrain status`, `aibrain role list` | „Kein AIBrain aktiv.“; 4 Rollen (lumberjack/miner/builder/allrounder) |
+| gather_wood-Delta (AC5) | `wood-to-sword` 03:13 (Commit `0504c66`) | **PASS**: `oak_planks +10`, `stick +15`, `wooden_sword +1` |
+| mine_resource-Delta (AC5) | `wooden-pickaxe-stone` 04:39 | `cobblestone +5` (mine ok); FAIL nur „pickaxe gained“ (geerbte Hacke) → Harness-Fix `start_inventory:{}` |
+| DataVersion (AC6) | `level.dat` NBT | 26.4 = **5136**, 26.3 = **5023** → Rollback braucht Welt-Snapshot |
+| Offen | AC5 volles 11/11 (Driver `scratch/run_lab_264.sh` → `state/lab264_runner.log`), AC6 Zeitmessung | Story `docs/stories/OPS-8-port-26-4.md` |
+
+### Zuletzt live geprüft — 2026-12-09 00:30–00:31 (OPS-8: nativer 26.4-Port, Befehle live)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build 26.4 | `./gradlew build` (Branch `mc-26.4`, nach Merge von `origin/main`) | **Exit 0** |
+| Serverstart (AC1) | `~/.local/jdk-25/bin/java -jar fabric-server-launch.jar nogui` in `aibrain-264/t264` | `Done (0.342s)`, **0** Exception; vorher `UnsupportedOperationException: Invalid argument type: string()` |
+| Ursache/Fix | `javap` auf `minecraft-merged-deobf-26.4.jar` | 26.4 nutzt `SerializableArgument`; `BotCommands` von `StringArgumentType`/`IntegerArgumentType` auf `net.minecraft.commands.arguments.StringArgument`/`IntegerArgument` umgestellt (Tabelle: `docs/research/mc-26.4-command-api.md`) |
+| Befehle (AC4) | RCON 25578: `status`, `spawn`, `status`, `role list`, `role lumberjack`, `usage`, `goto 5 68 5`, `mine 5 67 5`, `buildbox …`, `craft stick 4`, `tool nonexistent {}`, `task chop one log`, `stop`, `remove` | alle beantwortet; `task` startete den LLM-Loop (15 Calls, `gather_wood`/`scan_blocks`/`move_to`), `stop` brach ab, `remove` entfernte den Bot |
+| Offen | AC2/AC3 (26.4- und Via-Clients joinen), AC5 (Lab 11/11 auf 26.4), AC6 (Rollback-Zeit) | Story `docs/stories/OPS-8-port-26-4.md` |
+
 ### Zuletzt live geprüft — 2026-12-09 00:15–00:19 (WEB-8: Ein-Feld-Einstieg)
 
 | Prüfung | Kommando | Ergebnis |

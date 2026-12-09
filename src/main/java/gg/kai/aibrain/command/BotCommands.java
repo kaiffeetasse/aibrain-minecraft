@@ -1,14 +1,16 @@
 package gg.kai.aibrain.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,11 +29,11 @@ public final class BotCommands {
 
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("aibrain")
-			.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
+			.requires(new PermissionProviderCheck<CommandSourceStack>(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
 			.then(Commands.literal("spawn")
 				.executes(context -> spawn(context.getSource(), "AIBrain"))
-				.then(Commands.argument("name", StringArgumentType.word())
-					.executes(context -> spawn(context.getSource(), StringArgumentType.getString(context, "name")))))
+				.then(Commands.argument("name", StringArgument.word())
+					.executes(context -> spawn(context.getSource(), StringArgument.getString(context, "name")))))
 			.then(Commands.literal("remove")
 				.executes(context -> {
 					// A task chain outlives its body (measured 2026-12-08: after
@@ -43,35 +45,35 @@ public final class BotCommands {
 					return removed ? 1 : 0;
 				}))
 			.then(Commands.literal("goto")
-				.then(Commands.argument("x", IntegerArgumentType.integer())
-					.then(Commands.argument("y", IntegerArgumentType.integer())
-						.then(Commands.argument("z", IntegerArgumentType.integer())
+				.then(Commands.argument("x", IntegerArgument.integer())
+					.then(Commands.argument("y", IntegerArgument.integer())
+						.then(Commands.argument("z", IntegerArgument.integer())
 							.executes(context -> {
 								if (!BotManager.isSpawned()) {
 									context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
 									return 0;
 								}
 								BlockPos goal = new BlockPos(
-									IntegerArgumentType.getInteger(context, "x"),
-									IntegerArgumentType.getInteger(context, "y"),
-									IntegerArgumentType.getInteger(context, "z"));
+									IntegerArgument.getInteger(context, "x"),
+									IntegerArgument.getInteger(context, "y"),
+									IntegerArgument.getInteger(context, "z"));
 								gg.kai.aibrain.bot.TaskManager.submit(new gg.kai.aibrain.bot.tasks.MoveToTask(goal));
 								context.getSource().sendSuccess(() -> Component.literal("AIBrain läuft zu " + goal.toShortString()), true);
 								return 1;
 							})))))
 			.then(Commands.literal("mine")
-				.then(Commands.argument("x", IntegerArgumentType.integer())
-					.then(Commands.argument("y", IntegerArgumentType.integer())
-						.then(Commands.argument("z", IntegerArgumentType.integer())
+				.then(Commands.argument("x", IntegerArgument.integer())
+					.then(Commands.argument("y", IntegerArgument.integer())
+						.then(Commands.argument("z", IntegerArgument.integer())
 							.executes(context -> {
 								if (!BotManager.isSpawned()) {
 									context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
 									return 0;
 								}
 								BlockPos target = new BlockPos(
-									IntegerArgumentType.getInteger(context, "x"),
-									IntegerArgumentType.getInteger(context, "y"),
-									IntegerArgumentType.getInteger(context, "z"));
+									IntegerArgument.getInteger(context, "x"),
+									IntegerArgument.getInteger(context, "y"),
+									IntegerArgument.getInteger(context, "z"));
 								var mineArgs = new com.google.gson.JsonObject();
 								mineArgs.addProperty("x", target.getX());
 								mineArgs.addProperty("y", target.getY());
@@ -86,13 +88,13 @@ public final class BotCommands {
 								return 1;
 							})))))
 			.then(Commands.literal("buildbox")
-				.then(Commands.argument("spec", StringArgumentType.greedyString())
+				.then(Commands.argument("spec", StringArgument.greedyString())
 					.executes(context -> {
 						if (!BotManager.isSpawned()) {
 							context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
 							return 0;
 						}
-						String[] parts = StringArgumentType.getString(context, "spec").trim().split("\\s+");
+						String[] parts = StringArgument.getString(context, "spec").trim().split("\\s+");
 						if (parts.length < 7) {
 							context.getSource().sendFailure(Component.literal(
 								"Nutzung: /aibrain buildbox x1 y1 z1 x2 y2 z2 <block> [n|s|e|w]"));
@@ -133,13 +135,13 @@ public final class BotCommands {
 						}
 						})))
 						.then(Commands.literal("craft")
-						.then(Commands.argument("spec", StringArgumentType.greedyString())
+						.then(Commands.argument("spec", StringArgument.greedyString())
 						.executes(context -> {
 							if (!BotManager.isSpawned()) {
 								context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
 								return 0;
 							}
-							String[] parts = StringArgumentType.getString(context, "spec").trim().split("\\s+");
+							String[] parts = StringArgument.getString(context, "spec").trim().split("\\s+");
 							String id = parts[0].contains(":") ? parts[0] : "minecraft:" + parts[0];
 							var item = net.minecraft.core.registries.BuiltInRegistries.ITEM
 								.getOptional(net.minecraft.resources.Identifier.parse(id)).orElse(null);
@@ -192,10 +194,10 @@ public final class BotCommands {
 						context.getSource().sendSuccess(() -> Component.literal(answer), false);
 						return 1;
 					}))
-				.then(Commands.argument("name", StringArgumentType.word())
+				.then(Commands.argument("name", StringArgument.word())
 					.executes(context -> {
 						String answer = gg.kai.aibrain.agent.AgentController.setRole(
-							StringArgumentType.getString(context, "name"));
+							StringArgument.getString(context, "name"));
 						if (answer.startsWith("FAIL")) {
 							context.getSource().sendFailure(Component.literal(answer));
 							return 0;
@@ -216,25 +218,25 @@ public final class BotCommands {
 						return 1;
 					}))
 				.then(Commands.literal("tag")
-					.then(Commands.argument("bench", StringArgumentType.word())
-						.then(Commands.argument("rep", IntegerArgumentType.integer(0))
-							.then(Commands.argument("variant", StringArgumentType.word())
+					.then(Commands.argument("bench", StringArgument.word())
+						.then(Commands.argument("rep", IntegerArgument.integer(0))
+							.then(Commands.argument("variant", StringArgument.word())
 								.executes(context -> {
 									gg.kai.aibrain.agent.AgentController.usageTag(
-										StringArgumentType.getString(context, "bench"),
-										IntegerArgumentType.getInteger(context, "rep"),
-										StringArgumentType.getString(context, "variant"));
+										StringArgument.getString(context, "bench"),
+										IntegerArgument.getInteger(context, "rep"),
+										StringArgument.getString(context, "variant"));
 									context.getSource().sendSuccess(() -> Component.literal(
 										"usage tag set for the next task: "
-											+ StringArgumentType.getString(context, "bench") + " rep "
-											+ IntegerArgumentType.getInteger(context, "rep") + " variant "
-											+ StringArgumentType.getString(context, "variant")), false);
+											+ StringArgument.getString(context, "bench") + " rep "
+											+ IntegerArgument.getInteger(context, "rep") + " variant "
+											+ StringArgument.getString(context, "variant")), false);
 									return 1;
 								}))))))
 			.then(Commands.literal("shoot")
-				.then(Commands.argument("type", StringArgumentType.string())
+				.then(Commands.argument("type", StringArgument.string())
 					.executes(context -> {
-						String type = StringArgumentType.getString(context, "type");
+						String type = StringArgument.getString(context, "type");
 						if (!type.contains(":")) {
 							type = "minecraft:" + type;
 						}
@@ -250,9 +252,9 @@ public final class BotCommands {
 				.then(Commands.literal("status")
 					.executes(context -> guard(context.getSource(), "status")))
 				.then(Commands.literal("mode")
-					.then(Commands.argument("mode", StringArgumentType.word())
+					.then(Commands.argument("mode", StringArgument.word())
 						.executes(context -> guard(context.getSource(),
-							"mode " + StringArgumentType.getString(context, "mode")))))
+							"mode " + StringArgument.getString(context, "mode")))))
 				.then(Commands.literal("on")
 					.executes(context -> guard(context.getSource(), "mode block")))
 				.then(Commands.literal("off")
@@ -266,14 +268,14 @@ public final class BotCommands {
 				.then(Commands.literal("log")
 					.executes(context -> guard(context.getSource(), "log"))))
 			.then(Commands.literal("tool")
-				.then(Commands.argument("name", StringArgumentType.word())
-					.then(Commands.argument("args", StringArgumentType.greedyString())
+				.then(Commands.argument("name", StringArgument.word())
+					.then(Commands.argument("args", StringArgument.greedyString())
 						.executes(context -> {
 							if (!BotManager.isSpawned()) {
 								context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
 								return 0;
 							}
-							String name = StringArgumentType.getString(context, "name");
+							String name = StringArgument.getString(context, "name");
 							var tool = gg.kai.aibrain.agent.AgentController.registry().get(name);
 							if (tool == null) {
 								// BIZ-2 AC1: name the role, not just "unknown" — a tool the
@@ -290,7 +292,7 @@ public final class BotCommands {
 							com.google.gson.JsonObject args;
 							try {
 								args = gg.kai.aibrain.skill.SkillRunner.parse(
-									StringArgumentType.getString(context, "args"));
+									StringArgument.getString(context, "args"));
 							} catch (RuntimeException error) {
 								context.getSource().sendFailure(Component.literal("JSON ungültig: " + error.getMessage()));
 								return 0;
@@ -300,7 +302,7 @@ public final class BotCommands {
 							return 1;
 						}))))
 			.then(Commands.literal("plan")
-				.then(Commands.argument("request", StringArgumentType.greedyString())
+				.then(Commands.argument("request", StringArgument.greedyString())
 					.executes(context -> {
 						if (!BotManager.isSpawned()) {
 							context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
@@ -308,7 +310,7 @@ public final class BotCommands {
 						}
 						// Greedy string on purpose: identifiers with ':' do not parse as a
 						// plain string argument in 26.3 (measured 2026-12-08, /aibrain plan).
-						String request = StringArgumentType.getString(context, "request").trim();
+						String request = StringArgument.getString(context, "request").trim();
 						String[] parts = request.split("\\s+");
 						String item = parts.length == 0 ? "" : parts[0];
 						int count = 1;
@@ -332,9 +334,9 @@ public final class BotCommands {
 			.then(Commands.literal("status")
 				.executes(context -> status(context.getSource())))
 			.then(Commands.literal("guide")
-				.then(Commands.argument("query", StringArgumentType.greedyString())
+				.then(Commands.argument("query", StringArgument.greedyString())
 					.executes(context -> {
-						String query = StringArgumentType.getString(context, "query");
+						String query = StringArgument.getString(context, "query");
 						var hits = gg.kai.aibrain.memory.GuideStore.search(query, null, 5);
 						if (hits.isEmpty()) {
 							context.getSource().sendFailure(Component.literal("Keine Guides zu: " + query));
@@ -369,17 +371,17 @@ public final class BotCommands {
 			.then(Commands.literal("fish")
 				.executes(context -> startFish(context.getSource())))
 			.then(Commands.literal("attack")
-				.then(Commands.argument("spec", StringArgumentType.greedyString())
+				.then(Commands.argument("spec", StringArgument.greedyString())
 					.executes(context -> startAttack(context.getSource(),
-						StringArgumentType.getString(context, "spec")))))
+						StringArgument.getString(context, "spec")))))
 			.then(Commands.literal("task")
-				.then(Commands.argument("text", StringArgumentType.greedyString())
+				.then(Commands.argument("text", StringArgument.greedyString())
 					.executes(context -> {
 						if (!BotManager.isSpawned()) {
 							context.getSource().sendFailure(Component.literal("Kein AIBrain aktiv. Erst /aibrain spawn."));
 							return 0;
 						}
-						String task = StringArgumentType.getString(context, "text");
+						String task = StringArgument.getString(context, "text");
 						boolean started = gg.kai.aibrain.agent.AgentController.submit(task);
 						if (!started) {
 							context.getSource().sendFailure(Component.literal(
