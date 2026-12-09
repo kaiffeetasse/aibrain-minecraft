@@ -25,8 +25,17 @@ export function auditFile(): string {
 export type AuditEntry = {
   at: string;
   actor: string;
-  /** `session.create` | `session.create_denied` | `session.stop` | `session.task` | `session.task_denied` */
+  /** `session.create` | `session.create_denied` | `session.stop` | `session.task` | `session.task_denied` | `command` … */
   action: string;
+  /** WEB-5: which handler answered: `/api/command`, `/api/session`, … */
+  route?: string;
+  /** `ok` | `denied` | `error` | `rate_limited` */
+  outcome?: string;
+  status?: number;
+  /** Short description of the attempt, already redacted (≤ 200 chars). */
+  target?: string;
+  /** IP shortened to /24 (v4) or /48 (v6) — GDPR-friendly, still groups bursts. */
+  ip?: string;
   [key: string]: unknown;
 };
 
@@ -44,6 +53,35 @@ export function appendAudit(entry: Omit<AuditEntry, "at"> & { at?: string }): vo
   } catch (error) {
     console.error(`[audit] cannot append to ${auditFile()}: ${String(error)}`);
   }
+}
+
+/** IPv4 → /24, IPv6 → /48. Anything unparsable becomes `local`. */
+export function shortIp(ip: string): string {
+  const value = ip.trim();
+  if (!value) return "local";
+  if (value.includes(":")) {
+    const groups = value.split(":").filter(Boolean);
+    if (groups.length < 3) return "local";
+    return `${groups.slice(0, 3).join(":")}::/48`;
+  }
+  const parts = value.split(".");
+  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) return "local";
+  return `${parts[0]}.${parts[1]}.${parts[2]}.0/24`;
+}
+
+/**
+ * Never write a secret into the trail, even if a caller smuggled one into a
+ * command or a task text. Known env secrets are replaced verbatim; anything
+ * that still looks like a 32+ char hex token is masked as well.
+ */
+export function redact(text: string, max = 200): string {
+  let value = text;
+  for (const name of ["AIBRAIN_WEB_TOKEN", "AIBRAIN_WEB_VIEW_TOKEN", "AIBRAIN_RCON_PASSWORD", "AIBRAIN_MANAGER_TOKEN"]) {
+    const secret = (process.env[name] ?? "").trim();
+    if (secret.length >= 8) value = value.split(secret).join("***");
+  }
+  value = value.replace(/\b[0-9a-fA-F]{32,}\b/g, "***");
+  return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
 /** No secrets, no absolute paths: what the console saw when it refused. */

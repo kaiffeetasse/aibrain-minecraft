@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { connection } from "next/server";
 
-import { requireAuth } from "@/lib/auth";
+import { guardRead } from "@/lib/guard";
 import { costSeries, parseRuns, summarize } from "@/lib/insights";
 
 /**
@@ -29,7 +29,7 @@ function noStore(body: unknown, status = 200) {
  * can compare both without translating between two definitions.
  */
 export async function GET(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guardRead(request, "/api/insights", "insights");
   if (denied) return denied;
   await connection();
   const url = new URL(request.url);

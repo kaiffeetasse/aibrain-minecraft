@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 
 import { getAccount } from "@/lib/accounts";
-import { requireAuth } from "@/lib/auth";
+import { guardRead } from "@/lib/guard";
 import { quotaState } from "@/lib/quota";
 
 function noStore(body: unknown, status = 200) {
@@ -14,7 +14,7 @@ function accountId(request: Request): string {
 
 /** Plan badge + watermark data for the console (BIZ-1). */
 export async function GET(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guardRead(request, "/api/quota", "quota");
   if (denied) return denied;
   await connection();
   try {

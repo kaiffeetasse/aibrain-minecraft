@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 
 import { auditFile, getAccount, updateAccount } from "@/lib/accounts";
-import { requireAuth } from "@/lib/auth";
+import { guard, guardRead } from "@/lib/guard";
 import { quotaState } from "@/lib/quota";
 import { TIERS, isTier } from "@/lib/tiers";
 
@@ -14,7 +14,7 @@ function noStore(body: unknown, status = 200) {
  * the rest of the console; every change lands in data/audit.jsonl.
  */
 export async function GET(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guardRead(request, "/api/admin/account", "admin.account.read");
   if (denied) return denied;
   await connection();
   const id = new URL(request.url).searchParams.get("id") ?? "local";
@@ -38,7 +38,7 @@ type Body = {
 };
 
 export async function POST(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guard(request, "command", { route: "/api/admin/account", action: "admin.account.update", audit: true });
   if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as Body | null;

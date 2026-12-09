@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { requireAuth } from "@/lib/auth";
+import { guardRead } from "@/lib/guard";
 import { ALLROUNDER, loadRoles, rolesDir } from "@/lib/roles";
 
 function noStore(body: unknown, status = 200) {
@@ -9,7 +9,7 @@ function noStore(body: unknown, status = 200) {
 
 /** BIZ-2: presets + capability mask for the console (AC3). */
 export async function GET(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guardRead(request, "/api/roles", "roles");
   if (denied) return denied;
   await connection();
   const roles = await loadRoles();

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { requireAuth } from "@/lib/auth";
+import { guard } from "@/lib/guard";
 import { parseEntryAddress } from "@/lib/entry";
 import { pingServer } from "@/lib/ping";
 import { TargetError, validateTarget } from "@/lib/targets";
@@ -15,7 +15,7 @@ function noStore(body: unknown, status = 200) {
  * without starting anything. Only the Minecraft status handshake is sent.
  */
 export async function POST(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guard(request, "ping", { route: "/api/ping", action: "ping" });
   if (denied) return denied;
   await connection();
 

@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 05:05 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-09, 06:30 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -202,6 +202,24 @@ haben keinen standfähigen Nachbar), Cancellation mitten im Klettern, die 10er-S
 
 **Was das nicht belegt:** Monatswechsel live (nur mit injizierter Uhr im Unit-Test), Abgleich mit
 `runs.jsonl` (Web-Starts landen dort nicht), Bot-Anzahl je Tarif (WEB-1), Kauf/Guthaben aufladen (BIZ-3).
+
+### Zuletzt live geprüft — 2026-12-09, 06:10–06:30 (WEB-5: Rate-Limits, Audit für alle Routen, Header)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Lint/Tests | `deploy_web.sh` (Build + Smoke), `pnpm lint`, `tsc --noEmit`, `pnpm test` | **Exit 0**; **99 Vitest** (15 Dateien, +13: 6 Rate-Limit-, 4 Audit-Fälle u. a.), Smoke 8/8, `/connect` 200 + CSS 200 |
+| AC1 ohne Token | `curl` auf `/api/status`, `/api/command`, `/api/health` | **401 / 401 / 200** (`health` zusätzlich `tokenConfigured/rconConfigured`) |
+| AC2 Brute Force | 12× `POST /api/session` falsch, XFF `203.0.113.90` | 1–10 **401**, 11./12. **429** `rate_limited` + `retry-after`; Audit `denied`×10 + `rate_limited`×1, IP `203.0.113.0/24` |
+| AC8 Befehlslimit | 31× `POST /api/command {"command":"list"}`, XFF `198.51.100.60` | 30× 503 (RCON lokal aus, zählt), **31. 429**; Audit `limit:"command"` |
+| AC7 keine Geheimnisse | `grep -cF "$AIBRAIN_WEB_TOKEN"`, `grep falsch`, JSON-Parse | **0 / 0**, 55 Zeilen parsen; `redact()` maskiert Env-Secrets + 32+-Hex |
+| AC10 Header | `curl -sI :3101/` und `/api/status` | CSP, `nosniff`, `referrer-policy`, `permissions-policy`, `x-frame-options: DENY` |
+| Ein-Feld-Einstieg unter CSP | frischer Chromium-Context, `127.0.0.1:25565` (lanserver, RCON 25574) | Inline-Passwort (Aufgabe bleibt) → Zugangscode → RCON-Portzeile (Klartextmeldung) → verbunden, Bot online, Aufgabe dispatcht nach **4,3 s**; 1440/390 `scrollWidth == innerWidth`, Drawer ok, 0 CSP-Verstöße; Only-expected 401 vor Token + 1× 502 (bewusst falscher Port) |
+| Regression `/connect`, `/dashboard` | Chromium 1440/390 mit Token | 200, kein 4xx/5xx, 0 Console-Fehler, kein Overflow |
+| Aufgeräumt | `aibrain remove` (RCON 25574), `POST /api/admin/account used=15` | Serverliste leer, Free-Zähler 15/20 (Testverbrauch zurückgebucht) |
+
+**Bewusste Abweichungen:** `auth`-Klasse 10/min statt 5 (Nutzer tippt mehrfach; AC2 im Story-Text angepasst);
+Rate-Limits und Audit-State liegen im Prozessspeicher (eine Instanz, wie heute). **Nicht belegt:** Cookie-Login,
+`viewer`-Rolle, CSRF-Origin-Prüfung — das ist der WEB-5-Rest (AC3/AC4/AC6), dazu WEB-1 (Konto bindet Session).
 
 ### Zuletzt live geprüft — 2026-12-09, 05:14–05:22 (WEB-5: eine Sitzung pro Browser)
 

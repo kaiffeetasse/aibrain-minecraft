@@ -1,5 +1,7 @@
 import { getAccount } from "@/lib/accounts";
-import { requireAuth } from "@/lib/auth";
+import { appendAudit, redact, shortIp } from "@/lib/audit";
+import { guard, guardRead } from "@/lib/guard";
+import { clientIp, type LimitClass } from "@/lib/ratelimit";
 import { completeTask, hostAllowed, quotaState, refundStart, roleGate, runtimeCapMs, startTask } from "@/lib/quota";
 import { type RconTarget, rconWith } from "@/lib/rcon";
 import { roleAllowsSkill, roleById, loadRoles } from "@/lib/roles";
@@ -175,7 +177,7 @@ async function snapshot(host: string, port: number, password: string, bot: strin
 }
 
 export async function GET(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guardRead(request, "/api/session", "session.read");
   if (denied) return denied;
 
   const sid = sessionIdFrom(request);
@@ -212,12 +214,40 @@ type Body = {
 /** Deterministic skills the console may trigger directly (0 LLM calls). */
 const ALLOWED_SKILLS = new Set(["gather_wood", "mine_resource", "obtain_item", "build_box", "guide_search"]);
 
-export async function POST(request: Request) {
-  const denied = requireAuth(request);
-  if (denied) return denied;
+/** Which WEB-5 bucket an action falls into: creating an RCON session, an
+ * agent run (costs an LLM run), or a plain console command. */
+const ACTION_CLASS: Record<string, LimitClass> = {
+  connect: "auth",
+  task: "task",
+  skill: "task",
+  spawn: "command",
+  role: "command",
+  guard: "command",
+  remove: "command",
+};
 
+/** Every successful steering action leaves one line; denials come from guard(). */
+function auditOk(request: Request, action: string, target?: string): void {
+  appendAudit({
+    actor: "operator",
+    action,
+    route: "/api/session",
+    outcome: "ok",
+    status: 200,
+    ip: shortIp(clientIp(request)),
+    ...(target ? { target: redact(target) } : {}),
+  });
+}
+
+export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Body | null;
   const action = body?.action ?? "";
+  const denied = guard(request, ACTION_CLASS[action] ?? "read", {
+    route: "/api/session",
+    action: action === "connect" ? "session.create" : `session.${action || "unknown"}`,
+    audit: true,
+  });
+  if (denied) return denied;
 
   if (action === "connect") {
     const host = (body?.host ?? "").trim();
@@ -295,6 +325,7 @@ export async function POST(request: Request) {
       if (applied) {
         return noStore({ ok: false, error: "role_rejected", detail: applied }, 409);
       }
+      auditOk(request, "session.create", `${host}:${port} ${bot}${effectiveRole ? ` ${effectiveRole}` : ""}`);
       return noStore({ ok: true, session: publicSession(stored), state: { players } }, 200, {
         "set-cookie": sessionCookie(sid, request),
       });
@@ -341,6 +372,7 @@ export async function POST(request: Request) {
     const problem = await applyRole(target, role);
     if (problem) return noStore({ ok: false, error: "role_rejected", detail: problem }, 409);
     setSessionRole(sid, role);
+    auditOk(request, "session.role", role);
     return noStore({
       ok: true,
       output: `ROLE ${role}`,
@@ -355,11 +387,13 @@ export async function POST(request: Request) {
     if (task.length > 500 || /["\r\n]/.test(task)) {
       return noStore({ ok: false, error: "task: max 500 chars, no quotes or newlines" }, 400);
     }
-    return runAccounted(request, session, target, sid, {
+    const response = await runAccounted(request, session, target, sid, {
       source: "task",
       task,
       command: `aibrain task "${task}"`,
     });
+    if (response.status === 200) auditOk(request, "session.task", task);
+    return response;
   }
 
   if (action === "skill") {
@@ -383,11 +417,13 @@ export async function POST(request: Request) {
     }
     const payload = JSON.stringify(args);
     if (payload.length > 200) return noStore({ ok: false, error: "args too long" }, 400);
-    return runAccounted(request, session, target, sid, {
+    const response = await runAccounted(request, session, target, sid, {
       source: "skill",
       task: `${skill} ${payload}`,
       command: `aibrain tool ${skill} ${payload}`,
     });
+    if (response.status === 200) auditOk(request, "session.skill", `${skill} ${payload}`);
+    return response;
   }
 
   if (action === "guard") {
@@ -411,11 +447,13 @@ export async function POST(request: Request) {
     }
     if (!command) return noStore({ ok: false, error: `unknown guard op: ${op}` }, 400);
     const output = await rconWith(target, command, 15000);
+    auditOk(request, "session.guard", `${op}${op === "mode" ? ` ${body?.mode ?? ""}` : ""}`);
     return noStore({ ok: true, op, output });
   }
 
   if (action === "remove") {
     const output = await rconWith(target, "aibrain remove");
+    auditOk(request, "session.remove", session.host);
     return noStore({ ok: true, output, state: await snapshot(session.host, session.port, session.password, session.bot) });
   }
 
@@ -423,7 +461,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guard(request, "auth", { route: "/api/session", action: "session.logout", audit: true });
   if (denied) return denied;
   const sid = sessionIdFrom(request);
   const session = getSession(sid);
@@ -437,5 +475,6 @@ export async function DELETE(request: Request) {
     });
   }
   if (sid) clearSession(sid);
+  auditOk(request, "session.logout");
   return noStore({ ok: true, session: null }, 200, { "set-cookie": clearedCookie(request) });
 }

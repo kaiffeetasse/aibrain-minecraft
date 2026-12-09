@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 
 import { appendAudit, denialDetail } from "@/lib/audit";
-import { requireAuth } from "@/lib/auth";
+import { guard } from "@/lib/guard";
 import { ManagerError, managerFetch } from "@/lib/manager";
 
 
@@ -24,7 +24,7 @@ function coord(value: unknown): number | null {
  * console offers the deterministic commands the client already speaks.
  */
 export async function POST(request: Request, { params }: Context) {
-  const denied = requireAuth(request);
+  const denied = guard(request, "task", { route: "/api/sessions/:id/task", action: "session.task", audit: true });
   if (denied) return denied;
   await connection();
   const { id } = await params;

@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 
 import { appendAudit, denialDetail } from "@/lib/audit";
-import { requireAuth } from "@/lib/auth";
+import { guard, guardRead } from "@/lib/guard";
 import { ManagerError, getClient, stopClient } from "@/lib/manager";
 import { sessionView } from "@/lib/sessions";
 
@@ -20,7 +20,7 @@ function managerFailure(error: unknown) {
 }
 
 export async function GET(request: Request, { params }: Context) {
-  const denied = requireAuth(request);
+  const denied = guardRead(request, "/api/sessions/:id", "sessions.read");
   if (denied) return denied;
   await connection();
   const { id } = await params;
@@ -32,7 +32,7 @@ export async function GET(request: Request, { params }: Context) {
 }
 
 export async function DELETE(request: Request, { params }: Context) {
-  const denied = requireAuth(request);
+  const denied = guard(request, "command", { route: "/api/sessions/:id", action: "session.stop", audit: true });
   if (denied) return denied;
   await connection();
   const { id } = await params;

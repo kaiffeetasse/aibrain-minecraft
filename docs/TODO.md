@@ -151,7 +151,9 @@ beantwortet, Quelle im Ergebnis.
 - **CI:** GitHub Actions für `./gradlew build test` und Lint der Python-Skripte.
 - **Release:** versionierte Jars, Installationsanleitung, Modrinth/CurseForge-Upload.
 - **Persistenz:** Inventar und Position über Neustarts (Known Issue #4).
-- **Sicherheit:** Token-Pflicht für alle Web-Endpunkte, Rate-Limits, Audit-Log.
+- **Sicherheit:** Token-Pflicht für alle Web-Endpunkte, Rate-Limits, Audit-Log — 2026-12-09 erledigt
+  (WEB-5: `guard.ts`/`ratelimit.ts`, Audit je steuernder Aktion, CSP/nosniff); offen nur Cookie-Login,
+  `viewer`-Rolle und CSRF-Origin (AC3/AC4/AC6).
 - **Kosten:** Token-Verbrauch pro Aufgabe messen und im Dashboard anzeigen.
 - ~~**Serverregeln erkennen**~~ — verworfen 2026-12-07 (private Server, keine
   Kennzeichnung; siehe `docs/stories/README.md`).

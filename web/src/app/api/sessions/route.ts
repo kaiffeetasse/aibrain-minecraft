@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 
 import { appendAudit, denialDetail } from "@/lib/audit";
-import { requireAuth } from "@/lib/auth";
+import { guard, guardRead } from "@/lib/guard";
 import { ManagerError, createClient, listClients } from "@/lib/manager";
 import { assertAllowedTarget, parseCreateSession, sessionView } from "@/lib/sessions";
 import { TargetError } from "@/lib/targets";
@@ -21,7 +21,7 @@ function managerFailure(error: unknown) {
 
 /** WEB-2 M2: the session list comes from the client manager (WEB-1). */
 export async function GET(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guardRead(request, "/api/sessions", "sessions.read");
   if (denied) return denied;
   await connection();
   try {
@@ -33,7 +33,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const denied = requireAuth(request);
+  const denied = guard(request, "sessions-create", {
+    route: "/api/sessions",
+    action: "sessions.create",
+    audit: true,
+  });
   if (denied) return denied;
   let body: unknown;
   try {
