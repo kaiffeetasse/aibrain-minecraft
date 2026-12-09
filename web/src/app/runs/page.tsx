@@ -38,11 +38,10 @@ export default function RunsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setNotice(null);
-    const token = window.sessionStorage.getItem("aibrain_token") ?? "";
     try {
       const response = await fetch(`/api/insights?variant=${encodeURIComponent(variant)}`, {
         cache: "no-store",
-        headers: token ? { "x-aibrain-token": token } : {},
+        headers: {},
       });
       const answer = (await response.json()) as Insights;
       if (!response.ok || !answer.ok) {

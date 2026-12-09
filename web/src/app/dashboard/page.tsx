@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { loginWithToken } from "@/lib/client-auth";
 import Link from "next/link";
 import {
   Activity,
@@ -95,12 +96,10 @@ export default function Dashboard() {
     // One-time, hydration-safe read of browser storage. Deriving it in a state
     // initializer would mismatch the server render, so the effect is correct
     // here even though the rule prefers otherwise.
-    const savedToken = window.sessionStorage.getItem("aibrain_token");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration-safe one-time read
-    if (savedToken) setToken(savedToken);
     const savedHistory = window.localStorage.getItem("aibrain_history");
     if (savedHistory) {
       try {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration-safe one-time read
         setHistory(JSON.parse(savedHistory) as HistoryEntry[]);
       } catch {
         window.localStorage.removeItem("aibrain_history");
@@ -116,7 +115,7 @@ export default function Dashboard() {
     try {
       // Read the stored code as a fallback: on the first render `token` is still
       // empty, and a bare request would answer 401 before the effect catches up.
-      const current = token || window.sessionStorage.getItem("aibrain_token") || "";
+      const current = token;
       const response = await fetch("/api/status", {
         cache: "no-store",
         headers: current ? { "x-aibrain-token": current } : {},
@@ -156,7 +155,7 @@ export default function Dashboard() {
       setBusy(command);
       setNotice(null);
       try {
-        const current = token || window.sessionStorage.getItem("aibrain_token") || "";
+        const current = token;
         const response = await fetch("/api/command", {
           method: "POST",
           headers: {
@@ -364,9 +363,9 @@ export default function Dashboard() {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => {
-                  window.sessionStorage.setItem("aibrain_token", token);
-                  setNotice(token ? "Token in diesem Browser gespeichert" : "Token geleert");
+                onClick={async () => {
+                  const result = token ? await loginWithToken(token) : { ok: true } as const;
+                  setNotice(result.ok ? "Angemeldet — der Code liegt nur im Cookie, nicht im Browser-Speicher" : "Code falsch oder Server gesperrt");
                 }}
               >
                 Speichern

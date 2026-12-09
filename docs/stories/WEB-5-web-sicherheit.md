@@ -8,7 +8,7 @@
 | **Aufwand** | M (1–2 Tage) |
 | **Abhängig von** | – (Grundlage für WEB-2, WEB-3, WEB-6). OPS-4 (`doctor.py` prüft `AIBRAIN_WEB_TOKEN`, `AIBRAIN_SESSION_SECRET`), OPS-2 (CI baut `web/` mit Dummy-Env); Volume für `web/data` und Traefik-Middleware auf dem VPS (keine OPS-Story) |
 | **Quelle** | TODO P2 „Betrieb und Qualität → Sicherheit: Token-Pflicht für alle Web-Endpunkte, Rate-Limits, Audit-Log"; HANDOVER §5 (Produktion `aibrain.kai.gg`, Web-Admin-Token) |
-| **Status** | in Arbeit — Token-Pflicht, fail-closed und SSRF-Gate live seit 2026-12-08 (s. WEB-2). **2026-12-09 Sitzung pro Browser**: `/api/session` hält den RCON-Zugang in einer Map je `bm_sid`-Cookie (httpOnly, `SameSite=Lax`, `Secure` hinter TLS, TTL 2 h, max. 32 gleichzeitige Sitzungen, abgelaufene werden beim Zugriff verworfen); Rollenwechsel und die offene Ledger-Zeile (`pending`) hängen an derselben ID, `DELETE` räumt nur die eigene Sitzung auf. **2026-12-09 06:15 Rate-Limits + Audit + Header**: `web/src/lib/ratelimit.ts` (Sliding-Window je `<IP>|<Klasse>`, injizierbare Uhr, Aufräumen nach 5 min), `web/src/lib/guard.ts` (`guard`/`guardRead`/`throttle` — 429 **vor** 401, Audit nur beim ersten Block je Fenster), alle 13 Routen umgestellt; `audit.ts` kürzt IPs (`/24` bzw. `/48`) und redigiert Token/RCON-Passwort/32+-Hex; jede steuernde Aktion schreibt eine Zeile (`session.create|role|guard|remove|task|skill|logout`, `command`, `sessions.create`), `/api/health`+`/api/defaults` sind öffentlich, aber limitiert; CSP/nosniff/Referrer/Permissions/X-Frame in `next.config.ts`. Offen: Cookie-Login (AC3), `viewer`-Rolle (AC6), CSRF-Origin-Prüfung (AC4), Sitzungs-Owner an ein Konto binden (WEB-1). Belege s. ACs; Screenshots `docs/web/web5-{start,password,chat,drawer}-{1440,390}.png`. |
+| **Status** | in Arbeit — Token-Pflicht, fail-closed und SSRF-Gate live seit 2026-12-08 (s. WEB-2). **2026-12-09 Sitzung pro Browser**: `/api/session` hält den RCON-Zugang in einer Map je `bm_sid`-Cookie (httpOnly, `SameSite=Lax`, `Secure` hinter TLS, TTL 2 h, max. 32 gleichzeitige Sitzungen, abgelaufene werden beim Zugriff verworfen); Rollenwechsel und die offene Ledger-Zeile (`pending`) hängen an derselben ID, `DELETE` räumt nur die eigene Sitzung auf. **2026-12-09 06:15 Rate-Limits + Audit + Header**: `web/src/lib/ratelimit.ts` (Sliding-Window je `<IP>|<Klasse>`, injizierbare Uhr, Aufräumen nach 5 min), `web/src/lib/guard.ts` (`guard`/`guardRead`/`throttle` — 429 **vor** 401, Audit nur beim ersten Block je Fenster), alle 13 Routen umgestellt; `audit.ts` kürzt IPs (`/24` bzw. `/48`) und redigiert Token/RCON-Passwort/32+-Hex; jede steuernde Aktion schreibt eine Zeile (`session.create|role|guard|remove|task|skill|logout`, `command`, `sessions.create`), `/api/health`+`/api/defaults` sind öffentlich, aber limitiert; CSP/nosniff/Referrer/Permissions/X-Frame in `next.config.ts`. Offen: Cookie-Login (AC3), `viewer`-Rolle (AC6), CSRF-Origin-Prüfung (AC4), Sitzungs-Owner an ein Konto binden (WEB-1). Belege s. ACs; Screenshots `docs/web/web5-{start,password,chat,drawer}-{1440,390}.png`. **2026-12-09 07:50 Cookie-Login, CSRF-Origin, viewer** (AC3/AC4/AC6/AC9): `POST /api/session {"action":"login"}` → 204 + signiertes HttpOnly-Cookie (`SameSite=Strict`, 12 h, `Secure` bei TLS), `logout` löscht es; `guard` prüft bei Cookie-Writes den Origin (403 `bad_origin`) und Rollen (viewer: Status ohne `rcon.host`, Steuern 403); der Browser speichert **kein** Token mehr (alle `sessionStorage`-Zugriffe entfernt), Reload bleibt angemeldet. Belege: 105 Vitest (15 Dateien), Smoke 8/8, Playwright 1440/390 mit Cookie ohne 4xx/5xx, Screenshots `docs/web/web5-cookie-{start,drawer}-{1440,390}.png`. |
 
 ## User Story
 Als Betreiber der öffentlich erreichbaren Konsole `https://aibrain.kai.gg` möchte ich, dass jeder Endpunkt
@@ -148,16 +148,23 @@ Befunde aus dem Code (Stand `main`, `web/`):
   tippt Passwort/Zugangscode mehrfach; 10/min sind für ein 32-Byte-Token weiter aussichtslos).
   Beleg: 12 Versuche `1–10:401, 11:429` (`retry-after: 5x`), Audit `session.create` `denied`×10 +
   `rate_limited`×1, IP `203.0.113.0/24`.
-- [ ] AC3 Login: `POST /api/session` mit richtigem Token → 204 und `Set-Cookie` mit `HttpOnly`,
+- [x] AC3 Login: `POST /api/session` mit richtigem Token → 204 und `Set-Cookie` mit `HttpOnly`,
   `SameSite=Strict` (und `Secure` in Produktion). Danach liefert `GET /api/status` mit dem Cookie 200.
-- [ ] AC4 CSRF: `POST /api/command` mit gültigem Cookie und `Origin: https://evil.example` → 403
+  **2026-12-09:** `{action:"login",token}` → 204, Cookie `v1.<role>.<exp>.<hmac>` (`Max-Age=43200`),
+  Status mit Cookie 200, nach `logout` 401; `Secure` gesetzt, sobald `x-forwarded-proto: https`.
+  Token-Quelle: Body, `x-aibrain-token` oder Bearer.
+- [x] AC4 CSRF: `POST /api/command` mit gültigem Cookie und `Origin: https://evil.example` → 403
   `bad_origin`, kein RCON-Befehl (Audit `bad_origin`, RCON-Server-Log ohne Befehl).
+  **2026-12-09:** 403 + Audit-Zeile vor dem Handler; eigener Origin (`http://127.0.0.1:3101`) passiert den
+  Guard; Header-Auth bleibt ungeprüft (cross-site nicht fälschbar), GET/HEAD sind ausgenommen.
 - [x] AC5 Fail-closed: Web-Container mit `NODE_ENV=production` ohne `AIBRAIN_WEB_TOKEN` starten →
   `POST /api/command` 503 `auth_not_configured`, `GET /api/health` 200. **Belegt 2026-12-08** (Port 3102
   ohne `AIBRAIN_WEB_TOKEN`): `/api/status` → 503 `web_token_not_configured`, `/api/health` → 200; der Pfad
   liegt unverändert im `guard` (Token leer → 503 vor jeder Rolle).
-- [ ] AC6 Rollen: Mit `AIBRAIN_WEB_VIEW_TOKEN` angemeldet liefert `GET /api/status` 200 (ohne
+- [x] AC6 Rollen: Mit `AIBRAIN_WEB_VIEW_TOKEN` angemeldet liefert `GET /api/status` 200 (ohne
   `rcon.host`), `POST /api/command` 403.
+  **2026-12-09:** Status 200 mit `rcon.host/port = null`, `command` und `connect` je 403
+  („Nur Betrachter-Zugang“), Audit `status/forbidden`.
 - [x] AC7 Keine Geheimnisse im Log: Nach den Tests ist
   `grep -cF "$AIBRAIN_WEB_TOKEN" web/data/audit.jsonl` = 0, ebenso für `AIBRAIN_RCON_PASSWORD`. Jede
   Zeile parst als JSON (`python3 -c "import json,sys;[json.loads(l) for l in open(sys.argv[1])]" web/data/audit.jsonl`).
@@ -166,9 +173,12 @@ Befunde aus dem Code (Stand `main`, `web/`):
 - [x] AC8 Befehls-Limit: 31 gültige `POST /api/command` (`{"command":"list"}`) in 60 s → der 31. liefert 429.
   **2026-12-09:** 30× 503 (RCON lokal nicht konfiguriert — zählt trotzdem), **31. = 429** mit `retry-after`;
   Audit `outcome:"rate_limited", limit:"command"`.
-- [ ] AC9 Browser-Check: Nach dem Login im Dashboard liefert `javascript_tool`
+- [x] AC9 Browser-Check: Nach dem Login im Dashboard liefert `javascript_tool`
   `localStorage.getItem("aibrain_token")` = `null` und `document.cookie` enthält kein `aibrain_session`
   (HttpOnly). Eine Aufgabe lässt sich weiter starten (RCON `aibrain agent` → busy).
+  **2026-12-09:** frischer Context, Code im Drawer, `localStorage`+`sessionStorage` = null, `document.cookie`
+  leer; Reload setzt die Session fort („Session von vorher ist noch offen“); Aufgabe „Geh 2 Blöcke nach
+  vorne“ lief (`Moved 2 blocks … arrived=true`); Screenshots `docs/web/web5-cookie-*`.
 - [x] AC10 Header: `curl -sI /dashboard` zeigt `content-security-policy`, `x-content-type-options: nosniff`.
   **2026-12-09:** `next.config.ts` `headers()` für `/(.*)`: CSP (`default-src 'self'`, `script/style
   'unsafe-inline'` wegen des Next-Bootstrap, `connect-src 'self'`, `frame-ancestors 'none'`), `nosniff`,

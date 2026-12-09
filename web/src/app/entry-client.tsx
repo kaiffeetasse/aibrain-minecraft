@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { loginWithToken } from "@/lib/client-auth";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Boxes, ChevronDown, ExternalLink, Loader2, PanelRightOpen, Plug, X } from "lucide-react";
 
@@ -141,13 +142,11 @@ export function EntryClient() {
   useEffect(() => {
     if (didInit.current) return;
     didInit.current = true;
-    const stored = sessionStorage.getItem("aibrain_token") ?? "";
-    setToken(stored);
     // Use the stored code for the first three reads: `headers()` still closes
     // over the empty state token here, which is what produced three 401s on
     // every reload even when a token was present. In production the proxy
     // injects the header, so a request without a stored token is still fine.
-    const auth = { "x-aibrain-token": stored };
+    const auth: Record<string, string> = {};
     void (async () => {
       const response = await fetch("/api/session", { headers: auth, cache: "no-store" });
       const answer = (await response.json().catch(() => ({ ok: false }))) as Answer;
@@ -270,7 +269,7 @@ export function EntryClient() {
       setTimeout(() => passwordRef.current?.focus(), 50);
       return;
     }
-    if (token) sessionStorage.setItem("aibrain_token", token);
+    if (token) await loginWithToken(token);
     const clean = cleanTask(task);
     setBusy("verbinde…");
     const { status, answer } = await call({

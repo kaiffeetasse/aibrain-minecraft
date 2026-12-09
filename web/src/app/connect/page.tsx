@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { loginWithToken } from "@/lib/client-auth";
 import { Play, Plug, Skull, TreePine, Unplug, Zap } from "lucide-react";
 
 import { Card, CardBody, CardHead } from "@/components/ui/card";
@@ -152,12 +153,11 @@ export default function ConnectPage() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setToken(sessionStorage.getItem("aibrain_token") ?? "");
     const saved = localStorage.getItem(STORAGE);
     if (saved) {
       try {
         const parsed = JSON.parse(saved) as { host?: string; port?: string; bot?: string };
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration-safe one-time read
         if (parsed.host) setHost(parsed.host);
         if (parsed.port) setPort(parsed.port);
         if (parsed.bot) setBot(parsed.bot);
@@ -176,12 +176,10 @@ export default function ConnectPage() {
       .catch(() => undefined);
   }, []);
 
-  // The token can arrive from sessionStorage, so the first render's effects
-  // (quota, roles, guard) must not depend on the state variable that is set in
-  // a later effect — that race sent three 401s on every fresh load.
+  // The login cookie authenticates the first poll. The header stays for the
+  // tab where the code was just typed, before the cookie round-trip lands.
   const authHeaders = useCallback((): Record<string, string> => {
-    const current = token || (typeof window === "undefined" ? "" : sessionStorage.getItem("aibrain_token") ?? "");
-    return current ? { "x-aibrain-token": current } : {};
+    return token ? { "x-aibrain-token": token } : {};
   }, [token]);
 
   const call = useCallback(
@@ -288,7 +286,7 @@ export default function ConnectPage() {
 
   async function connect() {
     setBusy("connect");
-    if (token.trim()) sessionStorage.setItem("aibrain_token", token);
+    if (token.trim()) await loginWithToken(token);
     localStorage.setItem(STORAGE, JSON.stringify({ host, port, bot }));
     const answer = await call({ action: "connect", host, port: Number(port), password, bot, role });
     setBusy(null);

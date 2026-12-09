@@ -1,6 +1,7 @@
 import { getAccount } from "@/lib/accounts";
 import { appendAudit, redact, shortIp } from "@/lib/audit";
-import { guard, guardRead } from "@/lib/guard";
+import { clearedSessionCookie, issueSession, roleForToken, sessionCookie as authCookie } from "@/lib/auth";
+import { guard, guardRead, throttle } from "@/lib/guard";
 import { clientIp, type LimitClass } from "@/lib/ratelimit";
 import { completeTask, hostAllowed, quotaState, refundStart, roleGate, runtimeCapMs, startTask } from "@/lib/quota";
 import { type RconTarget, rconWith } from "@/lib/rcon";
@@ -206,6 +207,7 @@ type Body = {
   role?: string;
   task?: string;
   skill?: string;
+  token?: string;
   args?: Record<string, unknown>;
   op?: string;
   mode?: string;
@@ -242,6 +244,43 @@ function auditOk(request: Request, action: string, target?: string): void {
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Body | null;
   const action = body?.action ?? "";
+
+  /**
+   * WEB-5 AC3: exchange the access code for an HttpOnly cookie once. The code
+   * itself never reaches the browser again; the cookie is stateless (HMAC) and
+   * expires after 12 hours. Rate-limited like a login, and it 401s clearly.
+   */
+  if (action === "login" || action === "logout") {
+    const limited = throttle(request, "auth", { route: "/api/session", action: "session.login" });
+    if (limited) return limited;
+
+    if (action === "logout") {
+      const response = noStore({ ok: true }, 200);
+      response.headers.append("set-cookie", clearedSessionCookie(request));
+      appendAudit({ actor: "operator", action: "session.logout", route: "/api/session", outcome: "ok", status: 200, ip: shortIp(clientIp(request)) });
+      return response;
+    }
+
+    const token = (body?.token ?? request.headers.get("x-aibrain-token") ?? "").trim();
+    const role = roleForToken(token);
+    if (!role) {
+      appendAudit({ actor: "unauthenticated", action: "session.login", route: "/api/session", outcome: "denied", status: 401, error: "unauthorized", ip: shortIp(clientIp(request)) });
+      return noStore({ ok: false, error: "unauthorized", detail: "Zugangscode fehlt oder ist falsch." }, 401);
+    }
+    const value = issueSession(role);
+    if (!value) {
+      return noStore(
+        { ok: false, error: "session_secret_missing", detail: "Server: AIBRAIN_SESSION_SECRET setzen, sonst gibt es keine Anmeldung per Cookie." },
+        503,
+      );
+    }
+    appendAudit({ actor: role, action: "session.login", route: "/api/session", outcome: "ok", status: 204, ip: shortIp(clientIp(request)) });
+    return new Response(null, {
+      status: 204,
+      headers: { "set-cookie": authCookie(value, request), "cache-control": "no-store" },
+    });
+  }
+
   const denied = guard(request, ACTION_CLASS[action] ?? "read", {
     route: "/api/session",
     action: action === "connect" ? "session.create" : `session.${action || "unknown"}`,
@@ -476,5 +515,8 @@ export async function DELETE(request: Request) {
   }
   if (sid) clearSession(sid);
   auditOk(request, "session.logout");
-  return noStore({ ok: true, session: null }, 200, { "set-cookie": clearedCookie(request) });
+  const response = noStore({ ok: true, session: null }, 200);
+  response.headers.append("set-cookie", clearedCookie(request));
+  response.headers.append("set-cookie", clearedSessionCookie(request));
+  return response;
 }

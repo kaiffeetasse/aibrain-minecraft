@@ -1,6 +1,7 @@
 /**
- * WEB-5: one entry check for every API route — rate limit, then token, and an
- * audit line for refusals on routes that steer the bot.
+ * WEB-5: one entry check for every API route — rate limit, then token, then
+ * (cookie logins only) an Origin check, and an audit line for refusals on
+ * routes that steer the bot.
  *
  * Why a wrapper instead of middleware: route handlers know their class and
  * whether the action is worth an audit line; a global middleware would have to
@@ -11,7 +12,7 @@
  */
 
 import { appendAudit, shortIp } from "./audit";
-import { requireAuth } from "./auth";
+import { authFailure, principalFrom, type Role } from "./auth";
 import { LIMITS, checkLimit, clientIp, type LimitClass } from "./ratelimit";
 
 export type GuardMeta = {
@@ -24,14 +25,16 @@ export type GuardMeta = {
   target?: string;
 };
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
 function noStore(body: unknown, status: number, extra: Record<string, string> = {}) {
   return Response.json(body, { status, headers: { "cache-control": "no-store", ...extra } });
 }
 
-function deny(request: Request, meta: GuardMeta, error: string, outcome: string, status: number) {
+function deny(request: Request, meta: GuardMeta, error: string, outcome: string, status: number, actor = "unauthenticated") {
   if (meta.audit) {
     appendAudit({
-      actor: "unauthenticated",
+      actor,
       action: meta.action,
       route: meta.route,
       outcome,
@@ -41,6 +44,37 @@ function deny(request: Request, meta: GuardMeta, error: string, outcome: string,
       ...(meta.target ? { target: meta.target } : {}),
     });
   }
+}
+
+/**
+ * AC4: a cookie is attached by the browser automatically, so a foreign page
+ * could steer the bot with the user's session. Token headers cannot be forged
+ * cross-site, so the check only applies to cookie-authenticated writes.
+ * `AIBRAIN_WEB_ORIGIN` may list several origins (public domain, play alias);
+ * without it, the request host is the baseline.
+ */
+export function originAllowed(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  const configured = (process.env.AIBRAIN_WEB_ORIGIN ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  for (const entry of configured) {
+    try {
+      if (new URL(entry).host === originHost) return true;
+    } catch {
+      if (entry === originHost) return true;
+    }
+  }
+  const host = request.headers.get("host") ?? new URL(request.url).host;
+  return originHost === host;
 }
 
 /**
@@ -81,15 +115,36 @@ export function throttle(request: Request, cls: LimitClass, meta: GuardMeta): Re
 
 /**
  * Returns `null` when the request may proceed, otherwise the error response.
- * `cls` is the endpoint class from ratelimit.ts.
+ * `role` defaults to operator: every mutating route stays operator-only unless
+ * it explicitly asks for `viewer`.
  */
-export function guard(request: Request, cls: LimitClass, meta: GuardMeta): Response | null {
+export function guard(request: Request, cls: LimitClass, meta: GuardMeta, role: Role = "operator"): Response | null {
   const limited = throttle(request, cls, meta);
   if (limited) return limited;
 
-  const denied = requireAuth(request);
+  const principal = principalFrom(request);
+  if (principal?.via === "cookie" && !SAFE_METHODS.has(request.method) && !originAllowed(request)) {
+    deny(request, meta, "bad_origin", "denied", 403, principal.role);
+    return noStore(
+      {
+        ok: false,
+        error: "bad_origin",
+        detail: "Diese Seite darf die Konsole nicht steuern (fremder Origin).",
+      },
+      403,
+    );
+  }
+
+  const denied = authFailure(request, role);
   if (denied) {
-    deny(request, meta, denied.status === 503 ? "auth_not_configured" : "unauthorized", denied.status === 503 ? "error" : "denied", denied.status);
+    deny(
+      request,
+      meta,
+      denied.status === 503 ? "auth_not_configured" : denied.status === 403 ? "forbidden" : "unauthorized",
+      denied.status === 503 ? "error" : "denied",
+      denied.status,
+      principal?.role ?? "unauthenticated",
+    );
     return denied;
   }
   return null;
@@ -97,5 +152,5 @@ export function guard(request: Request, cls: LimitClass, meta: GuardMeta): Respo
 
 /** Read-only convenience for the many GET handlers: guard + no audit on refusal. */
 export function guardRead(request: Request, route: string, action = "read"): Response | null {
-  return guard(request, "read", { route, action });
+  return guard(request, "read", { route, action }, "viewer");
 }

@@ -58,13 +58,12 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         onClose();
         return;
       }
-      const token = window.sessionStorage.getItem("aibrain_token") ?? "";
       setBusy(true);
       setNotice(null);
       try {
         const response = await fetch("/api/command", {
           method: "POST",
-          headers: { "content-type": "application/json", ...(token ? { "x-aibrain-token": token } : {}) },
+          headers: { "content-type": "application/json" },
           body: JSON.stringify({ command: item.id === "spawn" ? "aibrain spawn ConsoleBot" : "aibrain stop" }),
         });
         const answer = (await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }))) as {

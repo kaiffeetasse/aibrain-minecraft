@@ -73,6 +73,24 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-09 07:50–08:05 (WEB-5 AC3/AC4/AC6/AC9: Cookie-Login, Origin, viewer)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Build/Lint/Tests | `deploy_web.sh`, `pnpm lint`, `tsc --noEmit`, `pnpm test` | **Exit 0**; **105 Vitest** (15 Dateien, +6: Cookie signieren/abgelaufen/manipuliert, Rollen, `forbidden`, Origin), Smoke 8/8, `/connect` 200 + CSS 200 |
+| AC3 Login | `POST /api/session {"action":"login","token":…}` | **204**, `aibrain_session=v1.operator.…`; Flags `HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age=43200` (`Secure` nur über TLS, per `x-forwarded-proto`); `GET /api/status` mit Cookie **200** |
+| AC4 CSRF | `POST /api/command` mit Cookie + `Origin: https://evil.example` | **403** `bad_origin`, Audit-Zeile (`actor: operator`, `status: 403`) **vor** dem Handler; derselbe Aufruf mit eigenem Origin passiert den Guard (503 RCON lokal aus). Header-Auth bleibt immun (Browser kann den Header cross-site nicht setzen) |
+| AC6 Viewer | Login mit `AIBRAIN_WEB_VIEW_TOKEN` | `GET /api/status` **200** mit `rcon.host: null, port: null`; `POST /api/command` **403** „Nur Betrachter-Zugang“; `connect` **403** |
+| AC9 Browser | frischer Chromium-Context, Code im Drawer, „Geh 2 Blöcke nach vorne“ (lanserver 25565/RCON 25574) | `localStorage`/`sessionStorage.getItem("aibrain_token")` = **null**, `document.cookie` leer (HttpOnly); Reload → „Session von vorher ist noch offen“ ohne neue Eingabe; Ergebnis `Moved 2 blocks forward (east, +x) … to (2.5, 68, 0.5) … arrived=true` |
+| Logout | `POST /api/session {"action":"logout"}` | setzt `aibrain_session` auf `Max-Age=0`; danach `GET /api/status` **401** |
+| Deploy/UI | Playwright 1440/390 **nur mit Cookie** (kein Token im Browser) | 0 4xx/5xx, GeistSans + Theme-Fläche, `scrollWidth == innerWidth` (1440/1440, 390/390), Drawer ok; `docs/web/web5-cookie-{start,drawer}-{1440,390}.png`, `web5-cookie-chat-1920.png` |
+| Aufgeräumt | `aibrain remove` (RCON 25574), `POST /api/admin/account used=15` | Serverliste leer, Free-Zähler 15/20 |
+| Konfiguration | `~/.secrets/aibrain-web.env` (nicht im Repo) | neu: `AIBRAIN_SESSION_SECRET` (48 B), `AIBRAIN_WEB_VIEW_TOKEN` (32 B hex), `AIBRAIN_WEB_ORIGIN=https://aibrain.kai.gg,https://play.kai.gg`; öffentlicher Pfad injiziert weiter den Header (Proxy), Cookie gilt für selbst eingetippte Codes |
+
+**Ehrliche Grenzen:** Der Origin-Vergleich fällt ohne Origin-Header auf „erlaubt“ zurück (curl/Proxy);
+öffentliche Nutzer sind ohnehin per injiziertem Header unterwegs, Cookie-Writes kommen nur von Seiten mit Origin.
+`Secure` hängt am TLS-Header — lokal (http) fehlt es bewusst. Rate-Limit/Fail-Zähler bleiben Prozessspeicher.
+
 ### Zuletzt live geprüft — 2026-12-09 04:17–04:32 (BIZ-2 AC2 + AC4)
 
 | Prüfung | Kommando | Ergebnis |
@@ -218,8 +236,8 @@ haben keinen standfähigen Nachbar), Cancellation mitten im Klettern, die 10er-S
 | Aufgeräumt | `aibrain remove` (RCON 25574), `POST /api/admin/account used=15` | Serverliste leer, Free-Zähler 15/20 (Testverbrauch zurückgebucht) |
 
 **Bewusste Abweichungen:** `auth`-Klasse 10/min statt 5 (Nutzer tippt mehrfach; AC2 im Story-Text angepasst);
-Rate-Limits und Audit-State liegen im Prozessspeicher (eine Instanz, wie heute). **Nicht belegt:** Cookie-Login,
-`viewer`-Rolle, CSRF-Origin-Prüfung — das ist der WEB-5-Rest (AC3/AC4/AC6), dazu WEB-1 (Konto bindet Session).
+Rate-Limits und Audit-State liegen im Prozessspeicher (eine Instanz, wie heute). Die damals offenen AC3/AC4/AC6
+sind am 2026-12-09 07:50 nachgeholt (Abschnitt oben); offen bleibt nur WEB-1 (ein Konto bindet die Session).
 
 ### Zuletzt live geprüft — 2026-12-09, 05:14–05:22 (WEB-5: eine Sitzung pro Browser)
 
@@ -576,6 +594,7 @@ erzeugt sie.
 | Welt/Konfig | `testserver-survival/config/aibrain.json`, `config/aibrain/` (Skills, Memory, Guides, Inventar) |
 | API-Keys | `~/.hermes/.env` (`DEEPSEEK_API_KEY` oder `AIBRAIN_API_KEY`) — **nie committen** |
 | Web-Admin-Token | `~/.secrets/aibrain-web-admin.txt` — **nie committen** |
+| Web-Env (Deploy) | `~/.secrets/aibrain-web.env` — `AIBRAIN_WEB_TOKEN` (operator), `AIBRAIN_WEB_VIEW_TOKEN` (viewer, nur lesen), `AIBRAIN_SESSION_SECRET` (HMAC des Login-Cookies, Tausch = alle abmelden), `AIBRAIN_WEB_ORIGIN` (erlaubte Origins für Cookie-Writes). Rechte `600`; nach Änderung `systemctl restart aibrain-web` |
 | RCON-Passwort | in `testserver-survival/server.properties` — **nie committen** |
 | Produktion Web | `152.53.237.118:/home/server/aibrain`, Container `aibrain-web`, <https://aibrain.kai.gg> |
 | Cron | Hermes-Job `cbe2160c3223` „AIBrain Stundenlabor", stündlich; **Schritt 0 ist `scripts/sync_repo.sh --branch main`** (pull + `check.sh --quick` vor jedem Lauf) |

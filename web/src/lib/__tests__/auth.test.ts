@@ -61,3 +61,91 @@ describe("requireAuth (WEB-2 token gate)", () => {
     expect(requireAuth(request({ "x-aibrain-token": "s3cret-token", "x-forwarded-for": "198.51.100.9" }))).toBeNull();
   });
 });
+
+describe("WEB-5 roles, cookie session and origin", () => {
+  const env = { ...process.env };
+  const req = (headers: Record<string, string> = {}, method = "POST") =>
+    new Request("http://localhost/api/command", { method, headers });
+
+  beforeEach(() => {
+    resetAuthFailures();
+    process.env.AIBRAIN_WEB_TOKEN = "operator-token";
+    process.env.AIBRAIN_WEB_VIEW_TOKEN = "viewer-token";
+    process.env.AIBRAIN_SESSION_SECRET = "0123456789abcdef0123456789abcdef";
+    delete process.env.AIBRAIN_WEB_ORIGIN;
+  });
+
+  afterEach(() => {
+    process.env = { ...env };
+    resetAuthFailures();
+  });
+
+  it("maps each token to its role and rejects unknown ones", async () => {
+    const { roleForToken } = await import("../auth");
+    expect(roleForToken("operator-token")).toBe("operator");
+    expect(roleForToken("viewer-token")).toBe("viewer");
+    expect(roleForToken("viewer-token ")).toBe("viewer");
+    expect(roleForToken("nope")).toBeNull();
+    expect(roleForToken("")).toBeNull();
+  });
+
+  it("issues a signed cookie that verifies, expires and resists tampering", async () => {
+    const { issueSession, verifySession, SESSION_TTL_SECONDS } = await import("../auth");
+    const value = issueSession("viewer", 60, 1_000_000)!;
+    expect(value).toMatch(/^v1\.viewer\.\d+\.[A-Za-z0-9_-]+$/);
+    expect(verifySession(value, 1_000_000)).toBe("viewer");
+    expect(verifySession(value, 1_000_000 + 61_000)).toBeNull();
+    // flip one character of the MAC
+    const tampered = value.slice(0, -1) + (value.endsWith("A") ? "B" : "A");
+    expect(verifySession(tampered, 1_000_000)).toBeNull();
+    // role swap without a new MAC
+    expect(verifySession(value.replace("viewer", "operator"), 1_000_000)).toBeNull();
+    expect(issueSession("operator", SESSION_TTL_SECONDS, 0)).toMatch(/^v1\.operator\./);
+  });
+
+  it("refuses to issue a cookie without a session secret", async () => {
+    delete process.env.AIBRAIN_SESSION_SECRET;
+    const { issueSession, verifySession } = await import("../auth");
+    expect(issueSession("operator")).toBeNull();
+    expect(verifySession("v1.operator.9999999999.abc")).toBeNull();
+  });
+
+  it("authenticates a viewer by cookie but forbids operator routes", async () => {
+    const { issueSession, authFailure } = await import("../auth");
+    const cookie = `aibrain_session=${issueSession("viewer")!}`;
+    expect(authFailure(req({ cookie }), "viewer")).toBeNull();
+    const denied = authFailure(req({ cookie }), "operator");
+    expect(denied?.status).toBe(403);
+    expect((await denied!.json()).error).toBe("forbidden");
+    expect(authFailure(req({ cookie: "aibrain_session=garbage" }), "viewer")?.status).toBe(401);
+  });
+
+  it("accepts only same-origin or configured origins for cookie writes", async () => {
+    const { originAllowed } = await import("../guard");
+    expect(originAllowed(req({ origin: "http://localhost" }))).toBe(true);
+    expect(originAllowed(req({ origin: "https://evil.example" }))).toBe(false);
+    expect(originAllowed(req({ "x-aibrain-token": "x" }))).toBe(true); // no Origin at all
+    process.env.AIBRAIN_WEB_ORIGIN = "https://aibrain.kai.gg,https://play.kai.gg";
+    expect(originAllowed(req({ origin: "https://aibrain.kai.gg" }))).toBe(true);
+    expect(originAllowed(req({ origin: "https://evil.example" }))).toBe(false);
+  });
+
+  it("blocks a cookie write from a foreign origin with 403 bad_origin before the handler", async () => {
+    const { issueSession } = await import("../auth");
+    const { guard } = await import("../guard");
+    const cookie = `aibrain_session=${issueSession("operator")!}`;
+    const denied = guard(req({ cookie, origin: "https://evil.example" }), "command", {
+      route: "/api/command",
+      action: "command",
+      audit: true,
+    });
+    expect(denied?.status).toBe(403);
+    expect((await denied!.json()).error).toBe("bad_origin");
+    // GET is safe and stays allowed
+    const read = guard(req({ cookie, origin: "https://evil.example" }, "GET"), "read", { route: "/api/status", action: "status" }, "viewer");
+    expect(read).toBeNull();
+    // header auth is immune: the browser cannot attach that header cross-site
+    const header = guard(req({ "x-aibrain-token": "operator-token", origin: "https://evil.example" }), "command", { route: "/api/command", action: "command" });
+    expect(header).toBeNull();
+  });
+});

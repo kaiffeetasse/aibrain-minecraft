@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { loginWithToken } from "@/lib/client-auth";
 import { Bot, MapPin, OctagonX, Play, RefreshCw } from "lucide-react";
 
 import { Card, CardBody, CardHead } from "@/components/ui/card";
@@ -45,9 +46,9 @@ export default function SessionsPage() {
 
   const headers = useCallback(
     (json = false) => {
-      // The first render still has an empty `token`; use the stored code so the
-      // initial poll does not answer 401 before the state effect runs.
-      const current = token || (typeof window === "undefined" ? "" : sessionStorage.getItem("aibrain_token") || "");
+      // The cookie from a previous login authenticates the first poll; the
+      // in-memory code only covers the tab where it was just typed.
+      const current = token;
       return {
         ...(json ? { "content-type": "application/json" } : {}),
         ...(current ? { "x-aibrain-token": current } : {}),
@@ -73,11 +74,6 @@ export default function SessionsPage() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setToken(sessionStorage.getItem("aibrain_token") ?? "");
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     if (timer.current) clearInterval(timer.current);
     timer.current = setInterval(() => {
@@ -91,7 +87,7 @@ export default function SessionsPage() {
   const start = useCallback(async () => {
     setBusy("start");
     setMessage(null);
-    if (token.trim()) sessionStorage.setItem("aibrain_token", token);
+    if (token.trim()) await loginWithToken(token);
     const response = await fetch("/api/sessions", {
       method: "POST",
       headers: headers(true),
@@ -178,10 +174,7 @@ export default function SessionsPage() {
               <Input
                 type="password"
                 value={token}
-                onChange={(event) => {
-                  setToken(event.target.value);
-                  sessionStorage.setItem("aibrain_token", event.target.value);
-                }}
+                onChange={(event) => setToken(event.target.value)}
                 placeholder="Token"
                 autoComplete="off"
               />
