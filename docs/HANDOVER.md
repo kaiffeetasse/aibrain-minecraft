@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 09:00 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-09, 10:45 · letzter Commit siehe `git log -1`
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`
@@ -58,6 +58,7 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 | `scripts/sync_repo.sh` | Schritt 0 jedes Laufs: stash → `git pull --rebase` → stash pop → `check.sh --quick`; `--branch main` bricht auf fremdem Zweig ab |
 | `scripts/check.sh` | Lokales Gate: `--quick` = ruff (`--select F`) + Python-Unit-Tests; ohne Flag zusätzlich `./gradlew build` |
 | `scripts/usage_reconcile.py` | BIZ-1 AC5: verbindet `state/usage.jsonl` (Konto) über `taskId` mit `telemetry/usage.jsonl` (echte Dauer/Kosten), meldet offene Zeilen und Abweichungen; `--json`, `--runs` |
+| `scripts/usage_crosscheck.py` | WEB-6 6b: rechnet die Kosten-Buckets der Web-Karte nach (`--days`, `--json`, `--provider-prompt/-completion` für die Gegenprobe gegen die Anbieter-Übersicht) |
 | `scripts/survival_test.py` | Kompletter Survival-Lauf ohne Cheats |
 | `scripts/test_lab.py` | Unit-Tests für das Belegformat (`load_runs`, `write_progress`, `run_meta`) — ohne Server/.env |
 | `scripts/test_serverlock.py` | Unit-Tests für den Server-Lock (zweiter Prozess, `kill -9`, Fallback) — ohne Server |
@@ -500,6 +501,10 @@ Next.js-Konsole gebaut und live getestet (Task über Browser → RCON → Agent 
 Produktion: <https://aibrain.kai.gg>. Lokal: `pnpm dev --port 3100`.
 Seit WEB-8 (2026-12-09) ist `/` der Ein-Feld-Einstieg (Adresse + Aufgabe → Chat); die alte
 Konsole bleibt unter `/connect`, die Manager-Sessions unter `/sessions`.
+Seit WEB-6 6b (2026-12-09) zeigt `/runs` unter dem Labor die **echten Kosten aller Aufgaben** aus
+`telemetry/usage.jsonl` (Kacheln heute/7 Tage/Ø je Aufgabe/Ø je Spielstunde, Tabelle je Aufgabe,
+„Preis fehlt“ statt 0, „≈“ für Schätzungen). API: `GET /api/costs?days=1..30`; Gegenprobe
+`python3 scripts/usage_crosscheck.py --json` rechnet dieselben Summen nach (zuletzt identisch).
 
 ### Automatisierung
 

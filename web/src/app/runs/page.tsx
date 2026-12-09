@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FlaskConical, RefreshCw } from "lucide-react";
 
+import { CostsPanel } from "@/components/costs-panel";
 import { CostChart, SuccessChart } from "@/components/charts/lab-charts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,7 +76,7 @@ export default function RunsPage() {
           <h2 className="mt-1 text-[19px] font-semibold tracking-[-0.01em]">Läufe und Kosten</h2>
           <p className="mt-1 max-w-2xl text-[12.5px] text-muted">
             Dieselben Zahlen wie <span className="mono">scripts/bench.py --report</span>: Erfolgsquote mit 95-%-Wilson-Intervall,
-            Median-Kosten je Aufgabe. INFRA-Läufe sind ausgeschlossen.
+            Median-Kosten je Aufgabe. INFRA-Läufe sind ausgeschlossen. Darunter die echten Kosten aller Aufgaben aus der Telemetrie.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -131,6 +132,8 @@ export default function RunsPage() {
           </CardBody>
         </Card>
       </div>
+
+      <CostsPanel days={7} />
 
       <Card>
         <CardHead
