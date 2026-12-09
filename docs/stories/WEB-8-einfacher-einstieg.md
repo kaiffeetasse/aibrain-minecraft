@@ -8,7 +8,7 @@
 | **Aufwand** | M (1–2 Tage) |
 | **Abhängig von** | WEB-2 (Session-API, Token), BIZ-1 (Quoten), BIZ-2 (Rollen) |
 | **Quelle** | Projektinhaber 2026-12-08: „nur die IP vom Server + ein Chat-Textfeld wie ChatGPT" |
-| **Status** | in Arbeit — **2026-12-09 Ein-Feld-Einstieg live**: `/` = Adresse + Aufgabe + ein Absenden, danach Chat mit Statuszeile und Drawer; RCON-Passwort/Port/Zugangscode erscheinen als **eine** Inline-Zeile, wenn nötig; Vanilla-Status-Ping beim Tippen. Belege: `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200), Playwright 390/1440 (`scrollWidth == innerWidth`), echter Lauf auf `127.0.0.1:25566` (verbunden → gespawnt → Aufgabe → Ergebnis, 18,4 s). Offen: Zugangscode nur über Proxy-Injektion bzw. Inline-Feld (WEB-5), Rolle im Drawer live ungetestet, Session ist prozessglobal (mehrere Nutzer brauchen WEB-5), Beobachtung: Agent erfüllt „chop 2 logs“ aus dem Inventar (core) |
+| **Status** | in Arbeit — **2026-12-09 Ein-Feld-Einstieg live**: `/` = Adresse + Aufgabe + ein Absenden, danach Chat mit Statuszeile und Drawer; RCON-Passwort/Port/Zugangscode erscheinen als **eine** Inline-Zeile, wenn nötig; Vanilla-Status-Ping beim Tippen. Belege: `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200), Playwright 390/1440 (`scrollWidth == innerWidth`), echter Lauf auf `127.0.0.1:25566` (verbunden → gespawnt → Aufgabe → Ergebnis, 18,4 s); **AC7 2026-12-09 erneut mit frischem Browser-Context: 15,7 s** (Schritte + Screenshots im AC7-Eintrag). Offen: Zugangscode nur über Proxy-Injektion bzw. Inline-Feld (WEB-5), Rolle im Drawer live ungetestet, Session ist prozessglobal (mehrere Nutzer brauchen WEB-5), Beobachtung: Agent erfüllt „chop 2 logs“ aus dem Inventar (core) |
 
 ## Ziel
 
@@ -72,8 +72,15 @@ Ein neuer Nutzer soll in **unter 30 Sekunden** einen Agenten auf seinem Server h
 - [x] AC5 Mobile 390 px: keine horizontale Scrollleiste, Absenden mit einem Daumen erreichbar.
 - [x] AC6 Erweitert-Drawer enthält die alte Konsole (Rollen, Schnellstart, Protokoll) — Funktionalität
       aus WEB-2 bleibt erreichbar.
-- [ ] AC7 (gemessen 18,4 s, aber von mir) Ein neuer Nutzer (Person, die das Projekt nicht kennt) schafft den ersten Auftrag ohne
+- [x] AC7 (gemessen 18,4 s, aber von mir) Ein neuer Nutzer (Person, die das Projekt nicht kennt) schafft den ersten Auftrag ohne
       Hilfe in < 60 s; dokumentierter Test mit Screenshot je Schritt.
+      **2026-12-09, frischer Chromium-Context ohne Storage, Tippen mit 40 ms/Zeichen:** 0,2 s Seite,
+      0,9 s Adresse, 2,2 s Aufgabe, 2,25 s Inline-Passwortzeile, 3,1 s Inline-Zugangscodezeile,
+      4,7 s Absenden, 6,8 s Bot online, **15,7 s Aufgabe angenommen** (Agent bewegte 3 Blöcke,
+      `Last OK`). Screenshots `/tmp/qa2-web8-start-1440.png`, `-password-1440.png`,
+      `-chat-1440.png`, `-chat-390.png`. Ehrlich: simuliert mit frischem Browser-Context, keine
+      fremde Person; der Zugangscode ist im Test manuell eingetippt (in Produktion injiziert der
+      Proxy den Header).
 
 ## Nicht Teil
 

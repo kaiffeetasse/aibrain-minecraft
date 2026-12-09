@@ -133,9 +133,16 @@ export function EntryClient() {
   useEffect(() => {
     if (didInit.current) return;
     didInit.current = true;
-    setToken(sessionStorage.getItem("aibrain_token") ?? "");
+    const stored = sessionStorage.getItem("aibrain_token") ?? "";
+    setToken(stored);
+    // Use the stored code for the first three reads: `headers()` still closes
+    // over the empty state token here, which is what produced three 401s on
+    // every reload even when a token was present. In production the proxy
+    // injects the header, so a request without a stored token is still fine.
+    const auth = { "x-aibrain-token": stored };
     void (async () => {
-      const { answer } = await call({}, "GET");
+      const response = await fetch("/api/session", { headers: auth, cache: "no-store" });
+      const answer = (await response.json().catch(() => ({ ok: false }))) as Answer;
       if (answer.ok && answer.session) {
         setSession(answer.session);
         setState(answer.state ?? null);
@@ -143,21 +150,21 @@ export function EntryClient() {
         push("agent", `Session von vorher ist noch offen: ${answer.session.bot} auf ${answer.session.host}. Sag mir, was ich tun soll.`);
       }
       try {
-        const response = await fetch("/api/roles", { headers: headers() });
+        const response = await fetch("/api/roles", { headers: auth });
         const data = (await response.json()) as { ok: boolean; roles?: Role[] };
         if (data.ok && data.roles) setRoles(data.roles);
       } catch {
         /* the role picker is optional */
       }
       try {
-        const response = await fetch("/api/quota", { headers: headers() });
+        const response = await fetch("/api/quota", { headers: auth });
         const data = (await response.json()) as { ok: boolean; quota?: Quota };
         if (data.ok && data.quota) setQuota(data.quota);
       } catch {
         /* plan badge is informative only */
       }
     })();
-  }, [call, headers, push]);
+  }, [push]);
 
   // Ping the address while the user types the task — never blocks anything.
   useEffect(() => {
