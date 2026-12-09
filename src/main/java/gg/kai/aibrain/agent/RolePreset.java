@@ -45,7 +45,11 @@ public record RolePreset(
 	/** No role filter: the all-rounder sees every registered tool. */
 	public static final String ALLROUNDER = "allrounder";
 
-	private static final String[] BUNDLED = {"lumberjack", "miner", "builder"};
+	/** The eight specialist professions of BIZ-2; files in {@code config/aibrain/roles/}. */
+	private static final String[] BUNDLED = {
+		"lumberjack", "miner", "prospector", "builder",
+		"alchemist", "farmer", "guard", "angler"
+	};
 
 	/** Where an operator drops edited presets. Missing directory is fine. */
 	private static Path directory() {

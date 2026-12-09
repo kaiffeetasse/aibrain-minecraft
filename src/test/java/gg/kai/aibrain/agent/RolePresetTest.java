@@ -13,19 +13,78 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** BIZ-2: presets parse, roles narrow the registry and nothing silently falls back. */
 class RolePresetTest {
 
+	/** Every tool name this build registers (CoreTools + SkillTools + tools). */
+	private static final java.util.Set<String> KNOWN_TOOLS = java.util.Set.of(
+		"get_state", "scan_blocks", "wait", "inventory", "move_to", "mine_block",
+		"mine_nearest", "place_block", "chat", "craft", "container", "attack",
+		"use_block", "eat", "equip", "drop", "build_box", "ensure_item",
+		"interact_entity", "collect_items", "find_entities", "enter_portal", "shoot",
+		"fish", "finish", "gather_wood", "mine_resource", "obtain_item", "follow_player",
+		"guide_read", "guide_search", "recall", "remember", "save_skill", "list_skills",
+		"recall_skills", "web_search", "fetch_url", "github_file", "list_mods");
+
+	private static final java.util.List<String> ALL_ROLES = java.util.List.of(
+		"lumberjack", "miner", "prospector", "builder",
+		"alchemist", "farmer", "guard", "angler");
+
 	@Test
-	void bundledPresetsAreReadableAndDistinct() {
-		for (String id : List.of("lumberjack", "miner", "builder")) {
+	void allEightBundledPresetsAreReadableAndDistinct() {
+		assertEquals(8, ALL_ROLES.size());
+		java.util.Set<String> names = new java.util.HashSet<>();
+		for (String id : ALL_ROLES) {
 			String json = RolePreset.readBundled(id);
 			assertNotNull(json, "missing bundled preset " + id);
 			RolePreset preset = RolePreset.parse(id, json);
 			assertEquals(id, preset.id());
 			assertFalse(preset.displayName().isBlank());
 			assertFalse(preset.prompt().isBlank());
-			assertFalse(preset.can().isEmpty());
-			assertFalse(preset.cannot().isEmpty());
+			assertTrue(preset.can().size() >= 3, id + " needs a real capability mask");
+			assertFalse(preset.cannot().isEmpty(), id + " must say what it cannot do");
 			assertTrue(preset.tools().contains("finish"), id + " must always be able to finish");
+			assertTrue(preset.tools().size() < 30, id + ": a role must stay smaller than the all-rounder");
+			assertEquals(preset.tools().size(), new java.util.HashSet<>(preset.tools()).size(),
+				id + " lists a tool twice");
+			assertTrue(names.add(preset.displayName()), "duplicate display name " + preset.displayName());
+			for (String tool : preset.tools()) {
+				assertTrue(KNOWN_TOOLS.contains(tool), id + " names unknown tool " + tool);
+			}
 		}
+	}
+
+	@Test
+	void eachProfessionOwnsItsSignatureToolAndNotItsNeighbours() {
+		java.util.Map<String, String> signature = new java.util.LinkedHashMap<>();
+		signature.put("lumberjack", "gather_wood");
+		signature.put("miner", "mine_resource");
+		signature.put("prospector", "mine_resource");
+		signature.put("builder", "build_box");
+		signature.put("alchemist", "use_block");
+		signature.put("farmer", "place_block");
+		signature.put("guard", "attack");
+		signature.put("angler", "fish");
+		for (var entry : signature.entrySet()) {
+			RolePreset preset = RolePreset.parse(entry.getKey(),
+				RolePreset.readBundled(entry.getKey()));
+			assertTrue(preset.tools().contains(entry.getValue()),
+				entry.getKey() + " must be able to " + entry.getValue());
+		}
+
+		RolePreset guard = RolePreset.parse("guard", RolePreset.readBundled("guard"));
+		assertFalse(guard.tools().contains("place_block"));
+		assertFalse(guard.tools().contains("build_box"));
+		assertTrue(guard.tools().contains("shoot"));
+
+		RolePreset angler = RolePreset.parse("angler", RolePreset.readBundled("angler"));
+		assertFalse(angler.tools().contains("attack"));
+		assertFalse(angler.tools().contains("mine_block"));
+
+		RolePreset farmer = RolePreset.parse("farmer", RolePreset.readBundled("farmer"));
+		assertFalse(farmer.tools().contains("attack"));
+		assertFalse(farmer.tools().contains("mine_resource"));
+
+		RolePreset alchemist = RolePreset.parse("alchemist", RolePreset.readBundled("alchemist"));
+		assertFalse(alchemist.tools().contains("mine_block"));
+		assertTrue(alchemist.tools().contains("container"));
 	}
 
 	@Test

@@ -39,7 +39,16 @@ ROOT = Path(__file__).resolve().parent.parent
 JAR = ROOT / "build" / "libs" / "aibrain-0.1.0.jar"
 WEB = os.environ.get("AIBRAIN_WEB_URL", "http://127.0.0.1:3101")
 TOKEN = os.environ.get("AIBRAIN_WEB_TOKEN", "")
-ROLES = ("lumberjack", "miner", "builder")
+ROLES = ("lumberjack", "miner", "prospector", "builder",
+         "alchemist", "farmer", "guard", "angler")
+# One tool each new profession must *not* have (the neighbour's signature tool).
+FORBIDDEN = {
+    "prospector": "build_box",
+    "alchemist": "mine_block",
+    "farmer": "attack",
+    "guard": "place_block",
+    "angler": "attack",
+}
 
 
 class Checks:
@@ -114,6 +123,24 @@ def main() -> int:
         switched.startswith("ROLE lumberjack") and line.startswith("ROLE lumberjack") and allowed.startswith("15/"),
         f"{switched[:100]} | echo: {line[:60]}",
     )
+
+    # all eight professions switch, and each refuses the neighbour's tool ------
+    failures: list[str] = []
+    for role in ROLES:
+        answer = set_role(role)
+        if not answer.startswith(f"ROLE {role}"):
+            failures.append(f"{role}: {answer[:60]}")
+    checks.add("switch-all", not failures, "8 Rollen schaltbar" if not failures else "; ".join(failures))
+
+    refusals: list[str] = []
+    for role, tool in FORBIDDEN.items():
+        set_role(role)
+        answer = cmd(f"aibrain tool {tool} {{}}")
+        if not answer.startswith(f"tool not available for role '{role}': {tool}"):
+            refusals.append(f"{role}/{tool}: {answer[:60]}")
+    checks.add("forbidden-new", not refusals,
+               "5 Rollen lehnen das Nachbar-Tool mit Namen ab" if not refusals else "; ".join(refusals))
+    set_role("lumberjack")
 
     # forbidden tool by name -------------------------------------------------
     refusal = cmd('aibrain tool place_block {"x":600,"y":101,"z":602,"item":"minecraft:dirt"}')

@@ -1,0 +1,20 @@
+{
+  "id": "farmer",
+  "displayName": "Farmer",
+  "icon": "🌾",
+  "priceTier": "specialist",
+  "prompt": "ROLE farmer — you are a farmer, nothing else. Your job is fields: till and plant seeds, harvest ripe crops, collect the drops and feed or breed animals. You do not mine ores, build houses or fight.",
+  "tools": [
+    "get_state", "scan_blocks", "inventory", "move_to",
+    "place_block", "use_block", "mine_block", "mine_nearest",
+    "collect_items", "craft", "ensure_item", "obtain_item",
+    "interact_entity", "eat", "wait", "chat",
+    "guide_search", "guide_read", "finish"
+  ],
+  "skills": ["ensure_item"],
+  "capabilities": {
+    "can": ["Felder anlegen", "Saat pflanzen", "Ernten", "Tiere füttern und züchten"],
+    "cannot": ["Erz abbauen", "Bäume fällen", "Kampf", "Großbauten"]
+  },
+  "limits": { "maxSteps": 18, "maxRuntimeMin": 10 }
+}

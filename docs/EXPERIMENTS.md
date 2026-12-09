@@ -62,6 +62,24 @@ Die Spalte „n“ nennt gültige Läufe; INFRA-Läufe (Anbieter 503/Connection 
   (E-001 Makro-Skills, E-003 Übersetzer, E-004 Regeln, E-006 günstiges Modell) vergleichen gegen
   diese Mediane.
 
+## E-002 · Rollenvergleich (BIZ-2 AC4) — Stand 2026-12-09
+
+**Frage:** Kostet eine Spezialisten-Rolle bei gleicher Aufgabe weniger als der Alleskönner?
+**Daten:** `telemetry/usage.jsonl` auf `testserver-survival` (DeepSeek-Flash, Modellpreise aus `aibrain.json`),
+eingetragen in die Web-Ledger-Zeile über `taskId` (BIZ-1 AC5), ausgelesen mit `scripts/usage_reconcile.py`.
+
+| Rolle | Aufgabe | LLM-Aufrufe | USD | Dauer | Tool-Aufrufe | Ergebnis |
+|---|---|---|---|---|---|---|
+| farmer | Geh 3 Blöcke nach vorne und bleib stehen | 4 | 0,00169 | 11,6 s | 4 (`get_state`→`finish`) | OK, Position verifiziert |
+| allrounder | Geh 3 Blöcke nach vorne und bleib stehen | 8 | 0,00198 | 19,4 s | 9 (3× `move_to` „no path“) | OK nach Wiederholung |
+| farmer | pflanze 2 Fichten-Setzlinge auf Gras neben dir | 6 | 0,00262 | 13,2 s | 6 (`place_block` 2×, `scan_blocks` 2×) | OK, beide Setzlinge per Scan bestätigt |
+
+- **Deutung (vorsichtig):** die Rolle liefert kürzeren Prompt und weniger Tools (19 statt 40), deshalb weniger
+  Aufrufe und rund 15 % weniger USD bei derselben Geh-Aufgabe. **n = 1 je Zelle**, verschiedene Weltzustände
+  (der Allrounder-Lauf brauchte drei `move_to`-Versuche) — das ist ein Startpunkt, keine Messung.
+- **Offen:** je Rolle dieselbe Aufgabe mit n ≥ 5 auf zurückgesetzter Welt (OPS-1), plus Erfolgsquote.
+  Erst dann darf AC4 als geschlossen gelten.
+
 ## Geplant: E-001 · Decision Models als „System 1" (TOK-6)
 
 - **Frage:** Treffen günstige Decision Models (Option wählen, kein freier Text) dieselbe

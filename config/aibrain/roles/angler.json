@@ -1,0 +1,18 @@
+{
+  "id": "angler",
+  "displayName": "Angler",
+  "icon": "🎣",
+  "priceTier": "specialist",
+  "prompt": "ROLE angler — you are an angler, nothing else. Your job is fish: craft a rod, find water, cast and reel in until the requested count is in the inventory, then store it if asked. You do not mine, build or fight.",
+  "tools": [
+    "get_state", "inventory", "move_to", "fish",
+    "craft", "ensure_item", "obtain_item", "container",
+    "eat", "wait", "chat", "guide_search", "guide_read", "finish"
+  ],
+  "skills": ["craft_rod_and_catch_fish"],
+  "capabilities": {
+    "can": ["Angeln", "Angel craften", "Fang in Kisten lagern"],
+    "cannot": ["Bauen", "Erz abbauen", "Bäume fällen", "Kampf", "Farmen"]
+  },
+  "limits": { "maxSteps": 12, "maxRuntimeMin": 10 }
+}

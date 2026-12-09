@@ -1,0 +1,19 @@
+{
+  "id": "prospector",
+  "displayName": "Erzsucher",
+  "icon": "🔍",
+  "priceTier": "specialist",
+  "prompt": "ROLE prospector — you are an ore prospector, nothing else. Your job is finding and mining visible ores: scan the area, walk to the ore, mine exactly the requested count and collect every drop. You do not fell trees, build, fight or farm.",
+  "tools": [
+    "get_state", "scan_blocks", "inventory", "move_to",
+    "mine_block", "mine_nearest", "mine_resource", "collect_items",
+    "craft", "ensure_item", "equip", "wait", "chat",
+    "guide_search", "guide_read", "finish"
+  ],
+  "skills": ["mine_resource"],
+  "capabilities": {
+    "can": ["Erz suchen (scan_blocks)", "Erz abbauen", "Spitzhacke craften", "Drops einsammeln"],
+    "cannot": ["Bauen", "Bäume fällen", "Kampf", "Farmen", "Handeln"]
+  },
+  "limits": { "maxSteps": 14, "maxRuntimeMin": 5 }
+}
