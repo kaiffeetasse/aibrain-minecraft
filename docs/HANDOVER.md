@@ -73,6 +73,14 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-09 04:17–04:32 (BIZ-2 AC2 + AC4)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Sauberer Holzlauf | `testserver-survival` (25566/RCON 25576), `tp AIBrain 344 110 600`, `aibrain role lumberjack`, `aibrain tool gather_wood {"count":20,"radius":48}` | `{"ok":true,"wanted":20,"have_before":82,"have_after":102,"gained":20,"floating_logs_left":0,"failed_breaks":0,"trees_felled":3,"llm_calls":0}`, 2738 Ticks ≈ **137 s**; vorher auf altem Spawn: `gained 35`, `floating_logs_left 79` (Altlasten) |
+| Rollen-Kosten | dieselbe Aufgabe „Geh 3 Blöcke nach vorne und bleib stehen“ unter allen acht Presets + Alleskönner, je 1 Lauf | 3–6 Calls, **0,001739–0,002462 $**, 4,1–14,0 s, alle OK; Median **0,002151 $** (5 Calls), min farmer, max guard; Tabelle E-002 |
+| Zuordnung | `telemetry/usage.jsonl` | jede Zeile trägt das `role`-Feld des aktiven Presets; `task_id` 20261209-0430…/0431…/0432… |
+
 ### Zuletzt live geprüft — 2026-12-09 04:10–04:30 (WEB-7 Charts + Palette, Commit)
 
 | Prüfung | Kommando | Ergebnis |

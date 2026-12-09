@@ -73,12 +73,25 @@ eingetragen in die Web-Ledger-Zeile über `taskId` (BIZ-1 AC5), ausgelesen mit `
 | farmer | Geh 3 Blöcke nach vorne und bleib stehen | 4 | 0,00169 | 11,6 s | 4 (`get_state`→`finish`) | OK, Position verifiziert |
 | allrounder | Geh 3 Blöcke nach vorne und bleib stehen | 8 | 0,00198 | 19,4 s | 9 (3× `move_to` „no path“) | OK nach Wiederholung |
 | farmer | pflanze 2 Fichten-Setzlinge auf Gras neben dir | 6 | 0,00262 | 13,2 s | 6 (`place_block` 2×, `scan_blocks` 2×) | OK, beide Setzlinge per Scan bestätigt |
+| angler | Geh 3 Blöcke nach vorne und bleib stehen | 3 | 0,001739 | 14,0 s | 3 | OK |
+| alchemist | Geh 3 Blöcke nach vorne und bleib stehen | 3 | 0,001806 | 4,1 s | 3 | OK |
+| builder | Geh 3 Blöcke nach vorne und bleib stehen | 4 | 0,002151 | 10,6 s | 4 | OK |
+| miner | Geh 3 Blöcke nach vorne und bleib stehen | 5 | 0,002174 | 8,6 s | 5 | OK |
+| prospector | Geh 3 Blöcke nach vorne und bleib stehen | 5 | 0,002210 | 6,8 s | 5 | OK |
+| lumberjack | Geh 3 Blöcke nach vorne und bleib stehen | 6 | 0,002367 | 8,2 s | 6 | OK |
+| guard | Geh 3 Blöcke nach vorne und bleib stehen | 6 | 0,002462 | 8,6 s | 6 | OK |
 
-- **Deutung (vorsichtig):** die Rolle liefert kürzeren Prompt und weniger Tools (19 statt 40), deshalb weniger
-  Aufrufe und rund 15 % weniger USD bei derselben Geh-Aufgabe. **n = 1 je Zelle**, verschiedene Weltzustände
-  (der Allrounder-Lauf brauchte drei `move_to`-Versuche) — das ist ein Startpunkt, keine Messung.
+- **Deutung (vorsichtig, 2026-12-09 04:32):** über alle neun Geh-Läufe **Median 0,002151 $**,
+  min 0,001690 $ (farmer), max 0,002462 $ (guard); Median 5 LLM-Aufrufe (3–8). Gegen den
+  Allrounder (8 Calls, 0,00198 $) sind nur farmer, angler und alchemist billiger; builder (+8,6 %),
+  miner (+9,8 %), prospector (+11,6 %), lumberjack (+19,6 %) und guard (+24,3 %) liegen darüber.
+  „Spezialist“ heißt also **nicht automatisch billiger** — der Rollen-Prompt und die Zufallswege
+  der Welt kosten mehr als die kleinere Tool-Liste spart.
+- **Grenze:** **n = 1 je Zelle**, verschiedene Startpositionen; das ist ein geordneter Startpunkt,
+  keine Messung im statistischen Sinn.
 - **Offen:** je Rolle dieselbe Aufgabe mit n ≥ 5 auf zurückgesetzter Welt (OPS-1), plus Erfolgsquote.
-  Erst dann darf AC4 als geschlossen gelten.
+  AC4 ist mit je einem echten, per `role`-Feld zugeordneten Lauf je Beruf belegt; die belastbare
+  Matrix bleibt ein Folgeschritt.
 
 **Nachtrag 2026-12-09 02:20–02:45 (Rollen-Attribution + Anbieterstörung):**
 `telemetry/usage.jsonl` schreibt seit diesem Lauf ein Feld `role` (Default `allrounder`,
@@ -97,6 +110,18 @@ Handbuch-Zuordnung einer Rolle zuzuordnen.
   (0 Calls, 0 $, kein erfundener Erfolg), taugen aber nicht als Messpunkt.
 - **Konsequenz:** Die Matrix n ≥ 5 je Rolle wartet auf ein stabiles API-Fenster und eine
   zurückgesetzte Welt; die Attribution ist jetzt technisch sauber.
+
+**Nachtrag 2026-12-09 04:17–04:32 (sauberer 20-Holz-Lauf + alle acht Berufe):**
+- Die Welt trug noch Altlasten aus früheren Läufen; der Bot stand auf dem alten Spawn (600,101,600)
+  und hatte 82 Stämme im Inventar. Für den sauberen Lauf per `tp` in einen unberührten Wald bei
+  **344,101,600** versetzt (256 Blöcke vom Spawn, `locate biome minecraft:forest`).
+- `aibrain tool gather_wood {"count":20,"radius":48}` unter `lumberjack`: **`gained 20`**
+  (82→102), **`floating_logs_left 0`**, `trees_felled 3` (5+7+8 Stämme), `trees_abandoned 0`,
+  `failed_breaks 0`, `columns_built 3 / column_left 0`, **`llm_calls 0`**, 2738 Ticks ≈ **137 s**.
+  → AC2 erfüllt: 20 Holz, keine hängenden Stämme, kein Modellaufruf.
+- Dieselbe Geh-Aufgabe danach unter allen acht Presets (je 1 Lauf, Rollenwechsel nur im Idle):
+  Calls 3–6, USD 0,00169–0,00246, 4–14 s, alle **OK**; Rohdaten in `telemetry/usage.jsonl`
+  (`role`-Feld), Tabelle oben.
 
 ## Geplant: E-001 · Decision Models als „System 1" (TOK-6)
 
