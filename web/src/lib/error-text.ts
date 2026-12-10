@@ -31,7 +31,7 @@ const TEXTS: Record<string, string> = {
   join_timeout: "Der Bot konnte nicht beitreten. Meist Whitelist (Groß-/Kleinschreibung), online-mode=true oder falsche Adresse.",
   whitelist: "Der Server hat diesen Namen nicht auf der Whitelist. Groß- und Kleinschreibung zählen.",
   online_mode: "Der Server verlangt ein Microsoft-Konto (online-mode=true); das kann der Bot noch nicht.",
-  version_mismatch: "Der Server läuft nicht auf Minecraft 26.3.",
+  version_mismatch: "Der Server läuft auf einer nicht unterstützten Minecraft-Version (aktuell: 26.4).",
   crashed: "Der Client-Prozess ist beendet. Log unter der Session prüfen.",
   kicked: "Der Server hat den Bot mehrfach getrennt.",
   invalid_coordinates: "Koordinaten als ganze Zahlen eintragen.",

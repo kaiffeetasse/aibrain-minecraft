@@ -6,7 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Blockmate — Konsole",
+  title: "Blockmate — dein Minecraft-Agent",
   description:
     "Konsole für den Minecraft-Agenten: Server verbinden, Bot spawnen, Aufgabe geben, live zuschauen.",
 };

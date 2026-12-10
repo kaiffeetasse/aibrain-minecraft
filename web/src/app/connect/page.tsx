@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, StatusDot } from "@/components/ui/badge";
 import { Field, Input } from "@/components/ui/input";
 import { describeError } from "@/lib/error-text";
+import { eventLabel, eventText } from "@/lib/events-de";
 
 type SessionInfo = { host: string; port: number; bot: string; role?: string | null; connectedForSeconds: number };
 type GuardInfo = {
@@ -157,6 +158,9 @@ export default function ConnectPage() {
   const [quota, setQuota] = useState<Quota | null>(null);
   const [guard, setGuard] = useState<GuardInfo | null>(null);
   const [preset, setPreset] = useState(false);
+  // Demo-Zugang nur nach ausdrücklichem Klick (Tester: leerer Klick verband still
+  // mit unserem Server und wirkte wie der eigene).
+  const [usePreset, setUsePreset] = useState(false);
   const [log, setLog] = useState<LogLine[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollError = useRef<string | null>(null);
@@ -311,11 +315,14 @@ export default function ConnectPage() {
     // Rolle nur mitschicken, wenn die Liste sie kennt: der Anzeige-Default
     // ("allrounder") ist kein Preset und wurde sonst mit 400 abgelehnt.
     const chosenRole = roles.some((entry) => entry.id === role) ? role : undefined;
+    if (!password && !(preset && usePreset)) {
+      push("fail", "Bitte das Server-Passwort (RCON) eintragen — oder unten „Demo-Server verbinden“ wählen.");
+      setBusy(null);
+      return;
+    }
     const answer = password
       ? await call({ action: "connect", host, port: Number(port), password, bot, role: chosenRole })
-      : preset
-        ? await call({ action: "connect", preset: true, bot, role: chosenRole })
-        : await call({ action: "connect", host, port: Number(port), password, bot, role: chosenRole });
+      : await call({ action: "connect", preset: true, bot, role: chosenRole });
     setBusy(null);
     if (answer.ok && answer.session) {
       setSession(answer.session);
@@ -376,7 +383,7 @@ export default function ConnectPage() {
   }
 
   async function guardOp(op: string, mode?: string) {
-    if (op === "panic" && !window.confirm("Guard-Panic stoppt sofort jede laufende Aufgabe. Fortfahren?")) return;
+    if (op === "panic" && !window.confirm("Alles anhalten? Der Bot bricht die laufende Aufgabe sofort ab und führt nichts mehr aus.")) return;
     setBusy("guard");
     const answer = await call({ action: "guard", op, mode });
     setBusy(null);
@@ -511,6 +518,29 @@ export default function ConnectPage() {
                 />
               </Field>
 
+              {!session && preset ? (
+                <div className="rounded-[8px] border border-line bg-surface-2 p-3">
+                  <p className="text-[11.5px] leading-snug text-muted">
+                    Kein eigener Server zur Hand? Der Demo-Server läuft bei uns ({host}:{port}) — dort ist
+                    Blockmate schon eingerichtet.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setUsePreset(true);
+                      setPassword("");
+                      setHost(host);
+                      setPort(port);
+                      void connect();
+                    }}
+                    disabled={busy !== null}
+                    className="mt-2 w-full"
+                  >
+                    Demo-Server verbinden
+                  </Button>
+                </div>
+              ) : null}
+
               {session ? (
                 <Button variant="secondary" onClick={connect} disabled={busy !== null} className="w-full">
                   <Plug size={14} strokeWidth={1.8} /> Neu verbinden
@@ -582,7 +612,7 @@ export default function ConnectPage() {
               action={
                 guard ? (
                   <Badge tone={guard.panic ? "danger" : guard.mode === "off" ? "warn" : "ok"}>
-                    {guard.panic ? "PANIC" : guard.mode}
+                    {guard.panic ? "ALLES ANGEHALTEN" : guard.mode}
                   </Badge>
                 ) : null
               }
@@ -726,12 +756,6 @@ export default function ConnectPage() {
                       <ul className="flex max-h-64 min-w-0 flex-col gap-1 overflow-y-auto pr-1">
                         {liveEvents.slice(0, 12).map((event) => {
                           const data = event.data ?? {};
-                          const text =
-                            typeof data.text === "string"
-                              ? data.text
-                              : typeof data.name === "string"
-                                ? `${data.name} ${typeof data.args === "string" ? data.args : ""}`
-                                : "";
                           const tone =
                             event.type === "tool_result"
                               ? data.ok === false
@@ -745,9 +769,9 @@ export default function ConnectPage() {
                               <span className="mono shrink-0 text-muted">
                                 {new Date(event.ts).toLocaleTimeString("de-DE", { hour12: false })}
                               </span>
-                              <span className={`mono shrink-0 ${tone}`}>{event.type}</span>
-                              <span className="min-w-0 truncate text-muted" title={text}>
-                                {text}
+                              <span className={`shrink-0 ${tone}`}>{eventLabel(event.type)}</span>
+                              <span className="min-w-0 truncate text-muted" title={eventText(event)}>
+                                {eventText(event)}
                               </span>
                             </li>
                           );

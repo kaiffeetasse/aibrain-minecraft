@@ -151,7 +151,7 @@ export default function SessionsPage() {
           <p className="eyebrow">Sessions</p>
           <h2 className="mt-1 text-[19px] font-semibold tracking-[-0.01em]">Server eingeben, Bot joint</h2>
           <p className="mt-1 max-w-2xl text-[12.5px] text-muted">
-            Der Bot läuft als echter 26.3-Client auf deinem Server — ohne Mod. Nur Server mit{" "}
+            Der Bot läuft als echter 26.4-Client auf deinem Server — ohne Mod. Nur Server mit{" "}
             <span className="font-mono">online-mode=false</span>; der Name muss auf der Whitelist stehen.
           </p>
         </div>

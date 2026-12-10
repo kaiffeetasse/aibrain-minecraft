@@ -12,6 +12,8 @@ import { NextResponse, type NextRequest } from "next/server";
  *    aber nicht mehr in der Hauptnavigation.
  */
 const LEGACY_PATHS = new Set(["/dashboard", "/sessions", "/runs"]);
+/** Alter Name der Konsole. */
+const ALIASES: Record<string, string> = { "/konsole": "/connect" };
 
 export function middleware(request: NextRequest) {
   const host = (request.headers.get("host") ?? "").toLowerCase();
@@ -26,6 +28,10 @@ export function middleware(request: NextRequest) {
 
   if (LEGACY_PATHS.has(request.nextUrl.pathname)) {
     return NextResponse.redirect(new URL("/", request.url), 307);
+  }
+  const alias = ALIASES[request.nextUrl.pathname];
+  if (alias) {
+    return NextResponse.redirect(new URL(alias, request.url), 307);
   }
 
   return NextResponse.next();

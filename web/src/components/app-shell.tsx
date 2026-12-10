@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Boxes, Check, Copy, CreditCard, ExternalLink, Search, SlidersHorizontal, Terminal } from "lucide-react";
+import { Boxes, CreditCard, ExternalLink, Search, SlidersHorizontal, Terminal } from "lucide-react";
 
 import { CommandPalette } from "@/components/command-palette";
 import { LegalFooter } from "@/components/legal-footer";
@@ -16,38 +16,8 @@ const NAV = [
   { href: "/preise", label: "Preise", icon: CreditCard, hint: "Pakete & Abrechnung" },
 ];
 
-const SERVER = "192.168.178.107:25565";
-const RCON = "127.0.0.1:25574";
 
-function CopyServer() {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(SERVER);
-          setDone(true);
-          setTimeout(() => setDone(false), 1500);
-        } catch {
-          setDone(false);
-        }
-      }}
-      className="group flex w-full items-center justify-between gap-2 rounded-[8px] border border-line bg-surface-2 px-2.5 py-2 text-left transition-colors hover:border-line-strong"
-    >
-      <span className="min-w-0">
-        <span className="eyebrow block">Spielserver</span>
-        <span className="mono block truncate text-[11.5px] text-fg">{SERVER}</span>
-        <span className="mono block truncate text-[10.5px] text-muted">RCON {RCON}</span>
-      </span>
-      {done ? (
-        <Check size={13} className="flex-none text-ok" />
-      ) : (
-        <Copy size={13} className="flex-none text-muted group-hover:text-fg" />
-      )}
-    </button>
-  );
-}
+
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -78,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <div className="leading-tight">
             <p className="text-[13px] font-semibold tracking-[-0.01em]">Blockmate</p>
-            <p className="text-[10.5px] text-muted">Minecraft agent console</p>
+            <p className="text-[10.5px] text-muted">Dein Minecraft-Agent</p>
           </div>
         </div>
 
@@ -106,14 +76,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="mt-auto flex flex-col gap-2 border-t border-line p-2.5">
-          <CopyServer />
           <a
             href="https://github.com/kaiffeetasse/aibrain-minecraft"
             className="flex items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-[11.5px] text-muted transition-colors hover:bg-surface-2 hover:text-fg"
           >
             <ExternalLink size={13} strokeWidth={1.8} /> Quellcode
           </a>
-          <p className="px-2.5 pb-1 text-[10.5px] text-muted">v0.1 · Fabric 26.3</p>
+          <p className="px-2.5 pb-1 text-[10.5px] text-muted">v0.1 · Fabric 26.4</p>
         </div>
       </aside>
 
@@ -133,7 +102,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="mono hidden text-[11px] text-muted lg:inline">{SERVER}</span>
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}

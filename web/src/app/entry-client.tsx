@@ -84,6 +84,7 @@ function shortResult(last: string): string {
 
 export function EntryClient() {
   const [address, setAddress] = useState("");
+  const [freeHosts, setFreeHosts] = useState<string[]>([]);
   const [task, setTask] = useState("");
   const [password, setPassword] = useState("");
   const [portOverride, setPortOverride] = useState("");
@@ -174,6 +175,13 @@ export function EntryClient() {
       void loadAccount();
     })();
   }, [loadAccount, push]);
+
+  useEffect(() => {
+    void fetch("/api/defaults", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { freeHosts?: string[] }) => setFreeHosts(data.freeHosts ?? []))
+      .catch(() => undefined);
+  }, []);
 
   // Ping the address while the user types the task — never blocks anything.
   useEffect(() => {
@@ -300,6 +308,12 @@ export function EntryClient() {
     [call],
   );
 
+  const parsedAddress = parseEntryAddress(address, portOverride ? Number(portOverride) : null);
+  const hostBlocked =
+    freeHosts.length > 0 &&
+    parsedAddress.ok &&
+    !freeHosts.includes(parsedAddress.value.host.toLowerCase());
+
   const connect = useCallback(async () => {
     setError(null);
     const parsed = parseEntryAddress(address, portOverride ? Number(portOverride) : null);
@@ -313,6 +327,12 @@ export function EntryClient() {
     }
     if (!password) {
       setNeedPassword(true);
+      setError(
+        "Fast fertig: Für die Steuerung fehlt noch das Server-Passwort (RCON). " +
+          "Es steht in der server.properties deines Servers bei rcon.password — " +
+          "bei gemieteten Servern im Verwaltungs-Panel unter „RCON“. " +
+          "Das Feld ist jetzt unten eingeblendet.",
+      );
       setTimeout(() => passwordRef.current?.focus(), 50);
       return;
     }
@@ -373,7 +393,7 @@ export function EntryClient() {
     const statusLine = await waitForBot(answer.session?.bot ?? DEFAULT_BOT);
     if (statusLine === null) {
       setBusy(null);
-      const hint = "Der Bot ist nach 45 Sekunden nicht angekommen. Läuft der Server auf 26.3, ist online-mode aus und steht AIBrain auf der Whitelist?";
+      const hint = "Der Bot ist nach 45 Sekunden nicht angekommen. Läuft der Server auf 26.4, ist RCON aktiv und steht der Bot auf der Whitelist?";
       setError(hint);
       push("agent", hint);
       return;
@@ -555,6 +575,12 @@ export function EntryClient() {
                     " "
                   )}
                 </span>
+                {hostBlocked ? (
+                  <span className="text-[11px] leading-snug text-warn" data-testid="entry-blocked">
+                    Dieser Server gehört nicht zu den freigeschalteten. Trag die Adresse deines eigenen
+                    Servers ein — dort richten wir Blockmate in 2 Minuten ein.
+                  </span>
+                ) : null}
               </label>
 
               <label className="flex flex-col gap-1.5">
@@ -578,7 +604,7 @@ export function EntryClient() {
               {needPassword ? (
                 <div className="flex flex-col gap-1.5 rounded-[8px] bg-surface-2 px-2.5 py-2" data-testid="entry-password-row">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11.5px] text-muted">RCON-Passwort</span>
+                    <span className="text-[11.5px] text-muted">Server-Passwort (RCON)</span>
                     <Input
                       ref={passwordRef}
                       type="password"
@@ -685,8 +711,8 @@ export function EntryClient() {
             </div>
 
             <p className="mt-4 text-[11.5px] leading-snug text-muted">
-              Läuft ohne Mod-Installation auf deinem Client. Der Bot braucht die Blockmate-Mod auf dem Server und{" "}
-              <span className="font-mono">online-mode=false</span>.
+              Du brauchst nichts auf deinem eigenen PC zu installieren. Auf deinem Server muss Blockmate
+              einmalig eingerichtet sein (Mod + RCON); auf fremden Servern übernimmt das unser Client-Agent.
             </p>
 
             <div className="mt-6 border-t border-line pt-3">
@@ -910,7 +936,7 @@ export function EntryClient() {
 
               <p className="text-[11px] leading-snug text-muted">
                 RCON aktivieren: <span className="font-mono">enable-rcon=true</span>,{" "}
-                <span className="font-mono">rcon.password</span> setzen, Server neu starten. Der Agent braucht Minecraft 26.3.
+                <span className="font-mono">rcon.password</span> setzen, Server neu starten. Der Agent braucht Minecraft 26.4.
               </p>
             </div>
           </aside>

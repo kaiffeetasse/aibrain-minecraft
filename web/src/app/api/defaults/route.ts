@@ -25,5 +25,11 @@ export async function GET(request: Request) {
     port: port ? Number(port) : null,
     gameHost: gameHost || null,
     preset,
+    // Welche Server darf ein Free-Account verbinden? Die Startseite warnt damit
+    // schon beim Tippen, statt erst nach dem Klick (Tester-Befund 2026-12-10).
+    freeHosts: (process.env.AIBRAIN_FREE_HOSTS ?? "")
+      .split(",")
+      .map((host) => host.trim().toLowerCase())
+      .filter(Boolean),
   });
 }
