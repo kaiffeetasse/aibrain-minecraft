@@ -19,6 +19,7 @@ const TEXTS: Record<string, string> = {
   queue_full: "Die Warteschlange ist voll (5 Aufgaben). Warte, bis eine erledigt ist.",
   not_connected: "Der Client ist noch nicht auf dem Server. Die Aufgabe wartet, bis er beigetreten ist.",
   rcon_failed: "Der Server hat nicht geantwortet. Die Aufgabe wurde nicht berechnet.",
+  rcon_busy: "Der Server beantwortet gerade eine andere Anfrage. Bitte in einem Moment noch einmal.",
   consent_required: "Bestätige, dass du den Server betreibst oder die Erlaubnis dazu hast.",
   invalid_username: "Bot-Name: 3–16 Zeichen, nur Buchstaben, Ziffern und Unterstrich.",
   invalid_memory: "Speichergröße: 1G bis 4G.",

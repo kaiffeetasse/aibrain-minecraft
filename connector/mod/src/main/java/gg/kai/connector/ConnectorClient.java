@@ -487,13 +487,21 @@ public final class ConnectorClient implements ClientModInitializer {
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -10, -radius), center.offset(radius, 10, radius))) {
 			BlockState state = client.level.getBlockState(pos);
 			if (state.isAir() || !BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(blockId)) continue;
-			// A block buried on all sides cannot be reached without digging a tunnel;
-			// a real player takes the exposed ones first.
-			if (!isExposed(terrain, pos)) continue;
-			// Never dig a block that has solid ground above it (sand buries you) and
-			// never the block you are standing on.
-			if (!terrain.passable(pos.above())) continue;
-			if (pos.getY() < player.blockPosition().getY() - 1) continue;
+			// Trees are built differently: the trunk has a log above it and leaves
+			// around it, so the sand rules below would filter every tree out.
+			boolean log = blockId.endsWith("_log") || blockId.endsWith("_wood");
+			if (log) {
+				// Chop what is reachable: trunks at or above foot level.
+				if (pos.getY() < player.blockPosition().getY() - 1) continue;
+			} else {
+				// A block buried on all sides cannot be reached without digging a tunnel;
+				// a real player takes the exposed ones first (in a shaft: the walls).
+				if (!isExposed(terrain, pos)) continue;
+				// Only falling blocks need air above, otherwise sand buries you.
+				boolean falls = blockId.endsWith("_sand") || blockId.endsWith("gravel") || blockId.endsWith("_concrete_powder");
+				if (falls && !terrain.passable(pos.above())) continue;
+				if (pos.getY() < player.blockPosition().getY() - 4) continue;
+			}
 			found.add(pos.immutable());
 		}
 		found.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
@@ -873,7 +881,10 @@ public final class ConnectorClient implements ClientModInitializer {
 		java.util.List<Object[]> plan = recipe(item);
 		if (plan.isEmpty()) return "{\"ok\":false,\"detail\":\"kein Rezept bekannt\"}";
 		// A 3x3 recipe needs the crafting table open.
-		boolean needsTable = plan.stream().anyMatch(entry -> (int) entry[0] > 3);
+		boolean needsTable = plan.stream().anyMatch(entry -> {
+			int slot = (int) entry[0];
+			return slot != 0 && slot != 1 && slot != 3 && slot != 4; // 2x2 deckt nur die Ecken ab
+		});
 		if (needsTable && !(player.containerMenu instanceof CraftingMenu)) {
 			return "{\"ok\":false,\"detail\":\"crafting_table_noetig\"}";
 		}
@@ -1138,6 +1149,12 @@ public final class ConnectorClient implements ClientModInitializer {
 
 		// Straight steering (used by /move).
 		if (walkTarget != null) {
+			if (hazardAhead(client, player, walkTarget)) {
+				releaseKeys(client);
+				walkTarget = null;
+				lastDetail = "Halt: Abgrund, Wasser oder Lava voraus";
+				return;
+			}
 			Vec3 delta = walkTarget.subtract(player.position());
 			double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 			if (horizontal < 1.2) {
@@ -1242,6 +1259,33 @@ public final class ConnectorClient implements ClientModInitializer {
 			stuckTicks = 0;
 			lastPosition = position;
 		}
+	}
+
+	/**
+	 * Baritone plans around cliffs and lava; a straight line must at least refuse to
+	 * walk off one. Checks the block in front: fluid, or no ground within 4 blocks.
+	 */
+	private static boolean hazardAhead(Minecraft client, LocalPlayer player, Vec3 target) {
+		if (client.level == null) return true;
+		Vec3 delta = target.subtract(player.position());
+		double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+		if (horizontal < 0.01) return false;
+		int dx = (int) Math.signum(delta.x / horizontal);
+		int dz = (int) Math.signum(delta.z / horizontal);
+		BlockPos front = player.blockPosition().offset(dx, 0, dz);
+		for (int dy = 0; dy <= 1; dy++) {
+			BlockState state = client.level.getBlockState(front.above(dy));
+			if (!state.getFluidState().isEmpty()) return true; // Wasser oder Lava
+		}
+		Terrain terrain = Terrain.of(client.level, player);
+		boolean ground = false;
+		for (int drop = 1; drop <= 4; drop++) {
+			if (!terrain.passable(front.below(drop))) {
+				ground = true;
+				break;
+			}
+		}
+		return !ground;
 	}
 
 	/**

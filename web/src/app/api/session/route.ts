@@ -4,11 +4,13 @@ import { clearedSessionCookie, identityProbe, issueSession, roleForToken, sessio
 import { guard, throttle } from "@/lib/guard";
 import { clientIp, type LimitClass } from "@/lib/ratelimit";
 import { completeTask, hostAllowed, quotaState, refundStart, roleGate, runtimeCapMs, startTask } from "@/lib/quota";
-import { type RconTarget, rconWith } from "@/lib/rcon";
+import { type RconTarget, rconBatch, rconWith, targetKey } from "@/lib/rcon";
 import { ALLROUNDER, roleAllowsSkill, roleById, loadRoles } from "@/lib/roles";
 import { MAX_SESSIONS, type Session, clearSession, getSession, newSessionId, publicSession, putSession, sessionCount, setSessionRole } from "@/lib/session";
 import { clearedCookie, sessionCookie, sessionIdFrom } from "@/lib/session-id";
 import { closesTask, outcomeOf, parseTelemetry, peekPending, setPending, takePending, taskIdFromOutput, telemetryDetail } from "@/lib/ledger";
+import { RconBusy } from "@/lib/rcon-lock";
+import { createSnapshotStore } from "@/lib/snapshot-cache";
 import { HOST_PATTERN, TargetError, validateTarget } from "@/lib/targets";
 
 /**
@@ -124,9 +126,19 @@ async function runAccounted(
   } catch (error) {
     clearTimeout(timer);
     const account = refundStart(id, started.usage, error instanceof Error ? error.message : String(error));
+    // UX-7: plain language instead of raw socket text, and a busy server is
+    // not a broken one — it gets 503 (retry) rather than 502 (gateway).
+    const busy = error instanceof RconBusy;
     return noStore(
-      { ok: false, error: "rcon_failed", detail: error instanceof Error ? error.message : String(error), quota: quotaState(account) },
-      502,
+      {
+        ok: false,
+        error: busy ? "rcon_busy" : "rcon_failed",
+        detail: busy
+          ? "Der Server beantwortet gerade eine andere Anfrage. Bitte gleich noch einmal."
+          : "Der Server hat auf die RCON-Anfrage nicht geantwortet. Passwort und RCON-Port prüfen.",
+        quota: quotaState(account),
+      },
+      busy ? 503 : 502,
     );
   }
 }
@@ -163,27 +175,42 @@ async function closePending(target: RconTarget, sid: string) {
   }
 }
 
-async function snapshot(host: string, port: number, password: string, bot: string) {
+/**
+ * UX-7: the state of one server, at most once per second and never from two
+ * sockets at a time. The old version opened seven RCON connections per call;
+ * a burst of callers made vanilla RCON answer the wrong client (duplicated
+ * output, empty answers) and the route reported 502. One batched connection
+ * plus a short cache keeps a burst at one round of commands.
+ */
+const snapshotStore = createSnapshotStore<Awaited<ReturnType<typeof loadSnapshot>>>();
+
+function snapshot(host: string, port: number, password: string, bot: string) {
   const target = { host, port, password };
-  // Sequential: two RCON sockets in parallel produced interleaved answers on
-  // the test server ("There are 1 ... AIBrain 'AIBrain' | ...").
-  const players = await rconWith(target, "list").catch((error: Error) => `list failed: ${error.message}`);
-  const status = await rconWith(target, "aibrain status").catch(
-    (error: Error) => `status failed: ${error.message}`,
-  );
-  // WEB-8 live: a free-text task never appears in `TaskManager`, so the chat
-  // needs the agent loop state (thinking step x/y) to show that work is running.
-  const agent = await rconWith(target, "aibrain agent").catch(
-    (error: Error) => `agent failed: ${error.message}`,
-  );
-  const role = await rconWith(target, "aibrain role").catch(
-    (error: Error) => `role failed: ${error.message}`,
-  );
-  // WEB-9: was der Agent gerade tut — Zustand, Aufgabe, Schritt und die letzten
-  // Ereignisse (Tool-Aufrufe). live ist ein JSON-Dokument, events ebenfalls.
-  const liveRaw = await rconWith(target, "aibrain live").catch(
-    (error: Error) => `live failed: ${error.message}`,
-  );
+  return snapshotStore.get(`${targetKey(target)}:${bot}`, () => loadSnapshot(target, bot));
+}
+
+async function loadSnapshot(target: RconTarget, bot: string) {
+  const failed = (what: string, error: unknown) => `${what} failed: ${error instanceof Error ? error.message : String(error)}`;
+
+  let players = "";
+  let status = "";
+  let agent = "";
+  let role = "";
+  let liveRaw = "";
+  try {
+    // Sequential answers on one authenticated socket (see rconBatch): the game
+    // server's command queue is not safe for concurrent connections.
+    [players, status, agent, role, liveRaw] = await rconBatch(
+      target,
+      ["list", "aibrain status", "aibrain agent", "aibrain role", "aibrain live"],
+      6000,
+    );
+  } catch (error) {
+    // A dead bot must not take the whole console answer down: report one
+    // readable line per field instead of a 502.
+    const message = failed("rcon", error);
+    return { players: message, status: message, agent: message, role: message, bot, live: null, events: [] };
+  }
   let live: unknown = null;
   try {
     live = JSON.parse(liveRaw);
@@ -192,9 +219,12 @@ async function snapshot(host: string, port: number, password: string, bot: strin
   }
   const seq = Number((live as { eventSeq?: number } | null)?.eventSeq ?? 0);
   const since = Math.max(0, seq - 80);
-  const eventsRaw = await rconWith(target, `aibrain events ${since} 80`).catch(
-    (error: Error) => `events failed: ${error.message}`,
-  );
+  let eventsRaw = "";
+  try {
+    [eventsRaw] = await rconBatch(target, [`aibrain events ${since} 80`], 6000);
+  } catch (error) {
+    eventsRaw = failed("events", error);
+  }
   let events: unknown[] = [];
   try {
     const parsed = JSON.parse(eventsRaw) as { events?: unknown[] };
@@ -423,9 +453,17 @@ export async function POST(request: Request) {
         "set-cookie": sessionCookie(sid, request),
       });
     } catch (error) {
+      const busy = error instanceof RconBusy;
+      console.warn(`[session] connect ${host}:${port} failed: ${error instanceof Error ? error.message : String(error)}`);
       return noStore(
-        { ok: false, error: `connect failed: ${error instanceof Error ? error.message : String(error)}` },
-        502,
+        {
+          ok: false,
+          error: busy ? "rcon_busy" : "rcon_failed",
+          detail: busy
+            ? "Der Server beantwortet gerade eine andere Anfrage. Bitte in einem Moment noch einmal auf „Verbinden“."
+            : "Der Server hat nicht geantwortet. Prüfen: RCON aktiv, Port richtig, Passwort wie in server.properties.",
+        },
+        busy ? 503 : 502,
       );
     }
   }

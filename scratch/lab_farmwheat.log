@@ -1,0 +1,40 @@
+
+=== farm-wheat: Weizen anbauen ===
+  goal: Feldfrüchte ernten, Samen pflanzen und Weizen ernten.
+  start inventory (test setup): {'minecraft:wooden_hoe': 1}
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: Farm the plot right next to you. A ready 2x3 field sits at y=100: grass blocks at x=601,z=599..
+  … AGENT busy || task mine_nearest[minecraft:short_grass 4/12] || acting: mine_nearest[minecraft:short_grass 4/12
+  … AGENT busy || task mine_nearest[minecraft:short_grass 11/12] || acting: mine_nearest[minecraft:short_grass 11/
+  … AGENT busy || task wait[74/2000 ticks] || acting: wait[74/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[274/2000 ticks] || acting: wait[274/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[474/2000 ticks] || acting: wait[474/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[674/2000 ticks] || acting: wait[674/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[874/2000 ticks] || acting: wait[874/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1075/2000 ticks] || acting: wait[1075/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1275/2000 ticks] || acting: wait[1275/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1475/2000 ticks] || acting: wait[1475/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1676/2000 ticks] || acting: wait[1676/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1876/2000 ticks] || acting: wait[1876/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[44/2000 ticks] || acting: wait[44/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[244/2000 ticks] || acting: wait[244/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[444/2000 ticks] || acting: wait[444/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[645/2000 ticks] || acting: wait[645/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[845/2000 ticks] || acting: wait[845/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1045/2000 ticks] || acting: wait[1045/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1246/2000 ticks] || acting: wait[1246/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1446/2000 ticks] || acting: wait[1446/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1646/2000 ticks] || acting: wait[1646/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task wait[1846/2000 ticks] || acting: wait[1846/2000 ticks] || acting: wait[0/2000 ticks]
+  … AGENT busy || task idle || thinking (step 13/80) || acting: wait[0/2000 ticks]
+  … AGENT busy || task mine[603, 101, 601] || acting: mine[603, 101, 601] || acting: mine[603, 101, 601]
+  … AGENT idle || task idle || OK agent: Farmed the 2x3 field at y=100. (1) Broke 12 short_grass to earn seeds, re
+  … AGENT idle || task idle || OK agent: Farmed the 2x3 field at y=100. (1) Broke 12 short_grass to earn seeds, re
+  [PASS] wheat — minecraft:wheat +6 (had 0)
+  [PASS] planted — 2 farm_plot, wheat[age=0] seen at 601.0,101.0,600.0
+  teardown: Game rule random_tick_speed is now set to 3
+  steps: 23 · erster craft: —
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: PASS

@@ -44,9 +44,11 @@ interface Terrain {
 
 		@Override
 		public boolean passable(BlockPos p) {
-			// Water and lava have no collision shape, so this treats both as passable.
-			// Lava is a hazard the planner does not model yet.
-			return level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+			BlockState state = level.getBlockState(p);
+			// Wasser und Lava sind keine Wege: der Bot ist im Dschungel ertrunken,
+			// weil der Planer sie als frei ansah. Lieber Umweg als Tod.
+			if (!state.getFluidState().isEmpty()) return false;
+			return state.getCollisionShape(level, p).isEmpty();
 		}
 
 		@Override

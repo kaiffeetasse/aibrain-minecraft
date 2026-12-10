@@ -55,6 +55,17 @@ Client-Mod (ConnectorClient.java)
 - **Impact** (nicht quelloffen, kommerziell) → nur als Verhaltensreferenz.
 - **Meteor Client** (GPL-3.0, aktiv) → Pathing-/KillAura-Verhalten ansehen.
 
+## PO-Notizen (Was Baritone besser macht — und wir noch nicht)
+
+- **Absturz-Schutz**: Baritone bewertet Fallhöhe, Lava, Wasser, Feuer als Kosten und
+  plant Treppen/Umwege. Unser `/move` lief geradeaus in eine Schlucht — jetzt
+  stoppt wenigstens der Hazard-Check vor Abgrund/Wasser/Lava. A* braucht dieselbe
+  Bewertung (TODO H1).
+- **Feststecken**: Baritone gräbt sich frei oder baut hoch. Wir brechen nur ab (TODO H2).
+- **Nachts/Untote**: Baritone hat kein Kampfsystem; das ist unsere eigene Aufgabe (M5).
+- **Konsequenz für mich als PO**: jede neue Bewegung/Aktion braucht vorher die Frage
+  „Was macht ein echter Spieler hier nicht?" — Hazard-Test im E2E, nicht nur Erfolg.
+
 ## Nächste konkrete Schritte (Arbeitsliste)
 
 1. [ ] `/find` Job: Blocktyp suchen, Radius erweitern, Richtung halten.
@@ -65,3 +76,6 @@ Client-Mod (ConnectorClient.java)
 6. [ ] `/digdown`: Treppe 1×2 nach unten bis Zielstein, ohne Sand über sich.
 7. [ ] Hausbau: Bauplan als Blockliste, Platzieren mit Bestand prüfen.
 8. [ ] Nacht-Cron: E2E-Suite + offene Punkte abarbeiten, morgens Report.
+9. [ ] H1: A*-Kosten für Fall/Lava/Wasser; Test: Bot läuft nicht in Schlucht.
+10. [ ] H2: Feststecken → freigraben/hochbauen statt abbrechen.
+11. [ ] H3: Fallschaden vermeiden (max. 3 Blöcke), Wasser als Weg erlauben.

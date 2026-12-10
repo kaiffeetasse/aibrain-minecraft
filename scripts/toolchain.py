@@ -17,7 +17,8 @@ import urllib.request
 
 BASE = "http://127.0.0.1:18799"
 LOG_BLOCKS = ["minecraft:oak_log", "minecraft:birch_log", "minecraft:spruce_log",
-              "minecraft:acacia_log", "minecraft:jungle_log", "minecraft:dark_oak_log"]
+              "minecraft:acacia_log", "minecraft:jungle_log", "minecraft:dark_oak_log",
+              "minecraft:mangrove_log", "minecraft:cherry_log"]
 
 
 def call(path: str, **params) -> dict:
@@ -150,11 +151,12 @@ def ensure_table() -> tuple[int, int, int] | None:
     for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         placed = call("/place", x=pos[0] + dx, y=pos[1], z=pos[2] + dz)
         if placed.get("ok"):
-            time.sleep(0.6)
-            block = call("/block", x=pos[0] + dx, y=pos[1], z=pos[2] + dz)
-            if "crafting_table" in str(block.get("id", "")):
-                print(f"[table] steht bei {pos[0]+dx},{pos[1]},{pos[2]+dz}", flush=True)
-                return pos[0] + dx, pos[1], pos[2] + dz
+            time.sleep(0.8)
+            nearby = call("/scan", block="minecraft:crafting_table", radius=4, limit=1)
+            if nearby.get("pos"):
+                spot = nearby["pos"][0]
+                print(f"[table] steht bei {spot[0]},{spot[1]},{spot[2]}", flush=True)
+                return spot[0], spot[1], spot[2]
     return None
 
 
@@ -170,6 +172,31 @@ def ensure_wood(needed_logs: int = 2) -> bool:
         if have or find_block([block]):
             mine_block(block, needed_logs - have)
     return sum(count(block) for block in LOG_BLOCKS) >= needed_logs
+
+
+def dig_shaft(depth: int = 30) -> int:
+    """Senkrechter Schacht: Block unter den Füßen abbauen, ein Stück fallen, weiter.
+    Stoppt bei Wasser/Lava unter sich (ein Spieler gräbt nicht blind in Lava)."""
+    dug = 0
+    for _ in range(depth):
+        pos = [int(v) for v in state().get("pos", [0, 64, 0])]
+        below = call("/block", x=pos[0], y=pos[1] - 1, z=pos[2])
+        if below.get("passable"):
+            time.sleep(0.5)
+            continue
+        if "water" in str(below.get("id", "")) or "lava" in str(below.get("id", "")):
+            print("[shaft] Wasser/Lava unter mir — Stopp", flush=True)
+            break
+        call("/hold", item="minecraft:wooden_pickaxe")
+        call("/mine", x=pos[0], y=pos[1] - 1, z=pos[2])
+        for _ in range(30):
+            time.sleep(0.3)
+            if call("/block", x=pos[0], y=pos[1] - 1, z=pos[2]).get("passable"):
+                break
+        dug += 1
+        time.sleep(0.3)
+    print(f"[shaft] {dug} Blöcke tief, jetzt y={state().get('pos', [0,0,0])[1]}", flush=True)
+    return dug
 
 
 def ensure_pickaxe() -> bool:
@@ -204,12 +231,9 @@ def main() -> int:
             return 1
         print("OK: Pickaxe vorhanden", flush=True)
     if args.stone:
-        # Unter Sand liegt Sandstein, darunter Stein: Treppe nach unten graben.
-        for block in ("minecraft:sandstone", "minecraft:stone"):
-            found = call("/scan", block=block, radius=6, limit=1)
-            if found.get("pos"):
-                break
         before = count("minecraft:cobblestone") + count("minecraft:stone")
+        dig_shaft(30)
+        call("/chat", text="Ich grabe nach Stein.")
         call("/job", block="minecraft:stone", count=args.stone, radius=6)
         wait_idle(timeout=180)
         after = count("minecraft:cobblestone") + count("minecraft:stone")
