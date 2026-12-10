@@ -111,7 +111,14 @@ Exception im Log. Per RCON aufgerufen und beantwortet: `status` („Kein AIBrain
       (40 Steps): `wooden-pickaxe-stone` **PASS** (pickaxe +1, cobble +5), `torch-light` **PASS**
       (torch +14, 43 Steps), `furnace-smelt` **PASS** (iron_ingot +4, 32 Steps).
       Noch FAIL (Weltvorrat/LLM-Planung, kein Port): `charcoal-torch` (Agent wartet, statt Fackeln zu
-      craften), `farm-wheat` (keine Samen/Acker nahe Spawn), `bow-from-spider` (keine Spinnen gefunden).
+      craften), `bow-from-spider` (keine Spinnen gefunden).
+      **`farm-wheat` jetzt PASS (2026-12-10 23:55, 23 Schritte, `state/runs.jsonl`):** Ursache war doppelt —
+      die faire Welt hat östlich von Spawn Stein/Schnee statt Graß (Setup warf still kein Wasser in
+      602,100), und das LLM verbrannte Schritte an der Klick-für-Klick-Kette. Fix: (a) Setup **baut** das
+      Feld deterministisch (Graß 601/603, Wasser 602, Luft darüber, Short-Graß-Patch westlich zum
+      Samensammeln), (b) das neue Makro-Skill **`farm_plot`** (CMP-7 Schritt 2) hakt und sät die 2×3-Zellen
+      in zwei Aufrufen. Prüfungen: `wheat +6` und `planted` (2× farm_plot, `wheat[age=0]` gescannt). Der
+      `planted`-Check akzeptiert jetzt farm_plot-Belege neben dem alten `use_block`-Pfad.
 - [x] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert. **Gemessen 2026-12-10
       22:51 auf mc.kai.gg (pils, docker `aibrain-mc`)**: `docker stop` 22:51:21 → Welt-Snapshot +
       26.3-Jars entpackt 22:51:23 → `docker start` → `Done (0.380s)` 22:51:35 = **14 s**, `aibrain status`

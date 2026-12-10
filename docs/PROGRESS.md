@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-10 22:55:28 · 14/15 Szenarien bestanden
+Stand: 2026-12-10 23:55:25 · 15/15 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Stand: 2026-12-10 22:55:28 · 14/15 Szenarien bestanden
 | `furnace-smelt` | Ofen craften, Erz abbauen und zu Barren schmelzen. | bestanden | 2026-12-09 05:54:37 | alle Prüfungen grün (3 Läufe) |
 | `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | bestanden | 2026-12-10 20:25:48 | alle Prüfungen grün (19 Läufe) |
 | `fish-with-rod` | Angelrute craften und einen Fisch fangen. | bestanden | 2026-12-09 04:50:02 | alle Prüfungen grün (10 Läufe) |
-| `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | offen | 2026-12-10 22:55:28 | zuletzt offen: wheat, planted (früher bestanden) (9 Läufe) |
+| `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | bestanden | 2026-12-10 23:55:25 | alle Prüfungen grün (10 Läufe) |
 | `bread-from-wheat` | Drei Weizen anbauen und daraus ein Brot craften. | bestanden | 2026-12-07 17:10:49 | alle Prüfungen grün (3 Läufe) |
 | `charcoal-torch` | Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften. | bestanden | 2026-12-10 21:02:38 | alle Prüfungen grün (11 Läufe) |
 | `tall-tree` | Einen 2x2-Stamm über 20 Blöcke vollständig fällen, ohne schwebende Stämme, obwohl die oberen Stämme außer Reichweite sind. | bestanden | 2026-12-08 18:46:14 | alle Prüfungen grün (8 Läufe) |
@@ -22,6 +22,7 @@ Stand: 2026-12-10 22:55:28 · 14/15 Szenarien bestanden
 
 ## Letzte Läufe
 
+- 2026-12-10 23:55:25 · `farm-wheat` · PASS · wheat✓, planted✓
 - 2026-12-10 22:55:28 · `farm-wheat` · FAIL · wheat✗, planted✗
 - 2026-12-10 21:21:08 · `farm-wheat` · FAIL · wheat✓, planted✗
 - 2026-12-10 21:09:34 · `farm-wheat` · PASS · wheat✓
@@ -31,4 +32,3 @@ Stand: 2026-12-10 22:55:28 · 14/15 Szenarien bestanden
 - 2026-12-10 20:31:58 · `charcoal-torch` · FAIL · torch✗
 - 2026-12-10 20:28:47 · `farm-wheat` · FAIL · wheat✗
 - 2026-12-10 20:26:13 · `charcoal-torch` · FAIL · torch✗
-- 2026-12-10 20:25:48 · `bow-from-spider` · PASS · bow✓

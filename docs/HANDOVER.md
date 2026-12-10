@@ -82,6 +82,23 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-10 23:45–23:56 (CMP-7 `farm_plot` · farm-wheat PASS auf 26.4)
+
+- Makro-Skill **`farm_plot`** (CMP-7 Schritt 2) gebaut und live auf 26.4 belegt: Server `testserver-264`
+  (RCON 25577) neu gestartet mit frischem Jar; direkter RCON-Aufruf `aibrain tool farm_plot {…}` →
+  `{"ok":true,"tilled":3,"planted":3,…}` je Spalte, danach per RCON **6/6** Zellen `farmland` mit `wheat`
+  darüber zurückgelesen.
+- **`farm-wheat` PASS** (`state/runs.jsonl`, 23:55, **23 Schritte** statt vorher 80/FAIL): Setup **baut** das
+  2×3-Feld jetzt deterministisch (Graß 601/603, Wasser 602, Luft, Short-Graß-Patch westlich), das LLM sät
+  per `farm_plot` (2 Aufrufe), wartet auf `age=7`, erntet → `wheat +6`; `planted`-Check akzeptiert
+  farm_plot-Belege (`2 farm_plot, wheat[age=0] seen`). Der Agent legte dabei selbst ein Skill
+  `farm_wheat_plot` ab (Bonus).
+- Build grün (`./gradlew build`, 231 Tests), `scripts/check.sh --quick` grün. `ToolRegistry.props` um
+  5/6-Paar-Overloads erweitert; `FieldPlanTest.standCells…` auf den korrekten Wert 14 (Ring um 3×2) korrigiert.
+- **Beobachtung (offen):** Wasser an 602,100 verschwindet trotz Steinboden + Randabdeckung binnen ~40 s
+  (random_tick_speed 120) — die Kultur reifte trotzdem, der Lauf bestand. Kein Port-Effekt vermutet; als
+  Known-Issue-Kandidat notiert, nicht behoben.
+
 ### Zuletzt live geprüft — 2026-12-10 23:10–23:30 (WEB-8: Konto-Zeile ehrlich, Lint-Gate wieder grün)
 
 - Startseite `/` (Produktion `:3101`, frischer Playwright-Context, kein Storage) zeigt weiter **genau zwei

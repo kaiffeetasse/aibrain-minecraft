@@ -34,7 +34,8 @@ class FieldPlanTest {
 	void standCellsSurroundTheFieldWithoutSteppingOnIt() {
 		FieldPlan plan = FieldPlan.of(601, 599, 603, 600, 100);
 		List<BlockPos> stand = plan.standCells();
-		assertEquals(12, stand.size());
+		// One ring around a 3x2 field = 5x4 outer minus the 6 field cells = 14.
+		assertEquals(14, stand.size());
 		Set<BlockPos> soil = new HashSet<>(plan.soilCells());
 		for (BlockPos cell : stand) {
 			assertFalse(soil.contains(cell), "stand cell on the field: " + cell.toShortString());

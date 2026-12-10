@@ -316,16 +316,24 @@ def check_planted_wheat():
         seed_clicks = [line for line in lines
                        if "use_block ok" in line and '"block":"minecraft:farmland"' in line
                        and "minecraft:wheat_seeds" in line]
+        # CMP-7: planting may now go through the farm_plot macro skill, which logs
+        # `Skill farm_plot ok after 0 ms: {"ok":true,...,"planted":N,...}` (or the
+        # LLM tool form `Tool farm_plot {...} -> ... "planted":N`). A positive
+        # planted count is the seed-on-farmland proof of the new path.
+        farm_plot = [line for line in lines
+                     if "farm_plot" in line and '"planted":' in line
+                     and re.search(r'"planted":\s*[1-9]', line)]
         young = [line for line in lines
                  if '"filter":"minecraft:wheat"' in line
                  and '"state":"minecraft:wheat[age=0]"' in line]
-        if not seed_clicks:
-            return False, "no seed right-click on farmland in this run's log window"
+        if not seed_clicks and not farm_plot:
+            return False, "no seed right-click or farm_plot planting in this run's log window"
         if not young:
-            return False, (f"{len(seed_clicks)} seed right-click(s), but no scan ever showed "
-                           "wheat[age=0] — nothing was planted")
+            return False, (f"{len(seed_clicks)} seed right-click(s), {len(farm_plot)} farm_plot "
+                           "planting(s), but no scan ever showed wheat[age=0] — nothing was planted")
         pos = young[-1].split('"pos":[', 1)[1].split("]", 1)[0] if '"pos":[' in young[-1] else "?"
-        return True, f"{len(seed_clicks)} seed right-click(s), wheat[age=0] seen at {pos}"
+        how = f"{len(farm_plot)} farm_plot" if farm_plot else f"{len(seed_clicks)} seed right-click(s)"
+        return True, f"{how}, wheat[age=0] seen at {pos}"
     return run_check
 
 
@@ -715,22 +723,21 @@ SCENARIOS: list[dict] = [
         "id": "farm-wheat",
         "title": "Weizen anbauen",
         "goal": "Feldfrüchte ernten, Samen pflanzen und Weizen ernten.",
-        "task": "Farm the plot right next to you. A water strip runs at x=602, z=599..601; the "
-                "grass blocks at x=601,z=599..601 and x=603,z=599..601 (y=100) are the field — "
-                "they lie within 4 blocks of water, so tilled farmland stays farmland. "
-                "Steps in this order: (1) break short grass with mine_nearest "
-                "minecraft:short_grass count 6 until you hold seeds — do not clear more grass. "
-                "(2) equip the wooden hoe. (3) use_block on each of the six field blocks — "
-                "601,100,599 / 601,100,600 / 601,100,601 and 603,100,599 / 603,100,600 / "
-                "603,100,601. Stand next to the block (use_block names the cell to stand on); "
-                "tilling needs air directly above the target, so break any plant on that cell "
-                "first, and never stand on a cell you just tilled — trampling turns farmland "
-                "back into dirt. (4) equip wheat_seeds and use_block the same six coordinates "
-                "again to plant one seed on each farmland block. (5) scan_blocks "
-                "block=minecraft:wheat to confirm young plants (age=0), then wait until they "
-                "read age=7 and harvest them with mine_block. A hoe only tills dirt or "
-                "grass_block with air above — if use_block reports no effect, re-check the "
-                "coordinates instead of retrying the same block.",
+        "task": "Farm the plot right next to you. A ready 2x3 field sits at y=100: grass "
+                "blocks at x=601,z=599..601 and x=603,z=599..601 with a water row at "
+                "x=602,z=599..601, so tilled farmland stays moist. "
+                "Do it in this order: (1) earn seeds — break short grass with mine_nearest "
+                "minecraft:short_grass until you hold at least 6 wheat_seeds (a patch of short "
+                "grass is west of you). (2) Till and sow the whole field in one go with the "
+                "farm_plot tool — it needs the wooden hoe and the wheat_seeds in your inventory. "
+                "Call it once per column with these exact arguments: "
+                "farm_plot x1=601 z1=599 x2=601 z2=601 crop=wheat and then "
+                "farm_plot x1=603 z1=599 x2=603 z2=601 crop=wheat. It reports planted cells; if a "
+                "cell is skipped it names the reason. Do not walk onto the field. (3) "
+                "scan_blocks block=minecraft:wheat to confirm six young plants (age=0). "
+                "(4) Wait: keep scanning until the wheat reads age=7, then harvest the six "
+                "mature plants with mine_block and report how much wheat you got. If a farm_plot "
+                "call reports a missing item, get that item first and call farm_plot again.",
         # Test setup (documented, no /give, no /summon): crop growth is driven by
         # random ticks. At the vanilla rate (3) a single wheat plant needs roughly
         # 7 x 30 min on dry farmland — far beyond the run timeout, and the nearest
@@ -757,9 +764,21 @@ SCENARIOS: list[dict] = [
         # Leftover wheat from earlier runs is removed, otherwise wheat +1 proves
         # nothing (see check_planted_wheat).
         "setup": ["tp AIBrain 600.5 101 600.5",
-                  "execute at AIBrain run fill ~-3 ~ ~-3 ~3 ~ ~3 minecraft:short_grass keep",
+                  # Deterministic field (world-independent): two 1x3 grass strips either side
+                  # of a central water row at y=100 — exactly the geometry the task names.
+                  # The fair world-survival copy has stone/snow east of spawn, so the old
+                  # "fill water where grass_block" line silently did nothing (probe 2026-12-10
+                  # 23:49: grass=True at 601, stone+snow at 603). Build the field explicitly.
+                  "fill 601 100 599 601 100 601 minecraft:grass_block",
+                  "fill 603 100 599 603 100 601 minecraft:grass_block",
+                  "fill 602 100 599 602 100 601 minecraft:water",
+                  "fill 601 101 599 603 102 601 minecraft:air",
+                  # A solid short-grass patch west of the bot, so seeds are still earned by
+                  # breaking grass (the "get seeds" step stays part of the test).
+                  "fill 594 100 596 599 100 604 minecraft:grass_block",
+                  "fill 594 101 596 599 102 604 minecraft:air",
+                  "fill 594 101 596 599 101 604 minecraft:short_grass",
                   "execute at AIBrain run fill ~-16 ~-4 ~-16 ~16 ~6 ~16 minecraft:air replace minecraft:wheat",
-                  "execute at AIBrain run fill ~2 ~-1 ~-1 ~2 ~-1 ~1 minecraft:water replace minecraft:grass_block",
                   "gamerule random_tick_speed 120"],
         "start_inventory": {"minecraft:wooden_hoe": 1},
         "checks": [("wheat", check_gained_any("minecraft:wheat")),

@@ -136,6 +136,20 @@ public final class ToolRegistry {
 		return properties;
 	}
 
+	public static JsonObject props(String n1, JsonObject s1, String n2, JsonObject s2, String n3, JsonObject s3,
+			String n4, JsonObject s4, String n5, JsonObject s5) {
+		JsonObject properties = props(n1, s1, n2, s2, n3, s3, n4, s4);
+		properties.add(n5, s5);
+		return properties;
+	}
+
+	public static JsonObject props(String n1, JsonObject s1, String n2, JsonObject s2, String n3, JsonObject s3,
+			String n4, JsonObject s4, String n5, JsonObject s5, String n6, JsonObject s6) {
+		JsonObject properties = props(n1, s1, n2, s2, n3, s3, n4, s4, n5, s5);
+		properties.add(n6, s6);
+		return properties;
+	}
+
 	/** Builds a simple tool from a lambda. */
 	public static AgentTool tool(String name, String description, JsonObject parameters, ToolFn function) {
 		return new AgentTool() {

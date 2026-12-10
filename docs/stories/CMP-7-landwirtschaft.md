@@ -8,7 +8,7 @@
 | **Aufwand** | L (Felder M + Tiere M). Bei Bedarf als CMP-7a/CMP-7b schneiden |
 | **Abhängig von** | CMP-8 Schritt 1 (`use_item`), TOK-2 (Makro-Skills, `obtain_item` für Saatgut/Hacke), TOK-3 (Reflexe) |
 | **Quelle** | TODO P2 „Landwirtschaft", CURRICULUM S2 „Basis-Farmen" (immer ein Paar übrig lassen) und S1 „Felder nachsäen", Labor `farm-wheat` (offen, `docs/PROGRESS.md`) |
-| **Status** | offen |
+| **Status** | **Teil 1 (Schritt 1+2) erledigt 2026-12-10** — `FieldPlan` + Makro-Skill `farm_plot` live auf 26.4 belegt (`Skill farm_plot ok … "planted":3`, RCON-Rücklesen 6/6 farmland+crops, `state/runs.jsonl` farm-wheat PASS 23:55). Schritte 3–6 (harvest/breed/cull) offen. |
 
 ## User Story
 Als Spieler möchte ich sagen „leg ein Weizenfeld an", „ernte das Feld" oder „züchte die Kühe, aber lass ein Paar übrig". Der Companion soll das wie ein guter Spieler erledigen, damit wir dauerhaft Nahrung haben und den Tierbestand nicht ausrotten.
