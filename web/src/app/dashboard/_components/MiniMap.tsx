@@ -11,10 +11,13 @@ export function MiniMap({
   trail,
   pos,
   target,
+  offline = false,
 }: {
   trail: Array<[number, number, number]> | undefined;
   pos?: [number, number, number] | null;
   target?: [number, number] | null;
+  /** AC7: without a live position the trail is history, and the card says so. */
+  offline?: boolean;
 }) {
   const points = (trail ?? []).map(([x, , z]) => [x, z] as [number, number]);
   const all = [...points, ...(pos ? [[pos[0], pos[2]] as [number, number]] : []), ...(target ? [target] : [])];
@@ -49,7 +52,14 @@ export function MiniMap({
 
   return (
     <Card>
-      <CardHead title="Karte" hint={`${points.length} Punkte · ${Math.round(size)} × ${Math.round(size)} Blöcke`} />
+      <CardHead
+        title="Karte"
+        hint={
+          offline
+            ? `${points.length} Punkte · offline, Spur von zuletzt`
+            : `${points.length} Punkte · ${Math.round(size)} × ${Math.round(size)} Blöcke`
+        }
+      />
       <CardBody className="p-2">
         <svg
           className="h-auto w-full"
@@ -76,6 +86,7 @@ export function MiniMap({
             fill="none"
             stroke="var(--accent)"
             strokeWidth={0.6}
+            opacity={offline ? 0.45 : 1}
             strokeLinejoin="round"
           />
           {target ? (

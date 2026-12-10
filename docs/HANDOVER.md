@@ -87,10 +87,17 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
   Position und Leben gefüllt, 2 Inventarzeilen, Aufgabe per UI → Live-Schritt „1/200“ nach **2,0 s**,
   **8 neue Events** ohne Replay alter Arbeit, 7 Verlaufszeilen; 1440 `1440/1440`, 390 `390/390`
   (`docs/web/web3c-dashboard-{1440,390}.png`).
+- **AC7 (offline ehrlich) gefahren, 2026-12-10 16:35**: eine zweite Instanz (`:3104`) hing an einem
+  RCON-Sprecher mit bewegter Position; nach dem Abschuss mitten im Live-Betrieb zeigte das Dashboard
+  **„getrennt" nach 2,93 s**, Leben/Position `—`, Inventar leer, Karte „offline, Spur von zuletzt"
+  (Spur abgeblendet — diesen Hinweis gab es vorher nicht, sie wirkte weiter aktuell), 390 px `390/390`,
+  0 Console-Fehler; Kaltstart gegen toten Port: „getrennt" nach 95 ms. Zwei 401 im Console-Log entstehen
+  nur, wenn man `/dashboard` **ohne** Login-Cookie aufruft (EventSource kann keine Header senden).
 - Ehrliche Grenzen: Die **Queue** ist im Web fertig, aber der Mod kennt noch kein `aibrain queue …`
   (CMP-1) — die Route antwortet `queue_unavailable` und die UI zeigt das im Klartext, statt Einträge zu
-  erfinden. **AC3** (Positionswechsel im DOM) bleibt am Kern-Track-Blocker: `aibrain goto` wird
-  quittiert, der Bot bewegt sich nicht. **AC7** (Offline ehrlich mit totem RCON) ist noch nicht gefahren.
+  erfinden. **AC3** (Positionswechsel im DOM während eines echten `goto`) bleibt am Kern-Track-Blocker:
+  `aibrain goto` wird quittiert, der Bot bewegt sich nicht; die UI-Mechanik selbst ist belegt
+  (`tile-pos` `101 65 -20` → `104 65 -20`, `map-trail` 1 → 4 Punkte bei bewegtem Bot, ohne Reload).
 
 ### Zuletzt live geprüft — 2026-12-10 15:30–16:00 (WEB-3 3b: SSE-Hub, ein Poll für alle Tabs)
 

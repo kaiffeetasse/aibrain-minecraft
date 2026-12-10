@@ -316,7 +316,12 @@ export default function Dashboard() {
 
         <div className="flex min-w-0 flex-col gap-4">
           <EventFeed events={events} />
-          <MiniMap trail={snapshot?.trail} pos={snapshot?.bot?.pos ?? null} target={target} />
+          <MiniMap
+            trail={snapshot?.trail}
+            pos={snapshot?.bot?.pos ?? null}
+            target={target}
+            offline={snapshot?.online === false}
+          />
         </div>
       </div>
 
