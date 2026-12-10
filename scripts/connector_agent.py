@@ -231,7 +231,6 @@ def run_simple(task: str):
     if match:
         count, material = int(match.group(1)), match.group(2)
         block_id = MATERIALS.get(material, f"minecraft:{material}")
-        before = do_inventory().get("items", {}).get(block_id, 0)
         # Ein Job statt Pingpong pro Block: der Client entscheidet im Tick,
         # welcher Block dran ist, haelt das Werkzeug und graebt ohne Pause.
         started = call("/job", block=block_id, count=count, radius=32)
