@@ -637,13 +637,19 @@ SCENARIOS: list[dict] = [
         # cannot spawn there. spawn_monsters has to be true — an interrupted
         # reflex scenario left the gamerule false on 26.4, which made every
         # run since report 0 spiders (checked 2026-12-09 07:10).
+        # 2026-12-10: a crafting table is provided like in fish-with-rod — the
+        # check is the bow, and without logs the table was an extra wood chain
+        # (the 06:01 run burned all 40 steps digging). A fourth spider gives
+        # margin because a spider drops 0-2 string and the bow needs 3.
         "setup": ["tp AIBrain 570.5 110 602.5", "gamerule spawn_monsters true", "difficulty normal", "time set night",
                   'execute at AIBrain run summon minecraft:spider ~2 ~ ~2 {Tags:["bow_spider"],PersistenceRequired:1b}',
                   'execute at AIBrain run summon minecraft:spider ~-2 ~ ~-2 {Tags:["bow_spider"],PersistenceRequired:1b}',
-                  'execute at AIBrain run summon minecraft:spider ~0 ~ ~3 {Tags:["bow_spider"],PersistenceRequired:1b}'],
+                  'execute at AIBrain run summon minecraft:spider ~0 ~ ~3 {Tags:["bow_spider"],PersistenceRequired:1b}',
+                  'execute at AIBrain run summon minecraft:spider ~-3 ~ ~0 {Tags:["bow_spider"],PersistenceRequired:1b}'],
         "teardown": ["kill @e[tag=bow_spider]"],
         "checks": [("bow", check_gained_any("minecraft:bow"))],
-        "start_inventory": {"minecraft:stick": 8, "minecraft:wooden_sword": 1},
+        "start_inventory": {"minecraft:stick": 8, "minecraft:wooden_sword": 1,
+                            "minecraft:crafting_table": 1},
         "timeout": 1800,
     },
     {

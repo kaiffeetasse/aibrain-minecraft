@@ -38,6 +38,42 @@ class GuardTest {
 	}
 
 	@Test
+	void craftingAFurnaceIsNotBreakingSomeoneElsesFurnace() {
+		GuardConfig config = GuardConfig.defaults(); // furnace is in protected_blocks
+		assertTrue(decide(config, "AIBrain", "minecraft:overworld", GuardRules.Action.BREAK,
+				"minecraft:furnace").denied(), "breaking someone's furnace stays denied");
+		assertFalse(decide(config, "AIBrain", "minecraft:overworld", GuardRules.Action.CRAFT,
+				"minecraft:furnace").denied(), "crafting touches no world block");
+		// The blacklist still applies to crafting: tnt is never produced.
+		assertTrue(decide(config, "AIBrain", "minecraft:overworld", GuardRules.Action.CRAFT, TNT).denied());
+	}
+
+	@Test
+	void toolMappingSeparatesCraftingAndReadingFromBreaking() {
+		assertEquals(GuardRules.Action.CRAFT, Guard.actionFor("craft"));
+		assertEquals(GuardRules.Action.BREAK, Guard.actionFor("mine_block"));
+		assertEquals(GuardRules.Action.USE, Guard.actionFor("use_block"));
+		for (String readOnly : List.of("scan_blocks", "get_state", "inventory", "guide_search")) {
+			assertTrue(Guard.readsOnly(readOnly), readOnly + " must never be guarded as a block action");
+		}
+		for (String mutating : List.of("mine_block", "place_block", "use_block", "craft", "gather_wood")) {
+			assertFalse(Guard.readsOnly(mutating), mutating + " changes the world or the inventory");
+		}
+	}
+
+	@Test
+	void ownPlacedBlocksAreNotForeignBuilds() {
+		Guard.clearOwnPlaces();
+		assertFalse(Guard.isOwnPlace("minecraft:overworld", 571, 110, 603));
+		Guard.noteOwnPlaceAt("minecraft:overworld", 571, 110, 603);
+		assertTrue(Guard.isOwnPlace("minecraft:overworld", 571, 110, 603));
+		// keyed by world and exact position, never a wildcard
+		assertFalse(Guard.isOwnPlace("minecraft:the_nether", 571, 110, 603));
+		assertFalse(Guard.isOwnPlace("minecraft:overworld", 571, 110, 604));
+		Guard.clearOwnPlaces();
+	}
+
+	@Test
 	void offAllowsWarnLogsBlockDeniesDryRunDenies() {
 		assertFalse(decide(parse("{\"mode\":\"off\"}"), "AIBrain", "w", GuardRules.Action.PLACE, LAVA).denied());
 		GuardRules.Decision warn = decide(parse("{\"mode\":\"warn\"}"), "AIBrain", "w", GuardRules.Action.PLACE, LAVA);

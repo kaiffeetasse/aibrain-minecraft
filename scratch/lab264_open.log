@@ -1,0 +1,68 @@
+=== start 2026-12-10T20:24:54+01:00 pid 1312123 ===
+--- 2026-12-10T20:24:54+01:00 START bow-from-spider ---
+
+=== bow-from-spider: Bogen aus Spinnenseide ===
+  goal: Spinnen töten, Faden sammeln und daraus einen Bogen craften.
+  start inventory (test setup): {'minecraft:stick': 8, 'minecraft:wooden_sword': 1, 'minecraft:crafting_table': 1}
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: Three spiders are close by. Kill them in melee with the attack tool (attack {"target":"minecraf
+  … AGENT busy || task idle || thinking (step 4/40) || acting: collect[ticks=0]
+  … AGENT busy || task walk[6/25] || acting: walk[6/25] || acting: waiting for solid ground to plan to 569, 110, 6
+  … AGENT busy || task idle || thinking (step 15/40) || acting: place[570, 110, 604]
+  … AGENT idle || task idle || OK agent: Killed 3 spiders in melee with the attack tool (wooden sword), collected 
+  … AGENT idle || task idle || OK agent: Killed 3 spiders in melee with the attack tool (wooden sword), collected 
+  [PASS] bow — minecraft:bow +1 (had 0)
+  teardown: No entity was found
+  steps: 16 · erster craft: 6
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: PASS
+--- 2026-12-10T20:25:48+01:00 END bow-from-spider rc=0 ---
+--- 2026-12-10T20:25:48+01:00 START charcoal-torch ---
+
+=== charcoal-torch: Holzkohle und Fackeln ===
+  goal: Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften.
+  start inventory (test setup): {'minecraft:cobblestone': 8, 'minecraft:oak_log': 3, 'minecraft:crafting_table': 1}
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: You carry 8 cobblestone, 3 oak logs and a crafting table. Do it all legitimately: craft a furna
+  … AGENT idle || task idle || FAIL agent: Blocked at stage 1: crafting the furnace. The craft tool returned ok=fa
+  … AGENT idle || task idle || FAIL agent: Blocked at stage 1: crafting the furnace. The craft tool returned ok=fa
+  [FAIL] torch — gained none of minecraft:torch (minecraft:torch +0)
+  steps: 5 · erster craft: 2
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: FAIL
+--- 2026-12-10T20:26:13+01:00 END charcoal-torch rc=0 ---
+--- 2026-12-10T20:26:13+01:00 START farm-wheat ---
+
+=== farm-wheat: Weizen anbauen ===
+  goal: Feldfrüchte ernten, Samen pflanzen und Weizen ernten.
+  start inventory (test setup): {'minecraft:wooden_hoe': 1}
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: Get seeds (break grass), till soil with a hoe, plant the seeds and wait for wheat to grow, then
+  … AGENT busy || task mine_nearest[minecraft:short_grass 4/10] || acting: mine_nearest[minecraft:short_grass 4/10
+  … AGENT busy || task idle || thinking (step 5/40) || acting: mine_nearest[minecraft:short_grass 0/10]
+  … AGENT busy || task mine_nearest[minecraft:short_grass 1/20] || acting: mine_nearest[minecraft:short_grass 1/20
+  … AGENT busy || task mine_nearest[minecraft:short_grass 1/20] || acting: mine_nearest[minecraft:short_grass 1/20
+  … AGENT busy || task mine_nearest[minecraft:short_grass 0/15] || acting: mine_nearest[minecraft:short_grass 0/15
+  … AGENT busy || task mine_nearest[minecraft:short_grass 6/15] || acting: mine_nearest[minecraft:short_grass 6/15
+  … AGENT busy || task mine_nearest[minecraft:short_grass 12/15] || acting: mine_nearest[minecraft:short_grass 12/
+  … AGENT busy || task mine_nearest[minecraft:short_grass 3/15] || acting: mine_nearest[minecraft:short_grass 3/15
+  … AGENT busy || task mine_nearest[minecraft:short_grass 8/15] || acting: mine_nearest[minecraft:short_grass 8/15
+  … AGENT busy || task mine_nearest[minecraft:short_grass 14/15] || acting: mine_nearest[minecraft:short_grass 14/
+  … AGENT busy || task idle || thinking (step 19/40) || acting: waiting for solid ground to plan to 575, 104, 575
+  … AGENT busy || task idle || thinking (step 27/40) || acting: waiting for solid ground to plan to 577, 104, 576
+  … AGENT busy || task idle || thinking (step 34/40) || acting: waiting for solid ground to plan to 577, 104, 576
+  … AGENT idle || task idle || FAIL agent: step limit reached (40) || FAIL agent: step limit reached (40)
+  … AGENT idle || task idle || FAIL agent: step limit reached (40) || FAIL agent: step limit reached (40)
+  [FAIL] wheat — gained none of minecraft:wheat (minecraft:wheat +0)
+  teardown: Game rule random_tick_speed is now set to 3
+  steps: 45 · erster craft: —
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: FAIL
+--- 2026-12-10T20:28:47+01:00 END farm-wheat rc=0 ---
+=== done 2026-12-10T20:28:47+01:00 ===

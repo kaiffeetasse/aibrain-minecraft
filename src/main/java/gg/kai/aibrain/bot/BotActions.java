@@ -325,6 +325,12 @@ public final class BotActions {
 		Vec3 hit = Vec3.atCenterOf(support).add(0.0, 0.5, 0.0);
 		BlockHitResult result = new BlockHitResult(hit, Direction.UP, support, false);
 		bot.gameMode.useItemOn(bot, level, stack, InteractionHand.MAIN_HAND, result);
+		if (!isPassable(level, target)) {
+			// The guard must not treat the bot's own furnace/chest as "someone
+			// else's build" — without this the bot places a furnace and can
+			// never open it again (measured 2026-12-10 20:31, charcoal-torch).
+			gg.kai.aibrain.guard.Guard.noteOwnPlace(level, target);
+		}
 		return true;
 	}
 

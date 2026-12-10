@@ -132,7 +132,7 @@ public final class Guard {
 		String world = bot == null ? "" : bot.level().dimension().identifier().toString();
 		String name = bot == null ? "?" : bot.getGameProfile().name();
 		List<GuardRules.Target> targets = targets(tool, args, bot);
-		GuardRules.Action action = action(tool);
+		GuardRules.Action action = actionFor(tool);
 		GuardRules.Decision decision = GuardRules.evaluate(config, name, world, action, targets);
 		if (!"allow".equals(decision.verdict())) {
 			denials++;
@@ -183,18 +183,63 @@ public final class Guard {
 
 	// --- target extraction --------------------------------------------------
 
-	private static GuardRules.Action action(String tool) {
+	static GuardRules.Action actionFor(String tool) {
 		return switch (tool) {
 			case "place_block", "build_box" -> GuardRules.Action.PLACE;
 			case "use_block", "container" -> GuardRules.Action.USE;
 			case "attack", "shoot" -> GuardRules.Action.ATTACK;
+			case "craft" -> GuardRules.Action.CRAFT;
 			default -> GuardRules.Action.BREAK;
 		};
 	}
 
+	static boolean readsOnly(String tool) {
+		return READ_ONLY.contains(tool);
+	}
+
+	/**
+	 * Blocks the bot placed itself. {@code protected_blocks} protects other
+	 * people's builds; without this set the bot locks itself out of the furnace
+	 * or chest it just placed (measured 2026-12-10 20:31: craft + place worked,
+	 * {@code use_block furnace} was denied, so charcoal-torch could never smelt).
+	 * In-memory on purpose: after a server restart the bot is a stranger to its
+	 * own old build, which is the conservative direction.
+	 */
+	private static final java.util.Set<String> OWN_PLACES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/** Called by {@code BotActions.placeBlock} after a placement really happened. */
+	public static void noteOwnPlace(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+		noteOwnPlaceAt(level.dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ());
+	}
+
+	static void noteOwnPlaceAt(String world, int x, int y, int z) {
+		OWN_PLACES.add(world + ":" + x + "," + y + "," + z);
+	}
+
+	static boolean isOwnPlace(String world, int x, int y, int z) {
+		return OWN_PLACES.contains(world + ":" + x + "," + y + "," + z);
+	}
+
+	/** Test seam: forget every own placement (a fresh bot has placed nothing). */
+	static void clearOwnPlaces() {
+		OWN_PLACES.clear();
+	}
+
+	/**
+	 * Tools that only read: they never touch a block, so a protected block
+	 * type must not deny them. Without this, {@code scan_blocks {"block":
+	 * "minecraft:furnace"}} was refused as "breaking someone's furnace"
+	 * (measured 2026-12-10 20:25).
+	 */
+	private static final java.util.Set<String> READ_ONLY = java.util.Set.of(
+			"get_state", "scan_blocks", "inventory", "find_entities", "locate_biome",
+			"guide_search", "guide_read", "list_mods", "list_skills", "recall", "recall_skills",
+			"web_search", "fetch_url", "github_file", "chat", "wait", "finish",
+			"save_skill", "remember");
+
 	private static List<GuardRules.Target> targets(String tool, JsonObject args, AIBrainPlayer bot) {
 		List<GuardRules.Target> targets = new ArrayList<>();
-		if (args == null) {
+		if (args == null || READ_ONLY.contains(tool)) {
 			return targets;
 		}
 		// 1. Explicit ids in the arguments (item/block/log_type/target).
@@ -234,6 +279,11 @@ public final class Guard {
 	}
 
 	private static void addBlockAt(List<GuardRules.Target> targets, AIBrainPlayer bot, int x, int y, int z) {
+		if (isOwnPlace(bot.level().dimension().identifier().toString(), x, y, z)) {
+			// The bot placed this block itself: protected_blocks guards other
+			// people's builds, not the bot's own furnace or chest.
+			return;
+		}
 		var state = bot.level().getBlockState(new net.minecraft.core.BlockPos(x, y, z));
 		String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
 		targets.add(new GuardRules.Target(id, x, y, z));

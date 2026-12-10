@@ -18,7 +18,14 @@ public final class GuardRules {
 		/** Right-click a block (use_block, container). */
 		USE,
 		/** Hit an entity (attack, shoot). */
-		ATTACK
+		ATTACK,
+		/**
+		 * Turn items into an item (craft). No world block is touched, so
+		 * {@code protected_blocks} cannot apply — otherwise "someone else's
+		 * furnace" would forbid crafting a furnace of your own (measured
+		 * 2026-12-10 20:25, charcoal-torch: craft furnace denied).
+		 */
+		CRAFT
 	}
 
 	/** One object the call touches; {@code pos} is null when only an id is known. */
