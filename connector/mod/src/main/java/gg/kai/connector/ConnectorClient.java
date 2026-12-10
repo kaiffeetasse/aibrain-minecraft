@@ -26,6 +26,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -127,6 +131,20 @@ public final class ConnectorClient implements ClientModInitializer {
 	/** A player was in the world last tick; false while in menus or connecting. */
 	private static boolean joined;
 	private static volatile String lastBlock;
+	// --- Crafting (recipe book free, deterministic click queue) ---
+	private static final java.util.Deque<int[]> craftClicks = new java.util.ArrayDeque<>(); // {slot, button, input}
+	private static boolean craftActive;
+	private static String craftItem = "";
+	private static int craftWanted;
+	private static int craftMade;
+	private static int craftWait;
+	private static String craftDetail = "";
+	// --- Nahkampf / Selbstschutz ---
+	private static boolean fightActive;
+	private static int fightTicks;
+	private static int fightSwing;
+	private static String fightDetail = "";
+	private static int fleeTicks;
 	/**
 	 * CON-8: the last disconnect reason the client showed on screen. The manager
 	 * turns it into an errorCode; without it a whitelist kick only shows up as
@@ -222,6 +240,56 @@ public final class ConnectorClient implements ClientModInitializer {
 				int limit = Math.max(1, Math.min(32, (int) num(query, "limit")));
 				respond(exchange, onClientThread(() -> scan(wanted, radius, limit)));
 			});
+
+			server.createContext("/fight", exchange -> {
+				Map<String, String> q = query(exchange);
+				int seconds = (int) num(q, "seconds");
+				final int ticks = Math.max(20, Math.min(1200, (seconds <= 0 ? 10 : seconds) * 20));
+				respond(exchange, onClientThread(() -> {
+					fightActive = true;
+					fightTicks = ticks;
+					fightDetail = "kaempfe";
+					return "{\"ok\":true}";
+				}));
+			});
+
+			server.createContext("/fight/status", exchange -> respond(exchange,
+				"{\"active\":" + fightActive + ",\"detail\":\"" + fightDetail.replace("\"", "'") + "\"}"));
+
+			server.createContext("/locate", exchange -> {
+				Map<String, String> q = query(exchange);
+				String biome = q.getOrDefault("biome", "forest").toLowerCase();
+				int max = (int) num(q, "radius");
+				final int limit = max <= 0 ? 768 : Math.min(2048, max);
+				final String needle = biome;
+				respond(exchange, onClientThread(() -> locateBiome(needle, limit)));
+			});
+
+			server.createContext("/hold", exchange -> {
+				Map<String, String> q = query(exchange);
+				String item = q.getOrDefault("item", "");
+				if (!item.contains(":")) item = "minecraft:" + item;
+				final String id = item;
+				respond(exchange, onClientThread(() -> holdItem(id)));
+			});
+
+			server.createContext("/use", exchange -> {
+				Map<String, String> q = query(exchange);
+				BlockPos target = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
+				respond(exchange, onClientThread(() -> useBlock(target)));
+			});
+
+			server.createContext("/craft", exchange -> {
+				Map<String, String> q = query(exchange);
+				String item = q.getOrDefault("item", "");
+				if (!item.contains(":")) item = "minecraft:" + item;
+				int count = Math.max(1, Math.min(64, (int) num(q, "count")));
+				final String id = item;
+				final int want = count;
+				respond(exchange, onClientThread(() -> startCraft(id, want)));
+			});
+
+			server.createContext("/craft/status", exchange -> respond(exchange, craftStatus()));
 
 			server.createContext("/job", exchange -> {
 				Map<String, String> query = query(exchange);
@@ -657,6 +725,291 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 	}
 
+	// ---------------------------------------------------------------------------
+	// Crafting: a player opens the inventory (2x2) or a table (3x3), puts the
+	// ingredients in and takes the result. Clicks are queued and executed one per
+	// tick so the server always sees a valid container state.
+	// ---------------------------------------------------------------------------
+
+	/** Grid slot layout for the open menu; -1 when the recipe needs a table. */
+	private static int[] gridSlots(Minecraft client) {
+		return client.player.containerMenu instanceof CraftingMenu ? new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8} : new int[]{0, 1, 3, 4};
+	}
+
+	private static int gridSlotToMenu(Minecraft client, int grid) {
+		int[] slots = gridSlots(client);
+		for (int i = 0; i < slots.length; i++) if (slots[i] == grid) return i + 1; // menu slots 1..n
+		return -1;
+	}
+
+	/** Menu slot index of an inventory item matching the predicate, or -1. */
+	private static int findMenuSlot(Minecraft client, java.util.function.Predicate<ItemStack> match) {
+		AbstractContainerMenu menu = client.player.containerMenu;
+		for (int i = 0; i < menu.slots.size(); i++) {
+			Slot slot = menu.slots.get(i);
+			if (slot.container != client.player.getInventory()) continue;
+			ItemStack stack = slot.getItem();
+			if (!stack.isEmpty() && match.test(stack)) return i;
+		}
+		return -1;
+	}
+
+	private static String itemId(ItemStack stack) {
+		return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+	}
+
+	private static boolean matchesIngredient(String kind, ItemStack stack) {
+		String id = itemId(stack);
+		return switch (kind) {
+			case "log" -> id.endsWith("_log");
+			case "planks" -> id.endsWith("_planks");
+			case "stick" -> id.equals("minecraft:stick");
+			case "cobblestone" -> id.equals("minecraft:cobblestone");
+			default -> id.equals("minecraft:" + kind);
+		};
+	}
+
+	/** Recipe table: result -> {grid slot, ingredient kind} pairs. */
+	private static java.util.List<Object[]> recipe(String item) {
+		java.util.List<Object[]> plan = new java.util.ArrayList<>();
+		switch (item) {
+			case "minecraft:oak_planks", "minecraft:planks" -> {
+				plan.add(new Object[]{0, "log"});
+			}
+			case "minecraft:stick" -> {
+				plan.add(new Object[]{0, "planks"});
+				plan.add(new Object[]{3, "planks"});
+			}
+			case "minecraft:crafting_table" -> {
+				for (int slot : new int[]{0, 1, 3, 4}) plan.add(new Object[]{slot, "planks"});
+			}
+			case "minecraft:wooden_pickaxe" -> {
+				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "planks"});
+				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
+			}
+			case "minecraft:stone_pickaxe" -> {
+				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "cobblestone"});
+				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
+			}
+			default -> { }
+		}
+		return plan;
+	}
+
+	/**
+	 * Sample the biome grid around the player and report the nearest match.
+	 * A player who needs wood does not wander: they head for the forest.
+	 */
+	private static String locateBiome(String needle, int limit) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		BlockPos center = player.blockPosition();
+		BlockPos best = null;
+		double bestDist = Double.MAX_VALUE;
+		for (int radius = 64; radius <= limit; radius += 64) {
+			for (int i = 0; i < 16; i++) {
+				double angle = (Math.PI * 2 * i) / 16.0;
+				int x = center.getX() + (int) Math.round(Math.cos(angle) * radius);
+				int z = center.getZ() + (int) Math.round(Math.sin(angle) * radius);
+				var holder = client.level.getUncachedBiome(x, center.getY(), z);
+				String key = holder.unwrapKey().map(k -> k.identifier().toString()).orElse("");
+				if (!key.contains(needle)) continue;
+				double dist = (x - center.getX()) * (double) (x - center.getX())
+					+ (z - center.getZ()) * (double) (z - center.getZ());
+				if (dist < bestDist) {
+					bestDist = dist;
+					best = new BlockPos(x, center.getY(), z);
+				}
+			}
+			if (best != null) break;
+		}
+		if (best == null) return "{\"ok\":false,\"detail\":\"kein Biom gefunden\"}";
+		return "{\"ok\":true,\"x\":" + best.getX() + ",\"y\":" + best.getY() + ",\"z\":" + best.getZ()
+			+ ",\"distance\":" + (int) Math.sqrt(bestDist) + "}";
+	}
+
+	private static String holdItem(String itemId) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		for (int slot = 0; slot < 9; slot++) {
+			ItemStack stack = client.player.getInventory().getItem(slot);
+			if (!stack.isEmpty() && itemId(stack).equals(itemId)) {
+				client.player.getInventory().setSelectedSlot(slot);
+				return "{\"ok\":true,\"slot\":" + slot + "}";
+			}
+		}
+		return "{\"ok\":false,\"detail\":\"item nicht im Hotbar\"}";
+	}
+
+	private static String useBlock(BlockPos pos) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		if (player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > 20) {
+			return "{\"ok\":false,\"detail\":\"zu weit weg\"}";
+		}
+		lookAt(player, Vec3.atCenterOf(pos));
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+		client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+		return "{\"ok\":true,\"menu\":\"" + client.player.containerMenu.getClass().getSimpleName() + "\"}";
+	}
+
+	private static String startCraft(String item, int count) {
+		craftMade = 0;
+		return queueCraft(item, count);
+	}
+
+	private static String craftStatus() {
+		return "{\"active\":" + craftActive + ",\"item\":\"" + craftItem + "\",\"wanted\":" + craftWanted
+			+ ",\"made\":" + craftMade + ",\"detail\":\"" + craftDetail.replace("\"", "'") + "\"}";
+	}
+
+	/** Queue the clicks for one craft; returns how many ingredients were found. */
+	private static String queueCraft(String item, int count) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		java.util.List<Object[]> plan = recipe(item);
+		if (plan.isEmpty()) return "{\"ok\":false,\"detail\":\"kein Rezept bekannt\"}";
+		// A 3x3 recipe needs the crafting table open.
+		boolean needsTable = plan.stream().anyMatch(entry -> (int) entry[0] > 3);
+		if (needsTable && !(player.containerMenu instanceof CraftingMenu)) {
+			return "{\"ok\":false,\"detail\":\"crafting_table_noetig\"}";
+		}
+		craftClicks.clear();
+		int placed = 0;
+		for (Object[] entry : plan) {
+			int grid = (int) entry[0];
+			String kind = (String) entry[1];
+			int menuSlot = gridSlotToMenu(client, grid);
+			if (menuSlot < 0) return "{\"ok\":false,\"detail\":\"grid slot\"}";
+			int source = findMenuSlot(client, stack -> matchesIngredient(kind, stack));
+			if (source < 0) {
+				return "{\"ok\":false,\"detail\":\"fehlt: " + kind + "\"}";
+			}
+			// pick up the stack, drop one into the grid slot, put the rest back
+			craftClicks.add(new int[]{source, 0, 0});   // PICKUP left
+			craftClicks.add(new int[]{menuSlot, 1, 0}); // PICKUP right = one item
+			craftClicks.add(new int[]{source, 0, 0});   // put the rest back
+			placed++;
+		}
+		craftItem = item;
+		craftWanted = count;
+		craftWait = 0;
+		craftActive = true;
+		craftDetail = "lege Zutaten ein";
+		return "{\"ok\":true,\"placed\":" + placed + "}";
+	}
+
+	/** Execute one queued click per tick, then take the result. */
+	private static void tickCraft(Minecraft client, LocalPlayer player) {
+		if (!craftActive) return;
+		if (player.containerMenu == null) {
+			craftActive = false;
+			craftDetail = "kein Menue offen";
+			return;
+		}
+		if (!craftClicks.isEmpty()) {
+			int[] click = craftClicks.poll();
+			client.gameMode.handleContainerInput(player.containerMenu.containerId, click[0], click[1],
+				click[2] == 0 ? ContainerInput.PICKUP : ContainerInput.QUICK_MOVE, player);
+			craftWait = 2;
+			return;
+		}
+		if (craftWait-- > 0) return;
+
+		// All ingredients are in: take the result (shift-click moves it to the inventory).
+		ItemStack result = player.containerMenu.getSlot(0).getItem();
+		if (!result.isEmpty()) {
+			client.gameMode.handleContainerInput(player.containerMenu.containerId, 0, 0, ContainerInput.QUICK_MOVE, player);
+			craftMade++;
+			craftWait = 4;
+			craftDetail = craftMade + "/" + craftWanted + " gefertigt";
+			if (craftMade >= craftWanted) {
+				craftActive = false;
+				craftDetail = craftMade + "x " + craftItem;
+			} else {
+				String more = queueCraft(craftItem, craftWanted - craftMade);
+				if (more.contains("\"ok\":false")) {
+					craftActive = false;
+					craftDetail = more;
+				}
+			}
+			return;
+		}
+		// Nothing in the result slot: the server has not caught up, or ingredients are missing.
+		if (--craftWait < -20) {
+			craftActive = false;
+			craftDetail = "kein Ergebnis (Zutaten oder Tisch fehlen)";
+		}
+	}
+
+	/** Nearest hostile monster in reach of a fight, or null. */
+	private static net.minecraft.world.entity.LivingEntity nearestMonster(Minecraft client, LocalPlayer player, double range) {
+		net.minecraft.world.phys.AABB box = player.getBoundingBox().inflate(range);
+		net.minecraft.world.entity.LivingEntity[] best = new net.minecraft.world.entity.LivingEntity[]{null};
+		double[] bestDist = new double[]{Double.MAX_VALUE};
+		for (net.minecraft.world.entity.Entity entity : client.level.getEntities(player, box,
+			candidate -> candidate instanceof net.minecraft.world.entity.Mob mob && mob.isAggressive())) {
+			double dist = entity.distanceToSqr(player);
+			if (dist < bestDist[0]) {
+				bestDist[0] = dist;
+				best[0] = (net.minecraft.world.entity.LivingEntity) entity;
+			}
+		}
+		return best[0];
+	}
+
+	/** Fight like a player: close in, swing on cooldown, run when badly hurt. */
+	private static void tickFight(Minecraft client, LocalPlayer player) {
+		if (fleeTicks > 0) {
+			fleeTicks--;
+			if (fleeTicks == 0) {
+				walkTarget = null;
+				releaseKeys(client);
+			}
+			return;
+		}
+		if (!fightActive) return;
+		if (--fightTicks <= 0) {
+			fightActive = false;
+			fightDetail = "Kampf beendet";
+			return;
+		}
+		net.minecraft.world.entity.LivingEntity enemy = nearestMonster(client, player, 8.0);
+		if (enemy == null) {
+			fightActive = false;
+			fightDetail = "keine Gegner in Sicht";
+			lastDetail = "keine Gegner";
+			return;
+		}
+		if (player.getHealth() < 8.0f) {
+			Vec3 away = player.position().subtract(enemy.position()).normalize().scale(10);
+			walkTarget = player.position().add(away);
+			fightActive = false;
+			fleeTicks = 60;
+			fightDetail = "Flucht (Leben " + Math.round(player.getHealth()) + ")";
+			lastDetail = fightDetail;
+			return;
+		}
+		double distance = player.distanceTo(enemy);
+		lookAt(player, enemy.getEyePosition());
+		if (distance > 3.0) {
+			walkTarget = enemy.position();
+			fightActive = true;
+			fightDetail = "laufe zum Gegner (" + Math.round(distance) + ")";
+			return;
+		}
+		walkTarget = null;
+		keyForward.setDown(false);
+		if (++fightSwing % 10 == 0) {
+			client.gameMode.attack(player, enemy);
+		}
+		fightDetail = "schlage " + enemy.getName().getString();
+		lastDetail = fightDetail;
+	}
+
 	private static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null || client.gameMode == null) {
@@ -692,6 +1045,8 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		respawnCooldown = 0;
 		tickJob(client, player);
+		tickCraft(client, player);
+		tickFight(client, player);
 		if (client.gui.screen() instanceof DeathScreen) {
 			// Closing it while dead would only reopen it, so this waits for the living player.
 			client.gui.setScreen(null);
@@ -1110,10 +1465,12 @@ public final class ConnectorClient implements ClientModInitializer {
 		String dimension = client.level == null ? "?" : client.level.dimension().identifier().toString();
 		return String.format(
 			"{\"inGame\":true,\"name\":\"%s\",\"pos\":[%.2f,%.2f,%.2f],\"yaw\":%.1f,\"pitch\":%.1f,"
-				+ "\"health\":%.1f,\"food\":%d,\"dimension\":\"%s\",\"onGround\":%s,\"path\":%d,\"detail\":\"%s\"}",
+				+ "\"health\":%.1f,\"food\":%d,\"dimension\":\"%s\",\"onGround\":%s,\"path\":%d,"
+				+ "\"screen\":\"%s\",\"detail\":\"%s\"}",
 			player.getScoreboardName(), player.getX(), player.getY(), player.getZ(),
 			player.getYRot(), player.getXRot(), player.getHealth(), player.getFoodData().getFoodLevel(),
 			dimension, player.onGround(), path == null ? 0 : path.size(),
+			client.gui.screen() == null ? "" : client.gui.screen().getClass().getSimpleName(),
 			lastDetail.replace("\"", "'"));
 	}
 

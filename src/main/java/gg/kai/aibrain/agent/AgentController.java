@@ -67,6 +67,7 @@ public final class AgentController {
 		gg.kai.aibrain.agent.tools.ResearchTools.register(REGISTRY);
 		gg.kai.aibrain.agent.tools.MemoryTools.register(REGISTRY);
 		gg.kai.aibrain.agent.tools.SkillTools.register(REGISTRY);
+		gg.kai.aibrain.agent.tools.FarmTools.register(REGISTRY);
 	}
 
 	/** Usage meter shared with the deterministic skill runner (TOK-2, llm_calls:0). */

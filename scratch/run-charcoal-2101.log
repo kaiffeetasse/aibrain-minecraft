@@ -1,0 +1,17 @@
+
+=== charcoal-torch: Holzkohle und Fackeln ===
+  goal: Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften.
+  start inventory (test setup): {'minecraft:cobblestone': 8, 'minecraft:oak_log': 3, 'minecraft:crafting_table': 1}
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: You carry 8 cobblestone, 3 oak logs and a crafting table. Do it all legitimately: craft a furna
+  … AGENT busy || task wait[30/300 ticks] || acting: wait[30/300 ticks] || acting: wait[0/300 ticks]
+  … AGENT busy || task wait[230/300 ticks] || acting: wait[230/300 ticks] || acting: wait[0/300 ticks]
+  … AGENT busy || task idle || thinking (step 17/80) || acting: place[570, 110, 603]
+  … AGENT idle || task idle || OK agent: Crafted a furnace from 8 cobblestone and placed it at (569,110,602). Craf
+  … AGENT idle || task idle || OK agent: Crafted a furnace from 8 cobblestone and placed it at (569,110,602). Craf
+  [PASS] torch — minecraft:torch +2 (had 0)
+  steps: 21 · erster craft: 2
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: PASS

@@ -1,0 +1,66 @@
+
+=== farm-wheat: Weizen anbauen ===
+  goal: Feldfrüchte ernten, Samen pflanzen und Weizen ernten.
+  start inventory (test setup): {'minecraft:wooden_hoe': 1}
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: Get seeds first with mine_nearest minecraft:short_grass count 12 (that is enough; do not clear 
+  … AGENT busy || task mine_nearest[minecraft:short_grass 5/12] || acting: mine_nearest[minecraft:short_grass 5/12
+  … AGENT busy || task mine_nearest[minecraft:short_grass 11/12] || acting: mine_nearest[minecraft:short_grass 11/
+  … AGENT busy || task walk[4/25] || acting: walk[4/25] || acting: waiting for solid ground to plan to 600, 101, 6
+  … AGENT busy || task idle || thinking (step 9/80) || acting: waiting for solid ground to plan to 600, 101, 600
+  … AGENT busy || task walk[4/22] || acting: walk[4/22] || acting: waiting for solid ground to plan to 582, 104, 5
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 582, 104, 573
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 582, 104, 573
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 582, 104, 573
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 582, 104, 573
+  … AGENT busy || task mine_nearest[minecraft:short_grass 4/12] || acting: mine_nearest[minecraft:short_grass 4/12
+  … AGENT busy || task mine_nearest[minecraft:short_grass 9/12] || acting: mine_nearest[minecraft:short_grass 9/12
+  … AGENT busy || task walk[15/37] || acting: walk[15/37] || acting: waiting for solid ground to plan to 600, 101,
+  … AGENT busy || task walk[1/16] || acting: walk[1/16] || acting: waiting for solid ground to plan to 600, 101, 6
+  … AGENT busy || task walk[1/16] || acting: walk[1/16] || acting: waiting for solid ground to plan to 600, 101, 6
+  … AGENT busy || task walk[1/16] || acting: walk[1/16] || acting: waiting for solid ground to plan to 600, 101, 6
+  … AGENT busy || task idle || thinking (step 16/80) || acting: waiting for solid ground to plan to 600, 101, 600
+  … AGENT busy || task idle || thinking (step 25/80) || acting: waiting for solid ground to plan to 600, 101, 600
+  … AGENT busy || task idle || thinking (step 32/80) || acting: waiting for solid ground to plan to 600, 101, 600
+  … AGENT busy || task walk[1/12] || acting: walk[1/12] || acting: waiting for solid ground to plan to 605, 73, 58
+  … AGENT busy || task walk[1/12] || acting: walk[1/12] || acting: waiting for solid ground to plan to 605, 73, 58
+  … AGENT busy || task walk[1/12] || acting: walk[1/12] || acting: waiting for solid ground to plan to 605, 73, 58
+  … AGENT busy || task idle || thinking (step 34/80) || acting: waiting for solid ground to plan to 605, 73, 586
+  … AGENT busy || task walk[1/3] || acting: walk[1/3] || acting: waiting for solid ground to plan to 596, 100, 583
+  … AGENT busy || task walk[1/3] || acting: walk[1/3] || acting: waiting for solid ground to plan to 596, 100, 583
+  … AGENT busy || task walk[1/3] || acting: walk[1/3] || acting: waiting for solid ground to plan to 596, 100, 583
+  … AGENT busy || task walk[1/3] || acting: walk[1/3] || acting: waiting for solid ground to plan to 596, 100, 583
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 598, 99, 584
+  … AGENT busy || task idle || thinking (step 39/80) || acting: waiting for solid ground to plan to 609, 73, 590
+  … AGENT busy || task idle || thinking (step 42/80) || acting: waiting for solid ground to plan to 593, 102, 585
+  … AGENT busy || task idle || thinking (step 46/80) || acting: waiting for solid ground to plan to 596, 100, 583
+  … AGENT busy || task mine[594, 99, 584] || acting: mine[594, 99, 584] || acting: mine[594, 99, 584]
+  … AGENT busy || task waiting for solid ground to plan to 597, 99, 584 || acting: waiting for solid ground to pla
+  … AGENT busy || task idle || thinking (step 51/80) || acting: collect[ticks=0]
+  … AGENT busy || task idle || thinking (step 55/80) || acting: waiting for solid ground to plan to 597, 99, 584
+  … AGENT busy || task idle || thinking (step 59/80) || acting: waiting for solid ground to plan to 596, 98, 585
+  … AGENT busy || task collect[ticks=79] || acting: collect[ticks=79] || acting: collect[ticks=0]
+  … AGENT busy || task idle || thinking (step 64/80) || acting: waiting for solid ground to plan to 596, 98, 585
+  … AGENT busy || task idle || thinking (step 67/80) || acting: collect[ticks=0]
+  … AGENT busy || task mine_nearest[minecraft:short_grass 1/12] || acting: mine_nearest[minecraft:short_grass 1/12
+  … AGENT busy || task mine_nearest[minecraft:short_grass 4/12] || acting: mine_nearest[minecraft:short_grass 4/12
+  … AGENT busy || task mine_nearest[minecraft:short_grass 10/12] || acting: mine_nearest[minecraft:short_grass 10/
+  … AGENT busy || task walk[6/7] || acting: walk[6/7] || acting: waiting for solid ground to plan to 561, 107, 606
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 561, 107, 606
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 561, 107, 606
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 561, 107, 606
+  … AGENT busy || task idle || thinking (step 76/80) || acting: waiting for solid ground to plan to 561, 107, 606
+  … AGENT busy || task idle || thinking (step 80/80) || acting: collect[ticks=0]
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 560, 106, 606
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 560, 106, 606
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 560, 106, 606
+  … AGENT idle || task idle || FAIL agent: step limit reached (80) || FAIL agent: step limit reached (80)
+  … AGENT idle || task idle || FAIL agent: step limit reached (80) || FAIL agent: step limit reached (80)
+  [PASS] wheat — minecraft:wheat +2 (had 0)
+  [FAIL] planted — no planting in this run's log window (no use_block that left wheat behind)
+  teardown: Game rule random_tick_speed is now set to 3
+  steps: 86 · erster craft: —
+
+progress written to /home/kai/workspace/minecraft-aibrain/docs/PROGRESS.md
+
+RESULT: FAIL

@@ -715,16 +715,22 @@ SCENARIOS: list[dict] = [
         "id": "farm-wheat",
         "title": "Weizen anbauen",
         "goal": "Feldfrüchte ernten, Samen pflanzen und Weizen ernten.",
-        "task": "Get seeds first with mine_nearest minecraft:short_grass count 12 (that is enough; do not "
-                "clear more grass), till soil with a hoe, plant the seeds and wait for "
-                "wheat to grow, then harvest it. Do not stand on or jump onto freshly tilled soil — "
-                "trampling turns farmland back into dirt; till from the neighbouring cell and plant "
-                "from the side. Tilling needs air directly above the soil — "
-                "break the plant growing on that cell first; use_block returns a hint naming "
-                "the block above when the hoe does nothing. Farmland stays moist near the water "
-                "strip a few blocks east of you, so till there. scan_blocks reports each block's "
-                "state: wheat is ripe only at age=7. Check the crop again after a few minutes "
-                "(collect seeds in the meantime) and harvest the ripe plants with mine_block.",
+        "task": "Farm the plot right next to you. A water strip runs at x=602, z=599..601; the "
+                "grass blocks at x=601,z=599..601 and x=603,z=599..601 (y=100) are the field — "
+                "they lie within 4 blocks of water, so tilled farmland stays farmland. "
+                "Steps in this order: (1) break short grass with mine_nearest "
+                "minecraft:short_grass count 6 until you hold seeds — do not clear more grass. "
+                "(2) equip the wooden hoe. (3) use_block on each of the six field blocks — "
+                "601,100,599 / 601,100,600 / 601,100,601 and 603,100,599 / 603,100,600 / "
+                "603,100,601. Stand next to the block (use_block names the cell to stand on); "
+                "tilling needs air directly above the target, so break any plant on that cell "
+                "first, and never stand on a cell you just tilled — trampling turns farmland "
+                "back into dirt. (4) equip wheat_seeds and use_block the same six coordinates "
+                "again to plant one seed on each farmland block. (5) scan_blocks "
+                "block=minecraft:wheat to confirm young plants (age=0), then wait until they "
+                "read age=7 and harvest them with mine_block. A hoe only tills dirt or "
+                "grass_block with air above — if use_block reports no effect, re-check the "
+                "coordinates instead of retrying the same block.",
         # Test setup (documented, no /give, no /summon): crop growth is driven by
         # random ticks. At the vanilla rate (3) a single wheat plant needs roughly
         # 7 x 30 min on dry farmland — far beyond the run timeout, and the nearest

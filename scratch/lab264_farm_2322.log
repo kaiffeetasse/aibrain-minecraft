@@ -1,0 +1,55 @@
+
+=== farm-wheat: Weizen anbauen ===
+  goal: Feldfrüchte ernten, Samen pflanzen und Weizen ernten.
+  start inventory (test setup): {'minecraft:wooden_hoe': 1}
+  AIBrain 'AIBrain' gespawnt bei 600.0 101.0 600.0 in minecraft:overworld
+  AIBrain-Agent gestartet: Farm the plot right next to you. A water strip runs at x=602, z=599..601; the grass blocks at x
+  … AGENT busy || task mine_nearest[minecraft:short_grass 4/6] || acting: mine_nearest[minecraft:short_grass 4/6] 
+  … AGENT busy || task mine_nearest[minecraft:short_grass 0/6] || acting: mine_nearest[minecraft:short_grass 0/6] 
+  … AGENT busy || task mine_nearest[minecraft:short_grass 5/6] || acting: mine_nearest[minecraft:short_grass 5/6] 
+  … AGENT busy || task idle || thinking (step 10/80) || acting: collect[ticks=0]
+  … AGENT busy || task idle || thinking (step 12/80) || acting: waiting for solid ground to plan to 600, 101, 600
+  … AGENT busy || task waiting for solid ground to plan to 601, 101, 599 || acting: waiting for solid ground to pl
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 600, 97, 598
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 600, 97, 598
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 600, 97, 598
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 600, 97, 598
+  … AGENT busy || task idle || thinking (step 22/80) || acting: waiting for solid ground to plan to 599, 101, 596
+  … AGENT busy || task walk[1/5] || acting: walk[1/5] || acting: waiting for solid ground to plan to 598, 101, 596
+  … AGENT busy || task idle || thinking (step 28/80) || acting: waiting for solid ground to plan to 600, 101, 600
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 600, 100, 593
+  … AGENT busy || task waiting for solid ground to plan to 600, 101, 595 || acting: waiting for solid ground to pl
+  … AGENT busy || task idle || thinking (step 37/80) || acting: waiting for solid ground to plan to 601, 101, 595
+  … AGENT busy || task idle || thinking (step 42/80) || acting: waiting for solid ground to plan to 600, 104, 598
+  … AGENT busy || task idle || thinking (step 46/80) || acting: waiting for solid ground to plan to 600, 104, 598
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 600, 102, 597
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 600, 102, 597
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 600, 102, 597
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 600, 102, 597
+  … AGENT busy || task idle || thinking (step 54/80) || acting: waiting for solid ground to plan to 601, 101, 599
+  … AGENT busy || task mine_nearest[minecraft:short_grass 0/6] || acting: mine_nearest[minecraft:short_grass 0/6] 
+  … AGENT busy || task walk[1/6] || acting: walk[1/6] || acting: waiting for solid ground to plan to 586, 94, 618
+  … AGENT busy || task idle || thinking (step 64/80) || acting: waiting for solid ground to plan to 582, 80, 616
+  … AGENT busy || task walk[34/41] || acting: walk[34/41] || acting: waiting for solid ground to plan to 568, 108,
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 568, 108, 607
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 568, 108, 607
+  … AGENT busy || task walk[1/2] || acting: walk[1/2] || acting: waiting for solid ground to plan to 568, 108, 607
+  … AGENT busy || task idle || thinking (step 66/80) || acting: waiting for solid ground to plan to 568, 108, 607
+  … AGENT busy || task mine_nearest[minecraft:short_grass 1/6] || acting: mine_nearest[minecraft:short_grass 1/6] 
+  … AGENT busy || task idle || thinking (step 72/80) || acting: mine_nearest[minecraft:short_grass 0/6]
+  … AGENT busy || task mine_nearest[minecraft:short_grass 4/12] || acting: mine_nearest[minecraft:short_grass 4/12
+  … AGENT busy || task mine_nearest[minecraft:short_grass 10/12] || acting: mine_nearest[minecraft:short_grass 10/
+  … AGENT busy || task mine_nearest[minecraft:short_grass 3/16] || acting: mine_nearest[minecraft:short_grass 3/16
+  … AGENT busy || task mine_nearest[minecraft:short_grass 9/16] || acting: mine_nearest[minecraft:short_grass 9/16
+  … AGENT busy || task mine_nearest[minecraft:short_grass 14/16] || acting: mine_nearest[minecraft:short_grass 14/
+  … AGENT busy || task mine_nearest[minecraft:short_grass 3/20] || acting: mine_nearest[minecraft:short_grass 3/20
+  … AGENT busy || task mine_nearest[minecraft:short_grass 9/20] || acting: mine_nearest[minecraft:short_grass 9/20
+  … AGENT busy || task mine_nearest[minecraft:short_grass 15/20] || acting: mine_nearest[minecraft:short_grass 15/
+  … AGENT busy || task walk[5/37] || acting: walk[5/37] || acting: waiting for solid ground to plan to 560, 113, 6
+  … AGENT busy || task walk[13/30] || acting: walk[13/30] || acting: waiting for solid ground to plan to 560, 113,
+  … AGENT busy || task walk[23/25] || acting: walk[23/25] || acting: waiting for solid ground to plan to 580, 100,
+  … AGENT busy || task walk[1/3] || acting: walk[1/3] || acting: waiting for solid ground to plan to 580, 100, 600
+  … AGENT busy || task walk[1/3] || acting: walk[1/3] || acting: waiting for solid ground to plan to 580, 100, 600
+  … AGENT busy || task walk[1/3] || acting: walk[1/3] || acting: waiting for solid ground to plan to 580, 100, 600
+  … AGENT busy || task walk[15/28] || acting: walk[15/28] || acting: waiting for solid ground to plan to 600, 101,
+  … AGENT idle || task idle || FAIL agent: step limit reached (80) || FAIL agent: step limit reached (80)
