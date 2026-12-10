@@ -351,6 +351,26 @@ export function EntryClient() {
     });
   }
 
+  async function importLauncher(file: File) {
+    setLoginError(null);
+    const text = await file.text();
+    const response = await fetch("/api/agent/import", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    const data = (await response.json()) as {
+      ok: boolean;
+      account?: { name: string; uuid: string };
+      detail?: string;
+    };
+    if (!data.ok || !data.account) {
+      setLoginError(data.detail ?? "Import fehlgeschlagen — bitte die accounts.json des Launchers wählen.");
+      return;
+    }
+    setAccount(data.account);
+  }
+
   useEffect(() => {
     if (!login) return;
     const timer = setInterval(async () => {
@@ -549,10 +569,28 @@ export function EntryClient() {
                     <p className="text-[12px] text-muted">
                       Der Agent spielt als echter Minecraft-Spieler. Dafür einmal mit Microsoft anmelden.
                     </p>
-                    <Button variant="secondary" size="sm" onClick={() => void startLogin()} className="w-fit">
-                      Mit Microsoft anmelden
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => void startLogin()} className="w-fit">
+                        Mit Microsoft anmelden
+                      </Button>
+                      <label className="cursor-pointer text-[11.5px] text-accent underline-offset-2 hover:underline">
+                        oder aus Launcher importieren
+                        <input
+                          type="file"
+                          accept=".json,application/json"
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (file) void importLauncher(file);
+                          }}
+                        />
+                      </label>
+                    </div>
                     {loginError ? <p className="text-[11px] text-danger">{loginError}</p> : null}
+                    <p className="text-[10.5px] leading-snug text-muted">
+                      Import: PrismLauncher/MultiMC <span className="font-mono">accounts.json</span> oder
+                      offizieller Launcher <span className="font-mono">launcher_accounts.json</span>.
+                    </p>
                   </div>
                 )}
               </div>

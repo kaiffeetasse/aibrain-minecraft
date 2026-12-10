@@ -45,3 +45,18 @@ Microsoft-Login noch nicht freigeschaltet ist.
 
 - Kein Bypass von Server-Regeln: der Client verhält sich wie ein normaler Spieler, inklusive
   Anti-Cheat-Grenzen. Keine Paket-Manipulation, kein „Nuker".
+
+## Befund 2026-12-10: Minecraft-API sperrt fremde Azure-Apps
+
+Device-Code, Xbox Live und XSTS laufen durch; `POST /authentication/login_with_xbox` antwortet
+**403 "Invalid app registration"**. Laut Microsoft (Q&A 5984225, 6065074) müssen fremde Client-IDs
+über **ID@Xbox** für die Minecraft-API freigegeben werden. Bis dahin ist der eigene Azure-Login für
+Minecraft unbrauchbar — unabhängig von Redirect-URIs, Public-Client-Flow oder Kontotyp.
+
+**Arbeitsweg (implementiert):** Account-Import aus dem eigenen Launcher.
+`web/src/lib/launcher-import.ts` liest PrismLauncher/MultiMC `accounts.json` und
+`launcher_accounts.json` des offiziellen Launchers, prüft den Token gegen
+`/minecraft/profile` (dieser Endpunkt ist **nicht** von der Freigabe betroffen) und speichert
+ihn (600) in `web/data/ms-accounts.json`. UI: „oder aus Launcher importieren".
+Der Token hält ~24 h; danach neu importieren. Sobald ID@Xbox freigibt, löst der Device-Code
+den Import ab.

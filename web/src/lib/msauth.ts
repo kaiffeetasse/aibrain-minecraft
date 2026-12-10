@@ -12,8 +12,9 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 
-const AUTHORITY = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
-const SCOPE = "XboxLive.signin offline_access";
+const AUTHORITY =
+  (process.env.MS_AUTHORITY ?? "https://login.microsoftonline.com/consumers/oauth2/v2.0").trim();
+const SCOPE = (process.env.MS_SCOPE ?? "XboxLive.signin offline_access").trim();
 const DATA_DIR = process.env.AIBRAIN_DATA_DIR ?? join(process.cwd(), "data");
 const STORE = join(DATA_DIR, "ms-accounts.json");
 
@@ -38,6 +39,33 @@ export function configured(): boolean {
 }
 
 const pending = new Map<string, { deviceCode: string; interval: number; expiresAt: number }>();
+const PENDING_FILE = join(DATA_DIR, "ms-pending.json");
+
+function loadPending() {
+  try {
+    const raw = JSON.parse(readFileSync(PENDING_FILE, "utf8")) as Record<
+      string,
+      { deviceCode: string; interval: number; expiresAt: number }
+    >;
+    for (const [id, entry] of Object.entries(raw)) {
+      if (entry.expiresAt > Date.now()) pending.set(id, entry);
+    }
+  } catch {
+    /* keine Datei = nichts zu laden */
+  }
+}
+
+function savePending() {
+  try {
+    mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+    writeFileSync(PENDING_FILE, JSON.stringify(Object.fromEntries(pending), null, 2), { mode: 0o600 });
+    chmodSync(PENDING_FILE, 0o600);
+  } catch {
+    /* Persistenz ist Komfort, kein Muss */
+  }
+}
+
+loadPending();
 
 function readStore(): Record<string, Stored> {
   try {
@@ -59,7 +87,23 @@ async function postForm(url: string, body: Record<string, string>) {
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(body).toString(),
   });
-  const json = (await response.json()) as Record<string, unknown>;
+  return parseJson(response);
+}
+
+/** Liest die Antwort als Text und parst sie; leere Antworten werden zur Diagnose. */
+async function parseJson(response: Response) {
+  const text = await response.text();
+  let json: Record<string, unknown> = {};
+  try {
+    json = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    throw new Error(
+      `Unerwartete Antwort (HTTP ${response.status}): ${text.slice(0, 160) || "<leer>"}`,
+    );
+  }
+  if (!text) {
+    throw new Error(`Leere Antwort von ${new URL(response.url).host} (HTTP ${response.status})`);
+  }
   return { status: response.status, json };
 }
 
@@ -80,6 +124,7 @@ export async function startDeviceLogin(): Promise<DeviceStart> {
     interval,
     expiresAt: Date.now() + Number(json.expires_in ?? 900) * 1000,
   });
+  savePending();
   return {
     id,
     userCode: String(json.user_code),
@@ -97,11 +142,19 @@ type PollResult =
   | { state: "done"; profile: MsProfile }
   | { state: "error"; detail: string };
 
+/** Pollt den zuletzt gestarteten Login (die UI hat die id evtl. nicht mehr). */
+export async function pollLatest(): Promise<PollResult> {
+  const ids = [...pending.keys()];
+  if (ids.length === 0) return { state: "expired" };
+  return pollDeviceLogin(ids[ids.length - 1]);
+}
+
 export async function pollDeviceLogin(id: string): Promise<PollResult> {
   const entry = pending.get(id);
   if (!entry) return { state: "expired" };
   if (Date.now() > entry.expiresAt) {
     pending.delete(id);
+    savePending();
     return { state: "expired" };
   }
   const { status, json } = await postForm(`${AUTHORITY}/token`, {
@@ -111,6 +164,16 @@ export async function pollDeviceLogin(id: string): Promise<PollResult> {
   });
   if (status === 200) {
     pending.delete(id);
+    savePending();
+    // Erst den MS-Refresh-Token sichern: scheitert Xbox/Minecraft, ist der
+    // Login trotzdem nicht verloren (2026-12-10: Token wurde verworfen).
+    const key = "pending-ms";
+    const store = readStore();
+    store[key] = {
+      refreshToken: String(json.refresh_token ?? ""),
+      profile: { name: key, uuid: "", accessToken: "", expiresAt: 0 },
+    };
+    writeStore(store);
     try {
       const profile = await minecraftFromMs(String(json.access_token), String(json.refresh_token ?? ""));
       return { state: "done", profile };
@@ -123,22 +186,31 @@ export async function pollDeviceLogin(id: string): Promise<PollResult> {
   if (error === "slow_down") return { state: "slow_down" };
   if (error === "expired_token") {
     pending.delete(id);
+    savePending();
     return { state: "expired" };
   }
   return { state: "error", detail: String(json.error_description ?? error ?? `HTTP ${status}`) };
 }
 
 async function xboxLive(msAccessToken: string) {
-  const { status, json } = await postForm("https://user.auth.xboxlive.com/user/authenticate", {
-    Properties: JSON.stringify({
-      AuthMethod: "RPS",
-      SiteName: "user.auth.xboxlive.com",
-      RpsTicket: `d=${msAccessToken}`,
+  // Xbox Live erwartet JSON, nicht form-urlencoded (2026-12-10: 400 mit leerem Body).
+  const response = await fetch("https://user.auth.xboxlive.com/user/authenticate", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      Properties: {
+        AuthMethod: "RPS",
+        SiteName: "user.auth.xboxlive.com",
+        RpsTicket: `d=${msAccessToken}`,
+      },
+      RelyingParty: "http://auth.xboxlive.com",
+      TokenType: "JWT",
     }),
-    RelyingParty: "http://auth.xboxlive.com",
-    TokenType: "JWT",
   });
-  if (status !== 200) throw new Error(`Xbox-Live-Anmeldung fehlgeschlagen (${status})`);
+  const { status, json } = await parseJson(response);
+  if (status !== 200) {
+    throw new Error(`Xbox-Live-Anmeldung fehlgeschlagen (${status}): ${JSON.stringify(json).slice(0, 140)}`);
+  }
   return String(json.Token);
 }
 
@@ -152,7 +224,7 @@ async function xsts(xblToken: string) {
       TokenType: "JWT",
     }),
   });
-  const json = (await response.json()) as Record<string, unknown>;
+  const { json } = await parseJson(response);
   if (!response.ok) {
     const xerr = String(json.XErr ?? "");
     const hint =
@@ -163,7 +235,12 @@ async function xsts(xblToken: string) {
           : `XSTS-Fehler ${xerr || response.status}`;
     throw new Error(hint);
   }
-  const uhs = (json.DisplayClaims as { xui: { uhs: string }[] }[])[0].xui[0].uhs;
+  // DisplayClaims ist ein Objekt {xui: [{uhs}]}, kein Array (2026-12-10).
+  const claims = json.DisplayClaims as { xui?: { uhs?: string }[] } | undefined;
+  const uhs = claims?.xui?.[0]?.uhs;
+  if (!uhs) {
+    throw new Error(`XSTS-Antwort ohne uhs: ${JSON.stringify(json).slice(0, 160)}`);
+  }
   return { token: String(json.Token), uhs };
 }
 
@@ -174,9 +251,13 @@ async function minecraftFromMs(msAccessToken: string, refreshToken: string): Pro
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ identityToken: `XBL3.0 x=${userHash.uhs};${userHash.token}` }),
   });
-  const loginJson = (await login.json()) as { access_token?: string; error?: string };
+  const loginBody = await parseJson(login);
+  const loginJson = loginBody.json as { access_token?: string; error?: string; errorMessage?: string };
   if (!login.ok || !loginJson.access_token) {
-    throw new Error(`Minecraft-Login fehlgeschlagen: ${loginJson.error ?? login.status}`);
+    throw new Error(
+      `Minecraft-Login fehlgeschlagen (${login.status}): ` +
+        `${loginJson.error ?? ""} ${loginJson.errorMessage ?? ""} ${JSON.stringify(loginJson).slice(0, 200)}`.trim(),
+    );
   }
   const accessToken = loginJson.access_token;
   const profileResponse = await fetch("https://api.minecraftservices.com/minecraft/profile", {
@@ -200,7 +281,7 @@ async function minecraftFromMs(msAccessToken: string, refreshToken: string): Pro
 
 export function savedAccount(): { name: string; uuid: string } | null {
   const store = readStore();
-  const first = Object.values(store)[0];
+  const first = Object.entries(store).find(([key, value]) => !key.startsWith("pending") && value.profile.uuid)?.[1];
   return first ? { name: first.profile.name, uuid: first.profile.uuid } : null;
 }
 
@@ -230,4 +311,27 @@ export async function refreshAccount(name: string): Promise<MsProfile | null> {
     return null;
   }
   return minecraftFromMs(String(json.access_token), String(json.refresh_token ?? entry.refreshToken));
+}
+
+/** Wiederholt die Minecraft-Kette mit dem gesicherten MS-Token (ohne neuen Code). */
+export async function retryWithSavedMsToken(): Promise<{ ok: boolean; detail?: string; name?: string }> {
+  const store = readStore();
+  const entry = store["pending-ms"];
+  if (!entry?.refreshToken) return { ok: false, detail: "kein gesicherter Microsoft-Token" };
+  const { status, json } = await postForm(`${AUTHORITY}/token`, {
+    client_id: clientId(),
+    grant_type: "refresh_token",
+    refresh_token: entry.refreshToken,
+    scope: SCOPE,
+  });
+  if (status !== 200) {
+    return { ok: false, detail: `Microsoft-Refresh fehlgeschlagen (${status}): ${JSON.stringify(json).slice(0, 140)}` };
+  }
+  const profile = await minecraftFromMs(
+    String(json.access_token),
+    String(json.refresh_token ?? entry.refreshToken),
+  );
+  delete store["pending-ms"];
+  writeStore(store);
+  return { ok: true, name: profile.name };
 }
