@@ -7,6 +7,7 @@ import { connection } from "next/server";
 
 import { ClientRun, clearRun, dataDir, killGroup, pidAlive, readRun, repoRoot, startTaskProcess, writeRun } from "@/lib/agent-run";
 import { appendAudit, shortIp } from "@/lib/audit";
+import { pickFreePort } from "@/lib/client-port";
 import { parseEntryAddress } from "@/lib/entry";
 import { guard } from "@/lib/guard";
 import { clientIp } from "@/lib/ratelimit";
@@ -48,8 +49,13 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "token_expired", detail: "Bitte erneut mit Microsoft anmelden." }, { status: 401 });
   }
 
-  // Ein Client pro Web-Prozess: ein alter Lauf (auch ein hängender) wird beendet.
+  // Ein Client pro Web-Prozess: ein alter Lauf (auch ein hängender) wird beendet —
+  // außer es ist der Dienst-Client (`aibrain-client.service`): den hält systemd,
+  // ein Kill auf seine MainPID startet ihn nur neu (Known Issue 31).
   const previous = readRun();
+  const previousIsService =
+    previous?.mode === "service" ||
+    (previous?.mode === undefined && previous?.server === CLIENT_SERVER && previous?.account === CLIENT_ACCOUNT);
   const previousTask = previous?.task?.pid;
   if (typeof previousTask === "number" && pidAlive(previousTask)) {
     killGroup(previousTask);
@@ -63,7 +69,7 @@ export async function POST(request: Request) {
       ip: shortIp(clientIp(request)),
     });
   }
-  if (previous && pidAlive(previous.pid)) {
+  if (previous && !previousIsService && pidAlive(previous.pid)) {
     killGroup(previous.pid);
     for (let waited = 0; waited < 20 && pidAlive(previous.pid); waited += 1) {
       await new Promise((resolve) => setTimeout(resolve, 250));
@@ -81,7 +87,10 @@ export async function POST(request: Request) {
   // Ein Account = ein Client. Der Client läuft als eigener Dienst, damit ein
   // Web-Deploy ihn nicht mitreißt und der Wachhund ihn neu starten kann.
   let pid = 0;
+  let port = CLIENT_PORT;
+  let mode: ClientRun["mode"] = "spawn";
   if (parsed.value.address === CLIENT_SERVER && account.name === CLIENT_ACCOUNT) {
+    mode = "service";
     execFileSync("sudo", ["-n", "systemctl", "restart", CLIENT_SERVICE], { stdio: "ignore" });
     for (let attempt = 0; attempt < 10; attempt++) {
       const value = Number(
@@ -94,6 +103,9 @@ export async function POST(request: Request) {
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
   } else {
+    // Der Dienst behält 18799; ein Spawn nimmt den ersten freien Port darüber,
+    // sonst stirbt der zweite Client beim Binden (Known Issue 31).
+    port = await pickFreePort(CLIENT_PORT);
     const logFd = openSync(join(dataDir(), "client.log"), "a");
     const child = spawn(
       "python3",
@@ -103,7 +115,7 @@ export async function POST(request: Request) {
         "--server", parsed.value.address,
         "--username", account.name,
         "--account-file", file,
-        "--port", String(CLIENT_PORT),
+        "--port", String(port),
       ],
       { cwd: repoRoot(), detached: true, stdio: ["ignore", logFd, logFd] },
     );
@@ -114,7 +126,8 @@ export async function POST(request: Request) {
   const run: ClientRun = {
     pid,
     server: parsed.value.address,
-    port: CLIENT_PORT,
+    port,
+    mode,
     account: account.name,
     startedAt: Date.now(),
     task: task ? { text: task, status: "queued", firstLine: 0 } : null,

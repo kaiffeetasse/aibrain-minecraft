@@ -33,7 +33,7 @@
 | 24 | Schleife ohne Fortschritt verbrennt LLM-Budget (B2-Ausreißer: 200 Calls / 3,9 Mio Tokens / 0,69 USD ohne Erfolg) | Server-Mod | mittel |
 | 25 | `gather_wood` lässt Stämme über Reichweite stehen (Dschungel-Megabäume, 2×2 bis y+20): keine Säule aus Füllmaterial | Server-Mod | mittel |
 | 29 | Reflex-FIGHT endet mit `no path`, wenn Rückstoß den Mob über eine Kante schiebt; der Mob überlebt mit 1,5 HP und wird erst im nächsten Scan erneut angegriffen | Server-Mod | niedrig |
-| 31 | Ein Web-Start für einen **anderen** Server als `mc.kai.gg` beendet den Dienst-Client nicht und startet einen zweiten auf Port 18799 | Web/Connector | hoch |
+| 31 | ~~Ein Web-Start für einen anderen Server startet einen zweiten Client auf Port 18799~~ — behoben 2026-12-10 (Spawns nehmen den ersten freien Port ab 18799+1, Dienst bleibt unangetastet) | Web/Connector | erledigt |
 
 ---
 
@@ -569,9 +569,31 @@ oder weiter entfernte Startpunkte nutzen; für Einzelbelege reicht ein frischer 
 Nachpflanzen (`/place`-Setzlinge + `bone_meal`, dokumentiert) erweitern. Serien-ACs (TOK-3 AC6,
 TOK-2 10er-Läufe) sind ohne reproduzierbare Welt nicht ehrlich messbar.
 
-## 31. Zweiter Server im Web-Einstieg: Port 18799 doppelt belegt
+## 31. Zweiter Server im Web-Einstieg: Port 18799 doppelt belegt — behoben (2026-12-10)
 
-**Symptom (im Codepfad gesehen, 2026-12-10, nicht live gefahren):** `/api/agent/start` mit einer Adresse
+**Behoben 2026-12-10 20:15.** Zwei Änderungen, beide live gefahren:
+
+1. `web/src/lib/client-port.ts` (`portFree`, `pickFreePort`): ein Spawn bekommt den ersten freien
+   Port ab `18799+1`, geprüft per echtem Binden auf 127.0.0.1. Der Dienst-Client behält 18799.
+2. `/api/agent/start` merkt sich `mode: "service" | "spawn"` im Lauf und beendet den Vorlauf nur
+   noch, wenn er selbst gespawnt wurde — vorher killte die Route den systemd-MainPID des Dienstes,
+   worauf systemd ihn neu startete, während der neue Client auf denselben Port wollte.
+   `scripts/launch_fabric.py` prüft den Port vor dem Java-Start und bricht mit einem lesbaren Satz ab,
+   statt tief im Spielstart zu sterben.
+3. Regression der Gegenrichtung: `mc.kai.gg` + `SuperAnii` nimmt weiter den Dienst-Zweig
+   (`mode: "service"`, Port 18799, `systemctl restart`).
+
+**Live-Beleg (Produktion `:3101`, Dienst lief durchgehend auf 18799):** `POST /api/agent/start`
+mit `127.0.0.1:25567` → **200**, `port: 18800`, `mode: spawn`; der gespawnte Client band 18800
+(`/state` antwortete), der Dienst blieb auf 18799 mit **unveränderter PID 1262116**. Zweiter Start
+mit `127.0.0.1:25568`, während 18800 noch belegt war → **18801**, Client band 18801 (`/state`),
+kein Fehler im Spiel-Log. Danach `mc.kai.gg` → `mode: service`, 18799 wieder belegt,
+`aibrain-client.service` active. 193 Vitest (5 neu: `portFree`, Vorrang des Dienst-Ports, zwei
+Starts hintereinander, kein freier Port), `tsc`/ESLint 0, `deploy_web.sh` grün (Smoke 8/8,
+`/connect` 307); Einstieg unverändert zwei Eingaben, 0 4xx, 0 Console-Fehler, 1440 `1440/1440`,
+390 `390/390` (`docs/web/issue31-entry-{1440,390}.png`).
+
+**Symptom (im Codepfad gesehen, 2026-12-10, damals nicht live gefahren):** `/api/agent/start` mit einer Adresse
 ≠ `mc.kai.gg` (oder einem anderen Account als `SuperAnii`) nimmt den Dienst-Zweig nicht, sondern spawnt
 `scripts/launch_fabric.py --port 18799`. Der Dienst `aibrain-client.service` hält diesen Port bereits
 (Java-Client, `-Dconnector.port=18799`); `launch_fabric.py` prüft die Belegung nicht. Gleichzeitig beendet
@@ -580,9 +602,7 @@ Java-Client; systemd startet den Dienst derweil neu.
 
 **Ursache:** ein einziger Port für „den Dienst-Client" und „einen pro Auftrag gestarteten Client".
 
-**Workaround:** nur `mc.kai.gg` mit dem hinterlegten Account starten; für andere Server den Dienst vorher
-stoppen (`systemctl stop aibrain-client`) — dann läuft der gespawnte Client auf 18799.
+**Workaround (entfällt):** war „nur `mc.kai.gg` starten oder den Dienst vorher stoppen“. Nicht mehr nötig.
 
-**Nächster Schritt:** pro Lauf einen freien Port wählen (Dienst behält 18799, Spawns bekommen
-18799+1 …) und im Start-Pfad den Dienst nur über systemd anfassen, wenn Adresse/Account passen; dazu ein
-Test, der zwei Adressen hintereinander startet.
+**Test:** `web/src/lib/__tests__/client-port.test.ts` (belegter Dienst-Port wird übersprungen, zwei
+Starts hintereinander bekommen verschiedene Ports) plus der Live-Lauf oben mit zwei Adressen nacheinander.

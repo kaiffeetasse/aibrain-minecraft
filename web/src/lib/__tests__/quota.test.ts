@@ -16,6 +16,9 @@ beforeEach(() => {
   process.env.AIBRAIN_USAGE_FILE = path.join(dir, "state", "usage.jsonl");
   process.env.AIBRAIN_FREE_HOSTS = "127.0.0.1, play.example.org";
   delete process.env.AIBRAIN_FREE_MAX_RUNTIME_MS;
+  // Ein aus der Shell exportiertes AIBRAIN_QUOTA_DISABLED (z. B. nach `. .secrets/aibrain-web.env`)
+  // machte diese Fälle still grün-los: der 21. Start ging durch. Die Tests prüfen die harte Grenze.
+  delete process.env.AIBRAIN_QUOTA_DISABLED;
 });
 
 afterEach(() => {

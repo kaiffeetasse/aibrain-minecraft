@@ -1555,3 +1555,12 @@ Offen und belegt: in einer Felsschlucht kommt der Bot nicht heraus, weil Walk-Ro
 ein 2-Block-Absatz ohne Sprung/Pillar unerreichbar ist. Das ist der nächste konkrete Blocker für AC4,
 nicht ein Planungsfehler: der Lauf endet jetzt mit `blocked:true`, Position, Restdistanz und
 `strategies:["direct","budget_retry","waypoints","detour"]` — nicht mehr mit „no path".
+
+## 2026-12-10 — Ein Port für zwei Rollen ist ein Bug, kein Detail (Known Issue 31)
+
+Dienst-Client und pro Auftrag gespawnter Client teilten sich 18799. Der zweite Start starb beim Binden,
+sichtbar wurde nur „Client nicht erreichbar" — dieselbe Fehlerklasse wie ein hartkodierter Display-Name:
+**Ressourcen, die zwei Lebenszyklen haben, brauchen zwei Namen.** Jetzt wählt der Spawn den ersten freien
+Port ab 18799+1 per echtem Bind-Test (nicht „PID lebt?" — das sagt nichts über den Port), der Lauf merkt
+sich seine Herkunft (`mode`), und der Start-Pfad killt nur, was er selbst gestartet hat. Wer fremde
+Prozesse über ihre MainPID beendet, kämpft gegen den Supervisor, der sie neu startet.

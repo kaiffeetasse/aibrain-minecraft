@@ -131,9 +131,12 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
   **Tab sofort zu**, Client nach 24 s im Spiel, **27,1 s** bis `PASS: 1/1 minecraft:sand gesammelt`;
   Chat zeigt 19:59 (echt) statt 20:00. Screenshots `docs/web/web8-entry-fresh-{1440,390}.png`,
   `docs/web/web8-prod-chat-{1440,390}.png`.
-- **Grenze (Known Issue 31):** ein Start für einen anderen Server als `mc.kai.gg` beendet den Dienst-Client
-  nicht sauber und startet einen zweiten Client auf demselben Port 18799 — im Codepfad gesehen, nicht live
-  gefahren.
+- **Known Issue 31 geschlossen (2026-12-10 20:15):** ein Start für einen anderen Server bekam früher Port
+  18799, den der Dienst hält. Jetzt nimmt jeder Spawn den ersten freien Port ab 18799+1
+  (`web/src/lib/client-port.ts`), der Lauf merkt sich `mode: "service" | "spawn"` und die Route killt den
+  Dienst-MainPID nicht mehr; `launch_fabric.py` bricht bei belegtem Port lesbar ab. Live: `127.0.0.1:25567`
+  → 18800, zweiter Start bei belegtem 18800 → 18801, Dienst durchgehend auf 18799 mit unveränderter PID,
+  danach `mc.kai.gg` → wieder Dienst-Zweig; 193 Vitest, `deploy_web.sh` grün.
 
 ### Zuletzt live geprüft — 2026-12-10 17:15–17:30 (WEB-8: erster Aufruf ohne 401)
 

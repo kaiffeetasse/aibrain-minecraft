@@ -29,6 +29,8 @@ export type ClientRun = {
   pid: number;
   server: string;
   port: number;
+  /** `service` = `aibrain-client.service` (Port 18799, von systemd gehalten). */
+  mode?: "service" | "spawn";
   account: string;
   startedAt: number;
   task?: TaskRecord | null;

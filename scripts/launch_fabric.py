@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import shutil
+import socket
 import subprocess
 import time
 from pathlib import Path
@@ -45,6 +46,23 @@ def maven_path(name: str) -> str:
     group, artifact, version = parts[0], parts[1], parts[2]
     classifier = f"-{parts[3]}" if len(parts) > 3 else ""
     return f"{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}{classifier}.jar"
+
+
+def port_in_use(port: int, host: str) -> bool:
+    """Kann ein Client diesen API-Port noch binden?
+
+    Known Issue 31: der Dienst-Client hält 18799. Ein zweiter Launch auf demselben
+    Port starb bisher tief im Spiel-Start mit einer nichtssagenden Java-Meldung;
+    jetzt bricht der Start sofort mit einem lesbaren Satz ab.
+    """
+    probe = "0.0.0.0" if host in ("", "127.0.0.1") else host
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind((probe, port))
+        except OSError:
+            return True
+    return False
 
 
 def find_free_display(limit: int = 40) -> tuple[str, subprocess.Popen] | None:
@@ -102,6 +120,12 @@ def main() -> int:
         help="JSON mit {name, uuid, access_token} (z. B. ~/.secrets/mc-account.json); ohne: offline, accessToken 0",
     )
     args = parser.parse_args()
+
+    if port_in_use(args.port, args.bind):
+        raise SystemExit(
+            f"Port {args.port} ist belegt (Dienst-Client oder ein anderer Client läuft) "
+            f"— einen freien Port mit --port wählen"
+        )
 
     root = Path(args.root).resolve()
     mc = args.mc
