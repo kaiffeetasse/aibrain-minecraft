@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { loginWithToken } from "@/lib/client-auth";
 import { describeError } from "@/lib/error-text";
-import { activityText, agentLogLine, cleanTask, clientPhase, parseEntryAddress, plainDisconnect } from "@/lib/entry";
+import { activityText, agentLogLine, cleanTask, clientPhase, parseEntryAddress, plainDisconnect, RUN_STORAGE_KEY, shouldResumeRun, clockTime } from "@/lib/entry";
 
 /**
  * WEB-8: der Ein-Feld-Einstieg — heute über den Client-Agenten (CON-3).
@@ -48,8 +48,8 @@ type Ping =
 
 let msgId = 0;
 
-function stamp(): string {
-  return new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+function stamp(at?: number): string {
+  return clockTime(at);
 }
 
 function elapsed(since: number): string {
@@ -84,6 +84,7 @@ export function EntryClient() {
   const [busy, setBusy] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [run, setRun] = useState<Run | null>(null);
+  const [idleRun, setIdleRun] = useState<Run | null>(null);
   const [status, setStatus] = useState<ClientStatus | null>(null);
   const [ping, setPing] = useState<Ping>({ state: "idle" });
   const [drawer, setDrawer] = useState(false);
@@ -93,8 +94,8 @@ export function EntryClient() {
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const tokenRef = useRef<HTMLInputElement | null>(null);
 
-  const push = useCallback((role: Msg["role"], text: string) => {
-    setMessages((all) => [...all, { id: (msgId += 1), role, text, at: stamp() }]);
+  const push = useCallback((role: Msg["role"], text: string, at?: number) => {
+    setMessages((all) => [...all, { id: (msgId += 1), role, text, at: stamp(at) }]);
   }, []);
 
   const authHeader = useCallback((): Record<string, string> => (token ? { "x-aibrain-token": token } : {}), [token]);
@@ -124,19 +125,37 @@ export function EntryClient() {
       .catch(() => undefined);
   }, []);
 
-  // Ein Lauf, der noch läuft (Reload, zweiter Tab): Chat direkt wieder öffnen.
+  // Ein Lauf übernimmt die Seite nur, wenn er gerade arbeitet oder aus diesem
+  // Tab stammt (Reload). Ein beendeter Lauf eines früheren Besuchers erscheint
+  // als Zeile, nicht als Chat — die Startseite bleibt der Einstieg (WEB-8 AC1).
   useEffect(() => {
+    const own = typeof window === "undefined" ? null : window.sessionStorage.getItem(RUN_STORAGE_KEY);
     void fetch("/api/agent/status", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: ClientStatus | null) => {
         if (!data?.ok || !data.running || !data.server) return;
-        setRun({ server: data.server, account: data.account ?? "", startedAt: data.startedAt });
+        const info: Run = { server: data.server, account: data.account ?? "", startedAt: data.startedAt };
+        if (!shouldResumeRun(data, own)) {
+          setIdleRun(info);
+          setAddress((current) => current || info.server);
+          return;
+        }
+        setRun(info);
         // Kein „Bin auf …"-Gruß für einen Lauf, der schon vor dem Reload lief.
         if (clientPhase(data.connection) === "play") playSeen.current = true;
         push("agent", `Der Client für ${data.server} läuft noch. Ich lese den Stand ein …`);
       })
       .catch(() => undefined);
   }, [push]);
+
+  function continueRun() {
+    if (!idleRun) return;
+    setRun(idleRun);
+    setIdleRun(null);
+    playSeen.current = true;
+    if (typeof window !== "undefined") window.sessionStorage.setItem(RUN_STORAGE_KEY, String(idleRun.startedAt ?? ""));
+    push("agent", `Der Client für ${idleRun.server} läuft noch. Ich lese den Stand ein …`);
+  }
 
   async function startLogin() {
     setLoginError(null);
@@ -278,6 +297,7 @@ export function EntryClient() {
       if (typeof data.startedAt === "number" && data.startedAt !== run.startedAt) {
         setRun(null);
         setStatus(null);
+        if (typeof window !== "undefined") window.sessionStorage.removeItem(RUN_STORAGE_KEY);
         push("agent", "Ein anderer Lauf hat diesen Client übernommen. Fang oben neu an, wenn du wieder dran bist.");
         return;
       }
@@ -287,7 +307,7 @@ export function EntryClient() {
         if (line.i < lastLine.current) continue;
         lastLine.current = line.i + 1;
         const parsed = agentLogLine(line.text);
-        if (parsed) push("agent", parsed.text);
+        if (parsed) push("agent", parsed.text, line.at);
       }
       if (typeof data.next === "number" && data.next > lastLine.current) lastLine.current = data.next;
 
@@ -354,11 +374,10 @@ export function EntryClient() {
     playSeen.current = false;
     setStatus(null);
     setMessages([]);
-    setRun({
-      server: data.run?.server ?? parsed.value.address,
-      account: account.name,
-      startedAt: data.run?.startedAt ?? Date.now(),
-    });
+    setIdleRun(null);
+    const startedAt = data.run?.startedAt ?? Date.now();
+    if (typeof window !== "undefined") window.sessionStorage.setItem(RUN_STORAGE_KEY, String(startedAt));
+    setRun({ server: data.run?.server ?? parsed.value.address, account: account.name, startedAt });
     setTask("");
     if (clean) push("user", clean);
     push(
@@ -399,6 +418,8 @@ export function EntryClient() {
       setRun(null);
       setStatus(null);
       setMessages([]);
+      setIdleRun(null);
+      if (typeof window !== "undefined") window.sessionStorage.removeItem(RUN_STORAGE_KEY);
       setDrawer(false);
     } else {
       push("agent", "Angehalten. Sag mir, was als Nächstes passieren soll.");
@@ -467,6 +488,21 @@ export function EntryClient() {
             <p className="mt-2 text-[13px] leading-relaxed text-muted">
               Server-Adresse eintragen, sagen was er tun soll — Blockmate verbindet sich und legt los.
             </p>
+
+            {idleRun ? (
+              <div
+                className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[8px] border border-line bg-surface-2 px-3 py-2 text-[12px] text-muted"
+                data-testid="entry-idle-run"
+              >
+                <span className="min-w-0 flex-1">
+                  Der Client läuft noch auf <span className="font-mono text-fg">{idleRun.server}</span>. Eine neue Aufgabe
+                  startet ihn neu.
+                </span>
+                <button type="button" onClick={continueRun} className="text-accent underline-offset-2 hover:underline">
+                  Weiter im Chat
+                </button>
+              </div>
+            ) : null}
 
             <div className="mt-6 flex flex-col gap-4 rounded-[10px] border border-line bg-surface p-4 sm:p-5">
               <div className="rounded-[8px] border border-line bg-surface-2 p-3">

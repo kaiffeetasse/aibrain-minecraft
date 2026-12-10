@@ -33,6 +33,7 @@
 | 24 | Schleife ohne Fortschritt verbrennt LLM-Budget (B2-Ausreißer: 200 Calls / 3,9 Mio Tokens / 0,69 USD ohne Erfolg) | Server-Mod | mittel |
 | 25 | `gather_wood` lässt Stämme über Reichweite stehen (Dschungel-Megabäume, 2×2 bis y+20): keine Säule aus Füllmaterial | Server-Mod | mittel |
 | 29 | Reflex-FIGHT endet mit `no path`, wenn Rückstoß den Mob über eine Kante schiebt; der Mob überlebt mit 1,5 HP und wird erst im nächsten Scan erneut angegriffen | Server-Mod | niedrig |
+| 31 | Ein Web-Start für einen **anderen** Server als `mc.kai.gg` beendet den Dienst-Client nicht und startet einen zweiten auf Port 18799 | Web/Connector | hoch |
 
 ---
 
@@ -567,3 +568,21 @@ oder weiter entfernte Startpunkte nutzen; für Einzelbelege reicht ein frischer 
 **Nächster Schritt:** OPS-1 (Template-Reset je Lauf) umsetzen oder `bench.py --reset` um ein
 Nachpflanzen (`/place`-Setzlinge + `bone_meal`, dokumentiert) erweitern. Serien-ACs (TOK-3 AC6,
 TOK-2 10er-Läufe) sind ohne reproduzierbare Welt nicht ehrlich messbar.
+
+## 31. Zweiter Server im Web-Einstieg: Port 18799 doppelt belegt
+
+**Symptom (im Codepfad gesehen, 2026-12-10, nicht live gefahren):** `/api/agent/start` mit einer Adresse
+≠ `mc.kai.gg` (oder einem anderen Account als `SuperAnii`) nimmt den Dienst-Zweig nicht, sondern spawnt
+`scripts/launch_fabric.py --port 18799`. Der Dienst `aibrain-client.service` hält diesen Port bereits
+(Java-Client, `-Dconnector.port=18799`); `launch_fabric.py` prüft die Belegung nicht. Gleichzeitig beendet
+die Route den Vorlauf über `previous.pid` — das ist der MainPID von `xvfb-run`, nicht zwingend der
+Java-Client; systemd startet den Dienst derweil neu.
+
+**Ursache:** ein einziger Port für „den Dienst-Client" und „einen pro Auftrag gestarteten Client".
+
+**Workaround:** nur `mc.kai.gg` mit dem hinterlegten Account starten; für andere Server den Dienst vorher
+stoppen (`systemctl stop aibrain-client`) — dann läuft der gespawnte Client auf 18799.
+
+**Nächster Schritt:** pro Lauf einen freien Port wählen (Dienst behält 18799, Spawns bekommen
+18799+1 …) und im Start-Pfad den Dienst nur über systemd anfassen, wenn Adresse/Account passen; dazu ein
+Test, der zwei Adressen hintereinander startet.

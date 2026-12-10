@@ -57,6 +57,36 @@ export function parseEntryAddress(input: string, rconPortOverride?: number | nul
   };
 }
 
+/** Was `/api/agent/status` über einen laufenden Client sagt (nur die Felder, die hier zählen). */
+export type ResumeStatus = {
+  running?: boolean;
+  startedAt?: number;
+  task?: { status?: string; active?: boolean } | null;
+} | null;
+
+/** Kennung eines Laufs im Tab, damit ein Reload den Chat wiederfindet. */
+export const RUN_STORAGE_KEY = "bm_run_started";
+
+/**
+ * WEB-8: Beim Laden übernimmt die Seite einen Lauf nur, wenn er gerade arbeitet
+ * (queued/läuft) oder aus diesem Tab stammt. Ein beendeter Lauf eines früheren
+ * Besuchers darf nicht als eigener Chat erscheinen — sonst zeigt die Startseite
+ * fremde Aufgaben mit frischen Zeitstempeln statt des Einstiegs.
+ */
+export function shouldResumeRun(status: ResumeStatus, ownRunStartedAt: string | null): boolean {
+  if (!status?.running) return false;
+  const task = status.task;
+  if (task && (task.status === "queued" || task.active === true)) return true;
+  if (!ownRunStartedAt) return false;
+  return String(status.startedAt ?? "") === ownRunStartedAt;
+}
+
+/** Unix-ms → „19:30" (deutsche Uhrzeit wie im Chat); ohne Wert die aktuelle Zeit. */
+export function clockTime(at: number | null | undefined): string {
+  const value = typeof at === "number" && Number.isFinite(at) ? at : Date.now();
+  return new Date(value).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+}
+
 export const DEFAULT_BOT = "AIBrain";
 
 /** Task text for `aibrain task` (server rejects quotes/newlines, max 500). */

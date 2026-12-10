@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-10, 18:15 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-10, 20:05 · letzter Commit siehe `git log -1`
 > **BOT-12 (P0) in Arbeit:** `Navigator.ladder` + `MoveToTask` eskalieren direkter Plan → Budget-Retry
 > → Etappen → **Befreiungsstufe `digout`** → Umweg und enden mit `blocked:true` + Beleg statt „no path".
 > Die Walk-Stufen dürfen nur 120 000 der 240 000 Leiter-Knoten verbrauchen (`Navigator.walkLimit`),
@@ -116,6 +116,24 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
   erfinden. **AC3** (Positionswechsel im DOM während eines echten `goto`) bleibt am Kern-Track-Blocker:
   `aibrain goto` wird quittiert, der Bot bewegt sich nicht; die UI-Mechanik selbst ist belegt
   (`tile-pos` `101 65 -20` → `104 65 -20`, `map-trail` 1 → 4 Punkte bei bewegtem Bot, ohne Reload).
+
+### Zuletzt live geprüft — 2026-12-10 19:55–20:05 (WEB-8: Startseite wieder Einstieg, Erstauftrag ohne Tab)
+
+- **Fehler:** `/` zeigte jedem neuen Browser den **beendeten** Lauf des letzten Besuchers als Chat, und der
+  Replay stempelte alte Zeilen mit der aktuellen Uhrzeit (19:30-Lauf erschien als 19:57). Ursache: der
+  Mount-Effekt übernahm **jeden** lebenden Client, `push()` nahm immer `Date.now()`.
+- **Jetzt:** Übernahme nur, wenn der Auftrag gerade arbeitet (queued/aktiv) oder der Lauf aus diesem Tab
+  stammt (`bm_run_started` in sessionStorage); sonst Einstieg mit vorausgefüllter Adresse und einer Zeile
+  „Der Client läuft noch auf … · Weiter im Chat". Chatzeilen tragen den echten Log-Zeitstempel (`line.at`).
+- **Beleg:** 188 Vitest (6 neu: `shouldResumeRun`, `clockTime`), `tsc`/ESLint 0, `deploy_web.sh` grün
+  (Smoke 8/8, `/connect` 307); frischer Context gegen `:3101`: zwei Eingaben, 0 4xx/5xx, 0 Console-Fehler,
+  1440 `1440/1440`, 390 `390/390`, GeistSans 13,5 px; echter Lauf „hole 1 sand": 0,6 s abgeschickt,
+  **Tab sofort zu**, Client nach 24 s im Spiel, **27,1 s** bis `PASS: 1/1 minecraft:sand gesammelt`;
+  Chat zeigt 19:59 (echt) statt 20:00. Screenshots `docs/web/web8-entry-fresh-{1440,390}.png`,
+  `docs/web/web8-prod-chat-{1440,390}.png`.
+- **Grenze (Known Issue 31):** ein Start für einen anderen Server als `mc.kai.gg` beendet den Dienst-Client
+  nicht sauber und startet einen zweiten Client auf demselben Port 18799 — im Codepfad gesehen, nicht live
+  gefahren.
 
 ### Zuletzt live geprüft — 2026-12-10 17:15–17:30 (WEB-8: erster Aufruf ohne 401)
 

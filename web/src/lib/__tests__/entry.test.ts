@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanTask, liveActivity, liveView, needsUpgrade, parseAgentLine, parseEntryAddress, parseStatusLine, plainActivity } from "../entry";
+import { cleanTask, clockTime, liveActivity, liveView, needsUpgrade, parseAgentLine, parseEntryAddress, parseStatusLine, plainActivity, shouldResumeRun } from "../entry";
 
 describe("parseEntryAddress (WEB-8)", () => {
   it("derives the RCON port from a bare host", () => {
@@ -188,5 +188,32 @@ describe("liveView (WEB-3 3b)", () => {
     const offline = liveView({ online: false, agent: { state: "unknown", detail: "no connection" }, bot: null });
     expect(offline.online).toBe(false);
     expect(offline.pos).toBeNull();
+  });
+});
+
+describe("shouldResumeRun (WEB-8: fremde, beendete Läufe nicht als Chat zeigen)", () => {
+  it("nimmt einen laufenden Auftrag an, auch ohne Tab-Kennung", () => {
+    expect(shouldResumeRun({ running: true, startedAt: 1, task: { status: "running", active: true } }, null)).toBe(true);
+    expect(shouldResumeRun({ running: true, startedAt: 1, task: { status: "queued" } }, null)).toBe(true);
+  });
+
+  it("lässt einen beendeten Lauf fremder Tabs beim Einstieg", () => {
+    expect(shouldResumeRun({ running: true, startedAt: 1, task: { status: "done", active: false } }, null)).toBe(false);
+    expect(shouldResumeRun({ running: true, startedAt: 1, task: { status: "done" } }, "2")).toBe(false);
+  });
+
+  it("findet den eigenen Lauf nach einem Reload wieder", () => {
+    expect(shouldResumeRun({ running: true, startedAt: 42, task: { status: "done" } }, "42")).toBe(true);
+  });
+
+  it("nimmt keinen Lauf an, wenn der Client nicht läuft", () => {
+    expect(shouldResumeRun({ running: false }, "42")).toBe(false);
+    expect(shouldResumeRun(null, "42")).toBe(false);
+  });
+});
+
+describe("clockTime", () => {
+  it("formatiert echte Zeitstempel als HH:MM", () => {
+    expect(clockTime(new Date(2026, 11, 10, 19, 30).getTime())).toBe("19:30");
   });
 });
