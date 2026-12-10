@@ -46,6 +46,24 @@ export function rconConfig() {
   return { host: HOST, port: PORT, configured: PASSWORD.length > 0 };
 }
 
+/**
+ * The env-configured server as an explicit target. WEB-3 3c reads history and
+ * queue for the classic console (env target + token) just like for a WEB-8
+ * session — both paths end in the same `rconWith`.
+ */
+export function envTarget(): RconTarget | null {
+  if (PASSWORD) return { host: HOST, port: PORT, password: PASSWORD };
+  // The console also runs without AIBRAIN_RCON_* — the entry page then uses
+  // the default server (AIBRAIN_DEFAULT_RCON_*, e.g. the LAN box). Read-only
+  // views follow that same default instead of showing "not configured".
+  const host = (process.env.AIBRAIN_DEFAULT_RCON_HOST ?? "").trim();
+  const portRaw = (process.env.AIBRAIN_DEFAULT_RCON_PORT ?? "").trim();
+  const password = (process.env.AIBRAIN_DEFAULT_RCON_PASSWORD ?? "").trim();
+  const port = Number(portRaw || 25575);
+  if (!host || !password || !Number.isFinite(port)) return null;
+  return { host, port, password };
+}
+
 export type RconTarget = { host: string; port: number; password: string };
 
 /**
@@ -101,49 +119,9 @@ export async function rconWith(target: RconTarget, command: string, timeoutMs = 
 }
 
 export async function rcon(command: string, timeoutMs = 5000): Promise<string> {
-  if (!PASSWORD) {
+  const target = envTarget();
+  if (!target) {
     throw new Error("RCON password not configured");
   }
-  return new Promise<string>((resolve, reject) => {
-    const socket = net.createConnection({ host: HOST, port: PORT });
-    let buffer = Buffer.alloc(0);
-    let authenticated = false;
-    let answer = "";
-    let settled = false;
-
-    const finish = (error?: Error) => {
-      if (settled) return;
-      settled = true;
-      socket.destroy();
-      if (error) reject(error);
-      else resolve(answer.trim());
-    };
-
-    socket.setTimeout(timeoutMs, () => finish(new Error("RCON timeout")));
-    socket.on("error", (error) => finish(error));
-    socket.on("connect", () => socket.write(encode(1, TYPE_AUTH, PASSWORD)));
-    socket.on("data", (chunk) => {
-      buffer = Buffer.concat([buffer, chunk]);
-      const { packets, rest } = readPackets(buffer);
-      buffer = Buffer.from(rest);
-      for (const packet of packets) {
-        if (!authenticated) {
-          if (packet.id === -1) {
-            finish(new Error("RCON authentication failed"));
-            return;
-          }
-          if (packet.type === TYPE_AUTH_RESPONSE || packet.id === 1) {
-            authenticated = true;
-            socket.write(encode(2, TYPE_COMMAND, command));
-          }
-          continue;
-        }
-        if (packet.type === TYPE_RESPONSE) {
-          answer += packet.body;
-          // Give the server one more tick to send a trailing empty packet.
-          setTimeout(() => finish(), 60);
-        }
-      }
-    });
-  });
+  return rconWith(target, command, timeoutMs);
 }

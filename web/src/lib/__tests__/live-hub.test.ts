@@ -145,7 +145,7 @@ describe("createLiveHub", () => {
     off();
   });
 
-  it("fetches new events once per sequence step and pushes them as frames", async () => {
+  it("streams only events that are new after connecting (no replay of old work)", async () => {
     let seq = 1;
     const hub = createLiveHub({
       poll: async () => frame([0, 64, 0], { eventSeq: seq }),
@@ -163,12 +163,14 @@ describe("createLiveHub", () => {
       else snapshots.push(f);
     });
     await vi.advanceTimersByTimeAsync(10);
-    expect(events.map((e) => e.seq)).toEqual([1]);
+    // The first snapshot says "this is where we are"; event 1 happened before
+    // the tab opened and must not appear as current activity.
+    expect(events).toEqual([]);
     seq = 4;
     await vi.advanceTimersByTimeAsync(1000);
-    expect(events.map((e) => e.seq)).toEqual([1, 2, 3, 4]);
+    expect(events.map((e) => e.seq)).toEqual([2, 3, 4]);
     await vi.advanceTimersByTimeAsync(1000);
-    expect(events).toHaveLength(4); // nothing new, nothing fetched
+    expect(events).toHaveLength(3); // nothing new, nothing fetched
     off();
   });
 
@@ -188,12 +190,12 @@ describe("createLiveHub", () => {
       if (f.type === "event") seen.push(f.event.seq);
     });
     await vi.advanceTimersByTimeAsync(10);
-    expect(seen).toEqual([1, 2, 3, 4, 5]);
+    expect(seen).toEqual([]); // history, not new work
     seq = 0; // restarted server: the sequence starts at 0 again
     await vi.advanceTimersByTimeAsync(1000);
-    seq = 1;
+    seq = 3;
     await vi.advanceTimersByTimeAsync(1000);
-    expect(seen).toEqual([1, 2, 3, 4, 5, 1]);
+    expect(seen).toEqual([1, 2, 3]);
     off();
   });
 

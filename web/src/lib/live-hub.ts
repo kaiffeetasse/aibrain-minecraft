@@ -161,6 +161,8 @@ export function createLiveHub(deps: LiveDeps): LiveHub {
   let lastSentAt = 0;
   let snapshots = 0;
   let lastSeq = 0;
+  /** First snapshot only tells us where "now" is — old events are not new work. */
+  let seeded = false;
   let failures = 0;
   /** Timestamp before which the next poll waits (offline backoff). */
   let nextPollAt = 0;
@@ -173,6 +175,7 @@ export function createLiveHub(deps: LiveDeps): LiveHub {
       trail = [];
       previousBot = null;
       lastSeq = 0;
+      seeded = false;
     }
     trail = appendTrail(trail, previousBot, base.bot, maxTrail);
     previousBot = base.bot ? { pos: base.bot.pos, dimension: base.bot.dimension } : null;
@@ -204,6 +207,11 @@ export function createLiveHub(deps: LiveDeps): LiveHub {
   async function fetchNewEvents(snapshot: LiveSnapshot) {
     const fetchEvents = deps.fetchEvents;
     if (!fetchEvents) return;
+    if (!seeded) {
+      seeded = true;
+      lastSeq = snapshot.eventSeq;
+      return;
+    }
     if (snapshot.eventSeq <= lastSeq) return;
     try {
       const parsed = JSON.parse(await fetchEvents(lastSeq, 100)) as { events?: LiveEvent[] };

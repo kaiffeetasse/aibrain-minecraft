@@ -74,6 +74,24 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-10 15:35–16:10 (WEB-3 3c: Dashboard-UI auf dem Strom)
+
+- Das Dashboard ist in Komponenten zerlegt (`web/src/app/dashboard/_components/`: `useLive`,
+  `StatusTiles`, `InventoryList`, `QueuePanel`, `HistoryPanel`, `EventFeed`, `MiniMap`) und liest den
+  SSE-Strom; fällt der Strom aus, pollt es `/api/snapshot` alle 3 s und versucht nach einem Login
+  `retry()`. Neue Routen: `GET /api/snapshot`, `GET /api/history`, `GET|POST /api/queue`,
+  `DELETE /api/queue/[id]`. `web/src/lib/live-target.ts` (`envTarget()`) lässt das Dashboard ohne
+  Cookie den Default-Server lesen — ohne diese Regel blieb die Seite in einem frischen Browser leer.
+- Beleg: **165 Vitest** grün, `tsc`/ESLint 0, `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200);
+  Playwright gegen `lanserver` (RCON `127.0.0.1:25574`): SSE-Badge „live“ nach **0,8 s**, Kacheln,
+  Position und Leben gefüllt, 2 Inventarzeilen, Aufgabe per UI → Live-Schritt „1/200“ nach **2,0 s**,
+  **8 neue Events** ohne Replay alter Arbeit, 7 Verlaufszeilen; 1440 `1440/1440`, 390 `390/390`
+  (`docs/web/web3c-dashboard-{1440,390}.png`).
+- Ehrliche Grenzen: Die **Queue** ist im Web fertig, aber der Mod kennt noch kein `aibrain queue …`
+  (CMP-1) — die Route antwortet `queue_unavailable` und die UI zeigt das im Klartext, statt Einträge zu
+  erfinden. **AC3** (Positionswechsel im DOM) bleibt am Kern-Track-Blocker: `aibrain goto` wird
+  quittiert, der Bot bewegt sich nicht. **AC7** (Offline ehrlich mit totem RCON) ist noch nicht gefahren.
+
 ### Zuletzt live geprüft — 2026-12-10 15:30–16:00 (WEB-3 3b: SSE-Hub, ein Poll für alle Tabs)
 
 - `GET /api/live` (Next-Route) streamt jetzt `event: snapshot` + einzelne `event`-Frames aus

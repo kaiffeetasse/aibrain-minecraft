@@ -2,8 +2,7 @@ import { connection } from "next/server";
 
 import { guardRead } from "@/lib/guard";
 import { liveHubFor } from "@/lib/live";
-import { getSession } from "@/lib/session";
-import { sessionIdFrom } from "@/lib/session-id";
+import { targetFor } from "@/lib/live-target";
 
 /**
  * WEB-3 AC2: `text/event-stream` with the same snapshot the mod returns from
@@ -19,13 +18,16 @@ export async function GET(request: Request) {
   const denied = guardRead(request, "/api/live", "status");
   if (denied) return denied;
 
-  const session = getSession(sessionIdFrom(request));
-  if (!session) {
-    return Response.json({ ok: false, error: "no_session" }, { status: 409, headers: { "cache-control": "no-store" } });
+  // WEB-8 sessions point at the player's own server; the classic console has
+  // no cookie and falls back to the env target (token auth, like /api/status).
+  const resolved = targetFor(request);
+  if (!resolved) {
+    return Response.json(
+      { ok: false, error: "rcon_not_configured" },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
   }
-  // The stream follows the session's RCON target, not the env default: WEB-8
-  // sessions point at the player's own server.
-  const hub = liveHubFor({ host: session.host, port: session.port, password: session.password });
+  const hub = liveHubFor(resolved.target);
   const encoder = new TextEncoder();
   let unsubscribe: (() => void) | null = null;
   let ping: ReturnType<typeof setInterval> | null = null;
