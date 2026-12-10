@@ -27,7 +27,7 @@ import gg.kai.aibrain.util.GridAStar;
  */
 public final class Navigator {
 	public static final int MAX_RANGE = 128;
-	private static final int DEFAULT_NODES = 30000; // 6000 exhausted on 20-block desert walks (2026-12-09)
+	static final int DEFAULT_NODES = 30000; // 6000 exhausted on 20-block desert walks (2026-12-09)
 	/**
 	 * Budget for goals up to {@link #SHORT_GOAL} blocks away.
 	 *
@@ -44,6 +44,25 @@ public final class Navigator {
 	private static final List<BlockPos> NO_DIG = List.of();
 
 	/**
+	 * Ladder stage 1: budget for the retry of the identical goal, so a used-up
+	 * search is a reason to look harder, not to give up (BOT-12).
+	 */
+	static final int RETRY_NODES = 120000;
+	/**
+	 * Ceiling for all searches of one escalation ladder call.
+	 *
+	 * <p>Pathfinding runs synchronously on the server tick thread. The ladder
+	 * may try up to a dozen plans, so without a ceiling a hopeless goal could
+	 * stall the server for seconds. 240 000 nodes is roughly the cost of two
+	 * full retry searches and still bounded.</p>
+	 */
+	static final int LADDER_MAX_EXPANDED = 240000;
+	/** Waypoint spacing tried in ladder stage 2, longest first. */
+	private static final int[] HOPS = {48, 24, 12};
+	/** Sideways distances tried in ladder stage 3. */
+	private static final int[] DETOURS = {12, 24};
+
+	/**
 	 * Why the last {@link #plan} call returned null, or "" when it planned.
 	 *
 	 * <p>Planning runs on the server tick thread, so a single field is enough
@@ -57,6 +76,34 @@ public final class Navigator {
 	/** Reason the last plan failed; empty when it succeeded. */
 	public static String lastFailure() {
 		return lastFailure;
+	}
+
+	/** Nodes the last {@link #plan} expanded; 0 for the early rejections. */
+	private static volatile int lastExpanded;
+
+	/** Nodes the last plan expanded — lets the ladder keep its total bounded. */
+	public static int lastExpanded() {
+		return lastExpanded;
+	}
+
+	/** Strategies of the last escalated route (empty when the last plan was direct). */
+	private static volatile List<String> lastTried = List.of();
+
+	/** Ladder stages tried by the last {@link #findPersistentWalkRoute} call. */
+	public static List<String> lastTried() {
+		return lastTried;
+	}
+
+	/**
+	 * One leg of an escalated route plus the legs still to go.
+	 *
+	 * <p>{@code steps} is the planned path for {@code leg}; {@code rest} holds
+	 * the following targets in order, the last one always the real goal. The
+	 * caller walks {@code steps}, then asks again from where it really stands
+	 * (BOT-12: an accepted job ends with OK or BLOCKED, never with "no path").</p>
+	 */
+	public record Route(List<Step> steps, BlockPos leg, List<BlockPos> rest, List<String> strategies,
+		int hops) {
 	}
 
 	/** One path node: where the feet go, and which blocks to break first (head, then feet). */
@@ -106,6 +153,152 @@ public final class Navigator {
 	}
 
 	/**
+	 * Walk route to {@code goal} that does not stop at the first failed plan.
+	 *
+	 * <p>BOT-12: "no path" is a state, not a result. The ladder tries the plain
+	 * plan, then the same goal with four times the budget, then the goal split
+	 * into waypoints, then a sideways step out of the blocked line. Every call
+	 * returns either a walkable leg (with the remaining targets) or null plus
+	 * the stages that were tried, so the caller can report BLOCKED with proof
+	 * instead of inventing a reason.</p>
+	 */
+	public static Route findPersistentWalkRoute(ServerLevel level, AIBrainPlayer bot, BlockPos start,
+		BlockPos goal) {
+		return ladder(NavTerrain.of(level, bot), start, goal, false, budgetFor(start, goal));
+	}
+
+	static Route ladder(NavTerrain terrain, BlockPos start, BlockPos goal, boolean allowDig, int baseBudget) {
+		List<String> tried = new ArrayList<>(5);
+		int spent = 0;
+		// A body that stands on a partial block (slab, dirt path, snow layer)
+		// has its block position inside that block, so the start cell reads as
+		// solid and A* expands two nodes and gives up. Measured 2026-12-10
+		// 16:37: the bot stood in a gully at 609,98,588 and every further
+		// plan said "no legal move reaches it (explored 2 nodes)" — the ladder
+		// cannot help while it plans from a cell that is not passable.
+		BlockPos from = start;
+		if (!terrain.passable(from) && terrain.passable(from.above())) {
+			from = from.above();
+		}
+		start = from;
+
+		List<Step> direct = plan(terrain, start, goal, baseBudget, allowDig);
+		spent += lastExpanded;
+		if (direct != null) {
+			lastTried = List.of("direct");
+			return new Route(direct, goal, List.of(), lastTried, 0);
+		}
+		tried.add("direct");
+
+		if (spent < LADDER_MAX_EXPANDED) {
+			List<Step> retry = plan(terrain, start, goal, Math.max(baseBudget * 4, RETRY_NODES), allowDig);
+			spent += lastExpanded;
+			tried.add("budget_retry");
+			if (retry != null) {
+				lastTried = List.copyOf(tried);
+				return new Route(retry, goal, List.of(), lastTried, 0);
+			}
+		}
+
+		if (spent < LADDER_MAX_EXPANDED) {
+			tried.add("waypoints");
+			for (int hop : HOPS) {
+				if (spent >= LADDER_MAX_EXPANDED) {
+					break;
+				}
+				List<BlockPos> points = waypoints(terrain, start, goal, hop);
+				if (points.size() < 2) {
+					continue; // goal lies within one hop: that is the direct plan again
+				}
+				BlockPos first = points.get(0);
+				List<Step> steps = plan(terrain, start, first, budgetFor(start, first), allowDig);
+				spent += lastExpanded;
+				if (steps != null) {
+					lastTried = List.copyOf(tried);
+					return new Route(steps, first, List.copyOf(points.subList(1, points.size())), lastTried,
+						points.size() - 1);
+				}
+			}
+		}
+
+		if (spent < LADDER_MAX_EXPANDED) {
+			tried.add("detour");
+			for (int side : new int[] {1, -1}) {
+				for (int distance : DETOURS) {
+					if (spent >= LADDER_MAX_EXPANDED) {
+						break;
+					}
+					BlockPos aside = sideways(terrain, start, goal, side * distance);
+					if (aside == null) {
+						continue;
+					}
+					List<Step> steps = plan(terrain, start, aside, budgetFor(start, aside), allowDig);
+					spent += lastExpanded;
+					if (steps != null) {
+						lastTried = List.copyOf(tried);
+						return new Route(steps, aside, List.of(goal), lastTried, 0);
+					}
+				}
+			}
+		}
+
+		lastTried = List.copyOf(tried);
+		return null;
+	}
+
+	/**
+	 * Targets from {@code start} toward {@code goal} every {@code hop} blocks,
+	 * the last one the goal itself. Each middle point is snapped to a spot with
+	 * ground under it, because the straight line runs through cliffs and lakes.
+	 */
+	static List<BlockPos> waypoints(NavTerrain terrain, BlockPos start, BlockPos goal, int hop) {
+		double dx = goal.getX() - start.getX();
+		double dz = goal.getZ() - start.getZ();
+		double distance = Math.sqrt(dx * dx + dz * dz);
+		List<BlockPos> points = new ArrayList<>();
+		if (distance <= hop) {
+			return points; // nothing to split
+		}
+		int count = (int) Math.ceil(distance / hop);
+		for (int i = 1; i <= count; i++) {
+			if (i == count) {
+				points.add(goal);
+				break;
+			}
+			double f = i * hop / distance;
+			BlockPos rough = new BlockPos((int) Math.floor(start.getX() + dx * f), start.getY(),
+				(int) Math.floor(start.getZ() + dz * f));
+			BlockPos spot = standingSpot(terrain, rough);
+			points.add(spot == null ? rough : spot);
+		}
+		return points;
+	}
+
+	/** A cell near {@code around} with two blocks of room and solid ground below it. */
+	static BlockPos standingSpot(NavTerrain terrain, BlockPos around) {
+		for (int dy = 2; dy >= -6; dy--) {
+			BlockPos cell = around.offset(0, dy, 0);
+			if (terrain.passable(cell) && terrain.passable(cell.above()) && terrain.solid(cell.below())) {
+				return cell;
+			}
+		}
+		return null;
+	}
+
+	/** The standing cell {@code offset} blocks perpendicular to the start-goal line. */
+	static BlockPos sideways(NavTerrain terrain, BlockPos start, BlockPos goal, int offset) {
+		double dx = goal.getX() - start.getX();
+		double dz = goal.getZ() - start.getZ();
+		double length = Math.sqrt(dx * dx + dz * dz);
+		if (length < 1.0) {
+			return null;
+		}
+		BlockPos rough = new BlockPos((int) Math.round(start.getX() - dz / length * offset), start.getY(),
+			(int) Math.round(start.getZ() + dx / length * offset));
+		return standingSpot(terrain, rough);
+	}
+
+	/**
 	 * Path from {@code start} to {@code goal}, both included, or null.
 	 *
 	 * <p>{@link GridAStar} only sees edge costs. The dig lists are rebuilt after
@@ -113,6 +306,7 @@ public final class Navigator {
 	 * used, so the returned steps always match the edges A* chose.</p>
 	 */
 	public static List<Step> plan(NavTerrain terrain, BlockPos start, BlockPos goal, int maxNodes, boolean allowDig) {
+		lastExpanded = 0;
 		if (start.distSqr(goal) > (long) (MAX_RANGE + 2) * (MAX_RANGE + 2)) {
 			lastFailure = String.format("goal is %.0f blocks away, the planner stops at %d",
 				Math.sqrt(start.distSqr(goal)), MAX_RANGE);
@@ -141,6 +335,7 @@ public final class Navigator {
 			0
 		);
 		List<GridAStar.Node> nodes = outcome.path();
+		lastExpanded = outcome.expanded();
 		if (nodes == null || nodes.isEmpty()) {
 			lastFailure = outcome.exhausted()
 				? String.format("search budget exhausted after %d nodes (%.0f blocks to the goal)",

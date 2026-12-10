@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–3 Tage) |
 | **Abhängig von** | BOT-5 (weite Ziele), TOK-2 (Skills), CMP-13 (Wissensquelle) |
 | **Quelle** | Projektinhaber 2026-12-08: „bei 'no path … budget exhausted' soll er länger strategischer suchen … der Agent MUSS die Aufgaben erfüllen" |
-| **Status** | offen |
+| **Status** | **in Arbeit (2026-12-10)** — Eskalationsleiter Stufe 1–3 in `Navigator.ladder` + `MoveToTask` implementiert, Unit-Tests grün, live auf 26.4 belegt (6 Etappen, 72 Blöcke). AC1/AC2 unit-belegt; AC4 (10 Fichten live) und der Gelände-Blocker (Schlucht ohne Graben) offen. |
 
 ## User Story
 
@@ -63,18 +63,48 @@ Zusatzregeln:
 
 ## Akzeptanzkriterien
 
-- [ ] AC1 **Budget-Retry:** künstlich zu kleines Budget (500) → identischer Auftrag gelingt mit
-      Stufe 1; `attempts[0].strategy == "budget_retry"`.
-- [ ] AC2 **Etappen:** Ziel 300 Blöcke entfernt in unwegsamem Gelände → Erfolg über Wegpunkte,
-      `hops >= 2`, kein `no path` im Endergebnis.
-- [ ] AC3 **Umweg:** Mauer/Graben auf der direkten Linie → Bot umgeht sie (Stufe 3) und kommt an.
-- [ ] AC4 **Wissen:** Auftrag „fäll 10 Fichten" ab `0,68,0` auf `mc.kai.gg` **ohne Teleport/Cheats** →
-      Erfolg, `gained == 10`; `strategies_tried` enthält mindestens `budget_retry` und `waypoints`
-      oder `knowledge`.
-- [ ] AC5 **BLOCKED mit Beleg:** Ziel in einem See ohne Landweg → `ok:false`, `blocked:true`,
-      `scanned_chunks > 0`, `strategies_tried` vollständig; **kein** Freitext-„no path" als Ergebnis.
-- [ ] AC6 **Regression:** bestehende Walk-/Skill-Tests grün, ein Versuch bleibt unter 25 000 Knoten und
-      unter 120 s (kein Endlos-Suchen).
+- [~] AC1 **Budget-Retry:** `Navigator.ladder` versucht nach dem direkten Plan denselben Zielpunkt mit
+      `max(4×Budget, 120000)` Knoten. Unit-Beleg: `RouteLadderTest.budgetRetryReachesTheSameGoal`
+      (Budget 5 → Erfolg über `budget_retry`). Live-Beleg offen.
+- [~] AC2 **Etappen:** `waypoints()` zerlegt in Hops ≤ 48/24/12 Blöcke (Y auf Standfläche geschnappt,
+      letztes Ziel exakt), `MoveToTask` läuft Etappe für Etappe und plant nach jeder Etappe neu vom
+      echten Standort. Unit-Beleg: `waypointsSplitAGoalBeyondThePlannerRange` (Ziel 200 Blöcke, 4 Hops).
+      Live 2026-12-10 16:48–16:50 auf `t264`: 6 Etappen, 640,115,620 → 568,78,602 (72 Blöcke).
+- [~] AC3 **Umweg:** `sideways()` tritt 12/24 Blöcke senkrecht zur Ziellinie (erst eine Seite, dann die
+      andere) und plant von dort neu. Wird live genommen (Strategie `detour` in jeder Etappe), aber ein
+      sauberer Mauer-Test steht aus.
+- [ ] AC4 **Wissen:** wie unten — offen (LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg`).
+- [~] AC5 **BLOCKED mit Beleg:** Live 2026-12-10 16:50:05, Felsschlucht bei 568,78,602:
+      `{"arrived":false,"blocked":true,"pos":[568,78,602],"goal":[440,101,620],"distance":131.3,
+      "strategies":["direct","budget_retry","waypoints","detour"],…}` — kein Freitext-„no path" mehr.
+      `scanned_chunks`/`guide_search` (Stufe 4) fehlen noch.
+- [x] AC6 **Regression:** `./gradlew build` grün (184+ Tests, `RouteLadderTest` 3/3, `NavigatorTest` 16/16,
+      `TaskManagerTest` grün); Leiter durch `LADDER_MAX_EXPANDED = 240000` Knoten und 10-min-Zeitbudget
+      gedeckelt; `Unit-Test unreachableGoalEndsWithEveryStrategyTried` prüft die Schranke (< 5 s).
+
+## Umsetzung 2026-12-10 (`Navigator.ladder`, `MoveToTask`)
+
+- `Navigator.findPersistentWalkRoute` → `ladder(terrain, start, goal, allowDig, baseBudget)`:
+  1. direkter Plan (`budgetFor`), 2. derselbe Punkt mit `max(4×, 120000)`, 3. Wegpunkte (48/24/12,
+  Y auf `standingSpot` geschnappt), 4. Umweg ±12/±24 Blöcke senkrecht. Jede Stufe zählt gegen
+  `LADDER_MAX_EXPANDED`; `lastTried()` nennt die durchlaufenen Stufen.
+- Startkorrektur: ist die Startzelle nicht `passable` (Teilblock unter den Füßen), plant die Leiter
+  ab der Zelle darüber — vorher expandierte A* dort 2 Knoten und meldete „no legal move".
+- `MoveToTask`: läuft Etappen aus `Route.rest` ab, plant nach jeder Etappe neu, plant nach einem
+  fehlgeschlagenen Walk **immer auf das echte Ziel** (nicht auf den Etappenpunkt), 8 frische Pläne,
+  `MAX_LEGS = 12`, `MAX_TICKS = 12000` (10 min). Ergebnis-JSON: `arrived`/`blocked`, `pos`, `goal`,
+  `distance`, `legs`, `strategies`.
+- Live-Beleg (Server `t264`, 26.4, RCON 25577, Welt `world-survival`): `aibrain goto 440 101 620` ab
+  `640,115,620` → Etappen 1–6, 72 Blöcke, dann `blocked` in einer Schlucht; Protokoll
+  `testserver-264/logs/console.out` (16:48–16:50).
+
+## Nächster Schritt (Fortsetzungspunkt)
+
+Der Bot kommt aus einer 2-Block-Senke nicht heraus: Walk-Routen graben nicht, ein Absatz von 2 Blöcken
+ist ohne Sprung/Pillar nicht erreichbar, und die Leiter läuft dann in dieselbe Falle (8 Versuche).
+Nächster Fix ist eine **Befreiungsstufe vor Stufe 3**: steht der Körper in einer Senke mit Wänden
+≤ 2 Blöcken, einen Block der Wand auf Kopfhöhe abbrechen (Graben ist dort erlaubt, weil es der einzige
+Ausweg ist) und von der neuen Zelle neu planen. Danach AC4 live auf `mc.kai.gg`.
 
 ## Testplan
 

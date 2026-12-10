@@ -1,6 +1,11 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-09, 12:05 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-10, 16:52 · letzter Commit siehe `git log -1`
+> **BOT-12 (P0) in Arbeit:** `Navigator.ladder` + `MoveToTask` eskalieren jetzt direkt → Budget-Retry
+> → Etappen → Umweg und enden mit `blocked:true` + Beleg statt „no path". Live auf `t264` (26.4) belegt:
+> 6 Etappen/72 Blöcke, dann Blockade in einer Felssenke (2-Block-Absatz, Walk-Routen graben nicht).
+> Nächster Fix: Befreiungsstufe (Wandblock auf Kopfhöhe) vor Stufe 3 — Details in
+> `docs/stories/BOT-12-beharrlichkeit.md`.
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
 > **Serverstart mit LLM:** `bash -c 'set -a; . ~/.hermes/.env; set +a; exec ~/.local/jdk-25/bin/java …'`

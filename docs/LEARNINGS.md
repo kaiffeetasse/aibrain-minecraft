@@ -1536,3 +1536,22 @@ Bot sonst in einem Fluss ertrunken.
 nutzt `Navigator.findWalkRoute` (nie graben). Graben gibt es nur dort, wo eine Aufgabe einen Block
 abbauen will (`mine_block`, `mine_nearest`, `mine_resource`) — und auch da nur, um den Zielblock zu
 erreichen.
+
+## 2026-12-10 — „no path" eskaliert, aber das Gelände gewinnt trotzdem (BOT-12, live gemessen)
+
+Die Leiter (direkt → Budget-Retry → Wegpunkte → Umweg) arbeitet: auf `t264` (26.4) lief der Bot über
+6 Etappen 72 Blöcke weit (`MoveToTask: leg N to …`), bevor ihn eine Geländefalle stoppte. Zwei Fehler
+fielen dabei auf und sind behoben:
+
+- **Etappenziel ist kein Ziel.** Nach einem fehlgeschlagenen Walk plante der Task auf *denselben*
+  Etappenpunkt erneut; der lag 4 Blöcke über dem Körper („no legal move reaches it, explored 2 nodes")
+  und der Auftrag endete BLOCKED, 191 Blöcke vor einem erreichbaren Ziel. Regel: nach einem Fehlschlag
+  wird immer auf das **echte** Ziel neu geplant, die Leiter zerlegt es erneut.
+- **Startzelle zählt.** Steht der Körper auf einem Teilblock (Slab, Pfad, Schneeschicht), ist seine
+  Blockposition nicht `passable` und A* expandiert zwei Knoten und gibt auf. Regel: plant die Startzelle
+  nicht passierbar, wird ab der Zelle darüber geplant — auch für Walk-Routen.
+
+Offen und belegt: in einer Felsschlucht kommt der Bot nicht heraus, weil Walk-Routen nicht graben und
+ein 2-Block-Absatz ohne Sprung/Pillar unerreichbar ist. Das ist der nächste konkrete Blocker für AC4,
+nicht ein Planungsfehler: der Lauf endet jetzt mit `blocked:true`, Position, Restdistanz und
+`strategies:["direct","budget_retry","waypoints","detour"]` — nicht mehr mit „no path".
