@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 
@@ -46,13 +47,42 @@ def maven_path(name: str) -> str:
     return f"{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}{classifier}.jar"
 
 
+def find_free_display(limit: int = 40) -> tuple[str, subprocess.Popen] | None:
+    """Startet ein eigenes Xvfb auf dem ersten freien Display und gibt es zurück.
+
+    Ein bereits laufendes Xvfb hilft nicht, wenn es mit `-auth` gestartet wurde:
+    der Client läuft unter einem anderen Konto/Env und bekommt dann
+    "Can't connect to X11 window server".
+    """
+    for number in range(99, 99 + limit):
+        if Path(f"/tmp/.X{number}-lock").exists() or Path(f"/tmp/.X11-unix/X{number}").exists():
+            continue
+        display = f":{number}"
+        try:
+            process = subprocess.Popen(
+                ["Xvfb", display, "-screen", "0", "1280x720x24", "-nolisten", "tcp"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except FileNotFoundError:
+            return None
+        for _ in range(40):
+            if Path(f"/tmp/.X11-unix/X{number}").exists():
+                time.sleep(0.5)
+                return display, process
+            if process.poll() is not None:
+                break
+            time.sleep(0.1)
+    return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default="connector")
     parser.add_argument("--server", default="")
-    parser.add_argument("--mc", default="26.3", help="Minecraft-Version des Client-Profils")
+    parser.add_argument("--mc", default="26.4", help="Minecraft-Version des Client-Profils (Mods sind für 26.4 gebaut)")
     parser.add_argument("--username", default="HeadlessBot")
-    parser.add_argument("--port", type=int, default=8799)
+    parser.add_argument("--port", type=int, default=18799, help="API-Port des Connectors (18799; 8799 ist auf dieser Maschine belegt)")
     parser.add_argument("--memory", default="2G")
     parser.add_argument("--bind", default="127.0.0.1", help="API bind address (0.0.0.0 inside docker)")
     parser.add_argument(
@@ -60,7 +90,12 @@ def main() -> int:
         default="",
         help="per-client instance dir (default <root>/client); mods/assets/libraries stay shared",
     )
-    parser.add_argument("--display", default=os.environ.get("DISPLAY", ":99"), help="X display for LWJGL")
+    parser.add_argument(
+        "--display",
+        default="",
+        help="X display for LWJGL; ohne Angabe startet das Skript ein eigenes Xvfb "
+        "(ein fremdes :99 mit -auth ist für diesen Prozess nicht nutzbar)",
+    )
     parser.add_argument(
         "--account-file",
         default="",
@@ -146,10 +181,22 @@ def main() -> int:
     ]
     if account_uuid:
         command += ["--uuid", account_uuid]
+    xvfb = None
+    if args.display:
+        display = args.display
+    else:
+        started = find_free_display()
+        if started is None:
+            raise SystemExit("kein freier X-Display für den Client (Xvfb fehlt oder alle Displays belegt)")
+        display, xvfb = started
     env = dict(os.environ)
-    env["DISPLAY"] = args.display
+    env["DISPLAY"] = display
     print("launching:", " ".join(command[:6]), "…")
-    return subprocess.call(command, env=env)
+    try:
+        return subprocess.call(command, env=env)
+    finally:
+        if xvfb is not None and xvfb.poll() is None:
+            xvfb.terminate()
 
 
 if __name__ == "__main__":

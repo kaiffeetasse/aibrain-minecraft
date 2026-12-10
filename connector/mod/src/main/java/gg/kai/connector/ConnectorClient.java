@@ -175,6 +175,33 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.setExecutor(Executors.newSingleThreadExecutor());
 			server.createContext("/state", exchange -> respond(exchange, state()));
 			server.createContext("/connection", exchange -> respond(exchange, connection()));
+			server.createContext("/inventory", exchange -> respond(exchange, onClientThread(() -> {
+				Minecraft c = client();
+				if (c.player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+				Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+				for (ItemStack stack : c.player.getInventory()) {
+					if (stack.isEmpty()) continue;
+					counts.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum);
+				}
+				StringBuilder sb = new StringBuilder("{\"ok\":true,\"items\":{");
+				boolean first = true;
+				for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+					if (!first) sb.append(',');
+					first = false;
+					sb.append('"').append(entry.getKey()).append("\":").append(entry.getValue());
+				}
+				sb.append("}}");
+				return sb.toString();
+			})));
+
+			server.createContext("/scan", exchange -> {
+				Map<String, String> query = query(exchange);
+				String wanted = query.getOrDefault("block", "minecraft:stone");
+				int radius = Math.max(1, Math.min(32, (int) num(query, "radius")));
+				int limit = Math.max(1, Math.min(32, (int) num(query, "limit")));
+				respond(exchange, onClientThread(() -> scan(wanted, radius, limit)));
+			});
+
 			server.createContext("/chat", exchange -> {
 				String text = query(exchange).getOrDefault("text", "");
 				Minecraft client = Minecraft.getInstance();
@@ -760,6 +787,31 @@ public final class ConnectorClient implements ClientModInitializer {
 			return "auth";
 		}
 		return "transient";
+	}
+
+	/** Nächste Blöcke eines Typs um den Spieler (Client kennt die Chunks). */
+	private static String scan(String blockId, int radius, int limit) {
+		Minecraft c = client();
+		if (c.player == null || c.level == null) return "{\"ok\":false,\"detail\":\"no world\"}";
+		BlockPos center = c.player.blockPosition();
+		java.util.List<BlockPos> found = new java.util.ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -8, -radius), center.offset(radius, 8, radius))) {
+			BlockState state = c.level.getBlockState(pos);
+			if (!state.isAir() && BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(blockId)) {
+				found.add(pos.immutable());
+			}
+		}
+		found.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
+		StringBuilder sb = new StringBuilder("{\"ok\":true,\"block\":\"" + blockId + "\",\"count\":" + found.size() + ",\"pos\":[");
+		int used = 0;
+		for (BlockPos pos : found) {
+			if (used >= limit) break;
+			if (used > 0) sb.append(',');
+			sb.append('[').append(pos.getX()).append(',').append(pos.getY()).append(',').append(pos.getZ()).append(']');
+			used++;
+		}
+		sb.append("]}");
+		return sb.toString();
 	}
 
 	private static String state() {

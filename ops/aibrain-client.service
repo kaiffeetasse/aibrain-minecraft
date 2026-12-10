@@ -1,0 +1,18 @@
+[Unit]
+Description=AIBrain client agent (SuperAnii on mc.kai.gg)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kai
+WorkingDirectory=/home/kai/workspace/minecraft-aibrain
+Environment=DISPLAY=:99
+ExecStart=/usr/bin/xvfb-run -a /usr/bin/python3 scripts/launch_fabric.py --root connector --mc 26.4 --server mc.kai.gg --username SuperAnii --account-file /home/kai/.secrets/aibrain-account.json --memory 2G --port 18799
+Restart=always
+RestartSec=20
+KillMode=control-group
+TimeoutStopSec=25
+
+[Install]
+WantedBy=multi-user.target

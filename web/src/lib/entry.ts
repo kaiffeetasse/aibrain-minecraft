@@ -189,3 +189,123 @@ export function liveView(snapshot: LiveSnapshotLike | null | undefined): LiveVie
 export function needsUpgrade(code: string | undefined, status: number): boolean {
   return status === 429 || ["quota_exhausted", "role_not_entitled", "role_not_allowed"].includes(code ?? "");
 }
+
+/* ---------------------------------------------------------------- Client-Agent */
+
+export type ClientPhase = "connecting" | "play" | "disconnected";
+
+/** `/connection` der Client-API → drei Zustände, die die Oberfläche braucht. */
+export function clientPhase(connection: { phase?: unknown } | null | undefined): ClientPhase {
+  const phase = String(connection?.phase ?? "").toUpperCase();
+  if (phase === "PLAY") return "play";
+  if (phase === "DISCONNECTED") return "disconnected";
+  return "connecting";
+}
+
+/**
+ * Warum der Client nicht auf den Server kam — in einem Satz, den ein Mensch
+ * versteht. Der rohe Disconnect-Text steht weiter im Drawer.
+ */
+export function plainDisconnect(reason: string | null | undefined): string {
+  const text = (reason ?? "").trim();
+  const lowered = text.toLowerCase();
+  if (!text) return "Der Client ist noch nicht auf dem Server.";
+  if (lowered.includes("white-list") || lowered.includes("whitelist") || lowered.includes("not white")) {
+    return "Dieser Server lässt nur bestimmte Spieler rein (Whitelist). Frag den Betreiber nach einer Freigabe.";
+  }
+  if (lowered.includes("banned") || lowered.includes("gebannt")) return "Dieser Server hat den Account gesperrt.";
+  if (lowered.includes("outdated") || lowered.includes("incompatible")) {
+    return "Server und Client sprechen nicht dieselbe Minecraft-Version.";
+  }
+  if (lowered.includes("full")) return "Der Server ist voll.";
+  if (lowered.includes("authentication") || lowered.includes("verify username")) {
+    return "Der Server akzeptiert die Microsoft-Anmeldung nicht.";
+  }
+  if (lowered.includes("closed") || lowered.includes("reset") || lowered.includes("timed out")) {
+    return "Die Verbindung wurde unterbrochen — versuche es noch einmal.";
+  }
+  return `Der Client kam nicht auf den Server: ${text.slice(0, 160)}`;
+}
+
+export type AgentLogLine = { kind: "tool" | "final" | "result" | "stop" | "note"; text: string };
+
+function coordsFrom(raw: string): string | null {
+  try {
+    const data = JSON.parse(raw) as { x?: unknown; y?: unknown; z?: unknown };
+    const numbers = [data.x, data.y, data.z].map((value) => Number(value));
+    return numbers.every((value) => Number.isFinite(value)) ? numbers.map((value) => Math.round(value)).join(", ") : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Eine Zeile aus `scripts/connector_agent.py` → eine Chatzeile auf Deutsch.
+ * Unbekannte Zeilen werden übersetzt statt roh gezeigt; `null` heißt „nicht zeigen".
+ */
+export function agentLogLine(line: string): AgentLogLine | null {
+  const text = line.trim();
+  if (!text) return null;
+  const tool = text.match(/^\[tool\]\s+(\w+)\s*(\{.*\})?\s*->\s*(.*)$/);
+  if (tool) {
+    const [, name, rawArgs] = tool;
+    const at = rawArgs ? coordsFrom(rawArgs) : null;
+    let said: string | null = null;
+    if (rawArgs) {
+      try {
+        said = (JSON.parse(rawArgs) as { text?: string }).text ?? null;
+      } catch {
+        said = null;
+      }
+    }
+    switch (name) {
+      case "goto":
+        return { kind: "tool", text: at ? `Gehe zu ${at}.` : "Gehe zum Ziel." };
+      case "mine":
+        return { kind: "tool", text: at ? `Baue den Block bei ${at} ab.` : "Baue einen Block ab." };
+      case "place":
+        return { kind: "tool", text: at ? `Setze einen Block bei ${at}.` : "Setze einen Block." };
+      case "chat":
+        return { kind: "tool", text: said ? `Sage: „${said}“` : "Schreibe in den Chat." };
+      case "state":
+        return { kind: "tool", text: "Sehe mich um." };
+      case "block":
+        return { kind: "tool", text: at ? `Prüfe den Block bei ${at}.` : "Prüfe einen Block." };
+      default:
+        return { kind: "tool", text: `${name}${at ? ` bei ${at}` : ""}.` };
+    }
+  }
+  const final = text.match(/^\[agent\]\s+final:\s*(.+)$/i);
+  if (final) return { kind: "final", text: final[1] };
+  const stop = text.match(/^\[stop\]\s*(.*)$/i);
+  if (stop) return { kind: "stop", text: "Angehalten." };
+  // Fortschritt vor dem Spielbeitritt („warte auf den Server …", „verbunden als …")
+  const note = text.match(/^\[agent\]\s+(.+)$/i);
+  if (note) return { kind: "note", text: note[1] };
+  const result = text.match(/^(PASS|FAIL):\s*(.+)$/i);
+  if (result) {
+    if (/no api key/i.test(result[2])) {
+      return { kind: "result", text: "Die Sprachsteuerung ist nicht eingerichtet (API-Schlüssel fehlt)." };
+    }
+    return { kind: "result", text: `${result[1].toUpperCase() === "PASS" ? "Geschafft" : "Nicht geschafft"} · ${result[2]}` };
+  }
+  return null;
+}
+
+/** `detail` der Client-API (`goto 12 70 -4`, `walk to …`, `stopped`) als Tätigkeit. */
+export function activityText(detail: string | null | undefined): string | null {
+  const text = (detail ?? "").trim();
+  if (!text || /^no player/i.test(text)) return null;
+  if (/^stopped$/i.test(text)) return null;
+  const goto = text.match(/^goto\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/i);
+  if (goto) return `geht zu ${goto[1]}, ${goto[2]}, ${goto[3]}`;
+  const walk = text.match(/^walk(?: to)?\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/i);
+  if (walk) return `läuft zu ${walk[1]}, ${walk[2]}, ${walk[3]}`;
+  const mine = text.match(/^mine\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/i);
+  if (mine) return `baut den Block bei ${mine[1]}, ${mine[2]}, ${mine[3]} ab`;
+  const place = text.match(/^place(?: at)?\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/i);
+  if (place) return `setzt einen Block bei ${place[1]}, ${place[2]}, ${place[3]}`;
+  if (/^arrived/i.test(text)) return "ist angekommen";
+  if (/^stuck/i.test(text)) return "kommt nicht weiter";
+  return text.slice(0, 80);
+}

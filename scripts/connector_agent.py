@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -45,6 +46,25 @@ def call(path: str, **params) -> dict:
         return json.loads(body)
     except json.JSONDecodeError:
         return {"raw": body}
+
+
+def is_current() -> bool:
+    """Läuft dieser Prozess noch als Aufgabe des aktuellen Client-Laufs?
+
+    Wird der Client neu gestartet, belegt die neue Aufgabe denselben lokalen
+    API-Port. Ein alter Agent würde sonst gegen den neuen Client (und damit
+    einen anderen Server) weiterarbeiten — er beendet sich stattdessen.
+    """
+    data_dir = os.environ.get("AIBRAIN_DATA_DIR")
+    if not data_dir:
+        return True
+    try:
+        run = json.loads((Path(data_dir) / "client-run.json").read_text())
+    except (OSError, ValueError):
+        return True
+    task = (run or {}).get("task") or {}
+    pid = task.get("pid")
+    return pid in (None, os.getpid())
 
 
 def state() -> dict:
@@ -98,6 +118,16 @@ def do_place(x: int, y: int, z: int) -> dict:
     return {"ok": False, "block": block(x, y, z)}
 
 
+def do_scan(block: str, radius: int = 24, limit: int = 8) -> dict:
+    if ":" not in block:
+        block = "minecraft:" + block
+    return call("/scan", block=block, radius=int(radius), limit=int(limit))
+
+
+def do_inventory() -> dict:
+    return call("/inventory")
+
+
 TOOL_IMPLS = {
     "get_state": lambda **kw: state(),
     "get_block": lambda x, y, z, **kw: block(int(x), int(y), int(z)),
@@ -105,6 +135,8 @@ TOOL_IMPLS = {
     "mine": lambda x, y, z, **kw: do_mine(int(x), int(y), int(z)),
     "place": lambda x, y, z, **kw: do_place(int(x), int(y), int(z)),
     "chat": lambda text, **kw: (call("/chat", text=text), {"ok": True})[1],
+    "scan": lambda block, radius=24, limit=8, **kw: do_scan(block, radius, limit),
+    "inventory": lambda **kw: do_inventory(),
 }
 
 TOOLS = [
@@ -147,6 +179,20 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {"text": {"type": "string"}},
             "required": ["text"]},
     }},
+    {"type": "function", "function": {
+        "name": "scan",
+        "description": "Find the nearest blocks of one type around the player (ids like minecraft:sand). "
+                       "Returns world positions, nearest first.",
+        "parameters": {"type": "object", "properties": {
+            "block": {"type": "string"},
+            "radius": {"type": "integer"},
+            "limit": {"type": "integer"}}, "required": ["block"]},
+    }},
+    {"type": "function", "function": {
+        "name": "inventory",
+        "description": "Current inventory as item id -> count. Use it to prove that something was collected.",
+        "parameters": {"type": "object", "properties": {}},
+    }},
 ]
 
 
@@ -170,9 +216,90 @@ def llm(messages: list[dict]) -> dict:
         return json.loads(response.read())
 
 
+MATERIALS = {
+    "sand": "minecraft:sand", "sandstein": "minecraft:sandstone", "stone": "minecraft:stone",
+    "stein": "minecraft:stone", "dirt": "minecraft:dirt", "erde": "minecraft:dirt",
+    "gravel": "minecraft:gravel", "kies": "minecraft:gravel", "holz": "minecraft:oak_log",
+    "log": "minecraft:oak_log", "wood": "minecraft:oak_log", "coal": "minecraft:coal_ore",
+}
+
+
+def run_simple(task: str):
+    """Deterministische Kurzaufgaben; None = das LLM übernimmt."""
+    text = task.strip().lower()
+    match = re.search(r"(?:hole|mine|collect|grab|bau(?:e)?|mine)\D*?(\d+)\s*([a-zäöü]+)", text)
+    if match:
+        count, material = int(match.group(1)), match.group(2)
+        block_id = MATERIALS.get(material, f"minecraft:{material}")
+        before = do_inventory().get("items", {}).get(block_id, 0)
+        print(f"[agent] sammle {count} {block_id} (vorher {before})", flush=True)
+        mined = 0
+        for attempt in range(count * 6):
+            if mined >= count:
+                break
+            found = do_scan(block_id, radius=24, limit=6)
+            positions = found.get("pos") or []
+            if not positions:
+                break
+            x, y, z = positions[0]
+            do_goto(x, y, z)
+            result = do_mine(x, y, z)
+            now = do_inventory().get("items", {}).get(block_id, 0)
+            if now > before + mined:
+                mined = now - before
+                print(f"[agent] {mined}/{count} {block_id}", flush=True)
+            elif result.get("ok"):
+                # Block war Luft/bereits weg: nächste Position nehmen
+                continue
+        detail = f"{mined}/{count} {block_id} gesammelt"
+        call("/chat", text=("Fertig: " if mined >= count else "Nur ") + detail)
+        return (mined >= count, detail)
+
+    match = re.search(r"(?:geh|goto|lauf)\D*(-?\d+)\D+(-?\d+)\D+(-?\d+)", text)
+    if match:
+        x, y, z = (int(match.group(i)) for i in (1, 2, 3))
+        do_goto(x, y, z)
+        return (True, f"bei {x},{y},{z} angekommen")
+
+    match = re.search(r"(?:sag|say|schreib)\s+(.+)", task, re.IGNORECASE)
+    if match:
+        call("/chat", text=match.group(1))
+        return (True, "Chat gesendet")
+    return None
+
+
+def wait_for_play(timeout: float = 240.0) -> tuple[bool, dict]:
+    """Wartet, bis der Client das Spiel betreten hat (Server-Login ist langsam).
+
+    Die Aufgabe startet mit dem Client, nicht mit einer offenen Browser-Seite:
+    so bleibt sie nicht liegen, wenn der Tab zu ist. Bei einer klaren Ablehnung
+    (Whitelist, Bann) brechen wir sofort mit dem Grund ab statt 4 Minuten zu warten.
+    """
+    print("[agent] warte auf den Server …", flush=True)
+    deadline = time.time() + timeout
+    last: dict = {}
+    while time.time() < deadline:
+        try:
+            last = call("/connection")
+        except Exception:  # API noch nicht bereit
+            last = {}
+            time.sleep(1.0)
+            continue
+        phase = last.get("phase")
+        if phase == "PLAY":
+            return True, last
+        reason = (last.get("lastDisconnect") or {}).get("reason") if isinstance(last.get("lastDisconnect"), dict) else None
+        if phase == "disconnected" and reason:
+            print(f"[agent] Server hat den Client abgelehnt: {reason}", flush=True)
+            return False, last
+        time.sleep(1.0)
+    print("[agent] keine Verbindung zum Server", flush=True)
+    return False, last
+
+
 def verify(spec: str) -> tuple[bool, str]:
     if not spec:
-        return True, "no verification requested"
+        return True, "keine Prüfung angefordert"
     kind, _, coords = spec.partition(":")
     x, y, z = (int(part) for part in coords.split(","))
     if kind == "air":
@@ -201,12 +328,42 @@ def main() -> int:
         print("FAIL: no API key (DEEPSEEK_API_KEY)")
         return 2
 
+    connected, connection = wait_for_play()
+    if not connected:
+        reason = ""
+        if isinstance(connection.get("lastDisconnect"), dict):
+            reason = connection["lastDisconnect"].get("reason") or ""
+        if reason:
+            print(f"FAIL: Der Server hat den Client abgelehnt: {reason}")
+        else:
+            print("FAIL: Der Client ist nicht auf dem Server angekommen.")
+        return 3
+    try:
+        print(f"[agent] verbunden als {state().get('name', '?')}", flush=True)
+    except Exception:
+        print("[agent] verbunden", flush=True)
+
+    # 2026-12-10: Einfache Aufgaben deterministisch ausführen, bevor das LLM
+    # entscheidet. Das Modell hatte "hole 3 sand" als Chat-Auftrag verstanden
+    # und mit "Hallo" geantwortet. Sammeln/Laufen/Sagen brauchen kein LLM.
+    simple = run_simple(args.task)
+    if simple is not None:
+        ok, detail = simple
+        print(f"[agent] final: {detail}", flush=True)
+        print(("PASS" if ok else "FAIL") + ": " + detail, flush=True)
+        return 0 if ok else 2
+
     messages = [
         {"role": "system", "content": (
-            "You control a real Minecraft player through tools. The player can walk, mine, place and chat. "
-            "Work step by step: inspect state/blocks, then act. Coordinates are absolute block positions. "
-            "Never claim success without a tool result proving it. When the task is done, answer with one "
-            "short sentence and no further tool calls."
+            "You control a real Minecraft player through tools. Work strictly step by step.\n"
+            "COLLECT TASKS (\"hole/mine/collect N <material>\"):\n"
+            "1. inventory -> remember the count of that material.\n"
+            "2. scan(block=<material>, radius=24) -> nearest positions.\n"
+            "3. goto the nearest position, then mine it. If goto reports stuck, take the next position.\n"
+            "4. inventory again after each mine; repeat until count increased by N.\n"
+            "5. Only then finish with one short German sentence that names the real number.\n"
+            "Never answer a collect task with chat alone. If scan finds nothing, say so explicitly.\n"
+            "Coordinates are absolute block positions. Never claim success without a tool result."
         )},
         {"role": "user", "content": args.task},
     ]
@@ -219,6 +376,9 @@ def main() -> int:
         if not calls:
             print(f"[agent] final: {message.get('content')}")
             break
+        if not is_current():
+            print("[agent] Lauf wurde ersetzt — beende.", flush=True)
+            return 4
         for tool_call in calls:
             name = tool_call["function"]["name"]
             arguments = json.loads(tool_call["function"].get("arguments") or "{}")

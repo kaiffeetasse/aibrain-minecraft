@@ -45,12 +45,19 @@ echo "[deploy] smoke test"
 [ "${SKIP_SMOKE:-0}" = "1" ] || bash "$HERE/smoke_web.sh" || { echo "[deploy] FEHLER: Smoke-Test rot — Deployment gilt als gescheitert" >&2; exit 1; }
 
 echo "[deploy] asset check"
-PAGE_STATUS=$(curl -s -o /tmp/deploy-page.html -w "%{http_code}" http://127.0.0.1:3101/connect)
+# Eine Oberfläche: `/` ist der Einstieg. Die alte Konsole `/connect` ist seit
+# dem Client-Agenten-Umbau (2026-12-10) nur noch eine Weiterleitung auf `/`.
+PAGE_STATUS=$(curl -s -o /tmp/deploy-page.html -w "%{http_code}" http://127.0.0.1:3101/)
 CSS_PATH=$(grep -oE '/_next/static/[^"]+\.css' /tmp/deploy-page.html | head -1)
 CSS_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:3101${CSS_PATH}")
-echo "[deploy] /connect=$PAGE_STATUS css=$CSS_STATUS ($CSS_PATH)"
+LEGACY_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3101/connect)
+echo "[deploy] /=$PAGE_STATUS css=$CSS_STATUS ($CSS_PATH), /connect=$LEGACY_STATUS (Weiterleitung erwartet)"
 if [ "$PAGE_STATUS" != "200" ] || [ "$CSS_STATUS" != "200" ]; then
   echo "[deploy] FEHLER: Seite oder Stylesheet antwortet nicht mit 200" >&2
+  exit 1
+fi
+if [ "$LEGACY_STATUS" != "307" ] && [ "$LEGACY_STATUS" != "308" ]; then
+  echo "[deploy] FEHLER: /connect leitet nicht mehr auf / um ($LEGACY_STATUS)" >&2
   exit 1
 fi
 
