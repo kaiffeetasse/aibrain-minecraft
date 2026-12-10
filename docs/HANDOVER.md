@@ -74,6 +74,19 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-10 15:30–16:00 (WEB-3 3b: SSE-Hub, ein Poll für alle Tabs)
+
+- `GET /api/live` (Next-Route) streamt jetzt `event: snapshot` + einzelne `event`-Frames aus
+  `lib/live-hub.ts`: **eine** RCON-Abfrage pro Sekunde im Web-Prozess, egal wie viele Tabs offen sind;
+  Trail 600 Punkte, 0,5-Block-Ausdünnung, Ping alle 15 s; nach drei Fehlschlägen Klartext-`offline`
+  und Backoff 1/2/5 s. Der Ein-Feld-Chat liest den Strom (`liveView()`), Polling nur noch als 10-s-Fallback.
+- Beleg: **162 Vitest** (`live-hub.test.ts` neu), `tsc`/ESLint 0, `deploy_web.sh` grün (Smoke 8/8,
+  `/connect` 200 + CSS 200); live `:3101`: erste `snapshot` < 1 s, 22 Frames in 22 s (0,98–1,35 s),
+  5 parallele Tabs je 22 Frames, Log `[live] … rcon/min=22` (vorher 5 × 20/min).
+- Ehrliche Grenzen: ein Cache-Frame wurde beim ersten Abonnenten noch als „live“ wiederholt (jetzt nur
+  < 3 s alt); Positionswechsel im Strom nicht belegt, weil `aibrain goto` auf lanserver quittiert wird,
+  der Bot aber stehen bleibt und kein Event schreibt (Kern-Track). 3c (Queue/Verlauf/Karte) offen.
+
 ### Zuletzt live geprüft — 2026-12-09 11:30–12:05 (WEB-3 3a: Mod-Daten als JSON)
 
 - Drei neue RCON-Befehle liefern strukturierte Daten statt Freitext (alles eine Zeile JSON, ≤ 3500 B

@@ -143,6 +143,48 @@ export function liveActivity(statusLine: string | null | undefined, agentLine: s
   return text;
 }
 
+export type LiveView = {
+  online: boolean;
+  /** What the chat's live line shows, or null when the agent is idle. */
+  activity: string | null;
+  lastResult: string;
+  pos: string | null;
+  dimension: string | null;
+};
+
+type LiveSnapshotLike = {
+  online?: boolean;
+  agent?: {
+    state?: string;
+    detail?: string;
+    lastResult?: string;
+    task?: { step?: number; maxSteps?: number } | null;
+  } | null;
+  bot?: { pos?: [number, number, number]; dimension?: string } | null;
+};
+
+/**
+ * WEB-3 3b: the SSE snapshot replaces two text lines. This maps it to what the
+ * chat already shows — the same wording as `liveActivity`, so a tab with the
+ * stream and a tab on the polling fallback read alike.
+ */
+export function liveView(snapshot: LiveSnapshotLike | null | undefined): LiveView {
+  const agent = snapshot?.agent;
+  const bot = snapshot?.bot;
+  const statusTask = parseStatusLine(agent?.detail).task;
+  const loop =
+    agent?.task && (agent.state === "thinking" || agent.state === "acting")
+      ? `denkt nach · Schritt ${agent.task.step ?? 0}/${agent.task.maxSteps ?? 0}`
+      : null;
+  return {
+    online: Boolean(snapshot?.online && bot),
+    activity: statusTask ?? loop,
+    lastResult: agent?.lastResult ?? "",
+    pos: bot?.pos ? bot.pos.map((value) => Math.round(value)).join(" / ") : null,
+    dimension: bot?.dimension ?? null,
+  };
+}
+
 /** Codes that mean "your plan is the limit" get a link to `/preise`. */
 export function needsUpgrade(code: string | undefined, status: number): boolean {
   return status === 429 || ["quota_exhausted", "role_not_entitled", "role_not_allowed"].includes(code ?? "");

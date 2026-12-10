@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { describeError } from "@/lib/error-text";
-import { DEFAULT_BOT, cleanTask, liveActivity, needsUpgrade, parseEntryAddress, parseStatusLine } from "@/lib/entry";
+import { DEFAULT_BOT, cleanTask, liveActivity, liveView, needsUpgrade, parseEntryAddress, parseStatusLine } from "@/lib/entry";
 
 /**
  * WEB-8: the one-field entry. Visible at start: server address, one chat box,
@@ -209,7 +209,35 @@ export function EntryClient() {
     return () => clearTimeout(timer);
   }, [address, headers, session]);
 
-  // While a session exists: keep the status fresh and report finished tasks.
+  // WEB-3 3b: the live hub pushes a snapshot every second over SSE — one RCON
+  // poll in the web process for all tabs. This effect drives the live line,
+  // the online dot and finished tasks; `/api/session` below keeps the session
+  // details at a slower cadence (it costs two more RCON commands per call).
+  useEffect(() => {
+    if (!session || typeof EventSource === "undefined") return;
+    const source = new EventSource("/api/live");
+    const onSnapshot = (event: Event) => {
+      const frame = event as MessageEvent<string>;
+      try {
+        const view = liveView(JSON.parse(frame.data));
+        setOnline(view.online);
+        setLive((previous) => (view.activity ? { text: view.activity, since: previous?.since ?? Date.now() } : null));
+        if (view.lastResult && view.lastResult !== lastResult.current) {
+          lastResult.current = view.lastResult;
+          push("agent", shortResult(view.lastResult));
+        }
+      } catch {
+        /* one broken frame must not kill the chat */
+      }
+    };
+    source.addEventListener("snapshot", onSnapshot);
+    return () => {
+      source.removeEventListener("snapshot", onSnapshot);
+      source.close();
+    };
+  }, [push, session]);
+
+  // Polling fallback (no SSE, or an old browser): every 10 s, only when visible.
   useEffect(() => {
     if (!session) return;
     const timer = setInterval(() => {
@@ -233,7 +261,7 @@ export function EntryClient() {
           push("agent", shortResult(result));
         }
       })();
-    }, 2000);
+    }, 10_000);
     return () => clearInterval(timer);
   }, [call, push, session]);
 

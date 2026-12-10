@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loginWithToken } from "@/lib/client-auth";
-import { Play, Plug, Skull, TreePine, Unplug, Zap } from "lucide-react";
+import { CircleStop, Play, Plug, Skull, TreePine, Unplug, Zap } from "lucide-react";
 
 import { Card, CardBody, CardHead } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,19 @@ type Role = {
   skills: string[];
   capabilities: { can: string[]; cannot: string[] };
 };
-type State = { players?: string; status?: string; bot?: string } | null;
+type LiveEvent = { seq: number; ts: number; type: string; data?: Record<string, unknown> };
+type LiveTask = { id?: string; text?: string; source?: string; step?: number; maxSteps?: number };
+type Live = {
+  agent?: { state?: string; detail?: string; lastResult?: string; task?: LiveTask | null };
+  eventSeq?: number;
+};
+type State = {
+  players?: string;
+  status?: string;
+  bot?: string;
+  live?: Live | null;
+  events?: LiveEvent[];
+} | null;
 type Quota = {
   tier: string;
   label: string;
@@ -314,6 +326,21 @@ export default function ConnectPage() {
     } else {
       push("fail", describeError(answer.error, answer.detail));
     }
+  }
+
+  const liveAgent = state?.live?.agent ?? null;
+  const liveState = liveAgent?.state ?? "idle";
+  const liveTask = liveAgent?.task ?? null;
+  const liveEvents = useMemo(() => (state?.events ?? []).slice().reverse(), [state?.events]);
+
+  async function stop() {
+    setBusy("stop");
+    const answer = await call({ action: "stop" });
+    setBusy(null);
+    if (answer.state) setState((current) => ({ ...current, ...answer.state }));
+    if (answer.ok) push("ok", "Aufgabe gestoppt.");
+    else push("fail", describeError(answer.error, answer.detail));
+    void refresh();
   }
 
   async function run(action: "spawn" | "task" | "remove" | "skill", skill?: string, args?: Record<string, unknown>) {
@@ -642,6 +669,97 @@ export default function ConnectPage() {
 
         {/* Live ------------------------------------------------------------ */}
         <div className="flex min-w-0 flex-col gap-4">
+          <Card>
+            <CardHead
+              title="Live-Aktivität"
+              hint={
+                !session
+                  ? "Noch nicht verbunden"
+                  : liveTask?.text
+                    ? `${liveTask.text}`
+                    : "bereit für die nächste Aufgabe"
+              }
+              action={
+                liveState !== "idle" ? (
+                  <Button variant="secondary" size="sm" onClick={stop} disabled={busy !== null}>
+                    <CircleStop size={13} strokeWidth={1.8} /> Stoppen
+                  </Button>
+                ) : (
+                  <span className="row text-[11.5px] text-muted">
+                    <StatusDot state={!session ? "idle" : "ok"} />
+                    {!session ? "offline" : "bereit"}
+                  </span>
+                )
+              }
+            />
+            <CardBody className="flex flex-col gap-3">
+              {!session ? (
+                <p className="py-4 text-center text-[12.5px] text-muted">
+                  Verbinde dich, dann siehst du hier jeden Schritt des Agenten.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={liveState === "idle" ? "neutral" : "accent"}>
+                      {liveState === "thinking" ? "denkt" : liveState === "acting" ? "handelt" : "wartet"}
+                    </Badge>
+                    {liveAgent?.detail ? (
+                      <span className="mono text-[11.5px] text-muted">{liveAgent.detail}</span>
+                    ) : null}
+                    {liveTask?.step ? (
+                      <span className="text-[11.5px] text-muted">
+                        Schritt {liveTask.step}/{liveTask.maxSteps ?? "?"}
+                      </span>
+                    ) : null}
+                  </div>
+                  {liveTask?.text ? (
+                    <div className="rounded-[8px] border border-line bg-surface-2 p-3">
+                      <p className="eyebrow">Aufgabe</p>
+                      <p className="mt-1 text-[12.5px] text-fg [overflow-wrap:anywhere]">{liveTask.text}</p>
+                    </div>
+                  ) : null}
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <p className="eyebrow">Was gerade passiert</p>
+                    {liveEvents.length === 0 ? (
+                      <p className="text-[12px] text-muted">Noch keine Ereignisse.</p>
+                    ) : (
+                      <ul className="flex max-h-64 min-w-0 flex-col gap-1 overflow-y-auto pr-1">
+                        {liveEvents.slice(0, 12).map((event) => {
+                          const data = event.data ?? {};
+                          const text =
+                            typeof data.text === "string"
+                              ? data.text
+                              : typeof data.name === "string"
+                                ? `${data.name} ${typeof data.args === "string" ? data.args : ""}`
+                                : "";
+                          const tone =
+                            event.type === "tool_result"
+                              ? data.ok === false
+                                ? "text-danger"
+                                : "text-ok"
+                              : event.type === "task_finished"
+                                ? "text-accent"
+                                : "text-fg";
+                          return (
+                            <li key={event.seq} className="flex min-w-0 gap-2 text-[11.5px]">
+                              <span className="mono shrink-0 text-muted">
+                                {new Date(event.ts).toLocaleTimeString("de-DE", { hour12: false })}
+                              </span>
+                              <span className={`mono shrink-0 ${tone}`}>{event.type}</span>
+                              <span className="min-w-0 truncate text-muted" title={text}>
+                                {text}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </>
+              )}
+            </CardBody>
+          </Card>
+
           <Card>
             <CardHead
               title="Live-Status"

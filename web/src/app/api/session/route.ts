@@ -179,7 +179,30 @@ async function snapshot(host: string, port: number, password: string, bot: strin
   const role = await rconWith(target, "aibrain role").catch(
     (error: Error) => `role failed: ${error.message}`,
   );
-  return { players, status, agent, role, bot };
+  // WEB-9: was der Agent gerade tut — Zustand, Aufgabe, Schritt und die letzten
+  // Ereignisse (Tool-Aufrufe). live ist ein JSON-Dokument, events ebenfalls.
+  const liveRaw = await rconWith(target, "aibrain live").catch(
+    (error: Error) => `live failed: ${error.message}`,
+  );
+  let live: unknown = null;
+  try {
+    live = JSON.parse(liveRaw);
+  } catch {
+    live = null;
+  }
+  const seq = Number((live as { eventSeq?: number } | null)?.eventSeq ?? 0);
+  const since = Math.max(0, seq - 80);
+  const eventsRaw = await rconWith(target, `aibrain events ${since} 80`).catch(
+    (error: Error) => `events failed: ${error.message}`,
+  );
+  let events: unknown[] = [];
+  try {
+    const parsed = JSON.parse(eventsRaw) as { events?: unknown[] };
+    events = Array.isArray(parsed.events) ? parsed.events : [];
+  } catch {
+    events = [];
+  }
+  return { players, status, agent, role, bot, live, events };
 }
 
 export async function GET(request: Request) {
@@ -451,6 +474,29 @@ export async function POST(request: Request) {
     if (task.length > 500 || /["\r\n]/.test(task)) {
       return noStore({ ok: false, error: "task: max 500 chars, no quotes or newlines" }, 400);
     }
+    // Läuft schon etwas, sagt die Konsole was — statt einer nichtssagenden
+    // Fehlermeldung (12:02:47 „Der Agent ist belegt …"). 409, damit die UI
+    // die laufende Aufgabe und einen Stopp-Knopf zeigen kann.
+    const liveRaw = await rconWith(target, "aibrain live").catch(() => "");
+    try {
+      const live = JSON.parse(liveRaw) as {
+        agent?: { state?: string; detail?: string; task?: { text?: string; step?: number; maxSteps?: number } };
+      };
+      const state = live.agent?.state ?? "idle";
+      if (state !== "idle") {
+        return noStore(
+          {
+            ok: false,
+            error: "busy",
+            detail: `Es läuft noch: „${live.agent?.task?.text ?? "unbekannt"}" (Schritt ${live.agent?.task?.step ?? "?"}/${live.agent?.task?.maxSteps ?? "?"}, ${state}).`,
+            live,
+          },
+          409,
+        );
+      }
+    } catch {
+      /* ohne live-Daten geht es normal weiter */
+    }
     const response = await runAccounted(request, session, target, sid, {
       source: "task",
       task,
@@ -458,6 +504,19 @@ export async function POST(request: Request) {
     });
     if (response.status === 200) auditOk(request, "session.task", task);
     return response;
+  }
+
+  if (action === "stop") {
+    // WEB-8 live: the chat's stop button. Cancels the running task only — the
+    // session and the spawned bot stay, so the next task can start right away.
+    const output = await rconWith(target, "aibrain stop", 15000);
+    auditOk(request, "session.stop");
+    return noStore({
+      ok: true,
+      output,
+      session: publicSession(getSession(sid)),
+      state: await snapshot(session.host, session.port, session.password, session.bot),
+    });
   }
 
   if (action === "skill") {
@@ -488,14 +547,6 @@ export async function POST(request: Request) {
     });
     if (response.status === 200) auditOk(request, "session.skill", `${skill} ${payload}`);
     return response;
-  }
-
-  if (action === "stop") {
-    // WEB-8 live: the chat's stop button. Cancels the running task only — the
-    // session and the spawned bot stay, so the next task can start right away.
-    const output = await rconWith(target, "aibrain stop", 15000);
-    auditOk(request, "session.stop");
-    return noStore({ ok: true, output });
   }
 
   if (action === "guard") {

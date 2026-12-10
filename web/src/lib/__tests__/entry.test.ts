@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanTask, liveActivity, needsUpgrade, parseAgentLine, parseEntryAddress, parseStatusLine, plainActivity } from "../entry";
+import { cleanTask, liveActivity, liveView, needsUpgrade, parseAgentLine, parseEntryAddress, parseStatusLine, plainActivity } from "../entry";
 
 describe("parseEntryAddress (WEB-8)", () => {
   it("derives the RCON port from a bare host", () => {
@@ -153,5 +153,40 @@ describe("needsUpgrade", () => {
     expect(needsUpgrade("unreachable", 502)).toBe(false);
     expect(needsUpgrade("invalid_server", 400)).toBe(false);
     expect(needsUpgrade(undefined, 200)).toBe(false);
+  });
+});
+
+describe("liveView (WEB-3 3b)", () => {
+  it("prefers the skill progress from the status text", () => {
+    const view = liveView({
+      online: true,
+      agent: {
+        state: "acting",
+        detail: "AIBrain 'AIBrain' | Pos 600.5 101.0 600.5 | HP 20 | Food 20 | Dim minecraft:overworld | Mode idle | Task gather_wood[7/20 logs] | Last OK agent: found tree",
+        lastResult: "OK agent: found tree",
+        task: { step: 3, maxSteps: 200 },
+      },
+      bot: { pos: [600.5, 101, 600.5], dimension: "minecraft:overworld" },
+    });
+    expect(view.activity).toBe("gather_wood[7/20 logs]");
+    expect(view.online).toBe(true);
+    expect(view.pos).toBe("601 / 101 / 601");
+    expect(view.dimension).toBe("minecraft:overworld");
+  });
+
+  it("falls back to the LLM loop step for free-text runs", () => {
+    const view = liveView({
+      online: true,
+      agent: { state: "thinking", detail: "task idle", lastResult: "", task: { step: 3, maxSteps: 200 } },
+      bot: { pos: [0, 64, 0], dimension: "minecraft:overworld" },
+    });
+    expect(view.activity).toBe("denkt nach · Schritt 3/200");
+  });
+
+  it("shows nothing when the agent is idle or the stream reports offline", () => {
+    expect(liveView({ online: true, agent: { state: "idle", detail: "idle" }, bot: { pos: [0, 64, 0] } }).activity).toBeNull();
+    const offline = liveView({ online: false, agent: { state: "unknown", detail: "no connection" }, bot: null });
+    expect(offline.online).toBe(false);
+    expect(offline.pos).toBeNull();
   });
 });

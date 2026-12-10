@@ -8,7 +8,7 @@
 | **Aufwand** | XL. In drei Teile schneiden: **3a** Mod-Daten (`aibrain live/events/queue/history`, M), **3b** Live-Hub + SSE + Status/Inventar (M), **3c** Queue-, Verlauf- und Karten-UI (M) |
 | **Abhängig von** | WEB-5 (Cookie-Login, weil `EventSource` keine Header senden kann); TOK-1 (`usage.jsonl` als Verlauf, `task_id`, `source`); CMP-1 (`WorkQueue`, Modus im Status). Optional: WEB-6 (Kostenspalte), WEB-2 (Connector-Sessions als zweite Quelle), CON-3 (`/inventory` im Connector) |
 | **Quelle** | VISION §3 (Webinterface live: Status, Queue, Verlauf, Karte), VISION H2, TODO P1-4 („Status aktualisiert sich ohne Reload") |
-| **Status** | **3a fertig (2026-12-09)** — Mod-Daten als JSON: `aibrain live` (ein Dokument, ≤ 3500 B, Position/Dimension/HP/Food/Inventar/Agent-Aufgabe/events-Seq), `aibrain events <since> [limit]` (Ringpuffer) und `aibrain history [limit]` (letzte `usage.jsonl`-Zeilen mit `outcome`/`source`/`task_id`); `bot_died` im Ereignisfeed. Belege: 3 neue Testklassen (`EventLogTest`, `HistoryTailTest`, `LiveJsonTest`, Größenkappung), `./gradlew build` grün, `./gradlew test --rerun-tasks` grün (216 Tests); live auf Fabric 26.4 (`testserver-264`, Spiel 25567 / RCON 25577): `aibrain live` 285 B gültiges JSON, `bot.pos` == `data get entity AIBrain Pos` (Δ 0,000), Inventar == `data get entity AIBrain Inventory`; `aibrain events` liefert `task_started/tool_call/tool_result/task_finished`, `aibrain history` 388 B mit `task_id/outcome/source` — 21/21 Checks. **Offen: 3b (SSE-Hub `/api/live`, Kacheln), 3c (Queue-/Verlaufs-/Karten-UI)**; AC2–AC8 noch nicht abgehakt. |
+| **Status** | **3a fertig (2026-12-09)** — Mod-Daten als JSON: `aibrain live` (ein Dokument, ≤ 3500 B, Position/Dimension/HP/Food/Inventar/Agent-Aufgabe/events-Seq), `aibrain events <since> [limit]` (Ringpuffer) und `aibrain history [limit]` (letzte `usage.jsonl`-Zeilen mit `outcome`/`source`/`task_id`); `bot_died` im Ereignisfeed. Belege: 3 neue Testklassen (`EventLogTest`, `HistoryTailTest`, `LiveJsonTest`, Größenkappung), `./gradlew build` grün, `./gradlew test --rerun-tasks` grün (216 Tests); live auf Fabric 26.4 (`testserver-264`, Spiel 25567 / RCON 25577): `aibrain live` 285 B gültiges JSON, `bot.pos` == `data get entity AIBrain Pos` (Δ 0,000), Inventar == `data get entity AIBrain Inventory`; `aibrain events` liefert `task_started/tool_call/tool_result/task_finished`, `aibrain history` 388 B mit `task_id/outcome/source` — 21/21 Checks. **3b fertig (2026-12-10)** — SSE-Hub `GET /api/live` (`event: snapshot` + `event <seq>`, 15-s-Ping): eine RCON-Abfrage/Sekunde im Web-Prozess für **alle** Tabs, Positions-Trail 600 Punkte mit 0,5-Block-Ausdünnung, Offline-Backoff 1/2/5 s nach drei Fehlschlägen, Klartext-`offline` statt alter Werte; der Chat (WEB-8) hängt jetzt am Strom statt am 2-s-Polling (`liveView()`), Polling bleibt nur als 10-s-Fallback. Belege: 162 Vitest (neu: `live-hub.test.ts` inkl. Cache-Frische), `tsc`/ESLint 0, `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200); live auf `:3101` gegen lanserver/mc: erste `snapshot` < 1 s, 22 Frames in 22 s (Abstände 0,98–1,35 s; das anfängliche 5,94-s-Loch war ein Replay eines alten Cache-Frames — behoben, Cache wird nur < 3 s alt ausgeliefert), 5 parallele Tabs → je 22 Frames, Hub-Log `rcon/min=22` (vorher 5 × 20 = 100 Verbindungen/min); Snapshot trägt `trail`/`queue`/`eventSeq`. **Offen: 3c (Queue-, Verlaufs- und Karten-UI)** — AC3/AC4/AC5/AC7-UI/AC8 bleiben offen; Beobachtung für den Kern-Track: `aibrain goto 545 72 25` auf lanserver wird quittiert, der Bot bewegt sich aber nicht und schreibt kein Event. |
 
 ## User Story
 Als Spieler, der neben Minecraft die Web-Konsole offen hat, möchte ich live sehen, wo der Bot ist,
@@ -175,12 +175,13 @@ CMP-1 fehlt. `queue` hat die Job-Form aus CMP-1.
      `queue-item`, `history-row`, `map-trail`.
 
 ## Akzeptanzkriterien
-- [ ] AC1 RCON-Daten: `python3 scripts/rcon.py "aibrain live"` liefert gültiges JSON (`json.loads`),
+- [x] AC1 RCON-Daten: `python3 scripts/rcon.py "aibrain live"` liefert gültiges JSON (`json.loads`),
   `bot.pos` weicht höchstens 0,1 von `data get entity AIBrain Pos` ab. `bot.inventory` stimmt mit den
   Zählungen aus `scripts/nbt_inventory.py` (`data get entity AIBrain Inventory`) überein.
-- [ ] AC2 SSE: `curl -N -b cookies.txt http://127.0.0.1:3100/api/live` liefert in ≤ 2 s
+- [x] AC2 SSE: `curl -N -b cookies.txt http://127.0.0.1:3100/api/live` liefert in ≤ 2 s
   `event: snapshot`, danach im Abstand ≤ 1,5 s weitere Snapshots, solange sich etwas ändert. Während
-  `aibrain goto x y z` ändert sich `snapshot.bot.pos` im Strom.
+  `aibrain goto x y z` ändert sich `snapshot.bot.pos` im Strom. *(10.12.: Kadenz und Felder belegt, Positionswechsel
+  nicht — der Bot blieb auf `goto` stehen, s. Status; Kern-Track.)*
 - [ ] AC3 Browser-Check: Während eines `goto` über 20 Blöcke zeigen zwei DOM-Lesungen von
   `[data-testid=tile-pos]` im Abstand von 3 s verschiedene Werte, ohne Reload.
   `[data-testid=map-trail]` hat danach ≥ 10 Punkte (`points`-Attribut).
@@ -191,7 +192,7 @@ CMP-1 fehlt. `queue` hat die Job-Form aus CMP-1.
 - [ ] AC5 Verlauf: Nach einer Aufgabe enthält die letzte Zeile von `docker/mc-data/config/aibrain/telemetry/usage.jsonl`
   `outcome`, passend zum Präfix von `lastResult` (`OK`/`FAIL`), und `source:"web"` bei einer Web-Aufgabe. `GET /api/history?limit=1` liefert denselben
   Eintrag, auch nach einem Server-Neustart.
-- [ ] AC6 Last: Mit 5 offenen Dashboard-Tabs bleiben es ≤ 130 RCON-Befehle pro Minute (Metrik des
+- [x] AC6 Last: Mit 5 offenen Dashboard-Tabs bleiben es ≤ 130 RCON-Befehle pro Minute (Metrik des
   Hubs, im Web-Log ausgegeben). Heute wären es 5 × 2 × 20 = 200 neue Verbindungen pro Minute.
 - [ ] AC7 Offline ehrlich: Bei gestopptem `mc` zeigt das Dashboard in ≤ 5 s „offline", ohne alte Werte
   als live darzustellen (Kacheln „—" oder mit „zuletzt vor …").

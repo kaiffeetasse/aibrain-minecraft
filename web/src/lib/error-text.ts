@@ -14,6 +14,8 @@ const TEXTS: Record<string, string> = {
     "Diese Rolle ist in deinem Tarif nicht enthalten. Der Spezialist-Tarif umfasst genau eine Rolle; alle Rollen gibt es im Allrounder-Tarif.",
   server_not_whitelisted: "Dieser Server ist für den Free-Tarif nicht freigeschaltet. Nur eigene Server sind erlaubt.",
   task_rejected: "Der Agent ist belegt oder konnte die Aufgabe nicht starten — es wurde nichts berechnet.",
+  // 409 aus /api/session: die Antwort nennt die laufende Aufgabe im detail-Feld.
+  busy: "Der Agent arbeitet noch an einer Aufgabe — stoppen oder warten.",
   rcon_failed: "Der Server hat nicht geantwortet. Die Aufgabe wurde nicht berechnet.",
   consent_required: "Bestätige, dass du den Server betreibst oder die Erlaubnis dazu hast.",
   invalid_username: "Bot-Name: 3–16 Zeichen, nur Buchstaben, Ziffern und Unterstrich.",

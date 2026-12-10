@@ -100,3 +100,5 @@ aibrain-web-release/
 
 t264/
 t263test/
+# second lab server dir (testserver-264), never part of the repo
+testserver-2*/
