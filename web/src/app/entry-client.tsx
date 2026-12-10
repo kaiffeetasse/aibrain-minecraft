@@ -85,6 +85,8 @@ function shortResult(last: string): string {
 export function EntryClient() {
   const [address, setAddress] = useState("");
   const [freeHosts, setFreeHosts] = useState<string[]>([]);
+  // Eigener Server (Mod + RCON) oder fremder Server (Client-Agent).
+  const [serverMode, setServerMode] = useState<"own" | "foreign">("own");
   const [task, setTask] = useState("");
   const [password, setPassword] = useState("");
   const [portOverride, setPortOverride] = useState("");
@@ -325,6 +327,13 @@ export function EntryClient() {
       );
       return;
     }
+    if (serverMode === "foreign") {
+      setError(
+        "Für Server ohne unsere Mod brauchen wir einen echten Minecraft-Account (Microsoft-Login) — " +
+          "der Client-Agent ist noch Beta. Heute sofort nutzbar: eigener Server mit Mod + RCON.",
+      );
+      return;
+    }
     if (!password) {
       setNeedPassword(true);
       setError(
@@ -534,6 +543,41 @@ export function EntryClient() {
             </p>
 
             <div className="mt-6 flex flex-col gap-4 rounded-[10px] border border-line bg-surface p-4 sm:p-5">
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Server-Typ">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={serverMode === "own"}
+                  onClick={() => setServerMode("own")}
+                  className={`rounded-full border px-3 py-1 text-[12px] ${
+                    serverMode === "own"
+                      ? "border-accent bg-accent-soft font-medium text-accent"
+                      : "border-line text-muted hover:text-fg"
+                  }`}
+                >
+                  Eigener Server
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={serverMode === "foreign"}
+                  onClick={() => setServerMode("foreign")}
+                  className={`rounded-full border px-3 py-1 text-[12px] ${
+                    serverMode === "foreign"
+                      ? "border-accent bg-accent-soft font-medium text-accent"
+                      : "border-line text-muted hover:text-fg"
+                  }`}
+                >
+                  Fremder Server <span className="text-[10.5px]">Beta</span>
+                </button>
+              </div>
+              {serverMode === "foreign" ? (
+                <p className="rounded-[8px] border border-line bg-surface-2 p-3 text-[11.5px] leading-snug text-muted">
+                  Auf fremden Servern läuft Blockmate als echter Minecraft-Client — ohne Mod und ohne RCON.
+                  Dafür ist ein Microsoft-Login nötig, den wir noch nicht freigeschaltet haben (Beta).
+                  Dein eigener Server geht sofort: Mod installieren, RCON aktivieren, fertig.
+                </p>
+              ) : null}
               <label className="flex flex-col gap-1.5">
                 <span className="eyebrow">Server-Adresse</span>
                 <Input
