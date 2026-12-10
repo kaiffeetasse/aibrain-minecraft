@@ -172,11 +172,13 @@ public final class PlaceBlockTask implements BotTask {
 			BotActions.lookAt(bot, hitPoint);
 			bot.gameMode.useItemOn(bot, level, stack, InteractionHand.MAIN_HAND, hit);
 			if (!level.getBlockState(target).isAir()) {
+				gg.kai.aibrain.guard.Guard.noteOwnPlace(level, target);
 				return true;
 			}
 			BotActions.lookAt(bot, Vec3.atCenterOf(target));
 			bot.gameMode.useItemOn(bot, level, stack, InteractionHand.MAIN_HAND, hit);
 			if (!level.getBlockState(target).isAir()) {
+				gg.kai.aibrain.guard.Guard.noteOwnPlace(level, target);
 				return true;
 			}
 		}
