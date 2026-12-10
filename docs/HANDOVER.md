@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-10, 16:52 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-10, 17:30 · letzter Commit siehe `git log -1`
 > **BOT-12 (P0) in Arbeit:** `Navigator.ladder` + `MoveToTask` eskalieren jetzt direkt → Budget-Retry
 > → Etappen → Umweg und enden mit `blocked:true` + Beleg statt „no path". Live auf `t264` (26.4) belegt:
 > 6 Etappen/72 Blöcke, dann Blockade in einer Felssenke (2-Block-Absatz, Walk-Routen graben nicht).
@@ -103,6 +103,31 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
   erfinden. **AC3** (Positionswechsel im DOM während eines echten `goto`) bleibt am Kern-Track-Blocker:
   `aibrain goto` wird quittiert, der Bot bewegt sich nicht; die UI-Mechanik selbst ist belegt
   (`tile-pos` `101 65 -20` → `104 65 -20`, `map-trail` 1 → 4 Punkte bei bewegtem Bot, ohne Reload).
+
+### Zuletzt live geprüft — 2026-12-10 17:15–17:30 (WEB-8: erster Aufruf ohne 401)
+
+- Der Einstieg fragt beim Laden drei Dinge ab: „wer bin ich?", Rollen-Presets und den Tarif. Mit gesetztem
+  `AIBRAIN_WEB_TOKEN` waren das **drei 401** im Console-Log (direkt auf `:3101`, ohne Proxy), Quoten-/Rollen-
+  Anzeige fehlte bis zum Login. Jetzt ist anonym ein normaler Zustand: `GET /api/session` → **200**
+  `{ok:true,signedIn:false,configured:true,session:null}` (`identityProbe()`), `GET /api/roles` → **200** mit
+  Presets (Produktkonfiguration, nicht geheim; Start mit Rolle bleibt Operator + Entitlement),
+  `GET /api/quota` → **200** `{signedIn:false,quota:null}`. Steuernde Aufrufe bleiben fail-closed:
+  `POST /api/session {action:"connect"}` ohne Token → **401**. Quoten- und Rollendaten werden nach dem
+  Login nachgeladen (`loadAccount()`), das Badge erscheint dann.
+- Beleg: **168 Vitest** (3 neu für `identityProbe`: anonym ≠ „kein Token konfiguriert", Header/Cookie → Rolle,
+  Müll-Cookie bleibt ausgeloggt), `tsc`/ESLint 0, `deploy_web.sh` grün (Smoke 8/8, `/connect` 200 + CSS 200);
+  Playwright mit **frischem** Context (kein Storage) gegen `:3101`: `/` **0 4xx/5xx, 0 Console-Fehler**, genau
+  zwei Eingaben (`entry-address`, `entry-task`), 1440 `1440/1440`, 390 `390/390`, GeistSans, 0,72 s;
+  `/connect` anonym **0 4xx** (vorher 3×401); mit Login-Cookie Badge „Ohne Limit · unbegrenzt"
+  (`AIBRAIN_QUOTA_DISABLED=1` auf dieser Instanz). Screenshots `docs/web/web8-anon-{1440,390}.png`,
+  `web8-anon-connect-1440.png`, `web8-anon-signedin-1440.png`.
+- Grenze: `/dashboard` im **rohen** Browser ohne Cookie bleibt bei 401/EventSource (SSE kann keine Header senden) —
+  designgemäß, im angemeldeten Browser oder hinter dem Proxy nicht sichtbar.
+- **Gleiche Fehlerklasse auf `/preise`**: die Seite zeigte anonym **gar keine** Pakete, nur ein ewiges
+  „Preise werden geladen…" (401 auf `/api/billing/status`). Route liefert jetzt anonym **200** mit dem
+  öffentlichen Katalog (`productCatalog()`, `tier:null`), Kauf bleibt Operator-pflichtig. Gemessen: 4 Preise
+  (4,99 € · 3,99 / 9,99 / 24,99 €/Monat), 0 4xx, kein Spinner, 390 `390/390`; angemeldet „Aktuell: Free".
+  **169 Vitest**, Screenshots `docs/web/web8-preise-anon-{1440,390}.png`, `web8-preise-signedin-1440.png`.
 
 ### Zuletzt live geprüft — 2026-12-10 15:30–16:00 (WEB-3 3b: SSE-Hub, ein Poll für alle Tabs)
 
@@ -262,6 +287,8 @@ Hinweis: Die lokale Konsole antwortet ohne Proxy mit **401**, bis der Code in de
 (fail-closed). In Produktion (`https://play.kai.gg`) injiziert der Proxy den Token-Header, dort
 entfällt die Zeile. Seit 2026-12-09 nutzen auch `/dashboard` und `/sessions` den gespeicherten
 Code schon beim ersten Abruf, sodass ein bereits angemeldeter Browser keine 401 mehr sieht.
+**Seit 2026-12-10** sind die drei Erst-Abfragen des Einstiegs (`/api/session`, `/api/roles`,
+`/api/quota`) davon ausgenommen: sie antworten anonym mit 200 und `signedIn:false` (s. 17:15-Block).
 
 ### Zuletzt live geprüft — 2026-12-09 01:10–01:25 (QA-2 Guard + WEB-8 AC7)
 

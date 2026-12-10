@@ -149,3 +149,43 @@ describe("WEB-5 roles, cookie session and origin", () => {
     expect(header).toBeNull();
   });
 });
+
+describe("identityProbe (WEB-8: first visit is not an error)", () => {
+  const originalToken = process.env.AIBRAIN_WEB_TOKEN;
+  const originalSecret = process.env.AIBRAIN_SESSION_SECRET;
+
+  afterEach(() => {
+    if (originalToken === undefined) delete process.env.AIBRAIN_WEB_TOKEN;
+    else process.env.AIBRAIN_WEB_TOKEN = originalToken;
+    if (originalSecret === undefined) delete process.env.AIBRAIN_SESSION_SECRET;
+    else process.env.AIBRAIN_SESSION_SECRET = originalSecret;
+  });
+
+  it("reports an anonymous caller as signed out instead of failing", async () => {
+    const { identityProbe } = await import("../auth");
+    process.env.AIBRAIN_WEB_TOKEN = "s3cret-token";
+    const me = identityProbe(request());
+    expect(me).toEqual({ signedIn: false, role: null, configured: true });
+  });
+
+  it("separates 'no token configured' from 'not signed in'", async () => {
+    const { identityProbe } = await import("../auth");
+    delete process.env.AIBRAIN_WEB_TOKEN;
+    expect(identityProbe(request()).configured).toBe(false);
+  });
+
+  it("names the role for a header token and for a valid cookie", async () => {
+    const { identityProbe, issueSession } = await import("../auth");
+    process.env.AIBRAIN_WEB_TOKEN = "s3cret-token";
+    process.env.AIBRAIN_SESSION_SECRET = "test-secret";
+    expect(identityProbe(request({ "x-aibrain-token": "s3cret-token" }))).toEqual({
+      signedIn: true,
+      role: "operator",
+      configured: true,
+    });
+    const cookie = `aibrain_session=${issueSession("operator")!}`;
+    expect(identityProbe(request({ cookie }))).toMatchObject({ signedIn: true, role: "operator" });
+    // a forged/garbage cookie stays signed out
+    expect(identityProbe(request({ cookie: "aibrain_session=garbage" })).signedIn).toBe(false);
+  });
+});

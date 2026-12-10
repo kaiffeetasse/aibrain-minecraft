@@ -194,3 +194,16 @@ describe("webhook route (AC1/AC2 end to end)", () => {
     expect((await forged.json()).error).toBe("signature_bad_signature");
   });
 });
+
+describe("productCatalog (WEB-8: the shop shows prices without a login)", () => {
+  it("lists every product with a price and no account data", async () => {
+    const { productCatalog } = await import("../billing");
+    const catalog = productCatalog();
+    expect(catalog.map((entry) => entry.id)).toEqual(["pack50", "specialist", "allrounder", "operator"]);
+    for (const entry of catalog) {
+      expect(entry.label.length).toBeGreaterThan(0);
+      expect(entry.price).toMatch(/€/);
+      expect(Object.keys(entry).sort()).toEqual(["id", "label", "price", "summary", "tier"]);
+    }
+  });
+});

@@ -509,6 +509,21 @@ export type BillingStatus = {
   products: { id: ProductId; label: string; price: string; summary: string; tier: Tier }[];
 };
 
+/**
+ * The price table as the shop needs it — no account data, so it is safe to
+ * hand to an anonymous visitor on `/preise` (WEB-8: a product page that shows
+ * no products until someone types an access code is broken).
+ */
+export function productCatalog(): { id: ProductId; label: string; price: string; summary: string; tier: Tier }[] {
+  return productList().map((product) => ({
+    id: product.id,
+    label: product.label,
+    price: priceLabel(product),
+    summary: product.summary,
+    tier: product.tier,
+  }));
+}
+
 export function billingStatus(accountId: string, now = new Date()): BillingStatus {
   reconcile(accountId, now);
   const account = getAccount(accountId, now);
@@ -522,13 +537,7 @@ export function billingStatus(accountId: string, now = new Date()): BillingStatu
       .filter((purchase) => purchase.accountId === accountId)
       .slice(-5)
       .map(({ at, product, amountCents, currency }) => ({ at, product, amountCents, currency })),
-    products: productList().map((product) => ({
-      id: product.id,
-      label: product.label,
-      price: priceLabel(product),
-      summary: product.summary,
-      tier: product.tier,
-    })),
+    products: productCatalog(),
   };
 }
 

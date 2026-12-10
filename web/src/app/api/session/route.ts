@@ -1,7 +1,7 @@
 import { getAccount } from "@/lib/accounts";
 import { appendAudit, redact, shortIp } from "@/lib/audit";
-import { clearedSessionCookie, issueSession, roleForToken, sessionCookie as authCookie } from "@/lib/auth";
-import { guard, guardRead, throttle } from "@/lib/guard";
+import { clearedSessionCookie, identityProbe, issueSession, roleForToken, sessionCookie as authCookie } from "@/lib/auth";
+import { guard, throttle } from "@/lib/guard";
 import { clientIp, type LimitClass } from "@/lib/ratelimit";
 import { completeTask, hostAllowed, quotaState, refundStart, roleGate, runtimeCapMs, startTask } from "@/lib/quota";
 import { type RconTarget, rconWith } from "@/lib/rcon";
@@ -206,18 +206,26 @@ async function snapshot(host: string, port: number, password: string, bot: strin
 }
 
 export async function GET(request: Request) {
-  const denied = guardRead(request, "/api/session", "session.read");
-  if (denied) return denied;
+  // WEB-8: this is the identity probe the entry page runs before anyone signs
+  // in. Anonymous is a normal state, not a failure — answer it with 200 so a
+  // first visit does not paint 401s into the console. A session is bound to the
+  // browser's sid cookie, so an anonymous caller has nothing to see here.
+  const limited = throttle(request, "read", { route: "/api/session", action: "session.read" });
+  if (limited) return limited;
+  const me = identityProbe(request);
+  if (!me.signedIn) {
+    return noStore({ ok: true, signedIn: false, configured: me.configured, session: null });
+  }
 
   const sid = sessionIdFrom(request);
   const session = getSession(sid);
   if (!sid || !session) {
-    return noStore({ ok: true, session: null });
+    return noStore({ ok: true, signedIn: true, session: null });
   }
   try {
     await closePending({ host: session.host, port: session.port, password: session.password }, sid);
     const state = await snapshot(session.host, session.port, session.password, session.bot);
-    return noStore({ ok: true, session: publicSession(session), state });
+    return noStore({ ok: true, signedIn: true, session: publicSession(session), state });
   } catch (error) {
     return noStore(
       { ok: false, session: publicSession(session), error: error instanceof Error ? error.message : String(error) },

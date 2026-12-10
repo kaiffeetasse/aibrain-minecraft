@@ -1,16 +1,25 @@
 import { connection } from "next/server";
 
-import { guardRead } from "@/lib/guard";
+import { identityProbe } from "@/lib/auth";
+import { throttle } from "@/lib/guard";
 import { ALLROUNDER, loadRoles, rolesDir } from "@/lib/roles";
 
 function noStore(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
 }
 
-/** BIZ-2: presets + capability mask for the console (AC3). */
+/**
+ * BIZ-2: presets + capability mask for the console (AC3).
+ *
+ * WEB-8: the presets are product configuration, not a secret — the console
+ * shows them in the drawer before anyone signs in, and a first visit must not
+ * land a 401 in the console just for asking. Starting a task with a role still
+ * needs the operator token and the entitlement gate.
+ */
 export async function GET(request: Request) {
-  const denied = guardRead(request, "/api/roles", "roles");
-  if (denied) return denied;
+  const limited = throttle(request, "read", { route: "/api/roles", action: "roles.read" });
+  if (limited) return limited;
+  const me = identityProbe(request);
   await connection();
   const roles = await loadRoles();
   if (roles.length === 0) {
@@ -25,6 +34,7 @@ export async function GET(request: Request) {
   }
   return noStore({
     ok: true,
+    signedIn: me.signedIn,
     default: ALLROUNDER,
     roles: [
       {

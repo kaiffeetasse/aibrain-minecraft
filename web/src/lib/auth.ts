@@ -128,6 +128,19 @@ export function principalFrom(request: Request): Principal | null {
   return role ? { role, via: "cookie" } : null;
 }
 
+/**
+ * WEB-8: the entry page must be able to ask "who is this?" before anyone signs
+ * in. A missing cookie is not an error — it is the normal first visit — so the
+ * probe answers honestly instead of painting three 401s into the browser
+ * console. Nothing leaks: a session is bound to the browser's sid cookie, so an
+ * anonymous caller has no session to see. Every route that can steer the bot
+ * keeps failing closed through `authFailure`.
+ */
+export function identityProbe(request: Request): { signedIn: boolean; role: Role | null; configured: boolean } {
+  const principal = principalFrom(request);
+  return { signedIn: principal !== null, role: principal?.role ?? null, configured: authConfig().configured };
+}
+
 /** `Set-Cookie` for a successful login; TLS requests get `Secure`. */
 export function sessionCookie(value: string, request: Request, maxAge = SESSION_TTL_SECONDS): string {
   const forwardedProto = (request.headers.get("x-forwarded-proto") ?? "").split(",")[0]?.trim().toLowerCase();

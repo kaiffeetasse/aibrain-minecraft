@@ -137,17 +137,32 @@ export function EntryClient() {
     [headers],
   );
 
+  /**
+   * Roles and plan counter. WEB-8: both routes answer anonymously (200 with
+   * `signedIn: false`), so a first visit costs no 401 in the console; without
+   * an account there is simply no quota to show. Called again after a login.
+   */
+  const loadAccount = useCallback(async () => {
+    try {
+      const [rolesResponse, quotaResponse] = await Promise.all([
+        fetch("/api/roles", { cache: "no-store" }),
+        fetch("/api/quota", { cache: "no-store" }),
+      ]);
+      const rolesData = (await rolesResponse.json().catch(() => ({}))) as { ok?: boolean; roles?: Role[] };
+      if (rolesData.ok && rolesData.roles) setRoles(rolesData.roles);
+      const quotaData = (await quotaResponse.json().catch(() => ({}))) as { ok?: boolean; quota?: Quota | null };
+      if (quotaData.ok) setQuota(quotaData.quota ?? null);
+    } catch {
+      /* picker and badge are informative only — the entry keeps working */
+    }
+  }, []);
+
   // Resume a session that the server still holds (reload, second tab).
   useEffect(() => {
     if (didInit.current) return;
     didInit.current = true;
-    // Use the stored code for the first three reads: `headers()` still closes
-    // over the empty state token here, which is what produced three 401s on
-    // every reload even when a token was present. In production the proxy
-    // injects the header, so a request without a stored token is still fine.
-    const auth: Record<string, string> = {};
     void (async () => {
-      const response = await fetch("/api/session", { headers: auth, cache: "no-store" });
+      const response = await fetch("/api/session", { cache: "no-store" });
       const answer = (await response.json().catch(() => ({ ok: false }))) as Answer;
       if (answer.ok && answer.session) {
         setSession(answer.session);
@@ -156,22 +171,9 @@ export function EntryClient() {
         setAddress(answer.session.host);
         push("agent", `Session von vorher ist noch offen: ${answer.session.bot} auf ${answer.session.host}. Sag mir, was ich tun soll.`);
       }
-      try {
-        const response = await fetch("/api/roles", { headers: auth });
-        const data = (await response.json()) as { ok: boolean; roles?: Role[] };
-        if (data.ok && data.roles) setRoles(data.roles);
-      } catch {
-        /* the role picker is optional */
-      }
-      try {
-        const response = await fetch("/api/quota", { headers: auth });
-        const data = (await response.json()) as { ok: boolean; quota?: Quota };
-        if (data.ok && data.quota) setQuota(data.quota);
-      } catch {
-        /* plan badge is informative only */
-      }
+      void loadAccount();
     })();
-  }, [push]);
+  }, [loadAccount, push]);
 
   // Ping the address while the user types the task — never blocks anything.
   useEffect(() => {
@@ -314,7 +316,11 @@ export function EntryClient() {
       setTimeout(() => passwordRef.current?.focus(), 50);
       return;
     }
-    if (token) await loginWithToken(token);
+    if (token) {
+      await loginWithToken(token);
+      // The badge only exists for a signed-in account; ask again after login.
+      void loadAccount();
+    }
     const clean = cleanTask(task);
     setBusy("verbinde…");
     const { status, answer } = await call({
@@ -393,7 +399,7 @@ export function EntryClient() {
       setError(message);
       push("agent", message);
     }
-  }, [address, call, password, portOverride, push, role, task, token, waitForBot]);
+  }, [address, call, loadAccount, password, portOverride, push, role, task, token, waitForBot]);
 
   const send = useCallback(async () => {
     const clean = cleanTask(task);

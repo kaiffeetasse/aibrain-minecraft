@@ -13,7 +13,8 @@ import { loginWithToken } from "@/lib/client-auth";
 type Product = { id: string; label: string; price: string; summary: string; tier: string };
 type Billing = {
   mode: "off" | "test" | "live";
-  tier: string;
+  /** null for an anonymous visitor: the catalog is public, the account is not. */
+  tier: string | null;
   role: string | null;
   subscription: { product: string; cancelAt: string | null; currentPeriodEnd: string | null } | null;
   purchases: { at: string; product: string; amountCents: number; currency: string }[];
@@ -39,6 +40,9 @@ function euro(cents: number, currency: string) {
  */
 export default function PreisePage() {
   const [billing, setBilling] = useState<Billing | null>(null);
+  // WEB-8: the price table is public; `signedIn` decides whether the badge
+  // ("Aktuell: …") makes sense. Buying still needs the code.
+  const [signedIn, setSignedIn] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -54,8 +58,11 @@ export default function PreisePage() {
         setNeedToken(true);
         return;
       }
-      const answer = (await response.json()) as { ok: boolean; billing?: Billing; detail?: string };
-      if (answer.ok && answer.billing) setBilling(answer.billing);
+      const answer = (await response.json()) as { ok: boolean; signedIn?: boolean; billing?: Billing; detail?: string };
+      if (answer.ok && answer.billing) {
+        setBilling(answer.billing);
+        setSignedIn(answer.signedIn === true);
+      }
     } catch {
       setError("Der Status konnte nicht geladen werden. Seite neu laden?");
     }
@@ -159,9 +166,9 @@ export default function PreisePage() {
         </div>
       ) : null}
 
-      {billing ? (
+      {billing && signedIn ? (
         <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
-          <Badge tone="accent">Aktuell: {TIER_LABEL[billing.tier] ?? billing.tier}</Badge>
+          <Badge tone="accent">Aktuell: {(billing.tier && TIER_LABEL[billing.tier]) ?? billing.tier}</Badge>
           {billing.subscription?.cancelAt ? (
             <span>gekündigt — läuft bis {new Date(billing.subscription.cancelAt).toLocaleDateString("de-DE")}</span>
           ) : null}
@@ -218,10 +225,15 @@ export default function PreisePage() {
             </CardBody>
           </Card>
         ))}
-        {!billing ? (
+        {!billing && !error ? (
           <div className="col-span-full flex items-center gap-2 text-[12.5px] text-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Preise werden geladen…
           </div>
+        ) : null}
+        {billing && billing.products.length === 0 ? (
+          <p className="col-span-full text-[12.5px] text-muted" data-testid="billing-no-products">
+            Auf diesem Server sind noch keine Pakete hinterlegt.
+          </p>
         ) : null}
       </div>
 
