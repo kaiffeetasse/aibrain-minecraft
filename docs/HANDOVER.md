@@ -86,6 +86,11 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 - Ehrliche Grenzen: ein Cache-Frame wurde beim ersten Abonnenten noch als „live“ wiederholt (jetzt nur
   < 3 s alt); Positionswechsel im Strom nicht belegt, weil `aibrain goto` auf lanserver quittiert wird,
   der Bot aber stehen bleibt und kein Event schreibt (Kern-Track). 3c (Queue/Verlauf/Karte) offen.
+- Der Chat hing am Strom: dabei fiel auf, dass der **erste** Snapshot das `lastResult` einer früheren
+  Sitzung trug und als Antwort auf die neue Aufgabe gepostet wurde („FAIL agent is looping“ ohne Lauf).
+  Ergebnis zählt jetzt nur nach einem Task-Ereignis oder gemeldeter Tätigkeit. E2E frischer Context:
+  Aufgabe in 2,1 s abgeschickt, Chat + `OK agent: … 1278 sand`, 0 4xx, 390 `390/390`, 1440 `1440/1440`
+  (`docs/web/web3b-chat-{1440,390}.png`).
 
 ### Zuletzt live geprüft — 2026-12-09 11:30–12:05 (WEB-3 3a: Mod-Daten als JSON)
 

@@ -216,13 +216,23 @@ export function EntryClient() {
   useEffect(() => {
     if (!session || typeof EventSource === "undefined") return;
     const source = new EventSource("/api/live");
+    // A snapshot's lastResult may be history from before this chat existed.
+    // Only a result that follows real work — a task event or a reported
+    // activity — is an answer to what the user just typed.
+    let sawActivity = false;
+    const onEvent = () => {
+      sawActivity = true;
+    };
+    source.addEventListener("event", onEvent);
+    source.addEventListener("task_started", onEvent);
     const onSnapshot = (event: Event) => {
       const frame = event as MessageEvent<string>;
       try {
         const view = liveView(JSON.parse(frame.data));
         setOnline(view.online);
         setLive((previous) => (view.activity ? { text: view.activity, since: previous?.since ?? Date.now() } : null));
-        if (view.lastResult && view.lastResult !== lastResult.current) {
+        if (view.activity) sawActivity = true;
+        if (sawActivity && view.lastResult && view.lastResult !== lastResult.current) {
           lastResult.current = view.lastResult;
           push("agent", shortResult(view.lastResult));
         }
@@ -233,6 +243,8 @@ export function EntryClient() {
     source.addEventListener("snapshot", onSnapshot);
     return () => {
       source.removeEventListener("snapshot", onSnapshot);
+      source.removeEventListener("event", onEvent);
+      source.removeEventListener("task_started", onEvent);
       source.close();
     };
   }, [push, session]);
