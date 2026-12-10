@@ -520,6 +520,16 @@ export function EntryClient() {
                   data-testid="entry-address"
                   aria-invalid={Boolean(error)}
                 />
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                  <span>Wo finde ich das? Minecraft → Mehrspieler → dein Server; die Adresse steht dort.</span>
+                  <button
+                    type="button"
+                    className="text-accent underline-offset-2 hover:underline"
+                    onClick={() => setAddress("mc.kai.gg")}
+                  >
+                    mc.kai.gg ausprobieren
+                  </button>
+                </span>
                 <span className="flex min-h-[16px] items-center gap-1.5 text-[11px] text-muted" data-testid="entry-ping">
                   {ping.state === "checking" ? (
                     <>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Boxes, Check, Copy, CreditCard, ExternalLink, FlaskConical, LayoutDashboard, Search, Server, Terminal } from "lucide-react";
+import { Boxes, Check, Copy, CreditCard, ExternalLink, Search, SlidersHorizontal, Terminal } from "lucide-react";
 
 import { CommandPalette } from "@/components/command-palette";
 import { LegalFooter } from "@/components/legal-footer";
@@ -11,10 +11,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/cn";
 
 const NAV = [
-  { href: "/connect", label: "Konsole", icon: Terminal, hint: "Bot verbinden & steuern" },
-  { href: "/sessions", label: "Sessions", icon: Server, hint: "Eigener Server, Bot joint" },
-  { href: "/dashboard", label: "Übersicht", icon: LayoutDashboard, hint: "Status & Verlauf" },
-  { href: "/runs", label: "Läufe", icon: FlaskConical, hint: "Labor, Erfolgsquote, Kosten" },
+  { href: "/", label: "Agent", icon: Terminal, hint: "Server verbinden, Aufgabe geben, live zusehen" },
+  { href: "/connect", label: "Erweitert", icon: SlidersHorizontal, hint: "Rollen, Guard, Kontingent, Verlauf" },
   { href: "/preise", label: "Preise", icon: CreditCard, hint: "Pakete & Abrechnung" },
 ];
 
