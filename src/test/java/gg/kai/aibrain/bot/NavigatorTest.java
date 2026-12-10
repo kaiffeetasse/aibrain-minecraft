@@ -221,6 +221,29 @@ class NavigatorTest {
 	}
 
 	@Test
+	void neverStepsDiagonallyUp() {
+		// A diagonal step up is a jump into a block corner: the side cells are
+		// air, the 0.6-wide body still scrapes it. Measured 2026-12-10 17:41
+		// at 559,70,597 — waypoint 560.5,71.0,598.5, 81 ticks without a single
+		// block of movement, eight identical re-plans, then BLOCKED 125 blocks
+		// from a walkable goal. Stairs climb one axis at a time.
+		List<List<Navigator.Step>> paths = List.of(
+			Navigator.plan(new FakeTerrain(2).pit(2, 5.0), new BlockPos(0, -1, 0), new BlockPos(3, 1, 0), NODES, true),
+			Navigator.plan(new FakeTerrain(2).wall(5, 3, 5.0), START, new BlockPos(10, 1, 0), NODES, true));
+		for (List<Navigator.Step> path : paths) {
+			assertNotNull(path);
+			for (int i = 1; i < path.size(); i++) {
+				BlockPos before = path.get(i - 1).feet();
+				BlockPos after = path.get(i).feet();
+				if (after.getY() > before.getY()) {
+					assertTrue(before.getX() == after.getX() || before.getZ() == after.getZ(),
+						"diagonal step up " + before.toShortString() + " -> " + after.toShortString());
+				}
+			}
+		}
+	}
+
+	@Test
 	void pitDepth3Escape() {
 		FakeTerrain terrain = new FakeTerrain(2).pit(3, 5.0);
 		BlockPos start = new BlockPos(0, -2, 0);

@@ -57,10 +57,34 @@ public final class Navigator {
 	 * full retry searches and still bounded.</p>
 	 */
 	static final int LADDER_MAX_EXPANDED = 240000;
+
+	/**
+	 * Nodes the ladder keeps free for the dig-out stage.
+	 *
+	 * <p>BOT-12: measured 2026-12-10 17:58 at 568,78,602 — four legs (40
+	 * blocks) went fine, then the walk stages alone burnt the whole ladder
+	 * budget and the dig-out stage never ran ("search budget exhausted after
+	 * 60000 nodes, 12 blocks to the goal"). Reserving a slice means the one
+	 * stage that can leave a gully always gets its turn, whatever the walk
+	 * stages cost.</p>
+	 */
+	static final int DIG_RESERVE = RETRY_NODES;
 	/** Waypoint spacing tried in ladder stage 2, longest first. */
 	private static final int[] HOPS = {48, 24, 12};
 	/** Sideways distances tried in ladder stage 3. */
 	private static final int[] DETOURS = {12, 24};
+	/**
+	 * Most blocks the dig-out stage may break on one leg.
+	 *
+	 * <p>BOT-12: a body in a 2-block gully has no walk edge out — every
+	 * neighbour cell at feet level is solid — so stages 1–3 fail and the order
+	 * ends BLOCKED 130 blocks from a reachable goal (measured 2026-12-10
+	 * 16:50 on t264 at 568,78,602). A player digs a staircase out; that is the
+	 * stage this constant bounds. Digging costs {@link NavTerrain#DIG_COST}
+	 * per block, so A* only chooses it when no walk route exists at all —
+	 * but a hypothetical 28-block tunnel must still be refused.</p>
+	 */
+	static final int MAX_ESCAPE_DIGS = 12;
 
 	/**
 	 * Why the last {@link #plan} call returned null, or "" when it planned.
@@ -152,6 +176,15 @@ public final class Navigator {
 		return Math.sqrt(start.distSqr(goal)) <= SHORT_GOAL ? SHORT_NODES : DEFAULT_NODES;
 	}
 
+	/** Blocks a route would break in total — the bound the dig-out stage watches. */
+	public static int digs(List<Step> steps) {
+		int count = 0;
+		for (Step step : steps) {
+			count += step.dig().size();
+		}
+		return count;
+	}
+
 	/**
 	 * Walk route to {@code goal} that does not stop at the first failed plan.
 	 *
@@ -167,9 +200,22 @@ public final class Navigator {
 		return ladder(NavTerrain.of(level, bot), start, goal, false, budgetFor(start, goal));
 	}
 
+	/**
+	 * Node budget the walk stages of the ladder may spend: everything but the
+	 * escape reserve. When digging is already allowed the caller *is* the
+	 * dig-out stage, so it may use the full ladder.
+	 */
+	static int walkLimit(boolean allowDig) {
+		return allowDig ? LADDER_MAX_EXPANDED : LADDER_MAX_EXPANDED - DIG_RESERVE;
+	}
+
 	static Route ladder(NavTerrain terrain, BlockPos start, BlockPos goal, boolean allowDig, int baseBudget) {
 		List<String> tried = new ArrayList<>(5);
 		int spent = 0;
+		// The walk stages may not eat the slice the dig-out stage needs: in a
+		// gully every walk search fails anyway, and without the reserve the
+		// ladder reports BLOCKED with the escape unexplored (BOT-12).
+		int walkLimit = walkLimit(allowDig);
 		// A body that stands on a partial block (slab, dirt path, snow layer)
 		// has its block position inside that block, so the start cell reads as
 		// solid and A* expands two nodes and gives up. Measured 2026-12-10
@@ -190,7 +236,7 @@ public final class Navigator {
 		}
 		tried.add("direct");
 
-		if (spent < LADDER_MAX_EXPANDED) {
+		if (spent < walkLimit) {
 			List<Step> retry = plan(terrain, start, goal, Math.max(baseBudget * 4, RETRY_NODES), allowDig);
 			spent += lastExpanded;
 			tried.add("budget_retry");
@@ -200,10 +246,10 @@ public final class Navigator {
 			}
 		}
 
-		if (spent < LADDER_MAX_EXPANDED) {
+		if (spent < walkLimit) {
 			tried.add("waypoints");
 			for (int hop : HOPS) {
-				if (spent >= LADDER_MAX_EXPANDED) {
+				if (spent >= walkLimit) {
 					break;
 				}
 				List<BlockPos> points = waypoints(terrain, start, goal, hop);
@@ -218,6 +264,42 @@ public final class Navigator {
 					return new Route(steps, first, List.copyOf(points.subList(1, points.size())), lastTried,
 						points.size() - 1);
 				}
+			}
+		}
+
+		// Stage 2b — dig out. Walking cannot reach the goal: either every
+		// neighbour cell at feet level is solid (a gully two blocks deep,
+		// measured 2026-12-10 16:50 at 568,78,602) or the reachable region is
+		// a dead end. A player breaks a staircase out of a hole; this is that
+		// move, and it runs before the sideways detour, which from inside a
+		// hole only repicks cells the planner already rejected.
+		//
+		// The dig cost (5 per block against 1 per walk step) keeps this from
+		// becoming a tunnelling shortcut: A* prefers any walk route, so the
+		// stage only breaks blocks where walking is impossible. The cap keeps
+		// a single leg honest — a 12-block tunnel is the limit, not a mine.
+		if (!allowDig && spent < LADDER_MAX_EXPANDED) {
+			tried.add("digout");
+			List<BlockPos> aims = new ArrayList<>(2);
+			if (Math.sqrt(start.distSqr(goal)) <= MAX_RANGE) {
+				aims.add(goal);
+			} else {
+				List<BlockPos> far = waypoints(terrain, start, goal, HOPS[0]);
+				aims.add(far.isEmpty() ? goal : far.get(0));
+			}
+			for (BlockPos aim : aims) {
+				if (spent >= LADDER_MAX_EXPANDED) {
+					break;
+				}
+				int room = Math.min(Math.max(baseBudget, RETRY_NODES), LADDER_MAX_EXPANDED - spent);
+				List<Step> steps = plan(terrain, start, aim, room, true);
+				spent += lastExpanded;
+				if (steps == null || digs(steps) > MAX_ESCAPE_DIGS) {
+					continue;
+				}
+				lastTried = List.copyOf(tried);
+				List<BlockPos> rest = aim.equals(goal) ? List.of() : List.of(goal);
+				return new Route(steps, aim, rest, lastTried, rest.size());
 			}
 		}
 
@@ -450,6 +532,15 @@ public final class Navigator {
 				}
 			}
 			if (x != fromX && z != fromZ) {
+				// Jumping diagonally onto a block corner does not work for the
+				// body: the side cells are air, but the 0.6-wide box scrapes the
+				// corner and stepToward never gets up. Measured 2026-12-10
+				// 17:41 at 559,70,597: waypoint 560.5,71.0,598.5, 81 ticks
+				// without a single block of movement, 8 identical re-plans.
+				// A staircase (one axis at a time) is what a player walks.
+				if (dy > 0) {
+					return -1;
+				}
 				if (!isPassable(new BlockPos(x, y, fromZ)) || !isPassable(new BlockPos(fromX, y, z))) {
 					return -1;
 				}

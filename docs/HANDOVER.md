@@ -1,10 +1,13 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-10, 17:30 · letzter Commit siehe `git log -1`
-> **BOT-12 (P0) in Arbeit:** `Navigator.ladder` + `MoveToTask` eskalieren jetzt direkt → Budget-Retry
-> → Etappen → Umweg und enden mit `blocked:true` + Beleg statt „no path". Live auf `t264` (26.4) belegt:
-> 6 Etappen/72 Blöcke, dann Blockade in einer Felssenke (2-Block-Absatz, Walk-Routen graben nicht).
-> Nächster Fix: Befreiungsstufe (Wandblock auf Kopfhöhe) vor Stufe 3 — Details in
+> **Stand:** 2026-12-10, 18:15 · letzter Commit siehe `git log -1`
+> **BOT-12 (P0) in Arbeit:** `Navigator.ladder` + `MoveToTask` eskalieren direkter Plan → Budget-Retry
+> → Etappen → **Befreiungsstufe `digout`** → Umweg und enden mit `blocked:true` + Beleg statt „no path".
+> Die Walk-Stufen dürfen nur 120 000 der 240 000 Leiter-Knoten verbrauchen (`Navigator.walkLimit`),
+> damit das Graben immer ein volles Retry-Budget behält. Live auf `t264` (26.4, RCON 25577) belegt:
+> 118×118-Becken mit 6 Blöcken Rand, Bot bei 557,89,500 → `2 to dig`, `arrived:true` bei 620,90,500,
+> beide Randblöcke per RCON als `air` geprüft. Offen: AC3 (Mauer-Test), AC4 (10 Fichten mit
+> `guide_search`), und die schwebende Spawn-Plattform (Bot kann dort gar nicht loslaufen). Details in
 > `docs/stories/BOT-12-beharrlichkeit.md`.
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.
@@ -78,6 +81,16 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 ---
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
+
+### Zuletzt live geprüft — 2026-12-10 18:13–18:14 (BOT-12: Befreiungsstufe graben, Etappen-Budget reserviert)
+
+| Prüfung | Kommando | Ergebnis |
+|---|---|---|
+| Unit | `./gradlew build` | **223 Tests, 0 Fehler**; neu: `aWideBasinCannotEatTheEscapeBudget` (mit `DIG_RESERVE = 0` schlägt er fehl → der Test beweist die Reservierung), `aBodyInAHoleDigsItselfOut`, `digOutIsRefusedWhenTheTunnelWouldBeTooLong` |
+| Aufbau | `t264` (26.4, Jar `f639c81`, RCON 25577), `forceload add 420 420 580 580`, `/fill`-Becken 440–559 × 440–559, Boden y=88, Rand y=89–94 | 118×118 offene Fläche, 6 Blöcke hoher Rand, Bot per `tp` auf 557,89,500, Ziel 620,90,500 (63 Blöcke, alle Wegpunkte hinter dem Rand) |
+| Lauf | `aibrain goto 620 90 500` (18:13:32) | `MoveToTask: leg 1 to 620, 90, 500 (64 waypoints, 2 to dig, strategies [direct, budget_retry, waypoints, digout])`; **`arrived:true` 18:14:01**, `legs:1` |
+| Gegenprobe | `execute if block 559 90 500 minecraft:air` / `y=91` | beide `air` (Rand an genau einer Stelle durchgraben), `559,89,500` und `559,92,500` weiter `solid` |
+| Nebenfund | `aibrain spawn` → `goto 440 101 620` (18:11:31) | `blocked` nach 0 Etappen: Bot steht auf der schwebenden 1-Block-Plattform 600,101,600, jede Kante ist ein >3-Block-Fall → A* „no legal move reaches it (explored 95 nodes)". `digout` hilft dort nicht (eigener Punkt: kontrollierter Abstieg oder Treppe) |
 
 ### Zuletzt live geprüft — 2026-12-10 15:35–16:10 (WEB-3 3c: Dashboard-UI auf dem Strom)
 

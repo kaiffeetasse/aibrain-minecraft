@@ -104,9 +104,9 @@ public final class MoveToTask implements BotTask {
 			rest.clear();
 			rest.addAll(route.rest());
 			walk = WalkTask.route(route.steps(), route.leg());
-			AIBrainMod.LOGGER.info("MoveToTask: leg {} to {} ({} waypoints, strategies {}) from {}",
-				legs + 1, route.leg().toShortString(), route.steps().size(), route.strategies(),
-				bot.blockPosition().toShortString());
+			AIBrainMod.LOGGER.info("MoveToTask: leg {} to {} ({} waypoints, {} to dig, strategies {}) from {}",
+				legs + 1, route.leg().toShortString(), route.steps().size(), Navigator.digs(route.steps()),
+				route.strategies(), bot.blockPosition().toShortString());
 		}
 		walk.tick(bot);
 		if (!walk.isDone()) {

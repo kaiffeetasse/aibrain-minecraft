@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–3 Tage) |
 | **Abhängig von** | BOT-5 (weite Ziele), TOK-2 (Skills), CMP-13 (Wissensquelle) |
 | **Quelle** | Projektinhaber 2026-12-08: „bei 'no path … budget exhausted' soll er länger strategischer suchen … der Agent MUSS die Aufgaben erfüllen" |
-| **Status** | **in Arbeit (2026-12-10)** — Eskalationsleiter Stufe 1–3 in `Navigator.ladder` + `MoveToTask` implementiert, Unit-Tests grün, live auf 26.4 belegt (6 Etappen, 72 Blöcke). AC1/AC2 unit-belegt; AC4 (10 Fichten live) und der Gelände-Blocker (Schlucht ohne Graben) offen. |
+| **Status** | **in Arbeit (2026-12-10 18:15)** — Eskalationsleiter Stufe 1–3 + Befreiungsstufe (`digout`) in `Navigator.ladder`, Etappen-Budget für das Graben reserviert; 223 Unit-Tests grün; live auf 26.4 (RCON 25577): Bot in einem 118×118-Becken (6 Blöcke hoher Rand) → `strategies [direct,budget_retry,waypoints,digout]`, 2 Randblöcke gegraben (per RCON als `air` geprüft), `arrived:true` bei 620,90,500. AC1/AC2/AC5 belegt; AC3 (Mauer-Test), AC4 (10 Fichten live) offen. Neu gefunden: auf der schwebenden Spawn-Plattform (600,101,600) kann der Bot gar nicht loslaufen — jede Kante ist ein >3-Block-Fall, `digout` hilft dort nicht (eigener Punkt, s. HANDOVER). |
 
 ## User Story
 
@@ -74,10 +74,14 @@ Zusatzregeln:
       andere) und plant von dort neu. Wird live genommen (Strategie `detour` in jeder Etappe), aber ein
       sauberer Mauer-Test steht aus.
 - [ ] AC4 **Wissen:** wie unten — offen (LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg`).
-- [~] AC5 **BLOCKED mit Beleg:** Live 2026-12-10 16:50:05, Felsschlucht bei 568,78,602:
+- [x] AC5 **BLOCKED mit Beleg:** Live 2026-12-10 16:50:05, Felsschlucht bei 568,78,602:
       `{"arrived":false,"blocked":true,"pos":[568,78,602],"goal":[440,101,620],"distance":131.3,
       "strategies":["direct","budget_retry","waypoints","detour"],…}` — kein Freitext-„no path" mehr.
-      `scanned_chunks`/`guide_search` (Stufe 4) fehlen noch.
+      `scanned_chunks`/`guide_search` (Stufe 4) fehlen noch. Und der Ausstieg selbst: Live 2026-12-10
+      18:13:34 auf `t264` (Jar `f639c81`), Bot bei 557,89,500 in einem 118×118-Becken mit 6 Blöcken
+      hohem Rand (per `/fill` gebaut, `forceload` 26–36): `leg 1 to 620, 90, 500 (64 waypoints,
+      2 to dig, strategies [direct, budget_retry, waypoints, digout])` → `arrived:true` 18:14:01,
+      Randblöcke `559,90,500` und `559,91,500` per RCON `execute if block … air` als `air` geprüft.
 - [x] AC6 **Regression:** `./gradlew build` grün (184+ Tests, `RouteLadderTest` 3/3, `NavigatorTest` 16/16,
       `TaskManagerTest` grün); Leiter durch `LADDER_MAX_EXPANDED = 240000` Knoten und 10-min-Zeitbudget
       gedeckelt; `Unit-Test unreachableGoalEndsWithEveryStrategyTried` prüft die Schranke (< 5 s).
@@ -100,11 +104,21 @@ Zusatzregeln:
 
 ## Nächster Schritt (Fortsetzungspunkt)
 
-Der Bot kommt aus einer 2-Block-Senke nicht heraus: Walk-Routen graben nicht, ein Absatz von 2 Blöcken
-ist ohne Sprung/Pillar nicht erreichbar, und die Leiter läuft dann in dieselbe Falle (8 Versuche).
-Nächster Fix ist eine **Befreiungsstufe vor Stufe 3**: steht der Körper in einer Senke mit Wänden
-≤ 2 Blöcken, einen Block der Wand auf Kopfhöhe abbrechen (Graben ist dort erlaubt, weil es der einzige
-Ausweg ist) und von der neuen Zelle neu planen. Danach AC4 live auf `mc.kai.gg`.
+Die Befreiungsstufe (`digout`, 2026-12-10 18:00) steht: A* mit Graben, höchstens `MAX_ESCAPE_DIGS = 12`
+Blöcke pro Etappe, läuft zwischen Etappen und Umweg; die Walk-Stufen dürfen nur
+`LADDER_MAX_EXPANDED - DIG_RESERVE` = 120 000 Knoten verbrauchen, damit das Graben immer noch ein volles
+Retry-Budget hat (`Navigator.walkLimit`). Unit-Beleg: `RouteLadderTest.aWideBasinCannotEatTheEscapeBudget`
+(gegenprobe: mit `DIG_RESERVE = 0` schlägt der Test fehl), `aBodyInAHoleDigsItselfOut`,
+`digOutIsRefusedWhenTheTunnelWouldBeTooLong`, `neverStepsDiagonallyUp`.
+
+Offen bleibt:
+- **AC3 Mauer-Test:** `detour` sauber gegen eine 1-Block-Mauer belegen (bisher nur im Gelände beobachtet).
+- **AC4:** LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg` mit `guide_search`/`scan_blocks` (Stufe 4)
+  — die Wissensstufe ist noch nicht in `MoveToTask` verdrahtet.
+- **Spawn-Plattform:** `aibrain spawn` setzt den Bot auf eine schwebende 1-Block-Plattform bei
+  600,101,600; jede Kante ist ein Fall ins Leere, also verweigert A* jeden Schritt („explored 95 nodes,
+  24 blocks to the goal", live 18:11:31). `digout` hilft dort nicht — nötig ist entweder ein
+  kontrollierter Abstieg (Schaden kalkulieren) oder eine Spawn-Plattform mit Treppe. Eigener Backlog-Punkt.
 
 ## Testplan
 

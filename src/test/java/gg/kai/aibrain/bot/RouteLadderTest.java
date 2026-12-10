@@ -130,8 +130,226 @@ class RouteLadderTest {
 		long millis = (System.nanoTime() - started) / 1_000_000;
 
 		assertNull(route, "a blocked line must not invent a route");
-		assertEquals(List.of("direct", "budget_retry", "waypoints", "detour"), Navigator.lastTried());
+		assertEquals(List.of("direct", "budget_retry", "waypoints", "digout", "detour"), Navigator.lastTried());
 		assertTrue(millis < 5000, "ladder must stay bounded, took " + millis + " ms");
 		assertNotNull(Navigator.lastFailure());
+	}
+
+	/**
+	 * Ground everywhere at y=0 plus a wall ring around the start cell: the body
+	 * stands in a hole two blocks deep, so no plain step leaves it.
+	 */
+	private static final class Pit implements NavTerrain {
+		/** Thickness of the ring: 1 is a one-block rim, 14 a massif. */
+		private final int thickness;
+
+		Pit(int thickness) {
+			this.thickness = thickness;
+		}
+
+		private boolean ring(BlockPos p) {
+			int distance = Math.max(Math.abs(p.getX()), Math.abs(p.getZ()));
+			return distance >= 1 && distance <= thickness && p.getY() >= 1 && p.getY() <= 2;
+		}
+
+		@Override
+		public boolean solid(BlockPos p) {
+			return p.getY() <= 0 || ring(p);
+		}
+
+		@Override
+		public boolean passable(BlockPos p) {
+			return !solid(p);
+		}
+
+		@Override
+		public boolean water(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean dangerous(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean falls(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean lava(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public double breakCost(BlockPos p) {
+			return p.getY() <= 0 ? -1.0 : NavTerrain.DIG_COST;
+		}
+	}
+
+	@Test
+	void aBodyInAHoleDigsItselfOut() {
+		// BOT-12, measured 2026-12-10 16:50 on t264: the body stood in a
+		// two-block gully at 568,78,602 and every walk strategy failed. A
+		// player breaks the wall; the ladder must do the same, bounded.
+		Pit hole = new Pit(1);
+		BlockPos goal = new BlockPos(6, 1, 0);
+
+		Navigator.Route route = Navigator.ladder(hole, START, goal, false, Navigator.DEFAULT_NODES);
+
+		assertNotNull(route, "a hole two blocks deep must not end the order");
+		assertTrue(route.strategies().contains("digout"), route.strategies().toString());
+		assertEquals(goal, route.leg());
+		assertTrue(Navigator.digs(route.steps()) > 0, "the escape has to break the wall");
+		assertTrue(Navigator.digs(route.steps()) <= 2, "one rim block is enough: "
+			+ Navigator.digs(route.steps()));
+		// First move is a step up onto the broken rim, not a tunnel.
+		assertTrue(route.steps().get(1).feet().getY() > START.getY(),
+			"expected a step up out of the hole, got " + route.steps().get(1));
+	}
+
+	@Test
+	void digOutIsRefusedWhenTheTunnelWouldBeTooLong() {
+		// Rock with two air pockets: the body's cell and the goal 20 blocks
+		// east. Walking is impossible, the only route is a 40-block tunnel, so
+		// the cap has to refuse it — and the ladder must say the stage ran.
+		Rock rock = new Rock(new BlockPos(0, 1, 0), new BlockPos(0, 2, 0),
+			new BlockPos(20, 1, 0), new BlockPos(20, 2, 0));
+		BlockPos goal = new BlockPos(20, 1, 0);
+
+		// Proof that the refusal is the cap, not a missing route: the very
+		// same search with digging allowed finds a 40-block tunnel.
+		List<Navigator.Step> tunnel = Navigator.plan(rock, START, goal, Navigator.RETRY_NODES, true);
+		assertNotNull(tunnel, "the tunnel must exist, otherwise this test proves nothing");
+		assertTrue(Navigator.digs(tunnel) > Navigator.MAX_ESCAPE_DIGS,
+			"expected more than " + Navigator.MAX_ESCAPE_DIGS + " digs, got " + Navigator.digs(tunnel));
+
+		Navigator.Route route = Navigator.ladder(rock, START, goal, false, Navigator.DEFAULT_NODES);
+
+		assertNull(route, "a 40-block tunnel must not be walked");
+		assertTrue(Navigator.lastTried().contains("digout"), Navigator.lastTried().toString());
+	}
+
+	/**
+	 * A wide, open basin two blocks deep with a one-block rim: walking out is
+	 * impossible, but the walk stages still have a large open floor to search,
+	 * so they genuinely burn nodes instead of failing after two expansions.
+	 */
+	private static final class Basin implements NavTerrain {
+		private final int radius;
+
+		Basin(int radius) {
+			this.radius = radius;
+		}
+
+		private boolean rim(BlockPos p) {
+			int distance = Math.max(Math.abs(p.getX()), Math.abs(p.getZ()));
+			return distance == radius && p.getY() >= 1 && p.getY() <= 2;
+		}
+
+		@Override
+		public boolean solid(BlockPos p) {
+			return p.getY() <= 0 || rim(p) || Math.abs(p.getY()) > 2;
+		}
+
+		@Override
+		public boolean passable(BlockPos p) {
+			return !solid(p);
+		}
+
+		@Override
+		public boolean water(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean dangerous(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean falls(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean lava(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public double breakCost(BlockPos p) {
+			return p.getY() <= 0 ? -1.0 : NavTerrain.DIG_COST;
+		}
+	}
+
+	@Test
+	void aWideBasinCannotEatTheEscapeBudget() {
+		// BOT-12, measured 2026-12-10 17:58 on t264: the walk stages burnt the
+		// whole ladder budget on a gully so the dig-out stage never ran. Here
+		// the basin floor is large enough that the walk searches really expand
+		// nodes (two full-region searches exceed the walk limit), the goal lies
+		// beyond the rim and every waypoint sits outside it: only the reserved
+		// dig-out slice can still leave.
+		Basin basin = new Basin(100);
+		BlockPos insideRim = new BlockPos(99, 1, 0);
+		BlockPos goal = new BlockPos(150, 1, 0);
+
+		assertTrue(Navigator.walkLimit(false) < Navigator.LADDER_MAX_EXPANDED,
+			"the walk stages must stop short of the ladder budget");
+		assertTrue(Navigator.LADDER_MAX_EXPANDED - Navigator.walkLimit(false) >= Navigator.RETRY_NODES,
+			"the escape needs at least one full retry-search worth of nodes");
+
+		Navigator.Route route = Navigator.ladder(basin, insideRim, goal, false, 60000);
+
+		assertNotNull(route, "the reserve must keep the escape reachable");
+		assertTrue(route.strategies().contains("digout"), route.strategies().toString());
+		assertTrue(Navigator.digs(route.steps()) > 0 && Navigator.digs(route.steps()) <= 2,
+			"two rim blocks are the whole escape, got " + Navigator.digs(route.steps()));
+	}
+
+	/** Solid everywhere except the given air cells; stone is breakable, the floor is not. */
+	private static final class Rock implements NavTerrain {
+		private final Set<BlockPos> air;
+
+		Rock(BlockPos... open) {
+			this.air = Set.of(open);
+		}
+
+		@Override
+		public boolean passable(BlockPos p) {
+			return air.contains(p);
+		}
+
+		@Override
+		public boolean solid(BlockPos p) {
+			return !passable(p);
+		}
+
+		@Override
+		public boolean water(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean dangerous(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean falls(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean lava(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public double breakCost(BlockPos p) {
+			return p.getY() <= 0 ? -1.0 : NavTerrain.DIG_COST;
+		}
 	}
 }
