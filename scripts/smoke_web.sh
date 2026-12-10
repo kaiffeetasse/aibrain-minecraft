@@ -30,10 +30,10 @@ check /api/quota 200
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-aibrain-token: ${TOKEN}" "${BASE}/api/sessions")
 [ "$code" = "200" ] || [ "$code" = "503" ] && echo "  ok   /api/sessions ${code} (Manager optional)" || { echo "  FAIL /api/sessions ${code}"; fails=$((fails+1)); }
 
-page_code=$(curl -s -o /tmp/smoke-page.html -w "%{http_code}" "${BASE}/connect")
+page_code=$(curl -s -o /tmp/smoke-page.html -w "%{http_code}" "${BASE}/")
 css_path=$(grep -oE '/_next/static/[^"]+\.css' /tmp/smoke-page.html | head -1)
 css_code=$(curl -s -o /dev/null -w "%{http_code}" "${BASE}${css_path}")
-echo "  page /connect ${page_code}, css ${css_code}"
+echo "  page / ${page_code}, css ${css_code}"
 [ "$page_code" = "200" ] && [ "$css_code" = "200" ] || fails=$((fails + 1))
 
 if [ "$fails" -gt 0 ]; then

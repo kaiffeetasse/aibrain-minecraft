@@ -61,7 +61,7 @@ function elapsed(since: number): string {
 /** Raw API codes from the prototype routes get a human sentence here. */
 function plainError(code: string | undefined, detail: string | undefined): string {
   if (!code) return detail ?? "Etwas ist schiefgelaufen. Bitte noch einmal versuchen.";
-  if (code.startsWith("connect failed")) return "Kein RCON-Zugang. Passwort und Port prüfen — RCON muss in der server.properties aktiviert sein.";
+  if (code.startsWith("connect failed")) return "Server nicht erreichbar. Adresse prüfen — läuft der Server und ist der Port richtig?";
   if (code === "invalid_server" || code === "invalid_target") return "Die Adresse sieht nicht richtig aus. Beispiel: mc.example.com oder mc.example.com:25566.";
   if (code === "unreachable" || code === "dns_failed") return "Der Server ist nicht erreichbar. Stimmt die Adresse?";
   if (code === "server_not_whitelisted") return "Dieser Server ist im Free-Tarif noch nicht freigeschaltet.";
@@ -85,8 +85,11 @@ function shortResult(last: string): string {
 export function EntryClient() {
   const [address, setAddress] = useState("");
   const [freeHosts, setFreeHosts] = useState<string[]>([]);
-  // Eigener Server (Mod + RCON) oder fremder Server (Client-Agent).
-  const [serverMode, setServerMode] = useState<"own" | "foreign">("own");
+  const [account, setAccount] = useState<{ name: string; uuid: string } | null>(null);
+  const [login, setLogin] = useState<
+    { id: string; userCode: string; verificationUri: string; message: string } | null
+  >(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [task, setTask] = useState("");
   const [password, setPassword] = useState("");
   const [portOverride, setPortOverride] = useState("");
@@ -316,9 +319,66 @@ export function EntryClient() {
     parsedAddress.ok &&
     !freeHosts.includes(parsedAddress.value.host.toLowerCase());
 
+  useEffect(() => {
+    void fetch("/api/agent/login", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { account?: { name: string; uuid: string } | null }) => {
+        if (data.account) setAccount(data.account);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  async function startLogin() {
+    setLoginError(null);
+    const response = await fetch("/api/agent/login", { method: "POST" });
+    const data = (await response.json()) as {
+      ok: boolean;
+      id?: string;
+      userCode?: string;
+      verificationUri?: string;
+      message?: string;
+      detail?: string;
+    };
+    if (!data.ok || !data.id) {
+      setLoginError(data.detail ?? "Microsoft-Login ist noch nicht eingerichtet.");
+      return;
+    }
+    setLogin({
+      id: data.id,
+      userCode: data.userCode ?? "",
+      verificationUri: data.verificationUri ?? "https://microsoft.com/link",
+      message: data.message ?? "",
+    });
+  }
+
+  useEffect(() => {
+    if (!login) return;
+    const timer = setInterval(async () => {
+      const response = await fetch(`/api/agent/login?id=${login.id}`, { cache: "no-store" });
+      const data = (await response.json()) as {
+        state?: string;
+        account?: { name: string; uuid: string };
+        detail?: string;
+      };
+      if (data.state === "done" && data.account) {
+        setAccount(data.account);
+        setLogin(null);
+        setLoginError(null);
+      } else if (data.state === "expired" || data.state === "error") {
+        setLoginError(data.detail ?? "Login abgelaufen — bitte noch einmal starten.");
+        setLogin(null);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [login]);
+
   const connect = useCallback(async () => {
     setError(null);
-    const parsed = parseEntryAddress(address, portOverride ? Number(portOverride) : null);
+    if (!account) {
+      setError("Bitte zuerst mit Microsoft anmelden — der Agent spielt als echter Minecraft-Spieler.");
+      return;
+    }
+    const parsed = parseEntryAddress(address);
     if (!parsed.ok) {
       setError(
         parsed.error === "invalid_port"
@@ -327,108 +387,27 @@ export function EntryClient() {
       );
       return;
     }
-    if (serverMode === "foreign") {
-      setError(
-        "Für Server ohne unsere Mod brauchen wir einen echten Minecraft-Account (Microsoft-Login) — " +
-          "der Client-Agent ist noch Beta. Heute sofort nutzbar: eigener Server mit Mod + RCON.",
-      );
-      return;
-    }
-    if (!password) {
-      setNeedPassword(true);
-      setError(
-        "Fast fertig: Für die Steuerung fehlt noch das Server-Passwort (RCON). " +
-          "Es steht in der server.properties deines Servers bei rcon.password — " +
-          "bei gemieteten Servern im Verwaltungs-Panel unter „RCON“. " +
-          "Das Feld ist jetzt unten eingeblendet.",
-      );
-      setTimeout(() => passwordRef.current?.focus(), 50);
-      return;
-    }
-    if (token) {
-      await loginWithToken(token);
-      // The badge only exists for a signed-in account; ask again after login.
-      void loadAccount();
-    }
     const clean = cleanTask(task);
-    setBusy("verbinde…");
-    const { status, answer } = await call({
-      action: "connect",
-      host: parsed.value.host,
-      port: parsed.value.rconPort,
-      password,
-      bot: DEFAULT_BOT,
-      role,
+    setBusy("starte Client…");
+    const response = await fetch("/api/agent/start", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers() },
+      body: JSON.stringify({ server: parsed.value.address, task: clean }),
     });
-    if (status === 401 || status === 503) {
-      setBusy(null);
-      setNeedToken(true);
-      setError("Zum Steuern fehlt der Zugangscode dieses Servers.");
+    const data = (await response.json().catch(() => ({}))) as { ok?: boolean; detail?: string };
+    setBusy(null);
+    if (!data.ok) {
+      setError(data.detail ?? "Der Client konnte nicht gestartet werden.");
       return;
     }
-    if (!answer.ok) {
-      setBusy(null);
-      const message = plainError(answer.error, answer.detail);
-      setError(message);
-      setNeedsPlan(needsUpgrade(answer.error, status));
-      if (answer.error?.startsWith("connect failed") || answer.error === "unreachable") setNeedPort(true);
-      push("agent", message);
-      return;
-    }
-
-    setNeedsPlan(false);
-    setSession(answer.session ?? null);
-    setState(answer.state ?? null);
-    // A bound tier (specialist) runs its own role even without an explicit pick.
-    if (answer.session?.role) setRole(answer.session.role);
-    setPassword("");
-    // A failed attempt happened in the form, not in this conversation.
     setMessages([]);
     if (clean) push("user", clean);
-    push("agent", `Verbunden mit ${parsed.value.address}. Ich spawne ${DEFAULT_BOT} …`);
-
-    setBusy("spawne Bot…");
-    const spawn = await call({ action: "spawn" });
-    if (!spawn.answer.ok) {
-      setBusy(null);
-      const message = plainError(spawn.answer.error, spawn.answer.detail);
-      setError(message);
-      push("agent", message);
-      return;
-    }
-    push("agent", "Bot startet, ich warte bis er auf dem Server ist …");
-
-    setBusy("warte auf Server…");
-    const statusLine = await waitForBot(answer.session?.bot ?? DEFAULT_BOT);
-    if (statusLine === null) {
-      setBusy(null);
-      const hint = "Der Bot ist nach 45 Sekunden nicht angekommen. Läuft der Server auf 26.4, ist RCON aktiv und steht der Bot auf der Whitelist?";
-      setError(hint);
-      push("agent", hint);
-      return;
-    }
-    // Only *new* task results belong in the chat; an old one is history.
-    lastResult.current = parseStatusLine(statusLine).last;
-    push("agent", `${answer.session?.bot ?? DEFAULT_BOT} ist online.`);
-    setBusy(null);
-
-    if (!clean) {
-      push("agent", "Sag mir, was ich tun soll — zum Beispiel „fäll 10 Bäume und bring das Holz in die Kiste am Spawn“.");
-      return;
-    }
-    setBusy("starte Aufgabe…");
-    const run = await call({ action: "task", task: clean });
-    setBusy(null);
-    if (run.answer.quota) setQuota(run.answer.quota);
-    if (run.answer.ok) {
-      setTask("");
-      push("agent", run.answer.output?.trim() || "Aufgabe gestartet.");
-    } else {
-      const message = plainError(run.answer.error, run.answer.detail);
-      setError(message);
-      push("agent", message);
-    }
-  }, [address, call, loadAccount, password, portOverride, push, role, task, token, waitForBot]);
+    push(
+      "agent",
+      `Ich starte den Client für ${parsed.value.address} als ${account.name}. ` +
+        "Das Verbinden dauert etwa 30 Sekunden — danach übernimmt der Agent.",
+    );
+  }, [account, address, headers, push, task]);
 
   const send = useCallback(async () => {
     const clean = cleanTask(task);
@@ -543,41 +522,41 @@ export function EntryClient() {
             </p>
 
             <div className="mt-6 flex flex-col gap-4 rounded-[10px] border border-line bg-surface p-4 sm:p-5">
-              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Server-Typ">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={serverMode === "own"}
-                  onClick={() => setServerMode("own")}
-                  className={`rounded-full border px-3 py-1 text-[12px] ${
-                    serverMode === "own"
-                      ? "border-accent bg-accent-soft font-medium text-accent"
-                      : "border-line text-muted hover:text-fg"
-                  }`}
-                >
-                  Eigener Server
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={serverMode === "foreign"}
-                  onClick={() => setServerMode("foreign")}
-                  className={`rounded-full border px-3 py-1 text-[12px] ${
-                    serverMode === "foreign"
-                      ? "border-accent bg-accent-soft font-medium text-accent"
-                      : "border-line text-muted hover:text-fg"
-                  }`}
-                >
-                  Fremder Server <span className="text-[10.5px]">Beta</span>
-                </button>
+              <div className="rounded-[8px] border border-line bg-surface-2 p-3">
+                {account ? (
+                  <p className="text-[12px] text-fg">
+                    Angemeldet als <span className="font-medium">{account.name}</span>
+                  </p>
+                ) : login ? (
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-[12px] text-fg">
+                      Öffne{" "}
+                      <a
+                        className="text-accent underline-offset-2 hover:underline"
+                        href={login.verificationUri}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {login.verificationUri}
+                      </a>{" "}
+                      und gib den Code ein:
+                    </p>
+                    <p className="mono text-[18px] font-semibold tracking-[0.12em]">{login.userCode}</p>
+                    <p className="text-[11px] text-muted">Ich warte, bis du bestätigt hast …</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-[12px] text-muted">
+                      Der Agent spielt als echter Minecraft-Spieler. Dafür einmal mit Microsoft anmelden.
+                    </p>
+                    <Button variant="secondary" size="sm" onClick={() => void startLogin()} className="w-fit">
+                      Mit Microsoft anmelden
+                    </Button>
+                    {loginError ? <p className="text-[11px] text-danger">{loginError}</p> : null}
+                  </div>
+                )}
               </div>
-              {serverMode === "foreign" ? (
-                <p className="rounded-[8px] border border-line bg-surface-2 p-3 text-[11.5px] leading-snug text-muted">
-                  Auf fremden Servern läuft Blockmate als echter Minecraft-Client — ohne Mod und ohne RCON.
-                  Dafür ist ein Microsoft-Login nötig, den wir noch nicht freigeschaltet haben (Beta).
-                  Dein eigener Server geht sofort: Mod installieren, RCON aktivieren, fertig.
-                </p>
-              ) : null}
+
               <label className="flex flex-col gap-1.5">
                 <span className="eyebrow">Server-Adresse</span>
                 <Input
@@ -645,45 +624,11 @@ export function EntryClient() {
                 />
               </label>
 
-              {needPassword ? (
-                <div className="flex flex-col gap-1.5 rounded-[8px] bg-surface-2 px-2.5 py-2" data-testid="entry-password-row">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11.5px] text-muted">Server-Passwort (RCON)</span>
-                    <Input
-                      ref={passwordRef}
-                      type="password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") void connect();
-                      }}
-                      placeholder="••••••••"
-                      className="h-8 w-full flex-1 sm:w-auto"
-                      data-testid="entry-password"
-                      autoComplete="off"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswordHelp((value) => !value)}
-                      className="text-[11px] text-accent underline-offset-2 hover:underline"
-                    >
-                      Wo finde ich das?
-                    </button>
-                  </div>
-                  {showPasswordHelp ? (
-                    <p className="text-[11px] leading-snug text-muted">
-                      In der <span className="font-mono">server.properties</span> deines Servers:{" "}
-                      <span className="font-mono">enable-rcon=true</span> und{" "}
-                      <span className="font-mono">rcon.password=…</span>. Der Port steht in{" "}
-                      <span className="font-mono">rcon.port</span> (Standard 25575). Nach dem Start des Servers neu einlesen lassen.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
+
 
               {needPort ? (
                 <div className="flex flex-wrap items-center gap-2 rounded-[8px] bg-surface-2 px-2.5 py-2" data-testid="entry-port-row">
-                  <span className="text-[11.5px] text-muted">RCON-Port</span>
+                  <span className="text-[11.5px] text-muted">Port</span>
                   <Input
                     value={portOverride}
                     onChange={(event) => setPortOverride(event.target.value.replace(/[^0-9]/g, ""))}
@@ -755,8 +700,8 @@ export function EntryClient() {
             </div>
 
             <p className="mt-4 text-[11.5px] leading-snug text-muted">
-              Du brauchst nichts auf deinem eigenen PC zu installieren. Auf deinem Server muss Blockmate
-              einmalig eingerichtet sein (Mod + RCON); auf fremden Servern übernimmt das unser Client-Agent.
+              Du brauchst nichts zu installieren und dein Server bleibt unverändert: Der Agent tritt
+              als echter Minecraft-Spieler bei. Einmal mit Microsoft anmelden, Adresse eintragen, fertig.
             </p>
 
             <div className="mt-6 border-t border-line pt-3">
@@ -888,7 +833,7 @@ export function EntryClient() {
                 <p className="eyebrow">Session</p>
                 {session ? (
                   <dl className="grid grid-cols-[86px_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[12px]">
-                    <dt className="text-muted">RCON</dt>
+                    <dt className="text-muted">Server</dt>
                     <dd className="truncate font-mono">{session.host}:{session.port}</dd>
                     <dt className="text-muted">Bot</dt>
                     <dd>{session.bot}</dd>
@@ -938,7 +883,7 @@ export function EntryClient() {
                 <section className="flex flex-col gap-2">
                   <p className="eyebrow">Zugang</p>
                   <label className="flex flex-col gap-1">
-                    <span className="text-[11px] text-muted">RCON-Port (optional)</span>
+                    <span className="text-[11px] text-muted">Port (optional)</span>
                     <Input
                       value={portOverride}
                       onChange={(event) => setPortOverride(event.target.value.replace(/[^0-9]/g, ""))}
@@ -979,8 +924,8 @@ export function EntryClient() {
               </section>
 
               <p className="text-[11px] leading-snug text-muted">
-                RCON aktivieren: <span className="font-mono">enable-rcon=true</span>,{" "}
-                <span className="font-mono">rcon.password</span> setzen, Server neu starten. Der Agent braucht Minecraft 26.4.
+                Der Agent verbindet sich als normaler Spieler (Minecraft 26.4). Auf Online-Servern
+                genügt ein gültiger Microsoft-Account — es muss nichts am Server geändert werden.
               </p>
             </div>
           </aside>

@@ -12,7 +12,6 @@ import { cn } from "@/lib/cn";
 
 const NAV = [
   { href: "/", label: "Agent", icon: Terminal, hint: "Server verbinden, Aufgabe geben, live zusehen" },
-  { href: "/connect", label: "Erweitert", icon: SlidersHorizontal, hint: "Rollen, Guard, Kontingent, Verlauf" },
   { href: "/preise", label: "Preise", icon: CreditCard, hint: "Pakete & Abrechnung" },
 ];
 

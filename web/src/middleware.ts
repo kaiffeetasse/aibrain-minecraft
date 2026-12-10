@@ -11,7 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *  - /connect bleibt als "Erweitert" erreichbar (Rollen, Guard, Quota), steht
  *    aber nicht mehr in der Hauptnavigation.
  */
-const LEGACY_PATHS = new Set(["/dashboard", "/sessions", "/runs"]);
+const LEGACY_PATHS = new Set(["/dashboard", "/sessions", "/runs", "/connect"]);
 /** Alter Name der Konsole. */
 const ALIASES: Record<string, string> = { "/konsole": "/connect" };
 
