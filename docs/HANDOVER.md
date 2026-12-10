@@ -82,6 +82,21 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-10 23:10–23:30 (WEB-8: Konto-Zeile ehrlich, Lint-Gate wieder grün)
+
+- Startseite `/` (Produktion `:3101`, frischer Playwright-Context, kein Storage) zeigt weiter **genau zwei
+  Eingaben** (`entry-address`, `entry-task`), GeistSans 13,5 px, Ladezeit **0,12 s**, 1440 `1440/1440` und
+  390 `390/390` (kein horizontaler Overflow), **0 4xx, 0 Console-Fehler** — Screenshots
+  `docs/web/web8-konto-{1440,390}.png`.
+- Ehrlichkeitsfehler behoben: die Zeile sagte jedem Besucher „Angemeldet als SuperAnii“ — es ist aber das
+  Konto des **Agenten**, nicht des Nutzers. Jetzt: „Der Agent spielt als SuperAnii — sein eigenes Konto,
+  nicht deins. Du musst dich nicht anmelden.“ (`web/src/app/entry-client.tsx`), live in beiden Breiten geprüft.
+- `main` war für den Produkt-Track blockiert: `scripts/connector_agent.py` hatte nach dem Job-Engine-Umbau
+  eine unbenutzte Inventory-Zeile (ruff F841) → `scripts/sync_repo.sh` brach ab. Zeile entfernt (nur ein
+  Lesezugriff, kein Verhalten), `scripts/check.sh --quick` grün (88 Python-Tests, Ledger-Check ok).
+- Gate: `pnpm test` **204/204**, `tsc` 0, ESLint 0, `deploy_web.sh` grün (Smoke 8/8, `/` 200 + CSS 200,
+  `/connect` 307).
+
 ### Zuletzt live geprüft — 2026-12-10 22:03 (UX-4: zweite Aufgabe wartet statt „belegt")
 
 - `POST /api/agent/task` antwortet auf eine Aufgabe während eines Laufs (oder während der Client noch

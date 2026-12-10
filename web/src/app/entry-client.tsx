@@ -539,7 +539,8 @@ export function EntryClient() {
               <div className="rounded-[8px] border border-line bg-surface-2 p-3">
                 {account ? (
                   <p className="text-[12px] text-fg">
-                    Angemeldet als <span className="font-medium">{account.name}</span>
+                    Der Agent spielt als <span className="font-medium">{account.name}</span> — sein eigenes
+                    Konto, nicht deins. Du musst dich nicht anmelden.
                   </p>
                 ) : login ? (
                   <div className="flex flex-col gap-1.5">
