@@ -13,3 +13,12 @@
 - 5. Fall (23:14): `state/cron.lock` = `{"pid":1624291,"track":"core","started":1796940893.49}` (=23:14:53); `executions.db` → `cbe2160c3223 completed 23:14:48 → 23:25:27`, `last_status: ok`, `status` → `{"locked":true,"stale":false,"age_s":963}`; `ps -p 1624291` leer, kein Prozess mit Repo-cwd aus dem Kern-Track.
 - Wirkung: hätte den Kern-Lauf 23:45 per Exit 3 blockiert (TTL 2700 → frei erst 23:59). Freigegeben (`{"released": true}` → `{"locked": false}`).
 - Muster: Leck tritt auch im Erfolgspfad auf, nicht nur bei Abbruch — `release` fehlt am Laufende. Fix weiterhin offen: `release` als Trap/finally im Track-Prompt; `stale()` sollte abgeschlossene Runs (executions.db) statt pid prüfen.
+
+## 2026-12-11 00:30 — Lock-Leck (6. Fall): blockiert jetzt einen echten Produkt-Lauf
+
+- `state/cron.lock` = `{"pid":1727050,"host":"htpc","started":1796944252.38,"track":"product"}` (00:10:52); `cron_lock.py status` → `{"locked":true,"stale":false,"pid":1727050,"age_s":1205,"track":"product"}`; `ps -p 1727050` → leer.
+- Zuordnung belegt: Produkt-Track `5d49ffcd3718` startete 00:10:48 und endete 00:22:51 (`completed`, `ok`) — sein eigener Bericht sagt: „`cron_lock release` — der Produkt-Lock ist noch von diesem Lauf gehalten (PID 1727050) und muss vor dem nächsten Lauf freigegeben werden."
+- Schaden: der planmäßige Lauf 00:30 hat **keine** Zeile in `~/.hermes/cron/executions.db` und **keine** Datei in `~/.hermes/cron/output/5d49ffcd3718/` (letzte: `2026-12-11_00-22-51.md`) → Exit 3, Lauf ausgefallen; ohne Freigabe wäre auch 00:50 ausgefallen (TTL 2700 → frei erst 00:55:52).
+- Abhilfe: freigegeben (`{"released": true}` → `{"locked": false}`), nachdem pid tot und der Run laut DB beendet war.
+- Kern-Track 00:16:48–00:16:55 war dagegen korrekt blockiert (Produkt-Lauf lief noch). Git: Arbeitsbaum sauber, keine unpushed Commits.
+- Fix weiterhin offen: `release` als Trap/finally am Ende beider Track-Prompts; `stale()` gegen abgeschlossene Runs (executions.db) statt pid/TTL.
