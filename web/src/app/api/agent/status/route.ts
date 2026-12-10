@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { clientApi, pidAlive, readRun, readTaskLog, startTaskProcess } from "@/lib/agent-run";
+import { clientApi, pidAlive, pumpQueue, readRun, readTaskLog } from "@/lib/agent-run";
 import { identityProbe } from "@/lib/auth";
 import { guardRead } from "@/lib/guard";
 
@@ -31,27 +31,10 @@ export async function GET(request: Request) {
     clientApi(run.port, "/state"),
     clientApi(run.port, "/connection"),
   ]);
-  // Eine beim Start eingereihte Aufgabe beginnt, sobald der Client im Spiel ist.
-  if (run.task?.status === "queued" && connectionInfo?.phase === "PLAY") {
-    startTaskProcess(run, run.task.text);
-    const again = readRun();
-    if (again) run.task = again.task ?? run.task;
-  }
-
-  // Selbstheilung: eine Aufgabe, die beim Start eingereiht wurde, aber nie
-  // lief (ältere Lauf-Datei, Neustart), startet sobald der Client im Spiel ist.
-  let current = run;
-  if (
-    current.task?.status === "queued" &&
-    connectionInfo?.phase === "PLAY" &&
-    !pidAlive(current.task.pid)
-  ) {
-    const pid = startTaskProcess(current, current.task.text);
-    current = readRun() ?? current;
-    if (!pid && current.task) {
-      current = { ...current, task: { ...current.task, status: "failed", finishedAt: Date.now() } };
-    }
-  }
+  // Selbstheilung und Warteschlange in einem: eine beim Start eingereihte
+  // Aufgabe bzw. die nächste wartende beginnt, sobald der Client im Spiel ist.
+  await pumpQueue().catch(() => undefined);
+  const current = readRun() ?? run;
 
   const requested = Number(new URL(request.url).searchParams.get("from") ?? "0");
   const first = current.task?.firstLine ?? 0;
@@ -67,6 +50,7 @@ export async function GET(request: Request) {
     api: state !== null,
     connection: connectionInfo,
     state,
+    queue: (current.queue ?? []).map((entry) => entry.text),
     task: current.task
       ? {
           text: current.task.text,

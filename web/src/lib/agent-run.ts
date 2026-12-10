@@ -10,6 +10,8 @@ import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { enqueue, type QueuedTask, shift } from "./task-queue";
+
 const DATA_DIR = process.env.AIBRAIN_DATA_DIR ?? join(process.cwd(), "data");
 const RUN_FILE = join(DATA_DIR, "client-run.json");
 export const TASK_LOG = join(DATA_DIR, "client-task.log");
@@ -34,6 +36,12 @@ export type ClientRun = {
   account: string;
   startedAt: number;
   task?: TaskRecord | null;
+  /**
+   * UX-4: Aufgaben, die während eines Laufs hereinkommen. Der Web-Prozess
+   * startet sie der Reihe nach, sobald der Client frei ist (`pumpQueue`) —
+   * auch bei geschlossenem Browser-Tab.
+   */
+  queue?: QueuedTask[];
 };
 
 export function dataDir(): string {
@@ -192,6 +200,9 @@ export function startTaskProcess(run: ClientRun, text: string): number | null {
         finishedAt: Date.now(),
       },
     });
+    // Einen Tab braucht es dafür nicht: die nächste eingereihte Aufgabe startet
+    // hier, nicht erst beim nächsten Poll einer offenen Seite.
+    void pumpQueue().catch(() => undefined);
   });
   child.unref();
 
@@ -200,4 +211,84 @@ export function startTaskProcess(run: ClientRun, text: string): number | null {
     task: { text, status: "running", pid: child.pid, startedAt: Date.now(), firstLine },
   });
   return child.pid ?? null;
+}
+
+/* ------------------------------------------------------------- Warteschlange */
+
+/**
+ * Reihe eine Aufgabe ein (UX-4). Der Aufrufer hat schon geprüft, dass der
+ * Client läuft; voll (5) oder kein Lauf heißt: abgelehnt.
+ */
+export function queueTask(text: string): { position: number } | { error: "no_run" | "queue_full" } {
+  const run = readRun();
+  if (!run || !pidAlive(run.pid)) return { error: "no_run" };
+  const added = enqueue(run.queue, text);
+  if (!added) return { error: "queue_full" };
+  writeRun({ ...run, queue: added.queue });
+  return { position: added.position };
+}
+
+let pumping = false;
+
+/**
+ * Startet die nächste wartende Aufgabe, wenn der Client im Spiel und der
+ * Agent frei ist. Mehrfachaufrufe sind harmlos (laufende Sperre + frische
+ * Datei nach dem Netzwerk-Aufruf). Rückgabe: der gestartete Text oder null.
+ */
+export async function pumpQueue(): Promise<string | null> {
+  if (pumping) return null;
+  pumping = true;
+  try {
+    const run = readRun();
+    if (!run || !pidAlive(run.pid)) return null;
+
+    // Selbstheilung: „queued"/„running" ohne lebenden Prozess (Web-Neustart,
+    // alte Datei) — die eingereihte Aufgabe startet, die tote wird als
+    // fehlgeschlagen abgeschlossen, damit die Warteschlange nicht hängt.
+    if (run.task) {
+      if (run.task.status === "queued" && !pidAlive(run.task.pid)) {
+        const pid = startTaskProcess(run, run.task.text);
+        if (!pid) writeRun({ ...run, task: { ...run.task, status: "failed", finishedAt: Date.now() } });
+        return pid ? run.task.text : null;
+      }
+      if (run.task.status === "running" && !pidAlive(run.task.pid)) {
+        writeRun({ ...run, task: { ...run.task, status: "failed", finishedAt: Date.now() } });
+      }
+    }
+
+    if (run.task && pidAlive(run.task.pid)) return null;
+    if (!run.queue?.length) return null;
+
+    const connectionInfo = await clientApi(run.port, "/connection");
+    if (connectionInfo?.phase !== "PLAY") return null;
+
+    // Nach dem Warten neu lesen: in der Zwischenzeit kann ein zweiter Aufruf
+    // (Status-Poll, Aufgabe) etwas geändert haben.
+    const fresh = readRun();
+    if (!fresh || !pidAlive(fresh.pid)) return null;
+    if (fresh.task && pidAlive(fresh.task.pid)) return null;
+    const taken = shift(fresh.queue);
+    if (!taken.next) return null;
+
+    const pid = startTaskProcess({ ...fresh, queue: taken.queue }, taken.next.text);
+    if (!pid) {
+      writeRun({ ...fresh, queue: [taken.next, ...taken.queue] });
+      return null;
+    }
+    appendTaskLog([`[queue] startet: ${taken.next.text}`]);
+    return taken.next.text;
+  } finally {
+    pumping = false;
+  }
+}
+
+/**
+ * Ein Takt im Web-Prozess (wie der Live-Hub): auch wenn niemand eine Seite
+ * offen hat, startet die nächste Aufgabe nach dem Ende der laufenden.
+ */
+if (typeof setInterval === "function" && process.env.AIBRAIN_QUEUE_PUMP !== "off") {
+  const timer = setInterval(() => {
+    void pumpQueue().catch(() => undefined);
+  }, 2000);
+  if (typeof timer.unref === "function") timer.unref();
 }

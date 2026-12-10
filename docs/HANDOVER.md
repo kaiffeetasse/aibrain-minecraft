@@ -82,6 +82,33 @@ lokale HTTP-API — damit ist kein Server-Zugriff nötig.
 
 ## 3. Aktueller Stand (verifiziert, nicht behauptet)
 
+### Zuletzt live geprüft — 2026-12-10 22:03 (UX-4: zweite Aufgabe wartet statt „belegt")
+
+- `POST /api/agent/task` antwortet auf eine Aufgabe während eines Laufs (oder während der Client noch
+  verbindet) mit **202** `{ok:true,queued:true,position}` statt 409. Die Warteschlange liegt am Lauf
+  (`web/data/client-run.json`, `queue[]`, max. 5, FIFO, reine Helfer in `web/src/lib/task-queue.ts`) —
+  sie überlebt Reload, Tab-Schließen und Web-Neustart. Gestartet wird von `pumpQueue()`: im
+  Exit-Handler des Aufgaben-Prozesses (sofort) und im 2-s-Takt des Web-Prozesses (auch wenn niemand
+  eine Seite offen hat); Voraussetzung ist `phase == PLAY` und kein lebender Aufgaben-Prozess.
+  „Stopp" (`target:"task"`) leert die Warteschlange und meldet `{cleared:n}`. Chat: „In der
+  Warteschlange (Platz 1)", Streifen „Nächste Aufgabe wartet: …", beim Start „Jetzt dran: …" (aus
+  `[queue] startet: …` im Aufgaben-Log). Belege: **199 Vitest** (6 neu in `task-queue.test.ts`),
+  `tsc`/ESLint 0 (2 alte Warnungen unverändert), `deploy_web.sh` grün (Smoke 8/8, `/connect` 307);
+  live per curl auf `:3101` gegen einen echten Client auf `127.0.0.1:25567` (26.4): Start 21:59:07,
+  Aufgabe 1 `hole 2 sand` PASS **21:59:41**, in derselben Sekunde `[queue] startet: hole 1 dirt`
+  (Exit-Handler, ohne Poll), Aufgabe 2 `PASS: 3/1 minecraft:dirt` 22:01:48; Playwright mit frischem
+  Context (kein Storage): `/` → Chat **0,8 s**, zweite Aufgabe sofort angenommen, Streifen sichtbar,
+  **0 4xx/5xx, 0 Console-Fehler**, 1440 `1440/1440`, 390 `390/390`, GeistSans 11 px/13 px;
+  „Jetzt dran: hole 1 dirt" nach 30 s im Chat. Screenshots `docs/web/ux4-queue-{1440,390}.png`,
+  `ux4-queue-started-1440.png`; Story `docs/stories/UX-4-zweite-aufgabe.md`.
+- Nebenbei: `docker compose up -d mc` ist **26.3** und läuft mit dem 26.4-Mod nicht (Loader bricht mit
+  „requires 26.4, only 26.3 present"); das Container-Restart-Loop hielt 25566/25576 belegt. Container
+  entfernt (`docker compose rm -f mc`), E2E lief auf dem 26.4-Laborserver `testserver-264` (25567/25577).
+- Offen: deutsches Abschluss-Ergebnis (C3) und rohe Pfadfehler (C5) aus dem Usability-Backlog,
+  502 unter Last (UX-7); Produktion läuft weiter mit `AIBRAIN_QUOTA_DISABLED=1` (Dev-Schalter in
+  `~/.secrets/aibrain-web.env` — auf dieser Einzelbetreiber-Instanz bewusst an, sonst wäre der
+  Betreiber nach 20 Aufgaben im Monat gesperrt).
+
 ### Zuletzt live geprüft — 2026-12-10 18:13–18:14 (BOT-12: Befreiungsstufe graben, Etappen-Budget reserviert)
 
 | Prüfung | Kommando | Ergebnis |

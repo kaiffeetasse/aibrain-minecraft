@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { clientApi, pidAlive, readRun, startTaskProcess } from "@/lib/agent-run";
+import { clientApi, pidAlive, queueTask, readRun, startTaskProcess } from "@/lib/agent-run";
 import { appendAudit, shortIp } from "@/lib/audit";
 import { guard } from "@/lib/guard";
 import { clientIp } from "@/lib/ratelimit";
@@ -28,14 +28,48 @@ export async function POST(request: Request) {
     return noStore({ ok: false, error: "client_not_running", detail: "Der Client läuft nicht mehr. Bitte neu starten." }, 409);
   }
   const connectionInfo = await clientApi(run.port, "/connection");
-  if (connectionInfo?.phase !== "PLAY") {
+  const inPlay = connectionInfo?.phase === "PLAY";
+  const busy = Boolean(run.task && pidAlive(run.task.pid));
+
+  // UX-4: Statt „belegt" zu antworten, nehmen wir die Aufgabe mit. Der
+  // Web-Prozess startet sie, sobald der Client im Spiel und der Agent frei ist
+  // (`pumpQueue`) — der Text geht nicht verloren, auch nicht beim Schließen
+  // des Tabs (der Lauf steht in client-run.json, nicht in der Seite).
+  if (!inPlay || busy) {
+    const queued = queueTask(text);
+    if ("error" in queued) {
+      const full = queued.error === "queue_full";
+      return noStore(
+        {
+          ok: false,
+          error: full ? "queue_full" : "client_not_running",
+          detail: full
+            ? "Die Warteschlange ist voll (5 Aufgaben). Warte, bis eine erledigt ist."
+            : "Der Client läuft nicht mehr. Bitte neu starten.",
+        },
+        409,
+      );
+    }
+    appendAudit({
+      actor: "operator",
+      action: "agent.task",
+      route: "/api/agent/task",
+      outcome: "queued",
+      status: 202,
+      target: run.server,
+      ip: shortIp(clientIp(request)),
+      detail: `${queued.position}: ${text}`,
+    });
     return noStore(
-      { ok: false, error: "not_connected", detail: "Der Client ist noch nicht auf dem Server. Einen Moment — die Aufgabe bleibt stehen." },
-      409,
+      {
+        ok: true,
+        queued: true,
+        position: queued.position,
+        task: text,
+        detail: "Ich nehme sie mir vor, sobald die letzte Aufgabe fertig ist.",
+      },
+      202,
     );
-  }
-  if (run.task && pidAlive(run.task.pid)) {
-    return noStore({ ok: false, error: "task_running", detail: "Ich arbeite noch an der letzten Aufgabe." }, 409);
   }
 
   const pid = startTaskProcess(run, text);

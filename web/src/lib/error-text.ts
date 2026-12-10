@@ -16,6 +16,8 @@ const TEXTS: Record<string, string> = {
   task_rejected: "Der Agent ist belegt oder konnte die Aufgabe nicht starten — es wurde nichts berechnet.",
   // 409 aus /api/session: die Antwort nennt die laufende Aufgabe im detail-Feld.
   busy: "Der Agent arbeitet noch an einer Aufgabe — stoppen oder warten.",
+  queue_full: "Die Warteschlange ist voll (5 Aufgaben). Warte, bis eine erledigt ist.",
+  not_connected: "Der Client ist noch nicht auf dem Server. Die Aufgabe wartet, bis er beigetreten ist.",
   rcon_failed: "Der Server hat nicht geantwortet. Die Aufgabe wurde nicht berechnet.",
   consent_required: "Bestätige, dass du den Server betreibst oder die Erlaubnis dazu hast.",
   invalid_username: "Bot-Name: 3–16 Zeichen, nur Buchstaben, Ziffern und Unterstrich.",

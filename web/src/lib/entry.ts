@@ -307,6 +307,9 @@ export function agentLogLine(line: string): AgentLogLine | null {
   }
   const final = text.match(/^\[agent\]\s+final:\s*(.+)$/i);
   if (final) return { kind: "final", text: final[1] };
+  // UX-4: die nächste Aufgabe aus der Warteschlange beginnt (Web-Prozess).
+  const queued = text.match(/^\[queue\]\s*startet:\s*(.+)$/i);
+  if (queued) return { kind: "note", text: `Jetzt dran: ${queued[1]}` };
   const stop = text.match(/^\[stop\]\s*(.*)$/i);
   if (stop) return { kind: "stop", text: "Angehalten." };
   // Fortschritt vor dem Spielbeitritt („warte auf den Server …", „verbunden als …")

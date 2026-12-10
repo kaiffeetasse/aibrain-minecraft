@@ -35,6 +35,8 @@ type ClientStatus = {
   connection?: { phase?: string; lastDisconnect?: { reason?: string } | null } | null;
   state?: { inGame?: boolean; name?: string; pos?: number[]; health?: number; detail?: string } | null;
   task?: StatusTask | null;
+  /** UX-4: Aufgabe(n), die auf den freien Agenten warten. */
+  queue?: string[];
   lines?: { i: number; at: number; text: string }[];
   next?: number;
 };
@@ -86,6 +88,7 @@ export function EntryClient() {
   const [run, setRun] = useState<Run | null>(null);
   const [idleRun, setIdleRun] = useState<Run | null>(null);
   const [status, setStatus] = useState<ClientStatus | null>(null);
+  const [queued, setQueued] = useState<string[]>([]);
   const [ping, setPing] = useState<Ping>({ state: "idle" });
   const [drawer, setDrawer] = useState(false);
   const [quotaText, setQuotaText] = useState<string | null>(null);
@@ -250,7 +253,7 @@ export function EntryClient() {
   /* ---------------------------------------------------------------- Chat-Poll */
 
   const sendTask = useCallback(
-    async (text: string): Promise<boolean> => {
+    async (text: string): Promise<{ ok: boolean; queued?: boolean; position?: number }> => {
       const response = await fetch("/api/agent/task", {
         method: "POST",
         headers: { "content-type": "application/json", ...authHeader() },
@@ -259,14 +262,20 @@ export function EntryClient() {
       if (response.status === 401) {
         setNeedToken(true);
         push("agent", "Dafür brauche ich den Zugangscode — er erscheint unten.");
-        return false;
+        return { ok: false };
       }
-      const data = (await response.json().catch(() => ({}))) as { ok?: boolean; detail?: string; error?: string };
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        detail?: string;
+        error?: string;
+        queued?: boolean;
+        position?: number;
+      };
       if (!data.ok) {
         push("agent", data.detail ?? plainError(data.error, undefined));
-        return false;
+        return { ok: false };
       }
-      return true;
+      return { ok: true, queued: data.queued === true, position: data.position };
     },
     [authHeader, push],
   );
@@ -288,9 +297,13 @@ export function EntryClient() {
       if (!data.running) {
         setRun(null);
         setStatus(null);
+        setQueued([]);
         push("agent", data.exited ? "Der Client ist beendet. Sag mir, wenn ich neu starten soll." : "Der Client läuft nicht mehr.");
         return;
       }
+
+      // Der Server ist die Wahrheit: was wartet, wartet auch nach einem Reload.
+      setQueued(data.queue ?? []);
 
       // Ein anderer Operator (oder ein Reload auf einem zweiten Gerät) hat einen
       // neuen Lauf gestartet: nicht dessen Protokoll als eigenes ausgeben.
@@ -397,9 +410,19 @@ export function EntryClient() {
     push("user", clean);
     setTask("");
     setBusy("Aufgabe läuft…");
-    const ok = await sendTask(clean);
+    const result = await sendTask(clean);
     setBusy(null);
-    if (!ok) setTask(clean);
+    if (!result.ok) {
+      setTask(clean);
+      return;
+    }
+    if (result.queued) {
+      setQueued((current) => [...current, clean]);
+      push(
+        "agent",
+        `In der Warteschlange (Platz ${result.position ?? 1}). Ich nehme sie mir vor, sobald die letzte Aufgabe fertig ist.`,
+      );
+    }
   }
 
   async function stop(target: "task" | "client") {
@@ -422,6 +445,7 @@ export function EntryClient() {
       if (typeof window !== "undefined") window.sessionStorage.removeItem(RUN_STORAGE_KEY);
       setDrawer(false);
     } else {
+      setQueued([]);
       push("agent", "Angehalten. Sag mir, was als Nächstes passieren soll.");
     }
   }
@@ -757,6 +781,16 @@ export function EntryClient() {
           ) : null}
 
           <div className="flex-none border-t border-line bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+            {queued.length > 0 ? (
+              <div className="mx-auto mb-2 flex w-full max-w-[760px] items-center gap-2 text-[11px] text-muted" data-testid="chat-queue">
+                <span className="h-1.5 w-1.5 flex-none rounded-full bg-warn" />
+                <span className="min-w-0 flex-1 truncate">
+                  {queued.length === 1 ? "Nächste Aufgabe wartet" : `${queued.length} Aufgaben warten`}
+                  {": "}
+                  <span className="font-mono" title={queued[0]}>{queued[0]}</span>
+                </span>
+              </div>
+            ) : null}
             <div className="mx-auto flex w-full max-w-[760px] items-end gap-2">
               <textarea
                 value={task}

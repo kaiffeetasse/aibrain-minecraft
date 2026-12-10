@@ -21,7 +21,7 @@ Legende: ✅ behoben · 🟡 abgeschwächt · ⬜ offen
 | # | Befund | Status | Maßnahme |
 |---|---|---|---|
 | C1 | Fremder Server (Kumpel) nicht auffindbar; „nicht freigeschaltet" erscheint erst nach dem Klick | ✅ | `/api/defaults` liefert `freeHosts`; die Startseite warnt schon beim Tippen: „Dieser Server gehört nicht zu den freigeschalteten …" (live geprüft mit play.hypixel.net). |
-| C2 | Zweite Aufgabe: nur „Der Agent ist belegt …" | 🟡 | API antwortet jetzt 409 mit Aufgabentext, Schritt und Zustand; die Live-Karte bietet „Stoppen". Eine Warteschlange fehlt (UX-4). |
+| C2 | Zweite Aufgabe: nur „Der Agent ist belegt …" | ✅ | **UX-4 (2026-12-10):** eine zweite Aufgabe wird mit **202** angenommen (Warteschlange am Lauf, max. 5, FIFO) und startet von selbst, auch bei geschlossenem Tab; „Stopp" leert sie. Live belegt (zwei Aufgaben, `[queue] startet` in derselben Sekunde; Playwright 1440/390). |
 | C3 | Stoppen und Ergebnis nicht unterscheidbar | 🟡 | Ereignisse werden übersetzt („Fertig", „Ergebnis", „hat geklappt"); ein deutsches Abschluss-Ergebnis im Chat fehlt noch (UX-4). |
 | C4 | „Guard"/„Panic" unerklärt, Panic stoppt nicht | 🟡 | Panic heißt jetzt „ALLES ANGEHALTEN" mit klarer Rückfrage. Der Server bricht die Aufgabe per Guard-Tick ab; im Test des Testers wirkte es nicht sofort → UX-5 prüft das mit Zeitmessung. |
 | C5 | Rohes JSON/Englisch im UI | 🟡 | Ereignisliste zeigt deutsche Labels und Kurztexte statt JSON. „Mod-Protokoll"-Fehler zeigen weiterhin englische Pfadfehler (UX-4). |

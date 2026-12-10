@@ -31,8 +31,12 @@ export async function POST(request: Request) {
       appendTaskLog(["[stop] Aufgabe gestoppt"]);
       writeRun({ ...run, task: { ...task, status: "done", pid: undefined, finishedAt: Date.now() } });
     }
+    // „Stopp" heißt alles anhalten: ohne das würde die Warteschlange (UX-4)
+    // in der nächsten Sekunde die nächste Aufgabe starten.
+    const cleared = run.queue?.length ?? 0;
+    if (cleared > 0) writeRun({ ...(readRun() ?? run), queue: [] });
     appendAudit({ actor: "operator", action: "agent.stop", route: "/api/agent/stop", outcome: "ok", status: 200, target: "task", ip: shortIp(clientIp(request)) });
-    return noStore({ ok: true, stopped: "task" });
+    return noStore({ ok: true, stopped: "task", cleared });
   }
 
   if (pidAlive(run.pid)) {
