@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Boxes, CreditCard, ExternalLink, Search, SlidersHorizontal, Terminal } from "lucide-react";
+import { Boxes, CreditCard, ExternalLink, Search, Terminal } from "lucide-react";
 
 import { CommandPalette } from "@/components/command-palette";
 import { LegalFooter } from "@/components/legal-footer";

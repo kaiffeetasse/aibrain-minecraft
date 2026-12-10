@@ -297,6 +297,25 @@ def check_fish_tool_report():
     return bool(counts) and max(counts) >= 1, detail
 
 
+def check_planted_wheat():
+    """The bot must have planted a seed, not just picked a ripe plant.
+
+    Measured 2026-12-10 21:09: farm-wheat "passed" with wheat +1 although the
+    bot harvested a crop that an earlier run had left at 577,104,577 — the
+    inventory delta alone cannot tell growing from picking. The tool result
+    names the block after the click, so a planting shows
+    ``use_block … -> {"ok":true,…,"block":"minecraft:wheat","changed":true}``.
+    """
+    def run_check() -> tuple[bool, str]:
+        planted = [line for line in log_lines_since(_RUN_LOG_OFFSET)
+                   if "Tool use_block" in line and '"block":"minecraft:wheat"' in line
+                   and '"changed":true' in line]
+        if not planted:
+            return False, "no planting in this run's log window (no use_block that left wheat behind)"
+        return True, f"planted {len(planted)} time(s): " + planted[-1].split("Tool use_block ", 1)[1][:60]
+    return run_check
+
+
 def check_no_mob(entity_type: str, radius: int):
     def run_check() -> tuple[bool, str]:
         near = entity_near(entity_type, radius)
@@ -683,12 +702,14 @@ SCENARIOS: list[dict] = [
         "id": "farm-wheat",
         "title": "Weizen anbauen",
         "goal": "Feldfrüchte ernten, Samen pflanzen und Weizen ernten.",
-        "task": "Get seeds (break grass), till soil with a hoe, plant the seeds and wait for "
+        "task": "Get seeds first with mine_nearest minecraft:short_grass count 12 (that is enough; do not "
+                "clear more grass), till soil with a hoe, plant the seeds and wait for "
                 "wheat to grow, then harvest it. Do not stand on or jump onto freshly tilled soil — "
                 "trampling turns farmland back into dirt; till from the neighbouring cell and plant "
                 "from the side. Tilling needs air directly above the soil — "
                 "break the plant growing on that cell first; use_block returns a hint naming "
-                "the block above when the hoe does nothing. scan_blocks reports each block's "
+                "the block above when the hoe does nothing. Farmland stays moist near the water "
+                "strip a few blocks east of you, so till there. scan_blocks reports each block's "
                 "state: wheat is ripe only at age=7. Check the crop again after a few minutes "
                 "(collect seeds in the meantime) and harvest the ripe plants with mine_block.",
         # Test setup (documented, no /give, no /summon): crop growth is driven by
@@ -699,6 +720,13 @@ SCENARIOS: list[dict] = [
         # has to get seeds, clear the plant, till, plant and harvest. 26.3 renamed the
         # gamerule to snake_case: "gamerule randomTickSpeed 120" fails with
         # "Incorrect argument" and changes nothing (measured 2026-12-07 15:14).
+        #
+        # 2026-12-10: this speed also decays dry farmland before a second tool call
+        # can plant on it — farmland at 588,105,563 turned at 21:04:32 was dirt
+        # again by 21:04:35 ("use_block … block minecraft:dirt"), so the scenario
+        # could never pass; its one "PASS" (21:09) harvested an old crop. Fix: a
+        # 1-deep water strip three blocks east hydrates the plot (water within 4
+        # blocks keeps farmland), so tilling survives random ticks like in vanilla.
         "teardown": ["gamerule random_tick_speed 3"],
         # Reproducible start (BACKLOG 7): only the tool the scenario is about.
         # The seeds must still be earned by breaking short grass, which keeps the
@@ -707,11 +735,17 @@ SCENARIOS: list[dict] = [
         # every short-grass cell after repeated runs (measured 2026-12-09 07:16:
         # none within 16 blocks, nearest 28 away and behind a stuck walk), so the
         # setup re-seeds the immediate area with short grass (air cells only).
+        # Leftover wheat from earlier runs is removed, otherwise wheat +1 proves
+        # nothing (see check_planted_wheat).
         "setup": ["tp AIBrain 600.5 101 600.5",
                   "execute at AIBrain run fill ~-3 ~ ~-3 ~3 ~ ~3 minecraft:short_grass keep",
+                  "execute at AIBrain run fill ~-16 ~-4 ~-16 ~16 ~6 ~16 minecraft:air replace minecraft:wheat",
+                  "execute at AIBrain run fill ~2 ~-1 ~-1 ~2 ~-1 ~1 minecraft:water replace minecraft:grass_block",
                   "gamerule random_tick_speed 120"],
         "start_inventory": {"minecraft:wooden_hoe": 1},
-        "checks": [("wheat", check_gained_any("minecraft:wheat"))],
+        "checks": [("wheat", check_gained_any("minecraft:wheat")),
+                   # A ripe plant left by an earlier run must not count as farming.
+                   ("planted", check_planted_wheat())],
         "timeout": 2400,
     },
     {

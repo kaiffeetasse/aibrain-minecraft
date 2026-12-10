@@ -257,6 +257,100 @@ export function plainDisconnect(reason: string | null | undefined): string {
   return `Der Client kam nicht auf den Server: ${text.slice(0, 160)}`;
 }
 
+/**
+ * Minecraft-IDs (`minecraft:oak_log`) gehören der Maschine, nicht dem Menschen.
+ * C3/C5 (Tester 2026-12-10): das Abschluss-Ergebnis im Chat war englisch bzw.
+ * roh — hier wird es ein deutscher Satz, ohne JSON und ohne Namensraum.
+ */
+const ITEMS: Record<string, string> = {
+  air: "Luft",
+  dirt: "Erde",
+  grass_block: "Grasblock",
+  sand: "Sand",
+  gravel: "Kies",
+  clay: "Ton",
+  stone: "Stein",
+  cobblestone: "Bruchstein",
+  deepslate: "Tiefenschiefer",
+  oak_log: "Eichenstamm",
+  birch_log: "Birkenstamm",
+  spruce_log: "Fichtenstamm",
+  jungle_log: "Tropenbaumstamm",
+  acacia_log: "Akazienstamm",
+  dark_oak_log: "Schwarzeichenstamm",
+  oak_planks: "Eichenholzbretter",
+  oak_sapling: "Eichensetzling",
+  spruce_sapling: "Fichtensetzling",
+  stick: "Stock",
+  crafting_table: "Werkbank",
+  chest: "Truhe",
+  furnace: "Ofen",
+  torch: "Fackel",
+  coal: "Kohle",
+  coal_ore: "Kohleerz",
+  iron_ore: "Eisenerz",
+  iron_ingot: "Eisenbarren",
+  raw_iron: "Roheisen",
+  wheat: "Weizen",
+  wheat_seeds: "Weizensamen",
+  wooden_pickaxe: "Holzspitzhacke",
+  stone_pickaxe: "Steinspitzhacke",
+  wooden_axe: "Holzaxt",
+  water: "Wasser",
+  lava: "Lava",
+  zombie: "Zombie",
+  spider: "Spinne",
+  cow: "Kuh",
+  sheep: "Schaf",
+};
+
+/** `minecraft:sand` → `Sand`; unbekannte IDs werden lesbar, nie mit Namensraum. */
+export function itemName(id: string): string {
+  const key = id.replace(/^minecraft:/, "");
+  return ITEMS[key] ?? key.replace(/_/g, " ");
+}
+
+/** Ersetzt alle `minecraft:<id>`-Vorkommen mitten im Satz. */
+export function plainItems(text: string): string {
+  return text.replace(/\bminecraft:([a-z0-9_]+)/g, (_match, id: string) => itemName(id));
+}
+
+/**
+ * Der Abschluss einer Aufgabe in einem Satz (C3). Reihenfolge zählt: erst die
+ * Sonderfälle, die der Mod wirklich schreibt, dann der Klartext-Fallback.
+ */
+/** Roh-JSON im Text (C5): die Fehlermeldung zählt, nicht die Klammern. */
+function unjson(raw: string): string {
+  const text = (raw ?? "").trim();
+  if (!text.includes("{")) return text;
+  const field = text.match(/"(?:error|detail|message)"\s*:\s*"([^"]{2,160})"/);
+  const before = text.replace(/\s*\{[\s\S]*$/, "").trim();
+  if (field) return before ? `${before}: ${field[1]}` : field[1];
+  return text.replace(/\{[^{}]*\}/g, "").replace(/\s+/g, " ").trim();
+}
+
+export function plainResult(ok: boolean, raw: string): string {
+  const text = plainItems(unjson(raw));
+  const rejected = text.match(/^Der Server hat den Client abgelehnt:\s*(.+)$/i);
+  if (rejected) return plainDisconnect(rejected[1]);
+  if (/^(?:no verification requested|keine pr(?:u|ü)fung angefordert)$/i.test(text)) {
+    return ok ? "der Agent hat seine Aufgabe beendet." : "der Agent hat ohne Prüfung abgebrochen.";
+  }
+  const timeout = text.match(/^timeout mining\s+(\S+)/i);
+  if (timeout) return `${itemName(timeout[1])} ließ sich nicht abbauen (Zeit abgelaufen).`;
+  const block = text.match(/^block at\s+(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s+is\s+(\S+)$/i);
+  if (block) {
+    const [, x, y, z, what] = block;
+    return `${what === "Luft" ? "dort ist jetzt Luft" : `dort ist ${what}`} (${x}, ${y}, ${z}).`;
+  }
+  const gathered = text.match(/^(\d+)\s*\/\s*(\d+)\s+(.+?)\s+gesammelt(?:\s*\((?:vorher )?(\d+)\))?$/i);
+  if (gathered) {
+    const [, have, want, item] = gathered;
+    return `${have} von ${want} ${item} gesammelt.`;
+  }
+  return text ? `${text.replace(/[.\s]+$/, "")}.` : ok ? "erledigt." : "ohne Ergebnis beendet.";
+}
+
 export type AgentLogLine = { kind: "tool" | "final" | "result" | "stop" | "note"; text: string };
 
 function coordsFrom(raw: string): string | null {
@@ -306,7 +400,7 @@ export function agentLogLine(line: string): AgentLogLine | null {
     }
   }
   const final = text.match(/^\[agent\]\s+final:\s*(.+)$/i);
-  if (final) return { kind: "final", text: final[1] };
+  if (final) return { kind: "final", text: plainItems(final[1]) };
   // UX-4: die nächste Aufgabe aus der Warteschlange beginnt (Web-Prozess).
   const queued = text.match(/^\[queue\]\s*startet:\s*(.+)$/i);
   if (queued) return { kind: "note", text: `Jetzt dran: ${queued[1]}` };
@@ -314,13 +408,17 @@ export function agentLogLine(line: string): AgentLogLine | null {
   if (stop) return { kind: "stop", text: "Angehalten." };
   // Fortschritt vor dem Spielbeitritt („warte auf den Server …", „verbunden als …")
   const note = text.match(/^\[agent\]\s+(.+)$/i);
-  if (note) return { kind: "note", text: note[1] };
+  if (note) {
+    const rejected = note[1].match(/^Server hat den Client abgelehnt:\s*(.+)$/i);
+    return { kind: "note", text: rejected ? plainDisconnect(rejected[1]) : plainItems(note[1]) };
+  }
   const result = text.match(/^(PASS|FAIL):\s*(.+)$/i);
   if (result) {
     if (/no api key/i.test(result[2])) {
       return { kind: "result", text: "Die Sprachsteuerung ist nicht eingerichtet (API-Schlüssel fehlt)." };
     }
-    return { kind: "result", text: `${result[1].toUpperCase() === "PASS" ? "Geschafft" : "Nicht geschafft"} · ${result[2]}` };
+    const ok = result[1].toUpperCase() === "PASS";
+    return { kind: "result", text: `${ok ? "Geschafft" : "Nicht geschafft"} · ${plainResult(ok, result[2])}` };
   }
   return null;
 }

@@ -27,7 +27,15 @@ def state() -> dict:
         return {}
 
 
+def unit_state() -> str:
+    result = subprocess.run(["systemctl", "is-active", SERVICE], capture_output=True, text=True, check=False)
+    return result.stdout.strip()
+
+
 def restart() -> None:
+    # Ein haengender auto-restart (SubState auto-restart) blockiert sonst jeden
+    # neuen Startversuch: erst failed-State loeschen, dann sauber starten.
+    subprocess.run(["sudo", "-n", "systemctl", "reset-failed", SERVICE], check=False, timeout=30)
     subprocess.run(["sudo", "-n", "systemctl", "restart", SERVICE], check=False, timeout=60)
 
 
@@ -45,6 +53,12 @@ def main() -> int:
     current = state()
     if current.get("inGame") and float(current.get("health") or 0) > 0:
         return 0
+
+    # Laeuft gerade ein Start (Boot dauert ~60 s), nicht dazwischenfunken.
+    if unit_state() in ("activating", "deactivating", "reloading"):
+        after = wait_for_game()
+        if after.get("inGame"):
+            return 0
 
     restart()
     after = wait_for_game()

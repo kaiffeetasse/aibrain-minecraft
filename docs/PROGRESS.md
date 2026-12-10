@@ -1,6 +1,6 @@
 # Fortschritt
 
-Stand: 2026-12-10 20:38:16 · 13/15 Szenarien bestanden
+Stand: 2026-12-10 21:21:08 · 14/15 Szenarien bestanden
 
 | Szenario | Ziel | Status | Letzter Lauf | Ergebnis |
 |---|---|---|---|---|
@@ -12,9 +12,9 @@ Stand: 2026-12-10 20:38:16 · 13/15 Szenarien bestanden
 | `furnace-smelt` | Ofen craften, Erz abbauen und zu Barren schmelzen. | bestanden | 2026-12-09 05:54:37 | alle Prüfungen grün (3 Läufe) |
 | `bow-from-spider` | Spinnen töten, Faden sammeln und daraus einen Bogen craften. | bestanden | 2026-12-10 20:25:48 | alle Prüfungen grün (19 Läufe) |
 | `fish-with-rod` | Angelrute craften und einen Fisch fangen. | bestanden | 2026-12-09 04:50:02 | alle Prüfungen grün (10 Läufe) |
-| `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | offen | 2026-12-10 20:28:47 | zuletzt offen: wheat (früher bestanden) (6 Läufe) |
+| `farm-wheat` | Feldfrüchte ernten, Samen pflanzen und Weizen ernten. | offen | 2026-12-10 21:21:08 | zuletzt offen: planted (früher bestanden) (8 Läufe) |
 | `bread-from-wheat` | Drei Weizen anbauen und daraus ein Brot craften. | bestanden | 2026-12-07 17:10:49 | alle Prüfungen grün (3 Läufe) |
-| `charcoal-torch` | Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften. | offen | 2026-12-10 20:38:16 | zuletzt offen: torch (früher bestanden) (10 Läufe) |
+| `charcoal-torch` | Ofen aus Bruchstein bauen, Holz zu Holzkohle schmelzen und daraus Fackeln craften. | bestanden | 2026-12-10 21:02:38 | alle Prüfungen grün (11 Läufe) |
 | `tall-tree` | Einen 2x2-Stamm über 20 Blöcke vollständig fällen, ohne schwebende Stämme, obwohl die oberen Stämme außer Reichweite sind. | bestanden | 2026-12-08 18:46:14 | alle Prüfungen grün (8 Läufe) |
 | `wood-under-attack` | Zwei Bäume fällen, während ein Zombie angreift: der Bot kämpft zuerst, arbeitet danach weiter und meldet interrupts >= 1. | bestanden | 2026-12-08 19:31:23 | alle Prüfungen grün (3 Läufe) |
 | `flee-low-hp` | Mit 6 HP und drei Zombies bei ~5 Blöcken: fliehen oder eine Säule bauen und nach 60 s noch leben. | bestanden | 2026-12-08 20:44:01 | alle Prüfungen grün (21 Läufe) |
@@ -22,13 +22,13 @@ Stand: 2026-12-10 20:38:16 · 13/15 Szenarien bestanden
 
 ## Letzte Läufe
 
+- 2026-12-10 21:21:08 · `farm-wheat` · FAIL · wheat✓, planted✗
+- 2026-12-10 21:09:34 · `farm-wheat` · PASS · wheat✓
+- 2026-12-10 21:02:38 · `charcoal-torch` · PASS · torch✓
+- 2026-12-10 21:01:27 · `charcoal-torch` · INFRA · bot offline: aibrain status unreachable · torch✗
 - 2026-12-10 20:38:16 · `charcoal-torch` · FAIL · torch✗
 - 2026-12-10 20:31:58 · `charcoal-torch` · FAIL · torch✗
 - 2026-12-10 20:28:47 · `farm-wheat` · FAIL · wheat✗
 - 2026-12-10 20:26:13 · `charcoal-torch` · FAIL · torch✗
 - 2026-12-10 20:25:48 · `bow-from-spider` · PASS · bow✓
 - 2026-12-09 06:01:54 · `bow-from-spider` · FAIL · bow✗
-- 2026-12-09 05:54:37 · `furnace-smelt` · PASS · ingot✓
-- 2026-12-09 05:49:20 · `charcoal-torch` · FAIL · torch✗
-- 2026-12-09 05:47:21 · `torch-light` · PASS · torch✓
-- 2026-12-09 05:41:18 · `farm-wheat` · FAIL · wheat✗

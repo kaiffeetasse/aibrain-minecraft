@@ -38,11 +38,13 @@ export async function GET(request: Request) {
   try {
     text = await readFile(runsFile(), "utf8");
   } catch {
+    // K5 (Tester 2026-12-10): kein Dateipfad im Klartext — der gehört ins Log.
+    console.warn(`[insights] failed to read ${runsFile()}`);
     return noStore(
       {
         ok: false,
         error: "runs_unavailable",
-        detail: `Keine Laufdaten unter ${runsFile()} — Labor noch nie gelaufen?`,
+        detail: "Es liegen noch keine Laufdaten vor — das Labor ist auf diesem Server noch nie gelaufen.",
       },
       503,
     );
@@ -56,7 +58,7 @@ export async function GET(request: Request) {
     ok: true,
     variant,
     variants: available.sort(),
-    source: runsFile(),
+    source: "state/runs.jsonl",
     rows,
     series: costSeries(runs),
   });

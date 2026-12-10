@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { loginWithToken } from "@/lib/client-auth";
 import { describeError } from "@/lib/error-text";
-import { activityText, agentLogLine, cleanTask, clientPhase, parseEntryAddress, plainDisconnect, RUN_STORAGE_KEY, shouldResumeRun, clockTime } from "@/lib/entry";
+import { type AgentLogLine, activityText, agentLogLine, cleanTask, clientPhase, parseEntryAddress, plainDisconnect, RUN_STORAGE_KEY, shouldResumeRun, clockTime } from "@/lib/entry";
 
 /**
  * WEB-8: der Ein-Feld-Einstieg — heute über den Client-Agenten (CON-3).
@@ -41,7 +41,7 @@ type ClientStatus = {
   next?: number;
 };
 type Run = { server: string; account: string; startedAt?: number };
-type Msg = { id: number; role: "agent" | "user"; text: string; at: string };
+type Msg = { id: number; role: "agent" | "user"; text: string; at: string; kind?: AgentLogLine["kind"] };
 type Ping =
   | { state: "idle" }
   | { state: "checking" }
@@ -97,8 +97,15 @@ export function EntryClient() {
   const messagesRef = useRef<HTMLDivElement | null>(null);
   const tokenRef = useRef<HTMLInputElement | null>(null);
 
-  const push = useCallback((role: Msg["role"], text: string, at?: number) => {
-    setMessages((all) => [...all, { id: (msgId += 1), role, text, at: stamp(at) }]);
+  const push = useCallback((role: Msg["role"], text: string, at?: number, kind?: AgentLogLine["kind"]) => {
+    setMessages((all) => {
+      const last = all[all.length - 1];
+      // C3: `[agent] final:` und `PASS:` beschreiben dieselbe Sache und kommen
+      // in derselben Millisekunde — zwei Blasen für ein Ergebnis verwirren.
+      if (last && last.role === role && last.text === text) return all;
+      if (kind === "result" && last?.kind === "final") return [...all.slice(0, -1), { id: (msgId += 1), role, text, at: stamp(at), kind }];
+      return [...all, { id: (msgId += 1), role, text, at: stamp(at), kind }];
+    });
   }, []);
 
   const authHeader = useCallback((): Record<string, string> => (token ? { "x-aibrain-token": token } : {}), [token]);
@@ -320,7 +327,7 @@ export function EntryClient() {
         if (line.i < lastLine.current) continue;
         lastLine.current = line.i + 1;
         const parsed = agentLogLine(line.text);
-        if (parsed) push("agent", parsed.text, line.at);
+        if (parsed) push("agent", parsed.text, line.at, parsed.kind);
       }
       if (typeof data.next === "number" && data.next > lastLine.current) lastLine.current = data.next;
 

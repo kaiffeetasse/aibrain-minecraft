@@ -23,11 +23,13 @@ export async function GET(request: Request) {
   await connection();
   const roles = await loadRoles();
   if (roles.length === 0) {
+    console.warn(`[roles] keine Presets in ${rolesDir()}`);
     return noStore(
       {
         ok: false,
         error: "roles_unavailable",
-        detail: `Keine Rollen-Presets in ${rolesDir()} — Mod-Build oder AIBRAIN_ROLES_DIR prüfen.`,
+        // K5 (Tester 2026-12-10): Klartext statt Dateipfad; der Pfad steht im Log.
+        detail: "Die Rollen-Presets fehlen auf diesem Server. Der Betreiber muss die Installation prüfen.",
       },
       503,
     );

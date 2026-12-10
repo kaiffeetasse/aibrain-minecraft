@@ -9,7 +9,7 @@
  * Konfiguration: MS_CLIENT_ID (Azure-App, öffentlicher Client, Device-Code erlaubt).
  * Ohne Client-ID antwortet die API mit 503 und einer Anleitung — nie mit einem Fake-Erfolg.
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync, chmodSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 
 const AUTHORITY =

@@ -91,6 +91,13 @@ export async function POST(request: Request) {
   let mode: ClientRun["mode"] = "spawn";
   if (parsed.value.address === CLIENT_SERVER && account.name === CLIENT_ACCOUNT) {
     mode = "service";
+    // reset-failed zuerst: nach einem haengenden auto-restart verweigert
+    // systemd sonst den naechsten Start (2026-12-10 live erlebt).
+    try {
+      execFileSync("sudo", ["-n", "systemctl", "reset-failed", CLIENT_SERVICE], { stdio: "ignore" });
+    } catch {
+      // kein failed-State vorhanden — egal
+    }
     execFileSync("sudo", ["-n", "systemctl", "restart", CLIENT_SERVICE], { stdio: "ignore" });
     for (let attempt = 0; attempt < 10; attempt++) {
       const value = Number(
