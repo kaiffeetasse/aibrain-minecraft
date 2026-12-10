@@ -602,7 +602,7 @@ SCENARIOS: list[dict] = [
         "goal": "Einen Zombie im Nahkampf besiegen und den Drop einsammeln.",
         "task": "Wait for or find a hostile zombie/skeleton, kill it in melee, and collect its drop. "
                 "Report the drops you carry.",
-        "setup": ["difficulty normal", "time set night"],
+        "setup": ["gamerule spawn_monsters true", "difficulty normal", "time set night"],
         "checks": [("drops", check_gained_any("minecraft:rotten_flesh", "minecraft:bone"))],
         "timeout": 1200,
     },
@@ -627,9 +627,21 @@ SCENARIOS: list[dict] = [
         "id": "bow-from-spider",
         "title": "Bogen aus Spinnenseide",
         "goal": "Spinnen töten, Faden sammeln und daraus einen Bogen craften.",
-        "task": "Kill spiders until you have 3 string, then craft a bow (3 string + 3 sticks). "
+        "task": "Three spiders are close by. Kill them in melee with the attack tool "
+                "(attack {\"target\":\"minecraft:spider\"}) until you have 3 string, then craft a bow "
+                "(3 string + 3 sticks). Do not dig for spiders and do not run away. "
                 "Report your bow and arrow counts.",
-        "setup": ["difficulty normal", "time set night"],
+        # Deterministic start on the meadow (same cell as charcoal-torch): the
+        # run used to inherit the previous scenario's hole (2026-12-09 05:54:
+        # 596,96,596 underground) and burned 40 steps digging for spiders that
+        # cannot spawn there. spawn_monsters has to be true — an interrupted
+        # reflex scenario left the gamerule false on 26.4, which made every
+        # run since report 0 spiders (checked 2026-12-09 07:10).
+        "setup": ["tp AIBrain 570.5 110 602.5", "gamerule spawn_monsters true", "difficulty normal", "time set night",
+                  'execute at AIBrain run summon minecraft:spider ~2 ~ ~2 {Tags:["bow_spider"],PersistenceRequired:1b}',
+                  'execute at AIBrain run summon minecraft:spider ~-2 ~ ~-2 {Tags:["bow_spider"],PersistenceRequired:1b}',
+                  'execute at AIBrain run summon minecraft:spider ~0 ~ ~3 {Tags:["bow_spider"],PersistenceRequired:1b}'],
+        "teardown": ["kill @e[tag=bow_spider]"],
         "checks": [("bow", check_gained_any("minecraft:bow"))],
         "start_inventory": {"minecraft:stick": 8, "minecraft:wooden_sword": 1},
         "timeout": 1800,
@@ -666,7 +678,9 @@ SCENARIOS: list[dict] = [
         "title": "Weizen anbauen",
         "goal": "Feldfrüchte ernten, Samen pflanzen und Weizen ernten.",
         "task": "Get seeds (break grass), till soil with a hoe, plant the seeds and wait for "
-                "wheat to grow, then harvest it. Tilling needs air directly above the soil — "
+                "wheat to grow, then harvest it. Do not stand on or jump onto freshly tilled soil — "
+                "trampling turns farmland back into dirt; till from the neighbouring cell and plant "
+                "from the side. Tilling needs air directly above the soil — "
                 "break the plant growing on that cell first; use_block returns a hint naming "
                 "the block above when the hoe does nothing. scan_blocks reports each block's "
                 "state: wheat is ripe only at age=7. Check the crop again after a few minutes "
@@ -679,12 +693,17 @@ SCENARIOS: list[dict] = [
         # has to get seeds, clear the plant, till, plant and harvest. 26.3 renamed the
         # gamerule to snake_case: "gamerule randomTickSpeed 120" fails with
         # "Incorrect argument" and changes nothing (measured 2026-12-07 15:14).
-        "setup": ["gamerule random_tick_speed 120"],
         "teardown": ["gamerule random_tick_speed 3"],
         # Reproducible start (BACKLOG 7): only the tool the scenario is about.
         # The seeds must still be earned by breaking short grass, which keeps the
         # "get seeds" step in the test; before this the runs inherited whatever
-        # the previous task had left in the backpack.
+        # the previous task had left in the backpack. The spawn meadow had lost
+        # every short-grass cell after repeated runs (measured 2026-12-09 07:16:
+        # none within 16 blocks, nearest 28 away and behind a stuck walk), so the
+        # setup re-seeds the immediate area with short grass (air cells only).
+        "setup": ["tp AIBrain 600.5 101 600.5",
+                  "execute at AIBrain run fill ~-3 ~ ~-3 ~3 ~ ~3 minecraft:short_grass keep",
+                  "gamerule random_tick_speed 120"],
         "start_inventory": {"minecraft:wooden_hoe": 1},
         "checks": [("wheat", check_gained_any("minecraft:wheat"))],
         "timeout": 2400,

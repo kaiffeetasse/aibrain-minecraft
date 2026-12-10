@@ -37,7 +37,23 @@ public final class CraftingHelper {
 	private record Plan(CraftingRecipe recipe, int width, int height, int[] slotIngredient, int craftable) {
 	}
 
+	/** Crafts {@code count} *operations* (internal callers: the planner already sized the steps). */
 	public static JsonObject craft(AIBrainPlayer bot, Item item, int count) {
+		return craft(bot, item, count, false);
+	}
+
+	/**
+	 * Crafts until at least {@code items} result items exist. This is the
+	 * agent-facing mode: "craft 4 planks" must place one log, not four, or the
+	 * rest of the chain loses its input (measured 2026-12-09 on 26.4,
+	 * charcoal-torch: craft planks 4 consumed all three logs, leaving nothing
+	 * to turn into charcoal).
+	 */
+	public static JsonObject craftItems(AIBrainPlayer bot, Item item, int items) {
+		return craft(bot, item, items, true);
+	}
+
+	private static JsonObject craft(AIBrainPlayer bot, Item item, int count, boolean countIsItems) {
 		ServerLevel level = bot.level();
 		Plan plan = findPlan(bot, item);
 		BlockPos placedTable = null;
@@ -86,9 +102,17 @@ public final class CraftingHelper {
 			String hint = requiresTable(bot, item) ? " (this recipe needs a crafting table within 4 blocks)" : "";
 			return error("nothing craftable into " + id(item) + " with the current inventory" + hint);
 		}
+		int per = 1;
+		if (countIsItems) {
+			ItemStack first = preview(bot, plan);
+			if (!first.isEmpty()) {
+				per = Math.max(1, first.getCount());
+			}
+		}
+		int operations = countIsItems ? craftsNeeded(count, per) : count;
 		int done = 0;
 		String stop = "";
-		for (int i = 0; i < count; i++) {
+		for (int i = 0; i < operations; i++) {
 			// Check room BEFORE consuming anything. Crafting into a full main
 			// inventory used to consume the ingredients and throw the result on
 			// the ground (Inventory.add returned false), while the tool still
@@ -97,7 +121,7 @@ public final class CraftingHelper {
 			// "crafting is broken").
 			ItemStack preview = preview(bot, plan);
 			if (preview.isEmpty()) {
-				stop = i == 0 ? "ingredients missing" : "ran out of ingredients after " + done;
+				stop = i == 0 ? "ingredients missing" : "ran out of ingredients after " + (countIsItems ? done * per : done);
 				break;
 			}
 			if (!canHold(bot, preview)) {
@@ -108,7 +132,7 @@ public final class CraftingHelper {
 			}
 			ItemStack result = execute(bot, plan);
 			if (result.isEmpty()) {
-				stop = i == 0 ? "ingredients missing" : "ran out of ingredients after " + done;
+				stop = i == 0 ? "ingredients missing" : "ran out of ingredients after " + (countIsItems ? done * per : done);
 				break;
 			}
 			if (!bot.getInventory().add(result)) {
@@ -119,10 +143,14 @@ public final class CraftingHelper {
 			}
 			done++;
 		}
+		int produced = countIsItems ? done * per : done;
 		JsonObject json = new JsonObject();
 		json.addProperty("ok", done > 0);
-		json.addProperty("crafted", done);
+		json.addProperty("crafted", produced);
 		json.addProperty("requested", count);
+		if (countIsItems) {
+			json.addProperty("crafts", done);
+		}
 		json.addProperty("item", id(item));
 		if (placedTable != null) {
 			JsonArray at = new JsonArray();
@@ -138,6 +166,11 @@ public final class CraftingHelper {
 			json.addProperty("note", stop);
 		}
 		return json;
+	}
+
+	/** How many craft operations are needed for {@code items} result items. */
+	static int craftsNeeded(int items, int per) {
+		return per <= 0 ? items : (items + per - 1) / per;
 	}
 
 	/**
