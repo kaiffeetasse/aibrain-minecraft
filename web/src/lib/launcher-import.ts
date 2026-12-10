@@ -7,6 +7,8 @@
  * selbst einen zu erzeugen. Der Token wird gegen /minecraft/profile geprüft.
  */
 import { mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+
+import { exchangeMsaToken } from "./msauth";
 import { join } from "node:path";
 
 const DATA_DIR = process.env.AIBRAIN_DATA_DIR ?? join(process.cwd(), "data");
@@ -14,7 +16,7 @@ const STORE = join(DATA_DIR, "ms-accounts.json");
 
 export type ImportedAccount = { name: string; uuid: string; accessToken: string; expiresAt: number };
 
-type Candidate = { accessToken?: string; name?: string; uuid?: string };
+type Candidate = { accessToken?: string; name?: string; uuid?: string; kind?: "mc" | "msa" };
 
 /** Zieht Kandidaten aus beliebigen Launcher-Formen (Prism, MultiMC, offiziell). */
 export function candidates(text: string): Candidate[] {
@@ -30,11 +32,14 @@ export function candidates(text: string): Candidate[] {
   const push = (value: unknown) => {
     if (!value || typeof value !== "object") return;
     const entry = value as Record<string, unknown>;
+    const msa = entry.msa as Record<string, unknown> | undefined;
+    const msaToken = pickString(msa?.token);
     const token =
       pickString(entry.accessToken) ??
       pickString(entry.access_token) ??
       pickString(entry.token) ??
-      pickString((entry.ygg as Record<string, unknown> | undefined)?.token);
+      pickString((entry.ygg as Record<string, unknown> | undefined)?.token) ??
+      msaToken;
     if (!token || seen.has(token)) return;
     seen.add(token);
 
@@ -46,7 +51,13 @@ export function candidates(text: string): Candidate[] {
       pickString((entry.ygg as Record<string, unknown> | undefined)?.displayName);
     const uuid =
       pickString(profile.id) ?? pickString(entry.uuid) ?? pickString(entry.id) ?? "";
-    found.push({ accessToken: token, name, uuid: uuid.replace(/-/g, "") });
+    found.push({
+      accessToken: token,
+      name,
+      uuid: uuid.replace(/-/g, ""),
+      // MultiMC/Prism speichern bei MSA-Konten den Microsoft-Token, nicht den Minecraft-Token.
+      kind: msaToken && token === msaToken ? "msa" : "mc",
+    });
   };
 
   const walk = (node: unknown) => {
@@ -97,8 +108,16 @@ export async function importLauncherJson(text: string): Promise<{ name: string; 
   let lastError: Error | null = null;
   for (const candidate of list) {
     try {
-      const profile = await verifyToken(candidate.accessToken as string);
-      store({ name: profile.name, uuid: profile.uuid, accessToken: candidate.accessToken as string });
+      let profile: { name: string; uuid: string };
+      let accessToken = candidate.accessToken as string;
+      if (candidate.kind === "msa") {
+        const exchanged = await exchangeMsaToken(accessToken);
+        profile = { name: exchanged.name, uuid: exchanged.uuid };
+        accessToken = exchanged.accessToken;
+      } else {
+        profile = await verifyToken(accessToken);
+      }
+      store({ name: profile.name, uuid: profile.uuid, accessToken });
       return profile;
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));

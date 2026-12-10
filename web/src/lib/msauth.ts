@@ -335,3 +335,30 @@ export async function retryWithSavedMsToken(): Promise<{ ok: boolean; detail?: s
   writeStore(store);
   return { ok: true, name: profile.name };
 }
+
+/**
+ * Tauscht einen Microsoft-Token (z. B. aus MultiMC `accounts[].msa.token`) in
+ * einen Minecraft-Token. Der Token stammt aus dem Launcher des Nutzers; für die
+ * Minecraft-API zählt, welche App ihn ausgestellt hat (ID@Xbox-Freigabe).
+ */
+export async function exchangeMsaToken(msToken: string): Promise<{ name: string; uuid: string; accessToken: string }> {
+  const userHash = await xsts(await xboxLive(msToken));
+  const login = await fetch("https://api.minecraftservices.com/authentication/login_with_xbox", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ identityToken: `XBL3.0 x=${userHash.uhs};${userHash.token}` }),
+  });
+  const body = await parseJson(login);
+  const json = body.json as { access_token?: string; errorMessage?: string };
+  if (!login.ok || !json.access_token) {
+    throw new Error(
+      `Minecraft lehnt den Launcher-Token ab (${login.status}): ${json.errorMessage ?? JSON.stringify(json).slice(0, 140)}`,
+    );
+  }
+  const profileResponse = await fetch("https://api.minecraftservices.com/minecraft/profile", {
+    headers: { authorization: `Bearer ${json.access_token}` },
+  });
+  if (!profileResponse.ok) throw new Error("Dieses Konto besitzt kein Minecraft (Java Edition).");
+  const profile = (await profileResponse.json()) as { name: string; id: string };
+  return { name: profile.name, uuid: profile.id, accessToken: json.access_token };
+}

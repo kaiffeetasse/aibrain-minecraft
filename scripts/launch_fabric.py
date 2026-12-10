@@ -50,6 +50,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default="connector")
     parser.add_argument("--server", default="")
+    parser.add_argument("--mc", default="26.3", help="Minecraft-Version des Client-Profils")
     parser.add_argument("--username", default="HeadlessBot")
     parser.add_argument("--port", type=int, default=8799)
     parser.add_argument("--memory", default="2G")
@@ -68,11 +69,12 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
-    fabric_dir = root / "client" / "versions" / "fabric-loader-0.20.1-26.3"
-    if not (fabric_dir / "fabric-loader-0.20.1-26.3.json").is_file():
-        raise SystemExit(f"no Fabric client in {fabric_dir} - run scripts/connector_setup.py first")
-    fabric_json = json.loads((fabric_dir / "fabric-loader-0.20.1-26.3.json").read_text())
-    vanilla_json = json.loads((root / "versions" / "26.3" / "26.3.json").read_text())
+    mc = args.mc
+    fabric_dir = root / "client" / "versions" / f"fabric-loader-0.20.1-{mc}"
+    if not (fabric_dir / f"fabric-loader-0.20.1-{mc}.json").is_file():
+        raise SystemExit(f"no Fabric client in {fabric_dir} - run scripts/connector_setup.py --mc {mc} first")
+    fabric_json = json.loads((fabric_dir / f"fabric-loader-0.20.1-{mc}.json").read_text())
+    vanilla_json = json.loads((root / "versions" / mc / f"{mc}.json").read_text())
 
     jars: list[str] = []
     for library in vanilla_json["libraries"] + fabric_json["libraries"]:
@@ -89,7 +91,7 @@ def main() -> int:
             if path.is_file():
                 jars.append(str(path))
                 break
-    jars.append(str(root / "versions" / "26.3" / "26.3.jar"))
+    jars.append(str(root / "versions" / mc / f"{mc}.jar"))
 
     main_class = fabric_json.get("mainClass", "net.fabricmc.loader.impl.launch.knot.KnotClient")
     mods = root / "client" / "mods"
@@ -132,11 +134,11 @@ def main() -> int:
         account_uuid = account.get("uuid") or ""
 
     command += [
-        f"-Dfabric.gameJarPath={root / 'versions' / '26.3' / '26.3.jar'}",
+        f"-Dfabric.gameJarPath={root / 'versions' / mc / f'{mc}.jar'}",
         "-cp", ":".join(jars),
         main_class,
         "--username", username,
-        "--version", "26.3",
+        "--version", mc,
         "--gameDir", str(game_dir),
         "--assetsDir", str(root / "assets"),
         "--assetIndex", vanilla_json["assetIndex"]["id"],
