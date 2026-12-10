@@ -112,9 +112,17 @@ Exception im Log. Per RCON aufgerufen und beantwortet: `status` („Kein AIBrain
       (torch +14, 43 Steps), `furnace-smelt` **PASS** (iron_ingot +4, 32 Steps).
       Noch FAIL (Weltvorrat/LLM-Planung, kein Port): `charcoal-torch` (Agent wartet, statt Fackeln zu
       craften), `farm-wheat` (keine Samen/Acker nahe Spawn), `bow-from-spider` (keine Spinnen gefunden).
-- [ ] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert. Belegt: 26.4 zieht
-      `level.dat` auf DataVersion **5136** hoch, 26.3 = **5023** (`testserver-survival/world-survival`) →
-      Rollback braucht den Welt-Snapshot von vor dem Start, nicht nur das alte Jar. Zeitmessung steht aus.
+- [x] AC6 Rollback: altes 26.3-Jar zurück in < 5 min, Zeitstempel dokumentiert. **Gemessen 2026-12-10
+      22:51 auf mc.kai.gg (pils, docker `aibrain-mc`)**: `docker stop` 22:51:21 → Welt-Snapshot +
+      26.3-Jars entpackt 22:51:23 → `docker start` → `Done (0.380s)` 22:51:35 = **14 s**, `aibrain status`
+      antwortet („Kein AIBrain aktiv"), 26.4-Handshake (778) wird mit `multiplayer.disconnect.incompatible
+      ["26.3"]` abgewiesen. Vorwärts-Roll 22:53:15 → `Done` 22:53:26 (11 s), Live `aibrain spawn/status/
+      remove` OK. Welt: 26.4 zieht `level.dat` auf DataVersion **5136** hoch, 26.3 = **5023** → Rollback
+      braucht den Welt-Snapshot von vor dem Start, nicht nur das alte Jar.
+      **Falle (wichtig):** `backups/world-20261209-0936.tgz` ist **unvollständig** (54 Einträge, **kein
+      `level.dat`**, kein `level.dat_old`) — der erste Versuch damit scheiterte an `ls world/level.dat`.
+      Brauchbar ist `world-20261209-0937.tgz` (58 Einträge, `level.dat` + `level.dat_old` + Region/Player).
+      Vor jedem Rollback `tar tzf … | grep -c 'world/level.dat$'` prüfen.
 
 ## Risiken
 

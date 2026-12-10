@@ -91,6 +91,27 @@ public final class ConnectorClient implements ClientModInitializer {
 	 * before they answer, so a poll after the answer never sees the previous action's result.
 	 */
 	private static volatile String lastDetail = "idle";
+	// --- Job engine: one task, many blocks, decided on the client tick -----------
+	// A real player picks a cluster, keeps the tool in hand and mines block after
+	// block; they do not ask a remote script per block. State lives here so the
+	// outcome is deterministic and survives HTTP latency.
+	private static boolean jobActive;
+	private static String jobBlock = "";
+	private static int jobWanted;
+	private static int jobBaseline;
+	private static int jobMined;
+	private static int jobRadius = 32;
+	private static String jobState = "idle"; // walk | mine | done | failed
+	private static String jobDetail = "";
+	private static final java.util.List<BlockPos> jobTargets = new java.util.ArrayList<>();
+	private static BlockPos jobTarget;
+	private static int jobTicks;
+	private static int jobSkipped;
+	private static long jobStartedAt;
+	private static int jobPickupTicks;
+	private static boolean jobEnding;
+	private static final java.util.List<BlockPos> jobMinedSpots = new java.util.ArrayList<>();
+
 	private static HttpServer server;
 	private static KeyMapping keyForward;
 	private static KeyMapping keyJump;
@@ -201,6 +222,21 @@ public final class ConnectorClient implements ClientModInitializer {
 				int limit = Math.max(1, Math.min(32, (int) num(query, "limit")));
 				respond(exchange, onClientThread(() -> scan(wanted, radius, limit)));
 			});
+
+			server.createContext("/job", exchange -> {
+				Map<String, String> query = query(exchange);
+				String block = query.getOrDefault("block", "minecraft:sand");
+				if (!block.contains(":")) block = "minecraft:" + block;
+				int count = (int) num(query, "count");
+				int radius = (int) num(query, "radius");
+				final String id = block;
+				final int want = Math.max(1, Math.min(512, count));
+				final int rad = radius <= 0 ? 32 : Math.max(4, Math.min(48, radius));
+				respond(exchange, onClientThread(() -> startJob(id, want, rad)));
+			});
+
+			server.createContext("/job/status", exchange -> respond(exchange, jobStatus()));
+			server.createContext("/job/stop", exchange -> respond(exchange, stopJob("gestoppt")));
 
 			server.createContext("/chat", exchange -> {
 				String text = query(exchange).getOrDefault("text", "");
@@ -371,6 +407,256 @@ public final class ConnectorClient implements ClientModInitializer {
 			Pathfinder.walkable(client.level, pos));
 	}
 
+	// ---------------------------------------------------------------------------
+	// Job engine
+	// ---------------------------------------------------------------------------
+
+	/** Blocks of one type around the player, nearest first, skipping ones that cannot be hit. */
+	private static java.util.List<BlockPos> collectJobTargets(Minecraft client, LocalPlayer player, String blockId, int radius) {
+		BlockPos center = player.blockPosition();
+		Terrain terrain = Terrain.of(client.level, player);
+		java.util.List<BlockPos> found = new java.util.ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -10, -radius), center.offset(radius, 10, radius))) {
+			BlockState state = client.level.getBlockState(pos);
+			if (state.isAir() || !BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(blockId)) continue;
+			// A block buried on all sides cannot be reached without digging a tunnel;
+			// a real player takes the exposed ones first.
+			if (!isExposed(terrain, pos)) continue;
+			// Never dig a block that has solid ground above it (sand buries you) and
+			// never the block you are standing on.
+			if (!terrain.passable(pos.above())) continue;
+			if (pos.getY() < player.blockPosition().getY() - 1) continue;
+			found.add(pos.immutable());
+		}
+		found.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
+		return found;
+	}
+
+	private static boolean isExposed(Terrain terrain, BlockPos pos) {
+		return terrain.passable(pos.above()) || terrain.passable(pos.north()) || terrain.passable(pos.south())
+			|| terrain.passable(pos.east()) || terrain.passable(pos.west());
+	}
+
+	/** Where a player would stand to hit {@code block}: an adjacent free spot with ground below. */
+	private static BlockPos standSpot(Terrain terrain, BlockPos block) {
+		BlockPos[] candidates = {block.north(), block.south(), block.east(), block.west(), block.above()};
+		for (BlockPos spot : candidates) {
+			if (terrain.passable(spot) && terrain.passable(spot.above()) && !terrain.passable(spot.below())) {
+				return spot;
+			}
+		}
+		return null;
+	}
+
+	private static int countItem(LocalPlayer player, String itemId) {
+		int total = 0;
+		for (ItemStack stack : player.getInventory()) {
+			if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(itemId)) total += stack.getCount();
+		}
+		return total;
+	}
+
+	/** Hold the fastest tool for this block from the hotbar (a player does not punch stone). */
+	private static void equipBestTool(LocalPlayer player, BlockState state) {
+		int bestSlot = player.getInventory().getSelectedSlot();
+		float bestSpeed = player.getInventory().getSelectedItem().getDestroySpeed(state);
+		for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (stack.isEmpty()) continue;
+			float speed = stack.getDestroySpeed(state);
+			if (speed > bestSpeed + 0.01f) {
+				bestSpeed = speed;
+				bestSlot = slot;
+			}
+		}
+		if (bestSlot != player.getInventory().getSelectedSlot()) player.getInventory().setSelectedSlot(bestSlot);
+	}
+
+	private static String startJob(String blockId, int count, int radius) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		jobTargets.clear();
+		jobTargets.addAll(collectJobTargets(client, player, blockId, radius));
+		if (jobTargets.isEmpty()) {
+			jobState = "failed";
+			jobDetail = "kein " + blockId + " in " + radius + " Bloecken";
+			return "{\"ok\":false,\"detail\":\"" + jobDetail + "\"}";
+		}
+		jobActive = true;
+		jobBlock = blockId;
+		jobWanted = count;
+		jobBaseline = countOf(player, blockId);
+		jobMined = 0;
+		jobSkipped = 0;
+		jobTarget = null;
+		jobTicks = 0;
+		jobPickupTicks = 0;
+		jobEnding = false;
+		jobMinedSpots.clear();
+		jobState = "walk";
+		jobDetail = jobTargets.size() + " Ziele gefunden";
+		jobStartedAt = System.currentTimeMillis();
+		mineTarget = null;
+		pendingMine = null;
+		lastDetail = "job " + blockId + " x" + count;
+		return "{\"ok\":true,\"targets\":" + jobTargets.size() + "}";
+	}
+
+	private static int countOf(LocalPlayer player, String itemId) {
+		return countItem(player, itemId);
+	}
+
+	private static String stopJob(String reason) {
+		if (!jobActive) return "{\"ok\":true,\"detail\":\"kein Job\"}";
+		finishJob(false, reason);
+		return "{\"ok\":true,\"detail\":\"" + reason + "\"}";
+	}
+
+	private static void finishJob(boolean ok, String detail) {
+		jobActive = false;
+		jobState = ok ? "done" : "failed";
+		jobDetail = detail;
+		jobTarget = null;
+		jobTargets.clear();
+		releaseKeys(Minecraft.getInstance());
+		lastDetail = (ok ? "job done: " : "job failed: ") + detail;
+	}
+
+	private static String jobStatus() {
+		Minecraft client = Minecraft.getInstance();
+		int have = client.player == null ? 0 : countItem(client.player, jobBlock);
+		return "{\"active\":" + jobActive + ",\"block\":\"" + jobBlock + "\",\"state\":\"" + jobState + "\","
+			+ "\"wanted\":" + jobWanted + ",\"mined\":" + jobMined + ",\"have\":" + have
+			+ ",\"baseline\":" + jobBaseline + ",\"skipped\":" + jobSkipped
+			+ ",\"remaining\":" + (jobTargets.size() + (jobTarget != null ? 1 : 0))
+			+ ",\"detail\":\"" + jobDetail.replace("\"", "'") + "\"}";
+	}
+
+	/**
+	 * One job step per tick: pick the next target, walk until it is in reach, equip the
+	 * tool, keep breaking. Progress is read from the inventory (the server's truth).
+	 */
+	private static void tickJob(Minecraft client, LocalPlayer player) {
+		if (!jobActive) return;
+		if (player.isDeadOrDying() || player.getHealth() < 6.0f) {
+			finishJob(false, "abgebrochen: Leben zu niedrig");
+			return;
+		}
+		if (System.currentTimeMillis() - jobStartedAt > 900_000L) {
+			finishJob(false, "Zeitlimit erreicht");
+			return;
+		}
+
+		int have = countItem(player, jobBlock);
+		jobMined = Math.max(jobMined, have - jobBaseline);
+		if (have - jobBaseline >= jobWanted) {
+			finishJob(true, (have - jobBaseline) + "/" + jobWanted + " " + jobBlock);
+			return;
+		}
+
+		// Walking to a drop: stop as soon as it is close enough to be collected.
+		if (jobPickupTicks > 0) {
+			if (--jobPickupTicks == 0 || player.position().distanceToSqr(Vec3.atCenterOf(goal != null ? goal : player.blockPosition())) < 2.5) {
+				jobPickupTicks = 0;
+				goal = null;
+				path = null;
+			}
+			return;
+		}
+
+		if (jobTarget == null) {
+			jobTicks = 0;
+			// Prefer a block that is already in reach: a player keeps mining the
+			// cluster around them instead of walking after every single block.
+			int pick = -1;
+			double bestReach = 2.7 * 2.7;
+			double bestAny = Double.MAX_VALUE;
+			int nearest = -1;
+			for (int i = 0; i < jobTargets.size(); i++) {
+				BlockPos candidate = jobTargets.get(i);
+				if (client.level.getBlockState(candidate).isAir()) continue;
+				double d = player.getEyePosition().distanceToSqr(Vec3.atCenterOf(candidate));
+				if (d < bestReach) {
+					bestReach = d;
+					pick = i;
+				}
+				if (d < bestAny) {
+					bestAny = d;
+					nearest = i;
+				}
+			}
+			if (pick < 0) pick = nearest;
+			if (pick >= 0) jobTarget = jobTargets.remove(pick);
+			if (jobTarget == null) {
+				jobEnding = true;
+				if (!jobMinedSpots.isEmpty()) {
+					BlockPos spot = jobMinedSpots.remove(0);
+					goal = spot;
+					path = null;
+					jobPickupTicks = 25;
+					jobDetail = "sammle Drops";
+					return;
+				}
+				finishJob(have - jobBaseline >= jobWanted, (have - jobBaseline) + "/" + jobWanted + " " + jobBlock);
+				return;
+			}
+			jobState = "walk";
+			Terrain startTerrain = Terrain.of(client.level, player);
+			BlockPos spot = standSpot(startTerrain, jobTarget);
+			goal = spot != null ? spot : jobTarget;
+			path = null;
+			lastDetail = "job: gehe zu " + coords(jobTarget);
+		}
+
+		BlockState state = client.level.getBlockState(jobTarget);
+		if (state.isAir()) {
+			// Server confirmed the break: step into the hole, which also picks the
+			// drops up. This is what a player does, and it keeps the pit going.
+			goal = jobTarget;
+			path = null;
+			jobTarget = null;
+			jobPickupTicks = 25;
+			return;
+		}
+
+		double distance = Math.sqrt(player.getEyePosition().distanceToSqr(Vec3.atCenterOf(jobTarget)));
+		if (distance > 3.4) {
+			// Still walking; the path follower handles the movement.
+			if (goal == null && path == null) {
+				Terrain terrain = Terrain.of(client.level, player);
+				BlockPos spot = standSpot(terrain, jobTarget);
+				goal = spot != null ? spot : jobTarget;
+			}
+			if (++jobTicks > 20 * 20) {
+				jobSkipped++;
+				jobDetail = "Ziel nicht erreichbar (" + coords(jobTarget) + ")";
+				jobTarget = null;
+				goal = null;
+				path = null;
+			}
+			return;
+		}
+
+		// In reach: stop moving, aim, break.
+		releaseKeys(client);
+		goal = null;
+		path = null;
+		jobState = "mine";
+		equipBestTool(player, state);
+		lookAt(player, Vec3.atCenterOf(jobTarget));
+		client.gameMode.continueDestroyBlock(jobTarget, Direction.UP);
+		jobDetail = "baue ab " + coords(jobTarget);
+		lastDetail = "job: " + jobDetail;
+		if (++jobTicks > 20 * 12) {
+			jobSkipped++;
+			client.gameMode.stopDestroyBlock();
+			jobDetail = "Block liess sich nicht brechen (" + coords(jobTarget) + ")";
+			jobTarget = null;
+			jobTicks = 0;
+		}
+	}
+
 	private static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null || client.gameMode == null) {
@@ -405,6 +691,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			return;
 		}
 		respawnCooldown = 0;
+		tickJob(client, player);
 		if (client.gui.screen() instanceof DeathScreen) {
 			// Closing it while dead would only reopen it, so this waits for the living player.
 			client.gui.setScreen(null);

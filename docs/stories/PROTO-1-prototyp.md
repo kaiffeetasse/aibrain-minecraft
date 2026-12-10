@@ -14,12 +14,32 @@ und einfache Aufgaben wirklich ausführt.
 5. Beweis: Inventar `minecraft:sand: 3`, Serverchat
    `<SuperAnii> Fertig: 3/3 minecraft:sand gesammelt`.
 
+## Job-Engine im Client (2026-12-10)
+
+Der erste Prototyp fragte für jeden Block per HTTP nach (scan → goto → mine →
+2,5 s schlafen). Messung: 4 Sand = 6 Minuten, obwohl Abbauen selbst 1,3 s dauert.
+Deshalb entscheidet jetzt der Client im Tick, wie ein Spieler:
+
+- ein Job sammelt alle Ziele im Radius (nur Blöcke mit Luft darüber, nicht unter
+  den Füßen → kein Versanden),
+- nimmt bevorzugt Blöcke, die schon in Reichweite sind (kein Weg pro Block),
+- wählt automatisch das schnellste Werkzeug aus der Hotbar,
+- läuft nur, wenn das Ziel weiter weg ist, und steigt nach dem Abbau in die
+  Grube (Drops werden dabei eingesammelt),
+- bricht ab, wenn Leben < 6 (kein Weiterbuddeln im Nahkampf).
+
+Gemessen (Server friedlich): 24 Sand 30 s, 64 Sand 90 s → ~1,3 s/Block,
+konstant, ohne Todesfälle. Vorher: ~90 s/Block.
+
+Grenzen: Für Stein/Sandstein fehlt noch Werkzeugbeschaffung (Holz → Planks →
+Sticks → Pickaxe); ohne Pickaxe dauert Stein ~7,5 s pro Block.
+
 ## Architektur (bewusst klein)
 
 - `connector/mod` — Client-Mod mit HTTP-API: `/state /connection /chat /move
   /goto /stop /mine /place /block /inventory /scan`
 - `scripts/connector_agent.py` — führt einfache Aufgaben deterministisch aus
-  (sammeln, laufen, sagen); alles andere geht an das LLM mit denselben Tools.
+  (sammeln via `/job`, laufen, sagen); alles andere geht an das LLM mit denselben Tools.
 - `web/src/lib/agent-run.ts` + `/api/agent/{start,status,task,stop,login,import}`
 - `scripts/watch_client.py` — Wachhund, Cron `aibrain-client-waechter` (10 min)
 

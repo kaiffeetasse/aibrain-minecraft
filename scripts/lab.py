@@ -302,17 +302,30 @@ def check_planted_wheat():
 
     Measured 2026-12-10 21:09: farm-wheat "passed" with wheat +1 although the
     bot harvested a crop that an earlier run had left at 577,104,577 — the
-    inventory delta alone cannot tell growing from picking. The tool result
-    names the block after the click, so a planting shows
-    ``use_block … -> {"ok":true,…,"block":"minecraft:wheat","changed":true}``.
+    inventory delta alone cannot tell growing from picking. The first version
+    of this check looked for ``"block":"minecraft:wheat"`` on ``use_block`` and
+    never matched (measured 21:22): a right-click reports the *clicked* block,
+    so planting reads ``block=minecraft:farmland, changed=false`` while the
+    young crop lands one block above. The proof is therefore two lines: a
+    successful seed right-click on farmland *and* a later scan that shows
+    ``minecraft:wheat[age=0]`` (the setup removes every wheat in ±16, so a
+    young plant can only be the bot's).
     """
     def run_check() -> tuple[bool, str]:
-        planted = [line for line in log_lines_since(_RUN_LOG_OFFSET)
-                   if "Tool use_block" in line and '"block":"minecraft:wheat"' in line
-                   and '"changed":true' in line]
-        if not planted:
-            return False, "no planting in this run's log window (no use_block that left wheat behind)"
-        return True, f"planted {len(planted)} time(s): " + planted[-1].split("Tool use_block ", 1)[1][:60]
+        lines = log_lines_since(_RUN_LOG_OFFSET)
+        seed_clicks = [line for line in lines
+                       if "use_block ok" in line and '"block":"minecraft:farmland"' in line
+                       and "minecraft:wheat_seeds" in line]
+        young = [line for line in lines
+                 if '"filter":"minecraft:wheat"' in line
+                 and '"state":"minecraft:wheat[age=0]"' in line]
+        if not seed_clicks:
+            return False, "no seed right-click on farmland in this run's log window"
+        if not young:
+            return False, (f"{len(seed_clicks)} seed right-click(s), but no scan ever showed "
+                           "wheat[age=0] — nothing was planted")
+        pos = young[-1].split('"pos":[', 1)[1].split("]", 1)[0] if '"pos":[' in young[-1] else "?"
+        return True, f"{len(seed_clicks)} seed right-click(s), wheat[age=0] seen at {pos}"
     return run_check
 
 

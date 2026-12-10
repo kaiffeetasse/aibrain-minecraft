@@ -232,28 +232,26 @@ def run_simple(task: str):
         count, material = int(match.group(1)), match.group(2)
         block_id = MATERIALS.get(material, f"minecraft:{material}")
         before = do_inventory().get("items", {}).get(block_id, 0)
-        print(f"[agent] sammle {count} {block_id} (vorher {before})", flush=True)
-        mined = 0
-        for attempt in range(count * 6):
-            if mined >= count:
-                break
-            found = do_scan(block_id, radius=24, limit=6)
-            positions = found.get("pos") or []
-            if not positions:
-                break
-            x, y, z = positions[0]
-            do_goto(x, y, z)
-            result = do_mine(x, y, z)
-            now = do_inventory().get("items", {}).get(block_id, 0)
-            if now > before + mined:
-                mined = now - before
+        # Ein Job statt Pingpong pro Block: der Client entscheidet im Tick,
+        # welcher Block dran ist, haelt das Werkzeug und graebt ohne Pause.
+        started = call("/job", block=block_id, count=count, radius=32)
+        if not started.get("ok"):
+            call("/chat", text=f"Ich finde kein {material} in der Naehe.")
+            return (False, f"kein {material} in Reichweite")
+        print(f"[agent] Job: {count} {block_id}, {started.get('targets')} Ziele", flush=True)
+        last = -1
+        while True:
+            status = call("/job/status")
+            mined = int(status.get("mined") or 0)
+            if mined != last:
+                last = mined
                 print(f"[agent] {mined}/{count} {block_id}", flush=True)
-            elif result.get("ok"):
-                # Block war Luft/bereits weg: nächste Position nehmen
-                continue
-        detail = f"{mined}/{count} {block_id} gesammelt"
-        call("/chat", text=("Fertig: " if mined >= count else "Nur ") + detail)
-        return (mined >= count, detail)
+            if not status.get("active"):
+                done = int(status.get("have") or 0) - int(status.get("baseline") or 0)
+                detail = f"{done}/{count} {block_id} gesammelt"
+                call("/chat", text=("Fertig: " if done >= count else "Nur ") + detail)
+                return (done >= count, detail)
+            time.sleep(1)
 
     match = re.search(r"(?:geh|goto|lauf)\D*(-?\d+)\D+(-?\d+)\D+(-?\d+)", text)
     if match:
