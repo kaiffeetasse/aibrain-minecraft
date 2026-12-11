@@ -304,3 +304,45 @@ Wichtig: `/craft` mit 3×3-Rezept braucht ein **offenes** Crafting-Menü — `/u
 
 **Nächster Lauf:** Restliche 9 Wandzellen (erst Ranken weg, dann Türumfeld mit 2 Blöcken Abstand),
 danach Dach flach mit Eingangslücke, dann Fackeln; §3 Farm noch komplett offen.
+
+## 05:02–05:40 Lauf: Wände 3 hoch komplett (64/64), Tür steht — Inventar-Desync als Ursache gefunden
+
+Ziel: §2-Punkt „Wände 3 hoch, in einer Wand eine Tür" abschließen. **Erreicht.**
+
+**Belege (RCON, live 05:33):**
+- Wand y64–66: **64 von 64** Zellen `execute if block <x> <y> <z> minecraft:jungle_planks` → „Test passed"
+  (Ring x674…680 / z−494…−488, Türzellen `677/64–65/-488` ausgenommen; Nachzählung per Skript, 0 fehlend).
+- Tür: `677 64 -488` und `677 65 -488` = `minecraft:jungle_door` → beide „Test passed".
+- Innenraum: `677 63 -491 air`, `677 64 -491 air` → passed.
+- Serverchat: „Waende sind fertig: 3 hoch rundum, 64 von 64 Zellen aus Dschungelbrettern, Tuer im Sueden steht."
+- Inventar (RCON 05:35): jungle_planks 6, cobblestone 7, jungle_door 2 (aus den zwei Fehltüren
+  zurückgewonnen), wooden_pickaxe 1, stone_pickaxe 1, wooden_sword 1, stick 5, oak_planks 3,
+  oak_sapling 2, dirt 22.
+
+**Was die „9 offenen Zellen" wirklich waren:**
+1. Zwei komplette **Türen** steckten in den Wandzellen `675/64–65/-494` und `676/64–65/-488`
+   (Überbleibsel des 04:47-Laufs, dort als „Klick wird geschluckt" fehlgedeutet). Ursache:
+   Client-Hotbar-Slot 0 zeigte Dschungelbretter, der Server hatte dort die Türen → `/place`
+   setzte serverseitig eine Tür, der Client verwarf die Vorhersage und meldete „failed".
+   Beide per `/mine` abgetragen (Drops wieder im Inventar), Zellen dann mit Planks geschlossen.
+2. **Ranken** in `674/66/-494` und `676/66/-488`: erst per `/mine` weg, dann Planks.
+3. Restliche 5 Zellen waren reine Stellpositions-Fehler; `scripts/walls_finish.py` (neu) stellt sich
+   für jede Zelle einen Block weit in den Innenraum (y63) und platziert von dort — dann 8/8 in einem Zug.
+
+**Mod-Fix (Commit, Jar deployt, Restart ~05:2x):** `swapSlots`/`moveToHotbar` reichten den
+Inventar-Index (0..35) unverändert als **Menu-Slot** an `handleContainerInput`. Vanilla-Menü:
+0 = Crafting-Ergebnis, 9..35 = Rucksack, 36..44 = Hotbar → der Klick landete auf dem
+Ergebnis-Slot, der Server verwarf ihn, der Client behielt seine Vorhersage (Desync). Neu:
+`menuSlot()`-Mapping (Hotbar 0..8 → 36..44) plus SWAP-Klick bzw. PICKUP-Kette; `/place` nennt im
+Fehlerfall jetzt den Block, der tatsächlich in der Zelle steht (hat die Türen sofort entlarvt).
+
+**Ehrlich offen / gelernt:**
+1. Laufzeit ~40 min statt 20 (Mod-Build + Restart + Desync-Analyse). Der eigentliche Bau war danach 3 min.
+2. Inventar-Wahrheit ist nur RCON; Client-Inventar und `/inventory` liefen auseinander. Nach Desync
+   hilft ein Dienst-Restart (voller Sync) oder ein **akzeptierter** Container-Klick — ein vom Server
+   verworfener Klick lässt den Client falsch weiterlaufen.
+3. Kein Dach, keine Fackeln, Farm/Portal unangetastet.
+
+**Nächster Lauf:** §2 Dach flach aus Planks mit Eingangslücke (6 Planks im Inventar — reicht nicht für
+7×7 = 49; erst Holz nachlegen: Stammspitze 680/66…73/−487 bzw. `/job mine jungle_log`), dann Fackeln;
+danach §3 Farm (Samen fehlen noch).

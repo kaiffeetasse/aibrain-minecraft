@@ -56,22 +56,29 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       Inventar-Slot-Tausch über echte Container-Klicks (`ContainerInput.SWAP`). Client-seitiges
       `Inventory.setItem()` wird vom Server verworfen (04:20 getestet, Inventar sprang zurück);
       ohne diese Fähigkeit kommt gecraftetes Material nie in die Hotbar und `/place` bleibt blockiert.
-- [ ] Wände 3 hoch, in einer Wand eine Tür (Eichenholztür, 2 hoch)
-      Teil-Beleg 04:47 (RCON, y64–66): **61 von 70** Wandzellen `minecraft:jungle_planks` →
-      „Test passed"; **Tür steht**: `677 64 -488` und `677 65 -488` = `minecraft:jungle_door`
-      (beide „Test passed", obere Hälfte automatisch mitgesetzt). Türöffnung in der Südwand bei
-      x 677; Material 6 jungle_log → 24 planks für die Tür, Wände aus 21 jungle_log → 84 planks.
-      Werkzeug: `scripts/walls.py` (neu) — setzt Ebene für Ebene, prüft jeden Block per `/block`.
-      **Offen (9 Zellen):** `675/64–66/-494`, `676/64–66/-488` (Umgebung der Tür — der Block unter
-      der Tür bzw. die Tür selbst scheint den Klick zu schlucken) und `674/66/-492…-494`
-      (Ranken in den Zellen, `/mine` auf Ranke greift dort nicht, Pfad dorthin fehlt).
-      **Mod-Fähigkeit ergänzt (Jar 04:43 deployt):** Rezept-Tabelle kennt jetzt Türen
-      (oak/jungle/spruce/birch/acacia/dark_oak, Slots 0,1/3,4/6,7 → 3 Türen).
-      **Gelernt:** `/craft` mit 3×3-Rezept braucht ein **offenes** Crafting-Menü
-      (`/use` auf den Werktisch, dann `/craft`, sonst `crafting_table_noetig`); `/craft`-`count`
-      wird als *gewünschte Itemmenge* gedeutet, bricht aber bei vollem Rucksack-Slot ab.
-      `/place` scheitert reproduzierbar, wenn der Bot **in der Zielzelle steht** (die 3er-Säule
-      680/-490 ging erst, nachdem er 2 Blöcke weg stand).
+- [x] Wände 3 hoch, in einer Wand eine Tür (Dschungeltür, 2 hoch)
+      **Voll-Beleg 05:33 (RCON):** **64 von 64** Wandzellen y64–66 `execute if block <x> <y> <z>
+      minecraft:jungle_planks` → „Test passed" (Ring x674…680 / z−494…−488, Türzellen ausgenommen);
+      Tür `677 64 -488` + `677 65 -488` = `minecraft:jungle_door` (beide passed); Innenraum
+      `677 63 -491 air` und `677 64 -491 air` → passed. Serverchat „Waende sind fertig: 3 hoch
+      rundum, 64 von 64 Zellen aus Dschungelbrettern, Tuer im Sueden steht."
+      Werkzeug: `scripts/walls.py` (Ebenen) + `scripts/walls_finish.py` (neu, Stellposition im
+      Innenraum je Zelle).
+      **Die 9 „Offenen" waren zwei Fehler, beide behoben:**
+      1. **Zwei Türen steckten in den Wandzellen** `675/64–65/-494` und `676/64–65/-488` (aus dem
+         04:47-Lauf, unbemerkt). Ursache: der Client hielt in Hotbar-Slot 0 Dschungelbretter, der
+         Server dort Türen → `/place` platzierte serverseitig die Tür, Client sah „failed".
+         Per `/mine` abgetragen (Türen wieder im Inventar), Zellen mit Planks geschlossen.
+      2. **Ranken** in `674/66/-494` und `676/66/-488` — `walls_finish.py` räumt sie per `/mine`
+         vor dem Platzieren weg.
+      **Mod-Fix (Jar 05:2x deployt, Restart):** Slot-Mapping Inventar↔Container-Menü war falsch
+      (Inventar-Index 0..35 wurde als Menü-Slot benutzt; Menü 0 = Crafting-Ergebnis → Server
+      verwarf den Klick, Client behielt die Vorhersage = Desync). Jetzt `menuSlot()`:
+      Hotbar 0..8 → 36..44, Rucksack 9..35 → 9..35; `/swap` nutzt SWAP-Klick bzw. PICKUP-Kette.
+      `/place` meldet jetzt zusätzlich, welcher Block tatsächlich in der Zelle steht.
+      **Gelernt:** `/inventory` und Client-Inventar können lügen; nach Inventar-Desync hilft
+      Dienst-Restart (voller Sync) oder ein akzeptierter Container-Klick.
+
 - [ ] Dach flach aus Planks (oder Treppen), Lücke für Eingang
 - [ ] Fackeln innen (Kohle aus Stein? sonst weglassen)
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist

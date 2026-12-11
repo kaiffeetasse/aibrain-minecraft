@@ -876,18 +876,36 @@ public final class ConnectorClient implements ClientModInitializer {
 			+ ",\"distance\":" + (int) Math.sqrt(bestDist) + "}";
 	}
 
+	/**
+	 * Inventar-Index (0..35, wie NBT `Inventory`) -> Slot im InventoryMenu.
+	 * Vanilla: 9..35 = Rucksack, 36..44 = Hotbar, 45 = Offhand, 0..8 = Crafting/Ruestung.
+	 * Der alte Code reichte den Inventar-Index unveraendert als Menue-Slot durch — damit
+	 * landete ein Klick auf Menu-Slot 0 (Crafting-Ergebnis) und der Server verwarf ihn,
+	 * waehrend der Client die Vorhersage behielt (Desync 05:10: Hotbar 0 = Tuer im Server,
+	 * Planks im Client).
+	 */
+	private static int menuSlot(int invSlot) {
+		return invSlot < HOTBAR_SIZE ? 36 + invSlot : invSlot;
+	}
+
 	private static String swapSlots(int from, int to) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 		if (player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
-		int size = player.inventoryMenu.getItems().size();
+		int size = player.getInventory().getContainerSize();
 		if (from < 0 || to < 0 || from >= size || to >= size || from == to) {
 			return "{\"ok\":false,\"detail\":\"bad slot (0.." + (size - 1) + ")\"}";
 		}
 		// Ein Spieler zieht die Stacks im Inventar; der Server sieht nur Container-Klicks.
 		// Client-seitiges Inventory.setItem() wird serverseitig zurueckgesetzt (getestet 04:20).
-		client.gameMode.handleContainerInput(player.inventoryMenu.containerId, from, 0, ContainerInput.PICKUP, player);
-		client.gameMode.handleContainerInput(player.inventoryMenu.containerId, to, 0, ContainerInput.PICKUP, player);
+		if (to < HOTBAR_SIZE) {
+			client.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot(from), to, ContainerInput.SWAP, player);
+		} else {
+			// Rucksack <-> Rucksack: Cursor-Kette (aufnehmen, ablegen, Rest zurueck).
+			client.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot(from), 0, ContainerInput.PICKUP, player);
+			client.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot(to), 0, ContainerInput.PICKUP, player);
+			client.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot(from), 0, ContainerInput.PICKUP, player);
+		}
 		lastDetail = "swap " + from + "<->" + to;
 		return "{\"ok\":true,\"from\":" + from + ",\"to\":" + to + "}";
 	}
@@ -913,7 +931,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			return "{\"ok\":true,\"slot\":" + found + ",\"moved\":false}";
 		}
 		// HOTBAR_SWAP: Slot found mit Hotbar-Slot target tauschen — ein echter Container-Klick.
-		client.gameMode.handleContainerInput(player.inventoryMenu.containerId, found, target, ContainerInput.SWAP, player);
+		client.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot(found), target, ContainerInput.SWAP, player);
 		inv.setSelectedSlot(target);
 		lastDetail = "hotbar swap " + found + "->" + target;
 		return "{\"ok\":true,\"slot\":" + target + ",\"moved\":true,\"from\":" + found + "}";
@@ -1232,7 +1250,8 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (placeCheck != null && ++placeCheckTicks >= CONFIRM_TICKS) {
 			lastDetail = client.level.getBlockState(placeCheck).is(placeExpected)
 				? "placed " + coords(placeCheck)
-				: "failed to place at " + coords(placeCheck);
+				: "failed to place at " + coords(placeCheck) + " (dort: "
+					+ client.level.getBlockState(placeCheck).getBlock().builtInRegistryHolder().key().identifier() + ")";
 			placeCheck = null;
 			placeExpected = null;
 		}
