@@ -287,6 +287,11 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
       Kohle/Kies zuerst und den Eisenbarren aus einem anderen Erz — Erz dort nur mit
       Wasser-Check je Zelle (`scripts/deep_ore.py` bricht bei Fluid selbst ab).
 - [ ] Eimer craften (3 Eisen), Lava schöpfen, Wasser daneben gießen → Obsidian
+      **19:38 — Gieß-Mechanik bewiesen, aber der Eimer-Pfad im Mod ist es nicht (F-045/F-046/F-047):**
+      Wasser auf `650/28/-493` hat wirklich `minecraft:obsidian` erzeugt (RCON *Test passed*), doch
+      `/bucket/empty` nimmt nur `water_bucket` (Lava nicht ausgießbar) und setzt die Quelle in die
+      **Nachbarzelle**. Vor dem nächsten Guss F-045/F-046 fixen; der y28-Pool hat keine Quelle mehr
+      (F-043-Stand 19:35), also Rahmen am tiefen See (F-044) gießen. Leerer Eimer liegt im Inventar.
       **18:20 Lava gefunden (statt „kein Lava", siehe F-042):** Quelle `650/28/-493`, RCON
       `execute if block 650 28 -493 minecraft:lava[level=0]` → *Test passed*; 88 Lavazellen im
       Radius 48 / y −40…40. Darüber (`650/29`) Stein, bei `649` offene Oberfläche (y29+y30 Luft).

@@ -40,6 +40,38 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
+      Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
+      `{"ok":false,"detail":"hand ist minecraft:bucket, nicht minecraft:water_bucket"}`; die Prüfung ist
+      hart verdrahtet (`ConnectorClient.java:1203`: `want = empty ? "minecraft:water_bucket" : "minecraft:bucket"`).
+      Zusätzlich meldet `/bucket/empty` bei Wasser nur die **Client-Vorhersage**
+      (`result: Success[swingSource=PREDICTED …]`), keine Serverzelle.
+      **Auftrag:** `bucketUse(empty=true)` akzeptiert `water_bucket` **oder** `lava_bucket` (Fluid aus dem
+      Item ableiten), und antwortet erst nach `getBlockState(target)`-Prüfung mit der echten Zelle.
+      **Beweis:** `/bucket/fill` an einer Lavaquelle → `lava_bucket` (RCON `SelectedItem`), `/bucket/empty`
+      auf eine Stein-Höhle → RCON `minecraft:lava[level=0]`, Eimer wieder leer.
+      Quelle: Nachtbau 11.12. 19:29.
+
+- [ ] **F-046** (P1) **`/bucket/empty` leert in eine Nachbarzelle statt in die angeforderte — Wasser lief in die Lavakammer und hat die einzige Quelle zu Obsidian gemacht.**
+      Befund 11.12. 19:31 (RCON, echter Lauf): Aufruf `/bucket/empty?x=652&y=31&z=-492` →
+      `{"ok":true,…,"source":false,"handAfter":"minecraft:bucket"}`, die Wasserquelle entstand aber bei
+      **651/32/-493** (RCON `execute if block 651 32 -493 minecraft:water[level=0]` → *Test passed*), also
+      +1 y / −1 x versetzt. Von dort lief das Wasser in die Kammer (30 Wasserzellen y28–y32, u. a.
+      `651/31/-493` = Bot-Zelle) und traf die Lavaquelle.
+      **Folge (echter Weltbeweis):** `execute if block 650 28 -493 minecraft:obsidian` → *Test passed* —
+      Wasser auf Lavaquelle ergibt Obsidian, die Gieß-Mechanik stimmt. Der Block liegt aber am falschen Ort,
+      die **einzige** Quelle des y28-Pools ist verbraucht (F-044 bleibt Pflicht).
+      **Aufgeräumt 19:35:** Quelle `651/32/-493` mit `cobblestone` abgedichtet (RCON *Test passed*), danach
+      **0 Wasserzellen** im Fenster x646…654 / y28…32 / z−497…−487; Bot health 20, Position `652.70/32.0/-492.50`.
+      **Auftrag:** Zielzelle aus dem Raycast-Hit ableiten *und* die tatsächliche Platzierungszelle zurückgeben;
+      nach dem Klick `ok:false` + echte Zelle, wenn sie nicht der Anforderung entspricht (Muster F-034/F-022).
+      Quelle: Nachtbau 11.12. 19:31.
+
+- [ ] **F-047** (P2) **`/bucket/fill` reicht nicht bis zur Lava: 4,4 Blöcke = `zu weit weg`.**
+      Beleg 19:28: Bot `651.30/31/-492.5`, Quelle `650/28/-493` (Distanz ~3,3 horizontal, 3 y) →
+      `{"ok":false,"detail":"zu weit weg"}`. Für den Guss muss der Bot auf `651/30/-493` stehen (y30),
+      dann liegt die Quelle in Reichweite; noch nicht getestet. Quelle: Nachtbau 11.12. 19:28.
+
 - [ ] **F-043** (P1) **Obsidian ist mit dem vorhandenen Werkzeug nicht abbaubar — der Portalrahmen kann nicht „gebaut" werden, nur vor Ort gegossen.**
       Befund 11.12. 18:50: beste Werkzeuge sind `wooden_pickaxe` (die Stein-Spitzhacke ist weg), Obsidian
       verlangt in Vanilla Diamant/Netherit — `/mine` auf Obsidian würde serverseitig nichts droppen.
@@ -53,6 +85,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (siehe NACHT-LOG 18:52). Alternative, falls Guss scheitert: Diamanten finden (y<16).
       **Beweis:** `execute if block <frame-zelle> minecraft:obsidian` → *Test passed*, ≥10 Zellen im 4×5-Muster.
       Quelle: Nachtbau 11.12. 18:50.
+      **Stand 19:35 — Gieß-Mechanik erstmals echt belegt (1 Obsidian), aber zwei Mod-Lücken blockieren den Rahmen:**
+      Wasser auf eine Lavaquelle ergibt in dieser Welt wirklich `minecraft:obsidian` (RCON *Test passed* bei
+      `650/28/-493`), unbeabsichtigt ausgelöst durch F-046. `/bucket/fill` und `/bucket/empty` sind aber
+      (a) nicht lava-fähig (F-045) und (b) zielen eine Nachbarzelle an (F-046); dazu reicht der Arm bei
+      4,4 Blöcken nicht (F-047). Der einzige Obsidian liegt jetzt am falschen Ort und ist ohne
+      Diamantspitzhacke unverräumbar. Reihenfolge: F-045/F-046 fixen → tiefer See (F-044) → Rahmen dort giessen.
       **Stand 18:57 — Zubringer-Treppe fertig, Decke offen, aber nur 1 Lavaquelle im Pool:** 37/37 Stufen
       `z=−493` von `686/66` bis `650/30` per RCON `air` belegt; `650/29/-493` Decke entfernt → `650/28/-493`
       ist `lava[level=0]` (*Test passed*), Auflage `650/27` Stein. **Der Guss-Plan oben ist damit teilweise

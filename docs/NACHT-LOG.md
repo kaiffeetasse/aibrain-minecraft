@@ -1369,3 +1369,33 @@ aus dem Pool) ist damit nicht tragfähig. `/scan lava y−40…10` → `count: 1
 **Ehrlich:** kein Obsidian, kein Portal, kein Bett. Stick/Planks-Vorrat verbraucht (Stick 6, Planks 1 übrig).
 Der Tisch bleibt im Tunnel bei `668/48/-492` (von 2 Tischen im Inventar), damit jeder weitere Craft ohne
 Weg zum Haus möglich ist. Neustarts in diesem Lauf: 0.
+
+## 19:00–19:38 · Eimer-Kette echt getestet: Gießen ergibt Obsidian, aber zwei Mod-Lücken (F-045/F-046)
+
+**Ist-Zustand:** Bot `651.30/31/-492.5` in der Endkammer über der Lava (`650/28/-493` = `lava[level=0]`,
+RCON), Hand `wooden_pickaxe`, nur `water_bucket` (kein leerer Eimer).
+
+**Was echt lief:** `/hotbar?item=minecraft:water_bucket&slot=0` → RCON `SelectedItem` = `water_bucket`
+(der Hand-Swap funktioniert). Dann `/bucket/empty?x=652&y=31&z=-492` → `ok:true`, aber
+`result: Success[swingSource=PREDICTED …], source:false`; die **Wasserquelle entstand bei 651/32/-493**
+(RCON `water[level=0]` *Test passed*), also +1 y/−1 x versetzt. Von dort liefen **30 Wasserzellen** in die
+Kammer (y28–y32, u. a. `651/31/-493` = Bot-Zelle, `detail „im Wasser: raus zu 653,33,-493"`).
+
+**Folge, per RCON belegt:** das Wasser traf die einzige Lavaquelle →
+`execute if block 650 28 -493 minecraft:obsidian` → *Test passed*. Damit ist die **Gieß-Mechanik bewiesen**
+(Wasser auf Lavaquelle = Obsidian), aber der Block liegt am falschen Ort und die einzige Pool-Quelle ist
+verbraucht. **Aufgeräumt:** Quelle `651/32/-493` mit `cobblestone` abgedichtet (RCON *Test passed*),
+danach **0 Wasserzellen** im Fenster x646…654 / y28…32 / z−497…−487; Bot health 20, `652.70/32.0/-492.50`,
+`/state path 0`. Inventar danach: **leerer Eimer 1** (neu), `cobblestone` 79 → 78.
+
+**Zwei echte Mod-Lücken (neu, P1):**
+- **F-045:** `/bucket/empty` akzeptiert nur `water_bucket` (`ConnectorClient.java:1203`) → Lava ausgießen
+  unmöglich; Test mit Lava-Absicht: `{"ok":false,"detail":"hand ist minecraft:bucket, nicht minecraft:water_bucket"}`.
+- **F-046:** der Guss landet in der Nachbarzelle (+1 y / −1 x) und wird als `ok:true` gemeldet
+  (PREDICTED) — genau der Fehlertyp F-034/F-022, jetzt mit Weltfolge.
+- **F-047:** `/bucket/fill` auf die Lava bei 4,4 Blöcken → `{"ok":false,"detail":"zu weit weg"}`
+  (Bot muss auf `651/30/-493` stehen, noch nicht getestet).
+
+**Ehrlich:** kein Portalrahmen, kein zweiter Obsidian, keine Quelle mehr im y28-Pool.
+Reihenfolge für den nächsten Lauf: F-045 + F-046 im Mod fixen (Jar + `safe_restart.sh`), dann F-044
+(tiefer See y−8) und den Rahmen dort gießen. Neustarts in diesem Lauf: 0.

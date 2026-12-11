@@ -3,6 +3,20 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein Eimer-Aufruf „ok" ist kein Weltbeweis — und der Guss trifft die Nachbarzelle
+
+- **Erkenntnis:** `/bucket/empty?x=652&y=31&z=-492` antwortete `ok:true` mit
+  `result: Success[swingSource=PREDICTED …]`, `source:false`; die Wasserquelle entstand aber bei
+  **651/32/-493** (RCON `water[level=0]`), lief in die Lavakammer (30 Zellen) und machte die einzige
+  Lavaquelle (`650/28/-493`) zu Obsidian. Mit `lava_bucket` in der Hand verweigert derselbe Endpunkt:
+  „hand ist minecraft:bucket, nicht minecraft:water_bucket" (hart auf `water_bucket` verdrahtet).
+- **Regel:** Eimer-Aktionen zählen nur mit Serverzelle: nach `/bucket/*` **die Zielzelle und die
+  Nachbarzellen** per RCON lesen (nicht nur `ok`), und „PREDICTED" in der Antwort = Client-Vorhersage,
+  kein Beweis. Für Lava ist der Endpunkt derzeit untauglich (F-045/F-046).
+- **Zusatz (eigene Prüfskripte):** der Batch-Reader aus `block_probe.Session` meldete in diesem Lauf
+  „water" für eine Zelle, die per Einzelaufruf `scripts/rcon.py` Luft war — Beweise je Zelle mit
+  eigener RCON-Verbindung gegenprüfen, nicht aus einem Sammel-Scan glauben.
+
 ## 2026-12-11 · Ein Dig-Pfad kennt keine Eigentumsgrenzen — Hauswände sind für A* nur „teures Gelände"
 
 - **Erkenntnis:** `Terrain.breakCost` gab jedem abbaubaren Block denselben Preis (`DIG_COST = 5`);
