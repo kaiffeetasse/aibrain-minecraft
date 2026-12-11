@@ -70,3 +70,9 @@ half nicht. Rettung nur per Admin-`tp` (erlaubt: Infrastruktur, kein Material) a
 **Status jetzt:** Inventar leer (Tod), Bot auf trockenem Gras 674/63/-490, Werkzeugkette
 muss neu gebaut werden (`--pickaxe`, dann `--stone`). Kein Stein im Inventar — Ziel 1 ist
 **nicht** erreicht.
+
+**Handover 01:56:** Inventar `minecraft:oak_log: 1` (Werkzeugkette neu gestartet, Skript-Timeout
+nach 170 s). Der `/job` (Holz) läuft im Mod weiter — Stand `/state`: pos 682/62/-500,
+`path 0/6`. Bitte nicht neu starten, solange der Job läuft. Tempo ist das nächste Problem:
+1 Stamm in ~3 Minuten (Laufen/Abbau), das ist für 3 Stämme + Tisch + Pickaxe zu langsam.
+Nichts von Ziel 1 (Stein) ist belegt; keine Häkchen gesetzt.
