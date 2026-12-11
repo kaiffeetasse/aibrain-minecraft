@@ -1962,3 +1962,10 @@ früher als die Zuweisung, die Zeile landete im Repo-`state/` statt im Testverze
 Regel: Umgebungswerte in Modulen nicht beim Import einfrieren — Pfad/URL/Client beim Aufruf auflösen
 oder im Aufrufer explizit überschreiben; bei best-effort-Code (`except: pass`) den Test trotzdem
 schreiben, sonst verschluckt das `except` genau diesen Fehler.
+
+## 2026-12-11 · RCON ohne Spieler liest keine Blöcke — „not loaded" ist kein „fest"
+Mit 0 Spielern entlädt der Server die Chunks; `execute if block …` antwortet dann mit
+„That position is not loaded" — ein `kind()`-Helfer ohne diese Prüfung las hunderte Scheinwerte als `solid`.
+Regel: vor Blockmessungen ohne Client per RCON `forceload add <x1> <z1> <x2> <z2>`, jede Antwort auf
+„not loaded" prüfen (nicht als Blockwert zählen), danach `forceload remove` und `forceload query`
+→ „No force loaded chunks" als Beweis, dass nichts geladen bleibt.

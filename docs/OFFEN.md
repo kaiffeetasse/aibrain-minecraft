@@ -100,6 +100,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Sackgassen-Befund wie 20:03. **Fix bleibt: einmal `ms_login.py` (Device-Code) durch den Menschen**,
       danach `sudo systemctl restart aibrain-client`. Quelle: Nachtbau 11.12. 21:31.
 
+- [ ] **F-050** (P1) **Der „tiefe Lavasee" (657/−8/−468) hat im vermessenen Fenster genau 1 Quelle — die 104 Lavazellen aus F-044 sind keine 104 Quellen, der 10-Zellen-Rahmen ist damit nicht belegt.**
+      Befund 11.12. 21:47–21:55 (RCON, Chunks per `forceload add 650 -474 662 -462`, danach
+      `forceload remove` + `forceload query` → „No force loaded chunks"): Fenster x650…662 / z−472…−464 /
+      y−10…−2 zeigt eine Höhle im Ostteil (x≈658…662, y−9…−2 offen) und einen Lavapool auf dem Boden y−8:
+      **23 Lavazellen, davon genau 1 Quelle.** Belege: `execute if block 656 -8 -467 minecraft:lava[level=0]`
+      → *Test passed*; `657 -8 -468`, `657 -8 -467`, `658 -8 -467` je `minecraft:lava[level=0]` → *Test failed*
+      (fließend); `657 -8 -468 minecraft:lava` → *Test passed* (die `/scan`-Fundstelle ist Lava, aber keine Quelle).
+      Die Quelle hat einen festen Deckel (`656 -7 -467` ist nicht `stone`, aber fest), Zugang nur seitlich:
+      `660 -8 -467` = `air`, 4 Blöcke entfernt (Reichweite-Grenze aus F-047: 4,4).
+      **Folge:** F-044s Plan „10 Quellen im tiefen See" ist nicht gemessen — fließende Lava ergibt mit Wasser
+      Bruchstein (LEARNINGS 11.12.). Ohne ≥10 Quellen gibt es keinen 10-Zellen-Rahmen an dieser Stelle.
+      **Auftrag:** Quellen-Zensus über mehrere Pools (je Pool `lava[level=0]` zählen, nicht Zellen), oder
+      Alternative prüfen: Ruined Portal außerhalb des 48er-Radius, Diamanten für den vorhandenen Obsidian
+      `650/28/−493`.
+      **Beweis:** Liste der Quellen mit Koordinaten, ≥10× `execute if block <q> minecraft:lava[level=0]` → *Test passed*.
+      Quelle: Nachtbau 11.12. 21:55.
+
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
       `{"ok":false,"detail":"hand ist minecraft:bucket, nicht minecraft:water_bucket"}`; die Prüfung ist
@@ -189,6 +206,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (4) Wasser-Vorrat: Bassin mit 1 `water_bucket` anlegen, damit der Eimer nicht 33 Blöcke bis zum Teich muss.
       **Beweis:** ≥10× `execute if block <frame-zelle> minecraft:obsidian` → *Test passed*; Quelle je Zelle dokumentiert.
       Quelle: Nachtbau 11.12. 18:57.
+      **Stand 11.12. 21:55 — Quellenzahl korrigiert (F-050):** der erste `/scan`-Treffer `657/−8/−468` ist
+      Lava, aber **keine Quelle**; im Fenster x650…662 / z−472…−464 gibt es **1 Quelle** (`656/−8/−467`)
+      statt der angenommenen ≥10. Vor Treppe/Guss erst Quellen-Zensus (F-050), sonst wird 140 Blöcke
+      gegraben für einen Rahmen, der sich nicht gießen lässt. Quelle: Nachtbau 11.12. 21:55.
 
 - [x] **F-042** (P1) **`/scan` war blind nach unten und kappte den Radius still auf 32 — „kein Lava" war nie gemessen.**
       Befund 11.12. 18:15: `ConnectorClient.scan()` suchte `center.offset(-r,-8,-r) … center.offset(r,8,r)`,

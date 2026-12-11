@@ -1598,3 +1598,27 @@ schreibt eine `tool_call`-Zeile in `state/agent-2026-12-11.jsonl`, exit 0). Es f
 Freigabe des Hooks (`~/.hermes/config.yaml` + `hermes --accept-hooks`) — Selbst-Freischalten wäre
 eine Umgehung der Consent-Allowlist, also nicht getan. Details in `docs/OFFEN.md` F-019.
 Neue Lehre in `docs/LEARNINGS.md`: umgebungsabhängige Modul-Konstanten nicht beim Import einfrieren.
+
+## 21:45–22:00 · F-048 blockiert weiter (Token, Mensch); offline Lavasee-Quellen vermessen (F-050)
+**Live-Lage (21:46, ehrlich):** `curl :18799/state` → keine Antwort (kein Prozess); `systemctl show
+aibrain-client` → `ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`; `python3 scripts/mc_token.py
+--check` → `ABGELAUFEN … refresh_token: NEIN`; RCON `list` → 0 Spieler. Kein Live-Bau, keine
+`bauabnahme`/`task_review` in diesem Lauf (F-048 = Device-Code-Login durch den Menschen).
+
+**Neue Messmethode (Lehre in LEARNINGS):** ohne Spieler entlädt der Server die Chunks, `execute if
+block …` antwortet „That position is not loaded" — ein naives `kind()` las das als `solid`.
+Mit `forceload add 650 -474 662 -462` (RCON) sind Blockmessungen möglich; danach
+`forceload remove` + `forceload query` → **„No force loaded chunks"** (nichts bleibt geladen).
+
+**Offline vermessen (F-044/F-050):** Fenster x650…662 / z−472…−464 / y−10…−2: Höhle im Ostteil
+(x≈658…662, y−9…−2 offen), Lavapool auf dem Boden y−8 — **23 Lavazellen, genau 1 Quelle**.
+Belege: `execute if block 656 -8 -467 minecraft:lava[level=0]` → *Test passed*;
+`657 -8 -468`, `657 -8 -467`, `658 -8 -467` je `minecraft:lava[level=0]` → *Test failed* (fließend);
+`657 -8 -468 minecraft:lava` → *Test passed* (erster `/scan`-Treffer, aber keine Quelle);
+`660 -8 -467 minecraft:air` → *Test passed* (seitlicher Standplatz, 4 Blöcke = an der Reichweite-Grenze).
+**Folge:** F-044s Annahme „10 Quellen im tiefen See" ist nicht belegt — die 104 Lavazellen aus dem
+`/scan` sind keine 104 Quellen. F-050 (P1) neu: Quellen-Zensus über mehrere Pools, sonst Alternative
+(Ruined Portal außerhalb 48er-Radius / Diamanten für `650/28/−493`). Kein Häkchen an BAUKASTEN-Punkten.
+
+**Nächster Lauf (nach dem einen Login):** F-045/F-046 live (Lava-Eimer, echte Guss-Zelle), F-041
+(`/place` + Neustart + `/goto`), F-008 (Wasser-Überquerung), dann F-050-Quellenzensus vor jeder Treppe.
