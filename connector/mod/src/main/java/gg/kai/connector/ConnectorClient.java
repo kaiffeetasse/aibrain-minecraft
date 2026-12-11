@@ -159,6 +159,9 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static int smeltWait;
 	private static int smeltPhase;   // 0 = Ofen oeffnen, 1 = einlegen, 2 = warten, 3 = Ergebnis abholen
 	private static int smeltTicks;
+	private static int smeltHaveLast;  // F-026: letzter Ergebnisstand, um Stillstand zu erkennen
+	private static int smeltStall;
+	private static int smeltResultBefore;  // F-010: Bestand vor dem Schmelzen, damit "gemacht" ein Zuwachs ist
 	private static int smeltRetries;
 	private static BlockPos smeltFurnace;
 	private static String smeltInput = "minecraft:raw_iron";   // F-010: beliebiges Ofen-Rezept
@@ -1363,36 +1366,68 @@ public final class ConnectorClient implements ClientModInitializer {
 		return -1;
 	}
 
+	/** Count of one item type in a fixed menu slot (0 = Einsatz, 1 = Brennstoff, 2 = Ergebnis). */
+	private static int menuSlotItem(LocalPlayer player, int menuSlot, String itemId) {
+		if (player.containerMenu == null || menuSlot >= player.containerMenu.slots.size()) return 0;
+		ItemStack stack = player.containerMenu.getSlot(menuSlot).getItem();
+		return !stack.isEmpty() && itemId(stack).equals(itemId) ? stack.getCount() : 0;
+	}
+
 	/** Plan the clicks when the furnace menu is open: fuel to slot 1, input to slot 0. */
 	private static void planSmelt(LocalPlayer player) {
 		Minecraft client = Minecraft.getInstance();
-		int ironSrc = firstPlayerSlotWith(player, smeltInput);
+		// F-026: Restgut im Ofen zaehlt mit — Einsatz und Brennstoff werden nur ergaenzt, nie verdoppelt.
+		int inputInOven = menuSlotItem(player, 0, smeltInput);
+		int fuelInOven = menuSlotItem(player, 1, smeltFuel);
+		int needInput = Math.max(0, smeltWanted - inputInOven);
+		// Ein Holz-Brennstoff brennt 15 s = 1,5 Items; n Items brauchen ceil(n * 2 / 3).
+		int needFuel = Math.max(0, (smeltWanted * 2 + 2) / 3 - fuelInOven);
+		int inputSrc = firstPlayerSlotWith(player, smeltInput);
 		int fuelSrc = firstPlayerSlotWith(player, smeltFuel);
-		if (ironSrc < 0) {
+		// Nur so viele Rechtsklicks planen, wie im Quell-Slot liegen: ein Klick auf leeren Cursor
+		// nimmt das eingelegte Item wieder heraus und macht die ganze Serie wirkungslos.
+		int inputHave = inputSrc >= 0 ? player.containerMenu.getSlot(inputSrc).getItem().getCount() : 0;
+		int fuelHave = fuelSrc >= 0 ? player.containerMenu.getSlot(fuelSrc).getItem().getCount() : 0;
+		int putInput = Math.min(needInput, inputHave);
+		int putFuel = Math.min(needFuel, fuelHave);
+		if (needInput > 0 && inputSrc < 0) {
 			smeltActive = false;
-			smeltDetail = "kein " + smeltInput.replace("minecraft:", "") + " im Inventar";
+			smeltDetail = "kein " + smeltInput.replace("minecraft:", "") + " im Inventar (Ofen: " + inputInOven
+				+ ", gebraucht: " + smeltWanted + ")";
 			return;
 		}
-		if (fuelSrc < 0) {
+		if (needFuel > 0 && fuelSrc < 0) {
 			smeltActive = false;
-			smeltDetail = "kein Brennstoff (" + smeltFuel.replace("minecraft:", "") + ") im Inventar";
+			smeltDetail = "kein Brennstoff (" + smeltFuel.replace("minecraft:", "") + ") im Inventar (Ofen: "
+				+ fuelInOven + ", gebraucht: " + (needFuel + fuelInOven) + ")";
 			return;
 		}
 		smeltClicks.clear();
-		// Brennstoff: ganzen Stack aufnehmen, 1 Rechtsklick in Slot 1, Rest zurueck.
-		smeltClicks.add(new int[]{fuelSrc, 0, 0});
-		smeltClicks.add(new int[]{1, 1, 0});
-		smeltClicks.add(new int[]{fuelSrc, 0, 0});
-		// Einsatz: ganzen Stack aufnehmen, je 1 Rechtsklick in Slot 0, Rest zurueck.
-		smeltClicks.add(new int[]{ironSrc, 0, 0});
-		for (int i = 0; i < smeltWanted; i++) {
-			smeltClicks.add(new int[]{0, 1, 0});
+		smeltResultBefore = countInMenu(player, smeltResult);
+		if (putFuel > 0) {
+			// Brennstoff: ganzen Stack aufnehmen, je 1 Rechtsklick in Slot 1, Rest zurueck.
+			smeltClicks.add(new int[]{fuelSrc, 0, 0});
+			for (int i = 0; i < putFuel; i++) {
+				smeltClicks.add(new int[]{1, 1, 0});
+			}
+			smeltClicks.add(new int[]{fuelSrc, 0, 0});
 		}
-		smeltClicks.add(new int[]{ironSrc, 0, 0});
+		if (putInput > 0) {
+			// Einsatz: ganzen Stack aufnehmen, je 1 Rechtsklick in Slot 0, Rest zurueck.
+			smeltClicks.add(new int[]{inputSrc, 0, 0});
+			for (int i = 0; i < putInput; i++) {
+				smeltClicks.add(new int[]{0, 1, 0});
+			}
+			smeltClicks.add(new int[]{inputSrc, 0, 0});
+		}
 		smeltPhase = 1;
 		smeltWait = 0;
 		smeltTicks = 0;
-		smeltDetail = "lege " + smeltWanted + " " + smeltInput.replace("minecraft:", "") + " ein";
+		smeltHaveLast = 0;
+		smeltStall = 0;
+		smeltDetail = "lege " + putInput + " " + smeltInput.replace("minecraft:", "")
+			+ " ein (+" + inputInOven + " im Ofen, Brennstoff " + (putFuel + fuelInOven)
+			+ (putFuel < needFuel ? " von " + (needFuel + fuelInOven) + " — reicht nicht fuer alle" : "") + ")";
 	}
 
 	/**
@@ -1454,6 +1489,17 @@ public final class ConnectorClient implements ClientModInitializer {
 			if (have >= smeltWanted) {
 				smeltPhase = 3;
 				smeltWait = 0;
+				return;
+			}
+			if (have > smeltHaveLast) {
+				smeltHaveLast = have;
+				smeltStall = 0;
+			} else if (++smeltStall > 400) {
+				// F-026: 20 s ohne neues Ergebnis = der Brennstoff reicht nicht; ehrlich abbrechen statt 2 min warten.
+				smeltPhase = 3;
+				smeltWait = 0;
+				smeltStall = 0;
+				smeltDetail = "Brennstoff reichte nur fuer " + have + "/" + smeltWanted + " — hole ab";
 			}
 			return;
 		}
@@ -1463,13 +1509,16 @@ public final class ConnectorClient implements ClientModInitializer {
 		client.gameMode.handleContainerInput(player.containerMenu.containerId, 2, 0, ContainerInput.QUICK_MOVE, player);
 		smeltWait = 20;
 		int ingots = countInMenu(player, smeltResult);
-		smeltMade = ingots;
-		if (ingots >= smeltWanted) {
+		int gained = Math.max(0, ingots - smeltResultBefore);
+		smeltMade = gained;
+		if (gained >= smeltWanted) {
 			smeltActive = false;
-			smeltDetail = ingots + " " + smeltResult.replace("minecraft:", "") + " im Inventar";
+			smeltDetail = gained + " " + smeltResult.replace("minecraft:", "") + " geschmolzen (" + ingots
+				+ " im Inventar)";
 		} else if (++smeltRetries > 6) {
 			smeltActive = false;
-			smeltDetail = "nur " + ingots + "/" + smeltWanted + " " + smeltResult.replace("minecraft:", "") + " im Inventar";
+			smeltDetail = "nur " + gained + "/" + smeltWanted + " " + smeltResult.replace("minecraft:", "")
+				+ " geschmolzen (" + ingots + " im Inventar)";
 		}
 	}
 

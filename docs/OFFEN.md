@@ -170,7 +170,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       nicht mehr nötig. **Offen:** Ursache der zeitweisen Sperre (Firewall/Tailscale-Route) klären,
       damit der Fall nicht wiederkehrt.
 
-- [ ] **F-026** (P1) **`/smelt` verarbeitet Restgut im Ofen nicht weiter und rechnet den Brennstoff nicht.**
+- [x] **F-026** (P1) **`/smelt` verarbeitet Restgut im Ofen nicht weiter und rechnet den Brennstoff nicht.**
       Beleg 12:53–13:10: `/smelt count=3 fuel=minecraft:mangrove_planks` (2 Planks im Inventar) → 1 Glas,
       dann `lit_time_remaining: 0`, 2 Sand bleiben im Ofen liegen; erneuter `/smelt` antwortet
       `{"ok":false,…,"detail":"kein sand im Inventar"}`, weil `planSmelt` nur das Spieler-Inventar liest.
@@ -178,6 +178,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       abbauen (Drops: Ofen + Inhalt), neu setzen, erneut schmelzen — so kamen am Ende 3 Glas zusammen.
       **Auftrag:** `count` → Brennstoff berechnen (ceil(n/1,5) Planks) und vorhandene Ofen-Items einbeziehen.
       Quelle: Nachtbau 11.12. 13:10.
+      **Erledigt 11.12. 14:45 (Jar gebaut, `safe_restart.sh` im Idle, je 1 echter Lauf):**
+      `planSmelt` liest jetzt beide Ofen-Slots (`menuSlotItem`: Slot 0 Einsatz, Slot 1 Brennstoff) und
+      ergänzt nur, was fehlt; Brennstoff wird gerechnet `ceil(n*2/3)` statt 1 Stück. Rechtsklick-Serien
+      sind auf den Quell-Stack begrenzt (ein Klick auf leeren Cursor nahm das Item wieder heraus — daran
+      scheiterte der erste Anlauf, 3 Cobblestone lagen im Ofen, kein Brennstoff). Phase 2 bricht nach
+      400 Ticks ohne neues Ergebnis ehrlich ab („Brennstoff reichte nur für X/Y") statt 2400 Ticks zu
+      warten; Erfolg zählt den **Zuwachs**, nicht den Gesamtbestand.
+      **Belege (echte Läufe, Ofen `679/64/-492`, `execute if block … minecraft:furnace` → *Test passed*):**
+      (a) `count=2 item=minecraft:cobblestone fuel=minecraft:jungle_planks` → `2 stone geschmolzen`,
+      RCON: `jungle_planks` 3 → 1, `cobblestone` 22 → 20, `stone` 1 → 3 (vorher: 1 Plank = 1,5 Items).
+      (b) Restgut: Ofen hielt 3 Cobblestone, Aufruf `count=2` → `lege 0 cobblestone ein (+3 im Ofen,
+      Brennstoff 2)`, `2 stone geschmolzen (5 im Inventar)`, `cobblestone` blieb 17, `jungle_door` 2 → 0,
+      Ofen danach `[{count: 1, cobblestone}]`.
+      (c) Ehrlich bei zu wenig Brennstoff: `count=2` mit 1 Plank → 1 Stone, nach 20 s
+      `Brennstoff reichte nur fuer 1/2 — hole ab` → `nur 1/2 stone geschmolzen (6 im Inventar)`,
+      der Rest (1 Cobblestone) bleibt im Ofen liegen. Serverchat gesendet.
+      **Ehrlich offen:** Glas ist weiter nicht möglich, weil Sand nur unter Wasser liegt (F-024) —
+      der Weg dorthin (F-010) ist aber jetzt frei, sobald Sand da ist.
 
 - [ ] **F-027** (P2) **`/goto` antwortet `ok:true`, bevor der Bot ankommt; `/mine` direkt danach läuft ins Leere.**
       Beleg 13:0x: `/goto 676 64 -493` → `{"ok":true}`, `/mine 677 65 -494` → `{"ok":true}`, die Zelle

@@ -943,3 +943,24 @@ zuerst, weil `detail` noch `no path …` aus einem alten Auftrag war, obwohl `pa
 **Ehrlich offen:** von zwei Erz-Blöcken kam nur **1** `raw_iron` ins Inventar (zweiter Drop weg);
 `bauabnahme` bleibt bei 3 Regeln rot (Fenster South, Bett, F-010/F-014-Materialmangel) — in diesem
 Lauf nicht angefasst. Nächster BAUKASTEN-Punkt: Eimer/Lava → Obsidian (F-002/F-006).
+
+## 14:38–14:47 — `/smelt` rechnet Brennstoff und nimmt Restgut im Ofen (F-026 erledigt)
+
+**Warum dieser Punkt:** die offenen P0 (F-014 Bett, F-009 Süd-Fenster) sind materialblockiert — kein
+Schaf in geladenen Chunks (also keine Wolle), Sand nur unter Wasser (F-024). F-026 war der Blocker der
+Glas-Kette F-010 → F-009 und ist ohne neues Material prüfbar.
+
+**Fix (Mod, Jar gebaut + im Idle deployt):** `planSmelt` liest beide Ofen-Slots (`menuSlotItem`),
+ergänzt Einsatz/Brennstoff nur um das Fehlende, rechnet Brennstoff `ceil(n*2/3)`, begrenzt jede
+Rechtsklick-Serie auf den Quell-Stack und Phase 2 bricht nach 400 Ticks ohne neues Ergebnis ehrlich ab.
+Erfolg zählt den Zuwachs, nicht den Bestand.
+
+**Belege (echte Läufe):** (a) `count=2 cobblestone fuel=jungle_planks` → `2 stone geschmolzen`,
+`jungle_planks` 3 → 1, `cobblestone` 22 → 20, `stone` 1 → 3. (b) Ofen mit 3 Rest-Cobblestone,
+`count=2` → `lege 0 … ein (+3 im Ofen)`, `2 stone geschmolzen`, Cobblestone im Inventar unverändert,
+Ofen danach 1 Cobblestone. (c) zu wenig Brennstoff (1 Plank) → `Brennstoff reichte nur fuer 1/2` →
+`nur 1/2 stone geschmolzen`, Rest bleibt im Ofen. `execute if block 679 64 -492 minecraft:furnace`
+→ *Test passed*; Serverchat gesendet.
+
+**Ehrlich offen:** F-014/F-009 unverändert (Wolle/Sand fehlen), F-010 nur noch durch F-024 blockiert.
+Zwei Deploys über `safe_restart.sh`, Position jeweils identisch `678.50/64/-490.50` (kein Sprung).

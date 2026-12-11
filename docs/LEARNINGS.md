@@ -3,6 +3,14 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Rechtsklick-Serie auf leeren Cursor nimmt das Item wieder heraus
+
+- **Erkenntnis:** `/smelt count=3` mit **1** Plank im Inventar plante 2 Rechtsklicks: der erste legte den
+  Plank in den Brennstoff-Slot, der zweite (Cursor leer) nahm ihn wieder auf, der Abschluss-Klick legte
+  ihn zurück ins Inventar. Ergebnis: 3 Cobblestone im Ofen, 0 Brennstoff, `0/3 im Ofen` bis zum Abbruch.
+- **Regel:** Container-Klick-Serien auf `min(noetig, stack.getCount())` begrenzen und Erfolg über den
+  **Zuwachs** (Bestand vor dem Lauf) messen, nie über den Gesamtbestand im Inventar (F-026).
+
 ## 2026-12-11 · Ein `return` im Tick schlägt jede Bewegung tot — Schritt-Logik vor dem Abbruch
 
 - **Erkenntnis:** Der `/place`-Fix für F-029 setzte `walkTarget` und kehrte aus der Tick-Schleife
