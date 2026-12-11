@@ -762,3 +762,25 @@ steht (7 Zellen; nach Umstellen auf die Ecke alle gesetzt) → **F-012 (P1)**;
 (`item=`/`fuel=`-Parameter, Sand bei `685/62/-502`, Kohle bei `676…679/57/-462…-465`).
 Ehrlich: F-009 bleibt offen, obwohl Boden und Innenraum grün sind; Exit 0 erst mit Scheiben.
 Laufzeit ~14 min, kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken, Inventar geprüft.
+
+## 12:35 Lauf: F-014 Einrichtung (Ofen/Truhe/Werkbank) steht — Bett und Fenster offen
+**Was lief:** oberster P0 F-014. Ofen aus der Bodenebene `675/63/-491` mit der Stein-Pickaxe
+abgebaut, Item eingesammelt (Desktop-`tp` auf die Zelle, weil der Drop 1,4 Blöcke neben dem Bot
+lag) und auf `679/64/-492` gesetzt. Werkbank (`675/64/-493`) und Truhe (`677/64/-493`, 8
+`mangrove_planks` am geöffneten Tisch) gecraftet und platziert. Bodenloch `675/63/-491` wieder
+`cobblestone`, Ostwand `680/64/-493` + `680/65/-493` wieder `mangrove_planks` (Zellen waren im
+Lauf Luft geworden — wie, nicht belegt; Wiederherstellung RCON-belegt).
+**Beweis:** `execute if block 679 64 -492 minecraft:furnace` / `677 64 -493 minecraft:chest` /
+`675 64 -493 minecraft:crafting_table` → *Test passed*; `bauabnahme.py --box 674 63 -494 680 67 -488`
+→ **10 von 12 Regeln ok**, rot nur „Fenster auf jeder Seite“ (0 Scheiben) und „Bett fehlt“;
+`task_review.py` zusätzlich „keine schwebenden Baublöcke“ ok.
+**F-010 gelöst bis auf Material:** `/smelt` ist jetzt generisch (`item=`, `fuel=`, `result=`),
+Rezepte `minecraft:chest` + `minecraft:glass_pane` ergänzt, Jar deployt. Echter Lauf:
+`cobblestone` → `stone` mit `mangrove_planks` als Brennstoff (Status `1/2 im Ofen`, RCON `stone: 1`,
+Verbrauch 14→12 Cobble, 12→11 Planks). **Offen:** Sand am Teich liegt unter Wasser
+(y60–62, `685/-502`), `/mine` von oben endete nach der ersten Zelle in `no path`, der Drop blieb
+liegen → F-010 bleibt offen (Sand → Glas → `glass_pane`).
+**Neuer Befund F-015 (P1):** `/hotbar`/`/place` meldeten `ok:true`, während RCON `SelectedItem`
+leer war; erst Dienst-Restart syncte, danach setzten dieselben Aufrufe. In `OFFEN.md` + `LEARNINGS.md`.
+Ehrlich: Bett ist ohne Wolle unbaubar (kein Schaf, peaceful ⇒ keine Fäden); Laufzeit ~40 min
+(über dem 20-min-Ziel), kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken.

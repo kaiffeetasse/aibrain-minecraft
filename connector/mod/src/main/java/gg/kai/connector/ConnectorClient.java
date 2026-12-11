@@ -152,6 +152,9 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static int smeltTicks;
 	private static int smeltRetries;
 	private static BlockPos smeltFurnace;
+	private static String smeltInput = "minecraft:raw_iron";   // F-010: beliebiges Ofen-Rezept
+	private static String smeltFuel = "minecraft:coal";
+	private static String smeltResult = "minecraft:iron_ingot";
 	// --- Nahkampf / Selbstschutz ---
 	private static boolean fightActive;
 	private static int fightTicks;
@@ -371,7 +374,16 @@ public final class ConnectorClient implements ClientModInitializer {
 			Map<String, String> q = query(exchange);
 			BlockPos furnace = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
 			int count = Math.max(1, Math.min(16, (int) num(q, "count")));
-			respond(exchange, onClientThread(() -> startSmelt(furnace, count)));
+			String input = q.getOrDefault("item", "minecraft:raw_iron");
+			String fuel = q.getOrDefault("fuel", "minecraft:coal");
+			if (!input.contains(":")) input = "minecraft:" + input;
+			if (!fuel.contains(":")) fuel = "minecraft:" + fuel;
+			String result = q.getOrDefault("result", smeltResultFor(input));
+			if (!result.contains(":")) result = "minecraft:" + result;
+			final String in = input;
+			final String fu = fuel;
+			final String re = result;
+			respond(exchange, onClientThread(() -> startSmelt(furnace, count, in, fu, re)));
 		});
 		server.createContext("/smelt/status", exchange -> respond(exchange, smeltStatus()));
 
@@ -925,6 +937,14 @@ public final class ConnectorClient implements ClientModInitializer {
 			case "minecraft:furnace" -> {
 				for (int slot : new int[]{0, 1, 2, 3, 5, 6, 7, 8}) plan.add(new Object[]{slot, "cobblestone"});
 			}
+			// Truhe: 8 Planks im 3x3-Ring (ohne Mitte) -> 1 Truhe. Jede Holzart.
+			case "minecraft:chest" -> {
+				for (int slot : new int[]{0, 1, 2, 3, 5, 6, 7, 8}) plan.add(new Object[]{slot, "planks"});
+			}
+			// Fensterscheibe: 6 Glas in 2 Reihen (Slots 0,1,3,4,6,7) -> 16 glass_pane.
+			case "minecraft:glass_pane" -> {
+				for (int slot : new int[]{0, 1, 3, 4, 6, 7}) plan.add(new Object[]{slot, "glass"});
+			}
 			// Eimer: 3 Eisenbarren im U (Slots 0, 2, 4) -> 1 Eimer.
 			case "minecraft:bucket" -> {
 				for (int slot : new int[]{0, 2, 4}) plan.add(new Object[]{slot, "iron_ingot"});
@@ -1221,8 +1241,23 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 	}
 
+	/** Default result item of a furnace recipe (input -> output), so callers may omit `result`. */
+	private static String smeltResultFor(String input) {
+		return switch (input) {
+			case "minecraft:sand" -> "minecraft:glass";
+			case "minecraft:raw_iron" -> "minecraft:iron_ingot";
+			case "minecraft:raw_copper" -> "minecraft:copper_ingot";
+			case "minecraft:raw_gold" -> "minecraft:gold_ingot";
+			case "minecraft:cobblestone" -> "minecraft:stone";
+			case "minecraft:clay_ball" -> "minecraft:brick";
+			case "minecraft:wet_sponge" -> "minecraft:sponge";
+			case "minecraft:kelp" -> "minecraft:dried_kelp";
+			default -> input;
+		};
+	}
+
 	/** Start smelting: open the furnace block, then let tickSmelt() drive the clicks. */
-	private static String startSmelt(BlockPos furnace, int count) {
+	private static String startSmelt(BlockPos furnace, int count, String input, String fuel, String result) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
@@ -1240,14 +1275,19 @@ public final class ConnectorClient implements ClientModInitializer {
 		smeltTicks = 0;
 		smeltWait = 0;
 		smeltRetries = 0;
+		smeltInput = input;
+		smeltFuel = fuel;
+		smeltResult = result;
 		smeltActive = true;
 		smeltDetail = "oeffne Ofen";
-		return "{\"ok\":true,\"wanted\":" + count + "}";
+		return "{\"ok\":true,\"wanted\":" + count + ",\"item\":\"" + input + "\",\"fuel\":\"" + fuel
+			+ "\",\"result\":\"" + result + "\"}";
 	}
 
 	private static String smeltStatus() {
 		return "{\"active\":" + smeltActive + ",\"phase\":" + smeltPhase + ",\"wanted\":" + smeltWanted
-			+ ",\"made\":" + smeltMade + ",\"detail\":\"" + smeltDetail.replace("\"", "'") + "\"}";
+			+ ",\"made\":" + smeltMade + ",\"item\":\"" + smeltInput + "\",\"result\":\"" + smeltResult
+			+ "\",\"detail\":\"" + smeltDetail.replace("\"", "'") + "\"}";
 	}
 
 	/** Count items of one type in the player slots of the currently open menu. */
@@ -1274,19 +1314,19 @@ public final class ConnectorClient implements ClientModInitializer {
 		return -1;
 	}
 
-	/** Plan the clicks when the furnace menu is open: coal to slot 1, raw_iron to slot 0. */
+	/** Plan the clicks when the furnace menu is open: fuel to slot 1, input to slot 0. */
 	private static void planSmelt(LocalPlayer player) {
 		Minecraft client = Minecraft.getInstance();
-		int ironSrc = firstPlayerSlotWith(player, "minecraft:raw_iron");
-		int fuelSrc = firstPlayerSlotWith(player, "minecraft:coal");
+		int ironSrc = firstPlayerSlotWith(player, smeltInput);
+		int fuelSrc = firstPlayerSlotWith(player, smeltFuel);
 		if (ironSrc < 0) {
 			smeltActive = false;
-			smeltDetail = "kein raw_iron im Inventar";
+			smeltDetail = "kein " + smeltInput.replace("minecraft:", "") + " im Inventar";
 			return;
 		}
 		if (fuelSrc < 0) {
 			smeltActive = false;
-			smeltDetail = "keine Kohle als Brennstoff";
+			smeltDetail = "kein Brennstoff (" + smeltFuel.replace("minecraft:", "") + ") im Inventar";
 			return;
 		}
 		smeltClicks.clear();
@@ -1303,7 +1343,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		smeltPhase = 1;
 		smeltWait = 0;
 		smeltTicks = 0;
-		smeltDetail = "lege " + smeltWanted + " raw_iron + Kohle ein";
+		smeltDetail = "lege " + smeltWanted + " " + smeltInput.replace("minecraft:", "") + " ein";
 	}
 
 	/**
@@ -1373,14 +1413,14 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (smeltWait-- > 0) return;
 		client.gameMode.handleContainerInput(player.containerMenu.containerId, 2, 0, ContainerInput.QUICK_MOVE, player);
 		smeltWait = 20;
-		int ingots = countInMenu(player, "minecraft:iron_ingot");
+		int ingots = countInMenu(player, smeltResult);
 		smeltMade = ingots;
 		if (ingots >= smeltWanted) {
 			smeltActive = false;
-			smeltDetail = ingots + " iron_ingot im Inventar";
+			smeltDetail = ingots + " " + smeltResult.replace("minecraft:", "") + " im Inventar";
 		} else if (++smeltRetries > 6) {
 			smeltActive = false;
-			smeltDetail = "nur " + ingots + "/" + smeltWanted + " iron_ingot im Inventar";
+			smeltDetail = "nur " + ingots + "/" + smeltWanted + " " + smeltResult.replace("minecraft:", "") + " im Inventar";
 		}
 	}
 

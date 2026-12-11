@@ -28,6 +28,18 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       Werkbank und Bett craften und frei platzieren, je ein freier Nachbar.
       **Abnahme:** `python3 scripts/task_review.py --box 674 63 -494 680 67 -488` → Exit 0.
       Quelle: Kai 11.12.
+      **Stand 11.12. 12:35 — 3 von 4 Möbeln stehen, nur das Bett fehlt:**
+      Ofen per Stein-Pickaxe abgebaut, Item eingesammelt und auf `679/64/-492` gesetzt (RCON
+      `execute if block 679 64 -492 minecraft:furnace` → *Test passed*); Werkbank `675/64/-493`,
+      Truhe `677/64/-493` (RCON beide *Test passed*, Tisch am Tisch `673/62/-488` mit `/use`
+      geöffnet, Truhe aus 8 `mangrove_planks`). Bodenloch `675/63/-491` wieder
+      `minecraft:cobblestone` (RCON *Test passed*), Ostwand `680/64/-493` + `680/65/-493`
+      wieder `mangrove_planks` (RCON *Test passed*, Wände dicht 0 offene Zellen).
+      **`bauabnahme`:** „Möbel nicht im Boden“ ok, „Möbel erreichbar“ ok (nach Entfernen der
+      Wandfackel `675/64/-492`, die den Tisch einklemmte). **Rot bleiben nur „Fenster“ (F-009/F-010)
+      und „Bett fehlt“.** **Warum kein Bett:** kein Schaf in der Welt (`execute as @e[type=minecraft:sheep]`
+      → leer), difficulty peaceful ⇒ keine Spinnenfäden als Wolle-Ersatz. Nächster Schritt: Schafe
+      finden/züchten oder Fäden (nur mit Mobs) — Bett bleibt offen.
 
 - [ ] **F-009** (P0) **Haus ist außen ein Haus, innen eine Baustelle** (Kai 11.12.: „keine Fenster,
       kein Boden, random 2 Blöcke an der Decke"). Box `674/63/-494 … 680/67/-488`.
@@ -48,6 +60,10 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       wurde per `/place` erneut geschlossen (RCON *Test passed*).
       **Offen bleiben die Fenster:** Glas ist ohne Smelting-Fähigkeit nicht herstellbar → F-010.
       Quelle: Kai 11.12.
+      **Stand 11.12. 12:35:** Boden (24 Zellen cobblestone, 0 Löcher), Wände dicht, Innenraum leer,
+      Dach, Licht (2), Tür und Möbel sind in `bauabnahme` grün; **einziger roter Bau-Punkt ist
+      „Fenster auf jeder Seite“ (0 Scheiben)**. Der Weg dahin ist die Kette F-010 (Sand → Glas →
+      `glass_pane`), siehe dort.
 
 - [ ] **F-010** (P1) **`/smelt` kann nur Eisen — Glas für die Fenster (F-009) ist unbaubar.**
       `ConnectorClient.planSmelt` liest fest `minecraft:raw_iron` (Slot 0) und `minecraft:coal`
@@ -59,6 +75,30 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       (Wandzelle per `/mine` öffnen, Scheibe per `/place` setzen).
       **Abnahme:** `bauabnahme.py --box 674 63 -494 680 67 -488` → Exit 0.
       Quelle: Nachtbau 11.12. 11:47.
+      **Stand 11.12. 12:35 — Mod-Teil FERTIG und belegt, Material fehlt noch:** `/smelt` akzeptiert
+      jetzt `item=`, `fuel=` und optional `result=` (Default-Mapping sand→glass, cobblestone→stone,
+      …), Antwort/`/smelt/status` nennen Item/Brennstoff/Ergebnis; Rezepte `minecraft:chest`
+      (8 Planks) und `minecraft:glass_pane` (6 Glass) ergänzt. Jar gebaut + deployt, Dienst-Restart.
+      **Beleg echter Lauf:** `/smelt?x=675&y=63&z=-491&count=2&item=minecraft:cobblestone&fuel=minecraft:mangrove_planks`
+      → `{"ok":true,…,"result":"minecraft:stone"}`; Status `1/2 im Ofen`, RCON-Inventar danach
+      `minecraft:stone: 1`, `cobblestone` 14→12, `mangrove_planks` 12→11 (echter Verbrauch).
+      **Offen ist nur die Sand-Beschaffung:** `sand` liegt am Teich **unter Wasser** (y60–62,
+      Spalte `685/-502`, Nachbarsäule `684/-503` hat Wasser auf y62); `/mine` der obersten Zelle
+      ging, danach `no path` für y61/y60, und der Sand-Drop blieb als Item bei
+      `685.75/62.4/-503` liegen (Bot 3 Blöcke weg) — nicht eingesammelt. Nächster Ansatz:
+      seitlich trocken anfahren oder Drop gezielt aufsammeln, dann 6 Sand → Glas → 4 `glass_pane`.
+      Quelle: Nachtbau 11.12. 12:35.
+
+- [ ] **F-015** (P1) **`/hotbar` und `/place` melden `ok:true`, während die Server-Hand leer ist.**
+      Nach mehreren `/place` in Folge (Boden/Wand) meldete `/hotbar?item=…&slot=0` `moved:true`,
+      `/place` je `{"ok":true}` — die Zielzellen blieben `air`, und RCON
+      `data get entity SuperAnii SelectedItem` antwortete **„Found no elements matching SelectedItem“**.
+      Erst ein Dienst-Restart (voller Inventar-Sync) half; danach setzte dasselbe `/place`
+      `680/64/-493` + `680/65/-493` als `mangrove_planks` und `675/63/-491` als `cobblestone`
+      (RCON *Test passed*). **Auftrag:** `/place` soll vor dem Klick `SelectedItem` server-seitig
+      prüfen bzw. bei leerer Hand `ok:false` liefern; `/hotbar` soll den echten Sync bestätigen.
+      Beweis: `SelectedItem`-Abfrage + `/block` (11.12. 12:24–12:31).
+      Quelle: Nachtbau 11.12. 12:31.
 
 - [ ] **F-011** (P2) **Eigener Schaden: 1-breite Treppe bei `671/-490…-483` bis y56 und
       angeschnittenes Wasser-Pocket.** Beim Steinholen für den Boden hat `scripts/stairs.sh`

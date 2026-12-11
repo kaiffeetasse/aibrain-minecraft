@@ -3,6 +3,15 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · `/hotbar` + `/place` „ok:true" bei leerer Server-Hand
+
+- **Erkenntnis:** Nach mehreren `/place` in Folge meldete `/hotbar` `moved:true` und jedes
+  `/place` `{"ok":true}`, die Zellen blieben aber `air`; RCON `SelectedItem` sagte
+  „Found no elements matching SelectedItem“. Nach Dienst-Restart setzten dieselben Aufrufe
+  `680/64/-493`, `680/65/-493` (mangrove_planks) und `675/63/-491` (cobblestone).
+- **Regel:** Vor jeder Platzier-Serie `SelectedItem` per RCON prüfen; ist die Antwort leer,
+  erst Dienst-Restart, dann platzieren — `/hotbar ok:true` beweist keinen Server-Slot (F-015).
+
 ## 2026-12-11 · `/place` mit `ok:true` und leerer Zelle: Blickwinkel des Bot-Körpers
 
 - **Erkenntnis:** Bodenlauf 11:45 — 7 von 24 Zellen blieben nach `/place` (`{"ok":true}`) Luft
