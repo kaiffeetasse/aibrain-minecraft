@@ -50,6 +50,19 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       falsche Holzart sein. Beweis: `data get entity SuperAnii Inventory` (11.12. 11:15).
       Quelle: Nachtbau 11.12. 11:15.
 
+- [ ] **F-008** (P1) **Wasser ist für den Planer kein Weg — obwohl der Client schwimmen kann.**
+      `Terrain.java:50` (jede `FluidState` → kein Boden) und `Pathfinder.walkable` (`Pathfinder.java:206/213`)
+      werfen Wasserzellen komplett aus dem A*-Graphen. `ConnectorClient.java:1646` kann nur noch
+      **heraus** (Sprung halten + geradeaus zum nächsten trockenen Knoten) — nicht **hinüber**.
+      Folge: 3-Block-Pfütze = Umweg oder `no path`; Ziele/Kies hinter Wasser unerreichbar.
+      **Spec:** Wasserzellen als Knoten mit Kosten ×3 zulassen, wenn (a) Tiefe ≤ 2 (Füße + Kopf im Wasser),
+      (b) ein trockener `supported()`-Exit ≤ 4 Blöcke entfernt liegt, (c) Sauerstoff > 50 % — sonst sofort
+      zum nächsten Ufer. Im Wasser Sprung halten, Blick leicht nach oben, nur auf festen Knoten landen.
+      Tiefes Wasser (> 3) bleibt verboten (Ertrinken 01:27 belegt). Blöcke setzen im Wasser weiter gesperrt.
+      **Beweis:** Bot überquert `672/62/-489` → Ufer `674/63/-490` ohne `tp`; Position und Sauerstoff
+      während der Überquerung per RCON/`/state` dokumentiert.
+      Quelle: Kai 11.12. („der Client kann doch schwimmen").
+
 ## Erledigt
 
 - [x] **F-100** (P0) **Beet war unbepflanzt** (22 Zellen leer, `wheat_seeds: 0`).
