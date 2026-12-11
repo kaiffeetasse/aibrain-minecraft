@@ -544,3 +544,15 @@ der Rezept-Tabelle. Jar 08:25 gebaut + deployt, Dienst-Restart.
 Beet, §3 unverändert blockiert. Nächster Lauf: Eimer (3 Eisen) → Wasser in die Beet-Mitte →
 Hacke + 25× `/use` (Farmland hält dann) → Samen. Danach §4 weiter (Kies/Flint).
 **Laufzeit ~9 min.** Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.
+
+**Nachtrag 08:30–08:39 (gleicher Lauf, Bonus in derselben §4-Kette):** Eimer gecraftet, Wasser
+scheitert an `/use`.
+- Rezept `minecraft:bucket` (Slots 0/2/4, 3 `iron_ingot`) ergänzt, Jar 08:30 deployt, Restart,
+  am Tisch gecraftet → RCON `minecraft:bucket: 1` in Slot 0.
+- Danach 8× Wasserschöpfen versucht: beide Quelle-Blöcke (`672/62/−492`, `−493`, RCON
+  `water[level=0]`), Abstände 1,9–3,8 Blöcke, Sneak per `/stop` gelöst, einmal nach vollem
+  Dienst-Restart (Inventar-Sync, `SelectedItem` = bucket). Ergebnis: Eimer bleibt leer, Inventar
+  unverändert. `/use` schickt einen konstruierten `BlockHitResult` (Center, `Direction.UP`);
+  offenbar sagt der Client die `BucketItem`-Benutzung darauf nicht vorher und der Server füllt
+  nicht. Nächster Ansatz (dokumentiert in BAUKASTEN §4): echter `player.pick()`-Raycast oder
+  eigener `/bucket/fill`-Pfad. **Nichts davon als Erfolg notiert.**

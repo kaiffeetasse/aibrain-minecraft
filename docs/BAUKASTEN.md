@@ -124,8 +124,9 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       übrig). Unhydriertes Farmland revertiert per Random-Tick — der Schritt ist also erst sinnvoll,
       wenn Wasser daneben liegt. Fläche bleibt als gemähtes, flaches 5×5-Feld (x675…679 / z−484…−480,
       y63) liegen; Hacke steht im Hotbar-Slot 0.
-      **Damit ist §3 hinter §4 (Eisen → Eimer) blockiert.** Stand 08:29 liegen **3 `iron_ingot`**
-      im Inventar — der Eimer ist nur noch ein Craft entfernt. Alternative ohne Eimer: Beet auf y62
+      **Damit ist §3 hinter §4 (Eisen → Eimer) blockiert.** Stand 08:32 ist der **Eimer gecraftet**
+      (3 Eisen verbraucht) — aber Wasser-Schöpfen mit `/use` funktioniert noch nicht (§4, offen).
+      Alternative ohne Eimer: Beet auf y62
       direkt an den Teich (Wasser bei `672/62/−492…−493`) — dort ist aber keine 5×5-Fläche frei
       (nur 3 Spalten Gras, x669…671 / z−491…−486), also Terrainarbeit.
       **Mod-Fähigkeit ergänzt (Jar 07:37):** Rezept `minecraft:wooden_hoe` (Planks 0/1, Sticks 4/7).
@@ -188,6 +189,18 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
       half. Der Tunnel braucht eine Treppe nach oben (offener Punkt, nicht in diesem Lauf).
 - [ ] Kies abbauen bis Feuerstein (Flint), `flint_and_steel` craften (1 Eisen + 1 Flint)
 - [ ] Eimer craften (3 Eisen), Lava schöpfen, Wasser daneben gießen → Obsidian
+      **Eimer steht (08:32, RCON):** Rezept `minecraft:bucket` (Slots 0/2/4, 3 `iron_ingot`) in die
+      Rezept-Tabelle ergänzt (Jar 08:30), am Tisch `673/62/−488` gecraftet; RCON-Inventar
+      `minecraft:bucket: 1` in Slot 0, die 3 Barren sind verbraucht.
+      **Aber Wasser-Schöpfen geht mit `/use` nicht:** 8 Versuche (beide Quelle-Blöcke
+      `672/62/−492` und `−493`, beide per RCON `water[level=0]` bestätigt; Abstand 1,9–3,8 Blöcke,
+      Sneak per `/stop` gelöst, nach Dienst-Restart voller Inventar-Sync) — der Eimer bleibt leer
+      (RCON `SelectedItem` = `minecraft:bucket`, Inventar unverändert). Diagnose offen: `/use`
+      übergibt einen konstruierten `BlockHitResult` (Center + `Direction.UP`); der Client sagt die
+      Benutzung des `BucketItem` damit offenbar nicht vorher und der Server füllt nicht. Nächster
+      Ansatz: im Mod einen echten Spieler-Raycast (`player.pick(reach, 1.0, false)`) verwenden oder
+      einen dedizierten `/bucket/fill`-Pfad (Wasserzelle → Ziel-Block-Lookup) — dann Eimer füllen,
+      Beet-Mitte `677/63/−482` ausheben und dort ausgießen.
       (alternativ: 10 Obsidian mit Diamant-Pickaxe — nur wenn Diamanten gefunden)
 - [ ] Rahmen 4×5 aus Obsidian bauen, mit Feuerzeug anzünden
 - Beweis: `execute if block <rahmen> minecraft:obsidian`; `execute if block <portal> minecraft:nether_portal`

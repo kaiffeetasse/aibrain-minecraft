@@ -883,6 +883,14 @@ public final class ConnectorClient implements ClientModInitializer {
 			case "minecraft:furnace" -> {
 				for (int slot : new int[]{0, 1, 2, 3, 5, 6, 7, 8}) plan.add(new Object[]{slot, "cobblestone"});
 			}
+			// Eimer: 3 Eisenbarren im U (Slots 0, 2, 4) -> 1 Eimer.
+			case "minecraft:bucket" -> {
+				for (int slot : new int[]{0, 2, 4}) plan.add(new Object[]{slot, "iron_ingot"});
+			}
+			case "minecraft:iron_pickaxe" -> {
+				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "iron_ingot"});
+				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
+			}
 			default -> {
 				// Jede Holzart: jungle_log ergibt jungle_planks (Dschungelrand-Welt).
 				if (item.endsWith("_planks")) plan.add(new Object[]{0, "log"});
