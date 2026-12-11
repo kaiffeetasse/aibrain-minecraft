@@ -22,6 +22,15 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
 
 ## Offen
 
+- [ ] **F-017** (P1) **Client startet viel zu oft neu — 33 Neustarts am 11.12. alone.** `journalctl -u
+      aibrain-client | grep -c "Started aibrain-client"` = 33, mit Crash-Schleifen um 00:18–00:26
+      (fünf Starts in acht Minuten) und 08:25–08:33 (vier). Jeder Start ist für einen Zuschauer ein
+      Positionssprung (F-016) und unterbricht die Aufgabe. **Auftrag:** Startursache je Neustart
+      klassifizieren (Watchdog-Restart, Absturz, Deploy), Watchdog nur bei echtem „nicht im Spiel"
+      über zwei Messungen eingreifen lassen, Crash-Loops mit Backoff; Zähler in den Morgenbericht.
+      **Abnahme:** ≤ 3 Neustarts pro Tag ohne Deploy, 0 Crash-Schleifen.
+      Quelle: Messung 11.12. (33 Starts).
+
 - [ ] **F-016** (P0) **Dienst-Restart wirkt wie ein Teleport.** Belegt 11.12.: Client-Restart um 11:55 und
       12:03 (Jar-Deploy im Lauf 11:53), Position vor/nach identisch `678.50/64/-491.50` — der Bot
       steht nach dem Reconnect **sofort wieder da, ohne zu laufen**. Wer zusieht, sieht einen Sprung,
