@@ -231,6 +231,9 @@ def main() -> int:
         f"-Djava.library.path={root / 'natives'}",
         f"-Dconnector.port={args.port}",
         f"-Dconnector.bind={args.bind}",
+        # F-041: eigene Platzierungen ueberleben den Neustart, sonst tunnelt der
+        # A*-Dig-Pfad wieder durch die selbst geflickten Wandzellen (F-023).
+        f"-Daibrain.ownBlocks={game_dir / 'own-blocks.txt'}",
     ]
     if args.server:
         command.append(f"-Dconnector.server={args.server}")

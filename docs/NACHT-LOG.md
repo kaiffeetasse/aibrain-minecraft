@@ -1541,3 +1541,23 @@ terminated/crash und meldet Starts je Stunde + Crash-Schleifen. **Echter Lauf 11
 
 **Nächster Lauf (nach Login):** F-045/F-046 live belegen (Lava-Eimer + Guss-Zelle), dann F-044-Stollen
 zum tiefen See `657/-8/-468`, Rahmen gießen; parallel F-003-Kies-Suche live prüfen.
+
+## 21:00–21:15 · F-048 bleibt P0 (Mensch), offline F-041 persistiert
+**Live-Lage unverändert:** `/state` auf :18799 antwortet nicht, `systemctl show aibrain-client` →
+`failed / ExecMainStatus=3 / NRestarts=0`, `python3 scripts/mc_token.py --check` →
+`ABGELAUFEN … 401 … refresh_token: NEIN`. Erneut nach Fremdkonten gesucht: `ipro` (100.68.203.27)
+Port 22 **Connection timed out** (nicht erreichbar), pils-Container ohne Launcher-Konten, der
+`superanii`-Eintrag der Web-App hat `refreshToken: ""` und sein `accessToken` (expiresAt 17:30)
+antwortet auf `/minecraft/profile` mit **401**. Damit kein autonomer Weg zum Token.
+
+**Offline gebaut: F-041 (eigene Blöcke überleben den Neustart).** Neu `OwnBlockStore` (Klartext-Datei),
+`Terrain.protect` schreibt jede bestätigte Platzierung, `ensureOwnBlocksLoaded()` lädt beim ersten
+`isProtected`; `launch_fabric.py` reicht `-Daibrain.ownBlocks=<game_dir>/own-blocks.txt`.
+`./gradlew -p connector/mod test build` → **16 Tests ok** (5 neue), Jar 21:02 nach
+`connector/client/mods/` kopiert, Datei mit den 4 dokumentierten Diorite-Flicken vorbelegt.
+**Ehrlich:** kein Live-Beweis (kein Client), F-041 bleibt offen; kein `/goto`, kein Bau, keine
+`bauabnahme`/`task_review` in diesem Lauf.
+
+**Nächster Lauf (nach dem einen Login):** `ms_login.py` → Dienst starten, dann F-045/F-046 live
+belegen (Lava-Eimer + echte Guss-Zelle), F-041 per `/place`+Neustart+`/goto` beweisen, danach
+F-044-Stollen zum tiefen See `657/-8/-468`.

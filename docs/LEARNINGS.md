@@ -1938,3 +1938,9 @@ Fließende Lava + Wasser = Bruchstein, nicht Obsidian. Regel: vor jedem Gussplan
 Regel: jede Startzeile mit der *folgenden* Exit-Zeile paaren (Status 3 = Token, 143 = SIGTERM,
 `Deactivated` = 0) und gegen die Restart-Log-Zeit ±120 s auf `deploy` prüfen — erst dann zählen;
 ein Start ohne Exit-Zeile ist `running`, nicht „ok".
+
+## 2026-12-11 · Prozess-Zustand ist kein Welt-Zustand
+`Terrain.OWN_BLOCKS` schützte eigene Platzierungen nur bis zum nächsten Restart — danach war der
+Diorite-Flicken in der Wand wieder grab-bar (F-041). Regel: jede Schutz-/Zustandsmenge, die eine
+Welt-Eigenschaft abbildet (eigene Blöcke, Türen, Bassin), beim Setzen auf Platte schreiben und beim
+Join laden; nur *reiner* Laufzeit-Kram (Pfad, Queue) darf im Prozess leben.

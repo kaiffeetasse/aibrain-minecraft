@@ -1006,7 +1006,19 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       (z. B. `state/own-blocks.txt`) und beim Join laden, oder zusätzlich alle Zellen aus
       `state/*.jsonl`-`placed`-Zeilen nachziehen. Beweis: Zelle setzen, Dienst neu starten, `/goto` mit Ziel
       hinter der Zelle → Zelle bleibt stehen.
-      Quelle: Nachtbau 11.12. 17:58.
+      **Stand 11.12. 21:10 — persistiert (Jar gebaut, 5 neue Tests), Live-Beweis fehlt (F-048):**
+      neu `OwnBlockStore` (Klartext, eine Blockposition je Zeile) lädt die Zellen beim ersten
+      `isProtected` (also Join/Planung) und `Terrain.protect` hängt jede bestätigte Platzierung an;
+      `launch_fabric.py` setzt `-Daibrain.ownBlocks=<game_dir>/own-blocks.txt` (Dienst-GameDir =
+      `connector/client`). Beleg offline: `./gradlew -p connector/mod test build` → **16 Tests ok**
+      (5 davon `OwnBlockStoreTest`: Roundtrip, fehlende Datei, kaputte Zeilen, Elternordner, Property),
+      Jar 21:02 nach `connector/client/mods/` kopiert (greift beim nächsten Start).
+      Datei vorbelegt mit den vier dokumentierten Diorite-Flicken `676/64–65/-488`, `680/64–65/-491`
+      (waren laut F-023/F-033 per `/place` gesetzt, fallen aus `built()` heraus).
+      **Ehrlich offen:** kein `/goto` durch die Wand nach Neustart als Beweis möglich, weil der Client
+      seit 19:22 nicht im Spiel ist (F-048 = abgelaufener MS-Token, `mc_token.py --check` 21:00 →
+      `ABGELAUFEN … refresh_token: NEIN`); Häkchen erst mit RCON-Beleg.
+      Quelle: Nachtbau 11.12. 21:10.
 
 ## Erledigt
 

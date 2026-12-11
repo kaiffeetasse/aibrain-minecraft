@@ -23,13 +23,28 @@ interface Terrain {
 	 */
 	java.util.Set<Long> OWN_BLOCKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+	/** Einmal geladen, danach false — die Datei waechst nur, wird nie neu gelesen. */
+	java.util.concurrent.atomic.AtomicBoolean OWN_LOADED = new java.util.concurrent.atomic.AtomicBoolean(false);
+
 	/** A confirmed placement is off-limits for pathfinding digs. */
 	static void protect(BlockPos p) {
-		if (p != null) OWN_BLOCKS.add(p.asLong());
+		if (p == null) return;
+		OWN_BLOCKS.add(p.asLong());
+		// F-041: auch auf Platte, damit ein Neustart die eigenen Flicken nicht wieder
+		// grab-bar macht (Diorite faellt aus built() heraus).
+		OwnBlockStore.append(OwnBlockStore.configuredPath(), p.asLong());
 	}
 
 	static boolean isProtected(BlockPos p) {
+		ensureOwnBlocksLoaded();
 		return OWN_BLOCKS.contains(p.asLong());
+	}
+
+	/** Holt die persistierten Zellen einmal pro Prozess nach (Join oder erste Abfrage). */
+	static void ensureOwnBlocksLoaded() {
+		if (OWN_LOADED.compareAndSet(false, true)) {
+			OWN_BLOCKS.addAll(OwnBlockStore.load(OwnBlockStore.configuredPath()));
+		}
 	}
 
 	static void clearProtected() {
