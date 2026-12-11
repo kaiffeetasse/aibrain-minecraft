@@ -4754,3 +4754,7 @@
 {"ts": "2026-12-11T21:55:15.070", "command": "execute if block 658 -8 -467 minecraft:lava[level=0]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 658 -8 -467 minecraft:lava[level=0]"}
 {"ts": "2026-12-11T21:55:15.251", "command": "execute if block 660 -8 -467 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 660 -8 -467 minecraft:air"}
 {"ts": "2026-12-11T21:55:15.408", "command": "execute if block 656 -7 -467 minecraft:stone", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 656 -7 -467 minecraft:stone"}
+{"ts": "2026-12-11T22:00:56.414", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T22:01:05.670", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T22:03:53.932", "command": "forceload remove 636 -486 692 -444", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py forceload remove 636 -486 692 -444"}
+{"ts": "2026-12-11T22:03:54.104", "command": "forceload query", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py forceload query"}

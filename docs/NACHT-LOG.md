@@ -1622,3 +1622,26 @@ Belege: `execute if block 656 -8 -467 minecraft:lava[level=0]` → *Test passed*
 
 **Nächster Lauf (nach dem einen Login):** F-045/F-046 live (Lava-Eimer, echte Guss-Zelle), F-041
 (`/place` + Neustart + `/goto`), F-008 (Wasser-Überquerung), dann F-050-Quellenzensus vor jeder Treppe.
+
+## 22:00–22:10 · F-048 unverändert (Token, Mensch); Lavasee-Quellenzensus komplett (F-050) — 1 Quelle in 4.625 Zellen
+**Live-Lage (22:01, ehrlich):** `curl :18799/state` und `/inventory` → keine Antwort (kein Prozess);
+`systemctl show aibrain-client` → `ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`;
+`python3 scripts/mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`; RCON `list` → 0 Spieler.
+Konten-Quellen erneut geprüft: `ipro` (iMac, martin) ist diesmal erreichbar, hat aber **keine**
+`launcher_accounts.json`/`msa_credentials.bin` ⇒ keine Token-Quelle. Kein Live-Bau, keine
+`bauabnahme`/`task_review` in diesem Lauf (F-048 = einmaliger Device-Code-Login durch den Menschen).
+
+**Gemessen (nur RCON, ohne Client):** Raster x650…686 / z−476…−452 / y−10…−6 = **4.625 Zellen** mit
+`forceload add 650 -476 686 -452` (116 s, 22,6 ms/Befehl, 0× „not loaded") → **25 Lavazellen**
+(y−10: 14, y−9: 5, y−8: 6), davon **genau 1 Quelle**: `execute if block 656 -8 -467 minecraft:lava[level=0]`
+→ *Test passed*, alle 24 anderen `level=0` → *Test failed* (fließend). Danach `forceload remove` +
+`forceload query` → **„No force loaded chunks"**.
+
+**Neue Geometrie (korrigiert F-047):** `657/-8/-466` ist `air` auf festem Boden (`657/-9/-466` fest),
+Abstand zur Quelle ≈1,5 Blöcke — die Quelle ist also bequem erreichbar, nicht „nur auf 4 Blöcke".
+Raster y−8/z−466 = `###......` ab x654 (Quelle x656, offen ab x657).
+
+**Folge (in OFFEN.md eingetragen):** Quellendichte ≈1 je 25 Lavazellen (y28-Pool 1/9) ⇒ im vermessenen
+Bereich gibt es **keine 10 Quellen**; ein 10-Zellen-Rahmen braucht eine erneuerbare Lavaquelle
+(Tropfstein + Kessel) oder Diamanten für den vorhandenen Obsidian. Vor dem 140-Block-Stollen (F-044)
+erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt offen.

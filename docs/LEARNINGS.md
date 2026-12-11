@@ -1969,3 +1969,9 @@ Mit 0 Spielern entlädt der Server die Chunks; `execute if block …` antwortet 
 Regel: vor Blockmessungen ohne Client per RCON `forceload add <x1> <z1> <x2> <z2>`, jede Antwort auf
 „not loaded" prüfen (nicht als Blockwert zählen), danach `forceload remove` und `forceload query`
 → „No force loaded chunks" als Beweis, dass nichts geladen bleibt.
+
+## 2026-12-11 · Quellendichte messen, nicht Zellen zählen — 25 Lavazellen ≠ 25 Obsidian
+Volles Raster (4.625 Zellen) um den tiefen See ergab 25 Lavazellen, aber genau 1 `level=0`-Quelle
+(y28-Pool: 1 von 9). Regel: Baupläne, die „n Quellen" brauchen, erst mit einem Raster-Zensus über das
+ganze Fenster belegen (jede Zelle `lava[level=0]` prüfen, Trefferzahl nennen) — und bei zu geringer
+Dichte die Alternative (Tropfstein+Kessel = erneuerbare Quelle, Diamantenwerkzeug) vor dem Graben prüfen.

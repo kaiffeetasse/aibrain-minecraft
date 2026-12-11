@@ -116,6 +116,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `650/28/−493`.
       **Beweis:** Liste der Quellen mit Koordinaten, ≥10× `execute if block <q> minecraft:lava[level=0]` → *Test passed*.
       Quelle: Nachtbau 11.12. 21:55.
+      **Stand 11.12. 22:05 — Zensus über das ganze Fenster: 25 Lavazellen, weiterhin genau 1 Quelle.** Ohne Client
+      (`/scan` tot) per RCON-Raster gemessen: `forceload add 650 -476 686 -452`, dann
+      `execute if block <x> <y> <z> minecraft:lava` für x650…686 / z−476…−452 / y−10…−6 (**4.625 Zellen**,
+      116 s, 0× „not loaded"), Treffer 25 (y−10: 14, y−9: 5, y−8: 6) → `… minecraft:lava[level=0]` nur für
+      **`656/−8/−467`** *Test passed*, alle anderen *Test failed* (fließend). Danach
+      `forceload remove` + `forceload query` → „No force loaded chunks" (nichts bleibt geladen).
+      **Korrektur zur Reichweite (F-047):** die Quelle ist **nicht** nur auf 4 Blöcke erreichbar — direkt
+      südöstlich liegt Standraum auf y−8: `657/−8/−466` ist `air` mit festem Boden (`657/−9/−466` fest),
+      Raster y−8/z−466 = `###......` ab x654 (Quelle x656, offen ab x657). Abstand zur Quelle ≈1,5 Blöcke.
+      **Folge für F-043/F-044:** die Dichte ist ~1 Quelle je 25 Lavazellen (hier 1/25, y28-Pool 1/9) — im
+      vermessenen Bereich gibt es **keine 10 Quellen**. Ein 10-Zellen-Rahmen ist nur über eine erneuerbare
+      Quelle möglich (Tropfstein + Kessel über einer Lavaquelle) oder über Diamanten für den vorhandenen
+      Obsidian; beides prüfen, bevor weitere 140 Blöcke Stollen gegraben werden. Quelle: Nachtbau 11.12. 22:05.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
@@ -165,6 +178,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Beleg 19:28: Bot `651.30/31/-492.5`, Quelle `650/28/-493` (Distanz ~3,3 horizontal, 3 y) →
       `{"ok":false,"detail":"zu weit weg"}`. Für den Guss muss der Bot auf `651/30/-493` stehen (y30),
       dann liegt die Quelle in Reichweite; noch nicht getestet. Quelle: Nachtbau 11.12. 19:28.
+      **Nachtrag 11.12. 22:05 — die y28-Quelle ist verbraucht (F-046), die nächste Quelle hat einen besseren
+      Standplatz:** für `656/−8/−467` liegt der Standort `657/−8/−466` (bzw. `658/−8/−466`) direkt daneben
+      (RCON-Raster, Abstand ≈1,5 Blöcke, Boden fest) — der alte „zu weit weg"-Fall sagt also nichts über
+      diese Quelle aus. Live-Test steht wegen F-048 aus. Quelle: Nachtbau 11.12. 22:05.
 
 - [ ] **F-043** (P1) **Obsidian ist mit dem vorhandenen Werkzeug nicht abbaubar — der Portalrahmen kann nicht „gebaut" werden, nur vor Ort gegossen.**
       Befund 11.12. 18:50: beste Werkzeuge sind `wooden_pickaxe` (die Stein-Spitzhacke ist weg), Obsidian
