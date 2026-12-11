@@ -54,6 +54,7 @@ Companion mit einem Klick bereitsteht.
 | **C2 — Persönlichkeit** | Name, Skin und Tonfall wählbar (hilfsbereit, frech, still). Proaktiv, aber nicht nervig: warnt vor dem Creeper, schlägt Aufgaben vor | Drei Persönlichkeiten unterscheiden sich im Chat erkennbar, ohne die Aufgaben zu verschlechtern |
 | **C3 — Bauen nach Vorlage** | Schematic/Litematica importieren, Material berechnen, sammeln, bauen. Später Entwürfe aus einer Beschreibung | Eine importierte Vorlage steht blockgenau (per Weltvergleich geprüft) |
 | **C4 — Bot-Teams** | Mehrere Companions mit Rollen (Miner, Farmer, Baumeister, Wache), Materialübergabe, gemeinsame Skill-Bibliothek | Zwei Bots erledigen eine geteilte Aufgabe schneller als einer |
+| **C5 — Politur (zuletzt)** | Flüssige Bewegung statt Zucken, Blickführung, gesendete Abbau- und Platzier-Animationen, sichtbarer Werkzeugwechsel, ruhiges Warten. Details und Abnahmekriterien: **[POLISH-BACKLOG.md](POLISH-BACKLOG.md)** (POL-1 … POL-8) | Ein Zuschauer-Client sieht einen Spieler, keine Figur, die Blöcke aus der Ferne verschwinden lässt (20-Hz-Messung + Paket-Mitschnitt) |
 
 ---
 
