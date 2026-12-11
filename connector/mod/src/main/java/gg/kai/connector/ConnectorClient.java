@@ -349,6 +349,8 @@ public final class ConnectorClient implements ClientModInitializer {
 				});
 				respond(exchange, "{\"ok\":true}");
 			});
+			server.createContext("/close", exchange -> respond(exchange, onClientThread(() -> closeScreen())));
+
 			server.createContext("/stop", exchange -> {
 				Minecraft client = Minecraft.getInstance();
 				client.execute(() -> {
@@ -799,7 +801,10 @@ public final class ConnectorClient implements ClientModInitializer {
 				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "cobblestone"});
 				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
 			}
-			default -> { }
+			default -> {
+				// Jede Holzart: jungle_log ergibt jungle_planks (Dschungelrand-Welt).
+				if (item.endsWith("_planks")) plan.add(new Object[]{0, "log"});
+			}
 		}
 		return plan;
 	}
@@ -861,6 +866,14 @@ public final class ConnectorClient implements ClientModInitializer {
 		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
 		client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
 		return "{\"ok\":true,\"menu\":\"" + client.player.containerMenu.getClass().getSimpleName() + "\"}";
+	}
+
+	/** Close the open container so mining and movement get input again. */
+	private static String closeScreen() {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player != null) player.clientSideCloseContainer();
+		return "{\"ok\":true}";
 	}
 
 	private static String startCraft(String item, int count) {

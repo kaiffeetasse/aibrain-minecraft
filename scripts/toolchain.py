@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 import urllib.parse
 import urllib.request
@@ -19,6 +20,7 @@ BASE = "http://127.0.0.1:18799"
 LOG_BLOCKS = ["minecraft:oak_log", "minecraft:birch_log", "minecraft:spruce_log",
               "minecraft:acacia_log", "minecraft:jungle_log", "minecraft:dark_oak_log",
               "minecraft:mangrove_log", "minecraft:cherry_log"]
+PLANK_BLOCKS = [log.replace("_log", "_planks") for log in LOG_BLOCKS]
 
 
 def call(path: str, **params) -> dict:
@@ -129,25 +131,58 @@ def craft(item: str, times: int = 1) -> bool:
     if not started.get("ok"):
         print(f"[craft] {item}: {started.get('detail')}", flush=True)
         return False
+    status = {}
     end = time.time() + 40 + times * 10
     while time.time() < end:
         status = call("/craft/status")
         if not status.get("active"):
             break
         time.sleep(0.5)
-    ok = count(item) > before
+    gained = count(item) - before
+    made = int(status.get("made") or 0)
+    if not status.get("active"):
+        # Tisch-Menü schließen, sonst nimmt der Client keine Grabe-/Lauf-Eingaben an.
+        call("/close")
+    if gained <= 0 and made > 0:
+        # Der Mod hat gecraftet, aber etwas anderes: meist ein falsches Rezeptmuster
+        # (z.B. 2 Planks + 2 Sticks = Holz-Hacke statt Pickaxe).
+        print(f"[craft] {item}: FALSCHES ERGEBNIS, {made}x etwas anderes gecraftet", flush=True)
+        return False
+    ok = gained > 0
     print(f"[craft] {item}: {before} -> {count(item)} ({status.get('detail')})", flush=True)
     return ok
 
 
+def planks_id() -> str:
+    """Planks passend zum Holz im Inventar (Eichenauftrag auf Dschungelstamm ergibt
+    jungle_planks — sonst zählt kein count())."""
+    best, best_have = "", 0
+    for log, plank in zip(LOG_BLOCKS, PLANK_BLOCKS):
+        have = count(log)
+        if have > best_have:
+            best, best_have = plank, have
+    return best
+
+
+def count_planks() -> int:
+    return sum(count(plank) for plank in PLANK_BLOCKS)
+
+
 def ensure_table() -> tuple[int, int, int] | None:
-    """Craftet einen Tisch und stellt ihn neben den Spieler."""
+    """Craftet einen Tisch und stellt ihn neben den Spieler — nutzt zuerst einen Tisch in der Nähe."""
+    nearby = call("/scan", block="minecraft:crafting_table", radius=8, limit=1)
+    if nearby.get("pos"):
+        spot = nearby["pos"][0]
+        call("/use", x=spot[0], y=spot[1], z=spot[2])
+        time.sleep(0.8)
+        print(f"[table] nutze vorhandenen Tisch bei {spot[0]},{spot[1]},{spot[2]}", flush=True)
+        return spot[0], spot[1], spot[2]
     if count("minecraft:crafting_table") == 0 and not craft("minecraft:crafting_table"):
         return None
     held = call("/hold", item="minecraft:crafting_table")
     if not held.get("ok"):
         return None
-    pos = [int(v) for v in state().get("pos", [0, 64, 0])]
+    pos = block_pos()
     for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         placed = call("/place", x=pos[0] + dx, y=pos[1], z=pos[2] + dz)
         if placed.get("ok"):
@@ -174,12 +209,20 @@ def ensure_wood(needed_logs: int = 2) -> bool:
     return sum(count(block) for block in LOG_BLOCKS) >= needed_logs
 
 
+def block_pos() -> list[int]:
+    """Blockkoordinate des Spielers: floor, nicht int() — int(-488.7) waere -488,
+    der Block ist aber -489 (Fehler beim Schacht unter negativen Koordinaten)."""
+    pos = state().get("pos") or [0, 64, 0]
+    return [math.floor(pos[0]), math.floor(pos[1]), math.floor(pos[2])]
+
+
 def dig_shaft(depth: int = 30) -> int:
     """Senkrechter Schacht: Block unter den Füßen abbauen, ein Stück fallen, weiter.
     Stoppt bei Wasser/Lava unter sich (ein Spieler gräbt nicht blind in Lava)."""
     dug = 0
+    call("/close")
     for _ in range(depth):
-        pos = [int(v) for v in state().get("pos", [0, 64, 0])]
+        pos = block_pos()
         below = call("/block", x=pos[0], y=pos[1] - 1, z=pos[2])
         if below.get("passable"):
             time.sleep(0.5)
@@ -202,12 +245,23 @@ def dig_shaft(depth: int = 30) -> int:
 def ensure_pickaxe() -> bool:
     if count("minecraft:wooden_pickaxe") or count("minecraft:stone_pickaxe"):
         return True
-    if not ensure_wood(2):
+    if not ensure_wood(3):
         print("[pickaxe] kein Holz gefunden", flush=True)
         return False
-    # 2 Logs -> 8 Planks; 2 Planks -> Sticks; 4 Planks -> Tisch; 3 Planks + 2 Sticks -> Pickaxe
-    craft("minecraft:oak_planks", 2)
-    craft("minecraft:stick", 1)
+    # 3 Stämme -> 12 Planks; Bedarf: 2 Sticks (2 Planks) + Tisch (4) + Pickaxe (3).
+    # Mit nur 2 Stämmen (8 Planks) kommt 2 Planks + 2 Sticks = Holz-Hacke heraus.
+    wood = planks_id()
+    if not wood:
+        print("[pickaxe] kein Stamm im Inventar", flush=True)
+        return False
+    logs_left = sum(count(block) for block in LOG_BLOCKS)
+    while count_planks() < 12 and logs_left > 0:
+        if not craft(wood, 1):
+            break
+        logs_left -= 1
+    if count("minecraft:stick") < 2 and not craft("minecraft:stick", 1):
+        print("[pickaxe] keine Sticks", flush=True)
+        return False
     table = ensure_table()
     if not table:
         print("[pickaxe] kein Tisch", flush=True)
@@ -215,7 +269,8 @@ def ensure_pickaxe() -> bool:
     call("/use", x=table[0], y=table[1], z=table[2])
     time.sleep(0.8)
     ok = craft("minecraft:wooden_pickaxe", 1)
-    call("/chat", text="Ich habe jetzt eine Holzspitzhacke.")
+    if ok:
+        call("/chat", text="Ich habe jetzt eine Holzspitzhacke.")
     return ok
 
 

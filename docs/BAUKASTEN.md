@@ -7,8 +7,13 @@ Reihenfolge ist Pflicht — jedes Ziel baut auf dem vorherigen auf. Nach jedem
 Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und Inventar.
 
 ## 1. Werkzeug (Voraussetzung für alles)
-- [ ] 2–4 Stämme → Planks → Sticks → Tisch → **Holz-Pickaxe** (`scripts/toolchain.py --pickaxe`)
+- [x] 2–4 Stämme → Planks → Sticks → Tisch → **Holz-Pickaxe** (`scripts/toolchain.py --pickaxe`)
+      Beleg 01:04: Inventar `minecraft:wooden_pickaxe: 1` (aus 3 jungle_log), Serverchat
+      „Ich habe jetzt eine Holzspitzhacke." — Fixes: jungle_planks-Rezept (Mod), Plank-Budget
+      3 Stämme statt 2 (2 Stämme ergaben 2 Planks + 2 Sticks = **Holz-Hacke**), /close nach Craft.
 - [ ] Schacht 25–30 Blöcke → **Stein** (`scripts/toolchain.py --stone 10`)
+      Stand 01:08: Bot steht in einer Wasserzelle (672/62/-489 = water), Schacht dort = Flutung.
+      Erst an Land gehen, dann graben. floor()-Fix für negative Koordinaten ist drin.
 - [ ] Stein-Pickaxe + Holz-Schwert craften
 - Beweis: Inventar enthält `wooden_pickaxe` / `stone_pickaxe`; Serverchat „Fertig: …"
 
