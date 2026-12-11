@@ -177,14 +177,22 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       dadurch 4 Zellen nicht eggbar; `677/63/−482` las `water[level=8]`; Hacke zerbrach; bei `z=−478`
       Oberfläche y64. → Feld nach Süden auf `z−481…−477` verschoben und Wasser als **Quelle** in die
       Mitte gesetzt (siehe oben).
-- [ ] Samen aus Gras (kurzes Gras abbauen) einsammeln
-      **Jetzt dringend:** die 2 `wheat_seeds` aus dem Inventar sind verpflanzt (siehe unten) —
-      das Beet hat 22 leere Zellen. `wheat_seeds` droppen aus `short_grass`/`tall_grass`
-      (Client-`/scan` block=minecraft:short_grass im Umfeld, Abbau per `/mine`, Drop einsammeln).
-- [ ] Samen auf Farmland pflanzen
-      **Teil-Beleg 09:32:** 2 `wheat_seeds` (`/hotbar`) per `/use` auf `675/64/−481` und
-      `676/64/−481` gepflanzt — RCON `execute if block … minecraft:wheat` → beide „Test passed"
-      (Weizen steht als junger Block auf dem Farmland, 22 Zellen noch frei).
+- [x] Samen aus Gras (kurzes Gras abbauen) einsammeln
+      **09:55 FERTIG, per RCON belegt:** 22 `wheat_seeds` aus **173 abgebauten `short_grass`**
+      gesammelt (Drop-Rate gemessen ≈ 1/7,9 — passt zu 1/8). Vorgehen: Client-`/scan`
+      block=minecraft:short_grass (166 Treffer im 16er-Radius, kein `tall_grass`), dann je Block
+      `/mine` + **auf die abgebaute Zelle laufen** (sonst despawnt der Drop); Werkzeug
+      `scripts/seed_hunt.py` (neu). Inventar (RCON) vorher 0 Samen, nachher 22.
+      Einige Ziele blieben offen (`arrived`/`stuck`, Hangstufe y66 bzw. „no progress") — nicht
+      verschüttet, nur unerreichbar; egal, die Rate reichte.
+- [x] Samen auf Farmland pflanzen
+      **09:59 FERTIG, 24/24 per RCON belegt:** `execute if block <x> 64 <z> minecraft:wheat`
+      → **24 von 24** „Test passed" (0 failed) auf x675…679 / z−481…−477; Wasserzelle
+      `677/63/−479` weiter `water[level=0]` (passed). Werkzeug `scripts/plant_wheat.py` (neu):
+      `/hotbar?item=minecraft:wheat_seeds&slot=0`, dann `/use` je Zelle (Oberseite), Prüfung per
+      RCON; die letzte Zelle `679/64/−477` war von der Beet-Mitte „zu weit weg" → Bot auf
+      `678/64/−478` gestellt, dann gepflanzt. 0 Samen übrig. Serverchat „Das Beet ist voll:
+      24 von 24 Zellen mit Weizen bepflanzt …" (`ok:true`).
 - Beweis: `execute if block <mitte> minecraft:water`; 3× `execute if block … minecraft:wheat`
 
 ## 4. Nether-Portal (10 Obsidian + Feuerzeug)

@@ -635,3 +635,34 @@ Die einzige durchgehend flache y63-Fläche ist `x675…679 / z−481…−477`, 
 nächster Lauf: `short_grass`/`tall_grass` im Umfeld per `/scan` finden, abbauen, Drops einsammeln
 (Kurzgras droppt `wheat_seeds` mit 1/8). Danach 22× pflanzen. §4 (Kies/Flint → Feuerzeug) steht
 weiter aus. Laufzeit ~16 min.
+
+## 09:49–10:05 Lauf: §3 komplett — Samen aus Kurzgras, Beet 24/24 bepflanzt (RCON-belegt)
+
+Ziel: erster offener Punkt aus BAUKASTEN §3 — „Samen aus Gras einsammeln", danach „Samen auf
+Farmland pflanzen". Farmland stand bereits (24/24, Wasserquelle `677/63/−479`).
+
+**Seed-Hunt (`scripts/seed_hunt.py`, neu):** Client-`/scan block=minecraft:short_grass` zeigte
+**166 Kurzgras-Blöcke im 16er-Radius** rund ums Beet (`tall_grass`: 0). Je Block `/mine` + danach
+**auf die abgebaute Zelle laufen** (der Drop despawnt sonst nach 5 min); Seed-Zählung nur per
+RCON `data get entity SuperAnii Inventory` (`/inventory` bleibt unzuverlässig).
+Drei Läufe: 10 + 73 + 90 = **173 Kurzgras abgebaut** (14 Ziele unerreichbar: `arrived`/`stuck` an
+der Hangstufe y66, `no progress`) → **22 `wheat_seeds`**, Rate ≈ 1/7,9 (theoretisch 1/8).
+Ein Lauf endete bei `698/66/−465`; Rückweg per `/goto 676/64/-480` (45 s) statt `tp`.
+**Fehler beim ersten Start:** Skript las `AIBRAIN_MC_RCON_PASS`, die Env-Datei heißt
+`AIBRAIN_MC_RCON_PASSWORD` → KeyError; Fix im Skript (beide Namen akzeptiert).
+
+**Pflanzen (`scripts/plant_wheat.py`, neu):** `/hotbar?item=minecraft:wheat_seeds&slot=0`, dann
+`/use` je Beet-Zelle (Oberseite), Prüfung nach jedem Klick per RCON. 21 Zellen direkt gepflanzt;
+die letzte (`679/64/−477`) war von der Beet-Mitte „zu weit weg" → Bot auf `678/64/−478`, dann ok.
+0 Samen übrig.
+
+**Belege (RCON, live):**
+- `execute if block <x> 64 <z> minecraft:wheat` → **24/24 „Test passed"**, 0 failed
+- `execute if block 677 63 -479 minecraft:water[level=0]` → „Test passed"
+- Inventar: 22 Seeds vorher 0, nachher 0 (alle verbraucht)
+- Serverchat (`/chat`, ok:true): „Das Beet ist voll: 24 von 24 Zellen mit Weizen bepflanzt.
+  Die Samen habe ich aus Kurzgras gesammelt."
+
+**Ehrlich offen:** §4 (Kies → Flint → Feuerzeug, Lava schöpfen → Obsidian → Portal) steht weiter
+aus; der Tunnel hat weiter keinen Treppen-Ausstieg (letzter Lauf: `tp` als Infrastruktur nötig).
+Laufzeit ~16 min. Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.
