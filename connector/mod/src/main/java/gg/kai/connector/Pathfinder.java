@@ -103,7 +103,8 @@ final class Pathfinder {
 				if (closed.contains(next.feet())) {
 					continue;
 				}
-				double nextCost = cost.get(current.pos) + 1.0 + digCost(terrain, next.dig());
+				double nextCost = cost.get(current.pos) + terrain.enterCost(next.feet())
+					+ digCost(terrain, next.dig());
 				if (nextCost >= cost.getOrDefault(next.feet(), Double.MAX_VALUE)) {
 					continue;
 				}
@@ -218,7 +219,8 @@ final class Pathfinder {
 	}
 
 	static boolean walkable(Terrain terrain, BlockPos pos) {
-		return terrain.passable(pos) && terrain.passable(pos.above()) && terrain.supported(pos.below());
+		return (terrain.passable(pos) && terrain.passable(pos.above()) && terrain.supported(pos.below()))
+			|| terrain.swimmable(pos);
 	}
 
 	/** Spiral search for the closest standable node around {@code center}. */
@@ -236,6 +238,31 @@ final class Pathfinder {
 					for (int dy = 1; dy >= -2; dy--) {
 						BlockPos candidate = center.offset(dx, dy, dz);
 						if (walkable(terrain, candidate)) {
+							return candidate;
+						}
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * F-008: nächster **trockener** Standplatz. {@link #nearestWalkable} würde im
+	 * Wasser die eigene Wasserzelle zurückgeben — beim Uferwechsel wäre das Ziel
+	 * die Pfütze selbst und der Bot schwimmt im Kreis.
+	 */
+	static BlockPos nearestDry(Terrain terrain, BlockPos center, int radius) {
+		for (int r = 0; r <= radius; r++) {
+			for (int dx = -r; dx <= r; dx++) {
+				for (int dz = -r; dz <= r; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+						continue;
+					}
+					for (int dy = 1; dy >= -2; dy--) {
+						BlockPos candidate = center.offset(dx, dy, dz);
+						if (terrain.passable(candidate) && terrain.passable(candidate.above())
+							&& terrain.supported(candidate.below())) {
 							return candidate;
 						}
 					}

@@ -1,6 +1,7 @@
 package gg.kai.connector;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,6 +24,7 @@ class PathfinderTest {
 	private static final class FakeTerrain implements Terrain {
 		private final int halfWidth;
 		private final Map<BlockPos, Double> blocks = new HashMap<>();
+		private final java.util.Set<BlockPos> water = new java.util.HashSet<>();
 
 		FakeTerrain(int halfWidth) {
 			this.halfWidth = halfWidth;
@@ -31,6 +33,22 @@ class PathfinderTest {
 		FakeTerrain block(int x, int y, int z, double cost) {
 			blocks.put(new BlockPos(x, y, z), cost);
 			return this;
+		}
+
+		/** F-008: eine Wasserzelle (nicht begehbar im alten Sinn, aber schwimmbar). */
+		FakeTerrain water(int x, int y, int z) {
+			water.add(new BlockPos(x, y, z));
+			return this;
+		}
+
+		@Override
+		public boolean swimmable(BlockPos p) {
+			return water.contains(p);
+		}
+
+		@Override
+		public double enterCost(BlockPos p) {
+			return swimmable(p) ? WATER_COST : 1.0;
 		}
 
 		/** A wall across the whole corridor at {@code x}, {@code height} blocks tall. */
@@ -49,17 +67,17 @@ class PathfinderTest {
 
 		@Override
 		public boolean passable(BlockPos p) {
-			return !ground(p) && !blocks.containsKey(p);
+			return !ground(p) && !blocks.containsKey(p) && !water.contains(p);
 		}
 
 		@Override
 		public boolean supported(BlockPos p) {
-			return !passable(p);
+			return !passable(p) && !water.contains(p);
 		}
 
 		@Override
 		public double breakCost(BlockPos p) {
-			if (ground(p)) {
+			if (ground(p) || water.contains(p)) {
 				return -1.0;
 			}
 			return blocks.getOrDefault(p, 0.0);
@@ -295,5 +313,47 @@ class PathfinderTest {
 		assertTrue(end.distManhattan(trunk) <= 1, "ends next to the trunk, was " + end);
 		assertTrue(path.stream().noneMatch(step -> step.dig().contains(trunk)
 			|| step.dig().contains(trunk.above())), "must not dig into the goal block");
+	}
+
+	/** F-008: eine 1-Block-Pfütze, die den ganzen Korridor sperrt, ist der einzige Weg. */
+	@Test
+	void shallowWaterIsCrossedInsteadOfNoPath() {
+		FakeTerrain terrain = new FakeTerrain(1).wall(5, 3, -1.0);
+		for (int z = -1; z <= 1; z++) {
+			terrain.blocks.remove(new BlockPos(5, 1, z));
+			terrain.blocks.remove(new BlockPos(5, 2, z));
+			terrain.water(5, 1, z);
+		}
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, new BlockPos(10, 1, 0), 256);
+
+		assertNotNull(path, "a shallow puddle must be a way, not 'no path'");
+		assertTrue(path.stream().anyMatch(step -> step.feet().getX() == 5 && step.feet().getY() == 1),
+			"the path swims through the water instead of digging the wall");
+		assertEquals(0, digSteps(path));
+	}
+
+	/** F-008: Kosten ×3 — ein kurzer trockener Umweg ist billiger als drei Wasserzellen. */
+	@Test
+	void dryDetourBeatsWater() {
+		FakeTerrain terrain = new FakeTerrain(2);
+		for (int x = 5; x <= 7; x++) {
+			terrain.water(x, 1, 0);
+		}
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, new BlockPos(10, 1, 0), 256);
+
+		assertNotNull(path);
+		assertTrue(path.stream().noneMatch(step -> terrain.swimmable(step.feet())),
+			"three water cells cost 9 — the dry lane along z=2 must win");
+	}
+
+	/** F-008-Regel ohne Welt: Tiefe, Boden und Ausstieg entscheiden. */
+	@Test
+	void waterRuleNeedsShallowFloorAndExit() {
+		assertTrue(Terrain.waterCrossable(true, true, false, true, true), "2 tief, Boden, Ausstieg");
+		assertTrue(Terrain.waterCrossable(true, false, false, true, true), "1 tief, Kopf in Luft");
+		assertFalse(Terrain.waterCrossable(true, true, true, true, true), "3 tief = verboten");
+		assertFalse(Terrain.waterCrossable(true, false, false, false, true), "kein Boden = verboten");
+		assertFalse(Terrain.waterCrossable(true, false, false, true, false), "kein Ausstieg = verboten");
+		assertFalse(Terrain.waterCrossable(false, false, false, true, true), "keine Wasserzelle");
 	}
 }

@@ -12,6 +12,17 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Zelle darüber offen), nie die Rohliste abarbeiten; wasserbedeckte Zellen ausschließen, sonst
   wiederholt sich die Uferfalle (F-024/F-005).
 
+## 2026-12-11 · „Wasser ist kein Weg" war eine Zeile im Planer, nicht die Physik
+
+- **Erkenntnis:** `Terrain.passable()` warf **jede** `FluidState` aus dem A*-Graphen; eine 3-Block-Pfütze
+  erzwang deshalb Umweg oder `no path` — obwohl der Client schwimmen kann. Dabei war der Ausstieg
+  doppelt kaputt: `hazardAhead()` verweigerte Wasser **voraus** auch dann, wenn der Bot schon im Wasser
+  stand, und `nearestWalkable()` als Uferziel lieferte die eigene Wasserzelle zurück (Kreis im Becken).
+- **Regel:** Ein Weg verbieten heißt nicht, die Zelle aus dem Graphen werfen — Fluidzellen brauchen eine
+  eigene Knotenklasse mit **Tiefe ≤ 2**, festem Boden und einem trockenen Standplatz ≤ 4 Blöcke
+  (`Terrain.waterCrossable`), Kosten ×3 und einem Abbruch bei Sauerstoff < 50 %. Und: der Fluchtpunkt
+  muss **trocken** gesucht werden (`nearestDry`), sonst ist das Ziel die Pfütze selbst (F-008).
+
 ## 2026-12-11 · Ein toter Token gehört nicht in den Start — sonst 20-s-Schleife statt Fehler
 
 - **Erkenntnis:** `launch_fabric.py` warnte bei nicht erneuerbarem Token und startete trotzdem; der Client

@@ -876,6 +876,23 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **Beweis:** Bot überquert `672/62/-489` → Ufer `674/63/-490` ohne `tp`; Position und Sauerstoff
       während der Überquerung per RCON/`/state` dokumentiert.
       Quelle: Kai 11.12. („der Client kann doch schwimmen").
+      **Stand 11.12. 21:18 — Modell gebaut und getestet, Live-Beweis fehlt (F-048):**
+      `Terrain.swimmable()` / `enterCost()` (Default: nie/1.0) machen flache Wasserzellen zu
+      A*-Knoten: höchstens **2 Blöcke tief** (Kopf in Luft oder eine Wasserschicht darüber, keine
+      dritte), **fester Boden** darunter, **trockener Standplatz ≤ 4 Blöcke** entfernt
+      (`waterCrossable()`, ohne `Level` testbar), Kosten **×3** — Lava und tiefes Wasser bleiben
+      gesperrt. `Pathfinder.walkable()` akzeptiert Wasser-Knoten, `enterCost()` ersetzt das harte
+      `1.0` pro Kante (Default unverändert). Walker: `nearestDry()` für den Uferwechsel (vorher
+      lieferte `nearestWalkable` die eigene Wasserzelle), `hazardAhead()` blockiert Wasser voraus
+      nur noch, wenn der Bot **nicht** im Wasser steht (Lava immer), und bei Sauerstoff < 50 %
+      wird der Wasserpfad abgebrochen und nur das Ufer angesteuert.
+      **Belege offline:** `./gradlew -p connector/mod test build` → **BUILD SUCCESSFUL**, Tests
+      `PathfinderTest 11` (3 neu: `shallowWaterIsCrossedInsteadOfNoPath`, `dryDetourBeatsWater`,
+      `waterRuleNeedsShallowFloorAndExit`), `DigGuardTest 3`, `OwnBlockStoreTest 5` — 0 Fehler;
+      Jar 21:18 nach `connector/client/mods/` (greift beim nächsten Start).
+      **Ehrlich offen:** kein `/goto` über die Teich-/Pfützenzelle, kein RCON-Beweis für Position
+      und Sauerstoff — der Client ist seit 19:22 nicht im Spiel (F-048, MS-Token). Häkchen erst
+      mit echtem Lauf. Quelle: Nachtbau 11.12. 21:18.
 
 - [x] **F-001** (P0) **Westwand hatte ein 2-Block-Loch.** `674/63/-489` und `674/64/-489` waren Luft,
       `674/65/-489` stand. **Erledigt 11.12. 11:16** — beide Zellen per Mod-`/place` als

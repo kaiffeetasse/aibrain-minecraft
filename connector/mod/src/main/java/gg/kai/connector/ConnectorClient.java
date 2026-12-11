@@ -2139,8 +2139,17 @@ public final class ConnectorClient implements ClientModInitializer {
 		// damit der nächste Schritt aufs Ufer trägt. Ohne das blieb der Bot in
 		// 1-Block-Wasser stehen (01:50, 01:56) und /move lief ins Leere.
 		if (player.isInWater()) {
+			// F-008: Sauerstoff > 50 % ist Bedingung für den Wasserweg. Sinkt er,
+			// wird der geplante Pfad verworfen und nur noch das Ufer angesteuert.
+			if (player.getAirSupply() * 2 < player.getMaxAirSupply()) {
+				if (path != null || goal != null) {
+					lastDetail = "Sauerstoff knapp: Wasserweg abgebrochen";
+				}
+				path = null;
+				goal = null;
+			}
 			if (goal == null && path == null && walkTarget == null) {
-				BlockPos dry = Pathfinder.nearestWalkable(Terrain.of(client.level, player),
+				BlockPos dry = Pathfinder.nearestDry(Terrain.of(client.level, player),
 					player.blockPosition(), 5);
 				if (dry != null) {
 					// Geradeaus-Steuerung statt A*: aus dem Wasser heraus findet der
@@ -2192,7 +2201,13 @@ public final class ConnectorClient implements ClientModInitializer {
 		BlockPos front = player.blockPosition().offset(dx, 0, dz);
 		for (int dy = 0; dy <= 1; dy++) {
 			BlockState state = client.level.getBlockState(front.above(dy));
-			if (!state.getFluidState().isEmpty()) return true; // Wasser oder Lava
+			if (!state.getFluidState().isEmpty()) {
+				// F-008: steht der Bot schon im Wasser, ist Wasser voraus der
+				// Uferwechsel und kein Hindernis. Lava bleibt in jedem Fall tabu.
+				if (!player.isInWater() || state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) {
+					return true;
+				}
+			}
 		}
 		Terrain terrain = Terrain.of(client.level, player);
 		boolean ground = false;

@@ -6,6 +6,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 
 /**
  * What the pathfinder needs to know about a block position.
@@ -15,6 +16,12 @@ import net.minecraft.world.level.block.state.BlockState;
 interface Terrain {
 	/** Break cost of a block the planner may dig through. */
 	double DIG_COST = 5.0;
+
+	/** F-008: Wasser ist ein Umweg, kein Weg — jede Wasserzelle kostet dreifach. */
+	double WATER_COST = 3.0;
+
+	/** F-008: so weit (Manhattan) darf der nächste trockene Standplatz entfernt sein. */
+	int DRY_EXIT_RADIUS = 4;
 
 	/**
 	 * Zellen, die der Bot selbst per /place gesetzt hat. Der Planer darf sie nicht
@@ -53,6 +60,37 @@ interface Terrain {
 
 	/** The player's body fits through this position (no collision shape). */
 	boolean passable(BlockPos p);
+
+	/**
+	 * F-008: eine flache Wasserzelle, die der Bot schwimmend queren darf.
+	 *
+	 * <p>Vorher war jede {@code FluidState} ein blinder Fleck im A*-Graphen — eine
+	 * 3-Block-Pfütze erzwang einen Umweg oder endete in {@code no path}. Tiefes
+	 * Wasser bleibt verboten (Ertrinken 01:27).</p>
+	 */
+	default boolean swimmable(BlockPos p) {
+		return false;
+	}
+
+	/** Edge cost of entering {@code p}; water costs more than a dry step (F-008). */
+	default double enterCost(BlockPos p) {
+		return 1.0;
+	}
+
+	/**
+	 * Regel für „Wasser ist ein Weg" (F-008), ohne {@link Level} testbar:
+	 * höchstens zwei Blöcke tief (Kopf in Luft oder eine Wasserschicht darüber,
+	 * aber keine dritte), fester Boden darunter und ein trockener Standplatz
+	 * höchstens 4 Blöcke entfernt, sonst ertrinkt der Bot beim Ausstieg.
+	 */
+	static boolean waterCrossable(boolean feetWater, boolean headWater, boolean aboveHeadWater,
+		boolean floorSolid, boolean dryExitClose) {
+		if (!feetWater) {
+			return false;
+		}
+		boolean shallowEnough = headWater ? !aboveHeadWater : true;
+		return shallowEnough && floorSolid && dryExitClose;
+	}
 
 	/** A player standing on top of this position does not fall. */
 	boolean supported(BlockPos p);
@@ -97,6 +135,52 @@ interface Terrain {
 			// schickte den Bot mitten in die Pfütze und er kam nicht mehr heraus
 			// (01:08, 01:50 und 01:56 je einmal). Nur feste Blöcke tragen.
 			return !state.getCollisionShape(level, p).isEmpty();
+		}
+
+		/**
+		 * F-008: Wasser bis 2 Blöcke Tiefe mit festem Boden und trockenem Ausstieg
+		 * ≤ 4 Blöcke ist ein Weg (Kosten ×3 in {@link #enterCost}). Lava ist nie ein
+		 * Weg, und ohne nahen Ausstieg bleibt die Zelle gesperrt — der alte
+		 * Ertrinkunfall (01:27) soll sich nicht wiederholen.
+		 */
+		@Override
+		public boolean swimmable(BlockPos p) {
+			FluidState feet = level.getFluidState(p);
+			if (!feet.is(net.minecraft.tags.FluidTags.WATER)) {
+				return false;
+			}
+			FluidState head = level.getFluidState(p.above());
+			FluidState aboveHead = level.getFluidState(p.above(2));
+			boolean headWater = head.is(net.minecraft.tags.FluidTags.WATER);
+			boolean aboveHeadWater = aboveHead.is(net.minecraft.tags.FluidTags.WATER);
+			return waterCrossable(true, headWater, aboveHeadWater,
+				supported(p.below()), dryExitWithin(p, DRY_EXIT_RADIUS));
+		}
+
+		@Override
+		public double enterCost(BlockPos p) {
+			return swimmable(p) ? WATER_COST : 1.0;
+		}
+
+		/** Trockener Standplatz: zwei freie Zellen, fester Block darunter. */
+		private boolean dryStand(BlockPos p) {
+			return passable(p) && passable(p.above()) && supported(p.below());
+		}
+
+		private boolean dryExitWithin(BlockPos p, int radius) {
+			for (int dx = -radius; dx <= radius; dx++) {
+				for (int dz = -radius; dz <= radius; dz++) {
+					if (Math.abs(dx) + Math.abs(dz) > radius) {
+						continue;
+					}
+					for (int dy = -2; dy <= 1; dy++) {
+						if (dryStand(p.offset(dx, dy, dz))) {
+							return true;
+						}
+					}
+				}
+			}
+			return false;
 		}
 
 		@Override

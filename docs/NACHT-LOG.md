@@ -1561,3 +1561,23 @@ antwortet auf `/minecraft/profile` mit **401**. Damit kein autonomer Weg zum Tok
 **Nächster Lauf (nach dem einen Login):** `ms_login.py` → Dienst starten, dann F-045/F-046 live
 belegen (Lava-Eimer + echte Guss-Zelle), F-041 per `/place`+Neustart+`/goto` beweisen, danach
 F-044-Stollen zum tiefen See `657/-8/-468`.
+
+## 21:15–21:18 · F-048 unverändert (Token, Mensch), offline F-008 (Wasser als Weg) gebaut
+**Live-Lage unverändert, ehrlich:** `curl :18799/state` → keine Antwort (kein Prozess);
+`systemctl show aibrain-client` → `ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`;
+`python3 scripts/mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`. Kein `/goto`,
+`/mine`, `/place` → **nichts gebaut, kein `bauabnahme`/`task_review`** in diesem Lauf.
+
+**Offline gebaut: F-008 (Wasser ist ein Weg, Funktions-Priorität 1).** `Terrain.swimmable()` +
+`enterCost()`; Regel `waterCrossable()` = Wasser höchstens 2 tief, fester Boden, trockener Standplatz
+≤ 4 Blöcke; Kosten ×3. `Pathfinder.walkable()` akzeptiert Wasser-Knoten, Kanten kosten jetzt
+`enterCost` statt hart 1,0 (Default unverändert). Walker: `nearestDry()` für den Uferwechsel,
+`hazardAhead()` lässt Wasser voraus nur zu, wenn der Bot schon schwimmt (Lava nie), Sauerstoff
+< 50 % bricht den Wasserpfad ab. **Belege:** `./gradlew -p connector/mod test build` →
+**BUILD SUCCESSFUL**; `PathfinderTest 11` (3 neu), `DigGuardTest 3`, `OwnBlockStoreTest 5`, 0 Fehler;
+Jar 21:18 nach `connector/client/mods/` kopiert (greift beim nächsten Start). **Ehrlich offen:**
+kein echter Überquerungs-Lauf (F-048) — F-008 bleibt offen, Lehre in `docs/LEARNINGS.md`.
+
+**Nächster Lauf (nach dem einen Login):** F-008 live (Bot über `672/62/-489` → Ufer `674/63/-490`,
+Position + Sauerstoff per `/state`), F-045/F-046 live, F-041 per `/place`+Neustart+`/goto`, dann
+F-044-Stollen zum tiefen See `657/-8/-468`.
