@@ -1316,3 +1316,32 @@ kappte `radius` still auf 32. Die Zeilen „kein Lava im 32er/64er-Scan" waren d
 
 **Ehrlich offen:** kein Obsidian, kein Portal, kein Bett in diesem Lauf. Bett bleibt ohne Schaf blockiert
 (`execute if entity @e[type=minecraft:sheep,distance=..384]` → *Test failed*, peaceful). Neustarts heute: +1.
+
+## 18:30–18:52 · Lava-Treppe 19/37 Zellen — Pool-Geometrie vermessen, Obsidian braucht Diamant (F-043)
+
+**Ist-Zustand:** `/state` `idle` auf `693.96/65/-500.44`, Dienst aktiv. Inventar u. a. `water_bucket: 1`,
+`flint_and_steel: 1`, nur `wooden_pickaxe` (die Stein-Spitzhacke fehlt — die Treppe grub also Holz).
+
+**Geometrie des Lavapools (RCON, 646…653 × y27…34 × z−496…−490):** Lava nur auf **y28**, Zellen
+`648–650/28/-493…-495` (Quelle `650/28/-493`, Rest fließend); Luft darüber nur `648–649 y29+y30`;
+Decke `y31` Stein; über der Quelle steht `650/29` **Stein**, östlich davon `651/29+30` Stein = sichere
+Stellfläche. Endkammer-Plan: Stufe `651/31` (Auflage `651/30`) → Fuß `650/30` (Auflage `650/29` Stein)
+→ Deckenblock `650/29` wegnehmen → Quelle aus ~3,2 Blöcken sichtbar (Reichweite 4,5).
+
+**Gebaut:** `scripts/lava_stairs.py` (neu) gräbt 1 Block je Stufe, 2 hoch, prüft Auflage/Flüssigkeit je
+Zelle per RCON und merkt den Fortschritt in `state/lava-stairs.json`. Lauf mit 235-s-Budget:
+**19 von 37 Zellen** (x686 → x668, y66 → y48) in 211 s.
+
+**Belege (RCON `execute if block … minecraft:air`):** `686/66/-493`, `684/64/-493`, `680/60/-493`,
+`675/55/-493`, `670/50/-493`, `669/49/-493`, `668/48/-493` → je *Test passed*.
+**Ehrlich offen:** der Schritt `683/63/-493` blieb fest (Antwort `air` kam nach 30 s nicht;
+RCON `execute if block 683 63 -493 minecraft:air` → *Test failed*). Der Bot lief die 2-Block-Kante
+trotzdem hinunter; Stufe nachziehen. Rest: 18 Zellen bis `650/30`.
+
+**Neuer Befund F-043 (P1):** Obsidian lässt sich mit Holz-/Steinspitzhacke **nicht abbauen** (Vanilla:
+nur Diamant/Netherit) — der BAUKASTEN-Satz „Rahmen 4×5 aus Obsidian bauen" kann also nicht über Abbauen
+laufen. Im 48er-Radius gibt es **keinen** Obsidian und kein Ruined Portal
+(`/scan block=minecraft:obsidian` bzw. `minecraft:crying_obsidian`, `y=-64..80` → je `count: 0`).
+Der Rahmen muss vor Ort gegossen werden (Wasser auf Lavaquelle, je Frame-Zelle eine Quelle) — Plan in OFFEN F-043.
+
+**Ehrlich:** kein Obsidian, kein Nether-Portal, kein Bett in diesem Lauf; Lava noch nicht geschöpft.

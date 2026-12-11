@@ -2781,3 +2781,6 @@
 {"ts": "2026-12-11T18:18:12.439", "command": "execute if block 649 33 -493 minecraft:lava", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 649 33 -493 minecraft:lava"}
 {"ts": "2026-12-11T18:18:12.596", "command": "execute if block 649 33 -493 minecraft:stone", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 649 33 -493 minecraft:stone"}
 {"ts": "2026-12-11T18:18:12.745", "command": "execute if block 649 33 -493 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 649 33 -493 minecraft:air"}
+{"ts": "2026-12-11T18:31:02.513", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T18:32:06.684", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T18:32:10.880", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}

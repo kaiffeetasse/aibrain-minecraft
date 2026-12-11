@@ -40,6 +40,20 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-043** (P1) **Obsidian ist mit dem vorhandenen Werkzeug nicht abbaubar — der Portalrahmen kann nicht „gebaut" werden, nur vor Ort gegossen.**
+      Befund 11.12. 18:50: beste Werkzeuge sind `wooden_pickaxe` (die Stein-Spitzhacke ist weg), Obsidian
+      verlangt in Vanilla Diamant/Netherit — `/mine` auf Obsidian würde serverseitig nichts droppen.
+      Damit ist „Rahmen 4×5 aus Obsidian bauen" (BAUKASTEN §4) als Abbau-Aufgabe unmöglich.
+      Ruined Portal als Ausweg fällt aus: `/scan?block=minecraft:obsidian&radius=48&y0=-64&y1=80` → `count: 0`,
+      `/scan?block=minecraft:crying_obsidian&…` → `count: 0`.
+      **Auftrag:** Rahmen am Lavapool **gießen** — je Frame-Zelle (`4 breit × 5 hoch`, 10 Zellen) eine
+      Lavaquelle setzen (`/bucket/fill` an `650/28/-493`, Eimer leeren), dann Wasser darüber
+      (`water_bucket` im Inventar) → Quelle wird Obsidian, fließende Nachbarn werden Bruchstein
+      (wieder abbaubar). Geometrie: sichere Stellfläche `651/29+30`, Quelle über `650/29` erreichbar
+      (siehe NACHT-LOG 18:52). Alternative, falls Guss scheitert: Diamanten finden (y<16).
+      **Beweis:** `execute if block <frame-zelle> minecraft:obsidian` → *Test passed*, ≥10 Zellen im 4×5-Muster.
+      Quelle: Nachtbau 11.12. 18:50.
+
 - [x] **F-042** (P1) **`/scan` war blind nach unten und kappte den Radius still auf 32 — „kein Lava" war nie gemessen.**
       Befund 11.12. 18:15: `ConnectorClient.scan()` suchte `center.offset(-r,-8,-r) … center.offset(r,8,r)`,
       also **nur ±8 Y** um den Bot (auf y65 = y57…73); der Endpunkt kappte `radius` zusätzlich stumm auf
@@ -777,6 +791,13 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Lava-Oberfläche gießen → Obsidian, je Quelle zählen bis 10 (Wasser-Eimer zwischendurch neu füllen);
       (5) Rahmen 4×5 + `/use` mit `flint_and_steel`. **Ehrlich:** in diesem Lauf nur die Quelle belegt,
       kein Obsidian gebaut.
+      **Stand 11.12. 18:52 — Zubringer-Treppe 19/37 Zellen, Pool-Geometrie vermessen (neuer Blocker F-043):**
+      `scripts/lava_stairs.py` (neu) gräbt von `686/66/-493` nach Westen 1 Block je Stufe; 19 Zellen bis
+      `668/48/-493` sind per RCON `air` belegt (Belege im NACHT-LOG 18:52), Fortschritt in
+      `state/lava-stairs.json`, Rest 18 Zellen bis zur Endkammer `650/30` (Stufe `651/31`, Auflage `651/30`).
+      Pool: Lava nur y28, Quelle `650/28/-493`, Decke `650/29` Stein, Luft nur `648–649 y29+30` — die
+      Stellfläche bleibt östlich (`651/29+30`). **Offen:** Schritt `683/63` blieb fest (RCON `air` → *Test failed*),
+      nachziehen; Lava noch nicht geschöpft. Der Rahmen ist laut F-043 nur gießbar, nicht abbaubar.
 - [x] **F-007** (P1) **`/craft` prüft die Ziel-ID nicht: `jungle_planks` wurden aus `mangrove_log` gebaut.**
       `GET /craft?item=minecraft:jungle_planks` → `craft/status {wanted:1, made:3, "3x minecraft:jungle_planks"}`,
       danach RCON-Inventar: `mangrove_log` 3→0, `mangrove_planks` 0→**12**, `jungle_log` unverändert 1.

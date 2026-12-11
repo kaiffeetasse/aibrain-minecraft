@@ -1856,3 +1856,9 @@ das Ergebnis im Craft-Tick gegen die angeforderte ID prüfen (`craft/status` ist
 `/scan` suchte fest nur `y ±8` um den Bot und kappte `radius` still auf 32 — „kein Lava" (y28!) stand
 tagelang im Log als Fakt. Regel: jede Suche gibt `count` **plus** Suchfenster (`y`, `radius`) zurück, und
 ein „0 Treffer"-Befund zählt nur für genau dieses Fenster; tiefe Ziele (Erz, Lava, Höhlen) brauchen `y0`/`y1`.
+
+## 2026-12-11 · Ein Ziel, das ein Werkzeug nicht abbauen kann, ist kein Bauziel — Obsidian prüft man vor dem Plan
+Lava war da (650/28/-493), aber Obsidian droppt nur mit Diamant-/Netheritspitzhacke; vorhanden sind Holz
+und Stein (`/scan` obsidian/crying_obsidian im 48er-Radius: je 0). Regel: vor jedem Bauplan die **Abbaubarkeit**
+des Materials gegen das Inventar prüfen (Obsidian → Diamant) — sonst wird der Rahmen vor Ort gegossen
+(Wasser auf Lavaquelle) oder das Material anders beschafft, statt 37 Stufen in ein unmögliches Ziel zu graben.
