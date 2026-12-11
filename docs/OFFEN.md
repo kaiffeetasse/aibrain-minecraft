@@ -87,6 +87,32 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       2×1-Loch. **Auftrag:** Sand aus Binnenland (Kies-/Erdrand) holen oder 6 Glas anders beschaffen.
       Quelle: Nachtbau 11.12. 12:30.
 
+- [ ] **F-025** (P1) **RCON aus dem Cron-Kontext nicht erreichbar; Env-Namen passen nicht zu `scripts/rcon.py`.**
+      Befund 11.12. 12:46: `100.72.111.97:25575` (Wert aus `~/.secrets/aibrain-mc.env`) → „Connection
+      refused" von htpc; auf pils lauscht der Container nur auf dieser Tailscale-Adresse, htpc kommt nicht
+      durch. `scripts/rcon.py` liest außerdem `AIBRAIN_RCON_PASSWORD` (Default `aibrain-test`), das Env
+      liefert aber `AIBRAIN_MC_RCON_PASSWORD` → auch über einen Tunnel „RCON authentication failed".
+      **Workaround (belegt 12:47):** `ssh -f -N -L 25575:100.72.111.97:25575 pils`, dann
+      `python3 scripts/rcon.py --host 127.0.0.1 --port 25575 --password "$AIBRAIN_MC_RCON_PASSWORD" "list"`
+      → „There are 1 of a max of 10 players online: SuperAnii".
+      **Auftrag:** `rcon.py` auf `AIBRAIN_MC_*` (mit Fallback) umstellen und die Route freigeben oder den
+      Tunnel im Skript selbst aufbauen. Quelle: Nachtbau 11.12. 12:47.
+
+- [ ] **F-026** (P1) **`/smelt` verarbeitet Restgut im Ofen nicht weiter und rechnet den Brennstoff nicht.**
+      Beleg 12:53–13:10: `/smelt count=3 fuel=minecraft:mangrove_planks` (2 Planks im Inventar) → 1 Glas,
+      dann `lit_time_remaining: 0`, 2 Sand bleiben im Ofen liegen; erneuter `/smelt` antwortet
+      `{"ok":false,…,"detail":"kein sand im Inventar"}`, weil `planSmelt` nur das Spieler-Inventar liest.
+      Ein Plank = 15 s = 1,5 Items; für 2 Items braucht es 2. **Workaround:** Ofen mit der Spitzhacke
+      abbauen (Drops: Ofen + Inhalt), neu setzen, erneut schmelzen — so kamen am Ende 3 Glas zusammen.
+      **Auftrag:** `count` → Brennstoff berechnen (ceil(n/1,5) Planks) und vorhandene Ofen-Items einbeziehen.
+      Quelle: Nachtbau 11.12. 13:10.
+
+- [ ] **F-027** (P2) **`/goto` antwortet `ok:true`, bevor der Bot ankommt; `/mine` direkt danach läuft ins Leere.**
+      Beleg 13:0x: `/goto 676 64 -493` → `{"ok":true}`, `/mine 677 65 -494` → `{"ok":true}`, die Zelle
+      blieb `jungle_planks`, `/state` danach `failed to place at 677,65,-494 (dort: minecraft:jungle_planks)`.
+      Mit 3 s Wartezeit lief derselbe `/mine` sauber (`air` nach 2,8 s). **Auftrag:** `/goto` erst bei
+      Ankunft beantworten oder `/mine` bei laufendem Walk in die Queue legen. Quelle: Nachtbau 11.12.
+
 - [ ] **F-017** (P1) **Client startet viel zu oft neu — 33 Neustarts am 11.12. alone.** `journalctl -u
       aibrain-client | grep -c "Started aibrain-client"` = 33, mit Crash-Schleifen um 00:18–00:26
       (fünf Starts in acht Minuten) und 08:25–08:33 (vier). Jeder Start ist für einen Zuschauer ein
@@ -153,6 +179,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `glass_pane`), siehe dort. In diesem Lauf waren zwischenzeitlich Tür (F-021) und die
       Ostwand `680/64–65/-490` (F-023) Luft — beide per RCON belegt repariert; der Ringscan
       y64–66 findet jetzt 0 offene Zellen.
+      **Stand 11.12. 13:40 — 3 von 4 Fenstern stehen:** je ein Glasblock auf y65 in Nord
+      (`677/65/-494`), West (`674/65/-490`) und Ost (`680/65/-490`), RCON
+      `execute if block … minecraft:glass` → je *Test passed*. `bauabnahme` bleibt Exit 1 mit
+      genau zwei Rotpunkten: „Fenster … south 0" und „Bett fehlt". Die Südseite braucht ein
+      viertes Glas (F-010: Sand reichte nur für 3). Nebenbefund: beim Öffnen der Fensterzellen
+      wurden `679/64/-494` + `679/65/-494` Luft (F-023-Klasse) — mit `mangrove_planks` wieder
+      geschlossen (RCON *Test passed*), Wände dicht 0 offene Zellen.
+      Quelle: Nachtbau 11.12. 13:40.
 
 - [ ] **F-010** (P1) **`/smelt` kann nur Eisen — Glas für die Fenster (F-009) ist unbaubar.**
       `ConnectorClient.planSmelt` liest fest `minecraft:raw_iron` (Slot 0) und `minecraft:coal`
@@ -177,6 +211,13 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `685.75/62.4/-503` liegen (Bot 3 Blöcke weg) — nicht eingesammelt. Nächster Ansatz:
       seitlich trocken anfahren oder Drop gezielt aufsammeln, dann 6 Sand → Glas → 4 `glass_pane`.
       Quelle: Nachtbau 11.12. 12:35.
+      **Stand 11.12. 13:40 — Kette Sand→Glas läuft, Beweis echt:** `/smelt` mit `item=minecraft:sand`
+      → `result: minecraft:glass`; RCON-Inventar am Ende `minecraft:glass: 3`, Sand 3 → 0,
+      Brennstoff 2 `mangrove_planks` + 2 `jungle_planks` verbraucht, Ofen steht wieder auf
+      `679/64/-492` (RCON *Test passed*). Drei Glasblöcke sind als Fenster verbaut (F-009);
+      das vierte fehlt, weil der Teichsand nur unter Wasser liegt (F-024) — Rest offen.
+      `glass_pane` wurde nicht gebraucht: `bauabnahme` akzeptiert `glass` als Scheibe.
+      Ofen-Falle dabei: F-026. Quelle: Nachtbau 11.12. 13:40.
 
 **Stand 11.12. 12:31 (Nachtbau):** Sandsuche an drei Punkten (686/64/-494, 692/64/-500,
 680/64/-500) über `/scan` block=minecraft:sand, Radius 32: 2071 / 2862 / 2321 Treffer, **max y

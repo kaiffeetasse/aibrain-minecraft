@@ -3,6 +3,38 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · RCON aus dem Cron-Lauf: falscher Env-Name, Tailscale-Route dicht
+
+- **Erkenntnis:** `100.72.111.97:25575` aus `~/.secrets/aibrain-mc.env` gab von htpc „Connection refused";
+  `scripts/rcon.py` liest `AIBRAIN_RCON_PASSWORD` (Default `aibrain-test`), das Env liefert
+  `AIBRAIN_MC_RCON_PASSWORD` → über einen Tunnel kam „RCON authentication failed". Mit
+  `ssh -f -N -L 25575:100.72.111.97:25575 pils` und `--password "$AIBRAIN_MC_RCON_PASSWORD"` lief `list`.
+- **Regel:** Vor jedem Lauf zuerst `--host 127.0.0.1 --port 25575 --password "$AIBRAIN_MC_RCON_PASSWORD"`
+  über den SSH-Tunnel prüfen; „refused" heißt Route, „auth failed" heißt Variablenname (F-025).
+
+## 2026-12-11 · `/smelt` liest nur das Spieler-Inventar — Restgut im Ofen bleibt liegen
+
+- **Erkenntnis:** `count=3, fuel=mangrove_planks` (2 Planks im Inventar) schmolz genau 1 Glas, dann
+  `lit_time_remaining: 0`; ein zweiter Aufruf antwortete `"kein sand im Inventar"`, obwohl 2 Sand im Ofen
+  lagen. Ein Plank = 15 s = 1,5 Items, für 2 Items braucht es 2 Planks.
+- **Regel:** Vor dem Schmelzen Brennstoff rechnen (`ceil(n/1,5)` Planks) und bei leerem Ofen den Ofen
+  abbauen (Drops = Ofen + Inhalt), neu setzen, dann schmelzen (F-026).
+
+## 2026-12-11 · `/goto` antwortet `ok:true` vor der Ankunft — `/mine` danach ist ein Leerlauf
+
+- **Erkenntnis:** `/goto 676 64 -493` → `ok:true`, direkt danach `/mine 677 65 -494` → `ok:true`, die Zelle
+  blieb `jungle_planks`; mit 3 s Wartezeit lief dasselbe `/mine` in 2,8 s durch (`air`).
+- **Regel:** Nach `/goto` warten, bis `/state` `arrived`/`idle` und die Zielposition meldet, erst dann
+  `/mine`/`/place` — und jede Aktion per RCON nachlesen (F-027).
+
+## 2026-12-11 · `/hotbar` meldet `moved:true`, die Server-Hand bleibt leer — `/swap` hilft
+
+- **Erkenntnis:** `/hotbar?item=minecraft:glass&slot=0` → `moved:true, from:18`, RCON `SelectedItem`
+  danach „Found no elements matching SelectedItem"; `/swap?from=18&to=0` (Container-Klick) brachte das
+  Glas sofort in die Hand (`{count: 3, id: "minecraft:glass"}`).
+- **Regel:** Hotbar-Wechsel per `/swap` machen und mit `data get entity SuperAnii SelectedItem` prüfen;
+  `/hotbar ok:true` ist kein Beweis (F-015).
+
 ## 2026-12-11 · `execute if block … minecraft:jungle_door` matcht keine Tür (State fehlt)
 
 - **Erkenntnis:** `execute if block 677 64 -488 minecraft:jungle_door` antwortete leer, obwohl

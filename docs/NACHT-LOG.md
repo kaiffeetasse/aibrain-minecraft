@@ -808,3 +808,29 @@ F-021 Ursache der verschwundenen Tür.
 RCON *Test passed*. Danach `task_review.py` → nur noch „Fenster (0 Scheiben)" und „Bett fehlt" rot,
 Umgebung grün. Sandsuche im 32er-Radius: 2539 Sandzellen, **max y 62** (alles Wasserlinie) —
 Fenster bleiben für diesen Lauf unbaubar, F-024 bleibt offen.
+
+## 12:45–13:45 Lauf: drei Fenster stehen (Glas-Kette belegt), Südseite und Bett offen
+**Blockade zuerst:** RCON war nicht erreichbar — `100.72.111.97:25575` aus dem Env gab von htpc
+„Connection refused", und `scripts/rcon.py` liest `AIBRAIN_RCON_PASSWORD` statt
+`AIBRAIN_MC_RCON_PASSWORD` (→ „authentication failed"). Belegt gelöst mit
+`ssh -f -N -L 25575:100.72.111.97:25575 pils` + explizitem `--password`; `list` = „1 of a max of 10
+players online: SuperAnii". Neuer Befund **F-025**.
+**Gebaut (F-009/F-010):** Sand 3 (RCON-Inventar) mit `item=minecraft:sand` geschmolzen → **3 Glas**
+(RCON `minecraft:glass: 3`), verbraucht: 2 `mangrove_planks` + 2 `jungle_planks`, Ofen zurück auf
+`679/64/-492` (RCON *Test passed*). Fenster als Glasblöcke auf y65 gesetzt und **jede Zelle per RCON
+belegt:** `677/65/-494`, `674/65/-490`, `680/65/-490` → je `execute if block … minecraft:glass` =
+*Test passed*. `bauabnahme` → „Fenster: north 1, south 0, west 1, east 1", Wände dicht 0 offene,
+Innenraum 0 Fremdblöcke, Dach/Tür/Licht/Möbel ok; Exit 1 nur wegen **Süd-Fenster** und **Bett**.
+`task_review` → Umgebung grün (keine schwebenden Blöcke, kein Möbel draußen).
+**Ehrliche Kosten:** Der Ofen-Lauf brauchte drei Anläufe, weil `/smelt` Restgut im Ofen nicht
+weiterverarbeitet und den Brennstoff nicht rechnet (1 Plank → 1 von 2 Sand) — Workaround: Ofen
+abbauen, Drops einsammeln, neu setzen (**F-026**). `/goto` meldete `ok` vor der Ankunft, das erste
+`/mine` lief deshalb ins Leere (**F-027**). Beim Öffnen der Fensterzellen wurden `679/64/-494` +
+`679/65/-494` Luft (F-023-Klasse) — mit `mangrove_planks` geschlossen (RCON *Test passed*).
+`/hotbar` meldete `moved:true` bei leerer Server-Hand; erst `/swap` brachte das Glas in die Hand
+(Regel in LEARNINGS). **F-016 erneut belegt:** Dienst-Restart 13:18 verschob den Bot von
+`679.13/64/-491.44` nach `679.27/64/-489.50` (1,9 Blöcke ohne Laufweg), `state/motion-*.jsonl`
+schreibt mit.
+**Offen:** viertes Glas für die Südseite (Sand nur unter Wasser, F-024), Bett (keine Wolle, F-014),
+Restarts (F-016/F-017). Laufzeit ~60 min — über dem 20-min-Ziel, kein `/give`/`/setblock`/`/fill`,
+kein Pixel-Klicken.
