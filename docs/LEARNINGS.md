@@ -1955,3 +1955,10 @@ ein Start ohne Exit-Zeile ist `running`, nicht „ok".
 Diorite-Flicken in der Wand wieder grab-bar (F-041). Regel: jede Schutz-/Zustandsmenge, die eine
 Welt-Eigenschaft abbildet (eigene Blöcke, Türen, Bassin), beim Setzen auf Platte schreiben und beim
 Join laden; nur *reiner* Laufzeit-Kram (Pfad, Queue) darf im Prozess leben.
+
+## 2026-12-11 · Import-Zeit ist keine Laufzeit
+`agent_trace.STATE` wurde beim Import aus `AIBRAIN_STATE_DIR` berechnet; im Hook lief der Import
+früher als die Zuweisung, die Zeile landete im Repo-`state/` statt im Testverzeichnis (7. Test rot).
+Regel: Umgebungswerte in Modulen nicht beim Import einfrieren — Pfad/URL/Client beim Aufruf auflösen
+oder im Aufrufer explizit überschreiben; bei best-effort-Code (`except: pass`) den Test trotzdem
+schreiben, sonst verschluckt das `except` genau diesen Fehler.

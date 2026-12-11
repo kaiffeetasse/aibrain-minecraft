@@ -93,6 +93,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `diskstation` → keins; `ipro` (100.68.203.27) um 20:17 nicht erreichbar, Port 22 Timeout).
       Kein Weg zum Token ohne den einmaligen Device-Code-Login des Menschen — F-048 bleibt P0/offen.
       Quelle: Nachtbau 11.12. 20:15.
+      **Stand 11.12. 21:31 — weiterhin P0/offen, keine neue Token-Quelle:** `mc_token.py --check` →
+      `ABGELAUFEN … refresh_token: NEIN`; Dienst `failed`/Exit 3/NRestarts 0; `/state` tot; RCON `list`
+      → 0 Spieler. `ms-accounts.json` der Web-App enthält nur bei `pending-ms` einen Refresh-Token
+      (`superanii`: leer), dessen Minecraft-Schritt an der App-Registrierung scheitert — derselbe
+      Sackgassen-Befund wie 20:03. **Fix bleibt: einmal `ms_login.py` (Device-Code) durch den Menschen**,
+      danach `sudo systemctl restart aibrain-client`. Quelle: Nachtbau 11.12. 21:31.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
@@ -1002,6 +1008,25 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       unter `~/.hermes/cron/output/`). **Auftrag:** Hermes-Hook, der je Tool-Aufruf/LLM-Antwort eine Zeile in
       `state/agent-<tag>.jsonl` schreibt (`type:"hermes_tool"`), dann erscheint es ohne weitere UI-Arbeit im Log.
       Quelle: Kai 11.12. („alle Aktionen/Inputs/Events/Outputs/Thinking/LLM/Tool-Calls live").
+      **Stand 11.12. 21:58 — Hook-Skript gebaut und getestet, Aktivierung braucht einen Menschen (Bestätigung):**
+      neu `scripts/hermes_log_hook.py` übersetzt das Hermes-Hook-Payload (stdin-JSON
+      `{hook_event_name, tool_name, tool_input, session_id, cwd, profile, extra}`, Wire-Format in
+      `~/.hermes/hermes-agent/agent/shell_hooks.py`) in die Typen, die `web/src/components/log-stream.tsx`
+      kennt: `pre_tool_call`/`post_tool_call` → `tool_call` (name, args, result, duration_ms),
+      `pre_llm_call` → `llm_request`, `post_llm_call` → `llm_response`, sonst `hermes_event`.
+      Werte werden auf 4000 Zeichen gekürzt, Schlüssel mit `key/token/password/secret` redigiert,
+      jeder Fehler endet still mit Exit 0 (kein Blocken, kein Exit 2).
+      **Belege:** `python3 -m unittest scripts.test_hermes_log_hook` → **7 Tests ok**; echter Aufruf mit
+      Hermes-Payload auf stdin → eine Zeile in `state/agent-2026-12-11.jsonl`
+      (`{"type":"tool_call","name":"terminal","args":{…},"phase":"start"}`), exit 0; Müll-Eingaben
+      (leer, kein JSON, Liste, kaputtes Objekt) → exit 0 ohne Zeile.
+      **Ehrlich offen — genau ein Schritt fehlt:** Hermes führt Shell-Hooks erst nach Bestätigung aus
+      (`hooks_auto_accept: false`, Allowlist `~/.hermes/shell-hooks-allowlist.json`). Der Eintrag in
+      `~/.hermes/config.yaml` (Ereignisse `pre_tool_call`, `post_tool_call`, `pre_llm_call`, `post_llm_call`,
+      Kommando `python3 /home/kai/workspace/minecraft-aibrain/scripts/hermes_log_hook.py`) wird bewusst
+      **nicht** selbst freigeschaltet — das ist eine Sicherheitsentscheidung des Menschen. Nötig:
+      Eintrag übernehmen und einmal `hermes --accept-hooks` (oder am TTY bestätigen); danach steht jede
+      Aktion der Nachtbau-Läufe im Live-Log. Quelle: Nachtbau 11.12. 21:58.
 - [ ] **F-020** (P2) **Web-Agent-Läufe scheitern teils mit „Connection refused".** Im Live-Log stehen
       `[tool] get_block … {'error': '<urlopen error [Errno 111] Connection refused>'}` — der Agent sprach einen
       Port an, auf dem kein Client lauschte (Spawn-Modus vs. Dienst 18799). **Auftrag:** `CONNECTOR_API` beim

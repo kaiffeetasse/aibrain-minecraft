@@ -1581,3 +1581,20 @@ kein echter Überquerungs-Lauf (F-048) — F-008 bleibt offen, Lehre in `docs/LE
 **Nächster Lauf (nach dem einen Login):** F-008 live (Bot über `672/62/-489` → Ufer `674/63/-490`,
 Position + Sauerstoff per `/state`), F-045/F-046 live, F-041 per `/place`+Neustart+`/goto`, dann
 F-044-Stollen zum tiefen See `657/-8/-468`.
+
+## 21:30 Lauf: Welt weiter gesperrt (F-048), Offline-Beitrag F-019
+**Ist-Zustand live geprüft (21:31):** `/state` auf :18799 antwortet nicht (kein Prozess);
+`systemctl show aibrain-client` → `ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`;
+`python3 scripts/mc_token.py --check` → `ABGELAUFEN … refresh_token: NEIN`;
+RCON `list` → 0 Spieler. **F-048 unverändert** (abgelaufener MS-Token, Device-Code-Login nur durch
+Menschen). Token-Quellen erneut geprüft: `~/aibrain-web-release/data/ms-accounts.json` hat nur
+`pending-ms` mit Refresh-Token (373 Zeichen), `superanii` hat `refreshToken: ""`; der MC-Schritt für
+`pending-ms` scheitert weiter an der App-Registrierung. Kein Live-Bau, keine RCON-Beweise, kein
+Häkchen an BAUKASTEN-Punkten in diesem Lauf.
+
+**Statt Leerlauf: F-019 (Live-Log der Hermes-Läufe) — Skript fertig, Aktivierung beim Menschen.**
+`scripts/hermes_log_hook.py` + `scripts/test_hermes_log_hook.py` (7 Tests ok, echter Hook-Aufruf
+schreibt eine `tool_call`-Zeile in `state/agent-2026-12-11.jsonl`, exit 0). Es fehlt bewusst nur die
+Freigabe des Hooks (`~/.hermes/config.yaml` + `hermes --accept-hooks`) — Selbst-Freischalten wäre
+eine Umgehung der Consent-Allowlist, also nicht getan. Details in `docs/OFFEN.md` F-019.
+Neue Lehre in `docs/LEARNINGS.md`: umgebungsabhängige Modul-Konstanten nicht beim Import einfrieren.
