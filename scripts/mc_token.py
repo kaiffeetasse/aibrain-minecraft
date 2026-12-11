@@ -33,6 +33,9 @@ from pathlib import Path
 DEFAULT_ACCOUNT = Path.home() / ".secrets" / "aibrain-account.json"
 DEFAULT_CLIENT_ID = "00000000402b5328"  # öffentliche Xbox-Live-App, kein Azure-Portal
 TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
+# Der öffentliche Xbox-Client (DEFAULT_CLIENT_ID) existiert nur am alten Live-Endpunkt;
+# refresh_tokens von dort werden an v2.0 mit AADSTS700016 abgewiesen (gemessen 11.12.).
+V1_TOKEN_URL = "https://login.live.com/oauth20_token.srf"
 XBL_URL = "https://user.auth.xboxlive.com/user/authenticate"
 XSTS_URL = "https://xsts.auth.xboxlive.com/xsts/authorize"
 MC_LOGIN_URL = "https://api.minecraftservices.com/authentication/login_with_xbox"
@@ -78,7 +81,7 @@ def profile(token: str, request=_request) -> dict | None:
     return data if data.get("id") else None
 
 
-def refresh_microsoft(refresh_token: str, client_id: str, request=_request) -> dict:
+def refresh_microsoft(refresh_token: str, client_id: str, request=_request, token_url: str = TOKEN_URL) -> dict:
     data = urllib.parse.urlencode(
         {
             "client_id": client_id,
@@ -87,7 +90,7 @@ def refresh_microsoft(refresh_token: str, client_id: str, request=_request) -> d
             "scope": SCOPE,
         }
     ).encode()
-    req = urllib.request.Request(TOKEN_URL, data=data, headers={"Content-Type": "application/x-www-form-urlencoded"})
+    req = urllib.request.Request(token_url, data=data, headers={"Content-Type": "application/x-www-form-urlencoded"})
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
             return json.loads(response.read())
@@ -168,8 +171,9 @@ def ensure_account(path: Path = DEFAULT_ACCOUNT, force: bool = False, log=print,
             "einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Device-Code, Mensch nötig)"
         )
     client_id = account.get("client_id") or os.environ.get("MC_CLIENT_ID", DEFAULT_CLIENT_ID)
+    token_url = account.get("token_url") or (V1_TOKEN_URL if client_id == DEFAULT_CLIENT_ID else TOKEN_URL)
     log("Token abgelaufen — erneuere per refresh_token …")
-    ms = refresh_microsoft(refresh_token, client_id, request)
+    ms = refresh_microsoft(refresh_token, client_id, request, token_url)
     if not ms.get("access_token"):
         raise TokenError(f"Microsoft-Refresh ohne access_token: {str(ms)[:200]}")
     fresh = refresh_minecraft(ms["access_token"], request)
@@ -179,6 +183,7 @@ def ensure_account(path: Path = DEFAULT_ACCOUNT, force: bool = False, log=print,
         "access_token": fresh["access_token"],
         "refresh_token": ms.get("refresh_token") or refresh_token,
         "client_id": client_id,
+        "token_url": token_url,
         "obtained_at": int(time.time()),
         "expires_in": fresh.get("expires_in"),
     }

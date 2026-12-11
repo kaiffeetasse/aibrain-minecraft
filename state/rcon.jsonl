@@ -4800,3 +4800,14 @@
 {"ts": "2026-12-11T23:01:05.781", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
 {"ts": "2026-12-11T23:01:11.667", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
 {"ts": "2026-12-11T23:01:11.861", "command": "difficulty", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py difficulty"}
+{"ts": "2026-12-11T23:15:56.732", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T23:21:53.785", "command": "execute if block 635 -54 -499 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 635 -54 -499 minecraft:air"}
+{"ts": "2026-12-11T23:21:54.289", "command": "execute if block 637 -54 -500 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 637 -54 -500 minecraft:air"}
+{"ts": "2026-12-11T23:21:54.479", "command": "execute if block 636 -53 -499 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 636 -53 -499 minecraft:air"}
+{"ts": "2026-12-11T23:21:54.641", "command": "execute if block 636 -54 -499 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 636 -54 -499 minecraft:air"}
+{"ts": "2026-12-11T23:25:41.830", "command": "execute if block 635 -55 -499 minecraft:lava[level=0]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 635 -55 -499 minecraft:lava[level=0]"}
+{"ts": "2026-12-11T23:25:41.973", "command": "execute if block 635 -54 -499 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 635 -54 -499 minecraft:air"}
+{"ts": "2026-12-11T23:25:42.105", "command": "execute if block 636 -55 -499 minecraft:lava[level=0]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 636 -55 -499 minecraft:lava[level=0]"}
+{"ts": "2026-12-11T23:25:42.261", "command": "execute if block 637 -54 -499 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 637 -54 -499 minecraft:air"}
+{"ts": "2026-12-11T23:30:57.473", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T23:31:13.472", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}

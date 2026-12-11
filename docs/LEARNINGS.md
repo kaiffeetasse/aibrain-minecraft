@@ -2011,3 +2011,11 @@ sondern nur ein Startzähler. Umgekehrt gilt: nach dem Login darf der Start auto
 darunter ist Lava (`635/−55/−499` = `lava[level=0]`, RCON *passed*). Regel: einen Standplatz erst zählen,
 wenn die Zelle **darunter** fest ist (`… air` *failed* **und** `… lava` *failed* **und** `… water` *failed*);
 ein Luft-Raster ohne Bodenprüfung liefert Schein-Standplätze, und der Dijkstra-Plan endet dann mit „Startzellen: 0".
+
+## 2026-12-11 · Ein öffentlicher Client lebt nur an seinem Endpunkt
+`00000000402b5328` (Xbox-Live) wird an `login.microsoftonline.com/consumers` mit `AADSTS700016`
+(`unauthorized_client`) abgewiesen, am alten `login.live.com/oauth20_*` antwortet er normal.
+Regel: bei fremden Client-IDs zuerst `devicecode` **beide** Endpunkte probieren und den Endpunkt in der
+Account-Datei mitschreiben (`token_url`); ein Refresh-Token gilt nur bei dem Endpunkt, der es ausgestellt hat.
+Zweite Regel: eine Fehlermeldung, die „Invalid app registration“ sagt, meint die **App**, nicht den Token —
+MS-Refresh/XBL/XSTS können alle 200 sein und der Minecraft-Schritt trotzdem scheitern.

@@ -1734,3 +1734,23 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   Standpunkt — der Gang muss von oben (y31-Treppe bzw. y57-Tunnel) gegraben werden, ~85 Blöcke.
   Gute Nachricht: Quellen sind reichlich (138), nur der Zugang fehlt.
 - **Kein Häkchen** an BAUKASTEN-Punkten, keine `bauabnahme`. F-048 P0, F-050/F-051/F-052 offen.
+
+## 23:30–23:58 — kein Client: WebUI-Login als Sackgasse gemessen, `ms_login.py` repariert (F-048/F-053)
+- **Lage unverändert (ehrlich):** `mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`;
+  Dienst `failed` / `ExecMainStatus=3` / `NRestarts=0`, `/state` :18799 tot, RCON `list` → 0 Spieler.
+  Kein Bauen, keine `bauabnahme`, kein Häkchen in BAUKASTEN. `git pull --rebase` erst nach Commit
+  möglich (unstaged `state/rcon.jsonl`).
+- **Token-Quellen erneut abgeklopft:** `ipro` per SSH erreichbar, aber kein Minecraft-/Prism-Ordner,
+  kein `launcher_accounts.json`; `grep -rls refreshToken` in `~/.config`, `~/.secrets`, Web-App-`data`
+  findet nur Google-Credentials. Keine fremde Quelle.
+- **Web-App-Kette echt gemessen:** `pending-ms`-Refresh (Client-ID der Web-App) → MS **200**, XBL **200**,
+  XSTS **200**, `login_with_xbox` **403 Invalid app registration**. Der WebUI-Weg ist damit dauerhaft
+  eine Sackgasse — nicht noch einmal probieren.
+- **F-053 gefunden und gefixt:** `ms_login.py` startete den Device-Code nie (msal + consumers-Authority →
+  `AADSTS700016`). Neu: direkter Live-v1-Flow (`oauth20_connect.srf` / `oauth20_token.srf`), `--probe`,
+  `token_url` in der Account-Datei, `mc_token.refresh_microsoft(..., token_url=…)`.
+  Belege: `--probe` → Code `3BJXZCZ8`, `pending` (Server akzeptiert Client+Grant), 12 Tests grün,
+  `check.sh --quick` OK, `ruff --select F` sauber.
+- **Der Mensch bleibt nötig:** `~/.local/venvs/mclogin/bin/python scripts/ms_login.py`,
+  Code auf https://www.microsoft.com/link eingeben; `aibrain-client-account.path` startet den Dienst
+  danach selbst. F-048 ist P0 und bleibt offen.

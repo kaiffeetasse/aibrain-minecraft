@@ -113,6 +113,43 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** der Gute-Fall ist nur mit Stubs belegt (echter Token fehlt), der Live-Beweis kommt mit
       dem ersten erfolgreichen `ms_login.py`. **F-048 bleibt P0**, bis der Client wieder auf dem Server ist.
       Quelle: Nachtbau 11.12. 22:52.
+      **Stand 11.12. 23:52 — die Token-Kette ist jetzt Stelle für Stelle gemessen; der WebUI-Login ist eine Sackgasse, `ms_login.py` war selbst kaputt (F-053):**
+      `mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`; Dienst `failed`/Exit 3/`NRestarts=0`;
+      `/state` :18799 tot; RCON `list` → **0 Spieler**. `ipro` (100.68.203.27) per SSH erreichbar, aber
+      **kein** Minecraft-/Prism-/MultiMC-Ordner und kein `launcher_accounts.json` (`mdfind` leer) — keine
+      fremde Token-Quelle; `grep -rls refreshToken` in `~/.config`, `~/.secrets`, Web-App-`data` fand nur
+      Google-Credentials. **Kette des Web-App-Kontos `pending-ms` echt durchgespielt** (curl/python):
+      MS-Refresh (`client_id` = `MS_CLIENT_ID` der Web-App) **200**, XBL **200**, XSTS (RP
+      `rp://api.minecraftservices.com/`) **200** — erst `login_with_xbox` **403
+      „Invalid app registration"**: die Azure-App der Web-App ist bei Minecraft nicht registriert.
+      **Folge: der WebUI-Login kann den Client nie anmelden**, egal wie oft er erneuert wird. Die
+      funktionierende Kette ist der öffentliche Xbox-Client `00000000402b5328` — nur über
+      `ms_login.py` (Device-Code) und nur mit menschlicher Bestätigung. F-048 bleibt P0/offen.
+      Quelle: Nachtbau 11.12. 23:52.
+
+- [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
+      Befund 11.12. 23:44 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
+      `msal.PublicClientApplication("00000000402b5328", authority="https://login.microsoftonline.com/consumers")`.
+      Der Client ist in der Microsoft-Identity-Plattform **nicht registriert**:
+      `POST /consumers/oauth2/v2.0/devicecode` → **400 `unauthorized_client`**
+      (`AADSTS700016: Application with identifier '00000000402b5328' was not found in the directory '9188040d-…'`),
+      ebenso mit `common`, ohne `offline_access` und für `000000004C12AE6F`. Am alten Endpunkt dagegen
+      `POST https://login.live.com/oauth20_connect.srf` (`response_type=device_code`) → **200** mit
+      `user_code` + `verification_uri=https://www.microsoft.com/link`.
+      **Fix 11.12. 23:52:** `ms_login.py` spricht den v1-Endpunkt direkt (stdin-frei, nur stdlib):
+      `start_device_flow()` / `poll_once()` / `wait_for_token()`, Poll-Grant
+      `urn:ietf:params:oauth:grant-type:device_code` an `oauth20_token.srf`; `--probe` pollt einmal und
+      nennt den Serverzustand; die Account-Datei bekommt `token_url`, und `mc_token.py` erneuert
+      damit am **richtigen** Endpunkt (`refresh_microsoft(..., token_url=…)`, Fallback: v1 bei
+      `client_id == 00000000402b5328`, sonst v2). **Belege (echte Läufe):**
+      `python3 scripts/ms_login.py --probe` → Code `3BJXZCZ8`, `https://www.microsoft.com/link`,
+      `probe: pending — The provided request has not yet been authorized by the user.` (d. h. Client +
+      Grant werden akzeptiert, nur der Mensch fehlt); 12 Tests (`test_ms_login` 6 neu + `test_mc_token` 6)
+      grün, `scripts/check.sh --quick` → `[check] OK`, `ruff --select F` sauber.
+      **Ehrlich offen:** der volle Login (Code eingeben → XBL/XSTS/Profil → Datei) ist **nicht** belegt —
+      er braucht den Menschen. Neu: `aibrain-client-account.path` startet den Dienst danach selbst.
+      Quelle: Nachtbau 11.12. 23:52.
+
 
 - [ ] **F-050** (P1) **Der „tiefe Lavasee" (657/−8/−468) hat im vermessenen Fenster genau 1 Quelle — die 104 Lavazellen aus F-044 sind keine 104 Quellen, der 10-Zellen-Rahmen ist damit nicht belegt.**
       Befund 11.12. 21:47–21:55 (RCON, Chunks per `forceload add 650 -474 662 -462`, danach
