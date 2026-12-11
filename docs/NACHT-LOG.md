@@ -692,3 +692,22 @@ im Eimer. Erz: nur `697/57/-433` + `697/56/-433` im 40er-Radius. `/smelt` nimmt 
 Brennstoff (Kohle liegt unter der Kiesfläche, `676…679/57/-462…-465`). Mod-Rezept für
 `flint_and_steel` (Eisen Slot 0, Flint Slot 1) fehlt noch — ohne Barren nicht testbar.
 Laufzeit ~18 min. Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.
+
+## 10:57 Lauf: Feuerzeug-Rezept im Mod — Eisenader sitzt unter Wasser-Pocket
+**Was lief:** erster offener Punkt aus BAUKASTEN (§4 Flint → Feuerzeug). Mod-Fähigkeit ergänzt:
+`minecraft:flint_and_steel` in der Rezept-Tabelle (Slot 0 `iron_ingot`, Slot 1 `flint`, 2×2).
+`./gradlew -p connector/mod build` ok (10:44), Jar nach `connector/client/mods/`, Dienst-Restart,
+`active`. **RCON-/API-Beleg ohne Material:** `/craft?item=minecraft:flint_and_steel` →
+`{"ok":false,"detail":"fehlt: iron_ingot"}` (Flint = 1 im Inventar) — das Rezept wird also
+gefunden, es fehlt nur der Barren. Serverchat in diesem Lauf **nicht** gesendet (kein neues Item,
+nichts zu feiern).
+
+**Ehrlich offen:** 1 Eisenbarren. Die zwei `iron_ore` `697/57/-433` + `697/56/-433` liegen laut
+RCON-Säulenprobe unter einem **Wasser-Pocket** (Wasser bei y60…62 in derselben Säule); der
+Stufen-Abstieg wurde bei `697/61/-433` (= Wasser) abgebrochen, bevor irgendetwas gehauen war.
+Der erste Anlauf kam nicht mal hin: `walk` blieb bei `696/65/-435` hängen („stuck … no progress").
+**Neue Werkzeuge:** `scripts/surface_probe.py` (Geländekarte per RCON, eine Verbindung, ~10 s für
+9×11 Säulen) und `scripts/deep_ore.py` (Stufen-Treppe + Tunnel zu festen Zielzellen, bricht bei
+Wasser/Lava in Zelle oder Boden ab). Kohle ist gesichert erreichbar: 11 `coal_ore` bei
+`676…679/57/-462…-465` (RCON) — nur `/smelt` nimmt bisher ausschließlich Kohle als Brennstoff.
+Laufzeit ~15 min. Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.

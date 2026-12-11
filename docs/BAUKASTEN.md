@@ -250,11 +250,24 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
       Kies war die Uferböschung des Teichs, beim Abbau lief Wasser nach. Kein Schaden (Bot lief
       rechtzeitig raus, Leben 20), aber Kies am Teichrand ist die falsche Stelle; sicherer ist die
       Reihe `z−465` mit Erde dahinter.
+      **Rezept ist drin (10:46, Jar deployt + Restart):** `minecraft:flint_and_steel` in der
+      Mod-Rezept-Tabelle (Slot 0 `iron_ingot`, Slot 1 `flint`, 2×2 — kein Tisch nötig).
+      Beleg ohne Material: `/craft?item=minecraft:flint_and_steel` → `{"ok":false,
+      "detail":"fehlt: iron_ingot"}` (Flint = 1 im Inventar, also fehlt nur das Eisen).
       **Rest des Punkts offen:** 1 **Eisenbarren** fehlt (Eimer hat die 3 verbraucht). Erz:
       `697/57/-433` + `697/56/-433` (einzige `iron_ore` im 40er-Radius). Brennstoff: Kohle liegt
-      direkt unter der Kiesfläche (`676…679/57/-462…-465`, 259 Erze im 40er-Radius) — `/smelt`
-      akzeptiert aber **nur Kohle** als Slot-1-Brennstoff. Rezept `minecraft:flint_and_steel`
-      (Eisen Slot 0, Flint Slot 1) fehlt noch in der Mod-Rezept-Tabelle; ohne Barren nicht testbar.
+      direkt unter der Kiesfläche (`676…679/57/-462…-465`, 11 `coal_ore` per RCON bestätigt) —
+      `/smelt` akzeptiert aber **nur Kohle** als Slot-1-Brennstoff.
+      **Eisenader liegt unter einem Wasser-Pocket (10:55 gemessen, RCON):** in der Säule
+      `697/-433` stehen Wasserzellen bei **y60…62** (dazu Andesit/Dirt), das Erz sitzt erst bei
+      y55…57 — echte Tiefe unklar, weil die Zeichenspalte der Probe durch 2-stellige Blöcke
+      verrutscht (Schätzung: Erz y55/56 statt y57/56). Ein Stufen-Abstieg von oben läuft in das
+      Wasser und wurde beim 2. Abstieg abgebrochen (`697/61/-433` = Wasser). Der 1. Anlauf
+      scheiterte schon am Anmarsch: `walk` blieb bei `696/65/-435` hängen („stuck … no progress"),
+      0 Zellen gehauen.
+      **Nächster Versuch:** seitlich (von x699/700 oder z-436) unter dem Pocket durch, **oder**
+      Kohle/Kies zuerst und den Eisenbarren aus einem anderen Erz — Erz dort nur mit
+      Wasser-Check je Zelle (`scripts/deep_ore.py` bricht bei Fluid selbst ab).
 - [ ] Eimer craften (3 Eisen), Lava schöpfen, Wasser daneben gießen → Obsidian
       **Eimer steht (08:32, RCON):** Rezept `minecraft:bucket` (Slots 0/2/4, 3 `iron_ingot`) in die
       Rezept-Tabelle ergänzt (Jar 08:30), am Tisch `673/62/−488` gecraftet; RCON-Inventar

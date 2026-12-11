@@ -903,6 +903,11 @@ public final class ConnectorClient implements ClientModInitializer {
 			case "minecraft:bucket" -> {
 				for (int slot : new int[]{0, 2, 4}) plan.add(new Object[]{slot, "iron_ingot"});
 			}
+			// Feuerzeug: Eisenbarren (Slot 0) + Flint (Slot 1) -> 1 Feuerzeug (2x2, kein Tisch noetig).
+			case "minecraft:flint_and_steel" -> {
+				plan.add(new Object[]{0, "iron_ingot"});
+				plan.add(new Object[]{1, "flint"});
+			}
 			case "minecraft:iron_pickaxe" -> {
 				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "iron_ingot"});
 				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
