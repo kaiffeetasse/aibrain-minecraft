@@ -1296,3 +1296,23 @@ Tür-Verschwindens vom Vormittag (F-021) bleibt unbekannt. Heute-Neustarts: +3 (
 
 **Ehrlich offen:** Bett (F-014) weiter unbaubar — `execute if entity @e[type=minecraft:sheep,distance=..512]` → *Test failed*.
 Kein Lava im 32er/64er-Scan (`/scan block=minecraft:lava` → `count:0`), Nether-Portal (F-006) braucht erst Obsidian.
+
+## 18:15–18:22 · F-042: `/scan` war nach unten blind — Lava ist da (650/28/-493)
+
+**Befund:** `ConnectorClient.scan()` prüfte nur `y ±8` um den Bot (auf y65 also y57…73) und der Endpunkt
+kappte `radius` still auf 32. Die Zeilen „kein Lava im 32er/64er-Scan" waren damit **kein Beweis**.
+
+**Gebaut (Jar 18:16, Ast 18:17, Deploy per `safe_restart.sh` im Idle, Position vor/nach `693.96/65/-500.44`):**
+`/scan` nimmt jetzt `y0`/`y1` (absolute Welt-Y-Grenzen, Default ±8) und `radius` bis 48; die Antwort nennt
+`y`-Bereich und `radius`.
+
+**Belege (echte Läufe):**
+- `/scan?block=minecraft:lava&radius=48&y0=-40&y1=40` → `count: 88`, erste `[650,28,-493]`, `[649,28,-495]`.
+- RCON: `execute if block 650 28 -493 minecraft:lava[level=0]` → *Test passed* (echte Quelle),
+  `649 28 -493` → *Test passed*; `650 27 -493` / `650 29 -493` → *Test failed* (Stein).
+- Regression alte Semantik: `/scan?block=minecraft:water&radius=8&y0=60&y1=64` → `count: 197`.
+- Profil `z=-493`, y27…33: x690/680/670 durchgehend Stein, x650 = Lava → Stollen auf y30 ist reines
+  Naturstein-Graben (Plan in F-006/BAUKASTEN §4 hinterlegt).
+
+**Ehrlich offen:** kein Obsidian, kein Portal, kein Bett in diesem Lauf. Bett bleibt ohne Schaf blockiert
+(`execute if entity @e[type=minecraft:sheep,distance=..384]` → *Test failed*, peaceful). Neustarts heute: +1.

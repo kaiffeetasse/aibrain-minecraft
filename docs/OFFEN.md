@@ -40,6 +40,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-042** (P1) **`/scan` war blind nach unten und kappte den Radius still auf 32 — „kein Lava" war nie gemessen.**
+      Befund 11.12. 18:15: `ConnectorClient.scan()` suchte `center.offset(-r,-8,-r) … center.offset(r,8,r)`,
+      also **nur ±8 Y** um den Bot (auf y65 = y57…73); der Endpunkt kappte `radius` zusätzlich stumm auf
+      `min(32, …)`. Damit waren „kein Lava im 32er/64er-Scan" (NACHT-LOG 18:05, BAUKASTEN §4) **kein Beweis** —
+      Lava liegt bei y28, also 37 Blöcke unter dem Suchfenster.
+      **Erledigt 11.12. 18:17 (Jar 18:16, `safe_restart.sh` im Idle, Position vor/nach `693.96/65/-500.44`):**
+      `/scan` akzeptiert jetzt `y0`/`y1` (absolute Welt-Y-Grenzen, Default bleibt ±8) und `radius` bis 48;
+      die Antwort nennt `y:"-40..40"` und `radius`, damit man dem Ergebnis ansieht, was es abdeckt.
+      **Beleg (echter Lauf):** `/scan?block=minecraft:lava&radius=48&y0=-40&y1=40` → `count: 88`,
+      erste Treffer `[650,28,-493]`, `[649,28,-495]`, `[649,28,-494]`; Regression
+      `/scan?block=minecraft:water&radius=8&y0=60&y1=64` → `count: 197` (altes Verhalten unverändert).
+      RCON-Gegenprobe: `execute if block 650 28 -493 minecraft:lava` → *Test passed*,
+      `… minecraft:lava[level=0]` → *Test passed* (echte Quelle), `649 28 -493` → *Test passed*;
+      `650 27 -493` und `650 29 -493` → *Test failed* (Stein darunter/darüber).
+      **Lehre:** siehe LEARNINGS — eine Suche ohne ausgegebenes Suchfenster ist kein Abwesenheitsbeweis.
+      Quelle: Nachtbau 11.12. 18:17.
+
 - [x] **F-033** (P0) **Südwand neben der Tür war offen (2 Zellen Luft), `bauabnahme` rot.**
       Befund 11.12. 14:46 beim Pflicht-Review: `bauabnahme --box 674 63 -494 680 67 -488` meldete
       „Wände dicht: 2 offene Wandzellen → 676/64/-488, 676/65/-488"; RCON
@@ -745,6 +762,21 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Quelle: NACHT-LOG 10:19.
 - [ ] **F-006** (P1) **Nether-Portal: nichts.** Kein Obsidian, kein Feuerzeug, BAUKASTEN §4 hängt.
       Beweis: `/inventory` → `obsidian: 0`, `flint_and_steel: 0` (11.12.). Quelle: Morgenbericht 11.12.
+      **Stand 11.12. 18:20 — Lava ist da, der alte „kein Lava"-Befund war ein Messfehler (F-042):**
+      `/scan?block=minecraft:lava&radius=48&y0=-40&y1=40` → `count: 88`, nächste Quelle
+      `650/28/-493` (RCON `execute if block 650 28 -493 minecraft:lava[level=0]` → *Test passed*),
+      zweite Zelle `649/28/-493` (passed); darüber `650/29/-493` Stein, bei `649` sind y29+y30 Luft
+      (offene Lava-Oberfläche). Entfernung vom Bot `693.96/65/-500.44`: ~45 Blöcke horizontal, 37 Y.
+      Profil entlang `z=-493` (RCON, y27…33): x690…660 durchgehend **Stein** (nur x660 y29–31
+      nicht als Stein gelesen), x650 y28 = Lava. → Ein Stollen auf y29/30 von x≈690 bis x≈651 ist
+      reines Naturstein-Graben ohne Wasser.
+      **Plan (nächster Lauf, in dieser Reihenfolge):** (1) Treppe von der Oberfläche bei `690/-493`
+      auf y30 (2 hoch je Stufe, Auflage je Stufe per RCON prüfen); (2) Stollen y30 bis `652/-493`;
+      (3) bei `650…649` eine Zelle Lava freilegen, Eimer per `/bucket/fill` füllen
+      (Eimer steht im Inventar, `water_bucket` ebenfalls); (4) Wasser aus dem Teich auf die
+      Lava-Oberfläche gießen → Obsidian, je Quelle zählen bis 10 (Wasser-Eimer zwischendurch neu füllen);
+      (5) Rahmen 4×5 + `/use` mit `flint_and_steel`. **Ehrlich:** in diesem Lauf nur die Quelle belegt,
+      kein Obsidian gebaut.
 - [x] **F-007** (P1) **`/craft` prüft die Ziel-ID nicht: `jungle_planks` wurden aus `mangrove_log` gebaut.**
       `GET /craft?item=minecraft:jungle_planks` → `craft/status {wanted:1, made:3, "3x minecraft:jungle_planks"}`,
       danach RCON-Inventar: `mangrove_log` 3→0, `mangrove_planks` 0→**12**, `jungle_log` unverändert 1.

@@ -48,3 +48,5 @@
 {"type": "restart_done", "after": "pos=[679.92, 63.0, -494.52]", "ts": "2026-12-11T17:54:34.568"}
 {"type": "restart", "reason": "F-007 craft planks exact wood", "before": "inGame=True path=0 detail=arrived at BlockPos{x=688, y=63, z=-502} pos=[688.25, 63.0, -501.43]", "ts": "2026-12-11T18:02:10.687"}
 {"type": "restart_done", "after": "pos=[688.25, 63.0, -501.43]", "ts": "2026-12-11T18:02:33.661"}
+{"type": "restart", "reason": "F-042 /scan y0/y1", "before": "inGame=True path=0 detail=stopped pos=[693.96, 65.0, -500.44]", "ts": "2026-12-11T18:17:04.592"}
+{"type": "restart_done", "after": "pos=[693.96, 65.0, -500.44]", "ts": "2026-12-11T18:17:35.816"}

@@ -285,9 +285,13 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/scan", exchange -> {
 				Map<String, String> query = query(exchange);
 				String wanted = query.getOrDefault("block", "minecraft:stone");
-				int radius = Math.max(1, Math.min(32, (int) num(query, "radius")));
+				int radius = Math.max(1, Math.min(48, (int) num(query, "radius")));
 				int limit = Math.max(1, Math.min(32, (int) num(query, "limit")));
-				respond(exchange, onClientThread(() -> scan(wanted, radius, limit)));
+				// F-042: /scan sah fest nur center.y+-8 — Lava unter y=40 war damit unsichtbar.
+				// y0/y1 sind absolute Welt-Y-Grenzen; ohne Angabe bleibt das alte Verhalten.
+				Integer y0 = query.containsKey("y0") ? (int) num(query, "y0") : null;
+				Integer y1 = query.containsKey("y1") ? (int) num(query, "y1") : null;
+				respond(exchange, onClientThread(() -> scan(wanted, radius, limit, y0, y1)));
 			});
 
 			server.createContext("/trace", exchange -> {
@@ -2408,19 +2412,26 @@ public final class ConnectorClient implements ClientModInitializer {
 	}
 
 	/** Nächste Blöcke eines Typs um den Spieler (Client kennt die Chunks). */
-	private static String scan(String blockId, int radius, int limit) {
+	private static String scan(String blockId, int radius, int limit, Integer y0, Integer y1) {
 		Minecraft c = client();
 		if (c.player == null || c.level == null) return "{\"ok\":false,\"detail\":\"no world\"}";
 		BlockPos center = c.player.blockPosition();
+		int fromY = y0 != null ? y0 : center.getY() - 8;
+		int toY = y1 != null ? y1 : center.getY() + 8;
+		if (fromY > toY) { int t = fromY; fromY = toY; toY = t; }
 		java.util.List<BlockPos> found = new java.util.ArrayList<>();
-		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -8, -radius), center.offset(radius, 8, radius))) {
-			BlockState state = c.level.getBlockState(pos);
-			if (!state.isAir() && BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(blockId)) {
-				found.add(pos.immutable());
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, 0, -radius), center.offset(radius, 0, radius))) {
+			for (int y = fromY; y <= toY; y++) {
+				BlockPos p = new BlockPos(pos.getX(), y, pos.getZ());
+				BlockState state = c.level.getBlockState(p);
+				if (!state.isAir() && BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(blockId)) {
+					found.add(p);
+				}
 			}
 		}
 		found.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
-		StringBuilder sb = new StringBuilder("{\"ok\":true,\"block\":\"" + blockId + "\",\"count\":" + found.size() + ",\"pos\":[");
+		StringBuilder sb = new StringBuilder("{\"ok\":true,\"block\":\"" + blockId + "\",\"count\":" + found.size()
+				+ ",\"y\":" + fromY + ".." + toY + ",\"radius\":" + radius + ",\"pos\":[");
 		int used = 0;
 		for (BlockPos pos : found) {
 			if (used >= limit) break;

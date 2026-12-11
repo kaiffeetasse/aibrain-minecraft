@@ -1851,3 +1851,8 @@ selbst schließen + 200 ms warten. Beweis ist `SelectedItem`/`Inventory[{Slot:�
 `recipe()` löste `planks`/`log` per `endsWith` auf, also baute `/craft?item=minecraft:jungle_planks` aus
 `mangrove_log` stumm `mangrove_planks`. Regel: `<wood>_planks` immer auf `minecraft:<wood>_log` abbilden und
 das Ergebnis im Craft-Tick gegen die angeforderte ID prüfen (`craft/status` ist nur Prosa, RCON-Inventar ist der Beweis).
+
+## 2026-12-11 · Eine Suche ohne ausgegebenes Suchfenster ist kein Abwesenheitsbeweis
+`/scan` suchte fest nur `y ±8` um den Bot und kappte `radius` still auf 32 — „kein Lava" (y28!) stand
+tagelang im Log als Fakt. Regel: jede Suche gibt `count` **plus** Suchfenster (`y`, `radius`) zurück, und
+ein „0 Treffer"-Befund zählt nur für genau dieses Fenster; tiefe Ziele (Erz, Lava, Höhlen) brauchen `y0`/`y1`.

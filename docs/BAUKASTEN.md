@@ -287,6 +287,12 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
       Kohle/Kies zuerst und den Eisenbarren aus einem anderen Erz — Erz dort nur mit
       Wasser-Check je Zelle (`scripts/deep_ore.py` bricht bei Fluid selbst ab).
 - [ ] Eimer craften (3 Eisen), Lava schöpfen, Wasser daneben gießen → Obsidian
+      **18:20 Lava gefunden (statt „kein Lava", siehe F-042):** Quelle `650/28/-493`, RCON
+      `execute if block 650 28 -493 minecraft:lava[level=0]` → *Test passed*; 88 Lavazellen im
+      Radius 48 / y −40…40. Darüber (`650/29`) Stein, bei `649` offene Oberfläche (y29+y30 Luft).
+      Profil `z=-493`, y27…33: x690…660 durchgehend Stein → Stollen auf y30 von x≈690 bis x651 ist
+      reines Naturstein-Graben. Plan: Treppe (2 hoch je Stufe) → Stollen y30 → Lava freilegen →
+      `/bucket/fill` → Wasser auf die Oberfläche → Obsidian zählen (10) → Rahmen + Feuerzeug.
       **Eimer steht (08:32, RCON):** Rezept `minecraft:bucket` (Slots 0/2/4, 3 `iron_ingot`) in die
       Rezept-Tabelle ergänzt (Jar 08:30), am Tisch `673/62/−488` gecraftet; RCON-Inventar
       `minecraft:bucket: 1` in Slot 0, die 3 Barren sind verbraucht.
