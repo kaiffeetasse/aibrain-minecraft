@@ -148,6 +148,37 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `forceload query` → „No force loaded chunks"). Die Abnahme des Rahmens ist damit ein Kommando:
       `python3 scripts/portal_frame.py --origin <x> <y> <z> --axis x --portal` → Exit 0.
       **F-050 bleibt offen** (kein Client, keine Quelle gesetzt). Quelle: Nachtbau 11.12. 22:30.
+      **Stand 11.12. 22:36 — Quellen-Zensus über mehrere Pools: 10 Quellen existieren, aber 55 Blöcke tief
+      unter Stein (F-051).** Neues Werkzeug `scripts/lava_sources.py` (Grob-Raster → Feinscan → `lava[level=0]`
+      je Zelle, nur RCON, 9 Unit-Tests): Region **x620…684 / z−500…−436 / y−60…−8**, Raster 4, 4.046 Befehle,
+      120 s → **mehrere Seen, alle Zellen Quellen**. Belegt (RCON, je Zelle):
+      (a) **Pool 638…642 / y−58…−57 / z−494…−490: 34 Zellen, 34/34 Quellen**;
+      (b) Pool 639…642 / y−57…−55 / z−454…−451: **23 Zellen, 23/23 Quellen**;
+      (c) Fenster 655…658 / y−56…−55 / z−493…−490: mindestens 15 Quellen (Auszug aus dem Lauf, nicht
+      vollständig gezählt). Gegenprobe je Zelle mit **eigener** RCON-Verbindung: `639 -57 -454`, `657 -55 -492`,
+      `655 -56 -490` → `minecraft:lava[level=0]` *Test passed*, `lava[level=1]` *Test failed*, `lava` *passed*.
+      Property-Kontrolle (die Syntax filtert wirklich): `677 63 -479 water[level=0]` *passed*, `water[level=1]`
+      *failed*. `forceload` danach entfernt (`forceload query` → „No force loaded chunks").
+      **Folge:** F-044s Annahme „10 Quellen" ist **messbar richtig**, nur nicht am y−8-See (dort 1 Quelle),
+      sondern in den Tiefenseen bei y−57…−55. Der Rahmen ist also gießbar — nach einem Abstieg ~120 Blöcke
+      unter die Basis (F-051). Zensus-Rohdaten: `state/lava-census-2026-12-11.json`. Quelle: Nachtbau 11.12. 22:36.
+
+- [ ] **F-051** (P1) **Die Tiefenseen mit ≥10 Lavaquellen sind vollständig von Stein umschlossen — ohne gegrabenen Zugang gibt es keinen Standplatz, also keinen Guss.**
+      Befund 11.12. 22:36 (RCON): `lava_sources.py` meldet für Pool `638…642 / y−58…−57 / z−494…−490`
+      (34/34 Quellen) **`stand: null`** — keiner der vier Nachbarn einer Quelle auf gleicher Höhe ist Luft.
+      Umfeld-Raster x633…647 / y−58…−53 / z−500…−483: **6 Luftzellen**, alle in einer Tasche
+      `635…638 / y−54 / z−499…−500` (RCON `execute if block <zelle> minecraft:air` → *Test passed*),
+      also **4 Blöcke nordwestlich** der Pool-Kante `638/−57/−494` und 3 Blöcke über dem Seespiegel.
+      Die Säule `639/−56…−58/−492` ist durchgehend Quelle (`lava[level=0]` je *passed*), darüber
+      `639/−55/−492`, `639/−54/−492` = *failed* (fest) → der See hat einen Steindeckel.
+      **Auftrag (wenn der Client wieder läuft, F-048):** von der Tasche `635…638/−54/−499…−500` einen
+      2-hohen Gang 4 Blöcke nach Südost zum Seeufer graben, je Stufe Auflage prüfen; *nicht* in den See
+      durchbrechen (bei `lava` anhalten, Muster `scripts/lava_stairs.py`). Danach Standplatz am Ufer,
+      `/bucket/fill` an einer Quelle, Wasser darüber → Obsidian; 10× wiederholen, Rahmen am See gießen
+      (`portal_frame.py --portal`), Feuerzeug ist im Inventar (F-002).
+      **Beweis:** `/goto` in die Tasche `arrived` + RCON `execute if block 637 -54 -499 minecraft:air` *passed*,
+      danach ≥10× `obsidian` *passed* im Rahmen.
+      Quelle: Nachtbau 11.12. 22:36.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

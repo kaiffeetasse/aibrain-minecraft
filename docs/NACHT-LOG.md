@@ -1659,3 +1659,23 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   `--origin 648 30 -496 --axis x` → „0/10 Obsidian, 10 fehlen" (forceload gesetzt, danach
   `forceload query` → „No force loaded chunks").
 - **Ehrlich:** kein Häkchen an einem BAUKASTEN-Punkt, kein Client-Fortschritt. F-050 bleibt offen.
+
+## 22:30–22:37 — ohne Client: Quellen-Zensus über mehrere Lavaseen (F-050/F-051)
+- **Ausgangslage unverändert:** F-048 P0 offen — `mc_token.py --check` → `ABGELAUFEN … refresh_token: NEIN`,
+  Dienst `failed`/Exit 3, `/state` auf :18799 tot, RCON `list` → **0 Spieler**. Bauen/Inventar bleibt
+  unmöglich; gearbeitet wurde read-only per RCON.
+- **Neu `scripts/lava_sources.py`** (nur RCON): Grob-Raster → Feinscan ±2 um jeden Treffer → Cluster →
+  `lava[level=0]` je Zelle → je Pool Zellenzahl, Quellen mit Koordinate, bbox, nächster trockener Standplatz.
+  9 Unit-Tests (`python3 -m unittest test_lava_sources`) grün, darunter „unbekannte Zelle wirft statt
+  Nein zu sagen" (nicht geladener Chunk ist kein Abwesenheitsbeweis).
+- **Echter Lauf** `--x 620 684 --z -500 -436 --y -60 -8 --step 4 --forceload`: 4.046 Befehle, 120 s,
+  zahlreiche Luft-/Lavatreffer bei y≈−55. Zensus-Fenster `--x 636 662 --z -496 -450 --y -58 -52`:
+  **Pool 638…642 / y−58…−57 / z−494…−490 = 34 Zellen, 34/34 Quellen** (JSON:
+  `state/lava-census-2026-12-11.json`). Aus dem großen Lauf zusätzlich belegt: `639…642 / y−57…−55 /
+  z−454…−451` = 23/23 Quellen, Fenster `655…658 / y−56…−55 / z−493…−490` ≥15 Quellen (Auszug).
+- **Gegenprobe** mit eigener RCON-Verbindung: `639 -57 -454`, `657 -55 -492`, `655 -56 -490` →
+  `lava[level=0]` *Test passed*, `lava[level=1]` *Test failed*, `lava` *passed*; Property-Kontrolle
+  `677 63 -479 water[level=0]` *passed* / `water[level=1]` *failed*. `forceload` danach entfernt.
+- **Ergebnis (ehrlich):** 10 Lavaquellen **existieren** (mehrfach), aber bei y−57…−55 = ~120 Blöcke unter
+  der Basis und von Stein umschlossen — kein Standplatz an der Quelle (neuer **F-051**). Nächster Schritt
+  ohne Client nicht möglich. **Kein Häkchen** an BAUKASTEN §4, F-050 bleibt offen (Rahmen/Guss unbelegt).

@@ -3,6 +3,21 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein Lavasee ist Quellen, eine Pfütze nicht — Quellen zählen heißt `lava[level=0]` je Zelle
+
+- **Erkenntnis:** Der y−8-See (657/−8/−468) hat 25 Lavazellen und **1** Quelle; die Tiefenseen bei
+  y−57…−55 haben Pools mit **34/34** und **23/23** Quellen (RCON je Zelle geprüft, `scripts/lava_sources.py`).
+  Natürlich generierte Seen sind komplett stehend, kleine Pools und Rinnsale nicht — die Zellenzahl sagt
+  nichts über die Zahl der gießbaren Obsidian-Blöcke.
+- **Regel:** Für Obsidian nie Lavazellen zählen, sondern `execute if block <zelle> minecraft:lava[level=0]`
+  je Zelle; und vorher eine **Property-Kontrolle** fahren (`water[level=0]` *passed* / `water[level=1]`
+  *failed*), sonst filtert die Klammer-Syntax womöglich gar nicht. Grob-Raster (4) → Feinscan um jeden
+  Treffer ist 20× billiger als das volle Volumen; jede Fundstelle zusätzlich mit eigener RCON-Verbindung
+  gegenprüfen (LEARNINGS 19:30, Batch-Reader-Lüge).
+- **Zusatz:** `execute if block` antwortet für nicht geladene Chunks nicht mit *failed* — ein Skript, das
+  „kein passed" als Nein liest, behauptet Abwesenheit. `lava_sources.py` wirft dort RuntimeError;
+  `forceload add/remove` + `forceload query` gehört zum Beweis (F-042-Klasse).
+
 ## 2026-12-11 · „Die nächsten Treffer" einer Block-Suche sind die unerreichbaren
 
 - **Erkenntnis:** `/scan?block=minecraft:gravel` liefert distanz-sortiert, also zuerst den Kies im
