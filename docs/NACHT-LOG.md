@@ -76,3 +76,37 @@ nach 170 s). Der `/job` (Holz) läuft im Mod weiter — Stand `/state`: pos 682/
 `path 0/6`. Bitte nicht neu starten, solange der Job läuft. Tempo ist das nächste Problem:
 1 Stamm in ~3 Minuten (Laufen/Abbau), das ist für 3 Stämme + Tisch + Pickaxe zu langsam.
 Nichts von Ziel 1 (Stein) ist belegt; keine Häkchen gesetzt.
+
+## 02:10–02:45 Lauf: Ziel 1 steht (Stein + Steinspitzhacke) — Wasser-Falle im Mod gefixt
+Belege (RCON, echte Welt):
+- `execute if block 686 62 -500 minecraft:air` → „Test passed" (Schacht offen)
+- `execute if block 686 60 -500 minecraft:air` → „Test passed"
+- `execute if block 686 57 -500 minecraft:stone` → „Test passed" (Schachtboden)
+- `execute if block 687 58 -500 minecraft:stone` → „Test failed" (Block abgebaut)
+- `data get entity SuperAnii Inventory` → `stone_pickaxe: 1`, `wooden_pickaxe: 1`,
+  `cobblestone: 8`, `dirt: 6`, `oak_planks: 3`
+Serverchat: „Fertig: Steinspitzhacke und Holzschwert sind gebaut." — das Schwert ist **nicht**
+gebaut, der Satz war voreilig (ehrlich notiert).
+
+**Wurzel des Nacht-Problems gefunden:** `Terrain.supported()` in der Mod wertete
+`!fluidState.isEmpty()` als Boden. Damit war jede Wasserzelle ein „begehbarer" Knoten — der
+Planer schickte den Bot in die Pfütze und dort kam er nicht mehr heraus (01:08, 01:50, 01:56).
+Fix: nur feste Blöcke tragen. Zusatz: bei `isInWater()` wird der Sprung gehalten und per
+Geradeaus-Steuerung zum nächsten trockenen Knoten gesteuert.
+
+**Ehrlich offen:**
+1. Die Schwimm-Hilfe reicht **nicht**: der Bot stieg nur bis y 62.83 (Wasseroberfläche) und kam
+   nicht aufs 1 Block höhere Ufer. Aus der Pfütze half nur Admin-`tp` (erlaubt, Infrastruktur).
+   Vermutlich wird `keyJump.setDown(true)` nicht als Sprung aus dem Wasser verarbeitet —
+   nächster Lauf: Sprung/Schwimmen sauber prüfen, nicht nur die Taste setzen.
+2. `/inventory` der Mod ist unzuverlässig: zeigte 0 Cobblestone bei 9 im Server, 1 Plank bei 3.
+   Alle Erfolgsprüfungen deshalb per RCON `data get entity`. Skripte, die `count()` nutzen
+   (`craft()`-Erfolg, `ensure_pickaxe`), können dadurch falsch „kein Erfolg" melden.
+3. `/job` mit `block=minecraft:stone` scheitert („job failed: 0/10"), obwohl direkt daneben Stein
+   liegt; einzelne `/mine`-Aufrufe auf dieselben Blöcke funktionieren. Job-Pfad separat debuggen.
+4. Holzschwert fehlt: 3 Planks im Inventar, Stick-Rezept (2 Planks) + Schwert (2 Planks + 1 Stick)
+   braucht 4. Ein Stamm fehlt.
+5. Der Schacht ist 4 Blöcke tief (y 63 → 58), nicht 25–30 — Stein lag bei y 58 an.
+
+**Nächster Schritt:** 1 Stamm holen (Baum bei 684/66/-500, `/mine` dort klappte in 8 s), dann
+Stick + Holzschwert, dann Haus (Punkt 2).

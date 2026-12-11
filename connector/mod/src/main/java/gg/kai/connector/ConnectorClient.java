@@ -1249,6 +1249,24 @@ public final class ConnectorClient implements ClientModInitializer {
 			}
 		}
 
+		// In einer Pfütze gibt es keinen Pfad: nur Springen schwimmt den Körper hoch,
+		// damit der nächste Schritt aufs Ufer trägt. Ohne das blieb der Bot in
+		// 1-Block-Wasser stehen (01:50, 01:56) und /move lief ins Leere.
+		if (player.isInWater()) {
+			if (goal == null && path == null && walkTarget == null) {
+				BlockPos dry = Pathfinder.nearestWalkable(Terrain.of(client.level, player),
+					player.blockPosition(), 5);
+				if (dry != null) {
+					// Geradeaus-Steuerung statt A*: aus dem Wasser heraus findet der
+					// Planer keinen Pfad (Startzelle nicht begehbar), aber ein Schritt
+					// zum Ufer genügt.
+					walkTarget = new Vec3(dry.getX() + 0.5, dry.getY(), dry.getZ() + 0.5);
+					lastDetail = "im Wasser: raus zu " + coords(dry);
+				}
+			}
+			keyJump.setDown(true);
+		}
+
 		// Stuck guard: if the player makes no horizontal progress for five seconds, stop honestly.
 		// Only x/z count, so jumping against a wall is still stuck. Standing still while digging
 		// is expected; the dig has its own timeout. Path following also has the per-node progress

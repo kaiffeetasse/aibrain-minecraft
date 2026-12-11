@@ -11,17 +11,24 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       Beleg 01:04: Inventar `minecraft:wooden_pickaxe: 1` (aus 3 jungle_log), Serverchat
       „Ich habe jetzt eine Holzspitzhacke." — Fixes: jungle_planks-Rezept (Mod), Plank-Budget
       3 Stämme statt 2 (2 Stämme ergaben 2 Planks + 2 Sticks = **Holz-Hacke**), /close nach Craft.
-- [ ] Schacht 25–30 Blöcke → **Stein** (`scripts/toolchain.py --stone 10`)
-      Stand 01:08: Bot steht in einer Wasserzelle (672/62/-489 = water), Schacht dort = Flutung.
-      Erst an Land gehen, dann graben. floor()-Fix für negative Koordinaten ist drin.
-      Stand 01:27: zweiter Versuch auf trockenem Gras (672/62/-490) — Säule war trocken
-      (Gras/Dirt ab 59 Stein), Schacht lief trotzdem voll und der Bot **ertrank**:
-      eine Wasserader grenzte **seitlich** an. Neu im Skript: Prüfung der 4 Nachbarn je
-      Etage + Nässe am Spieler = Stopp. Danach Inventar leer (Items am Todesort weg).
-      Stand 01:50: Bot aus einer 1-Block-Pfütze nur per RCON-`tp` zu retten (674/63/-490);
-      `/move` und `/goto` liefen ins Leere („no path to 668/70/-495"), Mod behält ein
-      altes Ziel. Nächster Lauf: Werkzeug neu bauen, dann `--stone` mit dem neuen Guard.
-- [ ] Stein-Pickaxe + Holz-Schwert craften
+- [x] Schacht → **Stein** (`scripts/toolchain.py --stone 10`)
+      Beleg 02:38: Schacht 686/-500 von y 63 bis y 58 (RCON `execute if block 686 62 -500 air` und
+      `686 60 -500 air` → „Test passed"), Boden Stein (`686 57 -500 stone` → „Test passed"),
+      `687 58 -500 stone` → „Test failed" (abgebaut). Gestoppt bei 4 Blöcken Tiefe, weil Stein
+      bei y 58 anfing — der Schacht läuft **nicht** 25–30 Blöcke tief, das war für diesmal nicht nötig.
+      9 → 8 Cobblestone im Inventar (RCON `data get entity`).
+      Wasser-Falle gefunden und im Mod gefixt: `Terrain.supported()` zählte **Wasser als Boden**,
+      der Planer schickte den Bot mitten in die Pfütze (01:08, 01:50, 01:56). Jetzt trägt nur ein
+      fester Block. Zusätzlich Schwimm-Hilfe (Sprung halten + Geradeaus-Steuerung zum Ufer) — die
+      reichte aber nicht, der Bot kam nur bis y 62.8 und nicht aufs Ufer (ehrlich: offen).
+      Aus dem Wasser half nur Admin-`tp` (erlaubt, Infrastruktur).
+- [x] Stein-Pickaxe craften — Beleg 02:41: RCON-Inventar `stone_pickaxe: 1`
+- [ ] Holz-Schwert craften — fehlt 1 Plank (3 Planks, Stick-Rezept braucht 2)
+
+- **Wichtig:** `/inventory` der Mod ist unzuverlässig (zeigte 3 Planks als 1, Cobblestone als 0).
+  Wahrheit nur per RCON `data get entity SuperAnii Inventory`.
+- **Wichtig:** `/job` mit `block=minecraft:stone` scheitert („job failed: 0/10") auch direkt neben
+  Stein; einzelne `/mine`-Aufrufe funktionieren. Job-Pfad prüfen.
 - Beweis: Inventar enthält `wooden_pickaxe` / `stone_pickaxe`; Serverchat „Fertig: …"
 
 ## 2. Haus (7×7, Holz, Tür, Dach)

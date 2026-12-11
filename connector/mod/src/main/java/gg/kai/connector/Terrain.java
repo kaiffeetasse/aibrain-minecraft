@@ -54,7 +54,10 @@ interface Terrain {
 		@Override
 		public boolean supported(BlockPos p) {
 			BlockState state = level.getBlockState(p);
-			return !state.getCollisionShape(level, p).isEmpty() || !state.getFluidState().isEmpty();
+			// Wasser trägt nicht. Vorher galt eine Wasserzelle als Boden, der Planer
+			// schickte den Bot mitten in die Pfütze und er kam nicht mehr heraus
+			// (01:08, 01:50 und 01:56 je einmal). Nur feste Blöcke tragen.
+			return !state.getCollisionShape(level, p).isEmpty();
 		}
 
 		@Override
