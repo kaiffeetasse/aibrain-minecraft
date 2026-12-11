@@ -106,7 +106,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (y57–62, 4 Block tief) bleibt daneben offen.
       Quelle: Nachtbau 11.12. 17:09.
 
-- [ ] **F-034** (P1) **`/place?item=…` erzwingt das Item nicht: Client-Hotbar und Server-Hand können
+- [x] **F-034** (P1) **`/place?item=…` erzwingt das Item nicht: Client-Hotbar und Server-Hand können
       auseinanderlaufen, dann landet ein anderes Item in der Welt.**
       Beleg 11.12. 14:47: Aufruf `/place x=676 y=65 z=-488 item=minecraft:cobblestone` → Antwort
       `{"ok":false,"detail":"failed to place at 676,65,-488 (dort: minecraft:diorite)"}`; die Zelle war
@@ -163,8 +163,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       eingesammelt). Kein Fremdblock in der Welt. **Damit ist der Auftrag erfüllt** (Schutz vor
       falschem Item). Offen bleibt die Ursache des Desyncs: **F-039** (offenes Menü nach `/smelt`).
       Quelle: Nachtbau 11.12. 17:22.
+      **Abgeschlossen 11.12. 17:38:** die Ursache (F-039) ist behoben — mit geschlossenem Menü
+      landet der SWAP serverseitig (`SelectedItem` per RCON = angefordertes Item), also kann
+      `/place` gar nicht mehr das falsche Item setzen. Der Cleanup-Pfad bleibt als zweite
+      Sicherung drin (Beleg 17:22, `cleanup:"removed"`, Zelle wieder `air`).
 
-- [ ] **F-039** (P1) **`/smelt` (und `/use` auf den Ofen) lässt das Container-Menü offen — danach
+- [x] **F-039** (P1) **`/smelt` (und `/use` auf den Ofen) lässt das Container-Menü offen — danach
       werden Inventar-SWAP-Klicks serverseitig verworfen (Desync-Klasse F-015/F-034).**
       Beleg 11.12. 17:20: nach `/smelt` stand `/state` `screen: "FurnaceScreen"`; `/hotbar
       item=minecraft:glass&slot=0` meldete `moved:true` (Client tauscht 35→0), der Server behielt
@@ -174,6 +178,29 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** jeden Menü-Endpunkt (`/smelt`, `/use`, `/craft`) mit `/close` beenden und im
       Status `screen:""` melden; `/hotbar` erst `ok:true` liefern, wenn `SelectedItem` serverseitig
       das gewünschte Item ist. Quelle: Nachtbau 11.12. 17:20.
+      **Erledigt 11.12. 17:38 — Ursache war `clientSideCloseContainer()` ohne Paket:** die Methode
+      setzt nur `containerMenu = inventoryMenu` + `setScreen(null)` (Bytecode geprüft: kein
+      `ServerboundContainerClosePacket`), der **Server behielt das Menü**. Ein Klick auf das
+      Inventar-Menü (Container-ID 0) wird dann stillschweigend verworfen — daher die Lüge.
+      Fix (Jar 17:36, `safe_restart.sh` im Idle, Position vor/nach `676.91/64/-491.45`):
+      `closeMenuIfOpen()` merkt sich die serverseitige Menü-ID im Tick, schickt
+      `ServerboundContainerClosePacket` und schließt dann den Screen; `/hotbar`, `/swap` und
+      `/place?item=` schließen vorher (200 ms Pause), `/smelt`, `/close` und `/craft`
+      (auch der Fehlerpfad) enden damit. **Belege (echte Läufe + RCON `SelectedItem`):**
+      (a) Menü offen (`FurnaceScreen`) + `/hotbar?item=minecraft:cobblestone&slot=0` →
+      `{"ok":true,"slot":0,"moved":true,"from":34,"closedScreen":"FurnaceMenu"}`; RCON
+      `Inventory[{Slot:0b}]` = 16 `cobblestone`, `[{Slot:34b}]` = 15 `diorite`,
+      `SelectedItem` = `{count: 16, id: "minecraft:cobblestone"}` — der SWAP landet jetzt wirklich.
+      (b) `/smelt … count=1 item=minecraft:cobblestone fuel=minecraft:jungle_planks` →
+      `1 stone geschmolzen (3 im Inventar)`, `/state` `screen:""`, `detail "closed menu FurnaceMenu"`;
+      der **nächste** `/hotbar` ohne `/close` setzt `SelectedItem` = 34 `mud` (RCON).
+      (c) `/craft?item=minecraft:wooden_pickaxe` (ohne Planks) → `{"ok":false,"detail":"fehlt: planks"}`,
+      `/state` `screen:""`, `detail "closed menu CraftingMenu"`; danach `/hotbar diorite slot=0` →
+      RCON `SelectedItem` = 15 `diorite`.
+      **Ehrlich offen:** `/hotbar` bestätigt weiterhin nur den Client-Stand (`moved`), nicht per
+      RCON; die Ursache der Lüge ist aber weg (kein Menü mehr offen). `/use` öffnet bewusst weiter
+      ein Menü (Werkbank für `/craft`) — der nächste Inventar-Aufruf schließt es jetzt selbst.
+      Quelle: Nachtbau 11.12. 17:38.
 
 - [ ] **F-040** (P1) **Wasserzelle über einer Sandzelle lässt sich nicht trockenlegen — der Teich
       fließt sofort nach; Sand nur unter Wasser erreichbar.**

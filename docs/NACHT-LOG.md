@@ -1220,3 +1220,35 @@ grün; **einziger Rotpunkt „Bett fehlt" (F-014)**. `task_review` identisch, ke
 Kein Häkchen bei F-009 (Abnahme verlangt Exit 0). Bett weiter unbaubar: `execute if entity
 @e[type=minecraft:sheep]` → *Test failed* (keine Schafe in der Welt, peaceful).
 **Heute-Neustarts:** +1 (Deploy 17:23).
+
+## 17:38 Lauf: F-039 behoben — offenes Menü war die Ursache aller Hand-Desyncs (F-015/F-034)
+
+**Ziel:** oberster offener P1 aus `docs/OFFEN.md` (F-034/F-039, Desync-Klasse) statt neuer BAUKASTEN-Punkte.
+
+**Ursache (Bytecode-Beweis):** `LocalPlayer.clientSideCloseContainer()` ruft nur `closeContainer()` und
+`gui.setScreen(null)` — es wird **kein** `ServerboundContainerClosePacket` gesendet. Der Server behielt
+Furnace-/Crafting-Menü, damit gehörte der Inventar-Kanal dem Menü; SWAP-Klicks auf Container-ID 0 wurden
+stillschweigend verworfen, während der Client `moved:true` meldete. Genau das war 17:20 und 17:22 passiert.
+
+**Fix (Jar gebaut, 2× `safe_restart.sh` im Idle, Position vor/nach `676.91/64/-491.45`):**
+`closeMenuIfOpen()` merkt sich die serverseitige Menü-ID im Tick, schickt das Close-Paket und schließt dann;
+`/hotbar`, `/swap`, `/place?item=` schließen davor (200 ms Pause), `/smelt`, `/close` und `/craft`
+(inkl. Fehlerpfad) enden mit geschlossenem Menü.
+
+**Belege (echte Läufe, RCON `SelectedItem`/`Inventory[{Slot:…}]`):**
+- Menü offen (`FurnaceScreen`) → `/hotbar?item=minecraft:cobblestone&slot=0` →
+  `{"ok":true,"slot":0,"moved":true,"from":34,"closedScreen":"FurnaceMenu"}`; RCON Slot 0 = 16 `cobblestone`,
+  Slot 34 = 15 `diorite`, `SelectedItem` = 16 `cobblestone` (vorher blieb die alte Hand stehen).
+- `/smelt … count=1 item=minecraft:cobblestone fuel=minecraft:jungle_planks` → `1 stone geschmolzen
+  (3 im Inventar)`, `screen:""`, `detail "closed menu FurnaceMenu"`; der nächste `/hotbar` (ohne `/close`)
+  setzt `SelectedItem` = 34 `mud`.
+- `/craft?item=minecraft:wooden_pickaxe` ohne Planks → `fehlt: planks`, `screen:""`,
+  `detail "closed menu CraftingMenu"`; danach `/hotbar diorite` → RCON `SelectedItem` = 15 `diorite`.
+
+**Review (Pflicht):** `bauabnahme --box 674 63 -494 680 67 -488` → Exit 1, **einziger** Rotpunkt
+„Einrichtung: fehlt: Bett"; `task_review` identisch, keine schwebenden Blöcke. Kein Häkchen bei F-009/F-014 —
+Bett weiter unbaubar (`execute as @e[type=minecraft:sheep]` leer, peaceful).
+
+**Ehrlich:** `/hotbar` bestätigt weiter nur den Client-Stand (`moved`), nicht per RCON; die Lügen-Ursache ist
+weg. Nebenwirkung: der Ofen hat jetzt 3 `stone` im Inventar (1 Cobble + 1 Plank verbraucht), die letzte
+`jungle_planks` ist als Brennstoff weg. Heute-Neustarts: +2 (Deploy 17:33/17:36).

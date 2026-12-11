@@ -34,3 +34,9 @@
 {"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T16:51:45.866"}
 {"type": "restart", "reason": "F-034: Container-Menue nach /smelt offen -> Inventar-SWAP serverseitig verworfen, Resync noetig", "before": "inGame=True path=0 detail=stopped pos=[678.15, 64.0, -490.52]", "ts": "2026-12-11T17:24:02.775"}
 {"type": "restart_done", "after": "pos=[0.0, 0.0, 0.0]", "ts": "2026-12-11T17:24:25.766"}
+{"type": "restart", "reason": "F-039 Menue-schliessen", "before": "inGame=True path=0 detail=stopped pos=[678.15, 64.0, -490.52]", "ts": "2026-12-11T17:32:55.818"}
+{"type": "restart_done", "after": "pos=[678.15, 64.0, -490.52]", "ts": "2026-12-11T17:33:18.817"}
+{"type": "restart", "reason": "F-039 craft-Fehlerpfad", "before": "inGame=True path=0 detail=stopped pos=[676.91, 64.0, -491.45]", "ts": "2026-12-11T17:34:40.986"}
+{"type": "restart_done", "after": "pos=[676.91, 64.0, -491.45]", "ts": "2026-12-11T17:35:05.690"}
+{"type": "restart", "reason": "F-039 Close-Paket", "before": "inGame=True path=0 detail=stopped pos=[676.91, 64.0, -491.45]", "ts": "2026-12-11T17:36:29.096"}
+{"type": "restart_done", "after": "pos=[676.91, 64.0, -491.45]", "ts": "2026-12-11T17:36:56.681"}

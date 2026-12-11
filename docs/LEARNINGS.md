@@ -1824,3 +1824,11 @@ Südwand war danach an beiden Zellen Luft (RCON *Test passed*). Dieselben Zellen
 zwischen 15:05 und 15:08 verschwunden. Regel: vor und nach jedem `/goto` aus dem Haus die Hülle scannen
 (oder den Dig-Pfad auf das Ziel begrenzen); ein „fremder Track" ist als Ursache erst zu vermuten, wenn
 der eigene `/state`-Verlauf ihn ausschließt.
+
+## 2026-12-11 · `clientSideCloseContainer()` schließt nur den Client — der Server behält das Menü
+Bytecode von `LocalPlayer.clientSideCloseContainer()`: `closeContainer()` + `gui.setScreen(null)`, **kein**
+`ServerboundContainerClosePacket`. Solange der Server ein Container-Menü offen hat, gehören alle Klicks der
+Container-ID dieses Menüs; ein SWAP auf das Inventar-Menü (ID 0) wird stillschweigend verworfen, der Client
+behält seine Vorhersage. Regel: Menüs immer mit `ServerboundContainerClosePacket(<id>)` schließen (ID im Tick
+merken, bevor der Client sie zurücksetzt), und Inventar-Aufrufe (`/hotbar`, `/swap`, `/place?item=`) vorher
+selbst schließen + 200 ms warten. Beweis ist `SelectedItem`/`Inventory[{Slot:…}]` per RCON, nie `moved:true`.

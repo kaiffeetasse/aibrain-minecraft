@@ -2570,3 +2570,22 @@
 {"ts": "2026-12-11T17:25:22.725", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
 {"ts": "2026-12-11T17:25:25.917", "command": "execute if block 680 64 -491 minecraft:diorite", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 680 64 -491 minecraft:diorite"}
 {"ts": "2026-12-11T17:25:26.054", "command": "execute if block 680 65 -491 minecraft:diorite", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 680 65 -491 minecraft:diorite"}
+{"ts": "2026-12-11T17:31:01.933", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T17:33:26.088", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T17:33:30.300", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:33:54.948", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:34:04.214", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:34:11.591", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:34:22.809", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T17:35:16.071", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:35:19.606", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:35:19.758", "command": "data get entity SuperAnii Inventory[{Slot:0b}]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory[{Slot:0b}]"}
+{"ts": "2026-12-11T17:35:32.965", "command": "data get entity SuperAnii Inventory[{Slot:34b}]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory[{Slot:34b}]"}
+{"ts": "2026-12-11T17:35:34.476", "command": "data get entity SuperAnii Inventory[{Slot:34b}]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory[{Slot:34b}]"}
+{"ts": "2026-12-11T17:35:34.764", "command": "data get entity SuperAnii Inventory[{Slot:5b}]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory[{Slot:5b}]"}
+{"ts": "2026-12-11T17:37:07.945", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:37:11.613", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:37:11.752", "command": "data get entity SuperAnii Inventory[{Slot:34b}]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory[{Slot:34b}]"}
+{"ts": "2026-12-11T17:37:11.893", "command": "data get entity SuperAnii Inventory[{Slot:0b}]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory[{Slot:0b}]"}
+{"ts": "2026-12-11T17:37:34.874", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T17:37:38.559", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}

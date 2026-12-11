@@ -171,6 +171,8 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static String craftDetail = "";
 	// --- Ofen (Container-Klicks auf AbstractFurnaceMenu: 0 Einsatz, 1 Brennstoff, 2 Ergebnis) ---
 	private static final java.util.Deque<int[]> smeltClicks = new java.util.ArrayDeque<>(); // {slot, button, input}
+	private static int openMenuId;            // F-039: serverseitig offenes Container-Menue
+	private static String openMenuLabel = "";
 	private static boolean smeltActive;
 	private static String smeltDetail = "";
 	private static int smeltWanted;
@@ -369,6 +371,8 @@ public final class ConnectorClient implements ClientModInitializer {
 				Map<String, String> q = query(exchange);
 				final int from = (int) num(q, "from");
 				final int to = (int) num(q, "to");
+				final String closed = onClientThread(() -> closeMenuIfOpen());
+				if (!closed.isEmpty()) sleepQuietly(200L);
 				respond(exchange, onClientThread(() -> swapSlots(from, to)));
 			});
 
@@ -379,7 +383,14 @@ public final class ConnectorClient implements ClientModInitializer {
 				if (!item.contains(":")) item = "minecraft:" + item;
 				final String id = item;
 				final int wantedSlot = q.containsKey("slot") ? (int) num(q, "slot") : -1;
-				respond(exchange, onClientThread(() -> moveToHotbar(id, wantedSlot)));
+				// F-039: erst das offene Menue schliessen, sonst verwirft der Server den SWAP.
+				final String closed = onClientThread(() -> closeMenuIfOpen());
+				if (!closed.isEmpty()) sleepQuietly(200L);
+				String result = onClientThread(() -> moveToHotbar(id, wantedSlot));
+				if (!closed.isEmpty() && result.endsWith("}")) {
+					result = result.substring(0, result.length() - 1) + ",\"closedScreen\":\"" + closed + "\"}";
+				}
+				respond(exchange, result);
 			});
 
 			server.createContext("/use", exchange -> {
@@ -537,6 +548,9 @@ public final class ConnectorClient implements ClientModInitializer {
 				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
 				String item = query.getOrDefault("item", "");
 				if (!item.isBlank()) {
+					// F-039: nie in ein offenes Menue hinein tauschen.
+					String closed = onClientThread(() -> closeMenuIfOpen());
+					if (!closed.isEmpty()) sleepQuietly(200L);
 					String selected = onClientThread(() -> selectHotbar(client(), item));
 					if ("missing".equals(selected)) {
 						respond(exchange, "{\"ok\":false,\"detail\":\"item not in hotbar\"}");
@@ -1191,17 +1205,55 @@ public final class ConnectorClient implements ClientModInitializer {
 			+ ",\"handAfter\":\"" + itemId(player.getMainHandItem()) + "\"}";
 	}
 
-	/** Close the open container so mining and movement get input again. */
-	private static String closeScreen() {
+	/**
+	 * F-039: while a container screen is open the server belongs to that menu and
+	 * silently drops every inventory SWAP we send for the inventory menu — the
+	 * client keeps its prediction and the hand desyncs (F-015/F-034). Close the
+	 * screen first and give the server a moment to switch back.
+	 *
+	 * @return simple class name of the screen that was closed, "" if none was open
+	 */
+	private static String closeMenuIfOpen() {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
-		if (player != null) player.clientSideCloseContainer();
-		return "{\"ok\":true}";
+		if (player == null) return "";
+		if (openMenuId == 0 && client.gui.screen() == null) return "";
+		String label = openMenuLabel.isEmpty() ? "menu" : openMenuLabel;
+		// clientSideCloseContainer() schliesst nur den Client-Screen; ohne dieses Paket bleibt das
+		// Menue serverseitig offen und jeder Inventar-SWAP wird verworfen (F-039).
+		if (openMenuId != 0 && player.connection != null) {
+			player.connection.send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(openMenuId));
+		}
+		player.clientSideCloseContainer();
+		openMenuId = 0;
+		openMenuLabel = "";
+		lastDetail = "closed menu " + label;
+		return label;
+	}
+
+	/** Sleep on the HTTP thread (never on the render thread) after closing a menu. */
+	private static void sleepQuietly(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException interrupted) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	/** Close the open container so mining and movement get input again (also server-side, F-039). */
+	private static String closeScreen() {
+		String closed = closeMenuIfOpen();
+		return "{\"ok\":true,\"closed\":\"" + closed + "\"}";
 	}
 
 	private static String startCraft(String item, int count) {
 		craftMade = 0;
-		return queueCraft(item, count);
+		String result = queueCraft(item, count);
+		if (result.contains("\"ok\":false")) {
+			// F-039: auch ein abgelehnter Craft darf kein Menue offen lassen (sonst stirbt der naechste SWAP).
+			endCraft(Minecraft.getInstance().player, result);
+		}
+		return result;
 	}
 
 	private static String craftStatus() {
@@ -1278,8 +1330,7 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static void tickCraft(Minecraft client, LocalPlayer player) {
 		if (!craftActive) return;
 		if (player.containerMenu == null) {
-			craftActive = false;
-			craftDetail = "kein Menue offen";
+			endCraft(player, "kein Menue offen");
 			return;
 		}
 		if (!craftClicks.isEmpty()) {
@@ -1299,21 +1350,18 @@ public final class ConnectorClient implements ClientModInitializer {
 			craftWait = 4;
 			craftDetail = craftMade + "/" + craftWanted + " gefertigt";
 			if (craftMade >= craftWanted) {
-				craftActive = false;
-				craftDetail = craftMade + "x " + craftItem;
+				endCraft(player, craftMade + "x " + craftItem);
 			} else {
 				String more = queueCraft(craftItem, craftWanted - craftMade);
 				if (more.contains("\"ok\":false")) {
-					craftActive = false;
-					craftDetail = more;
+					endCraft(player, more);
 				}
 			}
 			return;
 		}
 		// Nothing in the result slot: the server has not caught up, or ingredients are missing.
 		if (--craftWait < -20) {
-			craftActive = false;
-			craftDetail = "kein Ergebnis (Zutaten oder Tisch fehlen)";
+			endCraft(player, "kein Ergebnis (Zutaten oder Tisch fehlen)");
 		}
 	}
 
@@ -1415,15 +1463,13 @@ public final class ConnectorClient implements ClientModInitializer {
 		int putInput = Math.min(needInput, inputHave);
 		int putFuel = Math.min(needFuel, fuelHave);
 		if (needInput > 0 && inputSrc < 0) {
-			smeltActive = false;
-			smeltDetail = "kein " + smeltInput.replace("minecraft:", "") + " im Inventar (Ofen: " + inputInOven
-				+ ", gebraucht: " + smeltWanted + ")";
+			endSmelt(player, "kein " + smeltInput.replace("minecraft:", "") + " im Inventar (Ofen: " + inputInOven
+				+ ", gebraucht: " + smeltWanted + ")");
 			return;
 		}
 		if (needFuel > 0 && fuelSrc < 0) {
-			smeltActive = false;
-			smeltDetail = "kein Brennstoff (" + smeltFuel.replace("minecraft:", "") + ") im Inventar (Ofen: "
-				+ fuelInOven + ", gebraucht: " + (needFuel + fuelInOven) + ")";
+			endSmelt(player, "kein Brennstoff (" + smeltFuel.replace("minecraft:", "") + ") im Inventar (Ofen: "
+				+ fuelInOven + ", gebraucht: " + (needFuel + fuelInOven) + ")");
 			return;
 		}
 		smeltClicks.clear();
@@ -1454,6 +1500,20 @@ public final class ConnectorClient implements ClientModInitializer {
 			+ (putFuel < needFuel ? " von " + (needFuel + fuelInOven) + " — reicht nicht fuer alle" : "") + ")";
 	}
 
+	/** F-039: close the furnace screen when the job ends — an open menu makes later SWAPs lie. */
+	private static void endSmelt(LocalPlayer player, String detail) {
+		smeltActive = false;
+		smeltDetail = detail;
+		closeMenuIfOpen();
+	}
+
+	/** Same for crafting: close the table when the job is done. */
+	private static void endCraft(LocalPlayer player, String detail) {
+		craftActive = false;
+		craftDetail = detail;
+		closeMenuIfOpen();
+	}
+
 	/**
 	 * Furnace like a player: open it with /use, place fuel + input through real
 	 * container clicks, wait for the smelt ticks, then shift-click the result out.
@@ -1461,13 +1521,11 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static void tickSmelt(Minecraft client, LocalPlayer player) {
 		if (!smeltActive) return;
 		if (player.containerMenu == null) {
-			smeltActive = false;
-			smeltDetail = "kein Menue offen";
+			endSmelt(player, "kein Menue offen");
 			return;
 		}
 		if (++smeltTicks > 2400) {
-			smeltActive = false;
-			smeltDetail = "Zeitlimit erreicht (Phase " + smeltPhase + ")";
+			endSmelt(player, "Zeitlimit erreicht (Phase " + smeltPhase + ")");
 			return;
 		}
 		if (smeltPhase == 0) {
@@ -1477,13 +1535,11 @@ public final class ConnectorClient implements ClientModInitializer {
 			}
 			if (smeltTicks % 10 != 1) return;
 			if (smeltFurnace == null) {
-				smeltActive = false;
-				smeltDetail = "kein Ofen-Ziel";
+				endSmelt(player, "kein Ofen-Ziel");
 				return;
 			}
 			if (player.getEyePosition().distanceToSqr(Vec3.atCenterOf(smeltFurnace)) > 25) {
-				smeltActive = false;
-				smeltDetail = "ausser Reichweite";
+				endSmelt(player, "ausser Reichweite");
 				return;
 			}
 			lookAt(player, Vec3.atCenterOf(smeltFurnace));
@@ -1536,13 +1592,11 @@ public final class ConnectorClient implements ClientModInitializer {
 		int gained = Math.max(0, ingots - smeltResultBefore);
 		smeltMade = gained;
 		if (gained >= smeltWanted) {
-			smeltActive = false;
-			smeltDetail = gained + " " + smeltResult.replace("minecraft:", "") + " geschmolzen (" + ingots
-				+ " im Inventar)";
+			endSmelt(player, gained + " " + smeltResult.replace("minecraft:", "") + " geschmolzen (" + ingots
+				+ " im Inventar)");
 		} else if (++smeltRetries > 6) {
-			smeltActive = false;
-			smeltDetail = "nur " + gained + "/" + smeltWanted + " " + smeltResult.replace("minecraft:", "")
-				+ " geschmolzen (" + ingots + " im Inventar)";
+			endSmelt(player, "nur " + gained + "/" + smeltWanted + " " + smeltResult.replace("minecraft:", "")
+				+ " geschmolzen (" + ingots + " im Inventar)");
 		}
 	}
 
@@ -1651,6 +1705,14 @@ public final class ConnectorClient implements ClientModInitializer {
 			trace("join", "client im Spiel, Position gesetzt");
 			lastDisconnectReason = null;
 			lastDisconnectKind = null;
+		}
+
+		// F-039: solange der Server ein Container-Menue offen hat, gehoert ihm der Inventar-Kanal;
+		// Klicks auf das Inventar-Menue werden dann stillschweigend verworfen. ID merken, solange
+		// sie sichtbar ist — clientSideCloseContainer() setzt den Client-Menuezustand zurueck.
+		if (player.containerMenu != null && player.containerMenu.containerId != 0) {
+			openMenuId = player.containerMenu.containerId;
+			openMenuLabel = player.containerMenu.getClass().getSimpleName();
 		}
 
 		// Bewegungsspur: Sprünge > 0,8 Block je Tick sind kein Gehen, sondern gesetzt.
