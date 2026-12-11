@@ -6,3 +6,5 @@
 {"type": "restart_done", "after": "pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:53:00.422"}
 {"type": "restart", "reason": "Jar-Deploy: /place tritt aus eigener Zelle zurueck (F-029)", "before": "inGame=True path=0 detail=idle pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:53:14.761"}
 {"type": "restart_done", "after": "pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:53:37.795"}
+{"type": "restart", "reason": "Jar-Deploy: flint_and_steel-Rezept Slot 3 (shaped)", "before": "inGame=True path=0 detail=arrived at BlockPos{x=678, y=64, z=-491} pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:21:33.305"}
+{"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:22:12.641"}

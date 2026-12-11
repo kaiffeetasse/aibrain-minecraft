@@ -239,7 +239,25 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
       Nebenbefund: der Bot stand nach dem Eisen-Lauf im Tunnel (`665/57/−490`) und fand keinen Pfad
       zur Oberfläche („no path to 674/63/−488") — Ausstieg fehlt weiterhin, `tp` (Infrastruktur)
       half. Der Tunnel braucht eine Treppe nach oben (offener Punkt, nicht in diesem Lauf).
-- [ ] Kies abbauen bis Feuerstein (Flint), `flint_and_steel` craften (1 Eisen + 1 Flint)
+- [x] Kies abbauen bis Feuerstein (Flint), `flint_and_steel` craften (1 Eisen + 1 Flint)
+      **11.12. 14:23 FERTIG, per RCON belegt:** Eisen für den letzten Barren aus der Ader
+      `697/56–57/-433` geholt — neuer Treppen-/Tunnelweg von der Ostflanke
+      (Sumpf, trockene Mud-Spalten `x699…701 / z−435…−436`, kein Wasser in den Stufen):
+      Stufen `700/62/-436 → 701/61/-436 → 700/60/-435 → 701/59/-435 → 700/58/-435 → 701/57/-435`,
+      Tunnel y57 `700 → 699 → 698/-435 → 698/-434 → 698/-433`. Werkzeug `scripts/deep_ore_tunnel.py`
+      (Wrapper: setzt RCON auf den lokalen Tunnel um, F-025). Belege: beide Erz-Zellen per
+      `execute if block … minecraft:air` → *Test passed*; Inventar `raw_iron: 0 → 1`;
+      `/smelt … item=minecraft:raw_iron&fuel=minecraft:mangrove_roots` →
+      `{"ok":true,…,"result":"minecraft:iron_ingot"}`, danach `1 iron_ingot`, `mangrove_roots` 3 → 2;
+      `/craft?item=minecraft:flint_and_steel` → `{"ok":true,"placed":2}`, Status
+      `{"made":1,…"detail":"1x minecraft:flint_and_steel"}`, RCON-Inventar
+      `{count: 1, id: "minecraft:flint_and_steel"}` (Flint 2 → 1, Eisenbarren weg).
+      **Zwei echte Fehler dabei:** (a) Vanilla-Rezept ist *shaped* (`["I ", " F"]`) — der Mod legte
+      Flint in Grid-Slot 1 → `kein Ergebnis` ohne Fehlermeldung (F-032, gefixt). (b) Der Bot kam
+      aus dem eigenen Tunnel nicht heraus: `/goto` meldete `arrived` für jede Stufe, die Position
+      blieb aber `y=57` (F-004, Beweis dort); Ausstieg nur per Admin-`tp` (Infrastruktur).
+      **Ehrlich:** von den zwei Erz-Blöcken kam nur **1** `raw_iron` ins Inventar (zweiter Drop weg);
+      für das Feuerzeug reichte es genau.
       **Flint steht (10:30, RCON):** Inventar `minecraft:flint: 1` (+ 2 `gravel`) nach **4 geminten
       Kies** (Rate 1/4, theoretisch 1/10). Fläche: Oberflächen-Kies unter dem Teich-Nordrand,
       `677/62/-464` und `674/62/-464` per Mod-`/mine` abgebaut, Bot lief jeweils auf die Zelle

@@ -917,3 +917,29 @@ Deploys (`exit 3`). Gate akzeptiert jetzt `path=0` + `stopped`/`arrived*`; zwei 
 Mod-`/mine`-Aufrufe → ohne Mod-Trace nicht nachvollziehbar), F-024/F-010 (Süd-Fenster: kein
 trockener Sand), F-014 (Bett: keine Wolle), F-023-Dig-Pfad, F-017 Startzahl. F-031 neu:
 `motion_report` zählt den Join aus `[0,0,0]` als 836-Block-Sprung.
+
+## 14:10–14:28 — Feuerzeug steht (Eisen aus der Sumpfader, shaped-Rezept gefixt)
+
+**Ziel:** erster offener BAUKASTEN-Punkt §4 „Kies → Flint → `flint_and_steel`". Es fehlte nur
+**1 Eisenbarren** (die 3 aus dem Ofenlauf steckten im Eimer).
+
+**Weg:** Client-`/box` (ein Aufruf, 3D-Ausschnitt) statt hunderter RCON-Proben kartiert: die Ader
+`697/56–57/-433` liegt unter Mud, darüber Wasser nur in den Nachbarspalten — trockene Stufen gibt es
+auf `x699…701 / z−435…−436`. Treppe `700/62 → 701/61 → 700/60 → 701/59 → 700/58 → 701/57` (z−435/436),
+dann Tunnel y57 nach Westen bis `698/-433`. Neue Datei `scripts/deep_ore_tunnel.py` (Wrapper um
+`deep_ore.py`, setzt RCON auf den lokalen SSH-Tunnel um — F-025).
+
+**Belege (echte Läufe):** beide Erz-Zellen `execute if block … air` → *Test passed*; `raw_iron`
+0 → 1; `/smelt … fuel=minecraft:mangrove_roots` → `{"ok":true,…,"result":"minecraft:iron_ingot"}`
+(RCON: 1 `iron_ingot`, `mangrove_roots` 3 → 2); `/craft flint_and_steel` → `{"made":1}`,
+RCON `{count: 1, id: "minecraft:flint_and_steel"}`. Serverchat gesendet.
+
+**Zwei Fehler gefunden und behoben:** (a) **F-032**: Rezept ist shaped, Mod legte Flint in Slot 1 →
+`kein Ergebnis` ohne Fehlertext; Fix auf Slot 3, Jar gebaut, im Idle deployt. (b) **F-004**: der Bot
+kam aus der eigenen Treppe nicht heraus — `/goto` meldete `arrived` je Stufe, `pos` blieb `y=57`;
+Ausstieg per Admin-`tp` (Infrastruktur). F-030 zeigt sich dabei wieder: das Restart-Gate blockte
+zuerst, weil `detail` noch `no path …` aus einem alten Auftrag war, obwohl `path=0`.
+
+**Ehrlich offen:** von zwei Erz-Blöcken kam nur **1** `raw_iron` ins Inventar (zweiter Drop weg);
+`bauabnahme` bleibt bei 3 Regeln rot (Fenster South, Bett, F-010/F-014-Materialmangel) — in diesem
+Lauf nicht angefasst. Nächster BAUKASTEN-Punkt: Eimer/Lava → Obsidian (F-002/F-006).

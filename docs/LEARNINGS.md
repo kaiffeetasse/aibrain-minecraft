@@ -1706,3 +1706,8 @@ Position vor/nach dem Neustart identisch `678.50/64/-491.50`.
 sofort dort, ohne Animation. Für einen Zuschauer ist das nicht von einem `/tp` zu unterscheiden.
 Deshalb: Deploy nur im Idle (`path=0`), Grund und Position ins Log, und Positionssprünge in
 `state/motion.jsonl` festhalten. Wer einen Teleport meldet, meint oft einen Neustart.
+
+## 2026-12-11 · Shaped-Rezept: Slot-Layout prüfen, nicht nur die Zutaten
+`/craft flint_and_steel` meldete `placed:2` und dann `kein Ergebnis`, weil Flint in Grid-Slot 1 lag —
+Vanilla-Rezept ist shaped `["I ", " F"]` (Flint Slot 3). Regel: bei jedem neuen Rezept im Mod das
+2x2/3x3-*Layout* gegen die Vanilla-JSON prüfen; „Zutaten sind da" heißt nicht „Rezept passt".

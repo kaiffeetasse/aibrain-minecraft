@@ -389,6 +389,13 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Quelle: NACHT-LOG 10:19.
 - [ ] **F-004** (P1) **Kein Weg aus dem Tunnel.** Bot strandet bei `669/56/-474`; echte Treppe bauen,
       `tp` ist nur Notnagel. Quelle: NACHT-LOG 10:19.
+      **Beleg 11.12. 14:21 (neuer Tunnel `700…698 / y57 / z−435…−433`):** die gebaute Treppe ist
+      1 Block je Stufe, 2 hoch, fester Boden — der Bot stieg trotzdem nicht auf:
+      `/goto 700 58 -435` → `{"ok":true}`, `/state` danach `pos [700.12, 57.0, -434.49]`,
+      `detail "arrived at BlockPos{x=700, y=58, z=-435}"` (Position blieb y57, die Meldung ist
+      falsch). Drei weitere Stufen genauso; Ausstieg nur per `tp SuperAnii 678 64 -491`.
+      **Auftrag bleibt:** Aufstieg 1-Block-Stufen im Pathfinder (Sprung nach oben) oder Treppe
+      2 Stufen hoch je Tritt; `/goto` darf `arrived` nicht melden, wenn `y` nicht passt (F-027-Klasse).
 - [ ] **F-005** (P2) **Kies am Ufer ist eine Falle** — nach dem Abbau läuft Wasser nach (RCON: Zelle
       liest `minecraft:water`). Nächste Quelle: Reihe `z−465` (Erde dahinter) oder Binnenland.
       Quelle: NACHT-LOG 10:19.
@@ -424,6 +431,17 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       beide gemeldet und tut es bei jedem Lauf.
 
 ## Erledigt
+
+- [x] **F-032** (P1) **`/craft` mit shaped-Rezept: Zutat im falschen Grid-Slot → „kein Ergebnis" ohne Grund.**
+      Beleg 11.12. 14:20: `/craft?item=minecraft:flint_and_steel` → `{"ok":true,"placed":2}`,
+      Status `{"made":0,"detail":"kein Ergebnis (Zutaten oder Tisch fehlen)"}` — Eisen + Flint waren
+      beide im Inventar. Ursache: Mod-Plan legte Flint in Grid-Slot **1** (oben rechts), das
+      Vanilla-Rezept ist aber shaped `["I ", " F"]` (Flint unten rechts = Slot **3**).
+      **Erledigt 11.12. 14:22** — Plan auf Slot 3 geändert, Jar gebaut + per `safe_restart.sh`
+      deployt; danach `{"made":1,"detail":"1x minecraft:flint_and_steel"}`, RCON-Inventar
+      `{count: 1, id: "minecraft:flint_and_steel"}`, Flint 2 → 1.
+      **Lehre:** bei jedem neuen Rezept das *Layout* prüfen, nicht nur die Zutatenliste.
+      Quelle: Nachtbau 11.12. 14:22.
 
 - [x] **F-100** (P0) **Beet war unbepflanzt** (22 Zellen leer, `wheat_seeds: 0`).
       Erledigt 11.12. 10:04 · `451df6a` — 22 Samen aus Kurzgras, Beet 24/24 bepflanzt (RCON-belegt).
