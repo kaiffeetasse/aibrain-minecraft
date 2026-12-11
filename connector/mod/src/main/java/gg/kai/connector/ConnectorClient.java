@@ -96,6 +96,9 @@ public final class ConnectorClient implements ClientModInitializer {
 	/** Block the held item places, set once sneak is pressed for the click. */
 	private static Block placeExpected;
 	private static int placeSneakTicks;
+	/** Ticks spent stepping aside from a target cell inside the player's own body (F-029/F-036). */
+	private static int placeStepTicks;
+	private static final int PLACE_STEP_TICKS = 60;
 	/** Position clicked, waiting CONFIRM_TICKS before the world is checked. */
 	private static BlockPos placeCheck;
 	private static int placeCheckTicks;
@@ -1736,9 +1739,19 @@ public final class ConnectorClient implements ClientModInitializer {
 				return;
 			}
 			if (distance <= 4.2) {
-				// A cell inside our own bounding box can never be filled: the server refuses a block in the
-				// player's body (F-029). Step one block out of that cell first, then place from there.
-				if (placeExpected == null && player.getBoundingBox().intersects(new AABB(placeTarget))) {
+				// A cell inside our own body can never be filled: a block in the feet cell is refused and a
+				// block in the head cell suffocates us (F-029/F-036). For the feet cell step out and place
+				// from there (that is how F-029 works); for the head cell refuse — the body stays put.
+				if (placeExpected == null && occupiesCell(player, placeTarget)) {
+					// The eye cell is the head cell: never build there, the body cannot step out of it.
+					boolean headCell = BlockPos.containing(player.getEyePosition()).equals(placeTarget);
+					if (headCell || placeStepTicks >= PLACE_STEP_TICKS) {
+						lastDetail = "failed to place at " + coords(placeTarget) + ": Ziel ist eigene Koerperzelle";
+						placeOutcome = "{\"ok\":false,\"detail\":\"Ziel ist eigene Koerperzelle\"}";
+						placeTarget = null;
+						return;
+					}
+					placeStepTicks++;
 					Vec3 away = new Vec3(player.getX() - (placeTarget.getX() + 0.5), 0.0,
 						player.getZ() - (placeTarget.getZ() + 0.5));
 					if (away.x * away.x + away.z * away.z < 1.0e-4) {
@@ -2071,6 +2084,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		mineAirTicks = 0;
 		placeExpected = null;
 		placeSneakTicks = 0;
+		placeStepTicks = 0;
 		placeCheck = null;
 		placeCheckTicks = 0;
 		placeWrongPos = null;
@@ -2083,6 +2097,25 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (keyShift != null) {
 			keyShift.setDown(false);
 		}
+	}
+
+	/**
+	 * True if {@code cell} is one of the block cells the player's body fills (F-036).
+	 * <p>{@link AABB#intersects} misses a box that ends exactly on a block border (pos z = -486.30
+	 * with width 0.6 ends at -486.00), which let /place set a block into the own head cell. Flooring
+	 * both corners makes that touch count; the over-approximation is at most 1e-7 of a block.
+	 */
+	private static boolean occupiesCell(LocalPlayer player, BlockPos cell) {
+		AABB box = player.getBoundingBox();
+		int minX = (int) Math.floor(box.minX);
+		int maxX = (int) Math.floor(box.maxX);
+		int minY = (int) Math.floor(box.minY);
+		int maxY = (int) Math.floor(box.maxY);
+		int minZ = (int) Math.floor(box.minZ);
+		int maxZ = (int) Math.floor(box.maxZ);
+		return cell.getX() >= minX && cell.getX() <= maxX
+			&& cell.getY() >= minY && cell.getY() <= maxY
+			&& cell.getZ() >= minZ && cell.getZ() <= maxZ;
 	}
 
 	/** How many items of {@code block} the player carries; used to prove a cleanup drop arrived. */

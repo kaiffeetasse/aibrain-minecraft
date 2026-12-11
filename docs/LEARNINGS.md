@@ -22,6 +22,15 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Ein Platzierungs-Guard muss **Fuß- und Kopfzelle** gegen die Spieler-Box prüfen; ein
   erfolgreiches `placed` auf die eigene Zelle ist kein Erfolg, sondern ein Körper im Block (F-036).
 
+## 2026-12-11 · `AABB.intersects` verpasst die Blockkante — Zellbereich floren
+
+- **Erkenntnis:** Der F-036-Guard (`player.getBoundingBox().intersects(new AABB(cell))`) schlug nicht an,
+  weil die Box bei `z = -486.00` **exakt** auf der Blockgrenze endete; `intersects` ist strikt (`maxZ > minZ`)
+  und liefert dort `false`. Deshalb setzte `/place` einen Block in die eigene Kopfzelle.
+- **Regel:** Körperzellen nie per `intersects`, sondern als Zellbereich aus `floor` beider Box-Ecken prüfen
+  (`occupiesCell`); Augenzelle (= Kopfzelle) → `ok:false` „Ziel ist eigene Koerperzelle", übrige Körperzellen
+  → wegtreten bis 60 Ticks, danach ehrlich `ok:false` (nie in den eigenen Körper bauen).
+
 ## 2026-12-11 · Wand-Schaden reproduzieren heißt: Hülle scannen, nicht die eine Zelle
 
 - **Erkenntnis:** Ein Shell-Scan (170 Rand-/Dachzellen, eine RCON-Verbindung) vor/nach jedem Aufruf

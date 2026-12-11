@@ -18,3 +18,11 @@
 {"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T15:05:49.249"}
 {"type": "restart", "reason": "F-034 guard jar", "before": "inGame=True path=0 detail=stopped pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T15:07:06.057"}
 {"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T15:07:28.976"}
+{"type": "restart", "reason": "F-036 Kopfzellen-Guard (Jar)", "before": "inGame=True path=0 detail=arrived at BlockPos{x=681, y=63, z=-486} pos=[680.98, 64.0, -485.54]", "ts": "2026-12-11T15:48:21.880"}
+{"type": "restart_done", "after": "pos=[680.98, 64.0, -485.54]", "ts": "2026-12-11T15:48:44.592"}
+{"type": "restart", "reason": "F-036 Guard final (Jar)", "before": "inGame=True path=0 detail=idle pos=[680.98, 64.0, -485.54]", "ts": "2026-12-11T15:49:04.634"}
+{"type": "restart_done", "after": "pos=[680.98, 64.0, -485.54]", "ts": "2026-12-11T15:49:30.121"}
+{"type": "restart", "reason": "F-036 Guard Kopfzelle=Augenzelle (Jar)", "before": "inGame=True path=0 detail=arrived at (682.672432519634, 64.0, -485.68484407830397) pos=[681.7, 64.0, -485.61]", "ts": "2026-12-11T15:51:44.983"}
+{"type": "restart_done", "after": "pos=[681.7, 64.0, -485.61]", "ts": "2026-12-11T15:52:08.045"}
+{"type": "restart", "reason": "F-036/F-029 Guard zeitbasiert (Jar)", "before": "inGame=True path=0 detail=arrived at (682.9656356368221, 64.0, -486.6335424459075) pos=[682.16, 65.0, -486.41]", "ts": "2026-12-11T15:53:35.200"}
+{"type": "restart_done", "after": "pos=[682.16, 65.0, -486.41]", "ts": "2026-12-11T15:53:58.164"}

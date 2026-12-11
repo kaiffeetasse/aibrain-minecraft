@@ -1038,3 +1038,33 @@ schwebenden Baublöcke, kein Möbel draußen. **Kein Häkchen gesetzt**, weil ke
 **Verbraucht/offen:** 2 `stone` verbaut+abgebaut (Inventar `stone` 5 → 3, `cobblestone` +1 als Drop
 liegen geblieben). Nächster Schritt für F-036: Guard auf Kopfzelle erweitern (Jar-Build + Idle-Deploy);
 für F-034 unverändert der Desync-Test über ein offenes Container-Menü.
+
+## 15:47–15:57 — F-036 erledigt: der Guard verpasste die Blockkante, nicht den Kopf
+
+**Warum dieser Punkt:** die offenen P0 (F-014 Bett, F-009 Süd-Fenster) sind weiter materialblockiert
+(keine Schafe, Sand nur unter Wasser), F-034 hängt am nicht reproduzierbaren Desync. Oberster offener
+P1-Befund mit klarem Fix war F-036 (`/place` setzt in die eigene Kopfzelle).
+
+**Ursache (belegt):** nicht der Strahl, sondern `AABB.intersects`: die Spieler-Box endete bei
+`z = -486.00` exakt auf der Blockgrenze, `intersects` vergleicht strikt und lieferte `false` — der
+F-029-Guard konnte die Kopfzelle also nie sehen. Fix: `occupiesCell()` prüft den Zellbereich aus
+`floor` beider Box-Ecken; Augenzelle (= Kopfzelle) → `ok:false` „Ziel ist eigene Koerperzelle",
+übrige Körperzellen → wegtreten (max. 60 Ticks), dann ehrlich `ok:false`.
+
+**Belege (echte Läufe, Jar 15:51, Deploy per `safe_restart.sh` im Idle, Position identisch):**
+Kopfzelle `680/65/-486` (Ranke) → `ok:false` in 0,24 s, `pos` unverändert, RCON
+`execute if block 680 65 -486 minecraft:vine` → *Test passed*; `681/65/-486` → `ok:false` 0,20 s,
+RCON `… minecraft:air` → *Test passed*; `682/66/-487` → `ok:false` 0,24 s, RCON `… air` → *passed*.
+**Regression F-029:** Beinzelle `682/65/-487` → `ok:true` „placed 682,65,-487" in 0,62 s (Bot wich
+auf `681.18/64.47/-486.12` aus), RCON `execute if block 682 65 -487 minecraft:dirt` → *Test passed*;
+Testblock per `/mine` → `air` (*Test passed*). Normalfall `/place 679 64 -486` → `ok:true` + RCON
+`minecraft:stone` → *Test passed*.
+
+**Review (Pflicht):** `bauabnahme`/`task_review --box 674 63 -494 680 67 -488` → Exit 1, rot nur
+„Fenster south 0" (F-024) und „Bett fehlt" (F-014); Wände dicht, keine schwebenden Blöcke, kein
+Möbel draußen. **Kein Häkchen in BAUKASTEN**, weil keine Bau-Regel neu grün wurde.
+
+**Ehrlich:** 1 `stone` + 1 `dirt` bei den Proben verloren (Drop beim Rück-Abbau nicht eingesammelt,
+keine Item-Entity im 16er-Radius — F-037-Klasse); Inventar `stone` 2 → 1, `dirt` 40 → 39.
+Nächster Schritt: unverändert F-034 (Cleanup-Test über offenes Container-Menü), danach §4
+(Eimer → Lava → Obsidian; Feuerzeug steht seit 14:23).

@@ -84,7 +84,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `{"ok":false,"detail":"item not in hotbar"}` (heute 2× passiert); vorher `/hotbar`/`/swap`.
       Quelle: Nachtbau 11.12. 15:09.
 
-- [ ] **F-036** (P1) **`/place` setzt einen Block in die eigene Kopfzelle — der Bot steht danach im Block (F-029-Klasse, Guard greift nicht).**
+- [x] **F-036** (P1) **`/place` setzt einen Block in die eigene Kopfzelle — der Bot steht danach im Block (F-029-Klasse, Guard greift nicht).**
       Beleg 11.12. 15:32 (RCON): `/state` vorher `pos [679.50, 63.00, -486.30]`; Aufruf
       `/place?x=679&y=64&z=-486&item=minecraft:stone` → `{"ok":true,"detail":"placed 679,64,-486"}`,
       `/state` unmittelbar danach **unverändert** `[679.50, 63.00, -486.30]`, RCON
@@ -97,6 +97,26 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       nötig, sonst `{"ok":false,"detail":"item not in hotbar"}` (F-034-Nebenbefund).
       **Auftrag:** Guard auch für Kopfzelle/Kopfraum prüfen (nicht nur Fußzelle), sonst `ok:false`
       „Ziel ist eigene Körperzelle". Quelle: Nachtbau 11.12. 15:32.
+      **Erledigt 11.12. 15:51 (Jar gebaut, Deploy per safe_restart.sh im Idle, Position vor/nach
+      identisch):** Ursache war nicht der Strahl, sondern `AABB.intersects` — die Box endete bei
+      `z=-486.00` exakt auf der Blockgrenze, `intersects` ist strikt und lieferte `false`. Neu
+      `occupiesCell()` = Zellbereich aus `floor` beider Box-Ecken; Augenzelle (= Kopfzelle) →
+      `ok:false`, übrige Körperzellen → wegtreten (max. 60 Ticks), danach ehrlich `ok:false`.
+      **Belege (echte Läufe, Zielzelle per RCON vorher Luft, nachher Luft):** (a) Bot
+      `[680.98, 64.00, -485.54]`, `/place 680 65 -486` → ok:false „Ziel ist eigene Koerperzelle" in
+      0,24 s, `pos` unverändert, RCON `execute if block 680 65 -486 minecraft:vine` → *Test passed*
+      (die Ranke bleibt). (b) Bot `[681.70, 64.00, -485.61]`, `/place 681 65 -486` → ok:false, 0,20 s,
+      RCON `execute if block 681 65 -486 minecraft:air` → *Test passed*. (c) Bot
+      `[682.16, 65.00, -486.41]`, `/place 682 66 -487` → ok:false, 0,24 s, RCON `… minecraft:air` →
+      *Test passed*.
+      **Regression F-029 geprüft:** Beinzelle `682/65/-487` → ok:true „placed 682,65,-487" in 0,62 s
+      (Bot wich vorher auf `681.18/64.47/-486.12` aus), RCON `execute if block 682 65 -487
+      minecraft:dirt` → *Test passed*; Testblock per `/mine` zurück auf `air` (*Test passed*).
+      Normalfall unverändert: `/place 679 64 -486` → ok:true, RCON `minecraft:stone` → *Test passed*.
+      **Ehrlich:** 1 `stone` + 1 `dirt` bei den Proben verbaut und beim Rück-Abbau nicht eingesammelt
+      (keine Item-Entity im 16er-Radius, F-037-Klasse) — `stone` 2 → 1, `dirt` 40 → 39.
+      `bauabnahme`/`task_review` danach unverändert rot nur „Fenster south 0" (F-024) und „Bett fehlt"
+      (F-014); Wände dicht, keine schwebenden Blöcke. **F-034 bleibt offen** (Cleanup-Desync-Test).
 
 - [ ] **F-037** (P2) **Drop eines abgebauten Blocks bleibt im Block darunter stecken und ist nicht einsammelbar.**
       Beleg 11.12. 15:31: nach `/mine 681/64/-486` (Block auf Gras) liegt die Item-Entität bei
