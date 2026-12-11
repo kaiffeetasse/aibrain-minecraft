@@ -31,3 +31,12 @@
 - Kern/Produkt/Research unverändert `enabled=false`, `state=paused`, `paused_at=2026-12-11T00:26:23`, `paused_reason=null` (jetzt ~2,5 h); `next_run_at` 00:36 bzw. 00:30 weiter überfällig.
 - Lauf `361abe754d5c` 02:47:48 war beim Prüfen aktiv (pid 2004174 `scripts/house_site.py dig`), der Lock-PID 1986346 existierte nicht mehr → `cron_lock.py acquire --track watchdog --ttl 600` übernahm ({„acquired“: true, pid 2012749}).
 - Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii“.
+
+## 2026-12-11 04:00 — Nachtbau-Zustellung: 6. Fehlschlag, Ursache jetzt eindeutig (deliver=origin auf webui-Chat)
+
+- `deliveries.db`: weitere Fehlschläge 03:10:04 und 03:48:06, beide `error="Unknown or unregistered plugin platform: webui"` → 6 in Folge seit 01:09; zwischen 03:48:06 und 03:50:49 eine Zeile `status=delivered` mit `content=''` (leere Zustellung). Neuester Bericht liegt als `~/.hermes/cron/output/361abe754d5c/2026-12-11_03-48-06.md` (4820 B).
+- Ursache belegt statt Vermutung: Job `361abe754d5c` hat `deliver="origin"`, `origin={"platform":"webui","chat_id":"20261210_192005_43689c"}`, `last_delivery_error` gesetzt und `last_delivery_reached_none=true`; der Watchdog-Job `b39f8bcb8051` hat `deliver="local"` und deshalb gar keinen Zustellfehler — seine Berichte landen ebenfalls nur im Output-Ordner. `~/.hermes/plugins/` enthält kein webui-Plugin → der zustellende Cron-Prozess (pid 2061540) kennt die Plattform nicht mehr (WebUI-Neustart).
+- Mögliche Abhilfe (nicht vom Watchdog ausgeführt, Config-Eingriff): `deliver` des Nachtbau-Jobs auf eine registrierte Plattform (z. B. telegram:23730491) oder `local` + Abholung umstellen; alternativ webui-Plugin im Cron-Prozess registrieren.
+- Tracks: Kern/Produkt/Research unverändert `state=paused`, `paused_at=00:26:23`, `paused_reason=null` (~3,5 h), `next_run_at` 00:36/00:30/05:20. Kein Doku-Hinweis auf gewollte Nacht-Pause gefunden.
+- Trotz Pause Fortschritt durch den Nachtbau: Commits `82f0309` (03:09, Pad A vermessen) und `bce88ba` (03:47, Pad A geräumt, Ebene y62) — beide RCON-belegt; Arbeitsbaum sauber, 0 unpushed, Lock frei.
+- Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii" (= Client-Agent, `aibrain-client.service` active seit 02:28, `/state` `inGame:true`, zuletzt „mined 681,63,-487").
