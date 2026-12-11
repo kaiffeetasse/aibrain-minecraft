@@ -116,7 +116,25 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `execute if block <tür> minecraft:oak_door`
 
 ## 3. Farm (5×5, Weizen)
-- [ ] Fläche 5×5 als Farmland anlegen: Gras/Erde mit Hacke bearbeiten
+- [x] Fläche 5×5 als Farmland anlegen: Gras/Erde mit Hacke bearbeiten
+      **07:48 FERTIG, 25/25 per RCON belegt:** alle Zellen x675…679 / z−484…−480 auf y63
+      `execute if block <x> 63 <z> minecraft:farmland` → 25× „Test passed". Fläche liegt südlich
+      des Hauses (y63 Gras, y64 Luft), vorher 12 Pflanzen (5 Ranken, 7 Kurzgras) per `/mine`
+      entfernt — ohne Luft darüber egget die Hacke nicht. Serverchat „Beet ist fertig: 5x5 Ackerland
+      suedlich vom Haus …".
+      Werkzeug: `scripts/farm.py` (neu; Pflanzen weg, Hacke in die Hand, 25× `/use`, RCON-Zählung).
+      **Mod-Fähigkeit ergänzt (Jar 07:37):** Rezept `minecraft:wooden_hoe` (Planen 0/1, Sticks 4/7).
+      **Zwei echte Mod-Fehler dabei gefunden und behoben:**
+      1. `queueCraft` löste alle Zutaten **vor** dem Klicken auf denselben Inventar-Slot auf. Bei
+         2× `planks` aus einem 1er-Stack (1 `jungle_planks` + 3 `oak_planks`) fand der zweite
+         PICKUP den Slot leer → Grid `1 plank + 2 sticks`, „kein Ergebnis" (07:33). Fix: Zutaten
+         nach Quell-Slot gruppieren (PICKUP → alle Rechtsklicks → zurücklegen) und Slots mit
+         `count − bereits verplant` wählen; reicht der Bestand nicht, kommt „fehlt: …" statt
+         stillem Fehlschlag.
+      2. Erster Standort x676…680 war an `680/64/−480` **kein** Gras auf y63, sondern y64
+         (Hangstufe, RCON) → Fläche auf x675…679 verschoben.
+      **Ehrlich offen:** Wasser fehlt noch — Eimer braucht 3 Eisen (§4), ohne Wasser wächst der
+      Weizen nicht. 1 `wheat_seeds` ist beim Kurzgras-Abbau gedroppt (Slot 10), 24 weitere fehlen.
 - [ ] Wasserquelle in die Mitte (Eimer) oder an bestehendes Wasser grenzen
 - [ ] Samen aus Gras (kurzes Gras abbauen) einsammeln
 - [ ] Samen auf Farmland pflanzen

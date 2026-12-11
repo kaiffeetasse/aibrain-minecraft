@@ -845,6 +845,13 @@ public final class ConnectorClient implements ClientModInitializer {
 				plan.add(new Object[]{3, "planks"});
 				plan.add(new Object[]{6, "stick"});
 			}
+			// Hacke: 2 Planks oben (Slots 0,1), 2 Sticks (Slots 4,7) -> 1 Hacke. Jede Holzart.
+			case "minecraft:wooden_hoe" -> {
+				plan.add(new Object[]{0, "planks"});
+				plan.add(new Object[]{1, "planks"});
+				plan.add(new Object[]{4, "stick"});
+				plan.add(new Object[]{7, "stick"});
+			}
 			// Tuer: 2x3 Planks (Slots 0,1 / 3,4 / 6,7) -> 3 Tueren. Jede Holzart.
 			case "minecraft:oak_door", "minecraft:jungle_door", "minecraft:spruce_door",
 					"minecraft:birch_door", "minecraft:acacia_door", "minecraft:dark_oak_door" -> {
@@ -1013,20 +1020,45 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		craftClicks.clear();
 		int placed = 0;
+		// Zutaten nach Quell-Slot gruppieren: ein PICKUP holt den ganzen Stack, alle
+		// Zielzellen dieser Gruppe werden per Rechtsklick gefuellt, dann zuruecklegen.
+		// Vorher wurde pro Zutat einzeln "PICKUP / Rechtsklick / PICKUP" geplant — bei
+		// zwei Zutaten aus demselben 1er-Stack (z.B. 2x planks aus 1 jungle_planks)
+		// fand der zweite PICKUP den Slot leer und das Rezept blieb unvollstaendig
+		// (07:33: Hacke ohne Ergebnis, grid = 1 plank + 2 sticks).
+		java.util.LinkedHashMap<Integer, java.util.List<Integer>> groups = new java.util.LinkedHashMap<>();
+		java.util.Map<Integer, Integer> used = new java.util.HashMap<>();
+		AbstractContainerMenu menu = player.containerMenu;
+		// Ein Slot kann fuer mehrere Zutaten dienen; dann zaehlt, was nach den bereits
+		// verplanten Items noch drin liegt (2x planks aus 1er-Stack war der Bug).
 		for (Object[] entry : plan) {
 			int grid = (int) entry[0];
 			String kind = (String) entry[1];
 			int menuSlot = gridSlotToMenu(client, grid);
 			if (menuSlot < 0) return "{\"ok\":false,\"detail\":\"grid slot\"}";
-			int source = findMenuSlot(client, stack -> matchesIngredient(kind, stack));
+			int source = -1;
+			for (int i = 0; i < menu.slots.size(); i++) {
+				Slot slot = menu.slots.get(i);
+				if (slot.container != player.getInventory()) continue;
+				ItemStack stack = slot.getItem();
+				if (stack.isEmpty() || !matchesIngredient(kind, stack)) continue;
+				if (stack.getCount() - used.getOrDefault(i, 0) <= 0) continue;
+				source = i;
+				break;
+			}
 			if (source < 0) {
 				return "{\"ok\":false,\"detail\":\"fehlt: " + kind + "\"}";
 			}
-			// pick up the stack, drop one into the grid slot, put the rest back
-			craftClicks.add(new int[]{source, 0, 0});   // PICKUP left
-			craftClicks.add(new int[]{menuSlot, 1, 0}); // PICKUP right = one item
-			craftClicks.add(new int[]{source, 0, 0});   // put the rest back
+			used.merge(source, 1, Integer::sum);
+			groups.computeIfAbsent(source, k -> new java.util.ArrayList<>()).add(menuSlot);
 			placed++;
+		}
+		for (java.util.Map.Entry<Integer, java.util.List<Integer>> group : groups.entrySet()) {
+			craftClicks.add(new int[]{group.getKey(), 0, 0});   // PICKUP left: ganzer Stack
+			for (int menuSlot : group.getValue()) {
+				craftClicks.add(new int[]{menuSlot, 1, 0});     // PICKUP right: ein Item
+			}
+			craftClicks.add(new int[]{group.getKey(), 0, 0});    // Rest zuruecklegen
 		}
 		craftItem = item;
 		craftWanted = count;
