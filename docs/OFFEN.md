@@ -1,0 +1,48 @@
+# OFFEN — Befundregister (Arbeitsliste für alle Tracks)
+
+**Zweck:** Jeder Befund, der in einem Bericht, Log oder Chat auftaucht, wird hier zu einer
+Zeile mit ID. Der Nachtbau und der Kern-Track arbeiten diese Liste **von oben nach unten** ab,
+bevor sie neue BAUKASTEN-Punkte anfangen. Ein Befund darf nie nur im Chat leben.
+
+**Regeln**
+1. **Wer findet, trägt ein** — Morgenbericht, Nachtbau, Watchdog, Kern-/Produkt-Track. Neue Zeile
+   mit ID `F-NNN`, Priorität, Ort (`x/y/z`), Befund, Beweisbefehl und Quelle (Datum).
+2. **Priorität:** `P0` = Welt inkonsistent/kaputt (Loch, Verlust, Absturz) · `P1` = blockiert den
+   Bauplan (fehlende Fähigkeit, fehlendes Material) · `P2` = Komfort/Schönheit.
+3. **Abhaken nur mit Beweis** — Statuszeile bekommt Datum + das RCON-/Test-Kommando, das es belegt
+   (`execute if block …` → `Test passed`). Agenten-Prosa zählt nicht.
+4. **Erst Lehre, dann Fix** — vor dem Reparieren in `docs/LEARNINGS.md` prüfen, ob dieselbe
+   Fehlerklasse schon dokumentiert ist; nach dem Fix die neue Lehre dort ergänzen (eine Regel,
+   keine Erzählung).
+5. **Nichts löschen** — erledigte Einträge bleiben stehen (Gedächtnis der Schleife).
+
+Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
+
+---
+
+## Offen
+
+- [ ] **F-001** (P0) **Westwand hat ein 2-Block-Loch.** `674/63/-489` und `674/64/-489` sind Luft,
+      `674/65/-489` steht (überdacht, Loch auf Bodenhöhe). Fix: 1 Stamm → 2 Planks.
+      Beweis: `execute if block 674 63 -489 minecraft:air` → *Test passed* (11.12. 10:5x geprüft).
+      Quelle: Morgenbericht 11.12.
+- [ ] **F-002** (P1) **`flint_and_steel` fehlt.** 1 Eisenbarren nötig, die 3 Barren stecken im Eimer;
+      Erz nur `697/57/-433` + `697/56/-433` (40er-Radius). `/smelt` nimmt nur Kohle (liegt unter der
+      Kiesfläche `676…679/57/-462…-465`). Mod-Rezept (Eisen Slot 0, Flint Slot 1) fehlt noch.
+      Quelle: NACHT-LOG 10:19.
+- [ ] **F-003** (P1) **`/scan` liefert Untergrund zuerst.** `scripts/flint_hunt.py` nahm die 24 nächsten
+      Kies-Treffer → 11× `no path`, 0 Kies. Höhenfilter `y >= Oberfläche` fehlt.
+      Quelle: NACHT-LOG 10:19.
+- [ ] **F-004** (P1) **Kein Weg aus dem Tunnel.** Bot strandet bei `669/56/-474`; echte Treppe bauen,
+      `tp` ist nur Notnagel. Quelle: NACHT-LOG 10:19.
+- [ ] **F-005** (P2) **Kies am Ufer ist eine Falle** — nach dem Abbau läuft Wasser nach (RCON: Zelle
+      liest `minecraft:water`). Nächste Quelle: Reihe `z−465` (Erde dahinter) oder Binnenland.
+      Quelle: NACHT-LOG 10:19.
+- [ ] **F-006** (P1) **Nether-Portal: nichts.** Kein Obsidian, kein Feuerzeug, BAUKASTEN §4 hängt.
+      Beweis: `/inventory` → `obsidian: 0`, `flint_and_steel: 0` (11.12.). Quelle: Morgenbericht 11.12.
+
+## Erledigt
+
+- [x] **F-100** (P0) **Beet war unbepflanzt** (22 Zellen leer, `wheat_seeds: 0`).
+      Erledigt 11.12. 10:04 · `451df6a` — 22 Samen aus Kurzgras, Beet 24/24 bepflanzt (RCON-belegt).
+      Quelle: Morgenbericht 11.12. → vom Nachtbau noch am selben Vormittag geschlossen.

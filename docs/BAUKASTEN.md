@@ -6,6 +6,11 @@ in Reichweite, Wasser in der Nähe). Client läuft als `aibrain-client.service`.
 Reihenfolge ist Pflicht — jedes Ziel baut auf dem vorherigen auf. Nach jedem
 Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und Inventar.
 
+> **Vor jedem neuen Punkt: `docs/OFFEN.md` lesen.** Dort stehen die offenen Befunde
+> (Löcher, fehlende Fähigkeiten, Materialengpässe) mit Priorität und Beweisbefehl.
+> P0 geht vor, `erledigt` gibt es nur mit RCON-Beleg. Neue Befunde dort eintragen,
+> nicht nur im Chat melden.
+
 ## 1. Werkzeug (Voraussetzung für alles)
 - [x] 2–4 Stämme → Planks → Sticks → Tisch → **Holz-Pickaxe** (`scripts/toolchain.py --pickaxe`)
       Beleg 01:04: Inventar `minecraft:wooden_pickaxe: 1` (aus 3 jungle_log), Serverchat
