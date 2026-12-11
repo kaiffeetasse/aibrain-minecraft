@@ -193,6 +193,27 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis:** `/goto` in die Tasche `arrived` + RCON `execute if block 637 -54 -499 minecraft:air` *passed*,
       danach ≥10× `obsidian` *passed* im Rahmen.
       Quelle: Nachtbau 11.12. 22:36.
+      **Stand 11.12. 23:25 — der Startpunkt der Tasche trägt nicht (F-052):** die 9 Luftzellen dort haben
+      sechsmal Lava als Boden, im ganzen Fenster x632…644 / y−59…−52 / z−500…−487 gibt es **0** Luftzellen
+      mit festem Boden. Der Gang muss von oben (y31/y57) gegraben werden; der 4-Block-Plan ist widerlegt.
+
+- [ ] **F-052** (P1) **Die Lufttasche aus F-051 hat Lava als Boden — im vermessenen Fenster gibt es keinen trockenen Standplatz am Tiefensee.**
+      Befund 11.12. 23:20–23:25 (RCON, echte Läufe): Fenster x632…644 / y−59…−52 / z−500…−487 = **1456 Zellen**,
+      7244 `execute if block`-Befehle, `forceload add`/`remove`, `forceload query` → „No force loaded chunks".
+      Ergebnis: **138 Lavaquellen** (y−57: 51, y−56: 39, y−58: 32, y−55: 15, y−59: 1) — genug für 10 Güsse
+      (jede Quelle = 1 `lava_bucket`) — aber nur **9 Luftzellen**, alle in `635…638 / y−53…−54 / z−499…−500`;
+      **6 davon haben Lava direkt darunter**: `execute if block 635 -55 -499 minecraft:lava[level=0]` → *Test passed*,
+      `636 -55 -499` → *passed*, `637 -54 -499 minecraft:air` → *passed*, `635 -54 -499 minecraft:air` → *Test failed*.
+      Wer dort steht, fällt in die Lava — der F-051-Plan („von der Tasche 4 Blöcke nach Südost graben") hat
+      **keinen sicheren Startpunkt**.
+      **Auftrag:** Zugang von oben graben statt aus der Tasche — vom bestehenden Treppensystem (`651/31/-493`)
+      bzw. vom alten Eisentunnel (`663/57/-488`), je Stufe 2 hoch, Auflage je Stufe prüfen, bei `lava` abbrechen
+      (`scripts/lava_stairs.py`-Muster). Das sind ~85 Blöcke, nicht 4.
+      **Beweis:** ≥10× `execute if block <frame-zelle> minecraft:obsidian` → *Test passed* nach dem Guss.
+      Quelle: Nachtbau 11.12. 23:25.
+      **Werkzeug liegt:** `scripts/lava_corridor.py` (Dijkstra über Fußzellen, 2 hoch, gräbt nicht in
+      Fluid-Nachbarschaft, Bodenpflicht, `--start-any`), 7 Unit-Tests grün; echter Lauf gegen das Fenster →
+      „Startzellen: 0 … KEIN WEG" (das ist der Beleg für den Befund), Plan-JSON `state/lava-corridor-plan.json`.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

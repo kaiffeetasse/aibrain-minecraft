@@ -2005,3 +2005,9 @@ Exit 3 (Token tot) abbricht: 82 Starts heute, 15× Exit 3, Muster 21:13/21:26/21
 sondern nur ein Startzähler. Umgekehrt gilt: nach dem Login darf der Start automatisch passieren
 (`aibrain-client-account.path`), nicht per Hand.
 - **Regel (11.12. 23:02, F-017):** Ein Wächter prüft **vor** dem Neustart die Ursache (`systemctl show -p ExecMainStatus`, `mc_token.py --check`) und dedupliziert seinen Befund über eine State-Datei — sonst startet er im 10-Minuten-Takt einen Exit-3-Dienst neu und wiederholt dieselbe Zeile.
+
+## 2026-12-11 · Luft über Lava ist kein Standplatz
+`lava_sources.py` meldete für `635…638 / y−54 / z−499…−500` „Luft" als möglichen Standplatz — der Boden
+darunter ist Lava (`635/−55/−499` = `lava[level=0]`, RCON *passed*). Regel: einen Standplatz erst zählen,
+wenn die Zelle **darunter** fest ist (`… air` *failed* **und** `… lava` *failed* **und** `… water` *failed*);
+ein Luft-Raster ohne Bodenprüfung liefert Schein-Standplätze, und der Dijkstra-Plan endet dann mit „Startzellen: 0".

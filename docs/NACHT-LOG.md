@@ -1709,3 +1709,28 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Kein Bauen möglich** (kein Client): BAUKASTEN unverändert, keine `bauabnahme`. F-050/F-051 bleiben offen.
 - **Cron-Beweis 23:10:49:** der echte Wächter-Job (`985e71246af6`, 10-Minuten-Takt) lief und war
   **„silent (empty output)"**; `Started aibrain-client` bleibt **83** — der Exit-3-Neustart-Takt ist beendet.
+
+## 23:15–23:30 — ohne Client: Standplatz am Tiefensee widerlegt, Gang-Planer gebaut (F-051/F-052)
+- **Live-Lage unverändert (ehrlich):** `mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`,
+  Dienst `failed`/`ExecMainStatus=3`/`NRestarts=0`, `/state` :18799 tot, RCON `list` → **0 Spieler**.
+  F-048 bleibt P0 und braucht den einmaligen `ms_login.py`-Login des Menschen. Kein Bauen, keine `bauabnahme`.
+  Zusätzlich geprüft: `ipro` (100.68.203.27) ist wieder erreichbar, hat aber als `martin` **kein**
+  `launcher_accounts.json` — keine fremde Token-Quelle.
+- **Neu `scripts/lava_corridor.py`** (nur RCON, kein Schreiben): liest ein Volumen per `execute if block`
+  (Luft/cave_air/void_air, Lava inkl. `level=0`, Wasser, sonst fest), sucht per Dijkstra einen 2 hohen Gang
+  zur See-Kante. Harte Regeln: Fuß- und Kopfzelle nie Fluid, Auflage unter dem Fuß muss fest sein,
+  keine Grab-Zelle mit Fluid-Nachbar, `floor = goal-y` (sonst gräbt der Planer Treppen nach unten —
+  genau so im Test aufgefallen), „not loaded" ist ein Fehler, kein Nein. 7 Unit-Tests
+  (`python3 -m unittest scripts/test_lava_corridor.py`) grün, `ruff --select F` sauber.
+- **Echter Lauf 1** (x632…645 / y−60…−52 / z−501…−486, 2016 Zellen, 10.000 Befehle, 4 m 26 s):
+  **154 Lavaquellen**, `Startzellen: 0` → kein Weg.
+- **Echter Lauf 2** (`--start-any`, x632…644 / y−59…−52 / z−500…−487, 1456 Zellen, 7244 Befehle, 3 m 22 s):
+  **138 Quellen** (y−57: 51, −56: 39, −58: 32, −55: 15, −59: 1) und **nur 9 Luftzellen** im ganzen Fenster,
+  alle `635…638 / y−53…−54 / z−499…−500`; **6 davon mit Lava direkt darunter** (RCON
+  `635 -55 -499 minecraft:lava[level=0]` → *Test passed*, `636 -55 -499` → *passed*,
+  `635 -54 -499 minecraft:air` → *Test failed*). Beide Läufe enden mit `forceload query` →
+  „No force loaded chunks".
+- **Folge (neu F-052):** der F-051-Plan „von der Tasche 4 Blöcke nach Südost" hat keinen sicheren
+  Standpunkt — der Gang muss von oben (y31-Treppe bzw. y57-Tunnel) gegraben werden, ~85 Blöcke.
+  Gute Nachricht: Quellen sind reichlich (138), nur der Zugang fehlt.
+- **Kein Häkchen** an BAUKASTEN-Punkten, keine `bauabnahme`. F-048 P0, F-050/F-051/F-052 offen.
