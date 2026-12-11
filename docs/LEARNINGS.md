@@ -3,6 +3,12 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-12 · Ein getracktes State-Log macht `git pull --rebase` unbrauchbar
+
+- **Regel:** Immer `git -c rebase.autoStash=true pull --rebase` als ersten Schritt — `state/rcon.jsonl` ist
+  tracked und von jedem Lauf dirty, ohne Autostash bricht Schritt 1 mit Exit 1 ab und der Lauf arbeitet auf
+  einem alten Stand (F-054, belegt 00:00).
+
 ## 2026-12-11 · Ein Lavasee ist Quellen, eine Pfütze nicht — Quellen zählen heißt `lava[level=0]` je Zelle
 
 - **Erkenntnis:** Der y−8-See (657/−8/−468) hat 25 Lavazellen und **1** Quelle; die Tiefenseen bei

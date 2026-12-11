@@ -151,6 +151,15 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Quelle: Nachtbau 11.12. 23:33.
 
 
+- [ ] **F-054** (P2) **Schritt 1 jedes Nachtbaus (`git pull --rebase`) scheitert, weil `state/rcon.jsonl` von jedem Lauf angehängt und tracked ist — „cannot pull with rebase: You have unstaged changes".**
+      Befund 12.12. 00:00 (echter Lauf): `git pull --rebase` → Exit 1, `git status --short` → ` M state/rcon.jsonl`
+      (4 Zeilen aus dem 23:52-Lauf). Jeder Nachtbau startet also mit einem fehlgeschlagenen Pull und arbeitet
+      auf einem Stand, den er nicht geholt hat. **Fix (belegt):** `git -c rebase.autoStash=true pull --rebase`
+      → „Already up to date.", Exit 0, Arbeitskopie unverändert (`M state/rcon.jsonl` bleibt erhalten).
+      **Auftrag:** diesen Aufruf als Schritt 1 verwenden (oder das State-Log vorher committen);
+      der Prompt-Text des Jobs bleibt `git pull --rebase`, deshalb steht der Hinweis hier.
+      Quelle: Nachtbau 12.12. 00:00.
+
 - [ ] **F-050** (P1) **Der „tiefe Lavasee" (657/−8/−468) hat im vermessenen Fenster genau 1 Quelle — die 104 Lavazellen aus F-044 sind keine 104 Quellen, der 10-Zellen-Rahmen ist damit nicht belegt.**
       Befund 11.12. 21:47–21:55 (RCON, Chunks per `forceload add 650 -474 662 -462`, danach
       `forceload remove` + `forceload query` → „No force loaded chunks"): Fenster x650…662 / z−472…−464 /

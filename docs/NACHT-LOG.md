@@ -1770,3 +1770,23 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Folge für F-052:** Zugang bleibt ~85 Blöcke tief; Plan im Register (Kehrtreppe `650/30/-493`,
   1 Block je Stufe, 2 hoch, 4 Beine à ~22 Blöcke) — Ausführung erst mit Client.
 - **Kein Häkchen**, F-048 P0, F-050/F-051/F-052/F-045/F-046/F-047 unverändert offen.
+
+## 00:00–00:20 — kein Client, kein Bauen; Schritt 1 des Nachtbaus war kaputt (F-054)
+- **Gate:** `LOCK OK host=htpc pid=4016619` (Lock gehalten, kein zweiter Lauf).
+- **Live-Lage unverändert (ehrlich, echte Läufe):** `python3 scripts/mc_token.py --check` →
+  `ABGELAUFEN: access_token … 401; refresh_token: NEIN`; `systemctl show aibrain-client` →
+  `ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`; `/state` auf :18799 antwortet nicht
+  (`curl` Exit 7); RCON `list` → „There are 0 of a max of 10 players online". Damit ist **kein**
+  `/goto`, `/mine`, `/place`, `/bucket/*` möglich — F-048 (P0, MS-Token) blockiert den ganzen Bauplan.
+- **F-054 gefunden (P2):** der vorgeschriebene erste Schritt `git pull --rebase` scheitert, weil
+  `state/rcon.jsonl` tracked und von jedem Lauf angehängt ist („cannot pull with rebase: You have unstaged
+  changes"). Jeder Nachtbau startete also auf einem nicht geholten Stand. Fix im Register + LEARNINGS:
+  `git -c rebase.autoStash=true pull --rebase` → „Already up to date.", Exit 0 (in diesem Lauf benutzt).
+- **Vorbereitung geprüft:** `aibrain-client-account.path` ist `active`/`enabled` — nach dem einen
+  `ms_login.py` des Menschen startet der Dienst selbst (F-048-Stand 22:52 bleibt gültig).
+- **Beweise/Artefakte committed:** `state/rcon.jsonl` (Lauf-Log), `state/lava-corridor-plan.json`
+  (Plan-JSON, auf das F-051 verweist, war untracked).
+- **Kein Häkchen** an BAUKASTEN-Punkten, keine `bauabnahme`/`task_review` — ohne Client gibt es dafür
+  keinen echten Lauf. F-048 P0, F-050/F-051/F-052/F-045/F-046/F-047 unverändert offen.
+- **Was den Morgen freimacht:** einmalig
+  `~/.local/venvs/mclogin/bin/python scripts/ms_login.py`, Code auf https://www.microsoft.com/link eingeben.
