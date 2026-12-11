@@ -20,6 +20,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,8 +38,14 @@ MAX_CELLS = 48
 
 def box(url: str, x0: int, y0: int, z0: int, w: int, h: int, d: int) -> dict:
     query = f"{url}/box?x0={x0}&y0={y0}&z0={z0}&w={w}&h={h}&d={d}"
-    with urllib.request.urlopen(query, timeout=30) as response:
-        data = json.load(response)
+    try:
+        with urllib.request.urlopen(query, timeout=30) as response:
+            data = json.load(response)
+    except (urllib.error.URLError, TimeoutError) as exc:
+        # Kein Client = keine Daten. Nicht als "Mängel" (Exit 1) verkaufen (F-055).
+        print(f"FEHLER: keine Verbindung zum Mod ({url}): {exc}")
+        print("Review NICHT durchgeführt — läuft aibrain-client.service? (Token: scripts/ms_login.py)")
+        sys.exit(3)
     if not data.get("ok"):
         raise SystemExit(f"/box: {data}")
     return data

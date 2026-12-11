@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import urllib.error
 import urllib.request
 
 DEFAULT_URL = "http://127.0.0.1:18799"
@@ -58,8 +59,14 @@ def short(block_id: str) -> str:
 
 def load(url: str, x0: int, y0: int, z0: int, w: int, h: int, d: int) -> dict:
     query = f"{url}/box?x0={x0}&y0={y0}&z0={z0}&w={w}&h={h}&d={d}"
-    with urllib.request.urlopen(query, timeout=20) as response:
-        data = json.load(response)
+    try:
+        with urllib.request.urlopen(query, timeout=20) as response:
+            data = json.load(response)
+    except (urllib.error.URLError, TimeoutError) as exc:
+        # Kein Client = keine Daten. Das darf nicht wie "Mängel" (Exit 1) aussehen (F-055).
+        print(f"FEHLER: keine Verbindung zum Mod ({url}): {exc}")
+        print("Abnahme NICHT durchgeführt — läuft aibrain-client.service? (Token: scripts/ms_login.py)")
+        sys.exit(3)
     if not data.get("ok"):
         raise SystemExit(f"/box antwortete nicht mit ok: {data}")
     return data

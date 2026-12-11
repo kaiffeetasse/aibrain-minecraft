@@ -170,6 +170,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `state/restart.jsonl`, `state/usage.jsonl` bleiben tracked (Belege, nicht Laufzeit-Müll).
       Quelle: Nachtbau 12.12. 00:16.
 
+- [x] **F-055** (P2) **`bauabnahme.py` und `task_review.py` sterben ohne Client mit einem Traceback (Exit 1) — „keine Daten" sah wie „Mängel" aus.**
+      Befund 12.12. 00:17 (echte Läufe, Client aus): `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488`
+      → `urllib.error.URLError: <urlopen error [Errno 111] Connection refused>`, **exit 1**; `task_review.py` dito.
+      Beide lesen die Blöcke aus dem Mod-Endpunkt `/box` (:18799) — ohne Client gibt es also **keine** Hausabnahme,
+      und der Exit 1 ist von echten Mängeln nicht unterscheidbar (genau die Verwechslung, die das Register verhindern soll).
+      **Fix 12.12. 00:20:** `load()`/`box()` fangen `URLError`/`TimeoutError` und enden mit **exit 3** + klarer Zeile
+      („Abnahme/Review NICHT durchgeführt — läuft aibrain-client.service? (Token: scripts/ms_login.py)"); der Erfolgspfad ist unverändert.
+      **Belege (echte Läufe):** beide Skripte → `FEHLER: keine Verbindung zum Mod (http://127.0.0.1:18799): [Errno 111] Connection refused`
+      + Hinweiszeile, **exit 3**; `./scripts/check.sh --quick` → `[check] OK`, Exit 0.
+      **Ehrlich offen:** der grüne Pfad (Client läuft) ist in diesem Lauf nicht nachgestellt; die Hausabnahme selbst
+      bleibt bis F-048 unmöglich (ein RCON-Ersatz wäre kein Ersatz: `/box` liefert Block-IDs, RCON kann nur auf
+      Kandidaten testen). Quelle: Nachtbau 12.12. 00:17.
+
 - [ ] **F-050** (P1) **Der „tiefe Lavasee" (657/−8/−468) hat im vermessenen Fenster genau 1 Quelle — die 104 Lavazellen aus F-044 sind keine 104 Quellen, der 10-Zellen-Rahmen ist damit nicht belegt.**
       Befund 11.12. 21:47–21:55 (RCON, Chunks per `forceload add 650 -474 662 -462`, danach
       `forceload remove` + `forceload query` → „No force loaded chunks"): Fenster x650…662 / z−472…−464 /
@@ -281,6 +294,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Blöcke tief. Plan für den Client-Lauf: Kehrtreppe vom Endkammer-Bereich (`650/30/-493`), 1 Block je
       Stufe, 2 hoch, 4 Beine à ~22 Blöcken in x640…660 / z−500…−480, Auflage je Stufe per RCON prüfen,
       bei Fluid abbrechen. **Nicht gegraben** — Client seit 19:22 offline (F-048). Quelle: Nachtbau 11.12. 23:52.
+      **Stand 12.12. 00:22 — der Abstieg ist jetzt vermessen: 783/783 Zellen fest, also trockener Stein von y29 bis y−57.**
+      Ohne Client per RCON (persistente Verbindung, `scratch/descent_probe.py`, 70 s / 783 Zellen):
+      Fenster **x649…651 / z−494…−492 / y29…−57**, je Zelle `execute if block <x> <y> <z> minecraft:air|lava|water run time query gametime`
+      → **0 Luft, 0 Lava, 0 Wasser, 783 fest**; Rohdaten `state/descent-profile-2026-12-12.json`.
+      Damit ist der geplante Ansatz `650/30/-493` nach unten **frei von Hohlräumen und Fluiden** (kein Umweg, keine
+      Wasserfalle wie F-052/LEARNINGS befürchtet) — der 85-Block-Abstieg bleibt eine reine Grabeaufgabe.
+      **Ehrlich:** gemessen ist ein 3×3-Fenster an *einer* Stelle; Auflage je Stufe bleibt beim Graben zu prüfen
+      (Regel aus `scripts/lava_stairs.py`), und der Stollen zum Seeufer (`638…642 / y−57…−55 / z−494…−490`, F-050)
+      ist damit noch nicht vermessen. Reihenfolge für den Client-Lauf: Spirale `650/30` → y−56 im gemessenen Fenster,
+      dann horizontal nach Westen ~8–10 Blöcke bis unter den Pool, Decke erst *nach* Standplatz-Freigabe durchstoßen.
+      Quelle: Nachtbau 12.12. 00:22.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

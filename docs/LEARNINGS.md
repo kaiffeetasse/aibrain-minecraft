@@ -11,6 +11,10 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel (dauerhaft, 00:16):** Laufzeit-Logs werden **nicht** tracked — hängt ein Skript bei jedem Aufruf an
   eine Datei an, gehört sie in `.gitignore` + `git rm --cached`; der autoStash bleibt nur Notnagel. Beleg:
   `git status` nach einem echten `rcon.py`-Aufruf leer, `git pull --rebase` Exit 0.
+- **Regel (00:20):** Prüfwerkzeuge trennen „keine Daten" (**Exit 3**) von „geprüft und rot" (Exit 1) — ein
+  Traceback bei fehlender Verbindung liest sich sonst als Mangel (F-055, belegt an `bauabnahme.py`/`task_review.py`).
+- **Regel (00:22):** RCON-Messungen nicht über `scripts/rcon.py` pro Zelle fahren (neuer Socket je Aufruf:
+  783 Zellen liefen >180 s und wurden gekillt); eine persistente Verbindung schafft dasselbe in 70 s.
 
 ## 2026-12-11 · Ein Lavasee ist Quellen, eine Pfütze nicht — Quellen zählen heißt `lava[level=0]` je Zelle
 

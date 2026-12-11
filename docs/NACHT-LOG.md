@@ -1790,3 +1790,28 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   keinen echten Lauf. F-048 P0, F-050/F-051/F-052/F-045/F-046/F-047 unverändert offen.
 - **Was den Morgen freimacht:** einmalig
   `~/.local/venvs/mclogin/bin/python scripts/ms_login.py`, Code auf https://www.microsoft.com/link eingeben.
+
+## 00:15–00:25 — kein Client (F-048 P0); Repo-Blocker F-054 behoben, Abstieg y29→y−57 vermessen, F-055 gefixt
+- **Gate:** `LOCK OK host=htpc pid=4038964`, Task-PID 4038965 (allein im Repo).
+- **Live-Lage unverändert, ehrlich (echte Läufe 00:15):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl :18799/state` → Exit 7
+  (kein Prozess); RCON `list` → „0 of a max of 10 players". Kein `/goto`, `/mine`, `/place`, `/bucket/*` möglich
+  ⇒ **kein Bauen, keine `bauabnahme`, kein Häkchen an BAUKASTEN-Punkten**. Kein MS-Passwort/Refresh-Token im Haus
+  (`~/.secrets/` geprüft) — der Device-Code-Login bleibt Menschensache.
+- **F-054 erledigt (Repo, nicht Welt):** `state/rcon.jsonl` (4.818 Zeilen, von `rcon.py` bei jedem Aufruf angehängt)
+  ist untracked + in `.gitignore`, ebenso `scratch/`. Beleg: echter RCON-Aufruf danach → `git status --short` leer,
+  einfaches `git pull --rebase` → „Already up to date.", Exit 0. Schritt 1 des Jobs läuft wieder wie im Prompt.
+- **F-052 vorangebracht (RCON, ohne Client):** 3×3-Fenster `x649…651 / z−494…−492 / y29…−57` Zelle für Zelle geprüft
+  (`air`/`lava`/`water` je Zelle) → **783/783 fest, 0 Luft, 0 Lava, 0 Wasser** (70 s, persistente RCON-Verbindung;
+  Rohdaten `state/descent-profile-2026-12-12.json`). Der geplante Abstieg von `650/30/-493` ist trockener Stein —
+  keine Umwege, keine Wasserfalle. `forceload` danach entfernt (`forceload query` → „No force loaded chunks").
+  Ehrlich: ein 3×3-Fenster an einer Stelle; Auflage je Stufe bleibt beim Graben zu prüfen, Stollen zum Seeufer
+  (`638…642 / y−57…−55`) noch nicht vermessen.
+- **F-055 gefunden + gefixt:** `bauabnahme.py` und `task_review.py` starben ohne Client mit Traceback **Exit 1**
+  (nicht von „Mängel" unterscheidbar). Jetzt Exit **3** + Hinweiszeile; belegt mit echten Läufen, `check.sh --quick` OK.
+- **Vorbereitung für den Morgen geprüft:** `python3 scripts/ms_login.py --probe` → frischer Device-Code
+  (`https://www.microsoft.com/link`, 15 min gültig), `probe: pending` — der Weg funktioniert weiterhin mit **System-Python**
+  (kein mclogin-Venv nötig); `aibrain-client-account.path` ist `active`/`enabled` und startet den Dienst nach dem Login selbst.
+- **Offen bleibt:** F-048 (P0, Mensch), F-050/F-051/F-052/F-045/F-046/F-047 (Portal-Kette), F-017/F-016 (Betriebsruhe),
+  F-014 (Bett), F-009 (Süd-Fenster ist seit 17:25 grün, offen nur noch Bett).
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link eingeben.
