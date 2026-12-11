@@ -144,6 +144,25 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       **Regel gelernt:** Eggen ohne Wasser ist verlorene Arbeit; erst Wasser, dann Hacke.
 - [ ] Wasserquelle in die Mitte (Eimer) oder an bestehendes Wasser grenzen
       **Blocker:** Eimer braucht 3 Eisen → §4. Ohne Wasser hält kein Farmland (siehe oben).
+      **09:0x Eimer-Füllen gelöst (Mod):** `/bucket/fill?x=&y=&z=` und `/bucket/empty?x=&y=&z=`
+      (Jar 08:52 deployt). Ursache des alten Fehlschlags: `BucketItem` füllt/leert nur in
+      `Item.use()` per **eigenem** Raycast; `/use` (`useItemOn`) läuft nie in diese Logik.
+      Die neuen Endpunkte zielen per `/look` auf die Zelle und schicken einen echten Rechtsklick
+      (`gameMode.useItem`). Beleg: `bucket → water_bucket` (RCON `SelectedItem`),
+      Ausgießen in `677/63/−482` → RCON `execute if block 677 63 -482 minecraft:water` „Test passed",
+      danach wieder `bucket`.
+      **Aber: das Beet liegt an einem Teich-Überlauf.** Bei `676…677 / y64 / z−484…−482` läuft
+      Wasser aus dem Teich (z−485…−488, y63) über die Nordkante; vier Beet-Zellen haben dadurch
+      Wasser **über** sich und lassen sich nicht eggen (Hacke: „pass" beim Client, kein Farmland).
+      Die Zelle `677/63/−482` liest `water[level=8]` (fallendes Wasser), der Eimer-Eintrag geht in
+      dem Überlauf auf. Ohne Wasser revertiert Farmland nach <90 s zu Dirt (mehrfach gemessen).
+      **Zweiter Geländefehler:** bei `z=−478` liegt die Oberfläche auf y64 (Hangstufe) — die Südzeile
+      des 5×5 ist auf y63 nicht eggbar; nach Abtragen der y64-Grasblöcke wurde sie eggbar.
+      **Hacke verbraucht:** Holz-Hacke (59 Haltbarkeit) ist nach den Egg-Runden **zerbrochen**
+      (Inventar leer an Slot 0/32) — nächster Lauf braucht erst eine neue Hacke (2 Planks + 2 Sticks).
+      **Offen:** Beet-Geometrie endgültig festlegen (flache Fläche = x675…679 / z−481…−479,
+      15 Zellen; Südzeile erst nach Abtragen; oder Überlauf an der Teichkante sauber aufstauen).
+      Samen: 2 `wheat_seeds` im Inventar.
 - [ ] Samen aus Gras (kurzes Gras abbauen) einsammeln
 - [ ] Samen auf Farmland pflanzen
 - Beweis: `execute if block <mitte> minecraft:water`; 3× `execute if block … minecraft:wheat`

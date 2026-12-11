@@ -556,3 +556,45 @@ scheitert an `/use`.
   offenbar sagt der Client die `BucketItem`-Benutzung darauf nicht vorher und der Server füllt
   nicht. Nächster Ansatz (dokumentiert in BAUKASTEN §4): echter `player.pick()`-Raycast oder
   eigener `/bucket/fill`-Pfad. **Nichts davon als Erfolg notiert.**
+
+## 08:50–10:30 Lauf: Eimer fuellen/leeren im Mod geloest (RCON-belegt), Beet durch Teich-Überlauf blockiert
+
+Ziel: §3 „Wasserquelle ins Beet" — seit 08:39 war bekannt, dass `/use` einen Eimer nicht füllt.
+
+**Mod-Fähigkeit gebaut:** `/bucket/fill?x=&y=&z=` und `/bucket/empty?x=&y=&z=`. Ursache des alten
+Fehlschlags sauber belegt: `BucketItem` hat **kein** `useOn`; Füllen/Leeren passiert ausschließlich in
+`Item.use()`, das selbst einen Raycast vom Auge mit `SOURCE_ONLY` macht. `/use` schickt dagegen einen
+konstruierten `BlockHitResult` durch `useItemOn` — die Bucket-Logik läuft dabei nie. Die neuen
+Endpunkte prüfen das Hand-Item, zielen auf die Zelle (`lookAt`) und schicken einen echten Rechtsklick
+(`gameMode.useItem`), also Client- und Server-Raycast mit derselben Blickrichtung.
+
+**Belege (RCON, live):**
+- `bucket` in der Hand → `/bucket/fill 672/62/−493` → `SelectedItem` = `minecraft:water_bucket`
+  (Antwort: `Success[…heldItemTransformedTo=1 minecraft:water_bucket]`)
+- `/bucket/empty 677/62/−482` → `execute if block 677 63 -482 minecraft:water` „Test passed",
+  danach `water_bucket` → `bucket` (Antwort `heldItemTransformedTo=1 minecraft:bucket`)
+- nach 30 s Beobachtung: Zelle liest `water[level=8]` → **fallendes Wasser**, nicht Quelle
+
+**Echte Gelände-Befunde (wichtig für §3):**
+1. Das Beet liegt direkt am Teich-Überlauf: Teich bei `z−485…−488` (y63), Überlauf bei
+   `676…677 / y64 / z−484…−482`. Vier Beet-Zellen haben dadurch Wasser **über** sich → nicht eggbar
+   (Client meldet pass, Server tillt nicht; Hacke verliert dabei keine Haltbarkeit → konsistent).
+2. Der Eimer-Eintrag in `677/63/−482` geht in diesem Überlauf auf (level 8, kein Source-Block).
+   Wasser bleibt dort nicht stehen; ohne Wasser revertiert Farmland nach <90 s zu Dirt (3× gemessen).
+3. Bei `z=−478` liegt die Oberfläche auf y64 (Hangstufe) — die Südzeile des 5×5 ist auf y63 erst
+   eggbar, nachdem die y64-Grasblöcke abgetragen sind (gemacht).
+4. Versuch, den Überlauf mit Cobblestone an der Teichkante `676/64/−485` aufzustauen: `/place`
+   meldet ok, RCON findet dort aber keinen Block — Platzierung über Wasserzellen ist unzuverlässig
+   (Support-Logik). Cobble direkt auf dem Beet (y64) half nur kurzfristig, Wasser lief nach dem
+   Abbauen zurück. **Kein /setblock/fill benutzt.**
+
+**Hacke verbraucht:** Holz-Hacke (59 Haltbarkeit) ist nach den Egg-Runden **zerbrochen** — Hand
+leer, Inventar ohne Hoe. Vor dem nächsten Eggen: neue Hacke (2 Planks + 2 Sticks; Planks/Sticks sind
+alle, also erst Stämme holen). Inventar sonst: 14 Cobble, 29 Dirt, 21 Diorit, 1 Torch, 2 Wheat-Seeds.
+
+**Ehrlich offen:** §3 bleibt **nicht** abgehakt. Erreicht: Eimer-Fähigkeit (neu, belegt) und
+20/24 Farmland (hydriert, hielten ~1 min); Endstand nach Hackenbruch: 13/20 auf der flachen Fläche
+x675…679 / z−481…−478. Nächster Lauf: neue Hacke, Beet-Geometrie final (Vorschlag: nur die flache
+Fläche x675…679 / z−481…−479, Wasser = Teich-Überlauf, oder Überlauf sauber aufstauen), dann Samen.
+**Laufzeit ~100 min** (über dem 20-min-Budget — Abbruch erfolgte erst nach dem Hackenbruch).
+Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.

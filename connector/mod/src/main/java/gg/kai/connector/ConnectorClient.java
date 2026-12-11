@@ -311,6 +311,22 @@ public final class ConnectorClient implements ClientModInitializer {
 				respond(exchange, onClientThread(() -> useBlock(target)));
 			});
 
+			// Eimer: /use (useItemOn) fuellt keinen Eimer, weil der Eimer seine
+			// Fluessigkeit in Item.use() per eigenem Raycast sucht. Darum hier der
+			// echte Rechtsklick-Pfad (useItem): Blick auf den Wasserblock, Vanilla
+			// raycastet mit SOURCE_ONLY und fuellt/leert den Eimer auf Client und
+			// Server gleich.
+			server.createContext("/bucket/fill", exchange -> {
+				Map<String, String> q = query(exchange);
+				BlockPos target = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
+				respond(exchange, onClientThread(() -> bucketUse(target, false)));
+			});
+			server.createContext("/bucket/empty", exchange -> {
+				Map<String, String> q = query(exchange);
+				BlockPos target = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
+				respond(exchange, onClientThread(() -> bucketUse(target, true)));
+			});
+
 			server.createContext("/craft", exchange -> {
 				Map<String, String> q = query(exchange);
 				String item = q.getOrDefault("item", "");
@@ -1017,6 +1033,35 @@ public final class ConnectorClient implements ClientModInitializer {
 		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
 		client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
 		return "{\"ok\":true,\"menu\":\"" + client.player.containerMenu.getClass().getSimpleName() + "\"}";
+	}
+
+	/**
+	 * Bucket fills/empties only through {@link net.minecraft.world.item.BucketItem#use},
+	 * which raycasts from the player's eyes itself. {@code /use} sends a constructed
+	 * {@code BlockHitResult} through {@code useItemOn}; the server then never runs the
+	 * bucket logic. So: aim, then send a real right-click (useItem) and let vanilla
+	 * pick the fluid. {@code empty=true} pours water at the clicked face.
+	 */
+	private static String bucketUse(BlockPos pos, boolean empty) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		if (client.gui.screen() != null) return "{\"ok\":false,\"detail\":\"screen offen\"}";
+		String held = itemId(player.getMainHandItem());
+		String want = empty ? "minecraft:water_bucket" : "minecraft:bucket";
+		if (!held.equals(want)) {
+			return "{\"ok\":false,\"detail\":\"hand ist " + held + ", nicht " + want + "\"}";
+		}
+		Vec3 center = Vec3.atCenterOf(pos);
+		if (player.getEyePosition().distanceToSqr(center) > 20) {
+			return "{\"ok\":false,\"detail\":\"zu weit weg\"}";
+		}
+		var fluid = client.level.getFluidState(pos);
+		lookAt(player, center);
+		var result = client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+		return "{\"ok\":" + result.consumesAction() + ",\"result\":\"" + result
+			+ "\",\"fluid\":\"" + fluid.getType() + "\",\"source\":" + fluid.isSource()
+			+ ",\"handAfter\":\"" + itemId(player.getMainHandItem()) + "\"}";
 	}
 
 	/** Close the open container so mining and movement get input again. */

@@ -84,6 +84,11 @@ def main() -> int:
     z0, z1 = args.z
     y = args.y
     cells = [(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)]
+    # Wasserzellen nicht eggen und nicht als Nachzügler anlaufen (sonst schwimmt der Bot).
+    water = [(x, z) for (x, z) in cells if is_block(x, y, z, "water")]
+    if water:
+        print("wasser, wird übersprungen:", water)
+        cells = [(x, z) for (x, z) in cells if (x, z) not in water]
 
     # 1. Pflanzen über der Fläche entfernen (Eggen braucht Luft darüber).
     for (x, z) in cells:
