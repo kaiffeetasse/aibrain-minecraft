@@ -184,3 +184,41 @@ Serverchat: keiner in diesem Lauf (keine Erfolgsmeldung behauptet).
 x681 auf y62 abtragen, Baum bei 680/64/-487 fällen (Holz für Planks), dann mit
 `execute if block … minecraft:air` über alle 81 Zellen die Ebene belegen und erst dann
 das Häkchen in BAUKASTEN §2 setzen.
+
+## 03:25–04:40 Lauf: Pad A geräumt — Ebene y62 steht (RCON-belegt)
+
+Ziel: erster offener Punkt §2 („Baustelle räumen, Boden auf eine Ebene, 9×9"). **Erreicht und
+abgehakt.** Laufzeit ehrlich: ~75 min statt 20 (der Mod-/mine-Pfad ist der Flaschenhals, s. u.).
+
+**Code:** `scripts/house_site.py` — Fehler vom 03:13 behoben: `VEG` enthielt Blätter, Stämme,
+Lianen, d. h. feste Blöcke wurden nie als Grabziel erzeugt. Jetzt gibt es `PASSABLE` (nur Luft/
+Gras/ Farn/Wasser) und die Ziele werden **Stämme zuerst, dann von oben nach unten** sortiert.
+Dazu `scripts/pad_sweep.py` (neu): räumt y63–y65, prüft jedes Ziel per `/block` nach, kurzer
+`/goto` statt A*-Umweg. Außerdem `rcon_send` liest jetzt den echten Schlüsselnamen
+`AIBRAIN_MC_RCON_PASSWORD` (vorher immer leerer Passwort-String).
+
+**Belege (RCON, live):**
+- 243 Zellen y63–y65 im Pad geprüft: **238 × `execute if block … minecraft:air` → „Test passed"**.
+- Die 5 nicht-Luft-Zellen sind genau 2× `fern` + 3× `short_grass` (Pflanzen, kein fester Block).
+  y64: 81/81 Luft, y65: 81/81 Luft.
+- Boden y62: 4 Ecken + Mitte `minecraft:grass_block` → „Test passed" (81 Zellen auf einer Ebene;
+  68 Gras, 12 Erde, 1 Werktisch).
+- Baum an der Nordost-Ecke: `680 64 -487` jetzt `air` („Test passed"), Stammspitze
+  `680 66 -487 jungle_log` → „Test passed" (steht noch, überragt nur das Dach).
+- Inventar `data get entity SuperAnii Inventory`: dirt 21, cobblestone 7, **jungle_log 5**,
+  oak_sapling 2, stick 5, wooden_sword 1, wooden_pickaxe 1 (damage 23), stone_pickaxe 1,
+  oak_planks 3. → 5 Stämme = 20 Planks, mit den 3 vorhandenen **23 Planks**; der 7×7-Ring
+  braucht 24 → **1 Stamm fehlt** fürs Fundament.
+
+**Ehrlich offen / gelernt:**
+1. `/mine` scheitert reproduzierbar an `vine` (5 Zellen y65, „Test failed") — Lianen haben keine
+   Kollision, der Mod prüft „solid gesehen". Kein Blocker für den Bau (hängt an der Nordkante
+   außen), aber im Mod offen.
+2. Der A*-`/goto` bleibt in Blattwerk hängen („stuck at 674.77,64.00,-493.56"); Graben ging erst,
+   als der Sweep aus Reichweite (`≤ 4.3`) direkt `/mine` schickte. Deshalb `pad_sweep.py`.
+3. Mod-`/inventory` weiter unzuverlässig (dirt 13 vs. RCON 21) — nur RCON zählt.
+4. Laufzeit: pro Block ~4–8 s inkl. Reach-Check. Für die nächsten Punkte (Fundament 24 Blöcke
+   platzieren) reicht ein 20-min-Lauf nur mit vorher gefarmten Materialien.
+
+**Nächster Lauf:** Stamm nachholen (1–2 Bäume) → 24 Planks → Fundament-Ring 7×7 auf y62
+(`/place`, Beweis 4 Ecken `minecraft:oak_planks`).

@@ -36,11 +36,16 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
 - Beweis: Inventar enthält `wooden_pickaxe` / `stone_pickaxe`; Serverchat „Fertig: …"
 
 ## 2. Haus (7×7, Holz, Tür, Dach)
-- [ ] Baustelle räumen: Boden auf eine Ebene bringen (Gras/Erde weg, 9×9)
-      Pad A: x 673…681, z −495…−487, Zielebene y = 62 (69 der 81 Zellen liegen schon auf 62).
-      Stand 03:13: 11 feste Blöcke abgebaut (RCON-Belege im NACHT-LOG), **Blätterdecke auf y63
-      und Ostrand x681 noch nicht weg** → Punkt bleibt offen. Werkzeug: `scripts/site_probe.py`
-      (Höhenkarte) und `scripts/house_site.py dig` (graben nur per Mod-`/mine`).
+- [x] Baustelle räumen: Boden auf eine Ebene bringen (Gras/Erde weg, 9×9)
+      Pad A: x 673…681, z −495…−487, Zielebene y = 62. Beleg 04:20 (RCON `execute if block … air`):
+      238 von 243 Zellen in y63–y65 sind Luft; die 5 Reste sind 2× `fern` + 3× `short_grass`
+      (Pflanzen, kein fester Block — bleiben wie bei einem echten Spieler). y64 und y65 sind
+      vollständig Luft (81/81), alle 81 Boden-Zellen liegen auf y62 (Gras/Erde/1 Werktisch).
+      Blätterdecke (50×y63, 40×y64), Ostrand x681 auf y63 und der Stamm `680/64/-487` per
+      Mod-`/mine` abgetragen — Werkzeug: `scripts/pad_sweep.py` (neu), `scripts/house_site.py dig`.
+      Der Filterfehler von 03:13 ist behoben: Blätter/Stämme/Lianen gelten jetzt als fest.
+      **Offen (überragt nur das Dach):** Stammspitze `680/66…73/-487` (RCON `… 66 -487 jungle_log`
+      → passed) und Krone ab y70 stehen noch; fällen, wenn Holz fürs Dach gebraucht wird.
 - [ ] Fundament-Ring 7×7 aus Planks auf y = Basis
 - [ ] Wände 3 hoch, in einer Wand eine Tür (Eichenholztür, 2 hoch)
 - [ ] Dach flach aus Planks (oder Treppen), Lücke für Eingang

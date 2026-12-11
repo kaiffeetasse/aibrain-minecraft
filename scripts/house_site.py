@@ -43,7 +43,7 @@ def rcon_send(commands: list[str]) -> list[str]:
         if os.path.exists(env):
             for line in open(env):
                 line = line.strip()
-                if line.startswith("AIBRAIN_RCON_PASSWORD="):
+                if line.startswith(("AIBRAIN_RCON_PASSWORD=", "AIBRAIN_MC_RCON_PASSWORD=")):
                     password = line.split("=", 1)[1].strip().strip('"')
     out = []
     with socket.create_connection((host, port), timeout=10) as sock:
@@ -69,10 +69,12 @@ def rcon_send(commands: list[str]) -> list[str]:
     return out
 
 
-VEG = {"minecraft:air", "minecraft:cave_air", "minecraft:oak_leaves",
-       "minecraft:jungle_leaves", "minecraft:vine", "minecraft:short_grass",
-       "minecraft:fern", "minecraft:jungle_log", "minecraft:oak_log",
-       "minecraft:bamboo"}
+# Nur wirklich durchquerbare Bloecke gelten als "frei". Blaetter, Staemme und
+# Lianen sind fest bzw. blockieren Bewegung und muessen weg (Fehler vom 03:13-Lauf:
+# Blaetter waren hier faelschlich als Vegetation gefiltert und blieben stehen).
+PASSABLE = {"minecraft:air", "minecraft:cave_air", "minecraft:short_grass",
+            "minecraft:fern", "minecraft:water", "minecraft:dead_bush"}
+VEG = PASSABLE
 
 
 def main() -> int:
@@ -109,6 +111,9 @@ def main() -> int:
                     bid = block(x, y, z).get("id")
                     if bid not in VEG:
                         targets.append([x, y, z, bid])
+        # Erst Staemme faellen (Holz, und das Laub verfaellt dann von selbst),
+        # danach von oben nach unten abtragen.
+        targets.sort(key=lambda t: (0 if "log" in str(t[3]) else 1, -t[1]))
         print(len(targets), "Zielbloecke")
         done, failed = [], []
         for x, y, z, bid in targets:
