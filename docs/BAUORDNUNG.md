@@ -33,6 +33,20 @@ RCON-Prosa). Ein Haus von 7×5×7 = 245 Zellen ist in Millisekunden da.
 9. **Keine schwebenden Baublöcke.** Planks, Stein, Glas, Türen und Fackeln, die in der
    Luft hängen (kein Block darunter, kein Nachbar), werden abgebaut und eingesammelt.
 
+## QOL-Regeln (was ein guter Spieler von selbst aufräumt)
+
+Diese Dinge fragt niemand an, sie gehören zum Aufräumen am Ende einer Aufgabe — und das
+Review prüft sie:
+
+- **Möbel stehen drinnen.** Eine Werkbank, Truhe oder ein Ofen, der draußen im Gras steht,
+  ist ein Fehler, nicht Dekoration. Alte Werkbänke vom Start werden abgebaut und
+  eingesammelt (oder in die Truhe gelegt).
+- **Nichts liegt herum.** Abgebaute Blöcke werden aufgesammelt; eine Item-Entität am alten
+  Platz ist ein offener Punkt.
+- **Vorräte in die Truhe**, nicht ins Inventar stopfen, wenn das Inventar voll wird.
+- **Wege frei:** keine Blöcke im Türdurchgang, keine Fackel im Weg.
+- **Kein Werkzeug draußen liegen lassen**, kein halb abgebauter Block.
+
 ## Review am Ende jeder Aufgabe
 
 `scripts/bauabnahme.py` prüft das Gebäude, `scripts/task_review.py` prüft zusätzlich die

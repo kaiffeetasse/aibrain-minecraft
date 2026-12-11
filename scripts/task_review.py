@@ -28,6 +28,10 @@ DEFAULT_URL = "http://127.0.0.1:18799"
 # Nur selbst gesetzte Blöcke: Naturmaterial (Logs, Erde) darf schweben, es ist gewachsen.
 BUILT = ("planks", "cobblestone", "stone_bricks", "glass", "glass_pane", "bricks",
          "torch", "lantern", "_door", "_stairs", "_slab", "_fence")
+
+# Möbel, die in ein Haus gehören — draußen liegen gelassen sind sie ein QOL-Befund.
+FURNITURE = ("crafting_table", "chest", "trapped_chest", "barrel", "furnace",
+             "blast_furnace", "smoker", "anvil", "bookshelf")
 MAX_CELLS = 48
 
 
@@ -80,6 +84,23 @@ def review_environment(grid: Grid) -> list[str]:
                 if not touches:
                     floating.append(f"{grid.coords(dx, dy, dz)} {block} hängt in der Luft")
     return floating[:8]
+
+
+def furniture_outside(grid: Grid, box_args: list[int]) -> list[str]:
+    """Möbel im Umkreis, aber außerhalb des Hauses: draußen vergessene Werkbank & Co."""
+    x1, y1, z1, x2, y2, z2 = box_args
+    outside: list[str] = []
+    for dy in range(grid.h):
+        for dz in range(grid.d):
+            for dx in range(grid.w):
+                block = grid.at(dx, dy, dz)
+                if not (block in FURNITURE or block.endswith("_bed")):
+                    continue
+                x, y, z = grid.x0 + dx, grid.y0 + dy, grid.z0 + dz
+                inside = x1 <= x <= x2 and y1 <= y <= y2 and z1 <= z <= z2
+                if not inside:
+                    outside.append(f"{x}/{y}/{z} {block} steht draußen")
+    return outside[:8]
 
 
 def run_structure(box_args: list[int]) -> dict:
@@ -139,15 +160,16 @@ def main() -> int:
     grid = Grid(box(args.url, rx, ry, rz, rw, ry2 - ry + 1, rd))
 
     environment = review_environment(grid)
+    outdoor_furniture = furniture_outside(grid, [x1, y1, z1, x2, y2, z2])
     findings = open_findings(args.offen, [x1, y1, z1, x2, y2, z2])
 
-    failed_rules = [r for r in structure["results"] if not r["ok"]]
-    ok = structure["ok"] and not environment
+    ok = structure["ok"] and not environment and not outdoor_furniture
 
     if args.json:
         print(json.dumps({
             "box": [x1, y1, z1, x2, y2, z2], "ok": ok,
             "structure": structure["results"], "environment": environment,
+            "furniture_outside": outdoor_furniture,
             "open_findings": findings,
         }, ensure_ascii=False, indent=2))
     else:
@@ -163,6 +185,11 @@ def main() -> int:
                 print(f"    FEHL {item}")
         else:
             print("    ok   keine schwebenden Baublöcke")
+        if outdoor_furniture:
+            for item in outdoor_furniture:
+                print(f"    FEHL {item} — gehört ins Haus")
+        else:
+            print("    ok   kein Möbel draußen vergessen")
         if findings:
             print("  Offene Punkte in diesem Bereich (docs/OFFEN.md):")
             for item in findings:

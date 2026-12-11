@@ -190,6 +190,14 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       falsche Holzart sein. Beweis: `data get entity SuperAnii Inventory` (11.12. 11:15).
       Quelle: Nachtbau 11.12. 11:15.
 
+- [x] **F-018** **Zwei Werkbänke standen draußen** (Kai 11.12.: „warum steht der crafting table immer
+      noch draußen?"). Gefunden per neuer Review-Regel: `673/62/-488` (alte Werkbank vom Start) und
+      `685/63/-501`. **Erledigt 11.12. 12:4x** — beide abgebaut, Drops aufgesammelt, Inventar
+      `minecraft:crafting_table: 2`; am alten Platz keine Item-Entität mehr (`execute if entity
+      @e[type=item,…]` → *Test failed*). Die Werkbank im Haus steht weiter auf `675/64/-493`.
+      Die Prüfung „Möbel außerhalb des Hauses" ist jetzt Teil von `scripts/task_review.py` — sie hätte
+      beide gemeldet und tut es bei jedem Lauf.
+
 ## Erledigt
 
 - [x] **F-100** (P0) **Beet war unbepflanzt** (22 Zellen leer, `wheat_seeds: 0`).
