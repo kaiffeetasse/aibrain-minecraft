@@ -3,6 +3,15 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Erfolg erst melden, wenn der HTTP-Aufruf den Weltzustand gesehen hat
+
+- **Erkenntnis:** `/place` antwortete `ok:true` beim Absetzen des Klicks; der 5-Tick-Check lief erst
+  danach im Tick und schrieb nur `lastDetail`. Derselbe Aufruf lieferte für die Zelle `676/63/-487`
+  je nach Stellung `ok:true`+`Test passed` (aus 3,7 Blöcken) oder `ok:true`+`air` (aus 1 Block).
+- **Regel:** Eine Mod-Aktion antwortet erst, wenn ihr eigener Bestätigungsschritt gelaufen ist
+  (Klick + `CONFIRM_TICKS`, Ergebnis als `ok`/`detail`), nie auf die Client-Vorhersage — Muster:
+  `placeOutcome` (volatile, vom Tick gesetzt, HTTP-Thread pollt mit Deadline).
+
 ## 2026-12-11 · Ein grüner Einzeltest verdeckt einen roten Push-Gate — F821 traf `main`
 
 - **Erkenntnis:** `64f777c` (12:17) baute `agent_trace.emit(...)` in `scripts/connector_agent.py` ein,

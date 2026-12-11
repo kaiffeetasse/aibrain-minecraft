@@ -1,0 +1,422 @@
+{"ts": "2026-12-11T12:13:07.082", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T12:22:10.885", "command": "execute if block 677 64 -488 minecraft:jungle_door run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 677 64 -488 minecraft:jungle_door run time query gametime"}
+{"ts": "2026-12-11T12:22:10.948", "command": "execute if block 677 65 -488 minecraft:jungle_door run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 677 65 -488 minecraft:jungle_door run time query gametime"}
+{"ts": "2026-12-11T12:22:11.010", "command": "execute if block 677 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 677 64 -488 minecraft:air run time query gametime"}
+{"ts": "2026-12-11T12:22:11.073", "command": "execute as @e[type=minecraft:sheep] run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute as @e[type=minecraft:sheep] run time query gametime"}
+{"ts": "2026-12-11T12:22:11.135", "command": "execute as @e[type=minecraft:item] run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute as @e[type=minecraft:item] run time query gametime"}
+{"ts": "2026-12-11T12:22:32.823", "command": "execute if block 677 64 -488 minecraft:jungle_door run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 677 64 -488 minecraft:jungle_door run time query gametime"}
+{"ts": "2026-12-11T12:22:32.965", "command": "execute if block 677 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 677 64 -488 minecraft:air run time query gametime"}
+{"ts": "2026-12-11T12:22:33.116", "command": "execute as @e[type=minecraft:sheep] run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute as @e[type=minecraft:sheep] run time query gametime"}
+{"ts": "2026-12-11T12:22:33.270", "command": "execute as @e[type=minecraft:cow] run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute as @e[type=minecraft:cow] run time query gametime"}
+{"ts": "2026-12-11T12:22:33.398", "command": "data get entity SuperAnii Pos", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get entity SuperAnii Pos"}
+{"ts": "2026-12-11T12:22:56.001", "command": "execute if block 677 64 -488 minecraft:jungle_door run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 677 64 -488 minecraft:jungle_door run time query gametime"}
+{"ts": "2026-12-11T12:24:48.879", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:25:20.860", "command": "execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime"}
+{"ts": "2026-12-11T12:25:20.999", "command": "execute if block 680 65 -490 minecraft:mangrove_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 65 -490 minecraft:mangrove_planks run time query gametime"}
+{"ts": "2026-12-11T12:25:21.139", "command": "execute if block 679 64 -490 minecraft:torch run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 679 64 -490 minecraft:torch run time query gametime"}
+{"ts": "2026-12-11T12:25:21.277", "command": "execute if block 677 64 -488 minecraft:jungle_door run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 677 64 -488 minecraft:jungle_door run time query gametime"}
+{"ts": "2026-12-11T12:25:25.450", "command": "execute if block 677 64 -488 minecraft:jungle_door[half=lower] run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 677 64 -488 minecraft:jungle_door[half=lower] run time query gametime"}
+{"ts": "2026-12-11T12:25:25.579", "command": "execute if block 677 65 -488 minecraft:jungle_door[half=upper] run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 677 65 -488 minecraft:jungle_door[half=upper] run time query gametime"}
+{"ts": "2026-12-11T12:25:25.713", "command": "execute if block 680 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -490 minecraft:air run time query gametime"}
+{"ts": "2026-12-11T12:25:29.913", "command": "execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime"}
+{"ts": "2026-12-11T12:25:30.048", "command": "execute if block 680 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -490 minecraft:air run time query gametime"}
+{"ts": "2026-12-11T12:25:30.182", "command": "execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime"}
+{"ts": "2026-12-11T12:25:30.345", "command": "execute if block 680 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -490 minecraft:air run time query gametime"}
+{"ts": "2026-12-11T12:25:30.509", "command": "data get block 680 64 -490", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get block 680 64 -490"}
+{"ts": "2026-12-11T12:25:36.516", "command": "execute if block 674 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:36.600", "command": "execute if block 674 64 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:36.685", "command": "execute if block 674 64 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:36.762", "command": "execute if block 674 64 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:36.863", "command": "execute if block 674 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:36.944", "command": "execute if block 674 64 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.013", "command": "execute if block 674 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.095", "command": "execute if block 675 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.180", "command": "execute if block 675 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.248", "command": "execute if block 676 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.323", "command": "execute if block 676 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.422", "command": "execute if block 677 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.490", "command": "execute if block 678 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.562", "command": "execute if block 678 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.642", "command": "execute if block 679 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.737", "command": "execute if block 679 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.823", "command": "execute if block 680 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.912", "command": "execute if block 680 64 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:37.996", "command": "execute if block 680 64 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.085", "command": "execute if block 680 64 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.157", "command": "execute if block 680 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.227", "command": "execute if block 680 64 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.295", "command": "execute if block 680 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.383", "command": "execute if block 674 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.447", "command": "execute if block 674 65 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.513", "command": "execute if block 674 65 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.611", "command": "execute if block 674 65 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.682", "command": "execute if block 674 65 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.744", "command": "execute if block 674 65 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.812", "command": "execute if block 674 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.885", "command": "execute if block 675 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:38.969", "command": "execute if block 675 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.035", "command": "execute if block 676 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.119", "command": "execute if block 676 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.190", "command": "execute if block 677 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.264", "command": "execute if block 678 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.330", "command": "execute if block 678 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.405", "command": "execute if block 679 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.473", "command": "execute if block 679 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.542", "command": "execute if block 680 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.614", "command": "execute if block 680 65 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.692", "command": "execute if block 680 65 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.762", "command": "execute if block 680 65 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.822", "command": "execute if block 680 65 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.890", "command": "execute if block 680 65 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:39.963", "command": "execute if block 680 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.027", "command": "execute if block 674 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.097", "command": "execute if block 674 66 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.170", "command": "execute if block 674 66 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.230", "command": "execute if block 674 66 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.334", "command": "execute if block 674 66 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.400", "command": "execute if block 674 66 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.478", "command": "execute if block 674 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.554", "command": "execute if block 675 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.646", "command": "execute if block 675 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.731", "command": "execute if block 676 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.801", "command": "execute if block 676 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.893", "command": "execute if block 677 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:40.957", "command": "execute if block 677 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.027", "command": "execute if block 678 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.124", "command": "execute if block 678 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.198", "command": "execute if block 679 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.270", "command": "execute if block 679 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.382", "command": "execute if block 680 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.448", "command": "execute if block 680 66 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.541", "command": "execute if block 680 66 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.623", "command": "execute if block 680 66 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.715", "command": "execute if block 680 66 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.789", "command": "execute if block 680 66 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:41.865", "command": "execute if block 680 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:25:44.998", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:25:47.212", "command": "execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime"}
+{"ts": "2026-12-11T12:26:26.609", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T12:26:40.553", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T12:27:32.854", "command": "execute if block 674 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:32.923", "command": "execute if block 674 64 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:32.994", "command": "execute if block 674 64 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.070", "command": "execute if block 674 64 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.143", "command": "execute if block 674 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.212", "command": "execute if block 674 64 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.288", "command": "execute if block 674 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.362", "command": "execute if block 675 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.435", "command": "execute if block 675 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.514", "command": "execute if block 676 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.584", "command": "execute if block 676 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.652", "command": "execute if block 677 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.715", "command": "execute if block 678 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.790", "command": "execute if block 678 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.863", "command": "execute if block 679 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:33.936", "command": "execute if block 679 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.003", "command": "execute if block 680 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.102", "command": "execute if block 680 64 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.166", "command": "execute if block 680 64 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.234", "command": "execute if block 680 64 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.299", "command": "execute if block 680 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.364", "command": "execute if block 680 64 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.463", "command": "execute if block 680 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.534", "command": "execute if block 674 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.625", "command": "execute if block 674 65 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.697", "command": "execute if block 674 65 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.766", "command": "execute if block 674 65 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.843", "command": "execute if block 674 65 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.917", "command": "execute if block 674 65 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:34.997", "command": "execute if block 674 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.077", "command": "execute if block 675 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.164", "command": "execute if block 675 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.263", "command": "execute if block 676 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.325", "command": "execute if block 676 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.401", "command": "execute if block 677 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.489", "command": "execute if block 678 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.585", "command": "execute if block 678 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.647", "command": "execute if block 679 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.725", "command": "execute if block 679 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.812", "command": "execute if block 680 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.881", "command": "execute if block 680 65 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:35.956", "command": "execute if block 680 65 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.029", "command": "execute if block 680 65 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.133", "command": "execute if block 680 65 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.215", "command": "execute if block 680 65 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.296", "command": "execute if block 680 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.366", "command": "execute if block 674 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.446", "command": "execute if block 674 66 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.515", "command": "execute if block 674 66 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.613", "command": "execute if block 674 66 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.694", "command": "execute if block 674 66 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.767", "command": "execute if block 674 66 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.836", "command": "execute if block 674 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:36.951", "command": "execute if block 675 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.037", "command": "execute if block 675 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.125", "command": "execute if block 676 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.192", "command": "execute if block 676 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.255", "command": "execute if block 677 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.321", "command": "execute if block 677 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.423", "command": "execute if block 678 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.491", "command": "execute if block 678 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.568", "command": "execute if block 679 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.651", "command": "execute if block 679 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.747", "command": "execute if block 680 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.813", "command": "execute if block 680 66 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.894", "command": "execute if block 680 66 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:37.970", "command": "execute if block 680 66 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:38.039", "command": "execute if block 680 66 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:38.117", "command": "execute if block 680 66 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:38.194", "command": "execute if block 680 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:27:41.209", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T12:27:58.641", "command": "execute if block 680 64 -491 minecraft:jungle_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -491 minecraft:jungle_planks run time query gametime"}
+{"ts": "2026-12-11T12:28:00.790", "command": "execute if block 680 65 -491 minecraft:jungle_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 65 -491 minecraft:jungle_planks run time query gametime"}
+{"ts": "2026-12-11T12:28:03.422", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:28:13.609", "command": "execute if block 680 64 -491 minecraft:jungle_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -491 minecraft:jungle_planks run time query gametime"}
+{"ts": "2026-12-11T12:28:15.750", "command": "execute if block 680 65 -491 minecraft:jungle_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 65 -491 minecraft:jungle_planks run time query gametime"}
+{"ts": "2026-12-11T12:28:22.561", "command": "execute if block 674 62 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:22.622", "command": "execute if block 674 62 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:22.705", "command": "execute if block 674 62 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:22.784", "command": "execute if block 674 62 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:22.883", "command": "execute if block 674 62 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:22.946", "command": "execute if block 674 62 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.033", "command": "execute if block 674 62 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.097", "command": "execute if block 675 62 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.182", "command": "execute if block 675 62 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.252", "command": "execute if block 676 62 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.333", "command": "execute if block 676 62 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.400", "command": "execute if block 677 62 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.461", "command": "execute if block 677 62 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.525", "command": "execute if block 678 62 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.595", "command": "execute if block 678 62 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.665", "command": "execute if block 679 62 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.762", "command": "execute if block 679 62 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.838", "command": "execute if block 680 62 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:23.914", "command": "execute if block 680 62 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.001", "command": "execute if block 680 62 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.071", "command": "execute if block 680 62 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.149", "command": "execute if block 680 62 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.218", "command": "execute if block 680 62 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.308", "command": "execute if block 680 62 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.417", "command": "execute if block 674 63 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.486", "command": "execute if block 674 63 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.565", "command": "execute if block 674 63 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.647", "command": "execute if block 674 63 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.723", "command": "execute if block 674 63 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.792", "command": "execute if block 674 63 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.864", "command": "execute if block 674 63 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:24.937", "command": "execute if block 675 63 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.016", "command": "execute if block 675 63 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.087", "command": "execute if block 676 63 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.195", "command": "execute if block 676 63 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.269", "command": "execute if block 677 63 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.349", "command": "execute if block 677 63 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.430", "command": "execute if block 678 63 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.494", "command": "execute if block 678 63 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.562", "command": "execute if block 679 63 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.650", "command": "execute if block 679 63 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.742", "command": "execute if block 680 63 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.813", "command": "execute if block 680 63 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.892", "command": "execute if block 680 63 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:25.967", "command": "execute if block 680 63 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.099", "command": "execute if block 680 63 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.164", "command": "execute if block 680 63 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.239", "command": "execute if block 680 63 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.313", "command": "execute if block 674 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.369", "command": "execute if block 674 64 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.451", "command": "execute if block 674 64 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.519", "command": "execute if block 674 64 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.597", "command": "execute if block 674 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.684", "command": "execute if block 674 64 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.758", "command": "execute if block 674 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.836", "command": "execute if block 675 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.921", "command": "execute if block 675 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:26.983", "command": "execute if block 676 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.069", "command": "execute if block 676 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.156", "command": "execute if block 677 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.235", "command": "execute if block 678 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.294", "command": "execute if block 678 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.369", "command": "execute if block 679 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.448", "command": "execute if block 679 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.520", "command": "execute if block 680 64 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.617", "command": "execute if block 680 64 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.700", "command": "execute if block 680 64 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.802", "command": "execute if block 680 64 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.863", "command": "execute if block 680 64 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:27.938", "command": "execute if block 680 64 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.020", "command": "execute if block 680 64 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.085", "command": "execute if block 674 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.169", "command": "execute if block 674 65 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.239", "command": "execute if block 674 65 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.313", "command": "execute if block 674 65 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.386", "command": "execute if block 674 65 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.451", "command": "execute if block 674 65 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.541", "command": "execute if block 674 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.621", "command": "execute if block 675 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.690", "command": "execute if block 675 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.769", "command": "execute if block 676 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.838", "command": "execute if block 676 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.903", "command": "execute if block 677 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:28.985", "command": "execute if block 678 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.053", "command": "execute if block 678 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.117", "command": "execute if block 679 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.185", "command": "execute if block 679 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.263", "command": "execute if block 680 65 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.353", "command": "execute if block 680 65 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.425", "command": "execute if block 680 65 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.525", "command": "execute if block 680 65 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.594", "command": "execute if block 680 65 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.667", "command": "execute if block 680 65 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.742", "command": "execute if block 680 65 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.803", "command": "execute if block 674 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.885", "command": "execute if block 674 66 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:29.956", "command": "execute if block 674 66 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.048", "command": "execute if block 674 66 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.156", "command": "execute if block 674 66 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.227", "command": "execute if block 674 66 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.302", "command": "execute if block 674 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.402", "command": "execute if block 675 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.472", "command": "execute if block 675 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.556", "command": "execute if block 676 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.625", "command": "execute if block 676 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.706", "command": "execute if block 677 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.767", "command": "execute if block 677 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.836", "command": "execute if block 678 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.911", "command": "execute if block 678 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:30.986", "command": "execute if block 679 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:31.092", "command": "execute if block 679 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:31.151", "command": "execute if block 680 66 -494 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:31.226", "command": "execute if block 680 66 -493 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:31.286", "command": "execute if block 680 66 -492 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:31.379", "command": "execute if block 680 66 -491 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:31.446", "command": "execute if block 680 66 -490 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:31.512", "command": "execute if block 680 66 -489 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:31.601", "command": "execute if block 680 66 -488 minecraft:air run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:28:45.159", "command": "execute if block 674 63 -490 minecraft:jungle_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 674 63 -490 minecraft:jungle_planks run time query gametime"}
+{"ts": "2026-12-11T12:28:56.326", "command": "execute if block 680 63 -490 minecraft:jungle_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 63 -490 minecraft:jungle_planks run time query gametime"}
+{"ts": "2026-12-11T12:30:19.043", "command": "execute if block 677 64 -488 minecraft:jungle_door[half=lower] run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 677 64 -488 minecraft:jungle_door[half=lower] run time query gametime"}
+{"ts": "2026-12-11T12:30:19.198", "command": "execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 680 64 -490 minecraft:mangrove_planks run time query gametime"}
+{"ts": "2026-12-11T12:30:19.328", "command": "execute if block 674 63 -490 minecraft:jungle_planks run time query gametime", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** execute if block 674 63 -490 minecraft:jungle_planks run time query gametime"}
+{"ts": "2026-12-11T12:30:58.177", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T12:46:17.309", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T12:46:19.924", "command": "data get entity SuperAnii Pos", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Pos"}
+{"ts": "2026-12-11T12:46:50.229", "command": "data get entity SuperAnii Pos", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Pos"}
+{"ts": "2026-12-11T12:47:34.724", "command": "data get entity SuperAnii Pos", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Pos"}
+{"ts": "2026-12-11T12:47:44.361", "command": "data get entity SuperAnii Pos", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii Pos"}
+{"ts": "2026-12-11T12:47:44.486", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** list"}
+{"ts": "2026-12-11T12:47:48.523", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T12:48:52.102", "command": "data get block 677 64 -493", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get block 677 64 -493"}
+{"ts": "2026-12-11T12:48:52.235", "command": "data get block 675 64 -493", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get block 675 64 -493"}
+{"ts": "2026-12-11T12:48:52.356", "command": "data get block 679 64 -492", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get block 679 64 -492"}
+{"ts": "2026-12-11T12:49:20.645", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:49:20.915", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:49:27.992", "command": "execute if block 679 64 -492 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 679 64 -492 minecraft:air"}
+{"ts": "2026-12-11T12:49:38.910", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:49:39.045", "command": "execute if block 679 64 -492 minecraft:furnace", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 679 64 -492 minecraft:furnace"}
+{"ts": "2026-12-11T12:49:42.769", "command": "execute if block 679 64 -492 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 679 64 -492 minecraft:air"}
+{"ts": "2026-12-11T12:49:44.912", "command": "execute if block 679 64 -492 minecraft:furnace", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 679 64 -492 minecraft:furnace"}
+{"ts": "2026-12-11T12:50:45.695", "command": "execute if block 677 65 -494 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 677 65 -494 minecraft:jungle_planks"}
+{"ts": "2026-12-11T12:50:45.839", "command": "execute if block 674 65 -490 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 674 65 -490 minecraft:jungle_planks"}
+{"ts": "2026-12-11T12:50:45.988", "command": "execute if block 680 65 -490 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 680 65 -490 minecraft:jungle_planks"}
+{"ts": "2026-12-11T12:51:04.191", "command": "data get block 679 64 -492", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get block 679 64 -492"}
+{"ts": "2026-12-11T12:51:10.687", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:51:17.288", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:51:18.427", "command": "execute if block 679 64 -492 minecraft:furnace", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 679 64 -492 minecraft:furnace"}
+{"ts": "2026-12-11T12:51:39.684", "command": "execute if block 677 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:39.784", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:41.370", "command": "execute if block 677 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:41.458", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:42.538", "command": "execute if block 677 65 -494 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:42.600", "command": "execute if block 674 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:42.729", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:44.291", "command": "execute if block 674 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:44.372", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:45.428", "command": "execute if block 674 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:45.483", "command": "execute if block 680 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:45.692", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:47.257", "command": "execute if block 680 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:47.330", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:48.396", "command": "execute if block 680 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:51:53.251", "command": "execute if block 677 65 -494 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 677 65 -494 minecraft:jungle_planks"}
+{"ts": "2026-12-11T12:51:53.385", "command": "execute if block 677 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 677 65 -494 minecraft:air"}
+{"ts": "2026-12-11T12:51:53.518", "command": "execute if block 677 65 -494 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 677 65 -494 minecraft:glass"}
+{"ts": "2026-12-11T12:51:53.645", "command": "execute if block 674 65 -490 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 674 65 -490 minecraft:jungle_planks"}
+{"ts": "2026-12-11T12:51:53.773", "command": "execute if block 674 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 674 65 -490 minecraft:air"}
+{"ts": "2026-12-11T12:51:53.915", "command": "execute if block 674 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 674 65 -490 minecraft:glass"}
+{"ts": "2026-12-11T12:51:54.040", "command": "execute if block 680 65 -490 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 680 65 -490 minecraft:jungle_planks"}
+{"ts": "2026-12-11T12:51:54.179", "command": "execute if block 680 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 680 65 -490 minecraft:air"}
+{"ts": "2026-12-11T12:51:54.314", "command": "execute if block 680 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 680 65 -490 minecraft:glass"}
+{"ts": "2026-12-11T12:52:56.627", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:53:00.603", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T12:53:05.297", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:53:06.563", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T12:53:13.605", "command": "execute if block 677 65 -494 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:13.855", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:15.942", "command": "execute if block 677 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:16.178", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:17.740", "command": "execute if block 677 65 -494 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:21.274", "command": "data get block 677 65 -494", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get block 677 65 -494"}
+{"ts": "2026-12-11T12:53:31.519", "command": "execute if block 677 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:32.281", "command": "execute if block 677 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:33.063", "command": "execute if block 677 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:33.841", "command": "execute if block 677 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:33.921", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:35.002", "command": "execute if block 677 65 -494 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:40.553", "command": "execute if block 674 65 -490 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:40.615", "command": "execute if block 674 65 -490 minecraft:mangrove_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:41.431", "command": "execute if block 674 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:42.197", "command": "execute if block 674 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:42.954", "command": "execute if block 674 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:43.720", "command": "execute if block 674 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:44.480", "command": "execute if block 674 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:44.552", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:45.835", "command": "execute if block 674 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:45.897", "command": "execute if block 680 65 -490 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:45.963", "command": "execute if block 680 65 -490 minecraft:mangrove_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:46.741", "command": "execute if block 680 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:47.498", "command": "execute if block 680 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:48.263", "command": "execute if block 680 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:49.033", "command": "execute if block 680 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:49.805", "command": "execute if block 680 65 -490 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:49.867", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:51.140", "command": "execute if block 680 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:53:59.915", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:09.943", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:11.214", "command": "execute if block 679 64 -494 minecraft:mangrove_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:11.275", "command": "execute if block 679 64 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:12.550", "command": "execute if block 679 65 -494 minecraft:mangrove_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:12.602", "command": "execute if block 679 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:17.710", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:20.285", "command": "execute if block 679 64 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:21.547", "command": "execute if block 679 64 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:21.621", "command": "execute if block 679 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:22.892", "command": "execute if block 679 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:22.979", "command": "execute if block 679 64 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:23.040", "command": "execute if block 679 65 -494 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "-"}
+{"ts": "2026-12-11T12:54:34.392", "command": "execute if block 677 65 -494 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 677 65 -494 minecraft:glass"}
+{"ts": "2026-12-11T12:54:34.516", "command": "execute if block 674 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 674 65 -490 minecraft:glass"}
+{"ts": "2026-12-11T12:54:34.629", "command": "execute if block 680 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 680 65 -490 minecraft:glass"}
+{"ts": "2026-12-11T12:54:34.742", "command": "execute if block 679 64 -494 minecraft:mangrove_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 679 64 -494 minecraft:mangrove_planks"}
+{"ts": "2026-12-11T12:54:34.861", "command": "execute if block 679 65 -494 minecraft:mangrove_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 679 65 -494 minecraft:mangrove_planks"}
+{"ts": "2026-12-11T12:54:34.981", "command": "execute if block 677 65 -488 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** execute if block 677 65 -488 minecraft:jungle_planks"}
+{"ts": "2026-12-11T12:54:35.104", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T13:02:26.921", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T13:02:55.072", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T13:11:17.081", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host mc.kai.gg --port 25575 --password *** list"}
+{"ts": "2026-12-11T13:11:25.078", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T13:11:47.167", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T13:12:27.125", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T13:30:10.663", "command": "execute if block 677 65 -494 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 677 65 -494 minecraft:glass"}
+{"ts": "2026-12-11T13:30:10.804", "command": "execute if block 674 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 674 65 -490 minecraft:glass"}
+{"ts": "2026-12-11T13:30:10.942", "command": "execute if block 680 65 -490 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 680 65 -490 minecraft:glass"}
+{"ts": "2026-12-11T13:30:11.076", "command": "execute if block 677 65 -488 minecraft:glass", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 677 65 -488 minecraft:glass"}
+{"ts": "2026-12-11T13:30:11.222", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T13:30:55.987", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T13:32:00.050", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T13:32:22.152", "command": "execute if block 674 63 -489 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 674 63 -489 minecraft:jungle_planks"}
+{"ts": "2026-12-11T13:32:26.428", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T13:32:42.165", "command": "execute if block 676 63 -487 minecraft:diorite", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:diorite"}
+{"ts": "2026-12-11T13:32:47.990", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T13:33:00.527", "command": "execute if block 676 63 -487 minecraft:diorite", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:diorite"}
+{"ts": "2026-12-11T13:33:03.873", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T13:33:08.015", "command": "execute if block 676 63 -487 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:air"}
+{"ts": "2026-12-11T13:33:14.159", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory"}

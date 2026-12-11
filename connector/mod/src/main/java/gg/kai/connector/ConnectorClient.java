@@ -57,6 +57,8 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final int CONFIRM_TICKS = 5;
 	/** Ticks between pressing sneak and clicking, so the server has the sneak state before the click. */
 	private static final int SNEAK_TICKS = 2;
+	/** /place answers only after the click and its CONFIRM_TICKS check, never on the client prediction. */
+	private static final long PLACE_WAIT_MS = 5000L;
 	/** Give up on a path when the player moves less than this horizontally ... */
 	private static final double STUCK_DISTANCE = 0.05;
 	/** ... for this many ticks (5 s). Hopping in place does not count as progress. */
@@ -96,6 +98,8 @@ public final class ConnectorClient implements ClientModInitializer {
 	/** Position clicked, waiting CONFIRM_TICKS before the world is checked. */
 	private static BlockPos placeCheck;
 	private static int placeCheckTicks;
+	/** Answer for the /place call that is still waiting: null while open, then the JSON it gets. */
+	private static volatile String placeOutcome;
 	/**
 	 * Written by the client thread and by the action handlers: /goto, /mine and /place reset it
 	 * before they answer, so a poll after the answer never sees the previous action's result.
@@ -522,6 +526,7 @@ public final class ConnectorClient implements ClientModInitializer {
 					}
 				}
 				lastDetail = "place at " + coords(target);
+				placeOutcome = null;
 				client.execute(() -> {
 					resetMineAndPlace();
 					placeTarget = target;
@@ -530,7 +535,26 @@ public final class ConnectorClient implements ClientModInitializer {
 					pendingPlace = null;
 					lastDetail = "place at " + coords(target);
 				});
-				respond(exchange, "{\"ok\":true}");
+				// Answer with what the world shows CONFIRM_TICKS after the click, not with the client prediction:
+				// ok:true on an air cell was the lie behind F-012/F-015/F-022.
+				String outcome = null;
+				long deadline = System.currentTimeMillis() + PLACE_WAIT_MS;
+				while (outcome == null && System.currentTimeMillis() < deadline) {
+					outcome = placeOutcome;
+					if (outcome == null) {
+						try {
+							Thread.sleep(25L);
+						} catch (InterruptedException interrupted) {
+							Thread.currentThread().interrupt();
+							break;
+						}
+					}
+				}
+				if (outcome == null) {
+					outcome = "{\"ok\":false,\"detail\":\"kein Serverbeweis nach " + (PLACE_WAIT_MS / 1000)
+						+ "s (Status: " + lastDetail.replace("\"", "'") + ")\"}";
+				}
+				respond(exchange, outcome);
 			});
 			server.createContext("/block", exchange -> {
 				Map<String, String> query = query(exchange);
@@ -1635,6 +1659,8 @@ public final class ConnectorClient implements ClientModInitializer {
 				placeTarget = null;
 				goal = pendingPlace;
 				lastDetail = "walking into reach of " + goal;
+				placeOutcome = "{\"ok\":false,\"pending\":true,\"detail\":\"Ziel "
+					+ coords(goal) + " ausser Reichweite, laeuft hin\"}";
 				return;
 			}
 			if (distance <= 4.2) {
@@ -1643,6 +1669,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				if (placeExpected == null) {
 					if (!(player.getMainHandItem().getItem() instanceof BlockItem blockItem)) {
 						lastDetail = "failed to place at " + coords(placeTarget) + ": held item is not a block";
+						placeOutcome = "{\"ok\":false,\"detail\":\"in der Hand liegt kein Block\"}";
 						placeTarget = null;
 					} else {
 						// Sneak so a click on a chest, door or crafting table places instead of using it.
@@ -1665,10 +1692,14 @@ public final class ConnectorClient implements ClientModInitializer {
 
 		// The client predicts placements; only the block that is still there CONFIRM_TICKS later counts.
 		if (placeCheck != null && ++placeCheckTicks >= CONFIRM_TICKS) {
-			lastDetail = client.level.getBlockState(placeCheck).is(placeExpected)
+			boolean held = client.level.getBlockState(placeCheck).is(placeExpected);
+			lastDetail = held
 				? "placed " + coords(placeCheck)
 				: "failed to place at " + coords(placeCheck) + " (dort: "
 					+ client.level.getBlockState(placeCheck).getBlock().builtInRegistryHolder().key().identifier() + ")";
+			placeOutcome = held
+				? "{\"ok\":true,\"detail\":\"" + lastDetail.replace("\"", "'") + "\"}"
+				: "{\"ok\":false,\"detail\":\"" + lastDetail.replace("\"", "'") + "\"}";
 			placeCheck = null;
 			placeExpected = null;
 		}

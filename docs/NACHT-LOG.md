@@ -872,3 +872,28 @@ Agent-`/mine`-Aktionen — dafür fehlt die Mod-Logspur, F-019).
 `dirt: 39`, `diorite: 21`, `jungle_planks: 1`, `jungle_door: 2`, `torch: 1`, `crafting_table: 2`
 — **kein** `iron_ingot`, `glass`, `wool`. Kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken.
 Laufzeit ~25 min (über dem 20-min-Ziel; der Client war beim Start nicht im Spiel).
+
+## 13:29–13:55 — `/place` sagt jetzt die Wahrheit (F-022/F-012 erledigt, F-029 neu)
+
+**Gebaut:** `ConnectorClient` antwortet auf `/place` nicht mehr mit `{"ok":true}` direkt nach dem
+Absetzen, sondern wartet (max. 5 s) auf Klick + `CONFIRM_TICKS` und liefert dann
+`ok:true|false` **mit dem Block, der wirklich in der Zelle steht** (`placeOutcome`, volatile).
+Jar gebaut (`./gradlew -p connector/mod build`), nach `connector/client/mods/` kopiert, Neustart
+über `scripts/safe_restart.sh --reason "Jar-Deploy: /place antwortet erst nach Serverbestaetigung"`
+im Idle (`path=0`, `detail=idle`, pos 676.79/64/-490.5 vor und nach).
+
+**Belege (echte Aufrufe):** (a) belegte Wandzelle `674/63/-489` →
+`{"ok":false,"detail":"failed to place at 674,63,-489 (dort: minecraft:jungle_planks)"}`;
+(b) freie Zelle `676/63/-487` aus 3,7 Blöcken → `{"ok":true,"detail":"placed 676,63,-487"}`,
+RCON `execute if block 676 63 -487 minecraft:diorite` → *Test passed*; danach per `/mine` abgebaut
+(RCON `air` → *Test passed*) und Drop eingesammelt (Inventar `diorite` 21 → 21, nichts liegt herum);
+(c) dieselbe Zelle aus 1 Block Abstand → `{"ok":false,…(dort: minecraft:air)"}` — früher wäre das
+ein `ok:true` gewesen. Damit ist die Lüge weg, aber die Ursache sichtbar: F-029.
+
+**Abnahme:** `bauabnahme --box 674 63 -494 680 67 -488` → 9 von 11 Regeln grün, rot nur
+„Fenster south 0" und „Bett fehlt"; `task_review` Exit 1 mit denselben zwei Punkten. Beide sind
+alt und materialbedingt blockiert (Sand nur unter Wasser = F-024, keine Wolle/peaceful = F-014) —
+kein neuer Mangel durch diesen Lauf.
+
+**Nicht angefasst:** Süd-Fenster (kein Sand/Glas), Bett (keine Wolle), F-021-Ursache,
+F-023-Dig-Pfad, F-026-Brennstoffrechnung. Laufzeit ~26 min (Jar-Build + 60-s-Weltspawn).

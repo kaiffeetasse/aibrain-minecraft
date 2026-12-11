@@ -1,0 +1,2 @@
+{"type": "restart", "reason": "Jar-Deploy: /place antwortet erst nach Serverbestaetigung", "before": "inGame=True path=0 detail=idle pos=[676.79, 64.0, -490.5]", "ts": "2026-12-11T13:31:00.846"}
+{"type": "restart_done", "after": "pos=[676.79, 64.0, -490.5]", "ts": "2026-12-11T13:31:23.822"}

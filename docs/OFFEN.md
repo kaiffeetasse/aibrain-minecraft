@@ -52,6 +52,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Nebenbefund: `F401 math` (`log_probe.py`) und `F541` (`walls_finish.py`) hielten das Gate rot —
       mit `ruff --fix --select F401,F541` bereinigt. Quelle: Nachtbau 11.12. 13:31.
 
+- [ ] **F-029** (P1) **`/place` aus nächster Nähe zielt auf die Zelle unter dem Bot → Server lehnt ab.**
+      Beleg 11.12. 13:44 (neu: `/place` sagt jetzt die Wahrheit, siehe F-022): Bot stand auf
+      `676/63/-486`, Ziel `676/63/-487` (Gras darunter). Klick + 5 Ticks → Antwort
+      `{"ok":false,"detail":"failed to place at 676,63,-487 (dort: minecraft:air)"}`, RCON
+      `execute if block 676 63 -487 minecraft:air` → *Test passed*, Inventar `diorite` unverändert 21.
+      Aus 3,7 Blöcken Abstand (`677/64/-484`) klappte dieselbe Zelle sofort:
+      `{"ok":true,"detail":"placed 676,63,-487"}` + RCON *Test passed*.
+      **Ursache (Hypothese, belegt durch Blickwinkel pitch 79°):** `supportHit` löst den Strahl auf die
+      Oberfläche des Blocks **unter dem Bot** auf, die Platzierungszelle ist dann die eigene Fußzelle
+      und wird von der Spieler-Bounding-Box blockiert. **Auftrag:** Ansetzfläche so wählen, dass
+      `hit.getBlockPos().relative(hit.getDirection())` == Zielzelle, sonst `ok:false` mit „keine Fläche".
+      Quelle: Nachtbau 11.12. 13:44.
+
 - [ ] **F-021** (P1) **Haustür war verschwunden (beide Türzellen Luft), Ursache offen.**
       Befund 11.12. 12:22: `bauabnahme` meldete „Wände dicht: 677/64/-488 + 677/65/-488" rot,
       „Tür 2 hoch: 0 Türspalte"; RCON `execute if block 677 64 -488 minecraft:air` → passed,
@@ -63,7 +76,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       um die Zeit vor 12:22 nach `mine`/`break`-Aufrufen durchsuchen.
       Quelle: Nachtbau 11.12. 12:22.
 
-- [ ] **F-022** (P1) **`/place` kann serverseitig wieder verschwinden — `/block` zeigt den Client-Stand.**
+- [x] **F-022** (P1) **`/place` kann serverseitig wieder verschwinden — `/block` zeigt den Client-Stand.**
+      Ostwandzelle `680/64/-490`: nach `/place` meldete `/block` `minecraft:mangrove_planks`,
+      wenige Minuten später war sie per RCON wieder `air` (Bot idle, kein Dienst-Restart, keine
+      Mine-Aufrufe dazwischen). Erst der zweite `/place` mit RCON-Gegenprobe hielt:
+      `execute if block 680 64 -490 minecraft:mangrove_planks` → *Test passed*.
+      **Erledigt 11.12. 13:46 (Jar `aibrain-connector` gebaut+deployt, `safe_restart.sh` im Idle):**
+      `/place` antwortet nicht mehr mit der Client-Vorhersage, sondern wartet auf Klick + `CONFIRM_TICKS`
+      (5 Ticks) und liefert dann `ok:true`/`ok:false` **mit dem tatsächlichen Block**; ohne Beweis nach
+      5 s `ok:false`. Belege: (a) belegte Zelle → `{"ok":false,"detail":"failed to place at 674,63,-489
+      (dort: minecraft:jungle_planks)"}`; (b) freie Zelle aus Reichweite → `{"ok":true,"detail":"placed
+      676,63,-487"}` + RCON *Test passed*; (c) zu nah → `{"ok":false,…(dort: minecraft:air)"}` statt
+      früher `ok:true` (Ursache: F-029). Kein Block blieb liegen, Inventar unverändert (diorite 21).
+      Quelle: Nachtbau 11.12. 13:46.
       Ostwandzelle `680/64/-490`: nach `/place` meldete `/block` `minecraft:mangrove_planks`,
       wenige Minuten später war sie per RCON wieder `air` (Bot idle, kein Dienst-Restart, keine
       Mine-Aufrufe dazwischen). Erst der zweite `/place` mit RCON-Gegenprobe hielt:
@@ -263,7 +288,12 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       (RCON *Test passed*). **Auftrag:** `/place` soll vor dem Klick `SelectedItem` server-seitig
       prüfen bzw. bei leerer Hand `ok:false` liefern; `/hotbar` soll den echten Sync bestätigen.
       Beweis: `SelectedItem`-Abfrage + `/block` (11.12. 12:24–12:31).
-      Quelle: Nachtbau 11.12. 12:31.
+      **Stand 11.12. 13:46 — Folgewirkung weg, Vorab-Prüfung fehlt noch:** `/place` prüft jetzt nach
+      dem Klick 5 Ticks lang den echten Block und liefert bei leerer Hand `ok:false` mit dem
+      tatsächlichen Zellinhalt (Beleg wie F-022c: `(dort: minecraft:air)`). Damit kann kein Skript mehr
+      einen „gesetzten" Block glauben, der nie da war. **Offen:** `/hotbar` bestätigt den echten Sync
+      weiterhin nicht (nur `moved`), und `SelectedItem` wird vor dem Klick nicht geprüft.
+      Quelle: Nachtbau 11.12. 12:31 / 13:46.
 
 - [ ] **F-011** (P2) **Eigener Schaden: 1-breite Treppe bei `671/-490…-483` bis y56 und
       angeschnittenes Wasser-Pocket.** Beim Steinholen für den Boden hat `scripts/stairs.sh`
@@ -275,14 +305,18 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       ausbauen (Stufen bleiben begehbar); Werkzeug: `scripts/floor.py`-Muster.
       Quelle: Nachtbau 11.12. 11:50.
 
-- [ ] **F-012** (P1) **`/place` meldet `ok:true`, setzt aber nichts — wenn der Bot daneben steht.**
+- [x] **F-012** (P1) **`/place` meldet `ok:true`, setzt aber nichts — wenn der Bot daneben steht.**
       Bodenlauf 11:45: von 24 Zellen blieben 7 leer (`677…679/63/-490`, `676…679/63/-492`),
       Antwort jeweils `{"ok":true}`, `/block` blieb `air`. Nach `goto 675 64 -493` (Ecke) und
       erneutem Lauf wurden alle 7 gesetzt. **Regel:** nach jedem `/place` die Zelle per `/block`
       prüfen; bei `ok:true` + `air` den Bot eine Ecke weiterstellen und wiederholen.
       **Auftrag:** `/place` soll den Ziel-Raycast selbst prüfen und bei Fehlschlag `ok:false`
       liefern (Serverzustand nach 5 Ticks lesen), statt den Client-Erfolg zu melden.
-      Quelle: Nachtbau 11.12. 11:45.
+      **Erledigt 11.12. 13:46** mit F-022 (gleicher Fix): Antwort kommt erst nach der 5-Tick-Prüfung,
+      Fehlschlag heißt `ok:false` + tatsächlicher Block. Die Stellungs-Regel („Bot eine Ecke weiter")
+      bleibt als Arbeitstechnik, ist aber nicht mehr nötig, um Lügen zu erkennen — der Aufrufer sieht
+      den Fehlschlag sofort. Offen bleibt nur die Geometrie selbst: F-029.
+      Quelle: Nachtbau 11.12. 11:45 / 13:46.
 
 - [ ] **F-013** (P1) **`/mine` auf unerreichbares Ziel gräbt fremde Blöcke.**
       `/mine?x=675&y=66&z=-491` (Deckenkante innen, 3 Blöcke über dem Bot) lief los und meldete
