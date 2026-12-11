@@ -426,3 +426,6 @@
 {"ts": "2026-12-11T13:53:40.930", "command": "execute if block 676 63 -487 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:air"}
 {"ts": "2026-12-11T13:53:45.345", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
 {"ts": "2026-12-11T13:53:49.630", "command": "execute if block 676 63 -487 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:air"}
+{"ts": "2026-12-11T14:02:01.953", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T14:10:57.627", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T14:11:09.904", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** list"}
