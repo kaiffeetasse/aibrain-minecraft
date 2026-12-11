@@ -1008,7 +1008,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       unter `~/.hermes/cron/output/`). **Auftrag:** Hermes-Hook, der je Tool-Aufruf/LLM-Antwort eine Zeile in
       `state/agent-<tag>.jsonl` schreibt (`type:"hermes_tool"`), dann erscheint es ohne weitere UI-Arbeit im Log.
       Quelle: Kai 11.12. („alle Aktionen/Inputs/Events/Outputs/Thinking/LLM/Tool-Calls live").
-      **Stand 11.12. 21:58 — Hook-Skript gebaut und getestet, Aktivierung braucht einen Menschen (Bestätigung):**
+      **Stand 11.12. 21:34 — Hook-Skript gebaut und getestet, Aktivierung braucht einen Menschen (Bestätigung):**
       neu `scripts/hermes_log_hook.py` übersetzt das Hermes-Hook-Payload (stdin-JSON
       `{hook_event_name, tool_name, tool_input, session_id, cwd, profile, extra}`, Wire-Format in
       `~/.hermes/hermes-agent/agent/shell_hooks.py`) in die Typen, die `web/src/components/log-stream.tsx`
@@ -1026,7 +1026,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Kommando `python3 /home/kai/workspace/minecraft-aibrain/scripts/hermes_log_hook.py`) wird bewusst
       **nicht** selbst freigeschaltet — das ist eine Sicherheitsentscheidung des Menschen. Nötig:
       Eintrag übernehmen und einmal `hermes --accept-hooks` (oder am TTY bestätigen); danach steht jede
-      Aktion der Nachtbau-Läufe im Live-Log. Quelle: Nachtbau 11.12. 21:58.
+      Aktion der Nachtbau-Läufe im Live-Log. Quelle: Nachtbau 11.12. 21:34.
 - [ ] **F-020** (P2) **Web-Agent-Läufe scheitern teils mit „Connection refused".** Im Live-Log stehen
       `[tool] get_block … {'error': '<urlopen error [Errno 111] Connection refused>'}` — der Agent sprach einen
       Port an, auf dem kein Client lauschte (Spawn-Modus vs. Dienst 18799). **Auftrag:** `CONNECTOR_API` beim
