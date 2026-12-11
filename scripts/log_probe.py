@@ -3,7 +3,7 @@
 
 Only mod API: /block, /goto, /mine, /state. No RCON writes.
 """
-import json, math, time, urllib.parse, urllib.request
+import json, time, urllib.parse, urllib.request
 
 BASE = "http://127.0.0.1:18799"
 LOG = "minecraft:jungle_log"

@@ -20,6 +20,16 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+try:  # liegt neben diesem Skript in scripts/
+    import agent_trace
+except ImportError:  # pragma: no cover - Live-Log ist optional
+    class _NoTrace:
+        @staticmethod
+        def emit(*_args, **_kwargs) -> None:
+            return None
+
+    agent_trace = _NoTrace()
+
 API = os.environ.get("CONNECTOR_API", "http://127.0.0.1:18799")
 MODEL = os.environ.get("CONNECTOR_MODEL", "deepseek-chat")
 ENDPOINT = os.environ.get("CONNECTOR_ENDPOINT", "https://api.deepseek.com/v1/chat/completions")

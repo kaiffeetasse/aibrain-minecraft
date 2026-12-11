@@ -40,6 +40,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-028** (P0) **`connector_agent.py` rief `agent_trace.emit` ohne Import auf — jeder LLM-Request
+      wäre mit `NameError` gestorben.** Der Modul-Trace wurde in `64f777c` (11.12. 12:17) eingebaut,
+      `import agent_trace` fehlte; `ruff check --select F` auf main meldete **5× F821
+      `Undefined name 'agent_trace'`** (Zeilen 216/230/…), also wäre der Web-Agent beim ersten
+      Modellaufruf abgebrochen. **Fix 11.12. 13:31:** try-Import mit No-op-Fallback
+      (`class _NoTrace: emit(...)`) in `scripts/connector_agent.py`; `ruff check --select F scripts/`
+      → „All checks passed!", `scripts/check.sh --quick` → Exit 0 (88 Tests ok), Import-Rauchtest
+      `python3 -c "import connector_agent; print(agent_trace.emit)"` → `<module 'agent_trace' …>`.
+      **Ehrlich offen:** kein Ende-zu-Ende-Lauf mit echtem Modellaufruf in diesem Lauf.
+      Nebenbefund: `F401 math` (`log_probe.py`) und `F541` (`walls_finish.py`) hielten das Gate rot —
+      mit `ruff --fix --select F401,F541` bereinigt. Quelle: Nachtbau 11.12. 13:31.
+
 - [ ] **F-021** (P1) **Haustür war verschwunden (beide Türzellen Luft), Ursache offen.**
       Befund 11.12. 12:22: `bauabnahme` meldete „Wände dicht: 677/64/-488 + 677/65/-488" rot,
       „Tür 2 hoch: 0 Türspalte"; RCON `execute if block 677 64 -488 minecraft:air` → passed,
@@ -97,6 +109,13 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       → „There are 1 of a max of 10 players online: SuperAnii".
       **Auftrag:** `rcon.py` auf `AIBRAIN_MC_*` (mit Fallback) umstellen und die Route freigeben oder den
       Tunnel im Skript selbst aufbauen. Quelle: Nachtbau 11.12. 12:47.
+      **Stand 11.12. 13:25 — Env-Teil erledigt, Route offenbar wieder offen:** `scripts/rcon.py` liest
+      jetzt `AIBRAIN_MC_RCON_HOST/PORT/PASSWORD` mit Fallback auf die alten `AIBRAIN_RCON_*`.
+      Beleg ohne explizite Parameter: `python3 scripts/rcon.py "list"` (nur Secrets-Env geladen)
+      → „There are 1 of a max of 10 players online: SuperAnii". Der direkte Weg
+      `100.72.111.97:25575` antwortet von htpc **wieder** (gemessen 13:12) — der Tunnel ist damit
+      nicht mehr nötig. **Offen:** Ursache der zeitweisen Sperre (Firewall/Tailscale-Route) klären,
+      damit der Fall nicht wiederkehrt.
 
 - [ ] **F-026** (P1) **`/smelt` verarbeitet Restgut im Ofen nicht weiter und rechnet den Brennstoff nicht.**
       Beleg 12:53–13:10: `/smelt count=3 fuel=minecraft:mangrove_planks` (2 Planks im Inventar) → 1 Glas,
@@ -132,6 +151,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Position + Grund in NACHT-LOG.
       **Abnahme:** 3 Neustarts hintereinander ohne Sprung im Movement-Log bzw. dokumentierter Grund.
       Quelle: Kai 11.12.
+      **Stand 11.12. 13:30 — (a)+(b) umgesetzt, echter Neustart noch nicht nötig gewesen:**
+      `scripts/safe_restart.sh` (neu) startet nur neu, wenn `/state` `path=0` **und** `detail=idle`
+      meldet (oder der Bot gar nicht im Spiel ist), schreibt vorher Position+Grund und nachher die
+      Position nach `state/restart.jsonl`. Belege (echte Läufe): Busy-Stub `path=5/detail=walking`
+      → „Bot beschäftigt nach 4s … NICHT neu gestartet." **exit 3**; nicht erreichbarer State
+      (Port 18796) → **exit 3**; echter Zustand `676.79/64/-490.5, path=0, idle` → „Neustart erlaubt",
+      `--dry-run` **exit 0**, `journalctl --since today | grep -c "Started aibrain-client"` vor und
+      nach den Tests **36** (kein Neustart ausgelöst). Sprungmessung existiert:
+      `python3 scripts/motion_report.py --jumps-only` → „Client-Neustarts: 36 … Sprünge je Stunde
+      12:00 2×" (Schwelle 1,5 Blöcke). **Offen:** (c) Nachweis, dass ein echter Deploy im Idle keinen
+      Sprung erzeugt, und F-017 (36 Starts heute, Ziel ≤ 3).
 
 - [ ] **F-014** (P0) **Einrichtung fehlt, Ofen steckt im Boden.** Haus `674/63/-494 … 680/67/-488`:
       `furnace` steht auf `675/63/-491` in der **Bodenebene** (Kai: „kein Ofen, der im Boden steckt"),

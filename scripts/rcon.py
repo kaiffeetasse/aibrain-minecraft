@@ -79,12 +79,21 @@ def run(host: str, port: int, password: str, command: str, timeout: float = 10.0
         return payload
 
 
+def env(*names: str, default: str = "") -> str:
+    """Erster gesetzter Name gewinnt — das Secrets-File nutzt AIBRAIN_MC_*, ältere Aufrufe AIBRAIN_*."""
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return default
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("command")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=int(os.environ.get("AIBRAIN_RCON_PORT", "25575")))
-    parser.add_argument("--password", default=os.environ.get("AIBRAIN_RCON_PASSWORD", "aibrain-test"))
+    parser.add_argument("--host", default=env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST", default="127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT", default="25575")))
+    parser.add_argument("--password", default=env("AIBRAIN_MC_RCON_PASSWORD", "AIBRAIN_RCON_PASSWORD", default="aibrain-test"))
     args = parser.parse_args()
     try:
         print(run(args.host, args.port, args.password, args.command))

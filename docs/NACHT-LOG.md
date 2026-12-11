@@ -834,3 +834,41 @@ schreibt mit.
 **Offen:** viertes Glas für die Südseite (Sand nur unter Wasser, F-024), Bett (keine Wolle, F-014),
 Restarts (F-016/F-017). Laufzeit ~60 min — über dem 20-min-Ziel, kein `/give`/`/setblock`/`/fill`,
 kein Pixel-Klicken.
+
+## 11.12. 13:10–13:35 · Cron-Lauf: Neustart-Gate, RCON-Env, kaputter Import auf main
+
+**Ausgangslage:** `/state` → `{"inGame":false,"detail":"no player (menu or connecting)"}`; der Client
+war um 13:10:57 neu gestartet (36. Start des Tages) und um 13:11:18 wieder auf `mc.kai.gg` verbunden.
+RCON direkt über `100.72.111.97:25575` antwortet wieder (kein SSH-Tunnel nötig) — `list` →
+„1 of a max of 10 players online: SuperAnii". Bot danach im Haus: `676.79/64/-490.5`, `path=0`,
+`detail=idle`, HP 20/20.
+
+**Gebaut (F-016 a+b):** `scripts/safe_restart.sh` — Neustart nur bei `path=0` **und** `detail=idle`
+(oder Bot nicht im Spiel), Grund + Position vorher/nachher nach `state/restart.jsonl`. Belegt mit
+injiziertem Zustand, ohne den Dienst anzufassen: Busy-Stub (`path=5`, `detail=walking`) → Exit **3**
+„NICHT neu gestartet"; toter Port 18796 → Exit **3**; echter Idle-Zustand + `--dry-run` → Exit **0**.
+`journalctl --since today | grep -c "Started aibrain-client"` = **36** vor und nach den Tests, also
+kein Neustart ausgelöst. Sprungmessung: `scripts/motion_report.py --jumps-only` → „Client-Neustarts:
+36 … Sprünge je Stunde 12:00 2×" — Restarts 12:51/13:10 erscheinen dort als `start`, nicht als
+Sprung; der Vergleich **über** einen Neustart hinweg fehlt noch (offen in F-016).
+
+**Gefixt (F-025, Env-Teil):** `scripts/rcon.py` liest jetzt `AIBRAIN_MC_RCON_HOST/PORT/PASSWORD` mit
+Fallback auf `AIBRAIN_RCON_*`. Beleg: `python3 scripts/rcon.py "list"` nur mit Secrets-Env →
+Spielerliste, Exit 0.
+
+**Gefixt (F-028, P0):** `64f777c` (12:17) hatte `agent_trace.emit(...)` in `scripts/connector_agent.py`
+benutzt, ohne das Modul zu importieren — `ruff check --select F` meldete 5× F821, `check.sh --quick`
+war auf `main` **rot**. Try-Import + No-op-Fallback eingebaut, dazu `F401` (`log_probe.py`) und
+`F541` (`walls_finish.py`) per `ruff --fix` bereinigt. `ruff check --select F scripts/` → „All checks
+passed!", `scripts/check.sh --quick` → Exit 0 (88 Tests). **Ehrlich offen:** kein Ende-zu-Ende-Lauf
+mit echtem Modellaufruf in diesem Lauf.
+
+**Nicht angefasst:** Süd-Fenster (1 Glas fehlt, Sand nur unter Wasser → F-024), Bett (keine Wolle,
+peaceful → F-014), Ursachensuche F-021 (`state/rcon.jsonl` enthält nur `rcon.py`-Aufrufe, keine
+Agent-`/mine`-Aktionen — dafür fehlt die Mod-Logspur, F-019).
+
+**Beweis-Inventar (RCON `data get entity SuperAnii Inventory`):** `flint: 2`, `bucket: 1`,
+`stone_pickaxe: 1`, `wooden_pickaxe: 1`, `wooden_sword: 1`, `wooden_hoe: 1`, `cobblestone: 12`,
+`dirt: 39`, `diorite: 21`, `jungle_planks: 1`, `jungle_door: 2`, `torch: 1`, `crafting_table: 2`
+— **kein** `iron_ingot`, `glass`, `wool`. Kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken.
+Laufzeit ~25 min (über dem 20-min-Ziel; der Client war beim Start nicht im Spiel).

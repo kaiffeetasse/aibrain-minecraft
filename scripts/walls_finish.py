@@ -135,7 +135,7 @@ def main() -> int:
         # Ranke (oder Pflanzenrest) zuerst weg — Platzieren in belegte Zelle scheitert sonst.
         if here not in ("minecraft:air",):
             if not goto_and_wait(sx, sz):
-                print(f"  Stellposition nicht erreicht, versuche trotzdem zu raeumen")
+                print("  Stellposition nicht erreicht, versuche trotzdem zu raeumen")
             call("/mine", x=x, y=y, z=z)
             wait_detail(("mined", "failed", "Halt", "stuck"), timeout=40)
             print(f"  raeumen -> {state().get('detail')} | jetzt {block(x, y, z)}")

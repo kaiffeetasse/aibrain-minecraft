@@ -286,6 +286,9 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 - Beweis: `execute if block <rahmen> minecraft:obsidian`; `execute if block <portal> minecraft:nether_portal`
 
 ## Regeln für die Nacht
+- **Neustart/Wartung nur über `scripts/safe_restart.sh --reason "…"`** (Gate: `path=0` **und**
+  `detail=idle`; schreibt Position vorher/nachher nach `state/restart.jsonl`). Direktes
+  `systemctl restart` im laufenden Task wirkt wie ein Teleport (F-016) und zählt in F-017.
 - Kein `/give`, `/setblock`, `/fill` für Agent-Aufgaben. Admin erlaubt: `tp`, `setworldspawn`,
   `difficulty peaceful`, `time set day` (nur Infrastruktur, nicht Material).
 - Kein Pixel-/GUI-Klicken: nur Mod-API (`/job`, `/craft`, `/place`, `/use`, `/hold`, `/move`, `/goto`, `/fight`).

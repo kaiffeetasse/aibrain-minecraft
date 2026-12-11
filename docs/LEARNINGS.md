@@ -3,6 +3,23 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein grüner Einzeltest verdeckt einen roten Push-Gate — F821 traf `main`
+
+- **Erkenntnis:** `64f777c` (12:17) baute `agent_trace.emit(...)` in `scripts/connector_agent.py` ein,
+  ohne `import agent_trace`; `ruff check --select F scripts/` meldete 5× F821, `scripts/check.sh --quick`
+  Exit 1. Nur der Unit-Test-Lauf (88 ok) war grün — der Web-Agent wäre beim ersten Modellaufruf gestorben.
+- **Regel:** Vor jedem Commit `scripts/check.sh --quick` laufen lassen (F-Regeln + Tests), und bei
+  „Tests OK, Gate rot" den ruff-Block lesen, nicht die Testzeile.
+
+## 2026-12-11 · Neustart-Gate messbar machen: Stub-Zustand statt echtem Dienst
+
+- **Erkenntnis:** `scripts/safe_restart.sh` ließ sich ohne echten Neustart prüfen: `--state-url` auf
+  einen Stub mit `path=5/detail=walking` → Exit 3, auf einen toten Port → Exit 3, echter Idle-Zustand
+  mit `--dry-run` → Exit 0; `journalctl … | grep -c "Started aibrain-client"` blieb bei 36.
+- **Regel:** Verhaltensgates („nur im Idle neu starten") gegen einen injizierten Zustand testen
+  (`--state-url`/`--restart-cmd`), nicht gegen den laufenden Dienst — sonst kostet der Test genau die
+  Neustarts, die er verhindern soll (F-016/F-017).
+
 ## 2026-12-11 · RCON aus dem Cron-Lauf: falscher Env-Name, Tailscale-Route dicht
 
 - **Erkenntnis:** `100.72.111.97:25575` aus `~/.secrets/aibrain-mc.env` gab von htpc „Connection refused";
