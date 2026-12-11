@@ -15,6 +15,9 @@ Der Stunden-Cronjob ergänzt diese Datei.
   Traceback bei fehlender Verbindung liest sich sonst als Mangel (F-055, belegt an `bauabnahme.py`/`task_review.py`).
 - **Regel (00:22):** RCON-Messungen nicht über `scripts/rcon.py` pro Zelle fahren (neuer Socket je Aufruf:
   783 Zellen liefen >180 s und wurden gekillt); eine persistente Verbindung schafft dasselbe in 70 s.
+- **Regel (00:52):** Ein Guss verbraucht die Quelle — **1 Eimer = 1 Obsidian**, `lava_bucket` stapelt nicht.
+  Vor einem N-Guss-Plan die Materialseite rechnen (N Eimer = 3N Eisen) und die Standzelle **neben**, nie über
+  der Deckenzelle wählen, sonst fehlt nach dem Öffnen der Boden (`scripts/pour_plan.py` prüft beides).
 
 ## 2026-12-11 · Ein Lavasee ist Quellen, eine Pfütze nicht — Quellen zählen heißt `lava[level=0]` je Zelle
 

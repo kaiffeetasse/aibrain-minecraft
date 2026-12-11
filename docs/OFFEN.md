@@ -321,6 +321,38 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Die 10 Eimer werden nach oben getragen und der Rahmen an der Oberfläche gegossen (Ufer-Standplatz gibt es nicht:
       **0 Luftzellen im Fenster**).
       Quelle: Nachtbau 12.12. 00:38.
+      **Stand 12.12. 00:52 — der Guss-Plan ist jetzt gerechnet und die 10 Quellen sind live per RCON belegt (Tool `scripts/pour_plan.py`, 4 Unit-Tests):**
+      Aus dem Profil (00:38) wählt das Skript 10 **verschiedene** Quellen bei y−56, je mit Standzelle auf y−54
+      (Boden y−55) und Deckenzelle in y−55; Standzellen liegen **nie über** einer Quelle (sonst fehlt nach dem
+      Öffnen der Boden), der Stollen (BFS) meidet Quellen-Spalten, damit kein Loch im Gang entsteht.
+      **Ergebnis:** 25 Stollen-Zellen = **50 Grabblöcke** (y−54 Fuß, y−53 Kopf), Abstand 3…11 Blöcke vom Schachtfuß
+      `650/−54/−493`. Quellen/Stände: `652/−56/−491`←`651/−54/−491`, `652/−56/−490`←`651/−54/−490`,
+      `644/−56/−491`←`645/−54/−491`, `645/−56/−490`←`646/−54/−490`, `641/−56/−493`←`642/−54/−493`,
+      `642/−56/−492`←`643/−54/−492`, `643/−56/−491`←`643/−54/−492`, `640/−56/−494`←`641/−54/−494`,
+      `644/−56/−490`←`644/−54/−489`, `643/−56/−490`←`643/−54/−489`; Deckel je Guss: `652/−55/−491`,
+      `652/−55/−490`, `644/−55/−491`, `645/−55/−490`, `641/−55/−493`, `642/−55/−492`, `643/−55/−491`,
+      `640/−55/−494`, `644/−55/−490`, `643/−55/−490`.
+      **RCON-Gegenprobe je Zelle mit eigener Verbindung (`--verify`, echter Lauf 00:52):** 10/10 ×
+      `execute if block <quelle> minecraft:lava[level=0]` → *Test passed*, 10/10 Deckel weiterhin **fest**
+      (`… minecraft:air` → *Test failed*), 0 Abweichungen. Plan-JSON `state/lava-pour-plan-2026-12-12.json`.
+      **Ehrlich:** gerechnet + Quellen belegt, **nicht gegraben** (Client seit 19:22 offline, F-048) — der Stollen
+      ist eine reine Grabeaufgabe für den nächsten Client-Lauf; die Eimer-Logistik fehlt (F-056).
+      Quelle: Nachtbau 12.12. 00:52.
+
+- [ ] **F-056** (P1) **Der Guss-Plan rechnet mit 10 Eimern, im Inventar liegt genau einer — 10 Güsse kosten 30 Eisen oder 10 Pendelfahrten, beides ist nicht eingeplant.**
+      Befund 12.12. 00:52 (Rechnung + Register): jede Lavaquelle wird beim Guss zu **einem** Obsidian verbraucht
+      (belegt 11.12. 19:31, F-045/F-046: `650/28/-493` war danach `minecraft:obsidian`), ein Eimer trägt genau
+      eine Zelle (`lava_bucket` stapelt nicht). Ein Eimer kostet **3 `iron_ingot`** (F-044/08:32); der Bot hat
+      **1** Eimer und 0–1 Barren (Eisen-Vorrat unlesbar, Client offline F-048). Der 00:38-Plan sagt „die 10 Eimer
+      werden nach oben getragen" — 10 Eimer sind 30 Eisen, die es nicht gibt.
+      **Zwei ehrliche Wege:** (a) **Ein-Eimer-Pendel** — füllen, 85 Blöcke hoch, gießen, Eimer (leer) wieder runter,
+      10×; kostet Zeit (~3–4 min je Fahrt), kein Material. (b) **Diamant-Spitzhacke** — 3 Diamanten (y<16, in der
+      Tiefe bei y−57 noch nicht gesucht), dann 10 Obsidian am See **abbauen** statt gießen, kein Eimer nötig;
+      der vorhandene Obsidian `650/28/−493` (F-046) wäre damit auch bergbar.
+      **Auftrag:** vor dem nächsten Guss-Versuch entweder Pendel-Plan (Route + je Fahrt ein Guss) oder
+      `diamond_ore`/`deepslate_diamond_ore`-Zensus im Tiefenbereich; Eisenbestand erst mit Client (F-048) lesen.
+      **Beweis:** ≥10× `execute if block <frame-zelle> minecraft:obsidian` → *Test passed* (unverändert).
+      Quelle: Nachtbau 12.12. 00:52.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

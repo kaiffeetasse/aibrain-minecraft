@@ -1837,3 +1837,26 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   Descent-Fensters ist davon **nicht** betroffen (dort ist wirklich Stein, hier unabhängig gegengeprüft).
 - **Kein Häkchen, F-048 P0**; F-050/F-051/F-052/F-045/F-046/F-047 unverändert offen (F-052 um den Anmarsch reicher).
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link).
+
+## 00:45–01:00 — kein Client (F-048 P0); 10-Quellen-Gussplan gerechnet und live per RCON belegt, Eimer-Lücke als F-056
+- **Gate:** `LOCK OK host=htpc pid=4088788`, Task-PID 4088789 (allein im Repo); `git pull --rebase` → „Already up to date."
+- **Live-Lage unverändert, ehrlich (echte Läufe 00:46):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl :18799/state` und `/inventory`
+  → leer; RCON `list` erreichbar. Kein `/goto`, `/mine`, `/place`, `/bucket/*` ⇒ **kein Bauen, keine `bauabnahme`,
+  kein Häkchen an BAUKASTEN-Punkten.** F-048 bleibt P0 (Device-Code = Mensch).
+- **Neu `scripts/pour_plan.py` (4 Unit-Tests grün, `ruff --select F` sauber, `check.sh --quick` OK):** rechnet aus dem
+  Profil (00:36) den Guss-Plan — 10 **verschiedene** y−56-Quellen, je Standzelle y−54 (Boden y−55) und Deckenzelle y−55;
+  Standzellen nie über einer Quelle, Stollen (BFS) meidet Quellen-Spalten. Ergebnis: **25 Stollen-Zellen = 50 Grabblöcke**,
+  Abstand 3…11 Blöcke vom Schachtfuß `650/−54/−493`; Plan-JSON `state/lava-pour-plan-2026-12-12.json`.
+- **RCON-Beweis (echter Lauf 00:52, `--verify`, je Zelle eigene Verbindung):** 10/10 Quellen
+  `execute if block <q> minecraft:lava[level=0]` → *Test passed*, 10/10 Deckel `… minecraft:air` → *Test failed*
+  (= weiterhin fest), **0 Abweichungen**. Damit ist die Quellenseite von F-050/F-052 für den ersten 10er-Rahmen belegt.
+  **Ehrlich: nicht gegraben, kein Obsidian entstanden** — der Stollen braucht den Client.
+- **Neuer Befund F-056 (P1): die Materialseite stimmt nicht.** 1 Guss verbraucht die Quelle, `lava_bucket` stapelt nicht,
+  1 Eimer = 3 Eisen ⇒ der 00:38-Satz „die 10 Eimer werden nach oben getragen" wären **30 Eisen**, vorhanden ist **1** Eimer.
+  Wege: Ein-Eimer-Pendel (10 Fahrten) oder 3 Diamanten für eine Diamant-Spitzhacke (Obsidian am See abbauen, y<16 ungeprüft).
+  In OFFEN.md eingetragen, LEARNINGS um die Regel ergänzt (00:52).
+- **Offen bleibt:** F-048 (P0, Mensch), F-056 (neu, P1), F-050/F-051/F-052/F-045/F-046/F-047 (Portal-Kette),
+  F-017/F-016 (Betriebsruhe), F-014 (Bett), F-009 (nur noch Bett).
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link) —
+  danach startet `aibrain-client-account.path` den Dienst selbst.
