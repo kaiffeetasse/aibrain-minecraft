@@ -1760,10 +1760,13 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   Dienst `failed` / `ExecMainStatus=3` / `NRestarts=0`; `/state` :18799 tot; RCON `list` → **0 Spieler**,
   `difficulty` → Peaceful. F-048 bleibt P0, der einmalige `ms_login.py`-Login des Menschen fehlt.
   Kein Bauen, keine `bauabnahme`, kein Häkchen an BAUKASTEN-Punkten.
-- **RCON-Messung (echter Lauf 23:52):** `python3 scripts/lava_sources.py --x 628 692 --y -12 -5
+- **RCON-Messung (echter Lauf 23:49):** `python3 scripts/lava_sources.py --x 628 692 --y -12 -5
   --z -502 -438 --step 3 --forceload` → **1 Pool, 34 Lavazellen** (`660…665 / y−13…−11 / z−474…−470`),
-  **0 Quellen**; 1.622 Befehle in 42 s; `forceload query` danach → „No force loaded chunks".
-  Damit ist die Abkürzung „flaches Lavaband" ausgeschlossen — Quellen gibt es nur bei y−57…−55 (F-050).
+  **0 Quellen**; 1.622 Befehle in 42 s. Der Grobscan tastet y in 3er-Schritten ab (−12/−9/−6), daher
+  zusätzlich die exakte **y−8-Ebene** mit `--y -8 -8 --step 1`: **1 Pool, 11 Lavazellen, 1 Quelle**
+  (`656/-8/-467`) — die bekannte Einzelquelle aus F-050, keine 10. 4.645 Befehle in 1 min 59 s;
+  `forceload query` nach beiden Läufen → „No force loaded chunks". Damit ist die Abkürzung „flaches
+  Lavaband" ausgeschlossen — ≥10 Quellen gibt es nur bei y−57…−55 (F-050).
 - **Folge für F-052:** Zugang bleibt ~85 Blöcke tief; Plan im Register (Kehrtreppe `650/30/-493`,
   1 Block je Stufe, 2 hoch, 4 Beine à ~22 Blöcke) — Ausführung erst mit Client.
 - **Kein Häkchen**, F-048 P0, F-050/F-051/F-052/F-045/F-046/F-047 unverändert offen.

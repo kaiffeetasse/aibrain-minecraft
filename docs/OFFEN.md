@@ -254,7 +254,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Stand 11.12. 23:52 — flache Bänder als Abkürzung ausgeschlossen:** Zensus über das Band direkt über
       dem y−8-See, `python3 scripts/lava_sources.py --x 628 692 --y -12 -5 --z -502 -438 --step 3 --forceload`
       → **1 Pool, 34 Lavazellen** (bbox `660…665 / y−13…−11 / z−474…−470`), **0 Quellen** (jede Zelle per
-      `lava[level=0]` geprüft), `forceload query` danach → „No force loaded chunks". Es gibt also außer den
+      `lava[level=0]` geprüft), `forceload query` danach → „No force loaded chunks". Der Grobscan tastet
+      y nur in 3er-Schritten ab (−12/−9/−6), deshalb zusätzlich die **exakte y−8-Ebene**: derselbe Aufruf
+      mit `--y -8 -8 --step 1` (4.645 Befehle, 2 min) → **1 Pool, 11 Lavazellen, genau 1 Quelle**
+      (`656/-8/-467`) — das ist die bekannte Einzelquelle aus F-050, keine 10. Es gibt also außer den
       Tiefenseen (F-050, y−57…−55) **keinen Quellen-Vorrat** im erreichbaren Band — der Zugang bleibt ~85
       Blöcke tief. Plan für den Client-Lauf: Kehrtreppe vom Endkammer-Bereich (`650/30/-493`), 1 Block je
       Stufe, 2 hoch, 4 Beine à ~22 Blöcken in x640…660 / z−500…−480, Auflage je Stufe per RCON prüfen,
