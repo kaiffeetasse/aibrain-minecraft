@@ -1,0 +1,17 @@
+[Unit]
+Description=AIBrain Bewegungsprotokoll (Positionen, Sprünge, Reconnects)
+After=network-online.target aibrain-client.service
+Wants=aibrain-client.service
+
+[Service]
+Type=simple
+User=kai
+WorkingDirectory=/home/kai/workspace/minecraft-aibrain
+ExecStart=/usr/bin/python3 /home/kai/workspace/minecraft-aibrain/scripts/motion_log.py --hz 4
+Restart=always
+RestartSec=5
+StandardOutput=append:/home/kai/workspace/minecraft-aibrain/state/motion.log
+StandardError=append:/home/kai/workspace/minecraft-aibrain/state/motion.log
+
+[Install]
+WantedBy=multi-user.target

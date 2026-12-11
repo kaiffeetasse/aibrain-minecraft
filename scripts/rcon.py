@@ -30,7 +30,44 @@ def _recv(sock: socket.socket) -> tuple[int, int, str]:
     return request_id, packet_type, payload
 
 
+def _log_command(command: str) -> None:
+    """Jeden RCON-Befehl historisieren: nur so ist ein `tp` später beweisbar.
+
+    Grund: der Agent kann RCON direkt aufrufen; ohne Protokoll bleibt jede
+    Positionsänderung eine Vermutung. Fehler beim Schreiben dürfen den Befehl nie
+    blockieren — das Log ist Beweismittel, nicht Voraussetzung.
+    """
+    try:
+        import json
+        from datetime import datetime
+
+        here = os.path.dirname(os.path.abspath(__file__))
+        path = os.path.join(here, "..", "state", "rcon.jsonl")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        import re
+
+        args = list(sys.argv)
+        for index, value in enumerate(args):
+            if value in ("--password", "-p") and index + 1 < len(args):
+                args[index + 1] = "***"
+        argv = " ".join(args)[:200]
+        # Passwörter können auch als nacktes Argument auftauchen — alles Langalphanumerische maskieren.
+        argv = re.sub(r"\b[A-Za-z0-9]{20,}\b", "***", argv)
+        command_safe = re.sub(r"\b[A-Za-z0-9]{32,}\b", "***", command[:500])
+        entry = {
+            "ts": datetime.now().isoformat(timespec="milliseconds"),
+            "command": command_safe,
+            "cwd": os.getcwd(),
+            "argv": argv,
+        }
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
 def run(host: str, port: int, password: str, command: str, timeout: float = 10.0) -> str:
+    _log_command(command)
     with socket.create_connection((host, port), timeout=timeout) as sock:
         sock.settimeout(timeout)
         sock.sendall(_pack(1, 3, password))

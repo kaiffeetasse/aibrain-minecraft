@@ -71,6 +71,10 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final int RESPAWN_RETRY_TICKS = 40;
 
 	private static Vec3 walkTarget;
+	/** Letzte Position je Tick + Ringpuffer der Auffälligkeiten (Teleport-Verdacht). */
+	private static Vec3 lastTickPos;
+	private static final java.util.ArrayDeque<String> motionTrail = new java.util.ArrayDeque<>();
+	private static final int MOTION_TRAIL_MAX = 400;
 	private static BlockPos goal;
 	private static List<Pathfinder.Step> path;
 	private static int pathIndex;
@@ -257,6 +261,23 @@ public final class ConnectorClient implements ClientModInitializer {
 				respond(exchange, onClientThread(() -> scan(wanted, radius, limit)));
 			});
 
+			server.createContext("/trace", exchange -> {
+				Map<String, String> q = query(exchange);
+				int limit = (int) Math.max(1, Math.min(MOTION_TRAIL_MAX, q.containsKey("n") ? num(q, "n") : 100));
+				StringBuilder sb = new StringBuilder("{\"ok\":true,\"events\":[");
+				java.util.List<String> snapshot;
+				synchronized (ConnectorClient.class) {
+					snapshot = new java.util.ArrayList<>(motionTrail);
+				}
+				int from = Math.max(0, snapshot.size() - limit);
+				for (int i = from; i < snapshot.size(); i++) {
+					if (i > from) sb.append(',');
+					sb.append(snapshot.get(i));
+				}
+				sb.append("]}");
+				respond(exchange, sb.toString());
+			});
+
 			server.createContext("/map", exchange -> {
 				Map<String, String> q = query(exchange);
 				Minecraft mine = client();
@@ -434,6 +455,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				Minecraft client = Minecraft.getInstance();
 				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
 				lastDetail = "goto " + coords(target);
+				trace("goto", coords(target));
 				client.execute(() -> {
 					goal = target;
 					path = null;
@@ -469,6 +491,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				Minecraft client = Minecraft.getInstance();
 				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
 				lastDetail = "mine " + coords(target);
+				trace("mine", coords(target));
 				client.execute(() -> {
 					resetMineAndPlace();
 					mineTarget = target;
@@ -1489,6 +1512,25 @@ public final class ConnectorClient implements ClientModInitializer {
 		lastDetail = fightDetail;
 	}
 
+	/** Ereignis in die Spur schreiben (Ringpuffer, auch über /trace lesbar). */
+	private static synchronized void trace(String kind, String detail) {
+		String entry = "{\"t\":" + System.currentTimeMillis() + ",\"kind\":\"" + kind + "\",\"detail\":\""
+			+ detail.replace("\"", "'").replace("\n", " ") + "\"}";
+		motionTrail.addLast(entry);
+		while (motionTrail.size() > MOTION_TRAIL_MAX) motionTrail.removeFirst();
+	}
+
+	/** Sprung ohne eigenes Zutun: der Server hat die Position gesetzt (Korrektur/Respawn/Tp). */
+	private static synchronized void traceMove(Minecraft client, LocalPlayer player, double delta, Vec3 from, Vec3 to) {
+		String entry = String.format(java.util.Locale.ROOT,
+			"{\"t\":%d,\"kind\":\"external_move\",\"delta\":%.2f,\"from\":[%.2f,%.2f,%.2f],\"to\":[%.2f,%.2f,%.2f],"
+				+ "\"path\":%d,\"detail\":\"%s\"}",
+			System.currentTimeMillis(), delta, from.x, from.y, from.z, to.x, to.y, to.z,
+			path == null ? 0 : path.size(), lastDetail.replace("\"", "'"));
+		motionTrail.addLast(entry);
+		while (motionTrail.size() > MOTION_TRAIL_MAX) motionTrail.removeFirst();
+	}
+
 	private static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null || client.gameMode == null) {
@@ -1506,9 +1548,23 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (!joined) {
 			joined = true;
 			lastDetail = "idle";
+			lastTickPos = player == null ? null : player.position();
+			trace("join", "client im Spiel, Position gesetzt");
 			lastDisconnectReason = null;
 			lastDisconnectKind = null;
 		}
+
+		// Bewegungsspur: Sprünge > 0,8 Block je Tick sind kein Gehen, sondern gesetzt.
+		Vec3 now = player.position();
+		if (lastTickPos != null) {
+			double delta = now.distanceTo(lastTickPos);
+			double horizontal = Math.sqrt((now.x - lastTickPos.x) * (now.x - lastTickPos.x)
+				+ (now.z - lastTickPos.z) * (now.z - lastTickPos.z));
+			if (horizontal > 0.8 || (now.y - lastTickPos.y) > 0.6) {
+				traceMove(client, player, delta, lastTickPos, now);
+			}
+		}
+		lastTickPos = now;
 
 		// Dead: ask the server to respawn (as the death screen's button does), then close that screen.
 		if (player.isDeadOrDying()) {
