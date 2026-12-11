@@ -3,6 +3,22 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · `/place` mit `ok:true` und leerer Zelle: Blickwinkel des Bot-Körpers
+
+- **Erkenntnis:** Bodenlauf 11:45 — 7 von 24 Zellen blieben nach `/place` (`{"ok":true}`) Luft
+  (`677…679/63/-490`, `676…679/63/-492`), alle in der Nähe der eigenen Standzelle. Nach
+  `goto 675 64 -493` (Ecke) und erneutem Lauf wurden alle 7 gesetzt.
+- **Regel:** `ok:true` von `/place` ist kein Beweis — Zelle per `/block` nachlesen; bei Luft den
+  Bot eine Ecke weiterstellen und wiederholen (F-012).
+
+## 2026-12-11 · `/mine` über Kopfhöhe gräbt die Wand daneben
+
+- **Erkenntnis:** `/mine?x=675&y=66&z=-491` (3 Blöcke über dem Bot, außerhalb der Sichtlinie)
+  meldete `digging 674,64,-490` und machte die Westwandzelle Luft (RCON `air`); dieselben
+  Blöcke von innen (Fußposition `677/63/-489`) liefen sauber.
+- **Regel:** Blöcke über Kopfhöhe nur mit Sichtlinie aus dem Innenraum abbauen; `/mine`-Ziel
+  vorher per `/block` und Abstand prüfen (F-013).
+
 ## 2026-12-11 · `craft` meldet die gewünschte ID, baut aber die Familie
 
 - **Erkenntnis:** `/craft?item=minecraft:jungle_planks` meldete `craft/status {wanted:1, made:3,

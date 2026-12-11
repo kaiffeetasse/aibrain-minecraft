@@ -31,7 +31,56 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       Scheiben), die 2 Blöcke abbauen und ins Inventar, Dach mit 1 Block Überstand.
       **Abnahme:** `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488` → Exit 0, alle
       Regeln aus `docs/BAUORDNUNG.md` grün.
+      **Stand 11.12. 11:53 — 2 von 3 Mängeln geschlossen, Rest Fenster:** loser Block
+      `677/66/-490` + `675/66/-491` per `/mine` abgebaut und eingesammelt (RCON `block … air`,
+      Inventar `jungle_planks` 2 → 5/6). Boden: 24 Zellen `minecraft:cobblestone` auf y63 gelegt
+      (`scripts/floor.py` neu), Zelle `675/63/-491` bleibt `furnace`. **RCON:** `execute if block
+      675 63 -489 minecraft:cobblestone` / `679 63 -493` / `677 63 -491` → *Test passed*;
+      `bauabnahme` 8/9 Regeln ok, nur „Fenster auf jeder Seite“ rot (0 Scheiben).
+      Behoben: Westwandzelle `674/64/-490` war nach einem `/mine`-Versuch Luft (F-013) und
+      wurde per `/place` erneut geschlossen (RCON *Test passed*).
+      **Offen bleiben die Fenster:** Glas ist ohne Smelting-Fähigkeit nicht herstellbar → F-010.
       Quelle: Kai 11.12.
+
+- [ ] **F-010** (P1) **`/smelt` kann nur Eisen — Glas für die Fenster (F-009) ist unbaubar.**
+      `ConnectorClient.planSmelt` liest fest `minecraft:raw_iron` (Slot 0) und `minecraft:coal`
+      (Slot 1); ein `item=`/`fuel=`-Parameter fehlt, Sand → Glas ist nicht aufrufbar.
+      Material ist da: 1196 `sand` bei `685/62/-502` (`/scan`), Kohle als `coal_ore` bei
+      `676…679/57/-462…-465` (BAUKASTEN §4). **Auftrag:** `/smelt?x=&y=&z=&count=&item=&fuel=`
+      (beliebiges Ofen-Rezept, Default bleibt raw_iron/coal), Jar bauen + deployen, dann
+      6 Sand mit 1 Kohle schmelzen, `glass_pane` craften, 4 Scheiben auf y65 je Wandseite
+      (Wandzelle per `/mine` öffnen, Scheibe per `/place` setzen).
+      **Abnahme:** `bauabnahme.py --box 674 63 -494 680 67 -488` → Exit 0.
+      Quelle: Nachtbau 11.12. 11:47.
+
+- [ ] **F-011** (P2) **Eigener Schaden: 1-breite Treppe bei `671/-490…-483` bis y56 und
+      angeschnittenes Wasser-Pocket.** Beim Steinholen für den Boden hat `scripts/stairs.sh`
+      (bzw. Mod-`/goto`, das durch Stein gräbt) acht Stufen gegraben; in der Nachbarsäule
+      `672/61…62/-488…-490` liegt ein Wasser-Pocket. Austritt an der Treppe mit 2× Erde
+      verschlossen: `671/62/-490` und `671/61/-489` = `minecraft:dirt` (RCON). Die restliche
+      Grube (`671/60/-488`, `671/59/-487`, `671/58/-486`, `671/57/-485`, `671/56/-484` = Luft)
+      bleibt offen und ist trocken. **Auftrag:** von oben mit Erde verfüllen oder als Treppe
+      ausbauen (Stufen bleiben begehbar); Werkzeug: `scripts/floor.py`-Muster.
+      Quelle: Nachtbau 11.12. 11:50.
+
+- [ ] **F-012** (P1) **`/place` meldet `ok:true`, setzt aber nichts — wenn der Bot daneben steht.**
+      Bodenlauf 11:45: von 24 Zellen blieben 7 leer (`677…679/63/-490`, `676…679/63/-492`),
+      Antwort jeweils `{"ok":true}`, `/block` blieb `air`. Nach `goto 675 64 -493` (Ecke) und
+      erneutem Lauf wurden alle 7 gesetzt. **Regel:** nach jedem `/place` die Zelle per `/block`
+      prüfen; bei `ok:true` + `air` den Bot eine Ecke weiterstellen und wiederholen.
+      **Auftrag:** `/place` soll den Ziel-Raycast selbst prüfen und bei Fehlschlag `ok:false`
+      liefern (Serverzustand nach 5 Ticks lesen), statt den Client-Erfolg zu melden.
+      Quelle: Nachtbau 11.12. 11:45.
+
+- [ ] **F-013** (P1) **`/mine` auf unerreichbares Ziel gräbt fremde Blöcke.**
+      `/mine?x=675&y=66&z=-491` (Deckenkante innen, 3 Blöcke über dem Bot) lief los und meldete
+      `digging 674,64,-490` — die **Westwand** wurde Luft (RCON `block` → `air`). Nach `/stop`
+      Zelle per `/place` restauriert (RCON *Test passed*). Danach dieselben zwei Blöcke aus dem
+      **Innenraum** (Fußposition `677/63/-489`) problemlos per `/mine` abgebaut.
+      **Regel:** Blöcke über Kopfhöhe nur von innen/aus der Nähe abbauen; `/mine` vorher per
+      `/block`/Reichweite prüfen. **Auftrag:** `/mine` darf keine anderen Zellen als das Ziel
+      abbauen — Dig-Pfad auf Zielzelle begrenzen oder abbrechen.
+      Quelle: Nachtbau 11.12. 11:41.
 
 - [ ] **F-008** (P1) **Wasser ist für den Planer kein Weg — obwohl der Client schwimmen kann.**
       `Terrain.java:50` (jede `FluidState` → kein Boden) und `Pathfinder.walkable` (`Pathfinder.java:206/213`)

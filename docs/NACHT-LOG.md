@@ -740,3 +740,25 @@ häufigsten Blöcke. Blätterdach optional (sonst Wald statt Haus).
 **Beleg:** `https://aibrain.kai.gg/karte` → 200, Karte zeigt Wasser/Gras/Holz, Bot bei
 `673.5/63/-487.9`, Legende `water 1495 · grass_block 1375 · mud 416 …` (Screenshot 11:34).
 Deploy über `scripts/deploy_web.sh`, Smoke grün.
+
+## 11:53 Lauf: F-009 Boden + Innenraum geschlossen — Fenster blockiert an `/smelt`
+**Was lief:** oberster P0 aus `docs/OFFEN.md` (F-009). Loser Block `677/66/-490` und
+`675/66/-491` aus dem Innenraum per `/mine` abgebaut (RCON `/block` → `air`, `jungle_planks`
+im Inventar gesammelt). Boden: 24 Zellen x675…679 / z−493…−489 auf y63 mit
+`minecraft:cobblestone` gelegt (`scripts/floor.py` neu); Zelle `675/63/-491` bleibt `furnace`.
+**Beweis:** `execute if block 675 63 -489 minecraft:cobblestone` → *Test passed*, ebenso
+`679 63 -493` und `677 63 -491`; `bauabnahme.py --box 674 63 -494 680 67 -488` →
+**8 von 9 Regeln ok**, nur „Fenster auf jeder Seite: north 0, south 0, west 0, east 0" rot
+(Exit 1). Boden-, Wand-, Decken-, Licht-, Tür- und Innenraum-Regel grün.
+**Material:** 24 Cobblestone aus einer 1-breiten Steintreppe `x671, z−490…−483` (dabei ein
+Wasser-Pocket bei `x672, z−488…−490` angeschnitten, Austritt mit 2× Erde verschlossen:
+`671/62/-490` + `671/61/-489` = `dirt`, RCON). Restgrube bleibt offen → **F-011 (P2)**.
+**Zwei neue Mod-Befunde:** `/place` meldet `ok:true`, setzt aber nichts, wenn der Bot daneben
+steht (7 Zellen; nach Umstellen auf die Ecke alle gesetzt) → **F-012 (P1)**;
+`/mine` auf ein Ziel 3 Blöcke über Kopf grub stattdessen die Westwandzelle `674/64/-490` →
+**F-013 (P1)**, Zelle per `/place` restauriert (RCON *Test passed*).
+**Fenster sind unbaubar, nicht vergessen:** `/smelt` liest fest `raw_iron` + `coal`
+(`ConnectorClient.planSmelt`), Sand → Glas gibt es nicht → **F-010 (P1)** mit Auftrag
+(`item=`/`fuel=`-Parameter, Sand bei `685/62/-502`, Kohle bei `676…679/57/-462…-465`).
+Ehrlich: F-009 bleibt offen, obwohl Boden und Innenraum grün sind; Exit 0 erst mit Scheiben.
+Laufzeit ~14 min, kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken, Inventar geprüft.
