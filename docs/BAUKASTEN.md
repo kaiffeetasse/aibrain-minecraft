@@ -14,6 +14,13 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
 - [ ] Schacht 25–30 Blöcke → **Stein** (`scripts/toolchain.py --stone 10`)
       Stand 01:08: Bot steht in einer Wasserzelle (672/62/-489 = water), Schacht dort = Flutung.
       Erst an Land gehen, dann graben. floor()-Fix für negative Koordinaten ist drin.
+      Stand 01:27: zweiter Versuch auf trockenem Gras (672/62/-490) — Säule war trocken
+      (Gras/Dirt ab 59 Stein), Schacht lief trotzdem voll und der Bot **ertrank**:
+      eine Wasserader grenzte **seitlich** an. Neu im Skript: Prüfung der 4 Nachbarn je
+      Etage + Nässe am Spieler = Stopp. Danach Inventar leer (Items am Todesort weg).
+      Stand 01:50: Bot aus einer 1-Block-Pfütze nur per RCON-`tp` zu retten (674/63/-490);
+      `/move` und `/goto` liefen ins Leere („no path to 668/70/-495"), Mod behält ein
+      altes Ziel. Nächster Lauf: Werkzeug neu bauen, dann `--stone` mit dem neuen Guard.
 - [ ] Stein-Pickaxe + Holz-Schwert craften
 - Beweis: Inventar enthält `wooden_pickaxe` / `stone_pickaxe`; Serverchat „Fertig: …"
 

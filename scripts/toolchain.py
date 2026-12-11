@@ -216,19 +216,70 @@ def block_pos() -> list[int]:
     return [math.floor(pos[0]), math.floor(pos[1]), math.floor(pos[2])]
 
 
+WET = ("water", "lava")
+
+
+def is_wet(pos: list[int]) -> bool:
+    block = call("/block", x=pos[0], y=pos[1], z=pos[2])
+    return any(key in str(block.get("id", "")) for key in WET)
+
+
+def dry_stand_near(radius: int = 10) -> list[int] | None:
+    """Trockene Säule in der Nähe: fester Boden, zwei freie Blöcke darüber, kein Wasser."""
+    pos = block_pos()
+    best = None
+    for dx in range(-radius, radius + 1):
+        for dz in range(-radius, radius + 1):
+            x, z = pos[0] + dx, pos[2] + dz
+            floor = call("/block", x=x, y=pos[1] - 1, z=z)
+            if floor.get("passable") or any(k in str(floor.get("id", "")) for k in WET):
+                continue
+            if not call("/block", x=x, y=pos[1], z=z).get("passable"):
+                continue
+            if not call("/block", x=x, y=pos[1] + 1, z=z).get("passable"):
+                continue
+            dist = dx * dx + dz * dz
+            if best is None or dist < best[0]:
+                best = (dist, [x, pos[1], z])
+    return best[1] if best else None
+
+
 def dig_shaft(depth: int = 30) -> int:
     """Senkrechter Schacht: Block unter den Füßen abbauen, ein Stück fallen, weiter.
-    Stoppt bei Wasser/Lava unter sich (ein Spieler gräbt nicht blind in Lava)."""
+
+    Stoppt bei Wasser/Lava unter *oder neben* dem Schacht. Beleg 01:27: ein Schacht
+    auf trockenem Gras (672/-490) lief voll, weil eine Wasserader seitlich angrenzte —
+    unter sich trocken reicht als Prüfung nicht.
+    """
     dug = 0
     call("/close")
+    pos = block_pos()
+    for spot in ([pos] + [s for s in [dry_stand_near()] if s]):
+        if not is_wet(spot):
+            break
+        print(f"[shaft] stehe im Nassen ({spot}) — laufe zur trockenen Säule", flush=True)
+        call("/goto", x=spot[0], y=spot[1], z=spot[2])
+        _wait_progress(block_pos(), 20)
+    else:
+        print("[shaft] keine trockene Säule in Reichweite — Stopp", flush=True)
+        return 0
+    start_y = block_pos()[1]
     for _ in range(depth):
         pos = block_pos()
+        if is_wet(pos) or is_wet([pos[0], pos[1] + 1, pos[2]]):
+            print("[shaft] Wasser am Spieler — Stopp statt Ertrinken", flush=True)
+            break
         below = call("/block", x=pos[0], y=pos[1] - 1, z=pos[2])
         if below.get("passable"):
             time.sleep(0.5)
             continue
-        if "water" in str(below.get("id", "")) or "lava" in str(below.get("id", "")):
+        if any(key in str(below.get("id", "")) for key in WET):
             print("[shaft] Wasser/Lava unter mir — Stopp", flush=True)
+            break
+        sides = [call("/block", x=pos[0] + dx, y=pos[1] - 1, z=pos[2] + dz)
+                 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        if any(key in str(side.get("id", "")) for side in sides for key in WET):
+            print("[shaft] Wasser/Lava neben dem Schacht — Stopp (sonst läuft er voll)", flush=True)
             break
         call("/hold", item="minecraft:wooden_pickaxe")
         call("/mine", x=pos[0], y=pos[1] - 1, z=pos[2])
@@ -238,7 +289,8 @@ def dig_shaft(depth: int = 30) -> int:
                 break
         dug += 1
         time.sleep(0.3)
-    print(f"[shaft] {dug} Blöcke tief, jetzt y={state().get('pos', [0,0,0])[1]}", flush=True)
+    end_y = block_pos()[1]
+    print(f"[shaft] {dug} Blöcke tief, y {start_y} -> {end_y}", flush=True)
     return dug
 
 

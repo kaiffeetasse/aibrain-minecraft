@@ -42,3 +42,31 @@ Grab-/Lauf-Eingaben mehr an) und `ensure_table()` benutzt einen Tisch in der Nä
 dort einen Schacht zu graben flutet ihn (Ertrinkungsgefahr wie 00:24). Nächster Lauf:
 erst an Land laufen (trockene Säule suchen), dann Schacht. `/close` ist gebaut, aber
 sein Effekt auf ein offenes Tisch-Menü wurde noch nicht isoliert getestet.
+
+## 01:24 Lauf: Schacht-Versuch endet im Wasser — Guard nachgerüstet
+**Echter Lauf, ehrlich:** `python3 scripts/toolchain.py --stone 10` (01:26). Die Säule
+672/-490 war trocken (Gras 62, Dirt 61–60, Stein ab 59), der Schacht lief trotzdem voll und
+der Bot **ertrank um 01:27:58** (Serverchat „SuperAnii drowned"). Journal zeigt vorher
+„SuperAnii has made the advancement [Stone Age]" — Stein wurde also wirklich erreicht und
+abgebaut; die Items (Pickaxe, Planks, Cobblestone) sind mit dem Tod am Schachtboden weg.
+
+Ursache: `dig_shaft` prüfte nur den Block **unter** den Füßen. Eine Wasserader grenzte
+**seitlich** an die Schachtwand → Wasser lief von der Seite in die 1-Block-Säule, in der der
+Bot stand. Neu in `scripts/toolchain.py`:
+- `is_wet()`/`dry_stand_near()` — vor dem Graben trockene Säule suchen (Boden fest, 2 Blöcke
+  Luft, kein Wasser) und dorthin laufen;
+- je Etage: Wasser/Lava **am Spieler** (Füße + Kopf) und in **allen 4 Nachbarn** des Blocks
+  unter den Füßen = sofortiger Stopp statt Graben bis zum Ertrinken;
+- Start-/End-y im Log statt nur der Anzahl (die alte Zeile „25 Blöcke tief, y=61.88" war
+  irreführend: gezählt wurden Versuche, nicht erfolgreiche Abbrüche).
+
+**Zusatzbefund (offen, echter Bug):** Nach dem Tod stand der Bot in einer 1-Block-Pfütze
+(667/62/-489, mud darunter) und kam nicht heraus. `/move` und `/goto` antworteten mit
+`"no path to BlockPos{x=668, y=70, z=-495}"` (altes Ziel bleibt im Mod hängen), `/stop`
+half nicht. Rettung nur per Admin-`tp` (erlaubt: Infrastruktur, kein Material) auf
+674/63/-490, RCON belegt `execute if block 674 62 -490 minecraft:grass_block` → „Test passed".
+→ Für den nächsten Lauf: Pfadfinder/Goal-Reset im Mod prüfen, nicht nur das Skript.
+
+**Status jetzt:** Inventar leer (Tod), Bot auf trockenem Gras 674/63/-490, Werkzeugkette
+muss neu gebaut werden (`--pickaxe`, dann `--stone`). Kein Stein im Inventar — Ziel 1 ist
+**nicht** erreicht.
