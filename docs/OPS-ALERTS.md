@@ -56,3 +56,11 @@
 - Tracks Kern/Produkt/Research unverändert `state=paused`, `enabled=false`, `paused_at=00:26:23`, `paused_reason=null` (~5 h 05 min), `next_run_at` 00:36/00:30/05:20 alle überfällig. Research-Lauf 05:20 ist damit ausgefallen (letzter Research-Lauf 10.12. 21:21).
 - Fortschritt weiter nur vom Nachtbau: Commit `a17d935` (05:1x, Wände 3 hoch komplett 64/64, Tür steht, Mod-Slotmapping gefixt, RCON-belegt) — Haus bis auf 6 Wandblöcke fertig.
 - Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii", Lock vorher frei, Arbeitsbaum sauber.
+
+## 2026-12-11 07:36 — Morgenbericht verloren: 11. webui-Fehlschlag (07:35:47); Nachtbau lief durch
+
+- `aibrain-morgenbericht` (`39ce7d747605`) lief 07:30:48–07:35:47 (`status=completed`) und wurde mit `delivery_outcome=failed` quittiert; `deliveries.db` 07:35:47 `failed` / `Unknown or unregistered plugin platform: webui` → 11. Fehlschlag heute, gesamt 332 failed / 669 delivered. Der Text liegt immerhin auf Platte: `~/.hermes/cron/output/39ce7d747605/2026-12-11_07-35-47.md` (3574 B) — nur die Zustellung fehlt, der Inhalt ist nicht reproduzierbar verloren.
+- Damit ist die Vorhersage aus 07:00 eingetreten. Fix bleibt Config (`deliver`/`origin.platform=webui`), nicht Watchdog-Sache.
+- Tracks Kern/Produkt/Research unverändert `state=paused`, `enabled=false`, `paused_at=00:26:23` → 7 h 10 min; Research-Lauf 05:20 endgültig ausgefallen (letzter 10.12. 21:21).
+- Nachtbau war diesmal der Lock-Halter: Lauf `361abe754d5c` 07:22:48 → 07:35, `track=core`, nachweislich aktiv (RCON-Chat `<SuperAnii>` „Beet ist fertig: 5x5 … 25 von 25") → der 07:22-Lock war korrekt belegt, kein Leck. Nach Laufende `cron_lock.py status` → `{"locked": false}`, Lock frei, danach Commit `2b3ea66` (Beet 5x5, 25/25 RCON; Hoe-Rezept).
+- Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii", `aibrain-client.service active`, `main` = `2b3ea66`.
