@@ -22,6 +22,17 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
 
 ## Offen
 
+- [ ] **F-016** (P0) **Dienst-Restart wirkt wie ein Teleport.** Belegt 11.12.: Client-Restart um 11:55 und
+      12:03 (Jar-Deploy im Lauf 11:53), Position vor/nach identisch `678.50/64/-491.50` — der Bot
+      steht nach dem Reconnect **sofort wieder da, ohne zu laufen**. Wer zusieht, sieht einen Sprung,
+      besonders wenn der Neustart während einer Bauaufgabe passiert (Kai: „von außen ins Haus
+      teleportiert"). **Auftrag:** (a) Deploy/Wartung nur bei `path=0` und `detail=idle`, sonst warten
+      und im Log vermerken; (b) Positionssprünge > 1,5 Blöcke pro Tick in ein Movement-Log schreiben
+      (`state/motion.jsonl`), damit ein Teleport belegbar ist statt Vermutung; (c) nach jedem Neustart
+      Position + Grund in NACHT-LOG.
+      **Abnahme:** 3 Neustarts hintereinander ohne Sprung im Movement-Log bzw. dokumentierter Grund.
+      Quelle: Kai 11.12.
+
 - [ ] **F-014** (P0) **Einrichtung fehlt, Ofen steckt im Boden.** Haus `674/63/-494 … 680/67/-488`:
       `furnace` steht auf `675/63/-491` in der **Bodenebene** (Kai: „kein Ofen, der im Boden steckt"),
       Truhe, Werkbank und Bett fehlen ganz. **Auftrag:** Ofen auf den Boden stellen (y64), Truhe,

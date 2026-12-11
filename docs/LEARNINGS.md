@@ -1598,3 +1598,12 @@ sichtbar wurde nur „Client nicht erreichbar" — dieselbe Fehlerklasse wie ein
 Port ab 18799+1 per echtem Bind-Test (nicht „PID lebt?" — das sagt nichts über den Port), der Lauf merkt
 sich seine Herkunft (`mode`), und der Start-Pfad killt nur, was er selbst gestartet hat. Wer fremde
 Prozesse über ihre MainPID beendet, kämpft gegen den Supervisor, der sie neu startet.
+
+## 2026-12-11 · Ein Dienst-Neustart ist ein Teleport für den Zuschauer
+**Beobachtung:** Kai sah den Bot „von außen ins Haus" springen, ohne einen Weg zu laufen.
+`journalctl -u aibrain-client` zeigt im selben Fenster zwei Neustarts (11:55, 12:03, Jar-Deploy);
+Position vor/nach dem Neustart identisch `678.50/64/-491.50`.
+**Lehre:** Der Client lädt beim Reconnect die zuletzt gespeicherte Position — der Bot erscheint
+sofort dort, ohne Animation. Für einen Zuschauer ist das nicht von einem `/tp` zu unterscheiden.
+Deshalb: Deploy nur im Idle (`path=0`), Grund und Position ins Log, und Positionssprünge in
+`state/motion.jsonl` festhalten. Wer einen Teleport meldet, meint oft einen Neustart.
