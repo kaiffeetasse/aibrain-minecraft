@@ -3,6 +3,37 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · `execute if block … minecraft:jungle_door` matcht keine Tür (State fehlt)
+
+- **Erkenntnis:** `execute if block 677 64 -488 minecraft:jungle_door` antwortete leer, obwohl
+  `/block` dort `minecraft:jungle_door` zeigte; mit `[half=lower]` / `[half=upper]` kam
+  „The game time is …" (= passed). Der Beweis ohne State war ein falscher Fehlalarm.
+- **Regel:** Türen immer mit State prüfen (`minecraft:jungle_door[half=lower]`), sonst gilt eine
+  stehende Tür als fehlend (F-021).
+
+## 2026-12-11 · `/place` ok und `/block` planks, Minuten später serverseitig wieder Luft
+
+- **Erkenntnis:** `680/64/-490` war nach `/place` per `/block` `mangrove_planks`, kurz darauf per
+  RCON `air` — Bot idle, kein Restart, kein `/mine` dazwischen. Erst der zweite `/place` hielt
+  (RCON `mangrove_planks` → Test passed).
+- **Regel:** Nach jedem `/place` **RCON** gegenprüfen (nicht `/block`); bei Abweichung erneut
+  setzen und wieder prüfen (F-022).
+
+## 2026-12-11 · `/goto` gräbt fremde Zellen — auch ohne `/mine`-Aufruf
+
+- **Erkenntnis:** `/goto 688 64 -511` meldete `detail: digging 680,64,-490`; die Ostwandzellen
+  `680/64/-490` + `680/65/-490` wurden Luft, die Wandfackel fiel heraus (RCON `air`, Licht 2→1).
+  Später meldete `/goto 690 62 -511` `digging 691,63,-510`.
+- **Regel:** Nach jedem `/goto`/`/mine` den Wandring per RCON-Scan (y64–66, `if block … air`)
+  prüfen; „arrived" im `/state` beweist keine unbeschädigte Umgebung (F-023).
+
+## 2026-12-11 · Sand am Wasserrand: Abbau lässt Wasser nachströmen, Drops sind weg
+
+- **Erkenntnis:** `690/62/-510` und `690/62/-511` waren trockene Strandzellen (y63 Luft), nach
+  `/mine` beide `minecraft:water` (RCON), `sand: 0` im Inventar.
+- **Regel:** Sand/Kies nur abbauen, wenn die Nachbarsäule **kein** Wasser auf gleicher Höhe hat
+  (vorher `/block` je Nachbarzelle) — sonst ist der Drop verloren (F-024, F-005).
+
 ## 2026-12-11 · `/hotbar` + `/place` „ok:true" bei leerer Server-Hand
 
 - **Erkenntnis:** Nach mehreren `/place` in Folge meldete `/hotbar` `moved:true` und jedes

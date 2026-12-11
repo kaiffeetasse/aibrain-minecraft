@@ -22,6 +22,47 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
 
 ## Offen
 
+- [ ] **F-021** (P1) **Haustür war verschwunden (beide Türzellen Luft), Ursache offen.**
+      Befund 11.12. 12:22: `bauabnahme` meldete „Wände dicht: 677/64/-488 + 677/65/-488" rot,
+      „Tür 2 hoch: 0 Türspalte"; RCON `execute if block 677 64 -488 minecraft:air` → passed,
+      im Inventar lagen 3 `jungle_door`. **Reparatur 12:22:** Tür in die Hand (`/hotbar`),
+      `/place 677 64 -488` → RCON `execute if block 677 64 -488 minecraft:jungle_door[half=lower]`
+      und `… 677 65 -488 … [half=upper]` → *Test passed*; `bauabnahme` „Tür 2 hoch und begehbar:
+      1 Türspalte, Höhen [1, 2]" grün. **Offen bleibt die Ursache** (Door-Item lag im Inventar,
+      also wurde sie abgebaut, nicht zerstört). Nächster Schritt: RCON-Log (`state/rcon.jsonl`)
+      um die Zeit vor 12:22 nach `mine`/`break`-Aufrufen durchsuchen.
+      Quelle: Nachtbau 11.12. 12:22.
+
+- [ ] **F-022** (P1) **`/place` kann serverseitig wieder verschwinden — `/block` zeigt den Client-Stand.**
+      Ostwandzelle `680/64/-490`: nach `/place` meldete `/block` `minecraft:mangrove_planks`,
+      wenige Minuten später war sie per RCON wieder `air` (Bot idle, kein Dienst-Restart, keine
+      Mine-Aufrufe dazwischen). Erst der zweite `/place` mit RCON-Gegenprobe hielt:
+      `execute if block 680 64 -490 minecraft:mangrove_planks` → *Test passed*.
+      **Auftrag:** `/place` nach 5 Ticks serverseitig (Chunk-Send/Block-Update) prüfen und bei
+      Abweichung `ok:false` liefern — wie F-012/F-015, aber ohne Neustart reproduzierbar.
+      Beweis: `/block` planks vs. RCON air am selben Tick (11.12. 12:26–12:27).
+      Quelle: Nachtbau 11.12. 12:27.
+
+- [ ] **F-023** (P1) **`/goto`/`/mine` greifen fremde Zellen an — Ostwand und Ufer beschädigt.**
+      Zwei belegte Fälle: (a) nach `/goto 688 64 -511` meldete `/state` `detail: digging 680,64,-490`;
+      die Ostwandzellen `680/64/-490` + `680/65/-490` wurden Luft, die Wandfackel `679/64/-490`
+      fiel heraus (RCON `air`; Licht 2 → 1). (b) `/goto 690 62 -511` meldete `digging 691,63,-510`
+      (Zelle danach `air`). **Reparatur:** Wandzellen mit `mangrove_planks` geschlossen
+      (RCON *Test passed* für `680 64 -490` und `680 65 -490`), Fackel als Bodentorch auf
+      `679/64/-490` (RCON `minecraft:torch` → passed, `bauabnahme` Licht 2/2 grün).
+      **Auftrag:** Dig-Pfad auf die Zielzelle begrenzen (F-013 ist damit nicht erledigt, sondern
+      schlimmer: der Fehler tritt auch bei `/goto` auf, ohne `/mine`-Aufruf).
+      Quelle: Nachtbau 11.12. 12:22–12:31.
+
+- [ ] **F-024** (P1) **Sand am Teichufer ist Wasserfalle — 0 Sand, Drops weg.**
+      `/mine 690/62/-510` und `690/62/-511` (trockene Strandzellen, y63 Luft) → beide Zellen
+      danach `minecraft:water` (RCON), Inventar `sand: 0`, die Drops waren nicht einsammelbar
+      (Bot kam nicht in die neue Wassersäule). Damit ist der letzte einfache Sandvorrat für
+      F-010/F-009 weg; nächste Quelle nur Binnenland oder die Kiesreihe `z−465`.
+      **Nebenwirkung ehrlich:** die Sandzellen sind jetzt Wasser, der Strand hat dort ein
+      2×1-Loch. **Auftrag:** Sand aus Binnenland (Kies-/Erdrand) holen oder 6 Glas anders beschaffen.
+      Quelle: Nachtbau 11.12. 12:30.
+
 - [ ] **F-017** (P1) **Client startet viel zu oft neu — 33 Neustarts am 11.12. alone.** `journalctl -u
       aibrain-client | grep -c "Started aibrain-client"` = 33, mit Crash-Schleifen um 00:18–00:26
       (fünf Starts in acht Minuten) und 08:25–08:33 (vier). Jeder Start ist für einen Zuschauer ein
@@ -48,7 +89,9 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       Werkbank und Bett craften und frei platzieren, je ein freier Nachbar.
       **Abnahme:** `python3 scripts/task_review.py --box 674 63 -494 680 67 -488` → Exit 0.
       Quelle: Kai 11.12.
-      **Stand 11.12. 12:35 — 3 von 4 Möbeln stehen, nur das Bett fehlt:**
+      **Stand 11.12. 12:22 — 3 von 4 Möbeln stehen, nur das Bett fehlt:** erneute Prüfung:
+      `execute as @e[type=minecraft:sheep]` und `@e[type=minecraft:cow]` → beide leer, `difficulty`
+      peaceful ⇒ weiterhin keine Wolle; Bett bleibt ohne Schaf/Zucht unbaubar.
       Ofen per Stein-Pickaxe abgebaut, Item eingesammelt und auf `679/64/-492` gesetzt (RCON
       `execute if block 679 64 -492 minecraft:furnace` → *Test passed*); Werkbank `675/64/-493`,
       Truhe `677/64/-493` (RCON beide *Test passed*, Tisch am Tisch `673/62/-488` mit `/use`
@@ -80,10 +123,12 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       wurde per `/place` erneut geschlossen (RCON *Test passed*).
       **Offen bleiben die Fenster:** Glas ist ohne Smelting-Fähigkeit nicht herstellbar → F-010.
       Quelle: Kai 11.12.
-      **Stand 11.12. 12:35:** Boden (24 Zellen cobblestone, 0 Löcher), Wände dicht, Innenraum leer,
+      **Stand 11.12. 12:22:** Boden (24 Zellen cobblestone, 0 Löcher), Innenraum leer,
       Dach, Licht (2), Tür und Möbel sind in `bauabnahme` grün; **einziger roter Bau-Punkt ist
       „Fenster auf jeder Seite“ (0 Scheiben)**. Der Weg dahin ist die Kette F-010 (Sand → Glas →
-      `glass_pane`), siehe dort.
+      `glass_pane`), siehe dort. In diesem Lauf waren zwischenzeitlich Tür (F-021) und die
+      Ostwand `680/64–65/-490` (F-023) Luft — beide per RCON belegt repariert; der Ringscan
+      y64–66 findet jetzt 0 offene Zellen.
 
 - [ ] **F-010** (P1) **`/smelt` kann nur Eisen — Glas für die Fenster (F-009) ist unbaubar.**
       `ConnectorClient.planSmelt` liest fest `minecraft:raw_iron` (Slot 0) und `minecraft:coal`

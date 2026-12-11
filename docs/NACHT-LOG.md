@@ -784,3 +784,22 @@ liegen → F-010 bleibt offen (Sand → Glas → `glass_pane`).
 leer war; erst Dienst-Restart syncte, danach setzten dieselben Aufrufe. In `OFFEN.md` + `LEARNINGS.md`.
 Ehrlich: Bett ist ohne Wolle unbaubar (kein Schaf, peaceful ⇒ keine Fäden); Laufzeit ~40 min
 (über dem 20-min-Ziel), kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken.
+
+## 12:2x Lauf: Tür restauriert, Ostwand nach /goto-Schaden geschlossen — Fenster bleiben offen
+**Was lief:** oberster P0 (F-016) nicht angefasst; stattdessen der live gefundene P0-Schaden:
+`bauabnahme` meldete die Türzellen `677/64/-488` + `677/65/-488` als Luft (2 offene Wandzellen,
+0 Türspalte), im Inventar 3 `jungle_door`. Tür per `/hotbar` + `/place` wieder gesetzt.
+Danach hat `/goto` (Ziel Sandstrand) die Ostwandzellen `680/64/-490` + `680/65/-490` abgebaut
+(`/state` `detail: digging 680,64,-490`) und die Wandfackel `679/64/-490` gedroppt — Zellen mit
+`mangrove_planks` geschlossen, Fackel als Bodentorch zurückgesetzt. Ringscan y64–66: 0 offene Zellen.
+**Beweis (RCON):** `execute if block 677 64 -488 minecraft:jungle_door[half=lower]` und
+`… 677 65 -488 … [half=upper]` → *Test passed*; `680 64 -490 minecraft:mangrove_planks` (nach
+zweitem `/place`) → *Test passed*; `679 64 -490 minecraft:torch` → *Test passed*;
+`bauabnahme.py --box 674 63 -494 680 67 -488` → Tür + Licht + Wände grün, rot bleiben
+**Fenster (0 Scheiben)** und **Bett**; Exit 1.
+**Fenster/Sand ehrlich gescheitert:** Sand am Strand `690/62/-510` + `-511` war trocken, nach
+`/mine` stand dort Wasser (RCON), `sand: 0` im Inventar, Drops nicht einsammelbar → **F-024**.
+Damit sind es 2 neue P1-Befunde mehr als vor dem Lauf (F-022, F-024) plus F-023 (goto-Schaden).
+Ringscan-Beleg: `state/rcon.jsonl`; kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken.
+**Offen:** F-009/F-010 (Fenster, Sand/Glas), F-014 (Bett, keine Schafe), F-016/F-017 (Restarts),
+F-021 Ursache der verschwundenen Tür.
