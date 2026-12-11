@@ -151,7 +151,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Quelle: Nachtbau 11.12. 23:33.
 
 
-- [ ] **F-054** (P2) **Schritt 1 jedes Nachtbaus (`git pull --rebase`) scheitert, weil `state/rcon.jsonl` von jedem Lauf angehängt und tracked ist — „cannot pull with rebase: You have unstaged changes".**
+- [x] **F-054** (P2) **Schritt 1 jedes Nachtbaus (`git pull --rebase`) scheitert, weil `state/rcon.jsonl` von jedem Lauf angehängt und tracked ist — „cannot pull with rebase: You have unstaged changes".**
       Befund 12.12. 00:00 (echter Lauf): `git pull --rebase` → Exit 1, `git status --short` → ` M state/rcon.jsonl`
       (4 Zeilen aus dem 23:52-Lauf). Jeder Nachtbau startet also mit einem fehlgeschlagenen Pull und arbeitet
       auf einem Stand, den er nicht geholt hat. **Fix (belegt):** `git -c rebase.autoStash=true pull --rebase`
@@ -159,6 +159,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** diesen Aufruf als Schritt 1 verwenden (oder das State-Log vorher committen);
       der Prompt-Text des Jobs bleibt `git pull --rebase`, deshalb steht der Hinweis hier.
       Quelle: Nachtbau 12.12. 00:00.
+      **Erledigt 12.12. 00:16 — Ursache an der Wurzel entfernt statt Workaround:** `state/rcon.jsonl`
+      ist **untracked** (`git rm --cached state/rcon.jsonl`, Datei bleibt mit 4.818 Zeilen/1,1 MB liegen) und
+      steht jetzt in `.gitignore` (Grund im Kommentar), ebenso die Wegwerf-Proben `scratch/`.
+      **Belege (echte Läufe):** `git status --short` nach dem Untracken nur noch ` M .gitignore` + `D state/rcon.jsonl`;
+      ein echter RCON-Aufruf danach (`scripts/rcon.py "execute if block 677 64 -488 minecraft:jungle_door run time query gametime"`)
+      hängt an die Datei an, `git status --short` bleibt **leer** (kein `M` mehr); einfaches `git pull --rebase`
+      (ohne autoStash) → „Already up to date.", Exit 0. Damit funktioniert Schritt 1 des Jobs wieder wie im Prompt
+      geschrieben; der autoStash-Hinweis bleibt als Notnagel in LEARNINGS. `state/runs.jsonl`,
+      `state/restart.jsonl`, `state/usage.jsonl` bleiben tracked (Belege, nicht Laufzeit-Müll).
+      Quelle: Nachtbau 12.12. 00:16.
 
 - [ ] **F-050** (P1) **Der „tiefe Lavasee" (657/−8/−468) hat im vermessenen Fenster genau 1 Quelle — die 104 Lavazellen aus F-044 sind keine 104 Quellen, der 10-Zellen-Rahmen ist damit nicht belegt.**
       Befund 11.12. 21:47–21:55 (RCON, Chunks per `forceload add 650 -474 662 -462`, danach

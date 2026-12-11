@@ -8,6 +8,9 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Immer `git -c rebase.autoStash=true pull --rebase` als ersten Schritt — `state/rcon.jsonl` ist
   tracked und von jedem Lauf dirty, ohne Autostash bricht Schritt 1 mit Exit 1 ab und der Lauf arbeitet auf
   einem alten Stand (F-054, belegt 00:00).
+- **Regel (dauerhaft, 00:16):** Laufzeit-Logs werden **nicht** tracked — hängt ein Skript bei jedem Aufruf an
+  eine Datei an, gehört sie in `.gitignore` + `git rm --cached`; der autoStash bleibt nur Notnagel. Beleg:
+  `git status` nach einem echten `rcon.py`-Aufruf leer, `git pull --rebase` Exit 0.
 
 ## 2026-12-11 · Ein Lavasee ist Quellen, eine Pfütze nicht — Quellen zählen heißt `lava[level=0]` je Zelle
 

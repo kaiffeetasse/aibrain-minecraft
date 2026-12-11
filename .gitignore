@@ -89,6 +89,13 @@ docker/mc-data/
 # cron lock (runtime only)
 state/cron.lock
 
+# RCON-Kommando-Log: haengt scripts/rcon.py bei JEDEM Aufruf an, tracked macht es
+# `git pull --rebase` unmoeglich (F-054, belegt 12.12. 00:00). Laufzeitdaten, kein Beleg.
+state/rcon.jsonl
+
+# Wegwerf-Proben aus Nachtlaeufen (kein Repo-Inhalt)
+scratch/
+
 # watchdog dedupe state (runtime only, F-017)
 state/watch_client.json
 
