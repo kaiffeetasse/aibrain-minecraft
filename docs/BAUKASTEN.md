@@ -79,11 +79,22 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       **Gelernt:** `/inventory` und Client-Inventar können lügen; nach Inventar-Desync hilft
       Dienst-Restart (voller Sync) oder ein akzeptierter Container-Klick.
 
-- [~] Dach flach aus Planks (oder Treppen), Lücke für Eingang
-      **06:05 offen, 0/49.** Mod-Fähigkeit `supportHit()` (Nachbar als Klickfläche) gebaut+deployt,
-      aber unbewiesen; Material reicht nicht (19 Planks + 3 Logs = 31 < 49). Bauordnung Pflicht:
-      Ring y67 zuerst (Auflage = Wandplanks y66), dann 5×5 nach innen. Holz: `scripts/log_probe.py`
-      (Ranken zählen als passable). Beweis: 49× `execute if block <x> 67 <z> minecraft:jungle_planks`.
+- [x] Dach flach aus Planks (oder Treppen), Lücke für Eingang
+      **06:52 FERTIG, 49/49 per RCON belegt:** alle Zellen x674…680 / z−494…−488 auf y67
+      `execute if block <x> 67 <z> minecraft:jungle_planks` → 49× „Test passed", 0 failed.
+      Serverchat „Dach ist fertig: 49 von 49 Zellen …". Material: 8 Stämme → 32 Planks zu den
+      19 vorhandenen. Bauordnung wie geplant: Ring (Auflage y66) → 5×5 → 3×3 → Mitte, per
+      `scripts/roof.py` (neu); ein Streu-Plank innen auf y66 (`677/66/−491`, Altlast) per `/mine` entfernt.
+      **Drei echte Mod-/Skript-Fehler dabei gefunden:**
+      1. `/place` pfadet zum Zielblock, wenn der Abstand > 3.5 ist → „no path" (Dachzelle y67 ist
+         unerreichbar). Neu: 4.2 (Jar 06:40), Server akzeptiert es; Reichweite war nie das Problem,
+         nur die Client-Schwelle.
+      2. Stellposition muss **eng** sein (≤0.7 Block), sonst liegt sie trotz „goto ok" ausserhalb
+         der Reichweite; `/move`-Ziel mindestens 1 Block hinter den Wunschpunkt legen („arrived"
+         schon bei <1.2 Restweg).
+      3. `scripts/log_gather.py` (neu) ersetzt den 9er-Radius-Scan von `log_probe.py` — 5.300
+         `/block`-Aufrufe brauchten >180 s; gezielte Kandidaten + y−1-Stellplatz fanden die
+         Rankenstämme sofort (3+2 Stämme in ~4 min).
 - [ ] Fackeln innen (Kohle aus Stein? sonst weglassen)
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);

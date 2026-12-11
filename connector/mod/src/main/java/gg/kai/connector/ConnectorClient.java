@@ -1222,14 +1222,14 @@ public final class ConnectorClient implements ClientModInitializer {
 
 		if (placeTarget != null) {
 			double distance = Math.sqrt(player.getEyePosition().distanceToSqr(Vec3.atCenterOf(placeTarget)));
-			if (distance > 3.5 && goal == null && path == null) {
+			if (distance > 4.2 && goal == null && path == null) {
 				pendingPlace = placeTarget;
 				placeTarget = null;
 				goal = pendingPlace;
 				lastDetail = "walking into reach of " + goal;
 				return;
 			}
-			if (distance <= 3.5) {
+			if (distance <= 4.2) {
 				Vec3 center = Vec3.atCenterOf(placeTarget);
 				lookAt(player, center);
 				if (placeExpected == null) {

@@ -377,3 +377,39 @@ Material fehlt also um 18 Planks (≈5 Stämme).
 2. `scripts/roof.py` (noch zu schreiben): y67, **Ring x674…680/z−494…−488 zuerst** (Auflage y66 = Wandplanks),
    dann 5×5 nach innen; je Zelle `/place`, Beweis `execute if block … jungle_planks`.
 3. Erst dann Fackeln/Farm. Kein Dach behaupten, solange 49/49 nicht per RCON passed sind.
+
+## 06:12–06:55 Lauf: Dach steht komplett (49/49 per RCON) — Reichweiten-Schwelle war der Blocker
+
+Ziel: §2 „Dach flach aus Planks". **Erreicht, vollständig belegt.**
+
+**Belege (RCON, live 06:52):** 49× `execute if block <x> 67 <z> minecraft:jungle_planks` für
+x674…680 / z−494…−488 → **49 passed, 0 failed** (Schleife über `scripts/rcon.py`, Zählung im Skript).
+Serverchat: „Dach ist fertig: 49 von 49 Zellen aus Dschungelbrettern auf y67, per RCON einzeln geprueft."
+Inventar nach dem Bau (RCON): 1 jungle_planks, 7 cobblestone, 5 stick, 3 oak_planks, 2 jungle_door,
+3 Werkzeuge, 22 dirt — 51 Planks verbraucht/verlegt, kein Restholz.
+
+**Ablauf:** 5 Stämme nachgelegt (`scripts/log_gather.py`, neu), 8 Stämme → 32 Planks (gesamt 51),
+`/craft` in einem Zug. Dann `scripts/roof.py` (neu) in der geplanten Ordnung: Ring y67 (Auflage =
+Wandplanks y66), 5×5, 3×3, Mitte. Ein Streu-Plank innen auf y66 (`677/66/−491`, Altlast aus dem
+05:35-Test) per `/mine` entfernt. In drei Zellen meldete `/block` zuerst `minecraft:vine`
+(`674/67/−494`, `674/67/−488`, `680/67/−488`); im Abschlusslauf waren sie `air` und wurden direkt
+gesetzt — die Ranken waren vorher (ohne Zutun des Platzierens) verschwunden, vermutlich weil der
+Stamm darüber weg war. Nicht isoliert geprüft.
+
+**Warum es beim ersten Anlauf nur 15/49 wurden (echte Fehler, alle behoben):**
+1. **`/place` pfadet bei Abstand > 3.5 zum Zielblock.** Dachzellen auf y67 sind für den Pfad
+   unerreichbar → „no path to BlockPos{x=…, y=67, …}". Der Bot stand korrekt im Haus, aber 3.5–3.55
+   Blöcke von der Zelle entfernt (Auge y64.62 → Blockmitte y67.5 ≈ 2.88 vertikal + 1–2 horizontal).
+   Fix in der Mod: Schwelle für `/place` 3.5 → **4.2** (Jar 06:40, Dienst-Restart); der Server
+   akzeptiert 4.2 problemlos (getestet: 7/7 in einem Zug). `/mine` bleibt bei 3.5.
+2. **Stellposition muss eng sein.** `goto_and_wait()` prüfte ±1.8 Blöcke und meldete „ok", obwohl
+   der Bot 1.2 Blöcke daneben stand — dann reisst die Reichweite. Jetzt ±0.7 mit Polling.
+3. **`/move` hält 1.2 Blöcke vor dem Ziel an** („arrived"), deshalb Ziel 1 Block hinter den
+   Wunschpunkt legen. Zweiter Weg, falls der Pfad die Innen-Ecke nicht fein genug anläuft.
+4. `scripts/log_gather.py` ersetzt den Radius-Scan: 21×21×12 `/block`-Aufrufe = >180 s Timeout
+   (Output ging durch Puffer verloren — `python3 -u`!). Gezielte Kandidaten + Stellplatz auch auf
+   y−1 (mit 2 Blöcken Luft) fanden die Rankenstämme sofort: 3 + 2 Stämme in ~4 min.
+
+**Ehrlich:** Der Lauf dauerte ~45 min statt 20 (Mod-Build + Restart + 3 Fehlversuche am Dach).
+Fackeln innen und §3 Farm sind unangetastet; Holz für Fackeln fehlt ohnehin (keine Kohle).
+**Nächster Lauf:** §3 Farm (Fläche 5×5, Wasser, Samen) — dann §4 Portal.
