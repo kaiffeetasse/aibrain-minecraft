@@ -40,3 +40,12 @@
 - Tracks: Kern/Produkt/Research unverändert `state=paused`, `paused_at=00:26:23`, `paused_reason=null` (~3,5 h), `next_run_at` 00:36/00:30/05:20. Kein Doku-Hinweis auf gewollte Nacht-Pause gefunden.
 - Trotz Pause Fortschritt durch den Nachtbau: Commits `82f0309` (03:09, Pad A vermessen) und `bce88ba` (03:47, Pad A geräumt, Ebene y62) — beide RCON-belegt; Arbeitsbaum sauber, 0 unpushed, Lock frei.
 - Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii" (= Client-Agent, `aibrain-client.service` active seit 02:28, `/state` `inGame:true`, zuletzt „mined 681,63,-487").
+
+## 2026-12-11 05:00 — Nachtbau-Zustellung: 8. Fehlschlag; Tracks seit 4h35m pausiert; Lock endlich frei
+
+- `deliveries.db`: 04:47:28 `status=failed`, `error="Unknown or unregistered plugin platform: webui"` → 8 Fehlschläge seit 01:09 (01:09, 01:40, 02:07, 02:31, 03:10, 03:48, 04:13, 04:47). Der 04:47-Bericht liegt unter `~/.hermes/cron/output/361abe754d5c/2026-12-11_04-47-28.md`; Job `361abe754d5c` `last_status=delivery_failed`, nächster Lauf 05:02:28.
+- Fix weiterhin nicht angewandt (Config-Eingriff, nicht Watchdog-Sache): `deliver=origin` auf `origin.platform=webui`. Auch `aibrain-morgenbericht` (`39ce7d747605`, 07:30) hängt an derselben webui-Origin → 07:30-Bericht ohne Fix ebenfalls verloren.
+- Tracks Kern/Produkt/Research: `state=paused`, `enabled=false`, `paused_at=2026-12-11T00:26:23`, `paused_reason=null` → ~4 h 35 min; `next_run_at` 00:36/00:30 überfällig, Research 05:20 steht unmittelbar an und wird ohne `resume` nicht laufen.
+- Fortschritt kommt ausschließlich vom Nachtbau: Commit `511b04d` (04:47, Wände 3 hoch bis 61/70, Türöffnung mit Dschungeltür, RCON-belegt), davor `7b13829` (04:12, Fundament-Ring 7x7).
+- Lock-Lage diesmal sauber: `cron_lock.py status` → `{"locked": false}`; Watchdog-Lock für diesen Eintrag per `acquire --track watchdog --ttl 600` geholt, Doku war im 04:30-Lauf noch durch fremden `core`-Lock blockiert.
+- Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii", Arbeitsbaum sauber, keine unpushed Commits.
