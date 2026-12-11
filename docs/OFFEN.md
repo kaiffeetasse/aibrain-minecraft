@@ -51,7 +51,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Auftrag P2: bei nächstem Holzvorgang durch 2 `jungle_planks` ersetzen.
       Quelle: Nachtbau 11.12. 14:46.
 
-- [ ] **F-038** (P1) **Die eigene Treppe in den Tunnel ist im A*-Graphen nicht verbunden — weder hinunter noch hinauf.**
+- [x] **F-038** (P1) **Die eigene Treppe in den Tunnel ist im A*-Graphen nicht verbunden — weder hinunter noch hinauf.**
       Befund 11.12. 16:35 (RCON/`/state`, echter Lauf): Bot an der Oberkante `700.52/62.88/-435.9`
       → `/goto 701 57 -435` → `{"ok":true}`, `/state` `detail "no path to BlockPos{x=701, y=57, z=-435}"`
       (20 s beobachtet, Position unverändert). Gegenrichtung: `tp SuperAnii 700.5 57 -435.5` (Infrastruktur)
@@ -87,6 +87,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (RCON *Test passed*, `bauabnahme` „Wände dicht: 0 offene Wandzellen"). Der Pfad grapst also
       Wandzellen weg, wenn er sich einen Weg durch das Haus bahnt (F-023-Klasse).
       Quelle: Nachtbau 11.12. 16:50.
+      **Erledigt 11.12. 17:09 — echte Treppe im Fels, beide Richtungen per `/goto` belegt:**
+      sechs Fußzellen `702/58/-435 → 703/59 → 704/60 → 705/61 → 706/62 → 707/63` (z jeweils `-435`),
+      je 2 Zellen Kopfraum per Mod-`/mine` ausgehoben; die Auflagen `702/57 … 707/62` waren vor dem
+      Schnitt fest (RCON `execute if block <stufe-1> … minecraft:air` → *Test failed* für alle sechs).
+      RCON danach: **alle 12** Stufen-/Kopfraumzellen `minecraft:air` → *Test passed*.
+      **Aufstieg (echter Lauf):** `tp 701.5 57 -435.5` (Infrastruktur, Schachtboden), dann
+      `/goto 700 62 -436` → `{"ok":true}`, `/state` `[700.49, 62.88, -435.13]`,
+      `detail "arrived at BlockPos{x=700, y=62, z=-436}"` — vorher war genau dieser Aufruf `no path`.
+      **Abstieg:** `/goto 701 57 -435` von der Oberkante → nach **2 s** `[701.47, 57.0, -434.37]`,
+      `detail "arrived"` (statt nur 4-Block-Fall). Zwischenschritte: jede Stufe per `/goto` erklommen,
+      Höhe stieg 57 → 58 → 59 → 60 → 61 → 62 → 63 (jedes Mal `arrived`, Position auf Zielhöhe).
+      **Ursache war Architektur, nicht der Graph:** es gab keine Auflageblöcke; mit Boden je Stufe
+      sieht A* die Zellen als normale Knoten — `Pathfinder`/`neighbours()` blieben unverändert.
+      **Ehrlich:** die 6 abgebauten Steinzellen gaben **keine** Cobblestone (`cobblestone` 16 → 16,
+      keine Item-Entity im 32er-Radius, F-037-Klasse); `mud` 22 → 34 aufgesammelt. Die Treppe ist
+      1 Block breit ohne Geländer (P2, kein Absturzsicherung) — der alte Schacht `x701/z−435`
+      (y57–62, 4 Block tief) bleibt daneben offen.
+      Quelle: Nachtbau 11.12. 17:09.
 
 - [ ] **F-034** (P1) **`/place?item=…` erzwingt das Item nicht: Client-Hotbar und Server-Hand können
       auseinanderlaufen, dann landet ein anderes Item in der Welt.**

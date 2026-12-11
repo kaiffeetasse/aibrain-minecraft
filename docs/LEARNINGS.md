@@ -3,6 +3,16 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein „Stufenschacht" ohne Auflage ist kein Weg — der Graph braucht Boden
+
+- **Erkenntnis:** Die als Treppe geplante Route (`700/62 → 701/61 → … → 701/57`) war komplett Luft
+  (nur `701/56` fest); A* fand weder hinauf noch hinunter einen Pfad. Mit sechs echten Stufen
+  (Auflage `702/57 … 707/62` fest, je 2 Zellen Kopfraum Luft) lief derselbe `/goto 700 62 -436` aus
+  dem Schacht als `arrived` — ohne eine Zeile Pathfinder-Änderung.
+- **Regel:** Vor „der Planer kann keine Treppe" erst die Geometrie messen (`execute if block <stufe-1>
+  … air` muss *Test failed* sein): ein Aufstieg braucht je Stufe einen festen Block als Auflage und
+  2 Luftzellen darüber. Erst wenn das steht und A* weiter `no path` sagt, ist der Graph schuld.
+
 ## 2026-12-11 · Offenes Container-Menü ist kein Hand-Desync mehr
 
 - **Erkenntnis:** Bei offenem `CraftingScreen` (`/use` auf die Werkbank → `menu: CraftingMenu`) änderte

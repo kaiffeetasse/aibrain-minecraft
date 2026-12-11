@@ -1156,3 +1156,25 @@ Boden vollständig, Dach dicht, Licht 2/2, Tür 2 hoch, Möbel nicht im Boden; r
 keine schwebenden Blöcke. **Kein Häkchen in BAUKASTEN** (keine Bau-Regel neu grün).
 
 **Heute-Neustarts:** 2 zusätzliche (Deploy).
+
+## 17:09 Lauf: Treppe in den Tunnel gebaut — Auf- und Abstieg per `/goto` belegt (F-038 zu)
+
+**Bau (Mod-API, echter Lauf 17:04–17:09):** Kardinal-Treppe im Fels `z = -435`, Fußzellen
+`702/58 → 703/59 → 704/60 → 705/61 → 706/62 → 707/63`; je 2 Zellen Kopfraum per `/mine`,
+Auflagen `702/57 … 707/62` vorher per RCON als fest geprüft (`execute if block … air` → *Test failed*
+für alle sechs), danach alle 12 Stufen-/Kopfraumzellen `air` → *Test passed*.
+
+**Beweis Aufstieg:** `tp 701.5 57 -435.5` (Schachtboden), `/goto 700 62 -436` → `{"ok":true}`,
+`/state` `[700.49, 62.88, -435.13]`, `detail "arrived at BlockPos{x=700, y=62, z=-436}"` — vorher
+`no path` (16:35). **Beweis Abstieg:** `/goto 701 57 -435` von der Oberkante → 2 s später
+`[701.47, 57.0, -434.37]`, `arrived`. Zwischenschritte: jede Stufe per `/goto` erklommen,
+y 57 → 58 → 59 → 60 → 61 → 62 → 63. Serverchat gesendet (`ok:true`).
+
+**Ursache war Architektur, nicht der A*-Graph:** die alte „Treppe" hatte keine Auflageblöcke
+(reiner Schacht); Pathfinder/`neighbours()` blieben unverändert. Lehre in `docs/LEARNINGS.md`.
+
+**Ehrlich:** 6 Steinzellen abgebaut, `cobblestone` 16 → 16 (keine Item-Entity im 32er-Radius,
+F-037-Klasse); `mud` 22 → 34 eingesammelt. Treppe ist 1 Block breit ohne Geländer (P2); der alte
+Schacht `x701/z−435` bleibt daneben offen. Haus-Review in diesem Lauf nicht nötig (kein Haus-Block
+angefasst); `/goto`-Weg vom Haus in den Tunnel grub wie bei F-035 die Südwand — beide Zellen
+`679/64–65/-488` blieben in diesem Lauf unangetastet (16:56 gesetzt, nicht erneut geprüft).
