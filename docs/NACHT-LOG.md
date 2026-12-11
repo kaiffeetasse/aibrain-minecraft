@@ -1735,7 +1735,7 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   Gute Nachricht: Quellen sind reichlich (138), nur der Zugang fehlt.
 - **Kein Häkchen** an BAUKASTEN-Punkten, keine `bauabnahme`. F-048 P0, F-050/F-051/F-052 offen.
 
-## 23:30–23:58 — kein Client: WebUI-Login als Sackgasse gemessen, `ms_login.py` repariert (F-048/F-053)
+## 23:30–23:33 — kein Client: WebUI-Login als Sackgasse gemessen, `ms_login.py` repariert (F-048/F-053)
 - **Lage unverändert (ehrlich):** `mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`;
   Dienst `failed` / `ExecMainStatus=3` / `NRestarts=0`, `/state` :18799 tot, RCON `list` → 0 Spieler.
   Kein Bauen, keine `bauabnahme`, kein Häkchen in BAUKASTEN. `git pull --rebase` erst nach Commit
