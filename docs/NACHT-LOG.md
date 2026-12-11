@@ -15,7 +15,7 @@ Ziel: morgens Haus, Weizenfarm, Nether-Portal. Reihenfolge siehe BAUKASTEN.md.
 - [x] Holz + Pickaxe neu bauen (Inventar nach Tod leer) — 01:04 erledigt, siehe unten
 - [x] Schacht + Stein
 - [x] Haus 7×7
-- [ ] Farm 5×5 — Ackerland 25/25 (07:48), es fehlen Wasser + Samen
+- [ ] Farm 5×5 — eggen geht, hält aber ohne Wasser nicht; hängt an §4 (Eimer/3 Eisen)
 - [ ] Portal (Eisen/Feuerstein/Obsidian)
 
 ## 00:54 Lauf: Werkzeugkette repariert — Holz-Pickaxe steht
@@ -448,29 +448,34 @@ unangetastet. Laufzeit ~16 min inkl. Mod-Build/Restart.
 des Hauses) anlegen, Samen aus Kurzgras, pflanzen. Beweis: `execute if block … minecraft:water` +
 3× `minecraft:wheat`.
 
-## 07:22–07:55 Lauf: Beet steht (5×5 Ackerland, 25/25 per RCON) — zwei Craft-Fehler gefunden
+## 07:22–07:55 Lauf: Eggen bewiesen, aber ohne Wasser hält kein Beet — §3 hängt an §4
 
-Ziel: §3 erster Punkt „Fläche 5×5 als Farmland anlegen". **Erreicht.**
+Ziel: §3 erster Punkt „Fläche 5×5 als Farmland anlegen". **Erst als Erfolg gemeldet, 10 Minuten
+später widerlegt — hier korrigiert.**
 
-**Belege (RCON, live 07:47):** `execute if block <x> 63 <z> minecraft:farmland` → 25× „Test passed"
-für x675…679 / z−484…−480. Gegenprobe Mitte `677/63/−482` → passed. Serverchat „Beet ist fertig: 5x5
-Ackerland suedlich vom Haus …". Inventar (RCON): `wooden_hoe` (damage 25) in Hotbar 0, `wheat_seeds: 1`
-(Slot 10, beim Kurzgras-Abbau gedroppt), oak_planks 2, stick 2, Rest unverändert.
+**Was echt ging:** Hacke aus 1 `jungle_planks` + 1 `oak_planks` + 2 Sticks am Tisch (`673/62/−488`)
+gecraftet (RCON-Inventar: `wooden_hoe`, Slot 33). 12 Pflanzen über der Fläche (5 Ranken, 7 Kurzgras)
+per `/mine` weg. Mit `SelectedItem`-Gegencheck (Hacke) 25× `/use` auf x675…679 / z−484…−480 (y63):
+RCON `execute if block <x> 63 <z> minecraft:farmland` → **25× „Test passed"** (07:48). Serverchat
+„Beet ist fertig: 5x5 Ackerland suedlich vom Haus …". Inventar danach: `wooden_hoe` damage 25,
+`wheat_seeds: 1` (beim Kurzgras gedroppt), oak_planks 2, stick 2.
 
-**Ablauf:** Hacke aus 1 `jungle_planks` + 1 `oak_planks` + 2 Sticks am Tisch (`673/62/‑488`) gecraftet,
-12 Pflanzen über der Fläche (5 Ranken, 7 Kurzgras) per `/mine` weg, dann von der Mitte aus 25× `/use`
-mit `SelectedItem`-Gegencheck (Hacke) — alle 25 im ersten Durchgang.
+**Warum das trotzdem nichts wert ist:** 07:57 nachgezählt — nur noch **9/25** farmland.
+Gegenprobe 07:58: 3 Zellen frisch geeggt, nach **90 s alle drei wieder `dirt`**. Unhydriertes
+Farmland revertiert per Random-Tick; Wasser fehlt aber (Eimer = 3 Eisen). Also ist §3 nicht
+„fast fertig", sondern **blockiert hinter §4**. Die 5×5-Fläche bleibt gemäht und flach liegen,
+Hacke liegt in Hotbar 0 — sobald Wasser da ist, ist es ein Lauf von ~2 Minuten.
 
 **Echte Fehler (beide behoben):**
 1. **`queueCraft` löste Zutaten auf denselben Slot auf.** Erstversuch 07:33: „kein Ergebnis", Grid
-   enthielt nur `1 jungle_planks + 2 sticks` — beide `planks`-Zutaten zeigten auf denselben
-   1er-Stack, der zweite PICKUP fand ihn leer. Fix: Zutaten nach Quell-Slot gruppieren (ein PICKUP,
-   alle Rechtsklicks, zurücklegen) + Slotwahl mit `count − verplant`; zu wenig Bestand meldet jetzt
-   „fehlt: …" statt still zu scheitern. (Jar 07:37, Dienst-Restart.)
+   `1 jungle_planks + 2 sticks` — beide `planks`-Zutaten zeigten auf denselben 1er-Stack, der zweite
+   PICKUP fand ihn leer. Fix: Zutaten nach Quell-Slot gruppieren (ein PICKUP, alle Rechtsklicks,
+   zurücklegen) + Slotwahl mit `count − verplant`; zu wenig Bestand meldet jetzt „fehlt: …".
+   (Jar 07:37, Dienst-Restart.)
 2. **Fläche lag schief:** x676…680 war an `680/64/−480` Gras auf y64 (Hangstufe) — Fläche auf
    x675…679 verschoben, vorher beide Ebenen per RCON kartiert (y63 Gras, y64 Luft).
 
-**Ehrlich offen:** (a) Wasser fehlt — Eimer braucht 3 Eisen, also erst nach §4; ohne Hydration wächst
-nichts. (b) Nur 1 von 25 Samen. (c) Laufzeit ~33 min statt 20 (2 Mod-Builds + Restart + Craft-Fix).
-**Nächster Lauf:** §3 Samen (Kurzgras in der Umgebung → ~25 seeds) oder direkt §4 Eisen
-(Schacht auf y ≈ 40, 3+ Eisen) — Wasser/Eimer danach.
+**Ehrlich offen:** Wasser (Eimer/3 Eisen), 24 Samen fehlen, Beet ist derzeit Dirt.
+**Laufzeit ~46 min statt 20** (2 Mod-Builds + Restart + Craft-Fix + Hydrations-Gegenprobe).
+**Nächster Lauf:** §4 Eisen (Schacht auf y ≈ 40 vertiefen, 3+ Eisen + Kohle), dann Ofen → Eimer →
+Wasser ins Beet, dann Samen.
