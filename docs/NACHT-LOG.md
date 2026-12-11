@@ -1179,3 +1179,44 @@ Schacht `x701/z−435` bleibt daneben offen. **F-035 erneut bestätigt:** der `/
 Tunnel hob die Südwandzellen `679/64/-488` + `679/65/-488` wieder aus (RCON `air` → *Test passed*);
 beide 17:19 per `/place` als `minecraft:jungle_planks` zurückgesetzt (RCON *Test passed*),
 `bauabnahme` danach wieder nur „Fenster south 0" (F-009) und „Bett fehlt" (F-014) rot.
+
+## 17:15 Lauf: viertes Fenster gesetzt — Haus hat jetzt auf allen vier Seiten Glas (F-009)
+
+**Ziel:** offener P0-Rest am Haus (F-009 „Fenster south 0"). Der Weg war blockiert, weil der
+einzige Sand im Umkreis unter Wasser liegt (F-024/F-040).
+
+**Sand (echter Lauf 17:17–17:20):** `/scan sand` → nächster Treffer `685/61/-502`. Die Zelle
+`685/62/-502` darüber ist eine Wasserquelle (`execute if block … minecraft:water[level=0]` →
+*Test passed*). `/bucket/fill` holte die Quelle (Hand danach `water_bucket`), die Zelle lief aber
+sofort wieder voll — die Nachbarzeile `z=-503` ist auf y62 komplett Wasser. Mit einem
+Dirt-Plug (`/place 685/62/-502`) blieb die Zelle trocken; **gebraucht wurde der Plug nicht**:
+die Sandzelle ließ sich von der Böschung aus per `/mine` abbauen und der Drop wurde aufgesammelt
+(RCON-Inventar `minecraft:sand: 1`). Plug wieder abgebaut (Dirt 40 → 41), Zelle wieder Wasser.
+Ehrlich: die Zelle `686/62/-502` (Gras) ist beim Ausheben Wasser geworden — eine 1×1-Bucht mehr.
+
+**Glas (RCON-belegt):** `/smelt x=679 y=64 z=-492 count=1 item=minecraft:sand
+fuel=minecraft:mangrove_roots` → `{"ok":true,…,"result":"minecraft:glass"}`,
+`/smelt/status` `"1 glass geschmolzen (1 im Inventar)"`, RCON-Inventar `{count: 1, id: "minecraft:glass"}`.
+
+**Fenster:** Südwandzelle `676/65/-488` (der Diorite-Flicken aus F-033) per `/mine` geöffnet,
+`/place … item=minecraft:glass` → `placed 676,65,-488`; RCON
+`execute if block 676 65 -488 minecraft:glass` → *Test passed*. Serverchat gesendet (`ok:true`).
+
+**F-034 erstmals echt belegt:** vor dem Fenster lag das Glas in Rucksack-Slot 35; `/hotbar … slot=0`
+meldete `moved:true`, der Server hielt aber `dirt` (`SelectedItem`). `/place` setzte deshalb Dirt,
+erkannte es und antwortete `{"ok":false,"cleanup":"removed",…}`, die Zelle war danach Luft
+(RCON *Test passed*), Dirt 41. **Ursache des Desyncs = F-039:** `/smelt` ließ `FurnaceScreen`
+offen, serverseitig wurden die Inventar-SWAP-Klicks verworfen; erst Dienst-Neustart (über
+`safe_restart.sh`, vorher `/stop`, weil das Gate `detail=removed …` nicht kannte — F-030) machte
+`/hotbar` wirksam. Danach `SelectedItem {count: 1, id: "minecraft:glass"}`.
+
+**Nebenreparatur (F-023):** der Weg zum Teich hatte die Ostwandzellen `680/64/-491` + `680/65/-491`
+ausgehoben; beide per `/place` als `minecraft:diorite` gesetzt (RCON je *Test passed*).
+Ehrlich: Flicken aus Diorite, kein Plank im Inventar — P2 wie F-033.
+
+**Review (Pflicht):** `bauabnahme --box 674 63 -494 680 67 -488` → **Fenster auf jeder Seite:
+north 1, south 1, west 1, east 1** grün, Wände dicht 0 offene Zellen, Boden/Dach/Licht/Tür/Möbel
+grün; **einziger Rotpunkt „Bett fehlt" (F-014)**. `task_review` identisch, keine schwebenden Blöcke.
+Kein Häkchen bei F-009 (Abnahme verlangt Exit 0). Bett weiter unbaubar: `execute if entity
+@e[type=minecraft:sheep]` → *Test failed* (keine Schafe in der Welt, peaceful).
+**Heute-Neustarts:** +1 (Deploy 17:23).

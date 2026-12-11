@@ -153,6 +153,38 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `bauabnahme`/`task_review --box 674 63 -494 680 67 -488` unverändert: rot nur „Fenster south 0"
       (F-024) und „Bett fehlt" (F-014), keine schwebenden Blöcke, kein Möbel draußen.
       Quelle: Nachtbau 11.12. 16:11.
+      **Cleanup-Pfad 11.12. 17:22 erstmals echt belegt (Desync hergestellt):** Glass lag nach einem
+      `/smelt` in Rucksack-Slot 35; `/hotbar?item=minecraft:glass&slot=0` antwortete `moved:true`,
+      der Server hatte aber weiter `{count: 41, id: "minecraft:dirt"}` in der Hand (RCON
+      `SelectedItem`). `/place x=676 y=65 z=-488 item=minecraft:glass` setzte daraufhin **dirt**,
+      erkannte die Abweichung und antwortete `{"ok":false,"cleanup":"removed","detail":"falsches
+      Item (minecraft:dirt) auf 676,65,-488 gesetzt und wieder abgebaut, 41 im Inventar"}`;
+      RCON `execute if block 676 65 -488 minecraft:air` → *Test passed*, `dirt` blieb 41 (Drop
+      eingesammelt). Kein Fremdblock in der Welt. **Damit ist der Auftrag erfüllt** (Schutz vor
+      falschem Item). Offen bleibt die Ursache des Desyncs: **F-039** (offenes Menü nach `/smelt`).
+      Quelle: Nachtbau 11.12. 17:22.
+
+- [ ] **F-039** (P1) **`/smelt` (und `/use` auf den Ofen) lässt das Container-Menü offen — danach
+      werden Inventar-SWAP-Klicks serverseitig verworfen (Desync-Klasse F-015/F-034).**
+      Beleg 11.12. 17:20: nach `/smelt` stand `/state` `screen: "FurnaceScreen"`; `/hotbar
+      item=minecraft:glass&slot=0` meldete `moved:true` (Client tauscht 35→0), der Server behielt
+      `dirt` in `SelectedItem`, und ein zweiter Aufruf antwortete `item nicht im Inventar`, obwohl
+      RCON `Slot: 35b id: "minecraft:glass"` zeigte. Erst Dienst-Neustart (voller Sync) machte
+      `/hotbar` wirksam (`SelectedItem {count: 1, id: "minecraft:glass"}`), danach `/place` ok.
+      **Auftrag:** jeden Menü-Endpunkt (`/smelt`, `/use`, `/craft`) mit `/close` beenden und im
+      Status `screen:""` melden; `/hotbar` erst `ok:true` liefern, wenn `SelectedItem` serverseitig
+      das gewünschte Item ist. Quelle: Nachtbau 11.12. 17:20.
+
+- [ ] **F-040** (P1) **Wasserzelle über einer Sandzelle lässt sich nicht trockenlegen — der Teich
+      fließt sofort nach; Sand nur unter Wasser erreichbar.**
+      Beleg 11.12. 17:18: `/bucket/fill 685/62/-502` (Quelle, RCON `water[level=0]`) → `water_bucket`,
+      die Zelle war danach wieder `minecraft:water` (Nachbarzeile `z=-503` ist auf y62 komplett Wasser);
+      Dirt-Plug in `685/62/-502` hielt die Zelle trocken (RCON `minecraft:dirt` *Test passed*),
+      aber der Sand darunter (`685/61/-502`) liegt in einer trockenen Kammer, deren Drop nicht
+      erreichbar ist. **Gelungen:** Sandzelle von der Böschung aus per `/mine` abgebaut, der Drop
+      wurde aufgesammelt (`minecraft:sand: 1`, RCON-Inventar) — die Zelle ist jetzt Wasser.
+      **Regel:** Sand nicht „trockenlegen", sondern die oberste Sandzelle direkt abbauen und den
+      Drop beim Aufsteigen einsammeln. Quelle: Nachtbau 11.12. 17:18.
 
 - [x] **F-036** (P1) **`/place` setzt einen Block in die eigene Kopfzelle — der Bot steht danach im Block (F-029-Klasse, Guard greift nicht).**
       Beleg 11.12. 15:32 (RCON): `/state` vorher `pos [679.50, 63.00, -486.30]`; Aufruf
@@ -281,6 +313,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       erlaubt`, danach zwei echte Restarts (13:52:37, 13:53:14) mit identischer Position.
       **Offen:** der Mod sollte ein echtes `busy`-Flag in `/state` liefern (Pfad, Ziel, mine/place-
       Targets), damit der Text nicht als Zustand herhalten muss. Quelle: Nachtbau 11.12. 13:52.
+      **17:23 erneut:** Gate lehnte `detail=\"removed minecraft:dirt at 676,65,-488, 41 minecraft:dirt
+      carried\"` (path=0) ab — erst ein `/stop` (setzt `detail=stopped`) machte den Neustart möglich.
+      Die Detail-Allowlist wächst mit jedem neuen Aktions-Detail; ein `busy`-Flag beendet das.
+      Quelle: Nachtbau 11.12. 17:23.
 
 - [ ] **F-031** (P2) **`motion_report.py` zählt den Join von `[0,0,0]` als 836-Block-Sprung.**
       Beleg 11.12. 13:53:36: `[0.0, 0.0, 0.0] → [676.82, 63.0, -486.43] (idle)` in `--jumps-only`,
@@ -337,6 +373,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** Dig-Pfad auf die Zielzelle begrenzen (F-013 ist damit nicht erledigt, sondern
       schlimmer: der Fehler tritt auch bei `/goto` auf, ohne `/mine`-Aufruf).
       Quelle: Nachtbau 11.12. 12:22–12:31.
+      **Erneut 11.12. 17:24:** nach dem Weg zum Teich (Bot lief aus dem Haus nach `687/63/-502`)
+      waren die Ostwandzellen `680/64/-491` + `680/65/-491` Luft (RCON `execute if block … minecraft:air`
+      → *Test passed*) — wieder der ungefilterte Dig-Pfad beim Verlassen des Hauses. Beide Zellen per
+      Mod-`/place` als `minecraft:diorite` gesetzt (RCON je *Test passed*), `bauabnahme` danach
+      „Wände dicht: 0 offene Wandzellen". **Ehrlich:** Flicken aus Diorite (kein Plank im Inventar),
+      P2-Auftrag wie F-033. Quelle: Nachtbau 11.12. 17:24.
 
 - [ ] **F-024** (P1) **Sand am Teichufer ist Wasserfalle — 0 Sand, Drops weg.**
       `/mine 690/62/-510` und `690/62/-511` (trockene Strandzellen, y63 Luft) → beide Zellen
@@ -488,6 +530,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       wurden `679/64/-494` + `679/65/-494` Luft (F-023-Klasse) — mit `mangrove_planks` wieder
       geschlossen (RCON *Test passed*), Wände dicht 0 offene Zellen.
       Quelle: Nachtbau 11.12. 13:40.
+      **Stand 11.12. 17:25 — 4/4 Fenster grün, nur das Bett fehlt noch:** Südwandzelle
+      `676/65/-488` (war der Diorite-Flicken aus F-033) per `/mine` geöffnet, Glas aus 1 Sand
+      geschmolzen (`/smelt x=679 y=64 z=-492 count=1 item=minecraft:sand fuel=minecraft:mangrove_roots`
+      → `{"ok":true,…,"result":"minecraft:glass"}`, `/smelt/status` `"1 glass geschmolzen"`,
+      RCON-Inventar `{count: 1, id: "minecraft:glass"}`), per `/place` gesetzt:
+      `execute if block 676 65 -488 minecraft:glass` → *Test passed*. `bauabnahme` jetzt
+      „Fenster auf jeder Seite: north 1, south 1, west 1, east 1" grün. **Rot bleibt allein
+      „Bett fehlt" (F-014)** — deshalb kein Häkchen. Quelle: Nachtbau 11.12. 17:25.
 
 - [ ] **F-010** (P1) **`/smelt` kann nur Eisen — Glas für die Fenster (F-009) ist unbaubar.**
       `ConnectorClient.planSmelt` liest fest `minecraft:raw_iron` (Slot 0) und `minecraft:coal`

@@ -1813,6 +1813,11 @@ Regel: Stufen **nie** über eine Zellenliste abnehmen, sondern je Stufe `execute
 prüfen (*Test failed* = Auflage da); fehlt sie, ist es ein Schacht und braucht eine Kardinal-Treppe.
 Ein `MAX_DROP`-Fix macht daraus nur einen Einbahn-Abstieg (4-Block-Fall), nie einen Aufstieg.
 
+## 2026-12-11 · Offenes Container-Menü macht jeden Inventar-SWAP zum Client-Märchen
+Nach `/smelt` blieb `screen=FurnaceScreen`; `/hotbar` meldete `moved:true`, der Server behielt aber das alte
+Item in der Hand (`SelectedItem` per RCON) und verwarf den SWAP. Regel: Menü-Endpunkte enden mit `/close`
+und `screen:""`; vor `/place` `SelectedItem` per RCON prüfen (F-039).
+
 ## 2026-12-11 · `/goto` gräbt sich durch die eigene Haustür-Wand
 Ein `/goto` von innen nach draußen meldete `/state` `digging 679,65,-488` / `digging 679,64,-488` — die
 Südwand war danach an beiden Zellen Luft (RCON *Test passed*). Dieselben Zellen waren schon in F-035
