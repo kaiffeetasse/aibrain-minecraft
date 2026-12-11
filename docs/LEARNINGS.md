@@ -3,6 +3,14 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Offenes Container-Menü ist kein Hand-Desync mehr
+
+- **Erkenntnis:** Bei offenem `CraftingScreen` (`/use` auf die Werkbank → `menu: CraftingMenu`) änderte
+  `/hotbar?item=minecraft:crafting_table&slot=0` den Server-Handslot mit: RCON `SelectedItem` ging von
+  `stone` auf `crafting_table` — `setSelectedSlot` synchronisiert also auch bei offenem Menü.
+- **Regel:** Für einen echten `/place`-Cleanup-Test (F-034) reicht „Menü offen + `/hotbar`" nicht; den
+  Desync anders erzeugen oder den Cleanup über einen absichtlichen Item-Tausch im selben Tick provozieren.
+
 ## 2026-12-11 · „Drop verloren" war Vanilla: `stone` droppt `cobblestone`, und der Drop lag im Block darunter
 
 - **Erkenntnis:** `/mine` auf einen gesetzten `stone`-Block senkte `stone` 2 → 2/3 wie erwartet, aber

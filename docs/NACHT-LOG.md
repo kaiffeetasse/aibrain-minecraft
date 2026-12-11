@@ -1068,3 +1068,25 @@ Möbel draußen. **Kein Häkchen in BAUKASTEN**, weil keine Bau-Regel neu grün 
 keine Item-Entity im 16er-Radius — F-037-Klasse); Inventar `stone` 2 → 1, `dirt` 40 → 39.
 Nächster Schritt: unverändert F-034 (Cleanup-Test über offenes Container-Menü), danach §4
 (Eimer → Lava → Obsidian; Feuerzeug steht seit 14:23).
+
+## Lauf 11.12. 16:11–16:40 · F-034: Desync-Weg über offenes Menü ausgeschlossen
+
+**Vorab:** `OFFEN.md` geprüft — offene P0 (F-009 Fenster Süd, F-014 Bett) sind weiter materialblockiert:
+kein Schaf in 512 Blöcken (`execute if entity @e[type=minecraft:sheep,distance=..512]` → *Test failed*),
+Sand nur unter Wasser (F-024). Deshalb der oberste offene P1-Punkt: F-034 (Cleanup-Pfad ungetestet).
+
+**Versuch, den Desync zu erzeugen:** Werkbank platziert (`/place 682 65 -487` → `ok:true`, RCON
+`execute if block 682 65 -487 minecraft:crafting_table` → *Test passed*), geöffnet (`/use` →
+`menu: CraftingMenu`, `/state` `screen: "CraftingScreen"`), dann `/hotbar?item=minecraft:crafting_table&slot=0`.
+Ergebnis: RCON `SelectedItem` wechselte `stone` → `crafting_table` — der Slot-Wechsel synchronisiert
+trotzdem, also **kein Desync, kein Cleanup-Test**. Festgehalten in `LEARNINGS.md`.
+
+**Aufgeräumt (ehrlich):** zwei Werkbänke standen draußen (`682/65/-487` Luft/Gras, `681/65/-487` vorher
+eine Ranke), beide per `/mine` zurückgebaut, Drops eingesammelt; RCON `execute if block 681 65 -487
+minecraft:air` und `682 65 -487 air` → *Test passed*; Inventar `crafting_table` 2 → 0 → **2**,
+keine Item-Entität mehr im 16er-Radius.
+
+**Review:** `task_review`/`bauabnahme --box 674 63 -494 680 67 -488` → Exit 1, rot unverändert nur
+„Fenster south 0" (F-024) und „Bett fehlt" (F-014); Wände dicht, keine schwebenden Blöcke, kein Möbel draußen.
+**Kein Häkchen in BAUKASTEN** (keine Bau-Regel neu grün). F-034 bleibt offen und ist in `OFFEN.md`
+mit Datum/Belegen ergänzt.

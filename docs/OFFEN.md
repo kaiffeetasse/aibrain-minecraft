@@ -83,6 +83,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Nebenfund:** `/place?item=` sieht nur Hotbar-Slots 0–8 — liegt das Item im Rucksack, kommt
       `{"ok":false,"detail":"item not in hotbar"}` (heute 2× passiert); vorher `/hotbar`/`/swap`.
       Quelle: Nachtbau 11.12. 15:09.
+      **Stand 11.12. 16:35 — Desync-Weg über offenes Menü geschlossen, Cleanup weiter ungetestet:**
+      Werkbank vor dem Bot platziert und geöffnet (`/use 682 65 -487` → `{"ok":true,"menu":"CraftingMenu"}`,
+      `/state` `screen: "CraftingScreen"`). Danach `/hotbar?item=minecraft:crafting_table&slot=0`
+      (`moved:false`) — RCON `data get entity SuperAnii SelectedItem` wechselte von `stone` auf
+      `{count: 1, id: "minecraft:crafting_table"}`: `setSelectedSlot` synchronisiert **auch bei offenem
+      Container-Menü**, ein Hand-Desync entsteht so nicht. **Der Cleanup-Pfad ist damit weiterhin nicht
+      belegt** (kein falsches Item in der Welt erzeugt).
+      **Ehrlich:** beim Aufbau standen 2 Werkbänke außerhalb des Hauses (`682/65/-487`, `681/65/-487`);
+      beide per `/mine` wieder abgebaut, Drops eingesammelt (keine Item-Entity im 16er-Radius, Inventar
+      `crafting_table` 2 → 0 → **2**), RCON `execute if block 681 65 -487 minecraft:air` und `… 682 …`
+      → *Test passed*. Die Zelle `681/65/-487` trug vorher eine **Ranke** (ersetzbar, jetzt Luft) —
+      kein Blockverlust, aber der Bewuchs dort ist weg.
+      `bauabnahme`/`task_review --box 674 63 -494 680 67 -488` unverändert: rot nur „Fenster south 0"
+      (F-024) und „Bett fehlt" (F-014), keine schwebenden Blöcke, kein Möbel draußen.
+      Quelle: Nachtbau 11.12. 16:11.
 
 - [x] **F-036** (P1) **`/place` setzt einen Block in die eigene Kopfzelle — der Bot steht danach im Block (F-029-Klasse, Guard greift nicht).**
       Beleg 11.12. 15:32 (RCON): `/state` vorher `pos [679.50, 63.00, -486.30]`; Aufruf
