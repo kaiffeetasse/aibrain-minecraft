@@ -31,6 +31,9 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
 
 - **Wichtig:** `/inventory` der Mod ist unzuverlässig (zeigte 3 Planks als 1, Cobblestone als 0).
   Wahrheit nur per RCON `data get entity SuperAnii Inventory`.
+- **Wichtig:** auch das **Hand-Item** kann client-/serverseitig auseinanderlaufen. Vor jedem `/mine`
+  mit Werkzeugpflicht: RCON `data get entity SuperAnii SelectedItem` prüfen, sonst droppt der Block
+  nichts (07:1x: 2× coal_ore verpufft, weil serverseitig Planks in der Hand lagen).
 - **Wichtig:** `/job` mit `block=minecraft:stone` scheitert („job failed: 0/10") auch direkt neben
   Stein; einzelne `/mine`-Aufrufe funktionieren. Job-Pfad prüfen.
 - Beweis: Inventar enthält `wooden_pickaxe` / `stone_pickaxe`; Serverchat „Fertig: …"
@@ -95,7 +98,19 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       3. `scripts/log_gather.py` (neu) ersetzt den 9er-Radius-Scan von `log_probe.py` — 5.300
          `/block`-Aufrufe brauchten >180 s; gezielte Kandidaten + y−1-Stellplatz fanden die
          Rankenstämme sofort (3+2 Stämme in ~4 min).
-- [ ] Fackeln innen (Kohle aus Stein? sonst weglassen)
+- [x] Fackeln innen (Kohle aus Stein? sonst weglassen)
+      **07:12 FERTIG, 3/3 per RCON belegt:** `execute if block <x> 64 <z> minecraft:wall_torch`
+      → passed für `675/64/-492` (Westwand), `679/64/-490` (Ostwand), `676/64/-493` (Nordwand).
+      Serverchat „Innen brennen jetzt drei Fackeln …". Kohle kam aus dem Erzgang direkt unter dem
+      Pad bei `669…670 / 57…58 / -486…-488` (Client-`/scan` block=coal_ore: 179 Blöcke im 32er-Radius,
+      höchstes y=58). 2 Kohle gemint, 1 davon + 1 Stick → `/craft torch` = 4 Fackeln; 3 verbaut, 1 übrig.
+      **Der eigentliche Blocker war wieder ein Desync:** die ersten beiden `coal_ore` wurden abgebaut
+      (Server: air) und **fielen weg** — der Server hatte `jungle_planks` in der Hand
+      (RCON `data get entity SuperAnii SelectedItem`), nicht die Spitzhacke. Ohne passendes Werkzeug
+      droppt `coal_ore` nichts (Dirt/Mud droppen immer — deshalb fiel es nicht auf). Nach
+      `/hotbar?item=minecraft:stone_pickaxe` + RCON-Gegencheck von `SelectedItem` kam sofort Kohle.
+      → **Regel: vor jedem `/mine` per RCON prüfen, was der Server als Hand-Item sieht.**
+      Mod-Fähigkeit ergänzt (Jar 07:02): Rezept `minecraft:torch` (Slot 0 Kohle/Holzkohle, Slot 3 Stick).
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`

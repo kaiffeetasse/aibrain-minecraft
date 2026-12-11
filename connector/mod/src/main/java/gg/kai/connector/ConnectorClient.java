@@ -803,6 +803,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			case "planks" -> id.endsWith("_planks");
 			case "stick" -> id.equals("minecraft:stick");
 			case "cobblestone" -> id.equals("minecraft:cobblestone");
+			case "coal" -> id.equals("minecraft:coal") || id.equals("minecraft:charcoal");
 			default -> id.equals("minecraft:" + kind);
 		};
 	}
@@ -828,6 +829,11 @@ public final class ConnectorClient implements ClientModInitializer {
 			case "minecraft:stone_pickaxe" -> {
 				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "cobblestone"});
 				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
+			}
+			// Fackel: Kohle oben (Slot 0), Stick darunter (Slot 3) -> 4 Fackeln.
+			case "minecraft:torch" -> {
+				plan.add(new Object[]{0, "coal"});
+				plan.add(new Object[]{3, "stick"});
 			}
 			case "minecraft:stone_sword" -> {
 				plan.add(new Object[]{0, "cobblestone"});

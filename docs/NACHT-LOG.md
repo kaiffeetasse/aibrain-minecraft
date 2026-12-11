@@ -413,3 +413,37 @@ Stamm darüber weg war. Nicht isoliert geprüft.
 **Ehrlich:** Der Lauf dauerte ~45 min statt 20 (Mod-Build + Restart + 3 Fehlversuche am Dach).
 Fackeln innen und §3 Farm sind unangetastet; Holz für Fackeln fehlt ohnehin (keine Kohle).
 **Nächster Lauf:** §3 Farm (Fläche 5×5, Wasser, Samen) — dann §4 Portal.
+
+## 06:56–07:12 Lauf: Fackeln innen stehen (3/3 per RCON) — Hand-Item-Desync als Drop-Killer
+
+Ziel: §2 „Fackeln innen" (letzter offener Punkt im Haus). **Erreicht.**
+
+**Belege (RCON, live 07:11):** `execute if block <x> 64 <z> minecraft:wall_torch` → „Test passed" für
+`675/64/-492`, `679/64/-490`, `676/64/-493`. Serverchat „Innen brennen jetzt drei Fackeln …".
+Inventar (RCON): torch 1, coal 1, stick 4, cobblestone 10, stone_pickaxe (damage 5), dirt 24,
+jungle_planks 1, jungle_door 2, oak_planks 3, mud 2, oak_sapling 2, wooden_sword/-pickaxe 1.
+
+**Ablauf:** Client-`/scan block=minecraft:coal_ore radius=32` → 179 Blöcke, höchstes y=58, direkt unter
+dem Pad (`669…670 / 57…58 / -486…-488`). Von oben 2 Blöcke aufgeschürft (mud/dirt/stone), dann 2×
+coal_ore gemint. 1 Kohle + 1 Stick → `/craft torch` = 4 Fackeln (Mod-Rezept neu, Jar 07:02,
+Dienst-Restart), 3 als `wall_torch` an West/Ost/Nordwand gesetzt (`/place` mit Stellposition 2 Blöcke
+innen), 1 Fackel übrig.
+
+**Echte Fehler/Ursachen:**
+1. **Hand-Item-Desync:** die ersten beiden coal_ore wurden abgebaut (Server danach air) und **fielen
+   weg** — RCON `SelectedItem` zeigte `jungle_planks`, nicht die Spitzhacke. coal_ore braucht ein
+   Pickaxe zum Droppen; Dirt/Mud droppen immer, deshalb unauffällig. Nach `/hotbar` + RCON-Gegencheck
+   kam sofort Kohle (2 Stück).
+2. **`/mine` funktioniert auch auf Distanz** (9 Blöcke getestet, Server ändert den Block), aber der
+   Bot läuft dabei zum Ziel — dabei ist er in den eigenen 1×1-Schacht gefallen (y57) und kam nicht
+   mehr heraus („no path"). Ausstieg per erlaubtem Admin-`tp` (Infrastruktur, kein Material).
+   **Offen/Mod:** Sprung aus 1×1-Loch (6 hoch) fehlt im Pathfinder; echter Treppenabstieg wäre
+   besser als senkrecht schürfen.
+3. `/block` (Client) lief dem Server nach: coal_ore noch „da", obwohl RCON schon air meldete — nur
+   RCON zählt.
+
+**Ehrlich offen:** House komplett (Boden, Wände, Tür, Dach, 3 Fackeln) — §3 Farm und §4 Portal
+unangetastet. Laufzeit ~16 min inkl. Mod-Build/Restart.
+**Nächster Lauf:** §3 Farm 5×5: Hacke craften, Fläche am Wasser (Wasser ab x672/z−490 direkt westlich
+des Hauses) anlegen, Samen aus Kurzgras, pflanzen. Beweis: `execute if block … minecraft:water` +
+3× `minecraft:wheat`.
