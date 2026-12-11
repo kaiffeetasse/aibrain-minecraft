@@ -64,3 +64,12 @@
 - Tracks Kern/Produkt/Research unverändert `state=paused`, `enabled=false`, `paused_at=00:26:23` → 7 h 10 min; Research-Lauf 05:20 endgültig ausgefallen (letzter 10.12. 21:21).
 - Nachtbau war diesmal der Lock-Halter: Lauf `361abe754d5c` 07:22:48 → 07:35, `track=core`, nachweislich aktiv (RCON-Chat `<SuperAnii>` „Beet ist fertig: 5x5 … 25 von 25") → der 07:22-Lock war korrekt belegt, kein Leck. Nach Laufende `cron_lock.py status` → `{"locked": false}`, Lock frei, danach Commit `2b3ea66` (Beet 5x5, 25/25 RCON; Hoe-Rezept).
 - Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii", `aibrain-client.service active`, `main` = `2b3ea66`.
+
+## 2026-12-11 19:32 — P1: Client seit 19:21 nicht mehr im Spiel, Reconnect-Schleife (0/10 online)
+
+- `state/restart.jsonl`: 19:21:51 Restart `"F-045/F-046 bucket fix"` (vorher `detail=arrived … pos=[652.7, 32.0, -492.5]`), `restart_done` 19:23:52 mit `"after": "nicht im Spiel"` — seither **kein Join**.
+- Seit 19:22 durchgehend ~3 Verbindungsversuche/Minute ohne Abschluss: `journalctl -u aibrain-client --since '19:20' | grep -c 'Loaded [0-9]* advancements'` = **0**; letzte Zeilen `19:30:08 / 19:30:29 / 19:30:49 / 19:31:10 / 19:31:30 / 19:31:51 Connecting to mc.kai.gg, 25565`. Kein `Disconnected`/`Exception` im Journal — der Join scheitert stumm, der Prozess läuft weiter (`aibrain-client.service active since 19:29:48`).
+- RCON: `list` → `There are 0 of a max of 10 players online:` (19:31 und 19:32) → Bot offline ~10 min.
+- Server selbst gesund: `/`=200, `/api/defaults`=200 (`gameHost: mc.kai.gg`), `mc_protocol_matrix.py` 778 `accepted` (1/4) — Fehler liegt clientseitig, zeitlich zusammenfallend mit dem Jar-Wechsel `b7910b2` (19:13:40) / `461e413` (19:30:12, Eimer/Wasser+Lava). Ursache damit Verdacht (Client-Jar), nicht belegt.
+- F-017 weiter: `starts_today=65`, neue Starts 19:21:52 und 19:29:48 (beide Deploy-Klasse). Kein Rollback/Neustart durch den Watchdog — das entscheidet der Kern-Track.
+- Register `docs/OFFEN.md` unauffällig: 32 offene Einträge, keine Quelle älter als 11.12.
