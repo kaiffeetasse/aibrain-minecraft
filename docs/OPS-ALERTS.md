@@ -49,3 +49,10 @@
 - Fortschritt kommt ausschließlich vom Nachtbau: Commit `511b04d` (04:47, Wände 3 hoch bis 61/70, Türöffnung mit Dschungeltür, RCON-belegt), davor `7b13829` (04:12, Fundament-Ring 7x7).
 - Lock-Lage diesmal sauber: `cron_lock.py status` → `{"locked": false}`; Watchdog-Lock für diesen Eintrag per `acquire --track watchdog --ttl 600` geholt, Doku war im 04:30-Lauf noch durch fremden `core`-Lock blockiert.
 - Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii", Arbeitsbaum sauber, keine unpushed Commits.
+
+## 2026-12-11 05:31 — 9. Fehlschlag; Zustellung intermittierend (1 Erfolg um 03:50); Tracks seit 5h05m pausiert
+
+- `deliveries.db`: 05:19:06 `failed`, `error="Unknown or unregistered plugin platform: webui"` → 9 Fehlschläge heute, aber um 03:50:49 **einmal `delivered`** bei identischem `owner_pid`/`owner_process_id` (2061540/a4e0e6e3). Die Registrierung von `webui` ist also nicht dauerhaft weg, sondern flattert (Race beim Prozess-Start); reproduzierbar scheitern bleibt die Regel. Job `361abe754d5c` `last_status=delivery_failed`, nächster Lauf 05:34.
+- Tracks Kern/Produkt/Research unverändert `state=paused`, `enabled=false`, `paused_at=00:26:23`, `paused_reason=null` (~5 h 05 min), `next_run_at` 00:36/00:30/05:20 alle überfällig. Research-Lauf 05:20 ist damit ausgefallen (letzter Research-Lauf 10.12. 21:21).
+- Fortschritt weiter nur vom Nachtbau: Commit `a17d935` (05:1x, Wände 3 hoch komplett 64/64, Tür steht, Mod-Slotmapping gefixt, RCON-belegt) — Haus bis auf 6 Wandblöcke fertig.
+- Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii", Lock vorher frei, Arbeitsbaum sauber.
