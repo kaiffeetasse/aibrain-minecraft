@@ -79,7 +79,11 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       **Gelernt:** `/inventory` und Client-Inventar können lügen; nach Inventar-Desync hilft
       Dienst-Restart (voller Sync) oder ein akzeptierter Container-Klick.
 
-- [ ] Dach flach aus Planks (oder Treppen), Lücke für Eingang
+- [~] Dach flach aus Planks (oder Treppen), Lücke für Eingang
+      **06:05 offen, 0/49.** Mod-Fähigkeit `supportHit()` (Nachbar als Klickfläche) gebaut+deployt,
+      aber unbewiesen; Material reicht nicht (19 Planks + 3 Logs = 31 < 49). Bauordnung Pflicht:
+      Ring y67 zuerst (Auflage = Wandplanks y66), dann 5×5 nach innen. Holz: `scripts/log_probe.py`
+      (Ranken zählen als passable). Beweis: 49× `execute if block <x> 67 <z> minecraft:jungle_planks`.
 - [ ] Fackeln innen (Kohle aus Stein? sonst weglassen)
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);

@@ -31,6 +31,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -526,6 +527,14 @@ public final class ConnectorClient implements ClientModInitializer {
 			found.add(pos.immutable());
 		}
 		found.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
+		// Jungle trunks are 10+ blocks tall: the canopy is unreachable without scaffolding,
+		// the base is not. A player chops the lowest trunk block first and works upward.
+		if (blockId.endsWith("_log") || blockId.endsWith("_wood")) {
+			found.sort((a, b) -> {
+				int byY = Integer.compare(a.getY(), b.getY());
+				return byY != 0 ? byY : Double.compare(a.distSqr(center), b.distSqr(center));
+			});
+		}
 		return found;
 	}
 
@@ -1235,7 +1244,7 @@ public final class ConnectorClient implements ClientModInitializer {
 						lastDetail = "placing at " + coords(placeTarget);
 					}
 				} else if (++placeSneakTicks >= SNEAK_TICKS) {
-					BlockHitResult hit = new BlockHitResult(center, Direction.UP, placeTarget.below(), false);
+					BlockHitResult hit = supportHit(client.level, placeTarget, center);
 					client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
 					keyShift.setDown(false);
 					placeCheck = placeTarget;
@@ -1535,6 +1544,29 @@ public final class ConnectorClient implements ClientModInitializer {
 		double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 		player.setYRot((float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f);
 		player.setXRot((float) (-Math.toDegrees(Math.atan2(delta.y, horizontal))));
+	}
+
+	/**
+	 * Placement needs a solid support to click on. Pillar placement clicks the block
+	 * below (face UP). For a flat roof that block is AIR under the inner cells, so a
+	 * player clicks the neighbouring block instead — same click, different face.
+	 * Returns the hit to send for {@code target}; the block below wins when solid.
+	 */
+	private static BlockHitResult supportHit(Level level, BlockPos target, Vec3 center) {
+		BlockPos below = target.below();
+		if (level != null && !level.getBlockState(below).canBeReplaced()) {
+			return new BlockHitResult(center, Direction.UP, below, false);
+		}
+		if (level != null) {
+			for (Direction d : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.UP}) {
+				BlockPos n = target.relative(d);
+				if (!level.getBlockState(n).canBeReplaced()) {
+					return new BlockHitResult(center, d.getOpposite(), n, false);
+				}
+			}
+		}
+		// Nothing to click: keep the old behaviour so the error message stays honest.
+		return new BlockHitResult(center, Direction.UP, below, false);
 	}
 
 	private static void releaseKeys(Minecraft client) {

@@ -346,3 +346,34 @@ Fehlerfall jetzt den Block, der tatsächlich in der Zelle steht (hat die Türen 
 **Nächster Lauf:** §2 Dach flach aus Planks mit Eingangslücke (6 Planks im Inventar — reicht nicht für
 7×7 = 49; erst Holz nachlegen: Stammspitze 680/66…73/−487 bzw. `/job mine jungle_log`), dann Fackeln;
 danach §3 Farm (Samen fehlen noch).
+
+## 05:35–06:05 Dach-Versuch (ehrlich: NICHT fertig)
+Ziel war §2 „Dach flach aus Planks". Ergebnis: **0/49 Dachzellen**, weil das Holz fehlt.
+
+**Was wirklich passiert ist:**
+- Holz-Job auf `jungle_log` (rad 24/32): 186–398 Ziele, aber der Bot blieb an der Krone hängen
+  („Ziel nicht erreichbar (670,68,-487)") — Dschungelstämme sind 10+ hoch, die Krone ist ohne
+  Gerüst nicht erreichbar, der Boden schon. 3 Läufe, zusammen **3 Stämme** (vorher 2), Job danach gestoppt.
+  Mod-Fix gebaut + deployt: Job sortiert Logs jetzt **nach y aufsteigend** (Basis zuerst) —
+  Verhalten im Lauf noch nicht bestätigt, weil die Basisstellen von Ranken umgeben sind.
+- `scripts/log_probe.py` (neu): probt `/block` im 9er-Radius, geht neben den Stamm und `/mine`.
+  Erster Lauf: 0 Treffer, weil nur `air` als Stellplatz akzeptiert wurde — **Ranken sind passable,
+  aber nicht air**. Fix: `passable` + fester Block darunter. Zweiter Lauf: 1 Stamm gemined (669/64/-482).
+- Mod-Fix `supportHit()` gebaut + deployt (Jar 05:46): `/place` klickt nicht mehr stur die Zelle
+  darunter (UP), sondern nimmt den nächsten festen Nachbarn (N/S/W/E/UP) als Klickfläche.
+  **Grund:** ein flaches 7×7-Dach auf y67 hat unter den 5×5 Innenzellen Luft; ein echter Spieler
+  klickt die Nachbarplanke. Erster Test auf einer **mittleren** Innenzelle (677/67/−491) schlug fehl
+  („dort: air") — korrekt, denn dort gibt es noch keinen Nachbarn. Reihenfolge muss sein:
+  **erst den Ring über den Wänden (y66 Planks als Auflage), dann schichtweise nach innen.**
+  Unbewiesen, gehört als Erstes in den nächsten Lauf.
+
+**Stand Inventar (RCON-verifiziert 06:0x):** jungle_planks 19, jungle_log 3, oak_planks 3,
+cobblestone 7, stick 5, jungle_door 2, Werkzeuge 3. → 19+12 = 31 Planks möglich, **49 nötig**.
+Material fehlt also um 18 Planks (≈5 Stämme).
+
+**Nächster Lauf (Reihenfolge):**
+1. `scripts/log_probe.py` mit dem passable-Fix auf die Ranken-Stämme ansetzen (669/64…66/−482, 671/67-68/−487 u.a.),
+   Ziel ≥ 6 Stämme → craften auf ≥ 49 Planks.
+2. `scripts/roof.py` (noch zu schreiben): y67, **Ring x674…680/z−494…−488 zuerst** (Auflage y66 = Wandplanks),
+   dann 5×5 nach innen; je Zelle `/place`, Beweis `execute if block … jungle_planks`.
+3. Erst dann Fackeln/Farm. Kein Dach behaupten, solange 49/49 nicht per RCON passed sind.
