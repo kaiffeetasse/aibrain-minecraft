@@ -598,3 +598,40 @@ x675…679 / z−481…−478. Nächster Lauf: neue Hacke, Beet-Geometrie final 
 Fläche x675…679 / z−481…−479, Wasser = Teich-Überlauf, oder Überlauf sauber aufstauen), dann Samen.
 **Laufzeit ~100 min** (über dem 20-min-Budget — Abbruch erfolgte erst nach dem Hackenbruch).
 Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.
+
+## 09:24–09:40 Lauf: §3 Farm haltbar — Wasserquelle in der Mitte, 24/24 Farmland (RCON-belegt)
+
+Ziel: §3 „Fläche 5×5 als Farmland" endlich **haltbar** machen. Seit 08:39 war belegt: ohne Wasser
+revertiert Farmland nach <90 s zu Dirt; der alte Beetplatz lag unter dem Teich-Überlauf.
+
+**Gelände sauber vermessen (`scripts/field_map.py`, neu):** Raster über `execute if block` auf einer
+RCON-Verbindung (macht sonst hunderte Verbindungen). Befund: der Teich-Überlauf steht auf
+`676…677 / y64 / z−483…−482` (5 Wasserzellen, `level=8`), das alte 5×5 (`z−484…−480`) liegt darunter.
+Die einzige durchgehend flache y63-Fläche ist `x675…679 / z−481…−477`, wenn man die Hangstufe
+`z−477` (Oberfläche y64) abträgt.
+
+**Gemacht (nur Mod-API, kein `/give`, `/setblock`, `/fill`, kein Pixel-Klicken):**
+1. Neue Holz-Hacke (die alte war zerbrochen): Tisch `673/62/−488` per `/use` geöffnet, dann
+   `/craft` aus 2 `oak_planks` + 2 `stick` → RCON `wooden_hoe`. **Gelernt:** ohne offenes
+   `CraftingMenu` antwortet `/craft` mit `crafting_table_noetig` — Nähe allein reicht nicht.
+2. 5 Blöcke Hangstufe `675…679 / 64 / −477` + 2 Grasblöcke am Ostrand `678…679 / 64 / −479`
+   per `/mine` abgetragen (je RCON `air` „Test passed").
+3. Eimer am Pond-Quellblock `672/62/−493` gefüllt (`/bucket/fill`, RCON `SelectedItem` =
+   `water_bucket`), Beet-Mitte `677/63/−479` ausgehoben, `/bucket/empty` dort.
+   **Wichtig: diesmal `water[level=0]`** (Quelle, kein Rinnsal wie beim Teichrand-Versuch).
+4. `scripts/farm.py --x 675 679 --z -481 -477 --y 63` → erst 22/24, weil der Ostrand noch die
+   y64-Grasblöcke hatte; nach deren Abbau die 2 Nachzügler per `/use` → **24/24**.
+5. 2 `wheat_seeds` (der ganze Bestand) per `/use` auf `675/64/−481` und `676/64/−481` gepflanzt.
+
+**Belege (RCON, live):**
+- `execute if block <x> 63 <z> minecraft:farmland` → **24/24 „Test passed"** (25. Zelle = Wasser)
+- **nach 125 s erneut geprüft: weiterhin 24/24** — Farmland hält jetzt
+- `execute if block 677 63 -479 minecraft:water[level=0]` → „Test passed"
+- 2× `execute if block … minecraft:wheat` → „Test passed"
+- Inventar Danach: `wooden_hoe` (damage 14), `bucket`, 36 Dirt, 14 Cobble, 21 Diorit, 1 Torch,
+  2 `jungle_door`; `wheat_seeds` = 0 (verpflanzt)
+
+**Ehrlich offen:** 22 Beet-Zellen sind leer, es sind **keine Samen** mehr im Inventar →
+nächster Lauf: `short_grass`/`tall_grass` im Umfeld per `/scan` finden, abbauen, Drops einsammeln
+(Kurzgras droppt `wheat_seeds` mit 1/8). Danach 22× pflanzen. §4 (Kies/Flint → Feuerzeug) steht
+weiter aus. Laufzeit ~16 min.

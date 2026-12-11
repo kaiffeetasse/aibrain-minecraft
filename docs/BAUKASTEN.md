@@ -116,8 +116,31 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `execute if block <tür> minecraft:oak_door`
 
 ## 3. Farm (5×5, Weizen)
-- [ ] Fläche 5×5 als Farmland anlegen: Gras/Erde mit Hacke bearbeiten
-      **07:48 technisch gekonnt, aber NICHT haltbar (ehrlich):** Eggen funktioniert — 25/25 Zellen
+- [x] Fläche 5×5 als Farmland anlegen: Gras/Erde mit Hacke bearbeiten
+      **09:32 FERTIG und HALTEND, 24/24 per RCON belegt:** Feld = **x675…679 / z−481…−477 auf y63**
+      (5×5, Wassersäule in der Mitte `677/63/−479`). Nach dem Eggen `execute if block <x> 63 <z>
+      minecraft:farmland` → **24 von 24** (25. Zelle ist Wasser) „Test passed"; **nach 125 s erneut
+      geprüft: weiterhin 24/24** — das ist der Gegenbeweis zum alten Befund „ohne Wasser nach <90 s
+      wieder dirt". Serverchat per `/chat` gesendet (`ok:true`): „Das Beet steht: 5x5 Farmland mit
+      Wasserquelle in der Mitte, zwei Weizen gepflanzt."
+      **Warum diese Fläche:** das alte 5×5 (z−484…−480) liegt unter dem Teich-Überlauf
+      (`676…677 / y64 / z−483…−482`) — Zellen mit Wasser **über** sich lassen sich nicht eggen.
+      `z−477` war Hangstufe (Oberfläche y64) → 5 Blöcke (`675…679 / 64 / −477`) per `/mine` abgetragen;
+      am Ostrand lagen zusätzlich 2 Grasblöcke auf y64 (`678…679 / 64 / −479`), ebenfalls weg.
+      **Neue Hacke:** die alte war zerbrochen; aus 2 `oak_planks` + 2 `stick` am Tisch `673/62/−488`
+      gecraftet (RCON `wooden_hoe`, damage 14 nach 26 Nutzungen). Der Tisch muss per `/use` geöffnet
+      sein, sonst antwortet `/craft` mit `crafting_table_noetig` — der Mod prüft `CraftingMenu`.
+      Werkzeug: `scripts/farm.py` (skip Wasser/Plantagen) + **neu** `scripts/field_map.py`
+      (Geländekarte per RCON `execute if block`, eine Verbindung).
+- [x] Wasserquelle in die Mitte (Eimer) oder an bestehendes Wasser grenzen
+      **09:31 FERTIG, per RCON belegt:** Wasser **als Quelle**, nicht als Rinnsal —
+      `execute if block 677 63 -479 minecraft:water[level=0]` → „Test passed" (vorher war der Eimer-
+      Eintrag am Teichrand in den Überlauf gelaufen und las `level=8`).
+      Ablauf: Eimer am Pond-Quellblock `672/62/−493` gefüllt (`/bucket/fill` → `water_bucket`,
+      RCON `SelectedItem`), Beet-Mitte `677/63/−479` per `/mine` ausgehoben (RCON `air`),
+      `/bucket/empty` dort → `water[level=0]`, Eimer danach wieder leer (`bucket`).
+      Hydrierung deckt 5×5 (Radius 4), deshalb hält das Farmland jetzt (siehe oben, 125-s-Test).
+      **Historie (überholt):** **07:48 technisch gekonnt, aber NICHT haltbar (ehrlich):** Eggen funktioniert — 25/25 Zellen
       x675…679 / z−484…−480 (y63) waren `minecraft:farmland` (RCON „Test passed"), Serverchat
       „Beet ist fertig …". **Aber ohne Wasser ist das Farmland nach <90 s wieder `dirt`** (07:58
       gemessen: 3 Zellen frisch geeggt → +90 s alle drei `dirt`; 07:57 waren von 25 nur noch 9
@@ -142,8 +165,7 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
          (Hangstufe, RCON) → Fläche auf x675…679 verschoben.
       **Nebenbei:** beim Kurzgras-Abbau 1 `wheat_seeds` gedroppt (Inventar Slot 10) — 24 fehlen.
       **Regel gelernt:** Eggen ohne Wasser ist verlorene Arbeit; erst Wasser, dann Hacke.
-- [ ] Wasserquelle in die Mitte (Eimer) oder an bestehendes Wasser grenzen
-      **Blocker:** Eimer braucht 3 Eisen → §4. Ohne Wasser hält kein Farmland (siehe oben).
+      **Historie (überholt):** **Blocker:** Eimer braucht 3 Eisen → §4. Ohne Wasser hält kein Farmland (siehe oben).
       **09:0x Eimer-Füllen gelöst (Mod):** `/bucket/fill?x=&y=&z=` und `/bucket/empty?x=&y=&z=`
       (Jar 08:52 deployt). Ursache des alten Fehlschlags: `BucketItem` füllt/leert nur in
       `Item.use()` per **eigenem** Raycast; `/use` (`useItemOn`) läuft nie in diese Logik.
@@ -151,20 +173,18 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       (`gameMode.useItem`). Beleg: `bucket → water_bucket` (RCON `SelectedItem`),
       Ausgießen in `677/63/−482` → RCON `execute if block 677 63 -482 minecraft:water` „Test passed",
       danach wieder `bucket`.
-      **Aber: das Beet liegt an einem Teich-Überlauf.** Bei `676…677 / y64 / z−484…−482` läuft
-      Wasser aus dem Teich (z−485…−488, y63) über die Nordkante; vier Beet-Zellen haben dadurch
-      Wasser **über** sich und lassen sich nicht eggen (Hacke: „pass" beim Client, kein Farmland).
-      Die Zelle `677/63/−482` liest `water[level=8]` (fallendes Wasser), der Eimer-Eintrag geht in
-      dem Überlauf auf. Ohne Wasser revertiert Farmland nach <90 s zu Dirt (mehrfach gemessen).
-      **Zweiter Geländefehler:** bei `z=−478` liegt die Oberfläche auf y64 (Hangstufe) — die Südzeile
-      des 5×5 ist auf y63 nicht eggbar; nach Abtragen der y64-Grasblöcke wurde sie eggbar.
-      **Hacke verbraucht:** Holz-Hacke (59 Haltbarkeit) ist nach den Egg-Runden **zerbrochen**
-      (Inventar leer an Slot 0/32) — nächster Lauf braucht erst eine neue Hacke (2 Planks + 2 Sticks).
-      **Offen:** Beet-Geometrie endgültig festlegen (flache Fläche = x675…679 / z−481…−479,
-      15 Zellen; Südzeile erst nach Abtragen; oder Überlauf an der Teichkante sauber aufstauen).
-      Samen: 2 `wheat_seeds` im Inventar.
+      **Damals offen (jetzt gelöst):** Beet-Geometrie am Teich-Überlauf (`676…677 / y64 / z−484…−482`),
+      dadurch 4 Zellen nicht eggbar; `677/63/−482` las `water[level=8]`; Hacke zerbrach; bei `z=−478`
+      Oberfläche y64. → Feld nach Süden auf `z−481…−477` verschoben und Wasser als **Quelle** in die
+      Mitte gesetzt (siehe oben).
 - [ ] Samen aus Gras (kurzes Gras abbauen) einsammeln
+      **Jetzt dringend:** die 2 `wheat_seeds` aus dem Inventar sind verpflanzt (siehe unten) —
+      das Beet hat 22 leere Zellen. `wheat_seeds` droppen aus `short_grass`/`tall_grass`
+      (Client-`/scan` block=minecraft:short_grass im Umfeld, Abbau per `/mine`, Drop einsammeln).
 - [ ] Samen auf Farmland pflanzen
+      **Teil-Beleg 09:32:** 2 `wheat_seeds` (`/hotbar`) per `/use` auf `675/64/−481` und
+      `676/64/−481` gepflanzt — RCON `execute if block … minecraft:wheat` → beide „Test passed"
+      (Weizen steht als junger Block auf dem Farmland, 22 Zellen noch frei).
 - Beweis: `execute if block <mitte> minecraft:water`; 3× `execute if block … minecraft:wheat`
 
 ## 4. Nether-Portal (10 Obsidian + Feuerzeug)
