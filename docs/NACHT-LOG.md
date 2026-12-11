@@ -479,3 +479,34 @@ Hacke liegt in Hotbar 0 — sobald Wasser da ist, ist es ein Lauf von ~2 Minuten
 **Laufzeit ~46 min statt 20** (2 Mod-Builds + Restart + Craft-Fix + Hydrations-Gegenprobe).
 **Nächster Lauf:** §4 Eisen (Schacht auf y ≈ 40 vertiefen, 3+ Eisen + Kohle), dann Ofen → Eimer →
 Wasser ins Beet, dann Samen.
+
+## 07:53–08:10 Lauf: Eisen gefunden — 3 raw_iron (RCON), §4 angebrochen, Ofen fehlt der Mod
+
+Ziel: §4 erster Punkt „Eisen finden". **Erreicht (3 raw_iron), Kette aber noch nicht.**
+
+**Belege (RCON, live 08:07):** `execute if block <x> <y> <z> minecraft:air` → „Test passed" für
+`663/57/-475`, `663/56/-475`, `664/57/-493`, `666/55/-491` (4 `iron_ore` abgebaut) und für
+`663/60/-481` (Treppenstufe) sowie `663/57/-488` (Tunnel). Inventar (RCON):
+`raw_iron: 3`, `cobblestone: 33`, `coal: 1`, `stone_pickaxe` (damage 68), `wooden_hoe`, `torch 1`.
+Weg: `scripts/iron_hunt.py` (neu) — 7 Stufen `663/64→57/-477…-483` — und `scripts/iron_tunnel.py`
+(neu) — Tunnel auf y57 bis `-491`. Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.
+
+**Echte Fehler (alle mit Beleg, zwei behoben):**
+1. **Drop-Aufnahme fehlte.** `/mine` zerlegt den Block auch auf 2–3 Blöcke Distanz (Server: air),
+   aber der Bot läuft nicht auf die Zelle → das Item liegt da und despawnt nach 5 min. Messung
+   07:55: 2 Erze abgebaut, `raw_iron` 0 → 1; das zweite Item hing als Entity bei
+   `664.9/57/-492.3` und war 08:05 weg. Erst nach `clear_cell` + Hinstellen auf die Zelle standen 3
+   im Inventar. **Regel: nach jedem Erz sofort auf die Erz-Zelle laufen.**
+2. **`count_item`-Parser falsch:** im NBT steht `count:` **vor** `id:`; der Parser las den count des
+   nächsten Eintrags und meldete 3 `raw_iron` als 1. Fix in `scripts/iron_hunt.py` (Regex je
+   NBT-Eintrag) — deshalb oben der ehrliche Zwischenstand 1, erst nach dem Fix 3.
+3. **1×1-Schacht bleibt verboten** (07:1x: Bot fiel in sein Loch, „no path"). Jetzt 2–3 hohe Stufen
+   mit festem Boden, Guard stoppt bei Wasser/Lava in Zelle und Nachbarn — hat bei
+   `x662 / z-492…-493` (Wasser in der Tunnelwand) korrekt gestoppt; Erz `663/56/-492` bleibt stehen.
+
+**Blocker für den nächsten Schritt:** die Mod hat **keine Ofen-Fähigkeit** (kein `/smelt`, kein
+Furnace-Menü — `grep -i furnace` findet in `ConnectorClient.java` nichts). Ohne Ofen keine
+`iron_ingot` → kein Eimer → kein Wasser im Beet → §3 bleibt blockiert. Nächster Lauf: im Mod
+Container-Klicks auf den Ofen (Brennstoff/Einsatz/Ergebnis, analog `queueCraft`), Jar bauen,
+deployen, Restart, dann 3 Barren + Eimer.
+**Laufzeit ~17 min.** Nichts erfunden, §3 unverändert blockiert.

@@ -147,9 +147,31 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
 - Beweis: `execute if block <mitte> minecraft:water`; 3× `execute if block … minecraft:wheat`
 
 ## 4. Nether-Portal (10 Obsidian + Feuerzeug)
-Lange Kette — nur starten, wenn 1–3 grün sind:
-- [ ] Eisen finden (Schacht auf y ≈ 16–40 vertiefen), 3+ Eisen + Kohle
+Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette blockiert, also erlaubt):
+- [x] Eisen finden, 3+ Eisen + Kohle
+      **08:07 belegt:** Treppenschacht + Tunnel von der Oberfläche `663/64/-476` bis `663/57/-483`
+      (7 Stufen) und weiter südlich bis `663/57/-491`, alles per `/mine` (2–3 hoch), RCON-Gegenprobe
+      `execute if block 663 60 -481 minecraft:air` → „Test passed", `663 57 -488 air` → passed.
+      4 `iron_ore` abgebaut, RCON `execute if block <x> <y> <z> minecraft:air` → passed für
+      `663/57/-475`, `663/56/-475`, `664/57/-493`, `666/55/-491`. Inventar (RCON):
+      **`raw_iron: 3`**, `cobblestone: 33`, `coal: 1`, stone_pickaxe (damage 68).
+      Werkzeug: `scripts/iron_hunt.py` (Treppe+Tunnel+Erz) und `scripts/iron_tunnel.py` (Tunnel weiter).
+      **Echte Fehler dabei:**
+      1. **Drops müssen abgeholt werden.** `/mine` baut auch auf Distanz ab (Server: air), aber der Bot
+         läuft nicht über die Zelle → das Item bleibt liegen und despawnt (5 min). Die ersten beiden
+         Erze bei `663/57…56/-475` gaben so nur 1 statt 2 `raw_iron`; erst nach `…/clear_cell` +
+         hinstellen kamen die 3 zusammen. Regel: **nach jedem Erz sofort auf die Erz-Zelle laufen.**
+      2. **`count_item` las den falschen count** — im NBT steht `count:` **vor** `id:`; der Parser
+         meldete 3 `raw_iron` als 1 (07:55). Fix in `scripts/iron_hunt.py` (Regex pro NBT-Eintrag).
+      3. Der 1×1-Schacht von 07:1x bleibt verboten: 2–3 hohe Stufen mit festem Boden, sonst fällt
+         der Bot in sein eigenes Loch („no path").
+      Wasser-Grenze: bei `x662 / z-492…-493` steht Wasser an der Tunnelwand (Guard hat gestoppt),
+      das Erz `663/56/-492` blieb deshalb stehen — nicht verschüttet, nur noch nicht geholt.
 - [ ] Ofen craften, Eisen schmelzen → 3 Eisenbarren
+      **Blocker (Mod):** die Mod hat **keine Ofen-Fähigkeit** (kein `/smelt`, kein Furnace-Menü;
+      `grep -i furnace ConnectorClient.java` → nichts). Nächster Lauf: `/use` auf Ofen + Container-Klicks
+      (wie `queueCraft`) für Brennstoff/Einsatz/Ergebnis, dann 3 `iron_ingot`. Ofen selbst ist craftbar
+      (8 cobblestone, 33 vorhanden), Tisch `673/62/-488`.
 - [ ] Kies abbauen bis Feuerstein (Flint), `flint_and_steel` craften (1 Eisen + 1 Flint)
 - [ ] Eimer craften (3 Eisen), Lava schöpfen, Wasser daneben gießen → Obsidian
       (alternativ: 10 Obsidian mit Diamant-Pickaxe — nur wenn Diamanten gefunden)
