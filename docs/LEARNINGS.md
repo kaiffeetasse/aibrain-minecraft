@@ -1846,3 +1846,8 @@ Container-ID dieses Menüs; ein SWAP auf das Inventar-Menü (ID 0) wird stillsch
 behält seine Vorhersage. Regel: Menüs immer mit `ServerboundContainerClosePacket(<id>)` schließen (ID im Tick
 merken, bevor der Client sie zurücksetzt), und Inventar-Aufrufe (`/hotbar`, `/swap`, `/place?item=`) vorher
 selbst schließen + 200 ms warten. Beweis ist `SelectedItem`/`Inventory[{Slot:…}]` per RCON, nie `moved:true`.
+
+## 2026-12-11 · Rezept-Zutat als Familienname (`log`, `planks`) macht aus jedem Holz die falsche Sorte
+`recipe()` löste `planks`/`log` per `endsWith` auf, also baute `/craft?item=minecraft:jungle_planks` aus
+`mangrove_log` stumm `mangrove_planks`. Regel: `<wood>_planks` immer auf `minecraft:<wood>_log` abbilden und
+das Ergebnis im Craft-Tick gegen die angeforderte ID prüfen (`craft/status` ist nur Prosa, RCON-Inventar ist der Beweis).

@@ -1276,3 +1276,23 @@ weg. Nebenwirkung: der Ofen hat jetzt 3 `stone` im Inventar (1 Cobble + 1 Plank 
 **Ehrlich offen:** `OWN_BLOCKS` ist prozesslokal (neuer Befund F-041, P2: persistieren); Regression
 „Tunnel durch Naturstein geht weiter" (`/goto 700 62 -436` mit Graben) steht noch aus; die Ursache des
 Tür-Verschwindens vom Vormittag (F-021) bleibt unbekannt. Heute-Neustarts: +3 (Deploy 17:48/17:51/17:54).
+
+## 18:00–18:2x · F-007 gefixt: `/craft` trifft die Holzart jetzt exakt
+
+**Gebaut (Jar 18:05, Deploy per `safe_restart.sh` im Idle, Position vor/nach `688.25/63/-501.43`):**
+1. `recipe()` bildet `minecraft:<wood>_planks` auf genau `minecraft:<wood>_log` ab (vorher `log` = jede Holzart).
+2. `matchesIngredient` vergleicht volle IDs (`minecraft:jungle_log`).
+3. `tickCraft` entnimmt nur, wenn die Ergebnis-ID der Anforderung entspricht — sonst `falsches Ergebnis … nicht entnommen`.
+
+**Belege (echte Läufe + RCON-Inventar):**
+- negativ: `/craft?item=minecraft:mangrove_planks` mit nur `jungle_log` → `{"ok":false,"detail":"fehlt: minecraft:mangrove_log"}`;
+  vorher hätte derselbe Aufruf still `jungle_planks` gebaut. Inventar unverändert.
+- positiv: `/craft?item=minecraft:jungle_planks` → `1x minecraft:jungle_planks`; RCON `jungle_log` 2 → 1,
+  `jungle_planks` 0 → 4 (Slot 32), `mangrove_planks` blieb 2.
+- Holz kam per `/job block=minecraft:jungle_log count=1` (Ziel `694/66/-501`, Job zog die Drops selbst ein:
+  `have:2`, RCON `jungle_log: 2`). Die zwei `/mine`-Aufrufe davor hatten serverseitig abgebaut (RCON `air`),
+  aber der Client hat die Drops nicht mitgenommen — der Job-Pfad („nach dem Abbau in die Zelle laufen") holte sie.
+- Neustarts heute: +1 (Deploy).
+
+**Ehrlich offen:** Bett (F-014) weiter unbaubar — `execute if entity @e[type=minecraft:sheep,distance=..512]` → *Test failed*.
+Kein Lava im 32er/64er-Scan (`/scan block=minecraft:lava` → `count:0`), Nether-Portal (F-006) braucht erst Obsidian.

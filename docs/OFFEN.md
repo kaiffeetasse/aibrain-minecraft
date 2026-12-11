@@ -745,13 +745,25 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Quelle: NACHT-LOG 10:19.
 - [ ] **F-006** (P1) **Nether-Portal: nichts.** Kein Obsidian, kein Feuerzeug, BAUKASTEN §4 hängt.
       Beweis: `/inventory` → `obsidian: 0`, `flint_and_steel: 0` (11.12.). Quelle: Morgenbericht 11.12.
-- [ ] **F-007** (P1) **`/craft` prüft die Ziel-ID nicht: `jungle_planks` wurden aus `mangrove_log` gebaut.**
+- [x] **F-007** (P1) **`/craft` prüft die Ziel-ID nicht: `jungle_planks` wurden aus `mangrove_log` gebaut.**
       `GET /craft?item=minecraft:jungle_planks` → `craft/status {wanted:1, made:3, "3x minecraft:jungle_planks"}`,
       danach RCON-Inventar: `mangrove_log` 3→0, `mangrove_planks` 0→**12**, `jungle_log` unverändert 1.
       Erst der zweite Aufruf (einziger Log = jungle_log) lieferte 4 `jungle_planks`. Die Rezeptsuche
       behandelt offenbar die Plank-Familie als austauschbar; Folge: Wandmaterial kann unbemerkt die
       falsche Holzart sein. Beweis: `data get entity SuperAnii Inventory` (11.12. 11:15).
       Quelle: Nachtbau 11.12. 11:15.
+      **Erledigt 11.12. 18:17 (Jar 18:05, `safe_restart.sh` im Idle, Position vor/nach
+      `688.25/63/-501.43`):** `recipe()` bildet `<wood>_planks` jetzt auf genau `<wood>_log` ab
+      (vorher Kind `log`/`planks` = jede Holzart); `matchesIngredient` vergleicht volle IDs;
+      zusätzlich entnimmt `tickCraft` ein Ergebnis nur, wenn dessen ID der Anforderung entspricht
+      (sonst `falsches Ergebnis … — nicht entnommen`).
+      **Belege (echte Läufe, RCON-Inventar vor/nach):**
+      (a) negativ: `/craft?item=minecraft:mangrove_planks` (nur `jungle_log` im Inventar) →
+      `{"ok":false,"detail":"fehlt: minecraft:mangrove_log"}` — vorher hätte derselbe Aufruf stumm
+      `jungle_planks` gebaut; Inventar unverändert (`jungle_log` 2, `mangrove_planks` 2).
+      (b) positiv: `/craft?item=minecraft:jungle_planks` → `1x minecraft:jungle_planks`,
+      RCON `jungle_log` 2 → 1, `jungle_planks` 0 → 4 (`Slot: 32b`), `mangrove_planks` blieb 2.
+      Kein falscher Holztyp mehr im Inventar.
 
 - [ ] **F-019** (P1) **Live-Log zeigt noch nicht die LLM-/Tool-Spur der Hermes-Cronläufe.**
       `/logs` speist sich aus `state/agent-*.jsonl` (Client-Agent `connector_agent.py`), `state/motion-*.jsonl`,

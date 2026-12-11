@@ -969,7 +969,8 @@ public final class ConnectorClient implements ClientModInitializer {
 			case "stick" -> id.equals("minecraft:stick");
 			case "cobblestone" -> id.equals("minecraft:cobblestone");
 			case "coal" -> id.equals("minecraft:coal") || id.equals("minecraft:charcoal");
-			default -> id.equals("minecraft:" + kind);
+			// Volle IDs (z. B. minecraft:jungle_log fuer F-007) unveraendert vergleichen.
+			default -> id.equals(kind.contains(":") ? kind : "minecraft:" + kind);
 		};
 	}
 
@@ -977,7 +978,8 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static java.util.List<Object[]> recipe(String item) {
 		java.util.List<Object[]> plan = new java.util.ArrayList<>();
 		switch (item) {
-			case "minecraft:oak_planks", "minecraft:planks" -> {
+			case "minecraft:planks" -> {
+				// Generischer Alias: irgendein Stamm -> irgendwelche Planks.
 				plan.add(new Object[]{0, "log"});
 			}
 			case "minecraft:stick" -> {
@@ -1049,8 +1051,13 @@ public final class ConnectorClient implements ClientModInitializer {
 				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
 			}
 			default -> {
-				// Jede Holzart: jungle_log ergibt jungle_planks (Dschungelrand-Welt).
-				if (item.endsWith("_planks")) plan.add(new Object[]{0, "log"});
+				// F-007: Planks nur aus demselben Holz. Vorher ergab
+				// item=minecraft:jungle_planks mit mangrove_log stumm mangrove_planks —
+				// Vanilla kennt nur <wood>_log -> <wood>_planks, nie kreuzweise.
+				if (item.endsWith("_planks")) {
+					String wood = item.substring(item.indexOf(':') + 1, item.length() - "_planks".length());
+					plan.add(new Object[]{0, "minecraft:" + wood + "_log"});
+				}
 			}
 		}
 		return plan;
@@ -1345,6 +1352,13 @@ public final class ConnectorClient implements ClientModInitializer {
 		// All ingredients are in: take the result (shift-click moves it to the inventory).
 		ItemStack result = player.containerMenu.getSlot(0).getItem();
 		if (!result.isEmpty()) {
+			// F-007: das Ergebnis muss die angeforderte ID sein, sonst bloss nichts entnehmen.
+			String got = itemId(result);
+			boolean genericPlanks = craftItem.endsWith(":planks") && got.endsWith("_planks");
+			if (!got.equals(craftItem) && !genericPlanks) {
+				endCraft(player, "falsches Ergebnis " + got + " statt " + craftItem + " — nicht entnommen");
+				return;
+			}
 			client.gameMode.handleContainerInput(player.containerMenu.containerId, 0, 0, ContainerInput.QUICK_MOVE, player);
 			craftMade++;
 			craftWait = 4;

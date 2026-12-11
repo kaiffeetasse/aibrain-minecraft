@@ -40,3 +40,11 @@
 {"type": "restart_done", "after": "pos=[676.91, 64.0, -491.45]", "ts": "2026-12-11T17:35:05.690"}
 {"type": "restart", "reason": "F-039 Close-Paket", "before": "inGame=True path=0 detail=stopped pos=[676.91, 64.0, -491.45]", "ts": "2026-12-11T17:36:29.096"}
 {"type": "restart_done", "after": "pos=[676.91, 64.0, -491.45]", "ts": "2026-12-11T17:36:56.681"}
+{"type": "restart", "reason": "F-023 own-block protection (Jar 17:48)", "before": "inGame=True path=0 detail=stopped pos=[676.91, 64.0, -491.45]", "ts": "2026-12-11T17:47:11.889"}
+{"type": "restart_done", "after": "pos=[0.0, 0.0, 0.0]", "ts": "2026-12-11T17:47:34.940"}
+{"type": "restart", "reason": "F-023 built-block ban (Jar 17:51)", "before": "inGame=True path=0 detail=stopped pos=[688.24, 63.0, -501.43]", "ts": "2026-12-11T17:51:34.672"}
+{"type": "restart_done", "after": "pos=[688.24, 63.0, -501.43]", "ts": "2026-12-11T17:51:59.509"}
+{"type": "restart", "reason": "F-021 Tür öffnen im Walker (Jar 17:54)", "before": "inGame=True path=0 detail=stopped pos=[679.92, 63.0, -494.52]", "ts": "2026-12-11T17:54:11.622"}
+{"type": "restart_done", "after": "pos=[679.92, 63.0, -494.52]", "ts": "2026-12-11T17:54:34.568"}
+{"type": "restart", "reason": "F-007 craft planks exact wood", "before": "inGame=True path=0 detail=arrived at BlockPos{x=688, y=63, z=-502} pos=[688.25, 63.0, -501.43]", "ts": "2026-12-11T18:02:10.687"}
+{"type": "restart_done", "after": "pos=[688.25, 63.0, -501.43]", "ts": "2026-12-11T18:02:33.661"}
