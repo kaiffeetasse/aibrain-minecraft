@@ -1121,3 +1121,38 @@ nur „Fenster south 0" (F-024) und „Bett fehlt" (F-014); Wände dicht 0 offen
 Blöcke, kein Möbel draußen. **Kein Häkchen in BAUKASTEN** (keine Bau-Regel neu grün).
 
 **Nebenwirkung ehrlich:** 2 zusätzliche Dienst-Neustarts (Deploys) — F-017-Zähler heute 53 Starts.
+
+## Lauf 11.12. 16:45–17:05 · F-038: Schacht statt Treppe gemessen, Abstieg belegt (Aufstieg offen)
+
+**Vorab:** `OFFEN.md` geprüft — die offenen P0 (F-009 Fenster Süd, F-014 Bett) sind weiter material-
+blockiert (Sand nur unter Wasser, kein Schaf), also der oberste offene P1: F-038.
+
+**Ursache gemessen statt vermutet:** `scripts/field_map.py --x 698 703 --z -437 -433 --y 56 63` zeigt,
+dass die „Stufen" nur Fußzellen ohne Auflage sind — `700/60/-435`, `701/59/-435`, `700/58/-435` und die
+Zellen darunter sind Luft, fest ist erst `701/56/-435` (RCON `execute if block 701 56 -435 minecraft:air`
+→ *Test failed*). Die Anlage ist ein 1-breiter Schacht y57…y62, keine Treppe. Diagonale A*-Kanten
+(hypothetischer Fix aus dem Befund) hätten daran nichts geändert.
+
+**Fix + echter Beleg (hinunter):** `Pathfinder.MAX_DROP` 3 → 4 (Jar 16:49, Deploy per
+`safe_restart.sh --reason "F-038 MAX_DROP=4 …"`, Position vor/nach identisch `[678.5, 64.0, -490.5]`).
+`/goto 700 57 -435` → 78 Knoten, `/state` `[701.36, 57.00, -434.30]`, `arrived at BlockPos{x=700, y=57,
+z=-435}`, `path 0`. Vorher war genau dieser Aufruf `no path`.
+
+**Ehrlich offen (hinauf):** aus dem Tunnel `/goto 700 62 -436` → `no path`, Position 40 s unverändert
+`[701.36, 57.0, -434.3]`. Der Aufstieg braucht eine echte Kardinal-Treppe in den Fels (Plan mit
+Koordinaten in F-038: `702/58/-435` → `703/59/-435` → `704/60/-435` → `705/61/-435`).
+
+**Nebenbefund, löst F-035:** der `/goto` hob unterwegs die Südwandzellen `679/64/-488` + `679/65/-488`
+aus (`/state` `digging …`, RCON `air` → *Test passed*) — der Pfad gräbt sich durch die Wand, wenn das
+Ziel draußen liegt. Beide Zellen 16:56 per `/place` als `minecraft:jungle_planks` wieder gesetzt (RCON
+*Test passed*), damit ist auch der alte Diorite-Flicken an dieser Stelle weg.
+
+**Nebenfix:** `safe_restart.sh` verweigerte den Deploy, weil das Gate `detail=no path to …` nicht kannte
+(obwohl `path=0`); Muster ergänzt, danach Neustart erlaubt.
+
+**Review (Pflicht):** `bauabnahme --box 674 63 -494 680 67 -488` → „Wände dicht 0 offene Wandzellen",
+Boden vollständig, Dach dicht, Licht 2/2, Tür 2 hoch, Möbel nicht im Boden; rot bleiben nur
+„Fenster south 0" (F-024/F-009) und „Bett fehlt" (F-014). `task_review` ebenfalls nur diese zwei Punkte,
+keine schwebenden Blöcke. **Kein Häkchen in BAUKASTEN** (keine Bau-Regel neu grün).
+
+**Heute-Neustarts:** 2 zusätzliche (Deploy).

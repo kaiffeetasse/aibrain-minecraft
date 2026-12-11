@@ -31,7 +31,10 @@ import net.minecraft.world.level.Level;
  */
 final class Pathfinder {
 	private static final int MAX_NODES = 12000;
-	private static final int MAX_DROP = 3;
+	// F-038: the tunnel approach at 701/-435 is a clear 1-wide shaft (air y57..y62,
+	// solid floor at y56) — the "staircase" cells have no support blocks, so the way
+	// down is a 4-block fall. Three was too shallow and left the tunnel unreachable.
+	private static final int MAX_DROP = 4;
 	private static final List<BlockPos> NO_DIG = List.of();
 
 	/** One path node: where the feet go, and which blocks to break first (head, then feet). */

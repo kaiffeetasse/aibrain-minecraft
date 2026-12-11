@@ -30,3 +30,5 @@
 {"type": "restart_done", "after": "pos=[680.97, 64.0, -485.71]", "ts": "2026-12-11T16:32:51.712"}
 {"type": "restart", "reason": "F-004 Schritt-Test, Jar v2", "before": "inGame=True path=0 detail=idle pos=[680.97, 64.0, -485.71]", "ts": "2026-12-11T16:34:24.825"}
 {"type": "restart_done", "after": "pos=[680.97, 64.0, -485.71]", "ts": "2026-12-11T16:34:50.437"}
+{"type": "restart", "reason": "F-038 MAX_DROP=4 (Schacht-Abstieg)", "before": "inGame=True path=0 detail=no path to BlockPos{x=700, y=62, z=-436} pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T16:51:22.853"}
+{"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T16:51:45.866"}

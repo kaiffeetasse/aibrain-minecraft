@@ -63,6 +63,30 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       und diagonale 1-Block-Aufstiege (`Direction.Plane.HORIZONTAL` enthält nur N/S/W/E) im
       `neighbours()` ergänzen. Beweis: `/goto` aus dem Tunnel nach `700 62 -436` endet mit `arrived`
       und `pos.y ≥ 62`. Quelle: Nachtbau 11.12. 16:35.
+      **Stand 11.12. 16:50 — Ursache gemessen: die „Treppe" hat keine Auflageblöcke, es ist ein Schacht.**
+      `scripts/field_map.py --x 698 703 --z -437 -433 --y 56 63` (RCON, eine Verbindung) zeigt:
+      die Stufenzellen `700/60/-435`, `701/59/-435`, `700/58/-435` sind **Luft**, und darunter
+      `700/59/-435`, `701/58/-435`, `700/57/-435` ebenfalls Luft — nur `701/56/-435` ist fest
+      (RCON `execute if block 701 56 -435 minecraft:air` → *Test failed*, `… 57 …` und `… 61 …` → *Test passed*).
+      Die Stufenliste aus `deep_ore_tunnel.py` sind **Fußzellen**, die der Tunnelbau ausgehöhlt hat;
+      als Boden blieb nichts stehen. Ergebnis: ein 1-breiter Schacht `x701/z−435` von y57 bis y62.
+      Diagonale A*-Kanten helfen hier **nicht** (die Ecken sind 1 Block hoch fest) — der Weg ist eine
+      Architekturfrage, nicht der Graph.
+      **Teilfix (Jar 16:49, `safe_restart.sh`):** `Pathfinder.MAX_DROP` 3 → 4, damit der 4-Block-Fall
+      in den Schacht eine Kante ist. **Beleg echter Abstieg:** `/goto 700 57 -435` von `[678.50, 64.00, -490.50]`
+      → 78 Knoten, `/state` `[701.36, 57.00, -434.30]`, `detail "arrived at BlockPos{x=700, y=57, z=-435}"`,
+      `path 0`. Damit ist **hinunter** belegt (vorher `no path`), **hinauf bleibt offen**: aus dem Tunnel
+      `/goto 700 62 -436` → `no path` (Position `[701.36, 57.0, -434.3]` unverändert, 40 s beobachtet).
+      **Nächster Schritt (konkret):** Kardinal-Treppe in den Fels östlich des Schachts, je Stufe 1 hoch,
+      2 hoch ausgehoben, Auflage **prüfen** (`execute if block <stufe-1> … air` muss *Test failed* sein):
+      `702/58/-435` (Auflage `702/57/-435` fest) → `703/59/-435` → `704/60/-435` → `705/61/-435`
+      → Ausstieg an der Oberfläche; danach `/goto 700 62 -436` aus dem Tunnel als Beweis.
+      **Nebenbefund (wichtig, löst F-035):** dieser `/goto` hat unterwegs `679/64/-488` + `679/65/-488`
+      (Südwand) **ausgehoben** — `detail "digging 679,65,-488"`, RCON `execute if block … minecraft:air`
+      → *Test passed*; beide Zellen danach per `/place` als `minecraft:jungle_planks` wieder gesetzt
+      (RCON *Test passed*, `bauabnahme` „Wände dicht: 0 offene Wandzellen"). Der Pfad grapst also
+      Wandzellen weg, wenn er sich einen Weg durch das Haus bahnt (F-023-Klasse).
+      Quelle: Nachtbau 11.12. 16:50.
 
 - [ ] **F-034** (P1) **`/place?item=…` erzwingt das Item nicht: Client-Hotbar und Server-Hand können
       auseinanderlaufen, dann landet ein anderes Item in der Welt.**
@@ -184,6 +208,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Damit ist genau die in der Zeitlinie dokumentierte Aufruf-Folge als Ursache **ausgeschlossen**;
       offen bleibt, welche Aktion zwischen 15:05 und 15:08 die zwei Zellen geleert hat (Kandidaten:
       paralleler Track / Chat-Agent am selben Client). Quelle: Nachtbau 11.12. 15:31.
+      **Ursache gefunden 11.12. 16:50:** dieselben zwei Zellen wurden erneut Luft, und diesmal ist der
+      Verursacher im Log: ein `/goto 700 57 -435` aus dem Haus heraus meldete `/state`
+      `digging 679,65,-488` und danach `digging 679,64,-488`; RCON `execute if block 679 64 -488
+      minecraft:air` und `… 65 …` → je *Test passed*. Der Pfad grapst sich also durch die Südwand,
+      wenn das Ziel ausserhalb liegt (F-013/F-023-Klasse, gleicher Dig-Pfad). **Reparatur 16:56** mit
+      dem richtigen Material: beide Zellen per `/place` als `minecraft:jungle_planks` (RCON *Test passed*),
+      `bauabnahme` „Wände dicht: 0 offene Wandzellen". Ursache bleibt der ungefilterte Dig-Pfad
+      (offen unter F-023/F-013), nicht ein fremder Track.
 
 - [x] **F-028** (P0) **`connector_agent.py` rief `agent_trace.emit` ohne Import auf — jeder LLM-Request
       wäre mit `NameError` gestorben.** Der Modul-Trace wurde in `64f777c` (11.12. 12:17) eingebaut,
@@ -543,10 +575,14 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       → *Test passed*, ebenso für `674 64 -489`; Vollring-Probe y63–66 (96 Zellen) = **94 Planks + 2 Türen,
       0 Luft**. Material: 1 `jungle_log` (Baum bei `695/65/-448`) → 4 Planks, 2 verbaut, 2 übrig (RCON).
       Quelle: Morgenbericht 11.12.
-- [ ] **F-002** (P1) **`flint_and_steel` fehlt.** 1 Eisenbarren nötig, die 3 Barren stecken im Eimer;
+- [x] **F-002** (P1) **`flint_and_steel` fehlt.** 1 Eisenbarren nötig, die 3 Barren stecken im Eimer;
       Erz nur `697/57/-433` + `697/56/-433` (40er-Radius). `/smelt` nimmt nur Kohle (liegt unter der
       Kiesfläche `676…679/57/-462…-465`). Mod-Rezept (Eisen Slot 0, Flint Slot 1) fehlt noch.
       Quelle: NACHT-LOG 10:19.
+      **Erledigt 11.12. 14:23** (Belege in F-032): Rezept shaped auf Slot 3 korrigiert, gecraftet;
+      RCON-Inventar `{count: 1, id: "minecraft:flint_and_steel"}`. Heute 16:45 erneut bestätigt:
+      `/inventory` → `"minecraft:flint_and_steel": 1`, `"minecraft:flint": 1`, `"minecraft:bucket": 1`.
+      **Offen ist nur noch das Obsidian** (Lava schöpfen, F-006).
 - [ ] **F-003** (P1) **`/scan` liefert Untergrund zuerst.** `scripts/flint_hunt.py` nahm die 24 nächsten
       Kies-Treffer → 11× `no path`, 0 Kies. Höhenfilter `y >= Oberfläche` fehlt.
       Quelle: NACHT-LOG 10:19.

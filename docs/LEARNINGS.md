@@ -1794,3 +1794,18 @@ Ziel) und bei Abweichung `stopped short of …` melden — Folgeaktionen (`/mine
 der Blockgrenze endet (dieselbe Ursache wie F-036: `intersects`/`collision` strikt auf der Kante).
 Regel: Aufstieg zusätzlich über die Geometrie auslösen (nächster Knoten 1 höher und < 1.6 Blöcke weg),
 nicht nur über die Physik-Rückmeldung.
+
+## 2026-12-11 · Eine „Treppe" aus Fußzellen ist keine Treppe — die Auflage entscheidet
+`deep_ore_tunnel.py` hob genau die Fuß-/Kopfzellen der Stufenliste aus; die Zellen darunter waren im
+Hang schon Luft, also blieb **kein Auflageblock** stehen (RCON-Map: `700/59/-435`, `701/58/-435` air,
+nur `701/56/-435` fest). Resultat: ein 6 tiefer Schacht, den der Planer korrekt als „no path" meldet.
+Regel: Stufen **nie** über eine Zellenliste abnehmen, sondern je Stufe `execute if block <stufe-1> … air`
+prüfen (*Test failed* = Auflage da); fehlt sie, ist es ein Schacht und braucht eine Kardinal-Treppe.
+Ein `MAX_DROP`-Fix macht daraus nur einen Einbahn-Abstieg (4-Block-Fall), nie einen Aufstieg.
+
+## 2026-12-11 · `/goto` gräbt sich durch die eigene Haustür-Wand
+Ein `/goto` von innen nach draußen meldete `/state` `digging 679,65,-488` / `digging 679,64,-488` — die
+Südwand war danach an beiden Zellen Luft (RCON *Test passed*). Dieselben Zellen waren schon in F-035
+zwischen 15:05 und 15:08 verschwunden. Regel: vor und nach jedem `/goto` aus dem Haus die Hülle scannen
+(oder den Dig-Pfad auf das Ziel begrenzen); ein „fremder Track" ist als Ursache erst zu vermuten, wenn
+der eigene `/state`-Verlauf ihn ausschließt.

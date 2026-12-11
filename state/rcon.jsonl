@@ -2443,3 +2443,12 @@
 {"ts": "2026-12-11T16:38:15.143", "command": "execute if block 700 57 -435 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 700 57 -435 minecraft:air"}
 {"ts": "2026-12-11T16:38:20.451", "command": "tp SuperAnii 700.5 57 -435.5", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py tp SuperAnii 700.5 57 -435.5"}
 {"ts": "2026-12-11T16:39:26.524", "command": "tp SuperAnii 678 64 -491", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py tp SuperAnii 678 64 -491"}
+{"ts": "2026-12-11T16:48:55.522", "command": "execute if block 701 56 -435 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 701 56 -435 minecraft:air"}
+{"ts": "2026-12-11T16:48:55.680", "command": "execute if block 701 57 -435 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 701 57 -435 minecraft:air"}
+{"ts": "2026-12-11T16:48:55.825", "command": "execute if block 701 61 -435 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 701 61 -435 minecraft:air"}
+{"ts": "2026-12-11T16:48:55.959", "command": "data get entity SuperAnii Pos", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Pos"}
+{"ts": "2026-12-11T16:52:58.547", "command": "execute if block 679 64 -488 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 679 64 -488 minecraft:air"}
+{"ts": "2026-12-11T16:52:58.693", "command": "execute if block 679 65 -488 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 679 65 -488 minecraft:air"}
+{"ts": "2026-12-11T16:53:52.221", "command": "tp SuperAnii 678.5 64 -490.5", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py tp SuperAnii 678.5 64 -490.5"}
+{"ts": "2026-12-11T16:53:56.711", "command": "execute if block 679 64 -488 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 679 64 -488 minecraft:jungle_planks"}
+{"ts": "2026-12-11T16:53:56.830", "command": "execute if block 679 65 -488 minecraft:jungle_planks", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 679 65 -488 minecraft:jungle_planks"}
