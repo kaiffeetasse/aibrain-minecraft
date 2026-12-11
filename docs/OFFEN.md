@@ -882,6 +882,13 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
 - [ ] **F-003** (P1) **`/scan` liefert Untergrund zuerst.** `scripts/flint_hunt.py` nahm die 24 nächsten
       Kies-Treffer → 11× `no path`, 0 Kies. Höhenfilter `y >= Oberfläche` fehlt.
       Quelle: NACHT-LOG 10:19.
+      **Stand 11.12. 20:35 — Filter im Skript, Live-Beweis fehlt (F-048):** `flint_hunt.py` wählt Kies
+      jetzt per `surface_candidates()`: nur Zellen ab `feet_y−1` **und** mit Luft darüber
+      (`OPEN_ABOVE`, Wasser absichtlich nicht) — Tunnel-Kies y55 und wasserbedeckter Uferkies
+      (F-024/F-005) fallen raus. 7 Unit-Tests (`scripts/test_flint_hunt.py`, echte Zellen aus dem
+      10:30-Lauf), `unittest discover -s scripts` → **109 Tests ok**, `ruff --select F` sauber.
+      **Ehrlich offen:** kein echter `/scan`/`/mine`-Lauf möglich, weil der Client seit 19:22 nicht im
+      Spiel ist (F-048); Häkchen erst mit RCON-Beleg. Quelle: Nachtbau 11.12. 20:35.
 - [ ] **F-004** (P1) **Kein Weg aus dem Tunnel.** Bot strandet bei `669/56/-474`; echte Treppe bauen,
       `tp` ist nur Notnagel. Quelle: NACHT-LOG 10:19.
       **Beleg 11.12. 14:21 (neuer Tunnel `700…698 / y57 / z−435…−433`):** die gebaute Treppe ist

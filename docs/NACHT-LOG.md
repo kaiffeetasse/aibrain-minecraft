@@ -1506,3 +1506,19 @@ die Stundenstatistik zählt nur echte Sprünge. **Belege:** 4 neue Unit-Tests
 `python3 scripts/motion_report.py --day 2026-12-11 --jumps-only` → „Sprünge je Stunde: 12:00 2×" plus
 „Joins … 835.9 Blöcke bis zur echten Position [676.82, 63.0, -486.43] (idle)"; `scripts/check.sh --quick` → OK.
 Nächster Lauf (nach Login): F-045/F-046 live belegen, dann F-044-Stollen zum See `657/-8/-468`.
+
+## 20:30 Lauf: F-048 unverändert (Token), F-003-Filter offline gebaut und getestet
+**Welt weiter gesperrt:** `curl :18799/state` → keine Antwort; `systemctl status aibrain-client` →
+`failed` seit 20:21:49, `ExecMainStatus=3`, `NRestarts=0`; `scripts/mc_token.py --check` →
+`ABGELAUFEN … refresh_token: NEIN`. Kein `/goto`, `/mine`, `/place`, damit **kein Bauauftrag,
+kein `bauabnahme`/`task_review`** — ehrlich: nichts gebaut.
+Zusätzlich geprüft (statt nur zu behaupten): Web-App-Token `pending-ms` ist an eine Azure-App ohne
+Minecraft-Freigabe gebunden (403 „Invalid app registration", bereits 20:03 belegt), `superanii` dort
+ohne Refresh-Token — der Device-Code-Login des Menschen bleibt der einzige Weg.
+
+**Offline erledigt: F-003-Filter in `flint_hunt.py`.** `/scan` liefert distanz-sortiert und damit
+zuerst Tunnel-Kies (y55); neu `surface_candidates()` (ab `feet_y−1`, Zelle darüber Luft; Wasser
+zählt nicht als offen = Uferfalle F-024/F-005). **Belege:** 7 neue Unit-Tests
+(`scripts/test_flint_hunt.py`), `unittest discover -s scripts` → **109 Tests ok**, `ruff --select F`
+sauber, `check.sh`-Teil grün. **Ehrlich offen:** kein echter `/scan`/`/mine`-Beweis ohne Client;
+F-003 bleibt mit Stand-Zeile offen. Nächster Lauf: Login (Mensch), dann F-045/F-046 live, F-044-See.

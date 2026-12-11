@@ -3,6 +3,15 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · „Die nächsten Treffer" einer Block-Suche sind die unerreichbaren
+
+- **Erkenntnis:** `/scan?block=minecraft:gravel` liefert distanz-sortiert, also zuerst den Kies im
+  alten Tunnel (y55, unter Stein): 11 Aufrufe endeten als `no path`/`stuck`, 0 Kies. `flint_hunt.py`
+  reichte die Rohliste ungefiltert weiter — der Höhenfilter fehlte (F-003).
+- **Regel:** Bei Block-Suchen die **Erreichbarkeit** mitfiltern (Höhe relativ zur Bot-Ebene **und**
+  Zelle darüber offen), nie die Rohliste abarbeiten; wasserbedeckte Zellen ausschließen, sonst
+  wiederholt sich die Uferfalle (F-024/F-005).
+
 ## 2026-12-11 · Ein toter Token gehört nicht in den Start — sonst 20-s-Schleife statt Fehler
 
 - **Erkenntnis:** `launch_fabric.py` warnte bei nicht erneuerbarem Token und startete trotzdem; der Client

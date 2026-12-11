@@ -15,6 +15,9 @@ from nbt_inventory import parse_inventory
 BASE = "http://127.0.0.1:18799"
 GRAVEL = "minecraft:gravel"
 PLAYER = os.environ.get("AIBRAIN_MC_PLAYER", "SuperAnii")
+# Zellen, die als "oben offen" gelten. Wasser zaehlt bewusst NICHT dazu:
+# Kies unter Wasser ist die Uferfalle aus F-024/F-005 (Wasser laeuft beim Abbau nach).
+OPEN_ABOVE = ("minecraft:air", "minecraft:cave_air")
 
 
 def call(path, timeout=20, **p):
@@ -45,6 +48,26 @@ def block(x, y, z):
     return str(call("/block", x=x, y=y, z=z).get("id"))
 
 
+def surface_candidates(candidates, feet_y, open_above):
+    """Nur oberflaechlicher Kies: nicht unter der Bot-Ebene, oben Luft.
+
+    F-003: `/scan` liefert die naechsten Treffer, also zuerst den Untergrund
+    (alte Tunnel bei y55) -> 11x no path. Hier fallen Zellen unter
+    ``feet_y - 1`` raus (eine Stufe unter den Fuessen ist noch erreichbar),
+    ebenso alles, was von oben nicht offen ist (Stein/Erde/Wasser).
+    ``open_above(x, y, z)`` liefert True, wenn die Zelle darueber offen ist.
+    """
+    picked = []
+    for cell in candidates:
+        x, y, z = cell
+        if y < feet_y - 1:
+            continue
+        if not open_above(x, y, z):
+            continue
+        picked.append((x, y, z))
+    return picked
+
+
 def wait_idle(limit=12.0):
     t0 = time.time()
     while time.time() - t0 < limit:
@@ -67,12 +90,22 @@ def main():
     print(f"start: {have} flint, Ziel {a.target}", flush=True)
     mined = failed = 0
     while time.time() < deadline and have < a.target:
-        sc = call("/scan", block=GRAVEL, radius=a.radius, limit=24)
-        pos = sc.get("pos") or []
+        st = call("/state", timeout=10)
+        feet_y = float((st.get("pos") or [0, 70, 0])[1])
+        sc = call("/scan", block=GRAVEL, radius=a.radius, limit=64)
+        raw = [tuple(c) for c in (sc.get("pos") or [])]
+        pos = surface_candidates(
+            raw, feet_y, lambda x, y, z: block(x, y + 1, z) in OPEN_ABOVE
+        )
         if not pos:
-            print(f"kein gravel im Radius {a.radius}", flush=True)
+            print(
+                f"kein oberflaechlicher Kies im Radius {a.radius} "
+                f"({len(raw)} Treffer, alle unter y{int(feet_y) - 1} oder verdeckt) — F-003-Filter greift",
+                flush=True,
+            )
             break
-        for x, y, z in pos:
+        print(f"{len(pos)} von {len(raw)} Kies-Treffern oberflaechlich", flush=True)
+        for x, y, z in pos[:24]:
             if time.time() > deadline or have >= a.target:
                 break
             if block(x, y, z) != GRAVEL:
