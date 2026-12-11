@@ -18,6 +18,24 @@ bevor sie neue BAUKASTEN-Punkte anfangen. Ein Befund darf nie nur im Chat leben.
 
 Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
 
+
+## Funktions-Priorität (PO 11.12.: „erst Funktionen, dann Skalierung/Preise/User")
+
+Solange der Agent seine Kernaufgaben nicht kann, ist alles andere Nebensache. Reihenfolge für
+Nachtbau und Kern-Track:
+
+1. **Der Agent kann sich in der Welt bewegen** — Ausstieg aus dem Tunnel (F-004), Wasser als Weg
+   (F-008), keine Fremdzellen beim Gehen/Graben (F-023), Tür benutzbar (F-021).
+2. **Der Agent baut ein benutzbares Haus** — Fenster aus Glas (F-010 → F-009), Bett (F-014),
+   Einrichtung drinnen, Raum frei.
+3. **Der Agent stellt Werkzeug selbst her** — Rezeptkette korrekt (F-007), `/smelt` generisch,
+   Feuerzeug + Obsidian (F-002).
+4. **Nether-Portal** (F-006) — das eigentliche Ziel; hängt an 3.
+5. **Betriebsruhe** — Neustarts nur im Idle (F-016), keine Crash-Schleifen (F-017).
+6. **Danach** Politur (C5) und erst viel später Skalierung, Kontingente, Preise.
+
+Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verlockend ist.
+
 ---
 
 ## Offen
