@@ -22,6 +22,13 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
 
 ## Offen
 
+- [ ] **F-014** (P0) **Einrichtung fehlt, Ofen steckt im Boden.** Haus `674/63/-494 … 680/67/-488`:
+      `furnace` steht auf `675/63/-491` in der **Bodenebene** (Kai: „kein Ofen, der im Boden steckt"),
+      Truhe, Werkbank und Bett fehlen ganz. **Auftrag:** Ofen auf den Boden stellen (y64), Truhe,
+      Werkbank und Bett craften und frei platzieren, je ein freier Nachbar.
+      **Abnahme:** `python3 scripts/task_review.py --box 674 63 -494 680 67 -488` → Exit 0.
+      Quelle: Kai 11.12.
+
 - [ ] **F-009** (P0) **Haus ist außen ein Haus, innen eine Baustelle** (Kai 11.12.: „keine Fenster,
       kein Boden, random 2 Blöcke an der Decke"). Box `674/63/-494 … 680/67/-488`.
       **Befund (`bauabnahme.py`, Exit 1):** 23 fehlende Bodenfelder (Gras statt Boden), 0 Fenster

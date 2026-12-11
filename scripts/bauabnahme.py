@@ -38,6 +38,19 @@ LIGHT = {"torch", "wall_torch", "lantern", "soul_lantern", "campfire", "glowston
 GLASS = {"glass", "glass_pane", "tinted_glass", "white_stained_glass", "white_stained_glass_pane"}
 NATURAL_FLOOR = {"grass_block", "dirt", "coarse_dirt", "stone", "sand", "gravel", "mud", "podzol"}
 
+# Einrichtung: was ein Haus bewohnbar macht. Der Schlüssel ist die Kategorie im Bericht.
+REQUIRED_FURNITURE = {
+    "Truhe": ("chest", "trapped_chest", "barrel"),
+    "Werkbank": ("crafting_table",),
+    "Ofen": ("furnace", "blast_furnace", "smoker"),
+    "Bett": ("bed",),
+}
+# Alles, was als Möbel zählt und deshalb nie im Boden stecken darf.
+FURNITURE_BLOCKS = (
+    "chest", "trapped_chest", "barrel", "furnace", "blast_furnace", "smoker",
+    "crafting_table", "anvil", "bookshelf", "smithing_table",
+)
+
 
 def short(block_id: str) -> str:
     return block_id.replace("minecraft:", "")
@@ -84,13 +97,19 @@ def check(world: World) -> list[dict]:
     add("Boden vollständig", not holes, f"{len(holes)} Löcher im Boden", holes[:6])
 
     floor_blocks = {world.at(dx, 0, dz) for dz in range(1, depth - 1) for dx in range(1, width - 1)} - {"air"}
+    furniture_in_floor = {b for b in floor_blocks if b in FURNITURE_BLOCKS or b.endswith("_bed")}
+    floor_blocks -= furniture_in_floor
     natural = floor_blocks & NATURAL_FLOOR
     if not floor_blocks:
         add("Boden gebaut (kein Gras/Erde)", False, "kein Boden vorhanden", [])
     else:
-        add("Boden gebaut (kein Gras/Erde)", not natural,
-            "Material: " + ", ".join(sorted(floor_blocks)) +
-            (" — Naturboden: " + ", ".join(sorted(natural)) if natural else ""), sorted(natural))
+        detail = "Material: " + ", ".join(sorted(floor_blocks))
+        if natural:
+            detail += " — Naturboden: " + ", ".join(sorted(natural))
+        if furniture_in_floor:
+            detail += " — im Boden: " + ", ".join(sorted(furniture_in_floor))
+        add("Boden gebaut (kein Gras/Erde)", not natural and not furniture_in_floor,
+            detail, sorted(natural | furniture_in_floor))
 
     # 2. Wände geschlossen (Ausnahme: Fenster und Tür)
     wall_gaps: list[str] = []
@@ -166,6 +185,48 @@ def check(world: World) -> list[dict]:
     usable = any(sorted(dys) == [1, 2] or (1 in dys and 2 in dys) for dys in columns.values())
     add("Tür 2 hoch und begehbar", usable,
         f"{len(columns)} Türspalte, Höhen {[sorted(v) for v in columns.values()] or '—'}", [])
+
+    # 8. Möbel stehen auf dem Boden, nicht darin
+    embedded: list[str] = []
+    for dz in range(1, depth - 1):
+        for dx in range(1, width - 1):
+            block = world.at(dx, 0, dz)
+            if block in FURNITURE_BLOCKS or block.endswith("_bed"):
+                embedded.append(f"{world.coords(dx, 0, dz)} {block} steckt im Boden")
+    add("Möbel nicht im Boden", not embedded,
+        f"{len(embedded)} Möbelstück(e) in der Bodenebene", embedded[:4])
+
+    # 9. Einrichtung vollständig
+    inside = set()
+    for dy in range(1, height):
+        for dz in range(1, depth - 1):
+            for dx in range(1, width - 1):
+                inside.add(world.at(dx, dy, dz))
+    missing_furniture = [
+        name for name, family in REQUIRED_FURNITURE.items()
+        if not any(block in family or block.endswith("_bed") and "Bett" == name for block in inside)
+    ]
+    hint = ""
+    if furniture_in_floor:
+        hint = f" (im Boden gefunden, zählt nicht: {', '.join(sorted(furniture_in_floor))})"
+    add("Einrichtung vorhanden (Truhe, Werkbank, Ofen, Bett)", not missing_furniture,
+        "fehlt: " + (", ".join(missing_furniture) or "nichts") + hint, missing_furniture)
+
+    # 10. Möbel frei stehend (Luft darüber, ein freier Nachbar zum Hinstellen)
+    stuck: list[str] = []
+    for dy in range(1, height - 1):
+        for dz in range(1, depth - 1):
+            for dx in range(1, width - 1):
+                block = world.at(dx, dy, dz)
+                if not (block in FURNITURE_BLOCKS or block.endswith("_bed")):
+                    continue
+                if world.at(dx, dy + 1, dz) != "air":
+                    stuck.append(f"{world.coords(dx, dy, dz)} {block}: oben zu")
+                    continue
+                neighbours = [world.at(dx + ox, dy, dz + oz) for ox, oz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+                if "air" not in neighbours:
+                    stuck.append(f"{world.coords(dx, dy, dz)} {block}: rundum zu")
+    add("Möbel erreichbar", not stuck, f"{len(stuck)} Möbelstück(e) eingeklemmt", stuck[:4])
 
     return results
 

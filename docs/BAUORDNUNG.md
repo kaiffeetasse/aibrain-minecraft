@@ -26,6 +26,26 @@ RCON-Prosa). Ein Haus von 7×5×7 = 245 Zellen ist in Millisekunden da.
 6. **Licht.** Eine Lichtquelle je 16 Bodenfelder, innen. Ohne Licht spawnen Mobs.
 7. **Tür.** Zwei Blöcke hoch, begehbar, eine Türspalte. Keine Schwelle, die man
    hochspringen muss.
+8. **Einrichtung vorhanden.** Ein Haus ohne Inventar ist eine Hülle: **Truhe,
+   Werkbank, Ofen und Bett** gehören hinein. Ein Ofen im Boden ist kein Ofen — er ist
+   ein Loch mit Ofenoptik. Möbel stehen **auf** dem Boden, haben Luft darüber und
+   mindestens einen freien Nachbarn, sonst kommt niemand heran.
+9. **Keine schwebenden Baublöcke.** Planks, Stein, Glas, Türen und Fackeln, die in der
+   Luft hängen (kein Block darunter, kein Nachbar), werden abgebaut und eingesammelt.
+
+## Review am Ende jeder Aufgabe
+
+`scripts/bauabnahme.py` prüft das Gebäude, `scripts/task_review.py` prüft zusätzlich die
+Umgebung (schwebende Baublöcke, offene Punkte aus `docs/OFFEN.md` im Umkreis):
+
+```bash
+python3 scripts/task_review.py --box <x1> <y1> <z1> <x2> <y2> <z2> --radius 10
+```
+
+Exit 1 = Mängelliste mit Koordinaten. Der Lauf behebt sie **noch im selben Lauf** und
+prüft erneut (max. drei Runden). Erst dann darf ein Punkt als fertig gelten. Was nicht
+in der Zeit passt, wird mit Koordinaten in `docs/OFFEN.md` eingetragen — nicht
+stillschweigend als erledigt verbucht.
 
 ## Reihenfolge beim Bauen (damit die Abnahme nicht dreimal fehlschlägt)
 
