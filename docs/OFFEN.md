@@ -752,7 +752,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       behandelt offenbar die Plank-Familie als austauschbar; Folge: Wandmaterial kann unbemerkt die
       falsche Holzart sein. Beweis: `data get entity SuperAnii Inventory` (11.12. 11:15).
       Quelle: Nachtbau 11.12. 11:15.
-      **Erledigt 11.12. 18:17 (Jar 18:05, `safe_restart.sh` im Idle, Position vor/nach
+      **Erledigt 11.12. 18:05 (Jar 18:02, `safe_restart.sh` im Idle, Position vor/nach
       `688.25/63/-501.43`):** `recipe()` bildet `<wood>_planks` jetzt auf genau `<wood>_log` ab
       (vorher Kind `log`/`planks` = jede Holzart); `matchesIngredient` vergleicht volle IDs;
       zusätzlich entnimmt `tickCraft` ein Ergebnis nur, wenn dessen ID der Anforderung entspricht

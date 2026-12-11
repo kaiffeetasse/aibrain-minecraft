@@ -1277,9 +1277,9 @@ weg. Nebenwirkung: der Ofen hat jetzt 3 `stone` im Inventar (1 Cobble + 1 Plank 
 „Tunnel durch Naturstein geht weiter" (`/goto 700 62 -436` mit Graben) steht noch aus; die Ursache des
 Tür-Verschwindens vom Vormittag (F-021) bleibt unbekannt. Heute-Neustarts: +3 (Deploy 17:48/17:51/17:54).
 
-## 18:00–18:2x · F-007 gefixt: `/craft` trifft die Holzart jetzt exakt
+## 18:00–18:05 · F-007 gefixt: `/craft` trifft die Holzart jetzt exakt
 
-**Gebaut (Jar 18:05, Deploy per `safe_restart.sh` im Idle, Position vor/nach `688.25/63/-501.43`):**
+**Gebaut (Jar 18:02, Deploy per `safe_restart.sh` im Idle, Position vor/nach `688.25/63/-501.43`):**
 1. `recipe()` bildet `minecraft:<wood>_planks` auf genau `minecraft:<wood>_log` ab (vorher `log` = jede Holzart).
 2. `matchesIngredient` vergleicht volle IDs (`minecraft:jungle_log`).
 3. `tickCraft` entnimmt nur, wenn die Ergebnis-ID der Anforderung entspricht — sonst `falsches Ergebnis … nicht entnommen`.
