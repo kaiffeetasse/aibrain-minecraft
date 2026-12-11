@@ -55,6 +55,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag (Technik):** Refresh-Token im Account-File ablegen und `launch_fabric.py` das Token selbst
       erneuern lassen, damit ein abgelaufener Token nicht den ganzen Nachtbau blockiert.
       Quelle: Nachtbau 11.12. 19:29.
+      **Stand 11.12. 19:48 — technischer Teil umgesetzt und getestet, der Live-Beweis bleibt beim Menschen:**
+      neu `scripts/mc_token.py` (nur stdlib) prüft den Token gegen `/minecraft/profile` und erneuert ihn
+      per `refresh_token` über MS → XBL → XSTS → Minecraft, schreibt die Datei atomar (0600) zurück;
+      `launch_fabric.py` ruft das beim Start auf und warnt statt still zu reconnecten. `ms_login.py`
+      schreibt jetzt in `~/.secrets/aibrain-account.json` (die Datei, die der Dienst liest) **und** legt
+      den MS-Refresh-Token ab — vorher landete der Login in `mc-account.json`, die der Dienst nie sieht
+      (neuer Befund F-049). Belege: `python3 -m unittest test_mc_token` → 6 Tests ok (gültig/abgelaufen/
+      Refresh-Kette/XSTS-Absage/ohne Refresh-Token/Netzfehler), `scripts/check.sh --quick` → Exit 0,
+      `python3 scripts/mc_token.py --check` → ehrlich `ABGELAUFEN … refresh_token: NEIN` für den echten
+      Account. **Ohne den einmaligen Device-Code-Login (`ms_login.py`, Mensch) gibt es keinen
+      Refresh-Token** — bis dahin bleibt F-048 offen.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
@@ -941,6 +952,16 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Quelle: Nachtbau 11.12. 17:58.
 
 ## Erledigt
+
+- [x] **F-049** (P1) **Der dokumentierte Login schrieb in eine Datei, die der Dienst nie liest — und ohne Refresh-Token.**
+      Befund 11.12. 19:46: `aibrain-client.service` startet mit `--account-file ~/.secrets/aibrain-account.json`,
+      `scripts/ms_login.py` schrieb aber per Default nach `~/.secrets/mc-account.json` (existiert nicht) und
+      speicherte den MS-Refresh-Token gar nicht (`mc.get("refresh_token")` ist beim Minecraft-Login leer).
+      Ein Mensch hätte den Device-Code-Login also erfolgreich ausgeführt und der Client wäre trotzdem offline
+      geblieben. **Erledigt 11.12. 19:48:** Default-Ziel = `aibrain-account.json`, `refresh_token` kommt aus dem
+      MS-Token-Response; Refresh/Prüfung liegt in `scripts/mc_token.py` (6 Unit-Tests, `check.sh --quick` Exit 0).
+      **Ehrlich:** kein echter Device-Code-Login in diesem Lauf (braucht einen Menschen) — der Beweis ist die
+      Datei-/Codeprüfung plus der ehrliche `--check`-Lauf (`ABGELAUFEN … refresh_token: NEIN`).
 
 - [x] **F-032** (P1) **`/craft` mit shaped-Rezept: Zutat im falschen Grid-Slot → „kein Ergebnis" ohne Grund.**
       Beleg 11.12. 14:20: `/craft?item=minecraft:flint_and_steel` → `{"ok":true,"placed":2}`,

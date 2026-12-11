@@ -185,6 +185,15 @@ def main() -> int:
     access_token = "0"
     account_uuid = ""
     if args.account_file:
+        # F-048: MS-Tokens gelten ~24 h. Vor dem Start prüfen und bei 401 aus dem
+        # refresh_token erneuern — sonst verbindet der Client endlos mit einem
+        # abgelaufenen Token ("Disconnected" im Serverlog, keine Fehlermeldung).
+        try:
+            from mc_token import TokenError, ensure_account
+
+            ensure_account(Path(args.account_file).expanduser())
+        except TokenError as error:
+            print(f"WARNUNG: Token nicht erneuerbar ({error}) — Start mit dem vorhandenen Token.")
         account = json.loads(Path(args.account_file).expanduser().read_text())
         if not account.get("access_token"):
             raise SystemExit(f"{args.account_file}: kein access_token")

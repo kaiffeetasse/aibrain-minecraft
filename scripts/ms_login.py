@@ -10,7 +10,12 @@ Aufruf:
     ~/.local/venvs/mclogin/bin/python scripts/ms_login.py
 
 Danach:
-    python3 scripts/launch_fabric.py --account-file ~/.secrets/mc-account.json ...
+    python3 scripts/launch_fabric.py --account-file ~/.secrets/aibrain-account.json ...
+
+Ziel ist bewusst dieselbe Datei, die ``aibrain-client.service`` liest (F-048):
+sonst schreibt der Login in eine Datei, die der Dienst nie sieht. Der MS-
+Refresh-Token wird mitgespeichert, damit ``scripts/mc_token.py`` danach ohne
+Menschen erneuern kann.
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ from minecraft_launcher_lib import microsoft_account as ma
 CLIENT_ID = os.environ.get("MC_CLIENT_ID", "00000000402b5328")
 AUTHORITY = "https://login.microsoftonline.com/consumers"
 SCOPES = ["XboxLive.signin"]
-OUT = Path(os.environ.get("MC_ACCOUNT_FILE", Path.home() / ".secrets/mc-account.json"))
+OUT = Path(os.environ.get("MC_ACCOUNT_FILE", Path.home() / ".secrets" / "aibrain-account.json"))
 
 
 def main() -> int:
@@ -64,7 +69,7 @@ def main() -> int:
                 "name": profile["name"],
                 "uuid": profile["id"],
                 "access_token": mc["access_token"],
-                "refresh_token": mc.get("refresh_token"),
+                "refresh_token": result.get("refresh_token") or mc.get("refresh_token"),
                 "client_id": CLIENT_ID,
                 "obtained_at": int(time.time()),
             },

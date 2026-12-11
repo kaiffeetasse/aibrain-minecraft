@@ -1432,3 +1432,32 @@ beide bleiben offen. Ohne erreichbare Lavaquelle (einzige im y28-Pool wurde 19:3
 käme der Lava-Beweis ohnehin erst nach dem Stollen zum See `657/-8/-468` (F-044).
 Nächster Lauf zuerst: Token erneuern (`scripts/ms_login.py`, Device-Code = Mensch), dann F-044.
 Neustarts in diesem Lauf: 1 (Deploy, Idle). Kein Bauauftrag, daher kein `bauabnahme`/`task_review`.
+
+## 19:45–20:00 · F-048 technisch entschärft (Token-Refresh) — Client bleibt bis zum einmaligen Login offline
+
+**Ist-Zustand 19:45 (RCON/HTTP):** `/state` `{"inGame":false,"detail":"no player (menu or connecting)"}`,
+`/inventory` `no player`, Dienst `active`, Journal im 20-s-Reconnect (`Connecting to mc.kai.gg`), Server
+(RCON `list`) 0 Spieler. Token-Probe `GET api.minecraftservices.com/minecraft/profile` mit
+`~/.secrets/aibrain-account.json` → **401**; die Datei enthält **keinen** `refresh_token`. Damit ist der
+ganze Bauplan blockiert (kein `/goto`, `/mine`, `/place`, keine RCON-Weltbeweise für F-045/F-046).
+
+**Was in diesem Lauf wirklich passiert ist (kein Bau, kein Restart):**
+- **`scripts/mc_token.py` (neu, nur stdlib):** `--check` prüft den Token gegen die Mojang-API; `--ensure`
+  erneuert bei 401 über MS → XBL → XSTS → Minecraft und schreibt die Datei atomar (0600); XSTS-Fehlercodes
+  (kein Xbox-Konto, Kinderkonto) werden im Klartext genannt. CLI jetzt: `python3 scripts/mc_token.py --check`
+  → `ABGELAUFEN … refresh_token: NEIN` (ehrlich, Exit 1).
+- **`scripts/launch_fabric.py`:** ruft `ensure_account()` vor dem Start; wenn nicht erneuerbar, eine
+  `WARNUNG`-Zeile statt stillem Reconnect — der Dienst startet weiter, aber der Grund steht im Journal.
+- **`scripts/ms_login.py`:** Default-Ziel ist jetzt `~/.secrets/aibrain-account.json` (die Datei aus dem
+  Unit-File; vorher `mc-account.json` = F-049) und der **MS-Refresh-Token** wird mitgespeichert
+  (vorher `mc.get("refresh_token")`, beim MC-Login leer).
+- **Nebenbefund behoben:** `scripts/lava_stairs.py` importierte `rcon as rconlib` unbenutzt (F401) — das
+  hielt seit b5b2d92 das Gate rot; Zeile entfernt, `scripts/check.sh --quick` jetzt **Exit 0**.
+- **Tests:** `python3 -m unittest test_mc_token` → 6/6 ok (gültiger Token, Ablauf+Refresh-Kette inkl.
+  Payload-Prüfung, klare Meldung ohne Refresh-Token, XSTS-Absage mit Grund, 401 vs. Netzfehler).
+
+**Ehrlich offen:** F-048 ist **nicht** geschlossen. Es fehlt der einmalige Device-Code-Login durch einen
+Menschen (`~/.local/venvs/mclogin/bin/python scripts/ms_login.py`); danach genügt ein Dienst-Neustart, und
+alle weiteren Abläufe erneuern sich selbst. F-045/F-046 bleiben ohne Live-Beweis (kein Client im Spiel),
+F-044 (tiefer Lavasee) unangetastet. Kein `bauabnahme`/`task_review` — es wurde nichts gebaut.
+Neustarts in diesem Lauf: 0. Kein Bauauftrag abgeschlossen.

@@ -20,7 +20,6 @@ import time
 BASE = "http://127.0.0.1:18799"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import rcon as rconlib  # noqa: E402
 from block_probe import Session  # noqa: E402
 
 ENV = dict(line.split("=", 1) for line in open(os.path.expanduser("~/.secrets/aibrain-mc.env")).read().splitlines() if "=" in line)

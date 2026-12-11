@@ -15,6 +15,10 @@ Der Stunden-Cronjob ergänzt diese Datei.
   `api.minecraftservices.com/minecraft/profile` prüfen (401 = Token, nicht Mod, nicht Server), erst
   danach Jar/Server verdächtigen — und den Deploy nicht als Ursache in die Logs schreiben, wenn nur die
   Zeit zusammenfällt.
+- **Regel (11.12. 19:48):** Ein Token ohne `refresh_token` in derselben Datei, die der Dienst liest, ist
+  eine Sackgasse — `ms_login.py` schrieb nach `mc-account.json`, der Dienst liest `aibrain-account.json`.
+  Beim Speichern immer: Datei = Service-Pfad, MS-Refresh-Token mit ablegen, und beim Start
+  `scripts/mc_token.py` prüfen/erneuern lassen (`launch_fabric.py`, Warnung statt stiller Reconnect-Loop).
 
 ## 2026-12-11 · Ein Eimer-Aufruf „ok" ist kein Weltbeweis — und der Guss trifft die Nachbarzelle
 
