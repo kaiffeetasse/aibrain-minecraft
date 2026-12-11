@@ -3,6 +3,15 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · `craft` meldet die gewünschte ID, baut aber die Familie
+
+- **Erkenntnis:** `/craft?item=minecraft:jungle_planks` meldete `craft/status {wanted:1, made:3,
+  "3x minecraft:jungle_planks"}`, verbrauchte aber die 3 `mangrove_log` und legte **12
+  `mangrove_planks`** ins Inventar; `jungle_log` blieb liegen (RCON). Erst als nur noch ein
+  `jungle_log` da war, kamen echte `jungle_planks`.
+- **Regel:** Nach jedem `/craft` die **Item-ID** des Ergebnisses per RCON-Inventar prüfen, nicht
+  `ok:true`/`craft/status` glauben — Holzarten sind für die Rezeptsuche offenbar austauschbar (F-007).
+
 ## 2026-12-08 · Ein Gegner, der vor dem Taskstart stirbt, beweist nichts
 
 - **Erkenntnis:** In B7 stand der Zombie im `setup`, also **bevor** `gather_wood` eingereiht wurde.

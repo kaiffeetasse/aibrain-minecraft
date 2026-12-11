@@ -711,3 +711,22 @@ Der erste Anlauf kam nicht mal hin: `walk` blieb bei `696/65/-435` hängen („s
 Wasser/Lava in Zelle oder Boden ab). Kohle ist gesichert erreichbar: 11 `coal_ore` bei
 `676…679/57/-462…-465` (RCON) — nur `/smelt` nimmt bisher ausschließlich Kohle als Brennstoff.
 Laufzeit ~15 min. Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.
+
+## 11:16 Lauf: P0 F-001 geschlossen — Westwand wieder dicht
+**Was lief:** oberster offener Punkt aus `docs/OFFEN.md` (P0 vor BAUKASTEN). Loch `674/63/-489` +
+`674/64/-489` (RCON vorher: beide `minecraft:air`, `674/65/-489` = `jungle_planks`) mit
+`minecraft:jungle_planks` per Mod-`/place` geschlossen. **Beweis (RCON):** `execute if block 674 63 -489
+minecraft:jungle_planks` → *Test passed*, ebenso `674 64 -489`; Vollring y63–66 (96 Zellen) =
+**94 Planks + 2 Türen, 0 Luft**. Serverchat gesendet (`ok:true`). Inventar danach (RCON):
+`jungle_planks: 2` übrig, `mangrove_planks: 12`.
+**Materialweg:** Bot stand vom 10:55-Lauf fest bei `696/65/-435` (`/goto` → `path 0`, Zielknoten
+`696,66,-436` war Moos-Teppich = blockiert) → `tp` als Infrastruktur auf `696.5/64/-447.5`, dann
+`/mine 695/65/-448` (1 `jungle_log`, 2 Blöcke daneben, Drop aufgesammelt), `/goto 673/63/-489`
+(65 Wegpunkte, „arrived"), 2× `/place`. Vorher `/hotbar` + RCON `SelectedItem` geprüft
+(`jungle_planks x4`) — kein Desync.
+**Neuer Befund F-007 (P1):** `GET /craft?item=minecraft:jungle_planks` baute aus den 3 `mangrove_log`
+**12 `mangrove_planks`** und meldete trotzdem `"3x minecraft:jungle_planks"`; erst der zweite Aufruf
+mit nur noch einem `jungle_log` lieferte echte `jungle_planks`. In `docs/OFFEN.md` als F-007 +
+`docs/LEARNINGS.md`-Regel eingetragen.
+**Ehrlich:** Der Modus „ein Punkt je Lauf" ist eingehalten; F-002 (Eisenbarren unter Wasser-Pocket)
+und F-003 (Scan-Höhenfilter) bleiben offen. Laufzeit ~4 min.

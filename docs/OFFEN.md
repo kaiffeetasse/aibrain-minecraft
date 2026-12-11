@@ -22,9 +22,11 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
 
 ## Offen
 
-- [ ] **F-001** (P0) **Westwand hat ein 2-Block-Loch.** `674/63/-489` und `674/64/-489` sind Luft,
-      `674/65/-489` steht (überdacht, Loch auf Bodenhöhe). Fix: 1 Stamm → 2 Planks.
-      Beweis: `execute if block 674 63 -489 minecraft:air` → *Test passed* (11.12. 10:5x geprüft).
+- [x] **F-001** (P0) **Westwand hatte ein 2-Block-Loch.** `674/63/-489` und `674/64/-489` waren Luft,
+      `674/65/-489` stand. **Erledigt 11.12. 11:16** — beide Zellen per Mod-`/place` als
+      `minecraft:jungle_planks` gesetzt. Beweis (RCON): `execute if block 674 63 -489 minecraft:jungle_planks`
+      → *Test passed*, ebenso für `674 64 -489`; Vollring-Probe y63–66 (96 Zellen) = **94 Planks + 2 Türen,
+      0 Luft**. Material: 1 `jungle_log` (Baum bei `695/65/-448`) → 4 Planks, 2 verbaut, 2 übrig (RCON).
       Quelle: Morgenbericht 11.12.
 - [ ] **F-002** (P1) **`flint_and_steel` fehlt.** 1 Eisenbarren nötig, die 3 Barren stecken im Eimer;
       Erz nur `697/57/-433` + `697/56/-433` (40er-Radius). `/smelt` nimmt nur Kohle (liegt unter der
@@ -40,6 +42,13 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       Quelle: NACHT-LOG 10:19.
 - [ ] **F-006** (P1) **Nether-Portal: nichts.** Kein Obsidian, kein Feuerzeug, BAUKASTEN §4 hängt.
       Beweis: `/inventory` → `obsidian: 0`, `flint_and_steel: 0` (11.12.). Quelle: Morgenbericht 11.12.
+- [ ] **F-007** (P1) **`/craft` prüft die Ziel-ID nicht: `jungle_planks` wurden aus `mangrove_log` gebaut.**
+      `GET /craft?item=minecraft:jungle_planks` → `craft/status {wanted:1, made:3, "3x minecraft:jungle_planks"}`,
+      danach RCON-Inventar: `mangrove_log` 3→0, `mangrove_planks` 0→**12**, `jungle_log` unverändert 1.
+      Erst der zweite Aufruf (einziger Log = jungle_log) lieferte 4 `jungle_planks`. Die Rezeptsuche
+      behandelt offenbar die Plank-Familie als austauschbar; Folge: Wandmaterial kann unbemerkt die
+      falsche Holzart sein. Beweis: `data get entity SuperAnii Inventory` (11.12. 11:15).
+      Quelle: Nachtbau 11.12. 11:15.
 
 ## Erledigt
 
