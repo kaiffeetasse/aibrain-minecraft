@@ -1815,3 +1815,25 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Offen bleibt:** F-048 (P0, Mensch), F-050/F-051/F-052/F-045/F-046/F-047 (Portal-Kette), F-017/F-016 (Betriebsruhe),
   F-014 (Bett), F-009 (Süd-Fenster ist seit 17:25 grün, offen nur noch Bett).
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link eingeben.
+
+## 00:30–00:40 — kein Client (F-048 P0); Anmarsch zum Tiefensee vermessen, Füll-Plan mit Deckelzellen steht
+- **Gate:** `LOCK OK host=htpc pid=4061699`, Task-PID 4061703 (allein im Repo); `git pull --rebase` → „Already up to date."
+- **Live-Lage unverändert, ehrlich (echte Läufe 00:31):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl :18799/state` → Exit 7;
+  RCON `list` → „0 of a max of 10 players", `difficulty` → Peaceful. Kein `/goto`, `/mine`, `/place`, `/bucket/*`
+  ⇒ **kein Bauen, keine `bauabnahme`/`task_review`, kein Häkchen an BAUKASTEN-Punkten.** F-048 bleibt P0 (Mensch).
+- **RCON-Messung (echter Lauf 00:36, `scripts/corridor_probe.py --run`):** Fenster x636…652 / z−496…−488 / y−59…−53,
+  1.071 Zellen, 115 s, 0× „not loaded", `forceload` danach entfernt. Befund: **y−53/−54/−55 komplett fest** (Deck),
+  See-Oberkante **y−56** (Quellen u. a. z−493: x639…641, z−492: x639…642), breite Quellenzone **y−57** (z−491: x639…652,
+  z−490: x640…652, z−489: x641…652). **0 Luftzellen im Fenster** ⇒ es gibt keinen Ufer-Standplatz.
+  **Sicherheitsbefund:** bei y−57 reicht der See bis **x652** in z−491/−490, also 1 Block an das Descent-Fenster
+  (x649…651/z−494…−492) — die Schachtwand dort ist ab y−57 nur 1 Block dick, nicht durchbrechen.
+- **Plan (verifiziert, noch nicht gegraben):** Schacht nur bis **y−54**, Gang y−54/−53 nach Westen (alles Stein),
+  je Guss **eine Deckenzelle y−55 über einer y−56-Quelle öffnen** (z. B. `641/−55/−493` → `641/−56/−493` L0) und von oben
+  den Eimer füllen — Lava steigt nicht auf, der Gang bleibt trocken; ≥10 Deckelzellen verfügbar. 10 Eimer nach oben
+  tragen, Rahmen an der Oberfläche gießen.
+- **Eigener Messfehler gefunden und in LEARNINGS notiert:** `execute if block … run time query gametime` liefert kein
+  „Test passed" — mein erster Rasterlauf las deshalb **alle** Zellen als fest. Die frühere 783/783-Messung des
+  Descent-Fensters ist davon **nicht** betroffen (dort ist wirklich Stein, hier unabhängig gegengeprüft).
+- **Kein Häkchen, F-048 P0**; F-050/F-051/F-052/F-045/F-046/F-047 unverändert offen (F-052 um den Anmarsch reicher).
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link).
