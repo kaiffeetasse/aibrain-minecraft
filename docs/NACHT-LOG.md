@@ -261,3 +261,46 @@ stick, sword, 2 pickaxes, oak_planks). Frisch gecraftete Planks landen im Rucksa
 
 **Nächster Lauf:** Wände 3 hoch auf dem Ring (y64–66, jungle_planks), Türöffnung in der Südwand;
 Holz dafür: Stammspitze 680/66…73/−487 und 40 oak_log bei 684/68/−500 sind per `/scan` da.
+
+## 04:28–04:47 Lauf: Wände 3 hoch zu 61/70, Tür steht — 9 Zellen offen
+
+Ziel: §2-Punkt „Wände 3 hoch, in einer Wand eine Tür". **Teil erreicht, ehrlich offen: 9 Zellen.**
+
+**Belege (RCON, live 04:47):**
+- Wand y64–66: **61 von 70** Zellen `execute if block <x> <y> <z> minecraft:jungle_planks` → „Test passed"
+  (Ebenen y64/65/66 auf dem Ring x674…680 / z−494…−488, Türzellen ausgenommen).
+- Tür: `677 64 -488` und `677 65 -488` = `minecraft:jungle_door` → beide „Test passed"
+  (untere Hälfte per `/place` gesetzt, obere Hälfte kam automatisch mit; Plank darüber wurde vorher
+  per `/mine` entfernt).
+- Innenraum leer: `677 63 -491 air` → passed.
+- Serverchat: „Waende 3 hoch stehen zu 58 von 70 Bloecken; Tuer aus Dschungelholz ist eingesetzt."
+  (Chat sagte 58, RCON-Nachzählung 04:47 ergab 61 — Chat war Zwischenstand, RCON ist Wahrheit.)
+- Inventar (RCON 04:47): jungle_door 2, cobblestone 7, jungle_planks 4 + 14, oak_planks 3, stick 5,
+  wooden_sword 1, wooden_pickaxe 1 (damage 23), stone_pickaxe 1, oak_sapling 2, dirt 22.
+
+Ablauf: `/job mine jungle_log` → 13 Stämme, dann im Baum hängen geblieben („stuck … no progress"),
+per Admin-`tp` (erlaubt, Infrastruktur) aufs Pad; zweiter Job-Lauf 8/8 → **21 jungle_log**.
+`/craft jungle_planks` in Gaben (64 → 44, dann 30 → 84 Planks; der Mod bricht bei vollem
+Rucksack-Slot ab und meldet „fehlt: log", obwohl noch Stämme da waren).
+`scripts/walls.py` (neu) in drei Durchläufen: 52/70 → +7 → 0, weil der Bot zuletzt **in der
+Zielzelle stand**; nach `/goto 678/63/-491` ging die Säule `680/-490` sofort (3/3).
+
+**Mod-Fähigkeit ergänzt (Commit, Jar 04:43 deployt + Restart):** Rezept-Tabelle kannte keine Tür.
+Jetzt oak/jungle/spruce/birch/acacia/dark_oak (2×3 Planks, Slots 0,1/3,4/6,7 → 3 Türen).
+Wichtig: `/craft` mit 3×3-Rezept braucht ein **offenes** Crafting-Menü — `/use` auf den Werktisch
+(673/62/−488), dann `/craft`, danach `/close`; sonst `crafting_table_noetig`.
+
+**Ehrlich offen / gelernt:**
+1. 9 Wandzellen fehlen: `675/64–66/−494` und `676/64–66/−488` (neben der Tür; Verdacht: Klick auf
+   die Blockposition unter der Tür/direkt an der Tür wird serverseitig verworfen) sowie
+   `674/66/−492…−494` (Ranken in der Zelle; `/mine` auf Ranke greift dort nicht, Pfad fehlt).
+2. `/place` scheitert reproduzierbar, wenn der Bot **in der Zielzelle steht** — dieselbe Klasse wie
+   der 0,6-Block-Fall von 04:41: der Raycast trifft den eigenen Körper. Fix-Kandidat für den Mod:
+   vor dem Platzieren prüfen, ob `player.blockPosition()` == Ziel, dann erst weglaufen.
+3. Holz war der Engpass: 21 Stämme = 84 Planks, davon 70 für Wände + 6 für die Tür. Job blieb
+   zweimal im Baum hängen („Ziel nicht erreichbar" bei Krone) — `/mine`-Fallback und Admin-`tp`
+   waren nötig; A*-Pfad kennt kein Hochklettern (H2 bleibt offen).
+4. Laufzeit ~19 min; Build+Restart (~2 min) und die Baum-Blockade haben die Zeit gefressen.
+
+**Nächster Lauf:** Restliche 9 Wandzellen (erst Ranken weg, dann Türumfeld mit 2 Blöcken Abstand),
+danach Dach flach mit Eingangslücke, dann Fackeln; §3 Farm noch komplett offen.

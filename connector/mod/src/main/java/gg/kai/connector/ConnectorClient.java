@@ -830,6 +830,11 @@ public final class ConnectorClient implements ClientModInitializer {
 				plan.add(new Object[]{3, "planks"});
 				plan.add(new Object[]{6, "stick"});
 			}
+			// Tuer: 2x3 Planks (Slots 0,1 / 3,4 / 6,7) -> 3 Tueren. Jede Holzart.
+			case "minecraft:oak_door", "minecraft:jungle_door", "minecraft:spruce_door",
+					"minecraft:birch_door", "minecraft:acacia_door", "minecraft:dark_oak_door" -> {
+				for (int slot : new int[]{0, 1, 3, 4, 6, 7}) plan.add(new Object[]{slot, "planks"});
+			}
 			default -> {
 				// Jede Holzart: jungle_log ergibt jungle_planks (Dschungelrand-Welt).
 				if (item.endsWith("_planks")) plan.add(new Object[]{0, "log"});

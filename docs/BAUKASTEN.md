@@ -57,6 +57,21 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `Inventory.setItem()` wird vom Server verworfen (04:20 getestet, Inventar sprang zurück);
       ohne diese Fähigkeit kommt gecraftetes Material nie in die Hotbar und `/place` bleibt blockiert.
 - [ ] Wände 3 hoch, in einer Wand eine Tür (Eichenholztür, 2 hoch)
+      Teil-Beleg 04:47 (RCON, y64–66): **61 von 70** Wandzellen `minecraft:jungle_planks` →
+      „Test passed"; **Tür steht**: `677 64 -488` und `677 65 -488` = `minecraft:jungle_door`
+      (beide „Test passed", obere Hälfte automatisch mitgesetzt). Türöffnung in der Südwand bei
+      x 677; Material 6 jungle_log → 24 planks für die Tür, Wände aus 21 jungle_log → 84 planks.
+      Werkzeug: `scripts/walls.py` (neu) — setzt Ebene für Ebene, prüft jeden Block per `/block`.
+      **Offen (9 Zellen):** `675/64–66/-494`, `676/64–66/-488` (Umgebung der Tür — der Block unter
+      der Tür bzw. die Tür selbst scheint den Klick zu schlucken) und `674/66/-492…-494`
+      (Ranken in den Zellen, `/mine` auf Ranke greift dort nicht, Pfad dorthin fehlt).
+      **Mod-Fähigkeit ergänzt (Jar 04:43 deployt):** Rezept-Tabelle kennt jetzt Türen
+      (oak/jungle/spruce/birch/acacia/dark_oak, Slots 0,1/3,4/6,7 → 3 Türen).
+      **Gelernt:** `/craft` mit 3×3-Rezept braucht ein **offenes** Crafting-Menü
+      (`/use` auf den Werktisch, dann `/craft`, sonst `crafting_table_noetig`); `/craft`-`count`
+      wird als *gewünschte Itemmenge* gedeutet, bricht aber bei vollem Rucksack-Slot ab.
+      `/place` scheitert reproduzierbar, wenn der Bot **in der Zielzelle steht** (die 3er-Säule
+      680/-490 ging erst, nachdem er 2 Blöcke weg stand).
 - [ ] Dach flach aus Planks (oder Treppen), Lücke für Eingang
 - [ ] Fackeln innen (Kohle aus Stein? sonst weglassen)
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
