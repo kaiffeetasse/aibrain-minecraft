@@ -1862,3 +1862,14 @@ Lava war da (650/28/-493), aber Obsidian droppt nur mit Diamant-/Netheritspitzha
 und Stein (`/scan` obsidian/crying_obsidian im 48er-Radius: je 0). Regel: vor jedem Bauplan die **Abbaubarkeit**
 des Materials gegen das Inventar prüfen (Obsidian → Diamant) — sonst wird der Rahmen vor Ort gegossen
 (Wasser auf Lavaquelle) oder das Material anders beschafft, statt 37 Stufen in ein unmögliches Ziel zu graben.
+
+## 2026-12-11 · `/use` auf einen frisch gesetzten Block braucht einen zweiten Klick — und `/craft` schließt den Tisch wieder
+Erster `/use` direkt nach `/place` liefert `menu:"InventoryMenu"` (Client hat den Block noch nicht), der zweite
+`CraftingMenu`. Und jeder `/craft` beendet das Menü (F-039-Fix), also vor **jedem** Craft neu `/use`.
+Regel: Tisch-Zugriffe in einer Schleife „öffnen bis `CraftingMenu`, dann genau ein `/craft`", sonst kommt
+`crafting_table_noetig` — und `/craft` mit `ok:true` ist bei Mißerfolg gelogen (`craft/status` prüfen).
+
+## 2026-12-11 · Eine Lavazelle ist keine Lavaquelle — Obsidian braucht `level=0` je Zelle
+Der y28-Pool sah nach „9 Lavazellen" aus, hatte aber genau 1 Quelle + 8 fließende (RCON `lava[level=0]`).
+Fließende Lava + Wasser = Bruchstein, nicht Obsidian. Regel: vor jedem Gussplan Quellen zählen
+(`lava[level=0]` je Zelle), nötige Obsidian-Zahl = nötige Quellen (Portalrahmen: 10, Ecken optional).

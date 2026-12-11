@@ -1345,3 +1345,27 @@ laufen. Im 48er-Radius gibt es **keinen** Obsidian und kein Ruined Portal
 Der Rahmen muss vor Ort gegossen werden (Wasser auf Lavaquelle, je Frame-Zelle eine Quelle) — Plan in OFFEN F-043.
 
 **Ehrlich:** kein Obsidian, kein Nether-Portal, kein Bett in diesem Lauf; Lava noch nicht geschöpft.
+
+## 18:45–19:00 · Zubringer-Treppe 37/37 fertig, Decke über der Lava offen — Pool hat nur 1 Quelle (F-044)
+
+**Ist-Zustand:** `/state` `mined 668,48,-493` auf `669.30/49/-492.50`; **keine Spitzhacke im Inventar**
+(auch die Holzspitzhacke war zerbrochen), `bucket` fehlte (nur `water_bucket`), Stick 0, Planks 6.
+
+**Werkzeug wiederhergestellt (echte Läufe):** Nische `668/48–49/-492` per `/mine` (RCON je `air`), Tisch dort
+per `/place` gesetzt (RCON `minecraft:crafting_table` *Test passed*), `/use` → `CraftingMenu`. Dann je
+**ein** Craft mit neuem `/use`: `jungle_log` 1 → 4 `jungle_planks`, `stick` 6, `wooden_pickaxe` —
+RCON `SelectedItem` = `wooden_pickaxe` (damage 55), `Slot: 0b` gefüllt.
+
+**Treppe:** `scripts/lava_stairs.py --budget 280` → **37/37 Zellen, 106 s**, Ende `651.30/31/-492.50`.
+RCON `air`: `686/66`, `676/56`, `669/49`, `660/40`, `655/35`, `652/32`, `651/31`, `650/30` (je z=−493).
+Deckenblock `650/29/-493` per `/mine` weg (Bot blieb auf `651/31`, health 20): RCON `650/29` air,
+`650/28` `lava[level=0]` *Test passed*, `650/27` Stein = Lava von oben sichtbar, 3,2 Blöcke entfernt.
+
+**Kernbefund (neu, F-044):** Das y28-Fenster x645…653 / z−498…−488 hat **1 Quelle** (`650/28/-493`) und
+**8 fließende** Zellen — fließende Lava + Wasser ergibt Bruchstein. Der Guss-Plan aus F-043 (10 Frame-Zellen
+aus dem Pool) ist damit nicht tragfähig. `/scan lava y−40…10` → `count: 104`, erster `657/-8/-468`;
+`y10…27` → `0`. Nächster Schritt: Treppe vom Endkammer-Bereich nach Norden auf y≈−6 zum tiefen See.
+
+**Ehrlich:** kein Obsidian, kein Portal, kein Bett. Stick/Planks-Vorrat verbraucht (Stick 6, Planks 1 übrig).
+Der Tisch bleibt im Tunnel bei `668/48/-492` (von 2 Tischen im Inventar), damit jeder weitere Craft ohne
+Weg zum Haus möglich ist. Neustarts in diesem Lauf: 0.

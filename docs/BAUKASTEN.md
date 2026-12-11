@@ -306,6 +306,19 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
       einen dedizierten `/bucket/fill`-Pfad (Wasserzelle → Ziel-Block-Lookup) — dann Eimer füllen,
       Beet-Mitte `677/63/−482` ausheben und dort ausgießen.
       (alternativ: 10 Obsidian mit Diamant-Pickaxe — nur wenn Diamanten gefunden)
+      **18:57 — Zubringer-Treppe FERTIG (37/37) und Decke offen, aber der Pool hat nur 1 Lavaquelle:**
+      `scripts/lava_stairs.py` hat die letzten 18 Zellen in 106 s gegraben, `done=37/37`; RCON `air` für
+      `686/66`, `676/56`, `669/49`, `660/40`, `655/35`, `652/32`, `651/31`, `650/30` (je z=−493) → *Test passed*,
+      Endkammer-Fußzelle ist damit erreicht. Deckenblock `650/29/-493` per `/mine` entfernt (Bot blieb auf
+      `651/31` stehen, health 20), RCON `650/29` → air, `650/28` → `lava[level=0]` *Test passed*,
+      Auflage `650/27` = Stein.
+      **Ehrlich: der Guss-Plan aus F-043 trägt so nicht.** Im y28-Fenster x645…653 / z−498…−488 gibt es
+      **genau 1 Quelle** (`650/-493`), 8 Zellen sind fließend — fließende Lava + Wasser ergibt Bruchstein,
+      nicht Obsidian. 10 Obsidian brauchen 10 Quellen. Quellen-Vorrat in Reichweite: y−40…10 →
+      `count: 104` (erster `657/-8/-468`), y10…27 → `count: 0`. Also: neue Treppe zum tiefen Lavasee (F-044).
+      **Werkzeug wieder da:** Holzspitzhacke war zerbrochen (F-043-Befund) — neu gecraftet am Tisch im Tunnel
+      (`668/48/-492`, 1 `jungle_log` → 4 Planks + 6 Sticks → `wooden_pickaxe`), RCON `SelectedItem` =
+      `wooden_pickaxe` (damage 55). Die 18 Stufen liefen damit in 106 s statt handgraben ~7 s/Block.
 - [ ] Rahmen 4×5 aus Obsidian bauen, mit Feuerzeug anzünden
 - Beweis: `execute if block <rahmen> minecraft:obsidian`; `execute if block <portal> minecraft:nether_portal`
 

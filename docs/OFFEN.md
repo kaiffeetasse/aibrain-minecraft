@@ -53,6 +53,27 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (siehe NACHT-LOG 18:52). Alternative, falls Guss scheitert: Diamanten finden (y<16).
       **Beweis:** `execute if block <frame-zelle> minecraft:obsidian` → *Test passed*, ≥10 Zellen im 4×5-Muster.
       Quelle: Nachtbau 11.12. 18:50.
+      **Stand 18:57 — Zubringer-Treppe fertig, Decke offen, aber nur 1 Lavaquelle im Pool:** 37/37 Stufen
+      `z=−493` von `686/66` bis `650/30` per RCON `air` belegt; `650/29/-493` Decke entfernt → `650/28/-493`
+      ist `lava[level=0]` (*Test passed*), Auflage `650/27` Stein. **Der Guss-Plan oben ist damit teilweise
+      widerlegt:** im Fenster x645…653 / z−498…−488 gibt es **1 Quelle** + 8 fließende Zellen — fließende
+      Lava wird mit Wasser Bruchstein, nicht Obsidian. Siehe F-044 (tiefer Lavasee).
+
+- [ ] **F-044** (P1) **Obsidian-Vorrat fehlt: der y28-Pool hat genau 1 Lavaquelle — für einen 10-Zellen-Rahmen braucht es den tiefen Lavasee (y−8), und der ist noch nicht erschlossen.**
+      Befund 11.12. 18:57 (RCON, echter Lauf): y28-Fenster x645…653 / z−498…−488 → 1× `lava[level=0]`
+      (`650/28/-493`), 8× fließende Lava. `/scan?block=minecraft:lava&radius=48&y0=-40&y1=10` → `count: 104`,
+      erster Treffer `657/-8/-468`; `y0=10&y1=27` → `count: 0`. Portalrahmen braucht 10 Obsidian (Ecken
+      optional) ⇒ 10 Quellen, jede Quelle ergibt mit Wasser genau 1 Obsidian.
+      **Auftrag:** (1) Treppe vom Endkammer-Bereich (`651/31/-493`) nach Norden auf y≈−6 graben
+      (1 Block je Stufe, 2 hoch, Auflage je Stufe per RCON prüfen — Muster `scripts/lava_stairs.py`),
+      Zielkorridor `x≈657 / z −468…−455`, dabei **nicht** in den See durchbrechen: je Stufe
+      `execute if block <x> <y-1> <z> minecraft:lava` prüfen und bei Fluid abbrechen;
+      (2) seitlich an den See auf y−8 heran, Quelle je Zelle per RCON `lava[level=0]` verifizieren;
+      (3) Guss-Zyklus belegen: `/bucket/fill` (Lava) → `/bucket/empty` (Frame-Zelle) → Wasser aus
+      eigenem Bassin daneben (`/bucket/fill` am selbst gegossenen Wasserblock) → Obsidian zählen;
+      (4) Wasser-Vorrat: Bassin mit 1 `water_bucket` anlegen, damit der Eimer nicht 33 Blöcke bis zum Teich muss.
+      **Beweis:** ≥10× `execute if block <frame-zelle> minecraft:obsidian` → *Test passed*; Quelle je Zelle dokumentiert.
+      Quelle: Nachtbau 11.12. 18:57.
 
 - [x] **F-042** (P1) **`/scan` war blind nach unten und kappte den Radius still auf 32 — „kein Lava" war nie gemessen.**
       Befund 11.12. 18:15: `ConnectorClient.scan()` suchte `center.offset(-r,-8,-r) … center.offset(r,8,r)`,
