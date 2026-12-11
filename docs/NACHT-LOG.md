@@ -1090,3 +1090,34 @@ keine Item-Entität mehr im 16er-Radius.
 „Fenster south 0" (F-024) und „Bett fehlt" (F-014); Wände dicht, keine schwebenden Blöcke, kein Möbel draußen.
 **Kein Häkchen in BAUKASTEN** (keine Bau-Regel neu grün). F-034 bleibt offen und ist in `OFFEN.md`
 mit Datum/Belegen ergänzt.
+
+## Lauf 11.12. 16:30–16:45 · F-004: Aufstieg + ehrliches Ankommen (Tunnel-Treppe bleibt no path)
+
+**Vorab:** `OFFEN.md` geprüft — offene P0 (F-009 Fenster Süd, F-014 Bett) weiter materialblockiert
+(Sand nur unter Wasser, kein Schaf); nächster funktionaler Punkt laut Prioritätsliste: F-004
+(„Agent kann sich bewegen — Ausstieg aus dem Tunnel").
+
+**Zwei echte Mod-Fehler gefunden und behoben (Jar gebaut + `safe_restart.sh` im Idle, 2 Deploys):**
+1. **Falsches `arrived`** — nach dem letzten Pfadknoten meldete der Client „arrived at <ziel>", auch wenn
+   er auf einem Fallback-Knoten daneben stand. Jetzt Positions-/Höhenvergleich; sonst
+   `stopped short of …` und keine Folgeaktion (`/mine`, `/place`).
+2. **Kein Sprung beim 1-Block-Aufstieg** — `keyJump` hing an `horizontalCollision`; steht die Box bündig
+   auf der Blockkante, kollidiert nichts (F-036-Klasse). Jetzt zusätzlich Sprung, wenn der nächste Knoten
+   1 höher und < 1.6 Blöcke entfernt ist.
+
+**Belege (echte Läufe):** `/goto 682 65 -486` vom Boden y64 → `pos [682.17, 65.00, -485.54]`,
+`arrived` (hochgekommen); `/goto 684 70 -486` (Luft) → `stopped short of 684,70,-486 at
+684.63,68.25,-484.10` (vorher „arrived"); Regressionsprobe Ziel im Block `/goto 681 62 -486` →
+`pos [680.87, 63.0, -486.66]`, `arrived`; Strecke mit Geländestufen `/goto 700 62 -436` → 72 Knoten,
+Ankunft `[700.52, 62.88, -435.9]`.
+
+**Ehrlich offen:** der Tunnel ist mit dem Planer **nicht verbunden** — `/goto 701 57 -435` von der
+Oberkante → `no path`, und aus dem Tunnel (`tp 700.5 57 -435.5`, Infrastruktur) → `/goto 700 62 -436`
+ebenfalls `no path`. Die Lüge ist weg, der Weg fehlt. Als **F-038** (P1) in `OFFEN.md` eingetragen.
+Bot per `tp 678 64 -491` zurück (`/state [678.50, 64.00, -490.50]`).
+
+**Review (Pflicht):** `task_review`/`bauabnahme --box 674 63 -494 680 67 -488` → Exit 1, rot unverändert
+nur „Fenster south 0" (F-024) und „Bett fehlt" (F-014); Wände dicht 0 offene Zellen, keine schwebenden
+Blöcke, kein Möbel draußen. **Kein Häkchen in BAUKASTEN** (keine Bau-Regel neu grün).
+
+**Nebenwirkung ehrlich:** 2 zusätzliche Dienst-Neustarts (Deploys) — F-017-Zähler heute 53 Starts.

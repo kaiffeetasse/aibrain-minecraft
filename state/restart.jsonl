@@ -26,3 +26,7 @@
 {"type": "restart_done", "after": "pos=[681.7, 64.0, -485.61]", "ts": "2026-12-11T15:52:08.045"}
 {"type": "restart", "reason": "F-036/F-029 Guard zeitbasiert (Jar)", "before": "inGame=True path=0 detail=arrived at (682.9656356368221, 64.0, -486.6335424459075) pos=[682.16, 65.0, -486.41]", "ts": "2026-12-11T15:53:35.200"}
 {"type": "restart_done", "after": "pos=[682.16, 65.0, -486.41]", "ts": "2026-12-11T15:53:58.164"}
+{"type": "restart", "reason": "F-004: Schritt-Aufstieg + ehrliches Ankommen", "before": "inGame=True path=0 detail=arrived at BlockPos{x=682, y=64, z=-486} pos=[680.97, 64.0, -485.71]", "ts": "2026-12-11T16:32:26.179"}
+{"type": "restart_done", "after": "pos=[680.97, 64.0, -485.71]", "ts": "2026-12-11T16:32:51.712"}
+{"type": "restart", "reason": "F-004 Schritt-Test, Jar v2", "before": "inGame=True path=0 detail=idle pos=[680.97, 64.0, -485.71]", "ts": "2026-12-11T16:34:24.825"}
+{"type": "restart_done", "after": "pos=[680.97, 64.0, -485.71]", "ts": "2026-12-11T16:34:50.437"}

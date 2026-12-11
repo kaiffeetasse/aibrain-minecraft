@@ -51,6 +51,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Auftrag P2: bei nächstem Holzvorgang durch 2 `jungle_planks` ersetzen.
       Quelle: Nachtbau 11.12. 14:46.
 
+- [ ] **F-038** (P1) **Die eigene Treppe in den Tunnel ist im A*-Graphen nicht verbunden — weder hinunter noch hinauf.**
+      Befund 11.12. 16:35 (RCON/`/state`, echter Lauf): Bot an der Oberkante `700.52/62.88/-435.9`
+      → `/goto 701 57 -435` → `{"ok":true}`, `/state` `detail "no path to BlockPos{x=701, y=57, z=-435}"`
+      (20 s beobachtet, Position unverändert). Gegenrichtung: `tp SuperAnii 700.5 57 -435.5` (Infrastruktur)
+      → `/goto 700 62 -436` → ebenfalls `no path`, Position blieb `[700.5, 57.0, -434.59]`.
+      Treppe: `700/62/-436 → 701/61/-436 → 700/60/-435 → 701/59/-435 → 700/58/-435 → 701/57/-435`.
+      **Risiko:** jeder Erz-/Kies-Abstieg endet in einem Loch, aus dem der Planer keinen Weg findet
+      (F-004-Klasse, jetzt ohne Fehl-`arrived`). **Auftrag:** je Stufe prüfen, ob `Terrain.supported`/
+      `passable` (Kopfraum y+2) die Zelle als Knoten sieht (RCON `execute if block <stufe+1> … air`),
+      und diagonale 1-Block-Aufstiege (`Direction.Plane.HORIZONTAL` enthält nur N/S/W/E) im
+      `neighbours()` ergänzen. Beweis: `/goto` aus dem Tunnel nach `700 62 -436` endet mit `arrived`
+      und `pos.y ≥ 62`. Quelle: Nachtbau 11.12. 16:35.
+
 - [ ] **F-034** (P1) **`/place?item=…` erzwingt das Item nicht: Client-Hotbar und Server-Hand können
       auseinanderlaufen, dann landet ein anderes Item in der Welt.**
       Beleg 11.12. 14:47: Aufruf `/place x=676 y=65 z=-488 item=minecraft:cobblestone` → Antwort
@@ -546,6 +559,27 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       falsch). Drei weitere Stufen genauso; Ausstieg nur per `tp SuperAnii 678 64 -491`.
       **Auftrag bleibt:** Aufstieg 1-Block-Stufen im Pathfinder (Sprung nach oben) oder Treppe
       2 Stufen hoch je Tritt; `/goto` darf `arrived` nicht melden, wenn `y` nicht passt (F-027-Klasse).
+      **Stand 11.12. 16:35 (Jar gebaut, `safe_restart.sh` im Idle, je echter Lauf):** zwei Teilfixe sind
+      drin und belegt: (a) **ehrliches Ankommen** — nach dem letzten Pfadknoten wird die echte Position
+      gegen das Ziel geprüft (horizontal < 1.9, Höhe nicht unter dem Ziel); sonst steht dort
+      `stopped short of X at …` und eine anstehende `/mine`/`/place`-Folge wird **nicht** ausgelöst.
+      Beleg: `/goto 684 70 -486` (Ziel 4 Blöcke in der Luft) → `stopped short of 684,70,-486 at
+      684.63,68.25,-484.10`; vorher hätte der Client hier `arrived` gemeldet. (b) **Sprung beim
+      Aufstieg** — `keyJump` hing nur an `player.horizontalCollision`; steht die Spielerbox bündig auf
+      der Blockkante (dieselbe Klasse wie F-036), gibt es keine Kollision und der Bot springt nie.
+      Jetzt wird zusätzlich gesprungen, wenn der nächste Knoten 1 Block höher und < 1.6 Blöcke
+      entfernt ist. **Beleg echter Aufstieg:** Bot `680.97/64.00/-485.71`, `/goto 682 65 -486`
+      (Gras auf y64, also 1 Block Stufe) → `/state` `pos [682.17, 65.00, -485.54]`,
+      `detail "arrived at BlockPos{x=682, y=65, z=-486}"` — er stand vorher auf y64 und ist
+      hochgekommen. Regressionsprobe Ziel im Block: `/goto 681 62 -486` (Erde) → `pos [680.87, 63.0,
+      -486.66]`, `arrived` (Nachbarzelle, korrekt). Längere Strecke mit Geländestufen:
+      `/goto 700 62 -436` → 72 Knoten, Ankunft `[700.52, 62.88, -435.9]` (Aufstieg 66.18 → 62.88).
+      **Ehrlich offen:** der echte Tunnel-Test steht aus — vom Bot aus `700.52/62.88/-435.9` meldete
+      `/goto 701 57 -435` **`no path`**, und aus dem Tunnel (`tp 700.5 57 -435.5`, Infrastruktur)
+      meldete `/goto 700 62 -436` ebenfalls **`no path`**: die Treppe ist im A*-Graphen gar nicht
+      verbunden (kein Fehl-`arrived` mehr, aber auch kein Weg). Nächster Schritt: Treppenknoten
+      (diagonale 1-Block-Stufen, Kopfraum je Stufe) im Pathfinder prüfen/erzeugen — neue F-038.
+      Bot danach per `tp 678 64 -491` zurück, `/state` `[678.50, 64.00, -490.50]`.
 - [ ] **F-005** (P2) **Kies am Ufer ist eine Falle** — nach dem Abbau läuft Wasser nach (RCON: Zelle
       liest `minecraft:water`). Nächste Quelle: Reihe `z−465` (Erde dahinter) oder Binnenland.
       Quelle: NACHT-LOG 10:19.

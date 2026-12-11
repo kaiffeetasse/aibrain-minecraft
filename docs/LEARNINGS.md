@@ -1782,3 +1782,15 @@ Deshalb: Deploy nur im Idle (`path=0`), Grund und Position ins Log, und Position
 `/craft flint_and_steel` meldete `placed:2` und dann `kein Ergebnis`, weil Flint in Grid-Slot 1 lag —
 Vanilla-Rezept ist shaped `["I ", " F"]` (Flint Slot 3). Regel: bei jedem neuen Rezept im Mod das
 2x2/3x3-*Layout* gegen die Vanilla-JSON prüfen; „Zutaten sind da" heißt nicht „Rezept passt".
+
+## 2026-12-11 · `arrived` ohne Positionsvergleich ist eine Lüge
+Der A*-Lauf endet auch auf einem **Fallback-Knoten neben** dem Ziel (Ziel im Block, Ziel unerreichbar);
+`lastDetail` meldete trotzdem „arrived at <ziel>", drei Stufen lang bei `y=57` für Ziel `y=58` (F-004).
+Regel: Pfadende immer gegen die echte Spielerposition prüfen (Horizontalabstand + Höhe, nicht unter dem
+Ziel) und bei Abweichung `stopped short of …` melden — Folgeaktionen (`/mine`, `/place`) dann nicht starten.
+
+## 2026-12-11 · Sprung nur bei Kollision reicht nicht — die Box kann bündig auf der Blockkante stehen
+`keyJump = onGround && horizontalCollision` verpasst den 1-Block-Aufstieg, wenn die Spieler-Box exakt an
+der Blockgrenze endet (dieselbe Ursache wie F-036: `intersects`/`collision` strikt auf der Kante).
+Regel: Aufstieg zusätzlich über die Geometrie auslösen (nächster Knoten 1 höher und < 1.6 Blöcke weg),
+nicht nur über die Physik-Rückmeldung.

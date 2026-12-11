@@ -1879,15 +1879,30 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (path != null && !path.isEmpty()) {
 			if (pathIndex >= path.size()) {
 				releaseKeys(client);
-				lastDetail = "arrived at " + goal;
+				// The planner may end on a fallback node next to an unreachable goal; saying
+				// "arrived" there was a lie (F-004: goal y=58, bot stayed at y=57).
+				double endDx = player.getX() - (goal.getX() + 0.5);
+				double endDz = player.getZ() - (goal.getZ() + 0.5);
+				double endHorizontal = Math.sqrt(endDx * endDx + endDz * endDz);
+				boolean atGoalHeight = player.getY() > goal.getY() - 0.5 && player.getY() < goal.getY() + 2.0;
+				boolean arrived = endHorizontal < 1.9 && atGoalHeight;
+				if (arrived) {
+					lastDetail = "arrived at " + goal;
+				} else {
+					lastDetail = String.format("stopped short of %s at %.2f,%.2f,%.2f", coords(goal),
+						player.getX(), player.getY(), player.getZ());
+					// No follow-up action from a place that is not the goal.
+					pendingMine = null;
+					pendingPlace = null;
+				}
 				goal = null;
 				path = null;
 				digGuard.reset();
-				if (pendingMine != null) {
+				if (arrived && pendingMine != null) {
 					mineTarget = pendingMine;
 					pendingMine = null;
 				}
-				if (pendingPlace != null) {
+				if (arrived && pendingPlace != null) {
 					placeTarget = pendingPlace;
 					pendingPlace = null;
 				}
@@ -1922,7 +1937,13 @@ public final class ConnectorClient implements ClientModInitializer {
 					player.setYRot(yaw);
 					// Right over the node but at the wrong height: stop pushing and let it settle.
 					keyForward.setDown(horizontal >= 0.3);
-					keyJump.setDown(player.onGround() && player.horizontalCollision);
+					// A one-block step-up does not always collide: the player box can end exactly
+					// on the block edge, then horizontalCollision stays false and the bot never
+					// jumps (F-004: stairway stayed at y57 for three nodes). Jump whenever the
+					// next node is one block higher and we are close enough to step onto it.
+					boolean stepUp = vertical < -0.5;
+					keyJump.setDown(player.onGround() && (player.horizontalCollision
+						|| (stepUp && horizontal < 1.6)));
 					lastDetail = String.format("path %d/%d (%.1f blocks)", pathIndex, path.size(), horizontal);
 				}
 			}
