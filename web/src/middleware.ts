@@ -12,6 +12,13 @@ import { NextResponse, type NextRequest } from "next/server";
  *    aber nicht mehr in der Hauptnavigation.
  */
 const LEGACY_PATHS = new Set(["/dashboard", "/sessions", "/runs", "/connect"]);
+
+/**
+ * Preise, Rollen und Kontingente sind zurückgestellt (PO 11.12.: erst die
+ * Funktionen). Die Seiten bleiben im Code, sind aber nicht mehr erreichbar —
+ * niemand soll ein Produktversprechen sehen, das noch nicht gebaut ist.
+ */
+const PARKED_PATHS = new Set(["/preise"]);
 /** Alter Name der Konsole. */
 const ALIASES: Record<string, string> = { "/konsole": "/connect" };
 
@@ -24,6 +31,10 @@ export function middleware(request: NextRequest) {
     target.host = "aibrain.kai.gg";
     target.port = "";
     return NextResponse.redirect(target, 308);
+  }
+
+  if (PARKED_PATHS.has(request.nextUrl.pathname)) {
+    return NextResponse.redirect(new URL("/", request.url), 307);
   }
 
   if (LEGACY_PATHS.has(request.nextUrl.pathname)) {

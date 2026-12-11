@@ -3,6 +3,11 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 /**
  * Token gate for every console API.
  *
+ * PO 2026-12-11: **ein Agent, eine Session, jeder steuert.** Es gibt keine
+ * getrennte Lese-Rolle mehr — wer das Token hat, sieht und steuert dieselbe
+ * Session. `AIBRAIN_WEB_VIEW_TOKEN` bleibt aus Kompatibilität gültig (alte
+ * Links, Skripte), gewährt aber jetzt ebenfalls volle Steuerung.
+ *
  * Production rule (WEB-2 "Token-Pflicht"): the console refuses to serve RCON
  * power to anonymous callers. Without `AIBRAIN_WEB_TOKEN` the API fails closed
  * with 503 instead of silently allowing everyone — an accidentally unset token
@@ -70,7 +75,8 @@ export function roleForToken(provided: string): Role | null {
   const candidate = digest(given);
   let role: Role | null = null;
   if (operator && timingSafeEqual(candidate, digest(operator))) role = "operator";
-  if (viewer && role === null && timingSafeEqual(candidate, digest(viewer))) role = "viewer";
+  // Kein Nur-Lese-Zugang mehr: eine Session, alle steuern (PO 11.12.).
+  if (viewer && role === null && timingSafeEqual(candidate, digest(viewer))) role = "operator";
   return role;
 }
 
