@@ -16,6 +16,26 @@ interface Terrain {
 	/** Break cost of a block the planner may dig through. */
 	double DIG_COST = 5.0;
 
+	/**
+	 * Zellen, die der Bot selbst per /place gesetzt hat. Der Planer darf sie nicht
+	 * wegschaufeln: sonst tunnelt er sich durch die eigene Hauswand, sobald das Ziel
+	 * draussen liegt (F-013/F-023/F-035 — belegt 11.12. 16:50 und 17:24).
+	 */
+	java.util.Set<Long> OWN_BLOCKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/** A confirmed placement is off-limits for pathfinding digs. */
+	static void protect(BlockPos p) {
+		if (p != null) OWN_BLOCKS.add(p.asLong());
+	}
+
+	static boolean isProtected(BlockPos p) {
+		return OWN_BLOCKS.contains(p.asLong());
+	}
+
+	static void clearProtected() {
+		OWN_BLOCKS.clear();
+	}
+
 	/** The player's body fits through this position (no collision shape). */
 	boolean passable(BlockPos p);
 
@@ -48,6 +68,10 @@ interface Terrain {
 			// Wasser und Lava sind keine Wege: der Bot ist im Dschungel ertrunken,
 			// weil der Planer sie als frei ansah. Lieber Umweg als Tod.
 			if (!state.getFluidState().isEmpty()) return false;
+			// Türen sind begehbar, wenn der Walker sie vorher öffnet (F-021).
+			// Ohne das war das eigene Haus nach dem Wand-Schutz (siehe built())
+			// von außen unerreichbar — "no path" in den Flur.
+			if (state.is(net.minecraft.tags.BlockTags.DOORS)) return true;
 			return state.getCollisionShape(level, p).isEmpty();
 		}
 
@@ -67,6 +91,8 @@ interface Terrain {
 			}
 			BlockState state = level.getBlockState(p);
 			if (player == null
+				|| isProtected(p)
+				|| built(state)
 				|| state.getDestroySpeed(level, p) < 0
 				|| !state.getFluidState().isEmpty()
 				|| hazard(state.getBlock())
@@ -80,6 +106,30 @@ interface Terrain {
 		private static boolean hazard(Block block) {
 			return block == Blocks.FIRE || block == Blocks.SOUL_FIRE || block == Blocks.LAVA
 				|| block == Blocks.MAGMA_BLOCK;
+		}
+
+		/**
+		 * Gebaute Blöcke sind kein Tunnel-Material: wer durch Bretter, Türen oder Glas
+		 * gräbt, reißt das eigene Haus ein (F-013/F-023/F-035). Steine/Erde/Blätter
+		 * bleiben grabbar, damit Tunnel und Urwaldwege weiter funktionieren.
+		 */
+		private static boolean built(BlockState state) {
+			Block block = state.getBlock();
+			return state.is(net.minecraft.tags.BlockTags.PLANKS)
+				|| state.is(net.minecraft.tags.BlockTags.DOORS)
+				|| state.is(net.minecraft.tags.BlockTags.TRAPDOORS)
+				|| state.is(net.minecraft.tags.BlockTags.WOOL)
+				|| block == Blocks.COBBLESTONE
+				|| block == Blocks.MOSSY_COBBLESTONE
+				|| block == Blocks.STONE_BRICKS
+				|| block == Blocks.BRICKS
+				|| block == Blocks.GLASS
+				|| block == Blocks.GLASS_PANE
+				|| block == Blocks.CRAFTING_TABLE
+				|| block == Blocks.CHEST
+				|| block == Blocks.FURNACE
+				|| block == Blocks.TORCH
+				|| block == Blocks.WALL_TORCH;
 		}
 	}
 }

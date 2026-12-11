@@ -3,6 +3,20 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein Dig-Pfad kennt keine Eigentumsgrenzen — Hauswände sind für A* nur „teures Gelände"
+
+- **Erkenntnis:** `Terrain.breakCost` gab jedem abbaubaren Block denselben Preis (`DIG_COST = 5`);
+  ein Ziel draußen war damit durch 1–2 Wandblöcke „billiger" als der Weg ums Haus/durch die Tür.
+  Belege: `digging 679,64,-494` (17:52) bzw. `680/64–65/-491` (17:24) wurden Luft, jedes Mal beim
+  Verlassen des Hauses.
+- **Fix:** zwei Sperren statt Preistuning — (a) `OWN_BLOCKS`: jede per `/place` bestätigte Zelle ist
+  für den Planer unantastbar, (b) `built()` bannt gebaute Typen (Planks/Türen/Falltüren/Wolle,
+  Cobblestone, Stone Bricks, Bricks, Glas/Pane, Crafting Table, Chest, Furnace, Fackeln).
+- **Regel:** Ein Weg, der eigene Bauten durchbricht, ist kein Weg. Vor jedem neuen Blocktyp in der
+  Bot-Welt prüfen, ob er in `built()` gehört; Naturstein/Erde/Blätter bleiben grabbar, sonst
+  sterben Tunnel und Urwaldwege. Eine Sperre, die den *einzigen* Eingang (Tür) mitnimmt, braucht
+  sofort den Gegenpart: Tür als Knoten + `openDoorOnPath`-Rechtsklick — sonst `no path` ins eigene Haus.
+
 ## 2026-12-11 · Ein „Stufenschacht" ohne Auflage ist kein Weg — der Graph braucht Boden
 
 - **Erkenntnis:** Die als Treppe geplante Route (`700/62 → 701/61 → … → 701/57`) war komplett Luft

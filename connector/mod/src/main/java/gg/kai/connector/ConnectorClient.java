@@ -1859,6 +1859,9 @@ public final class ConnectorClient implements ClientModInitializer {
 			boolean held = actual.is(placeExpected);
 			String actualId = actual.getBlock().builtInRegistryHolder().key().identifier().toString();
 			if (held) {
+				// Eigene Bauten sind fuer den Pfad-Graben tabu (F-023): sonst tunnelt
+				// der Planer beim Verlassen des Hauses durch die Wand.
+				Terrain.protect(placeCheck);
 				lastDetail = "placed " + coords(placeCheck);
 				placeOutcome = "{\"ok\":true,\"detail\":\"" + lastDetail.replace("\"", "'") + "\"}";
 			} else if (!actual.isAir() && placeTargetWasAir) {
@@ -1972,6 +1975,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				// Breaking the way open; steering resumes on a fresh path.
 			} else {
 				BlockPos waypoint = path.get(pathIndex).feet();
+				openDoorOnPath(client, player, waypoint);
 				Vec3 center = new Vec3(waypoint.getX() + 0.5, player.getY(), waypoint.getZ() + 0.5);
 				Vec3 delta = center.subtract(player.position());
 				double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
@@ -2121,6 +2125,34 @@ public final class ConnectorClient implements ClientModInitializer {
 		client.gameMode.continueDestroyBlock(block, Direction.UP);
 		lastDetail = "digging " + coords(block);
 		return true;
+	}
+
+	/**
+	 * A closed wooden door on the way gets a real right-click (F-021). Without this the
+	 * walker plans through the door node but collides with it, and after the built-block
+	 * ban the house has no other entrance at all.
+	 */
+	private static void openDoorOnPath(Minecraft client, LocalPlayer player, BlockPos waypoint) {
+		if (client.level == null) return;
+		for (BlockPos cell : java.util.List.of(waypoint, waypoint.above())) {
+			BlockState state = client.level.getBlockState(cell);
+			if (!state.is(net.minecraft.tags.BlockTags.DOORS)) continue;
+			if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)
+				&& state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN)) {
+				continue;
+			}
+			if (cell.getX() == player.blockPosition().getX()
+				&& cell.getY() == player.blockPosition().getY()
+				&& cell.getZ() == player.blockPosition().getZ()) {
+				continue;
+			}
+			keyShift.setDown(false);
+			releaseKeys(client);
+			lookAt(player, Vec3.atCenterOf(cell));
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(cell), Direction.UP, cell, false);
+			client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+			lastDetail = "opening door at " + coords(cell);
+		}
 	}
 
 	/** Start counting progress toward a new path node. */

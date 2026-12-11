@@ -359,8 +359,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       und `… 677 65 -488 … [half=upper]` → *Test passed*; `bauabnahme` „Tür 2 hoch und begehbar:
       1 Türspalte, Höhen [1, 2]" grün. **Offen bleibt die Ursache** (Door-Item lag im Inventar,
       also wurde sie abgebaut, nicht zerstört). Nächster Schritt: RCON-Log (`state/rcon.jsonl`)
-      um die Zeit vor 12:22 nach `mine`/`break`-Aufrufen durchsuchen.
+      `state/rcon.jsonl` um die Zeit vor 12:22 nach `mine`/`break`-Aufrufen durchsuchen.
       Quelle: Nachtbau 11.12. 12:22.
+      **Stand 11.12. 17:58 — Tür ist jetzt wirklich benutzbar:** der Walker plant Türen als Knoten
+      und öffnet sie per Rechtsklick (Jar 17:54, F-023); Beleg: `/goto 677 64 -491` von draußen →
+      `arrived` innen, RCON `minecraft:jungle_door[half=lower,open=true]` → *Test passed*, Hülle
+      unverändert. Die Ursache des damaligen Verschwindens bleibt offen. Quelle: Nachtbau 11.12. 17:58.
 
 - [x] **F-022** (P1) **`/place` kann serverseitig wieder verschwinden — `/block` zeigt den Client-Stand.**
       Ostwandzelle `680/64/-490`: nach `/place` meldete `/block` `minecraft:mangrove_planks`,
@@ -406,6 +410,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Mod-`/place` als `minecraft:diorite` gesetzt (RCON je *Test passed*), `bauabnahme` danach
       „Wände dicht: 0 offene Wandzellen". **Ehrlich:** Flicken aus Diorite (kein Plank im Inventar),
       P2-Auftrag wie F-033. Quelle: Nachtbau 11.12. 17:24.
+      **Stand 11.12. 17:58 — gefixt im Mod (Jar 17:54), beide Richtungen im echten Lauf belegt:**
+      Zwei Sperren im `Terrain.breakCost`: (a) Zellen, die der Bot selbst per `/place` gesetzt hat
+      (`OWN_BLOCKS`, wird bei jedem bestätigten `placed` gefüllt), (b) gebaute Blocktypen generell
+      (`BlockTags.PLANKS/DOORS/TRAPDOORS/WOOL` + Cobblestone/Stone Bricks/Bricks/Glass/Glass Pane/
+      Crafting Table/Chest/Furnace/Torch) → `breakCost = -1`, A* plant dort keinen Tunnel. Weil damit
+      auch die Tür unpassierbar wurde (`no path` in den Flur, 17:53 gemessen), ist die Tür jetzt ein
+      Knoten (`passable`) und der Walker öffnet sie per Rechtsklick (`openDoorOnPath`, Detail
+      `opening door at …`).
+      **Belege (echter Lauf, Feld-Scan `field_map.py` 673…681 / −495…−487 / y63…67 vor/nach, diff leer):**
+      (1) Bot außen `679.92/63/-494.52` → `/goto 677 64 -491` → **`arrived`** innen `[677.50, 64.0, -490.08]`,
+      Tür danach RCON `minecraft:jungle_door[half=lower,open=true]` → *Test passed*; (2) innen →
+      `/goto 688 63 -502` → **`arrived`** `[688.25, 63.0, -501.43]`, Hülle unverändert (diff leer).
+      Vorher war jeder Weg aus dem Haus ein Wanddurchbruch (`digging 679,64,-494` → Zelle Luft, 17:52
+      gemessen und mit 2 `cobblestone` repariert, RCON je *Test passed*). Die zuvor geschützten
+      Ostwandzellen `680/64/-491` + `680/65/-491` sind diorite geblieben (RCON *Test passed*).
+      **Ehrlich offen:** `OWN_BLOCKS` lebt nur im Prozess (nach Restart leer, dann greift nur die
+      Typen-Sperre → Diorite-Flicken sind wieder grabbar, als P2 unter F-041 notiert); ein
+      Regressionstest „Tunnel durch Naturstein geht weiter" (z. B. `/goto 700 62 -436` mit Graben)
+      steht noch aus. Quelle: Nachtbau 11.12. 17:58.
 
 - [ ] **F-024** (P1) **Sand am Teichufer ist Wasserfalle — 0 Sand, Drops weg.**
       `/mine 690/62/-510` und `690/62/-511` (trockene Strandzellen, y63 Luft) → beide Zellen
@@ -475,6 +498,9 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       über zwei Messungen eingreifen lassen, Crash-Loops mit Backoff; Zähler in den Morgenbericht.
       **Abnahme:** ≤ 3 Neustarts pro Tag ohne Deploy, 0 Crash-Schleifen.
       Quelle: Messung 11.12. (33 Starts).
+      **Stand 11.12. 18:02:** `journalctl -u aibrain-client --since today | grep -c "Started aibrain-client"`
+      = **61** (davon 3 in diesem Lauf: 17:48/17:51/17:54 Deploy). Trend also schlechter, nicht besser.
+      Quelle: Nachtbau 11.12. 18:02.
 
 - [ ] **F-016** (P0) **Dienst-Restart wirkt wie ein Teleport.** Belegt 11.12.: Client-Restart um 11:55 und
       12:03 (Jar-Deploy im Lauf 11:53), Position vor/nach identisch `678.50/64/-491.50` — der Bot
@@ -649,6 +675,9 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **Regel:** Blöcke über Kopfhöhe nur von innen/aus der Nähe abbauen; `/mine` vorher per
       `/block`/Reichweite prüfen. **Auftrag:** `/mine` darf keine anderen Zellen als das Ziel
       abbauen — Dig-Pfad auf Zielzelle begrenzen oder abbrechen.
+      **Stand 11.12. 17:58:** der Weg zum Standplatz nutzt denselben A*-Dig-Pfad; seit dem
+      Wand-Schutz (F-023, `built()` + `OWN_BLOCKS`) plant er dort keinen Durchbruch mehr — echter
+      Wandtest für `/mine` steht aus. Quelle: Nachtbau 11.12. 17:58.
       Quelle: Nachtbau 11.12. 11:41.
 
 - [ ] **F-008** (P1) **Wasser ist für den Planer kein Weg — obwohl der Client schwimmen kann.**
@@ -744,6 +773,15 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       @e[type=item,…]` → *Test failed*). Die Werkbank im Haus steht weiter auf `675/64/-493`.
       Die Prüfung „Möbel außerhalb des Hauses" ist jetzt Teil von `scripts/task_review.py` — sie hätte
       beide gemeldet und tut es bei jedem Lauf.
+
+- [ ] **F-041** (P2) **Der Schutz eigener Bauten (`Terrain.OWN_BLOCKS`) lebt nur im Client-Prozess — nach jedem Restart sind nur noch die Blocktypen geschützt.**
+      Beleg 11.12. 17:58: die Ostwand-Flicken `680/64–65/-491` (diorite, per `/place` gesetzt) waren vor dem
+      Restart geschützt; nach dem Neustart prüft `breakCost` nur noch `built()` (Planks/Türen/Glas/Kohle …),
+      Diorite fällt daraus heraus. **Auftrag:** `OWN_BLOCKS` beim Setzen in eine Datei schreiben
+      (z. B. `state/own-blocks.txt`) und beim Join laden, oder zusätzlich alle Zellen aus
+      `state/*.jsonl`-`placed`-Zeilen nachziehen. Beweis: Zelle setzen, Dienst neu starten, `/goto` mit Ziel
+      hinter der Zelle → Zelle bleibt stehen.
+      Quelle: Nachtbau 11.12. 17:58.
 
 ## Erledigt
 

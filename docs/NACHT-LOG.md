@@ -1252,3 +1252,27 @@ Bett weiter unbaubar (`execute as @e[type=minecraft:sheep]` leer, peaceful).
 **Ehrlich:** `/hotbar` bestätigt weiter nur den Client-Stand (`moved`), nicht per RCON; die Lügen-Ursache ist
 weg. Nebenwirkung: der Ofen hat jetzt 3 `stone` im Inventar (1 Cobble + 1 Plank verbraucht), die letzte
 `jungle_planks` ist als Brennstoff weg. Heute-Neustarts: +2 (Deploy 17:33/17:36).
+
+## 17:45–18:0x · F-023 gefixt: der Planer durchbricht keine eigenen Bauten mehr, die Tür öffnet er
+
+**Gebaut (Jar 17:54, drei Deploys à `safe_restart.sh` im Idle):**
+1. `Terrain.OWN_BLOCKS` — jede per `/place` bestätigte Zelle ist für den Dig-Pfad unantastbar.
+2. `Terrain.built()` — gebaute Blocktypen (Planks/Türen/Falltüren/Wolle, Cobblestone, Stone Bricks, Bricks,
+   Glas/Pane, Crafting Table, Chest, Furnace, Fackeln) haben `breakCost = -1`.
+3. `passable()` behandelt Türen als Knoten + `openDoorOnPath()` öffnet sie per Rechtsklick — nötig, weil
+   ohne sie das Haus von außen `no path` war (17:53 gemessen, ehrlich protokolliert).
+
+**Belege (echte Läufe):**
+- Vorher (17:52, alter Jar): `/goto 688 63 -502` aus dem Haus → Detail `digging 679,64,-494`, Zelle danach
+  Luft (RCON *Test passed*); mit 2 `cobblestone` repariert (RCON je *Test passed*).
+- Nachher: `/goto 677 64 -491` von außen → **`arrived`** innen `[677.50, 64.0, -490.08]`, Tür
+  `[half=lower,open=true]` (RCON *Test passed*); dann `/goto 688 63 -502` → **`arrived`** draußen
+  `[688.25, 63.0, -501.43]`. Feld-Scan `field_map.py --x 673 681 --z -495 -487 --y 63 67` vor/nach beiden
+  Wegen: **diff leer** (keine Wandzelle verändert). Die geschützten Ostwandzellen `680/64–65/-491` blieben
+  diorite (RCON *Test passed*).
+- Review: `task_review --box 674 63 -494 680 67 -488` unverändert rot nur „Bett fehlt"/Fenster-Historie —
+  Bett bleibt ohne Wolle unbaubar (`execute as @e[type=minecraft:sheep]` leer, peaceful).
+
+**Ehrlich offen:** `OWN_BLOCKS` ist prozesslokal (neuer Befund F-041, P2: persistieren); Regression
+„Tunnel durch Naturstein geht weiter" (`/goto 700 62 -436` mit Graben) steht noch aus; die Ursache des
+Tür-Verschwindens vom Vormittag (F-021) bleibt unbekannt. Heute-Neustarts: +3 (Deploy 17:48/17:51/17:54).
