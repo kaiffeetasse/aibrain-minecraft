@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Bauabnahme: prüft ein Gebäude gegen die Bauordnung (docs/BAUORDNUNG.md).
+
+Warum: „sieht furchtbar aus" ist kein Kriterium, das ein Agent prüfen kann. Jede
+Regel der Bauordnung hat hier einen Test, damit ein Lauf nicht „Haus fertig"
+meldet, während Boden, Fenster oder Innenraum fehlen.
+
+Die Blöcke kommen aus dem Mod (`/box`, 3D-Ausschnitt in einem Aufruf) — nicht aus
+RCON: ein 9x5x9-Haus wären sonst 400 Einzelproben.
+
+Beispiel:
+  python3 scripts/bauabnahme.py --box 673 63 -495 681 68 -487
+  python3 scripts/bauabnahme.py --box ... --json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import urllib.request
+
+DEFAULT_URL = "http://127.0.0.1:18799"
+
+# Innenraum darf diese Blöcke enthalten; alles andere ist ein loser Block.
+FURNITURE = {
+    "chest", "trapped_chest", "barrel", "furnace", "blast_furnace", "smoker",
+    "crafting_table", "cartography_table", "smithing_table", "anvil",
+    "torch", "wall_torch", "lantern", "soul_lantern", "campfire",
+    "bed", "ladder", "scaffolding", "cauldron", "flower_pot", "bookshelf",
+    "white_bed", "red_bed", "blue_bed", "green_bed",
+    "oak_door", "jungle_door", "spruce_door", "birch_door", "door",
+    "water", "farmland", "wheat", "carrots", "potatoes", "beetroots",
+    "grass", "short_grass", "fern", "vine", "carpet", "moss_carpet",
+    "sign", "wall_sign", "hanging_sign", "item_frame", "painting",
+}
+LIGHT = {"torch", "wall_torch", "lantern", "soul_lantern", "campfire", "glowstone",
+         "shroomlight", "jack_o_lantern", "candle", "sea_lantern"}
+GLASS = {"glass", "glass_pane", "tinted_glass", "white_stained_glass", "white_stained_glass_pane"}
+NATURAL_FLOOR = {"grass_block", "dirt", "coarse_dirt", "stone", "sand", "gravel", "mud", "podzol"}
+
+
+def short(block_id: str) -> str:
+    return block_id.replace("minecraft:", "")
+
+
+def load(url: str, x0: int, y0: int, z0: int, w: int, h: int, d: int) -> dict:
+    query = f"{url}/box?x0={x0}&y0={y0}&z0={z0}&w={w}&h={h}&d={d}"
+    with urllib.request.urlopen(query, timeout=20) as response:
+        data = json.load(response)
+    if not data.get("ok"):
+        raise SystemExit(f"/box antwortete nicht mit ok: {data}")
+    return data
+
+
+class World:
+    def __init__(self, data: dict) -> None:
+        self.x0, self.y0, self.z0 = data["x0"], data["y0"], data["z0"]
+        self.w, self.h, self.d = data["w"], data["h"], data["d"]
+        self.palette = data["palette"]
+        self.grid = data["grid"]
+
+    def at(self, dx: int, dy: int, dz: int) -> str:
+        return short(self.palette[self.grid[dy][dz][dx]])
+
+    def coords(self, dx: int, dy: int, dz: int) -> str:
+        return f"{self.x0 + dx}/{self.y0 + dy}/{self.z0 + dz}"
+
+    def solid(self, dx: int, dy: int, dz: int) -> bool:
+        return self.at(dx, dy, dz) != "air"
+
+
+def check(world: World) -> list[dict]:
+    results: list[dict] = []
+
+    def add(name: str, ok: bool, detail: str, offenders: list[str] | None = None) -> None:
+        results.append({"rule": name, "ok": ok, "detail": detail, "offenders": offenders or []})
+
+    # Ränder: erster/letzter Ring in x und z ist Wand, y0 = Boden, y(h-1) = Decke.
+    width, depth, height = world.w, world.d, world.h
+
+    # 1. Boden vollständig und kein Naturboden
+    holes = [world.coords(dx, 0, dz)
+             for dz in range(1, depth - 1) for dx in range(1, width - 1) if not world.solid(dx, 0, dz)]
+    add("Boden vollständig", not holes, f"{len(holes)} Löcher im Boden", holes[:6])
+
+    floor_blocks = {world.at(dx, 0, dz) for dz in range(1, depth - 1) for dx in range(1, width - 1)} - {"air"}
+    natural = floor_blocks & NATURAL_FLOOR
+    if not floor_blocks:
+        add("Boden gebaut (kein Gras/Erde)", False, "kein Boden vorhanden", [])
+    else:
+        add("Boden gebaut (kein Gras/Erde)", not natural,
+            "Material: " + ", ".join(sorted(floor_blocks)) +
+            (" — Naturboden: " + ", ".join(sorted(natural)) if natural else ""), sorted(natural))
+
+    # 2. Wände geschlossen (Ausnahme: Fenster und Tür)
+    wall_gaps: list[str] = []
+    door_cells: list[tuple[int, int, int]] = []
+    for dy in range(1, height - 1):
+        for dz in range(depth):
+            for dx in range(width):
+                if not (dx in (0, width - 1) or dz in (0, depth - 1)):
+                    continue
+                block = world.at(dx, dy, dz)
+                if block.endswith("_door") or block == "door":
+                    door_cells.append((dx, dy, dz))
+                    continue
+                if block in GLASS:
+                    continue
+                if block == "air":
+                    wall_gaps.append(world.coords(dx, dy, dz))
+    add("Wände dicht (außer Fenster/Tür)", not wall_gaps,
+        f"{len(wall_gaps)} offene Wandzellen", wall_gaps[:6])
+
+    # 3. Fenster: mindestens eine Scheibe je Wandseite (N/S/O/W)
+    def glass_on(side: str) -> int:
+        count = 0
+        for dy in range(1, height - 1):
+            if side in ("north", "south"):
+                dz = 0 if side == "north" else depth - 1
+                for dx in range(1, width - 1):
+                    if world.at(dx, dy, dz) in GLASS:
+                        count += 1
+            else:
+                dx = 0 if side == "west" else width - 1
+                for dz in range(1, depth - 1):
+                    if world.at(dx, dy, dz) in GLASS:
+                        count += 1
+        return count
+
+    sides = {side: glass_on(side) for side in ("north", "south", "west", "east")}
+    missing = [side for side, count in sides.items() if count == 0]
+    add("Fenster auf jeder Seite", not missing,
+        "Scheiben: " + ", ".join(f"{k} {v}" for k, v in sides.items()), missing)
+
+    # 4. Innenraum frei (außer Möbeln)
+    loose: list[str] = []
+    for dy in range(1, height - 1):
+        for dz in range(1, depth - 1):
+            for dx in range(1, width - 1):
+                block = world.at(dx, dy, dz)
+                if block == "air":
+                    continue
+                if block.endswith("_door") or block in FURNITURE:
+                    continue
+                if block.endswith("_bed") or block.endswith("_carpet") or block.endswith("_sign"):
+                    continue
+                loose.append(f"{world.coords(dx, dy, dz)} {block}")
+    add("Innenraum ohne lose Blöcke", not loose, f"{len(loose)} Fremdblöcke innen", loose[:6])
+
+    # 5. Decke geschlossen
+    roof_holes = [world.coords(dx, height - 1, dz)
+                  for dz in range(depth) for dx in range(width) if not world.solid(dx, height - 1, dz)]
+    add("Decke geschlossen", not roof_holes, f"{len(roof_holes)} Löcher im Dach", roof_holes[:6])
+
+    # 6. Licht: mindestens eine Quelle je 16 Bodenfelder
+    floor_area = max(1, (width - 2) * (depth - 2))
+    lights = sum(1 for dy in range(1, height) for dz in range(depth) for dx in range(width)
+                 if world.at(dx, dy, dz) in LIGHT)
+    needed = max(1, round(floor_area / 16))
+    add("Licht im Haus", lights >= needed, f"{lights} Lichtquellen, {needed} nötig", [])
+
+    # 7. Tür: zwei Zellen übereinander, begehbar
+    columns: dict[tuple[int, int], list[int]] = {}
+    for dx, dy, dz in door_cells:
+        columns.setdefault((dx, dz), []).append(dy)
+    usable = any(sorted(dys) == [1, 2] or (1 in dys and 2 in dys) for dys in columns.values())
+    add("Tür 2 hoch und begehbar", usable,
+        f"{len(columns)} Türspalte, Höhen {[sorted(v) for v in columns.values()] or '—'}", [])
+
+    return results
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Bauabnahme gegen docs/BAUORDNUNG.md")
+    parser.add_argument("--box", nargs=6, type=int, metavar=("X1", "Y1", "Z1", "X2", "Y2", "Z2"),
+                        required=True, help="Ecken des Gebäudes, jeweils inklusive")
+    parser.add_argument("--url", default=DEFAULT_URL, help="Mod-Basis (Default: %(default)s)")
+    parser.add_argument("--json", action="store_true", help="Maschinenlesbare Ausgabe")
+    args = parser.parse_args()
+
+    x1, y1, z1, x2, y2, z2 = args.box
+    x1, x2 = min(x1, x2), max(x1, x2)
+    y1, y2 = min(y1, y2), max(y1, y2)
+    z1, z2 = min(z1, z2), max(z1, z2)
+
+    data = load(args.url, x1, y1, z1, x2 - x1 + 1, y2 - y1 + 1, z2 - z1 + 1)
+    world = World(data)
+    results = check(world)
+    failed = [r for r in results if not r["ok"]]
+
+    if args.json:
+        print(json.dumps({"box": [x1, y1, z1, x2, y2, z2], "ok": not failed, "results": results},
+                         ensure_ascii=False, indent=2))
+    else:
+        size = f"{world.w}×{world.h}×{world.d}"
+        print(f"Bauabnahme {x1}/{y1}/{z1} … {x2}/{y2}/{z2}  ({size})")
+        for result in results:
+            mark = "ok  " if result["ok"] else "FEHL"
+            print(f"  {mark} {result['rule']}: {result['detail']}")
+            for offender in result["offenders"]:
+                print(f"       → {offender}")
+        print("Ergebnis:", "bestanden" if not failed else f"{len(failed)} Regel(n) verletzt")
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

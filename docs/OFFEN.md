@@ -22,6 +22,17 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
 
 ## Offen
 
+- [ ] **F-009** (P0) **Haus ist außen ein Haus, innen eine Baustelle** (Kai 11.12.: „keine Fenster,
+      kein Boden, random 2 Blöcke an der Decke"). Box `674/63/-494 … 680/67/-488`.
+      **Befund (`bauabnahme.py`, Exit 1):** 23 fehlende Bodenfelder (Gras statt Boden), 0 Fenster
+      auf allen vier Seiten, 2 lose `jungle_planks` innen bei `675/66/-491` und `677/66/-490`.
+      Grün sind: Wände dicht, Dach geschlossen, 3 Lichtquellen, Tür 2 hoch.
+      **Auftrag:** Boden legen (Planks, 7×7 innen), Fenster je Seite auf Augenhöhe (Sand → Glas →
+      Scheiben), die 2 Blöcke abbauen und ins Inventar, Dach mit 1 Block Überstand.
+      **Abnahme:** `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488` → Exit 0, alle
+      Regeln aus `docs/BAUORDNUNG.md` grün.
+      Quelle: Kai 11.12.
+
 - [ ] **F-008** (P1) **Wasser ist für den Planer kein Weg — obwohl der Client schwimmen kann.**
       `Terrain.java:50` (jede `FluidState` → kein Boden) und `Pathfinder.walkable` (`Pathfinder.java:206/213`)
       werfen Wasserzellen komplett aus dem A*-Graphen. `ConnectorClient.java:1646` kann nur noch

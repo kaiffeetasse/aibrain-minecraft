@@ -269,6 +269,17 @@ public final class ConnectorClient implements ClientModInitializer {
 				respond(exchange, onClientThread(() -> map(x0, z0, w, h, yTop, yBottom, canopy)));
 			});
 
+			server.createContext("/box", exchange -> {
+				Map<String, String> q = query(exchange);
+				int bx = (int) num(q, "x0");
+				int by = (int) num(q, "y0");
+				int bz = (int) num(q, "z0");
+				int bw = (int) Math.max(1, Math.min(48, q.containsKey("w") ? num(q, "w") : 16));
+				int bh = (int) Math.max(1, Math.min(32, q.containsKey("h") ? num(q, "h") : 16));
+				int bd = (int) Math.max(1, Math.min(48, q.containsKey("d") ? num(q, "d") : 16));
+				respond(exchange, onClientThread(() -> box(bx, by, bz, bw, bh, bd)));
+			});
+
 			server.createContext("/fight", exchange -> {
 				Map<String, String> q = query(exchange);
 				int seconds = (int) num(q, "seconds");
@@ -1958,6 +1969,50 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		sb.append("]}");
 		return sb.toString();
+	}
+
+	/**
+	 * 3D-Ausschnitt für die Bauabnahme: jede Zelle ein Block, Palette als Namensliste.
+	 * Ein Haus ist 7x4x7 = 196 Zellen; das ist ein einziger Aufruf statt hunderter
+	 * RCON-Proben und damit ein Prüfschritt, den jeder Baulauf leisten kann.
+	 */
+	private static String box(int x0, int y0, int z0, int w, int h, int d) {
+		Minecraft c = client();
+		if (c.player == null || c.level == null) return "{\"ok\":false,\"detail\":\"no world\"}";
+		Level level = c.level;
+		Map<String, Integer> palette = new java.util.LinkedHashMap<>();
+		palette.put("minecraft:air", 0);
+		StringBuilder grid = new StringBuilder("[");
+		for (int dy = 0; dy < h; dy++) {
+			if (dy > 0) grid.append(',');
+			grid.append('[');
+			for (int dz = 0; dz < d; dz++) {
+				if (dz > 0) grid.append(',');
+				grid.append('[');
+				for (int dx = 0; dx < w; dx++) {
+					BlockPos pos = new BlockPos(x0 + dx, y0 + dy, z0 + dz);
+					String id = "minecraft:air";
+					if (level.isLoaded(pos)) {
+						id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString();
+					}
+					int idx = palette.computeIfAbsent(id, key -> palette.size());
+					if (dx > 0) grid.append(',');
+					grid.append(idx);
+				}
+				grid.append(']');
+			}
+			grid.append(']');
+		}
+		grid.append(']');
+		StringBuilder names = new StringBuilder("[");
+		for (String id : palette.keySet()) {
+			if (names.length() > 1) names.append(',');
+			names.append('"').append(id).append('"');
+		}
+		names.append(']');
+		return "{\"ok\":true,\"x0\":" + x0 + ",\"y0\":" + y0 + ",\"z0\":" + z0
+			+ ",\"w\":" + w + ",\"h\":" + h + ",\"d\":" + d
+			+ ",\"palette\":" + names + ",\"grid\":" + grid + "}";
 	}
 
 	/**
