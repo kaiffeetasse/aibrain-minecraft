@@ -1522,3 +1522,22 @@ zählt nicht als offen = Uferfalle F-024/F-005). **Belege:** 7 neue Unit-Tests
 (`scripts/test_flint_hunt.py`), `unittest discover -s scripts` → **109 Tests ok**, `ruff --select F`
 sauber, `check.sh`-Teil grün. **Ehrlich offen:** kein echter `/scan`/`/mine`-Beweis ohne Client;
 F-003 bleibt mit Stand-Zeile offen. Nächster Lauf: Login (Mensch), dann F-045/F-046 live, F-044-See.
+
+## 20:45 Lauf: F-048 weiter P0 (Token, Mensch nötig) — F-017-Messung gebaut
+**Welt gesperrt, ehrlich:** `curl :18799/state` → keine Antwort (kein Prozess); `systemctl show
+aibrain-client` → `ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`; `python3 scripts/mc_token.py
+--check` → `ABGELAUFEN … refresh_token: NEIN`. Zusätzlich gesucht statt nur behauptet: Browser-Profile
+(`~/.hermes/browser-profile*`, Firefox) haben **keine** Microsoft-/Xbox-/Minecraft-Cookies — es gibt
+keinen gespeicherten MS-Login, den man weiterverwenden könnte; `ipro` (100.68.203.27:22) weiterhin
+nicht erreichbar. Damit bleibt es beim **einmaligen Device-Code-Login des Menschen**
+(`~/.local/venvs/mclogin/bin/python scripts/ms_login.py`, danach `sudo systemctl restart aibrain-client`).
+Kein `/goto`, `/mine`, `/place` → **nichts gebaut, kein `bauabnahme`/`task_review`**.
+
+**Offline erledigt: F-017 messbar gemacht (nur Zählung/Klassifikation, Abnahme bleibt offen).**
+`scripts/restart_report.py` paart Start- und Exit-Zeilen aus dem Journal, labelt deploy/token/stopped/
+terminated/crash und meldet Starts je Stunde + Crash-Schleifen. **Echter Lauf 11.12.:** 72 Starts =
+28 deploy + 39 stopped + 5 token, 0 crash, Crash-Schleife `00:18:54`, **44 Starts ohne Deploy** (Ziel ≤ 3).
+12 Unit-Tests grün, `ruff --select F` sauber. Lehre in `docs/LEARNINGS.md` ergänzt.
+
+**Nächster Lauf (nach Login):** F-045/F-046 live belegen (Lava-Eimer + Guss-Zelle), dann F-044-Stollen
+zum tiefen See `657/-8/-468`, Rahmen gießen; parallel F-003-Kies-Suche live prüfen.

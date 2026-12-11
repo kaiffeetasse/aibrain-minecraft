@@ -674,6 +674,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       = **61** (davon 3 in diesem Lauf: 17:48/17:51/17:54 Deploy). Trend also schlechter, nicht besser.
       Quelle: Nachtbau 11.12. 18:02.
 
+      **Stand 11.12. 20:55 — Zählung/Klassifikation jetzt messbar (Tool da), Abnahme bleibt rot:** neu
+      `scripts/restart_report.py` paart jede `Started aibrain-client`-Zeile mit der Exit-Zeile, die
+      danach kommt, und labelt `deploy` (safe_restart-Eintrag ±120 s), `token` (Exit 3), `stopped`
+      (Deactivated/Exit 0), `terminated` (143), `crash`, `running`; dazu Starts je Stunde und
+      Crash-Schleifen (≥3 Starts/10 min). **Beleg echter Lauf 11.12.:** `python3 scripts/restart_report.py
+      --day 2026-12-11` → **72 Starts**, davon **28 deploy**, **39 stopped**, **5 token**, 0 crash;
+      Crash-Schleife `00:18:54`; „44 Starts ohne Deploy (Ziel ≤ 3)". 12 Unit-Tests
+      (`unittest discover -s scripts -p 'test_restart_report.py'` → ok), `ruff --select F` sauber.
+      **Ehrlich:** F-017 bleibt offen — die Watchdog-/Backoff-Seite ist unverändert, und 44 Starts ohne
+      Deploy sind fast alle saubere `systemctl`-Restarts (kein Crash), also ein Disziplin-/Prozess-Thema,
+      kein Absturz. Quelle: Nachtbau 11.12. 20:55.
+
 - [ ] **F-016** (P0) **Dienst-Restart wirkt wie ein Teleport.** Belegt 11.12.: Client-Restart um 11:55 und
       12:03 (Jar-Deploy im Lauf 11:53), Position vor/nach identisch `678.50/64/-491.50` — der Bot
       steht nach dem Reconnect **sofort wieder da, ohne zu laufen**. Wer zusieht, sieht einen Sprung,

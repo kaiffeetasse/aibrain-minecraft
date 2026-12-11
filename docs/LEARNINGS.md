@@ -1931,3 +1931,10 @@ sie als Bewegung/Änderung zu protokollieren — sonst wandert ein Ladezustand a
 Der y28-Pool sah nach „9 Lavazellen" aus, hatte aber genau 1 Quelle + 8 fließende (RCON `lava[level=0]`).
 Fließende Lava + Wasser = Bruchstein, nicht Obsidian. Regel: vor jedem Gussplan Quellen zählen
 (`lava[level=0]` je Zelle), nötige Obsidian-Zahl = nötige Quellen (Portalrahmen: 10, Ecken optional).
+
+## 2026-12-11 · Neustartzahlen ohne Klassifikation sind keine Messung
+„33 Starts heute" (F-017) sagt nichts über Abstürze: systemd loggt saubere Stopps als
+`Deactivated successfully` (ohne `Main process exited`), Deploys stehen nur in `state/restart.jsonl`.
+Regel: jede Startzeile mit der *folgenden* Exit-Zeile paaren (Status 3 = Token, 143 = SIGTERM,
+`Deactivated` = 0) und gegen die Restart-Log-Zeit ±120 s auf `deploy` prüfen — erst dann zählen;
+ein Start ohne Exit-Zeile ist `running`, nicht „ok".
