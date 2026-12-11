@@ -11,6 +11,15 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Container-Klick-Serien auf `min(noetig, stack.getCount())` begrenzen und Erfolg über den
   **Zuwachs** (Bestand vor dem Lauf) messen, nie über den Gesamtbestand im Inventar (F-026).
 
+## 2026-12-11 · `/place?item=` prüft nur die Client-Hotbar, gesetzt wird der Server-Stack
+
+- **Erkenntnis:** Nach einem `/hotbar`-Move bei offenem Ofen-Menü hielt der Server `diorite`, der Client
+  glaubte `cobblestone`. `/place … item=minecraft:cobblestone` meldete `failed to place … (dort:
+  minecraft:diorite)` — die Zelle war aber vorher Luft und **danach** diorite: der Weltzustand hat sich
+  geändert, obwohl die Antwort `ok:false` sagte.
+- **Regel:** Nach jedem `/place` den Block gegen das **angeforderte** Item prüfen (nicht nur „nicht Luft");
+  bei Abweichung den gesetzten Block abbauen und einsammeln, sonst bleibt ein Fremdblock im Bauwerk (F-034).
+
 ## 2026-12-11 · Ein `return` im Tick schlägt jede Bewegung tot — Schritt-Logik vor dem Abbruch
 
 - **Erkenntnis:** Der `/place`-Fix für F-029 setzte `walkTarget` und kehrte aus der Tick-Schleife

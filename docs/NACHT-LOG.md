@@ -964,3 +964,11 @@ Ofen danach 1 Cobblestone. (c) zu wenig Brennstoff (1 Plank) → `Brennstoff rei
 
 **Ehrlich offen:** F-014/F-009 unverändert (Wolle/Sand fehlen), F-010 nur noch durch F-024 blockiert.
 Zwei Deploys über `safe_restart.sh`, Position jeweils identisch `678.50/64/-490.50` (kein Sprung).
+
+**Review nach der Aufgabe (Pflicht):** `bauabnahme` fand **F-033** — Südwand `676/64–65/-488` war Luft
+(2 offene Wandzellen neben der Tür). Beide Zellen im selben Lauf per Mod-`/place` gesetzt, RCON
+`execute if block 676 64 -488 minecraft:diorite` / `… 65 …` → *Test passed*, Wände dicht 0 offene Zellen.
+Ehrlich: Material ist **diorite** (0 Planks im Inventar) — als P2-Flicken in F-033 notiert.
+Dabei **F-034** neu: `/place?item=cobblestone` meldete `failed to place … (dort: minecraft:diorite)`,
+hatte die Zelle vorher aber von Luft zu diorite geändert (Server-Hand ≠ Client-Hotbar). Rot bleiben
+nur die bekannten Materialpunkte: Fenster South (Sand, F-024) und Bett (Wolle, F-014).

@@ -40,6 +40,28 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-033** (P0) **Südwand neben der Tür war offen (2 Zellen Luft), `bauabnahme` rot.**
+      Befund 11.12. 14:46 beim Pflicht-Review: `bauabnahme --box 674 63 -494 680 67 -488` meldete
+      „Wände dicht: 2 offene Wandzellen → 676/64/-488, 676/65/-488"; RCON
+      `execute if block 676 65 -488 minecraft:air` → *Test passed*. **Geschlossen 14:47:** beide Zellen
+      per Mod-`/place` gesetzt, RCON `execute if block 676 64 -488 minecraft:diorite` und `… 65 …` →
+      *Test passed*; `bauabnahme` „Wände dicht: 0 offene Wandzellen" grün.
+      **Ehrlich:** das Material ist **diorite**, nicht `jungle_planks` — im Inventar waren 0 Planks
+      (letzter Plank war Brennstoff im Ofen-Test) und kein Stamm in Reichweite. Sichtbarer Flicken;
+      Auftrag P2: bei nächstem Holzvorgang durch 2 `jungle_planks` ersetzen.
+      Quelle: Nachtbau 11.12. 14:46.
+
+- [ ] **F-034** (P1) **`/place?item=…` erzwingt das Item nicht: Client-Hotbar und Server-Hand können
+      auseinanderlaufen, dann landet ein anderes Item in der Welt.**
+      Beleg 11.12. 14:47: Aufruf `/place x=676 y=65 z=-488 item=minecraft:cobblestone` → Antwort
+      `{"ok":false,"detail":"failed to place at 676,65,-488 (dort: minecraft:diorite)"}`; die Zelle war
+      vorher Luft (`/block` → `minecraft:air`) und danach `minecraft:diorite` (RCON *Test passed*),
+      Inventar `diorite` 21 → 19 — gesetzt wurde also der Server-Hand-Stack, nicht das angeforderte Item.
+      Die Antwort lügt nicht (sie nennt den echten Block), aber der Weltzustand ändert sich trotzdem.
+      **Auftrag:** vor dem Klick den serverseitigen Handslot angleichen (`/swap`-Pfad, F-015-Lehre) oder
+      nach dem Klick prüfen, ob der platzierte Block == `item` ist, und bei Abweichung den Block wieder
+      abbauen statt ihn stehen zu lassen. Quelle: Nachtbau 11.12. 14:47.
+
 - [x] **F-028** (P0) **`connector_agent.py` rief `agent_trace.emit` ohne Import auf — jeder LLM-Request
       wäre mit `NameError` gestorben.** Der Modul-Trace wurde in `64f777c` (11.12. 12:17) eingebaut,
       `import agent_trace` fehlte; `ruff check --select F` auf main meldete **5× F821

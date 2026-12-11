@@ -8,3 +8,9 @@
 {"type": "restart_done", "after": "pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:53:37.795"}
 {"type": "restart", "reason": "Jar-Deploy: flint_and_steel-Rezept Slot 3 (shaped)", "before": "inGame=True path=0 detail=arrived at BlockPos{x=678, y=64, z=-491} pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:21:33.305"}
 {"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:22:12.641"}
+{"type": "restart", "reason": "F-026 smelt fuel+Restschmelze", "before": "inGame=True path=0 detail=idle pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:40:26.787"}
+{"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:40:51.853"}
+{"type": "restart", "reason": "F-026 smelt Zuwachs-Zaehlung", "before": "inGame=True path=0 detail=idle pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:42:07.243"}
+{"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:42:32.801"}
+{"type": "restart", "reason": "F-026 Rechtsklick-Serie begrenzt", "before": "inGame=True path=0 detail=idle pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:43:52.667"}
+{"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:44:15.631"}
