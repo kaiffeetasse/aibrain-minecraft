@@ -420,3 +420,9 @@
 {"ts": "2026-12-11T13:33:03.873", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
 {"ts": "2026-12-11T13:33:08.015", "command": "execute if block 676 63 -487 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:air"}
 {"ts": "2026-12-11T13:33:14.159", "command": "data get entity SuperAnii Inventory", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii Inventory"}
+{"ts": "2026-12-11T13:52:06.115", "command": "execute if block 676 63 -487 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:air"}
+{"ts": "2026-12-11T13:52:11.314", "command": "execute if block 676 63 -487 minecraft:diorite", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:diorite"}
+{"ts": "2026-12-11T13:53:40.785", "command": "execute if block 676 63 -487 minecraft:diorite", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:diorite"}
+{"ts": "2026-12-11T13:53:40.930", "command": "execute if block 676 63 -487 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:air"}
+{"ts": "2026-12-11T13:53:45.345", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T13:53:49.630", "command": "execute if block 676 63 -487 minecraft:air", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 676 63 -487 minecraft:air"}

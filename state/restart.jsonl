@@ -1,2 +1,8 @@
 {"type": "restart", "reason": "Jar-Deploy: /place antwortet erst nach Serverbestaetigung", "before": "inGame=True path=0 detail=idle pos=[676.79, 64.0, -490.5]", "ts": "2026-12-11T13:31:00.846"}
 {"type": "restart_done", "after": "pos=[676.79, 64.0, -490.5]", "ts": "2026-12-11T13:31:23.822"}
+{"type": "restart", "reason": "Jar-Deploy: /place tritt aus eigener Zelle zurueck (F-029), Restart-Gate idle/stopped (F-030)", "before": "inGame=True path=0 detail=arrived at BlockPos{x=676, y=64, z=-487} pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:51:37.077"}
+{"type": "restart_done", "after": "pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:52:01.767"}
+{"type": "restart", "reason": "Jar-Deploy: Steer-Walk fuer Schritt-zurueck in /place (F-029)", "before": "inGame=True path=0 detail=stopped pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:52:37.428"}
+{"type": "restart_done", "after": "pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:53:00.422"}
+{"type": "restart", "reason": "Jar-Deploy: /place tritt aus eigener Zelle zurueck (F-029)", "before": "inGame=True path=0 detail=idle pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:53:14.761"}
+{"type": "restart_done", "after": "pos=[676.82, 63.0, -486.43]", "ts": "2026-12-11T13:53:37.795"}

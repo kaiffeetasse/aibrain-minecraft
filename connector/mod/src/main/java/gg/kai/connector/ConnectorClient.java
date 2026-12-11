@@ -35,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -1664,6 +1665,21 @@ public final class ConnectorClient implements ClientModInitializer {
 				return;
 			}
 			if (distance <= 4.2) {
+				// A cell inside our own bounding box can never be filled: the server refuses a block in the
+				// player's body (F-029). Step one block out of that cell first, then place from there.
+				if (placeExpected == null && player.getBoundingBox().intersects(new AABB(placeTarget))) {
+					Vec3 away = new Vec3(player.getX() - (placeTarget.getX() + 0.5), 0.0,
+						player.getZ() - (placeTarget.getZ() + 0.5));
+					if (away.x * away.x + away.z * away.z < 1.0e-4) {
+						away = new Vec3(1.0, 0.0, 0.0);
+					}
+					goal = null;
+					path = null;
+					walkTarget = player.position().add(away.normalize().scale(1.6));
+					lastDetail = "Ziel " + coords(placeTarget) + " liegt in eigener Zelle, gehe einen Block zurueck";
+					steerWalk(client, player);
+					return;
+				}
 				Vec3 center = Vec3.atCenterOf(placeTarget);
 				lookAt(player, center);
 				if (placeExpected == null) {
@@ -1704,29 +1720,8 @@ public final class ConnectorClient implements ClientModInitializer {
 			placeExpected = null;
 		}
 
-		// Straight steering (used by /move).
-		if (walkTarget != null) {
-			if (hazardAhead(client, player, walkTarget)) {
-				releaseKeys(client);
-				walkTarget = null;
-				lastDetail = "Halt: Abgrund, Wasser oder Lava voraus";
-				return;
-			}
-			Vec3 delta = walkTarget.subtract(player.position());
-			double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
-			if (horizontal < 1.2) {
-				releaseKeys(client);
-				lastDetail = "arrived at " + walkTarget;
-				walkTarget = null;
-			} else {
-				float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
-				player.setYRot(yaw);
-				player.setXRot(0.0f);
-				keyForward.setDown(true);
-				keyJump.setDown(player.onGround() && (player.horizontalCollision || delta.y > 0.6));
-				lastDetail = String.format("walking %.1f blocks to %s", horizontal, walkTarget);
-			}
-		}
+		// Straight steering (used by /move and by the step-aside in /place).
+		steerWalk(client, player);
 
 		// A* path following.
 		if (goal != null && path == null) {
@@ -2006,6 +2001,33 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		// Nothing to click: keep the old behaviour so the error message stays honest.
 		return new BlockHitResult(center, Direction.UP, below, false);
+	}
+
+	/** Straight steering towards {@link #walkTarget}; used by /move and the step-aside in /place. */
+	private static void steerWalk(Minecraft client, LocalPlayer player) {
+		if (walkTarget == null) {
+			return;
+		}
+		if (hazardAhead(client, player, walkTarget)) {
+			releaseKeys(client);
+			walkTarget = null;
+			lastDetail = "Halt: Abgrund, Wasser oder Lava voraus";
+			return;
+		}
+		Vec3 delta = walkTarget.subtract(player.position());
+		double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+		if (horizontal < 1.2) {
+			releaseKeys(client);
+			lastDetail = "arrived at " + walkTarget;
+			walkTarget = null;
+		} else {
+			float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
+			player.setYRot(yaw);
+			player.setXRot(0.0f);
+			keyForward.setDown(true);
+			keyJump.setDown(player.onGround() && (player.horizontalCollision || delta.y > 0.6));
+			lastDetail = String.format("walking %.1f blocks to %s", horizontal, walkTarget);
+		}
 	}
 
 	private static void releaseKeys(Minecraft client) {

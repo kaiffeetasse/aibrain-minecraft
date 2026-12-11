@@ -3,6 +3,16 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein `return` im Tick schlägt jede Bewegung tot — Schritt-Logik vor dem Abbruch
+
+- **Erkenntnis:** Der `/place`-Fix für F-029 setzte `walkTarget` und kehrte aus der Tick-Schleife
+  zurück; die Bewegungsphase lag **hinter** dieser Stelle, also wurde `walkTarget` nie abgearbeitet —
+  der Bot blieb stehen und die Antwort war `kein Serverbeweis nach 5s`. Nach dem Auslagern von
+  `steerWalk()` und Aufruf vor dem `return` lief derselbe Aufruf: `placed 676,63,-487`.
+- **Regel:** Vor jedem frühen `return` in der Tick-Schleife prüfen, welche Phase danach noch laufen
+  muss; Bewegung/Steuerung in eine Methode ziehen, die auch der Abbruchpfad aufruft.
+  Zusatz: Der Tick ist `static` — Hilfsmethoden dort ebenfalls `static`, sonst Build-Fehler.
+
 ## 2026-12-11 · Erfolg erst melden, wenn der HTTP-Aufruf den Weltzustand gesehen hat
 
 - **Erkenntnis:** `/place` antwortete `ok:true` beim Absetzen des Klicks; der 5-Tick-Check lief erst

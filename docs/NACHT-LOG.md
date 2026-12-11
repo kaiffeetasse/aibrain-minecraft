@@ -897,3 +897,23 @@ kein neuer Mangel durch diesen Lauf.
 
 **Nicht angefasst:** Süd-Fenster (kein Sand/Glas), Bett (keine Wolle), F-021-Ursache,
 F-023-Dig-Pfad, F-026-Brennstoffrechnung. Laufzeit ~26 min (Jar-Build + 60-s-Weltspawn).
+
+## 13:49 Lauf: F-029 behoben — `/place` tritt aus der eigenen Zelle zurück
+**Ursache bestätigt:** Der Bot stand mit den Füßen *in* der Zielzelle (Box x 676.52…677.12 /
+z −486.73…−486.13 bei Ziel `676/63/-487`) — der Server setzt keinen Block in den Spielerkörper.
+Deshalb war derselbe `/place` aus 3,7 Blöcken erfolgreich, aus 1 Block nicht.
+**Fix (Jar 13:53, deployt per `safe_restart.sh` im Idle):** Vor dem Klick prüft der Mod
+`player.getBoundingBox().intersects(new AABB(placeTarget))`, tritt 1,6 Blöcke von der Zelle weg
+und platziert erst danach. Dafür ist `steerWalk()` aus der Tick-Schleife ausgelagert (der erste
+Versuch mit `return` vor der Bewegungsphase hat den Bot nie laufen lassen — ehrlich dokumentiert).
+**Beleg (echter Lauf 13:54):** `/place?x=676&y=63&z=-487&item=minecraft:diorite` aus der
+Fußstellung → `{"ok":true,"detail":"placed 676,63,-487"}`, RCON
+`execute if block 676 63 -487 minecraft:diorite` → *Test passed* (vorher *Test passed* auf air).
+Aufgeräumt: per `/mine` zurück auf `air` (RCON *Test passed*), Drop eingesammelt (`diorite` 21→21).
+**Nebenbefund F-030:** `/state` setzt `idle` nur beim Join — `safe_restart.sh` verweigerte deshalb
+Deploys (`exit 3`). Gate akzeptiert jetzt `path=0` + `stopped`/`arrived*`; zwei echte Restarts
+(13:52:37, 13:53:14) mit **identischer** Position vorher/nachher = F-016(c) belegt.
+**Offen in diesem Lauf nicht angefasst:** F-021-Ursache (rcon.jsonl enthält nur Checks, keine
+Mod-`/mine`-Aufrufe → ohne Mod-Trace nicht nachvollziehbar), F-024/F-010 (Süd-Fenster: kein
+trockener Sand), F-014 (Bett: keine Wolle), F-023-Dig-Pfad, F-017 Startzahl. F-031 neu:
+`motion_report` zählt den Join aus `[0,0,0]` als 836-Block-Sprung.

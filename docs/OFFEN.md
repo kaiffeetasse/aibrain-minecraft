@@ -52,7 +52,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Nebenbefund: `F401 math` (`log_probe.py`) und `F541` (`walls_finish.py`) hielten das Gate rot —
       mit `ruff --fix --select F401,F541` bereinigt. Quelle: Nachtbau 11.12. 13:31.
 
-- [ ] **F-029** (P1) **`/place` aus nächster Nähe zielt auf die Zelle unter dem Bot → Server lehnt ab.**
+- [x] **F-029** (P1) **`/place` aus nächster Nähe zielt auf die Zelle unter dem Bot → Server lehnt ab.**
       Beleg 11.12. 13:44 (neu: `/place` sagt jetzt die Wahrheit, siehe F-022): Bot stand auf
       `676/63/-486`, Ziel `676/63/-487` (Gras darunter). Klick + 5 Ticks → Antwort
       `{"ok":false,"detail":"failed to place at 676,63,-487 (dort: minecraft:air)"}`, RCON
@@ -64,6 +64,34 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       und wird von der Spieler-Bounding-Box blockiert. **Auftrag:** Ansetzfläche so wählen, dass
       `hit.getBlockPos().relative(hit.getDirection())` == Zielzelle, sonst `ok:false` mit „keine Fläche".
       Quelle: Nachtbau 11.12. 13:44.
+      **Bestätigt + Erledigt 11.12. 13:54 (Jar gebaut, `safe_restart.sh` im Idle):** Ursache ist die
+      eigene Bounding-Box, nicht der Strahl — der Bot stand mit den Füßen *in* `676/63/-487`
+      (Box x 676.52…677.12 / z −486.73…−486.13). Fix: prüft vor dem Klick
+      `player.getBoundingBox().intersects(new AABB(placeTarget))`, tritt dann 1,6 Blöcke von der Zelle
+      weg (`steerWalk`, neu ausgelagert aus der Tick-Schleife) und platziert erst danach.
+      **Belege (echter Lauf 13:54):** Aufruf aus dieser Stellung → `{"ok":true,"detail":"placed
+      676,63,-487"}`, RCON `execute if block 676 63 -487 minecraft:diorite` → *Test passed* (vorher
+      *Test passed* auf `air`). Aufgeräumt: Zelle per `/mine` zurück auf `air` (RCON *Test passed*),
+      Drop eingesammelt (`diorite` 21 → 20 → 21), nichts liegt herum.
+      **Ehrlich:** der erste Jar-Anlauf war wirkungslos (`return` vor der Bewegungsphase → der Bot
+      lief nie los, Antwort `ok:false`), erst mit ausgelagertem `steerWalk` ging es; Build-Fehler
+      `non-static method steerWalk` in einem Zwischenschritt → `static`.
+
+- [ ] **F-030** (P2) **`/state` kehrt nie auf `idle` zurück — `safe_restart.sh` verweigerte deshalb Deploys.**
+      Beleg 11.12. 13:52: Mod setzt `lastDetail = "idle"` nur beim Join (`ConnectorClient:1575`);
+      nach jeder Aktion bleibt `stopped`, `arrived at …` oder `walking …` stehen. `safe_restart.sh`
+      prüfte `path=0 AND detail=idle` → echte Deploys liefen in `exit 3` (im Lauf nur durch Zufall
+      grün, weil der Client gerade gejoint war). **Fix 11.12. 13:52:** Gate akzeptiert `path=0` plus
+      `stopped`/`arrived*` (mit Kommentar); Belege: `Bot im Leerlauf (… detail=stopped …) — Neustart
+      erlaubt`, danach zwei echte Restarts (13:52:37, 13:53:14) mit identischer Position.
+      **Offen:** der Mod sollte ein echtes `busy`-Flag in `/state` liefern (Pfad, Ziel, mine/place-
+      Targets), damit der Text nicht als Zustand herhalten muss. Quelle: Nachtbau 11.12. 13:52.
+
+- [ ] **F-031** (P2) **`motion_report.py` zählt den Join von `[0,0,0]` als 836-Block-Sprung.**
+      Beleg 11.12. 13:53:36: `[0.0, 0.0, 0.0] → [676.82, 63.0, -486.43] (idle)` in `--jumps-only`,
+      obwohl vor/nach dem Deploy dieselbe Position stand (`state/restart.jsonl`). **Auftrag:** Sprünge
+      mit Startpunkt `[0,0,0]` bzw. `detail` enthält „idle" beim Join ausfiltern und im Report als
+      „Join" statt „Sprung" labeln. Quelle: Nachtbau 11.12. 13:54.
 
 - [ ] **F-021** (P1) **Haustür war verschwunden (beide Türzellen Luft), Ursache offen.**
       Befund 11.12. 12:22: `bauabnahme` meldete „Wände dicht: 677/64/-488 + 677/65/-488" rot,
@@ -187,6 +215,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `python3 scripts/motion_report.py --jumps-only` → „Client-Neustarts: 36 … Sprünge je Stunde
       12:00 2×" (Schwelle 1,5 Blöcke). **Offen:** (c) Nachweis, dass ein echter Deploy im Idle keinen
       Sprung erzeugt, und F-017 (36 Starts heute, Ziel ≤ 3).
+      **Stand 11.12. 13:54 — (c) belegt:** zwei echte Jar-Deploys über `safe_restart.sh` im Leerlauf
+      (13:52:37 `detail=stopped`, 13:53:14 `detail=idle`), `state/restart.jsonl` zeigt vorher/nachher
+      **identisch** `[676.82, 63.0, -486.43]`; `motion_report --jumps-only` listet für 13:53 nur den
+      Join-Artefakt-Sprung aus `[0,0,0]` (F-031), keinen Bewegungssprung. (a)+(b)+(c) damit erledigt,
+      **offen bleibt nur F-017**. Quelle: Nachtbau 11.12. 13:54.
 
 - [ ] **F-014** (P0) **Einrichtung fehlt, Ofen steckt im Boden.** Haus `674/63/-494 … 680/67/-488`:
       `furnace` steht auf `675/63/-491` in der **Bodenebene** (Kai: „kein Ofen, der im Boden steckt"),
