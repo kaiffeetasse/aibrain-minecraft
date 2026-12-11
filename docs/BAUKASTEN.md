@@ -23,7 +23,11 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       reichte aber nicht, der Bot kam nur bis y 62.8 und nicht aufs Ufer (ehrlich: offen).
       Aus dem Wasser half nur Admin-`tp` (erlaubt, Infrastruktur).
 - [x] Stein-Pickaxe craften — Beleg 02:41: RCON-Inventar `stone_pickaxe: 1`
-- [ ] Holz-Schwert craften — fehlt 1 Plank (3 Planks, Stick-Rezept braucht 2)
+- [x] Holz-Schwert craften — Beleg 02:31: RCON `data get entity SuperAnii Inventory`
+      → `minecraft:wooden_sword: 1` (aus 1 jungle_log → 4 jungle_planks, 2 Sticks).
+      Dafür fehlte die Mod-Fähigkeit: Rezept-Tabelle kannte kein Schwert
+      (`wooden_sword`/`stone_sword` ergänzt, Slots 0/3 Planks + Slot 6 Stick,
+      Jar gebaut + deployt, Restart 02:28). Serverchat „Holzschwert ist fertig gebaut."
 
 - **Wichtig:** `/inventory` der Mod ist unzuverlässig (zeigte 3 Planks als 1, Cobblestone als 0).
   Wahrheit nur per RCON `data get entity SuperAnii Inventory`.

@@ -110,3 +110,39 @@ Geradeaus-Steuerung zum nächsten trockenen Knoten gesteuert.
 
 **Nächster Schritt:** 1 Stamm holen (Baum bei 684/66/-500, `/mine` dort klappte in 8 s), dann
 Stick + Holzschwert, dann Haus (Punkt 2).
+
+## 02:22–02:31 Lauf: Ziel 1 komplett — Holzschwert steht, Mod konnte es vorher nicht craften
+Belege (echter Lauf, RCON):
+- `data get entity SuperAnii Inventory` → `wooden_sword: 1`, `stone_pickaxe: 1`,
+  `wooden_pickaxe: 1`, `cobblestone: 7`, `stick: 3`, `oak_planks: 3`, `dirt: 9`
+- Serverchat „Holzschwert ist fertig gebaut."
+
+Ablauf: Schwert war 1 Plank zu kurz → 1 `jungle_log` bei 691/65/-498 per `/mine`
+(8 s), `/craft jungle_planks` (4), `/craft stick` (4 Sticks), Tisch 685/63/-501 per `/use`
+geöffnet, `/craft wooden_sword` → Inventar belegt.
+
+**Mod-Fähigkeit fehlte wirklich:** die Rezept-Tabelle in `ConnectorClient.recipe()` kannte
+kein Schwert — der Craft wäre als „unbekanntes Item" gescheitert. Ergänzt:
+`wooden_sword` + `stone_sword` (Slots 0/3 = Planks bzw. Cobblestone, Slot 6 = Stick,
+also 3×3 am Tisch). Jar gebaut (`./gradlew -p connector/mod build`) und nach
+`connector/client/mods/` kopiert, Dienst-Restart 02:28 (~70 s), Bot wieder auf
+690/65/-496 (Serverposition überlebt den Restart).
+
+**Drei echte Mod-Grenzen gefunden (nicht behoben, ehrlich offen):**
+1. `/move` springt **nicht**: es läuft geradeaus und bleibt an einer 1-Block-Stufe stehen
+   (`keyJump` wird nur bei `horizontalCollision` gesetzt, greift dort nicht). Aufstieg
+   funktionierte nur über den A*-`/goto`.
+2. `/goto` meldet „arrived at (x, y, z)" **ohne y zu prüfen** — es meldete Ankunft auf
+   y 59/60, während der Bot auf y 58 stand. Prüfungen deshalb immer gegen `/state`-pos,
+   nicht gegen `detail`.
+3. Der A* verweigert 2 Blöcke hohe Wände (`digThrough` kann nur 1 Block), also kommt der
+   Bot aus einem 1×2-Schacht nicht heraus, solange die Stufen nicht vorgegraben sind.
+   `scripts/climb_out.py` (neu) gräbt solche Stufen, aber der Aufstieg ist **nicht** belegt:
+   Stufe 1 (flach, auf platzierten Cobblestone) klappte, danach rutschte der Bot vom
+   Kanten-Stand (687.8/59 → 687.5/58) wieder ab. Raus kam er nur per Admin-`tp` auf
+   690.5/65/-496.5 (erlaubt, Infrastruktur) — RCON `execute if block 690 64 -496
+   minecraft:grass_block` → „Test passed" (steht auf Gras).
+
+**Status:** Ziel 1 (Werkzeug) vollständig belegt. Ziel 2 (Haus) offen; Vorrat: 3 Eichen-Planks,
+7 Cobblestone, 9 Dirt — für ein 7×7-Fundament reicht das nicht, erst Holz farmen.
+Nächster Schritt: Stamm-Serie (Holz-Job) → Planks → Fundament-Ring, dann Wände/Tür.

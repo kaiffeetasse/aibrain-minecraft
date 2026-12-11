@@ -801,6 +801,16 @@ public final class ConnectorClient implements ClientModInitializer {
 				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "cobblestone"});
 				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
 			}
+			case "minecraft:stone_sword" -> {
+				plan.add(new Object[]{0, "cobblestone"});
+				plan.add(new Object[]{3, "cobblestone"});
+				plan.add(new Object[]{6, "stick"});
+			}
+			case "minecraft:wooden_sword" -> {
+				plan.add(new Object[]{0, "planks"});
+				plan.add(new Object[]{3, "planks"});
+				plan.add(new Object[]{6, "stick"});
+			}
 			default -> {
 				// Jede Holzart: jungle_log ergibt jungle_planks (Dschungelrand-Welt).
 				if (item.endsWith("_planks")) plan.add(new Object[]{0, "log"});
