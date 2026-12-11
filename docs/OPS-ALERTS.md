@@ -22,3 +22,12 @@
 - Abhilfe: freigegeben (`{"released": true}` → `{"locked": false}`), nachdem pid tot und der Run laut DB beendet war.
 - Kern-Track 00:16:48–00:16:55 war dagegen korrekt blockiert (Produkt-Lauf lief noch). Git: Arbeitsbaum sauber, keine unpushed Commits.
 - Fix weiterhin offen: `release` als Trap/finally am Ende beider Track-Prompts; `stale()` gegen abgeschlossene Runs (executions.db) statt pid/TTL.
+
+## 2026-12-11 03:05 — Nachtbau-Berichte seit 01:09 unzustellbar (4 Läufe in Folge), Tracks weiter pausiert
+
+- `~/.hermes/cron/deliveries.db`: Läufe 01:09:05, 01:40:07, 02:07:27, 02:31:46 alle `status=failed`, `error="Unknown or unregistered plugin platform: webui"`; letzte erfolgreiche Zustellung war 2026-12-10 17:50:46.
+- Job `361abe754d5c` (aibrain-nachtbau): `deliver=origin`, `origin.platform=webui`, Läufe selbst `completed`, `last_status=delivery_failed` → Berichte liegen nur unter `~/.hermes/cron/output/361abe754d5c/` (bis 02:31:45).
+- Vorlauf: Watchdog 02:30 meldete 2 Fälle, jetzt 4 — Muster ist stabil, nicht transient. Kein Fix durch den Watchdog (kein Code-/Config-Eingriff); nötig: webui-Plattform im zustellenden Prozess registrieren oder `deliver`-Ziel des Jobs korrigieren.
+- Kern/Produkt/Research unverändert `enabled=false`, `state=paused`, `paused_at=2026-12-11T00:26:23`, `paused_reason=null` (jetzt ~2,5 h); `next_run_at` 00:36 bzw. 00:30 weiter überfällig.
+- Lauf `361abe754d5c` 02:47:48 war beim Prüfen aktiv (pid 2004174 `scripts/house_site.py dig`), der Lock-PID 1986346 existierte nicht mehr → `cron_lock.py acquire --track watchdog --ttl 600` übernahm ({„acquired“: true, pid 2012749}).
+- Grün: `/`=200, `/api/defaults` 200 (`gameHost: mc.kai.gg`), Protokoll 778 `accepted` (1/4), RCON „1 of a max of 10 players online: SuperAnii“.
