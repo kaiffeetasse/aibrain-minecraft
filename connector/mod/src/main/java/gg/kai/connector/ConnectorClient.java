@@ -99,6 +99,22 @@ public final class ConnectorClient implements ClientModInitializer {
 	/** Position clicked, waiting CONFIRM_TICKS before the world is checked. */
 	private static BlockPos placeCheck;
 	private static int placeCheckTicks;
+	/**
+	 * A desynced hand put a different block than the requested item into the world (F-034). That block
+	 * is mined again and its drop collected before /place answers, so no foreign block stays in a build.
+	 */
+	private static BlockPos placeWrongPos;
+	private static Block placeWrongBlock;
+	private static String placeWrongId = "";
+	/** The target cell was air right before the click: only then may a foreign block be removed again. */
+	private static boolean placeTargetWasAir;
+	private static int placeCleanupTicks;
+	private static int placeCleanupAirTicks;
+	private static int placeCollectExpect;
+	private static boolean placeCollecting;
+	private static volatile boolean placeCleanupActive;
+	/** Upper bound for removal + pickup of a wrongly placed block (15 s). */
+	private static final int CLEANUP_MAX_TICKS = 300;
 	/** Answer for the /place call that is still waiting: null while open, then the JSON it gets. */
 	private static volatile String placeOutcome;
 	/**
@@ -545,6 +561,11 @@ public final class ConnectorClient implements ClientModInitializer {
 				long deadline = System.currentTimeMillis() + PLACE_WAIT_MS;
 				while (outcome == null && System.currentTimeMillis() < deadline) {
 					outcome = placeOutcome;
+					if (outcome == null && placeCleanupActive) {
+						// A wrong block is being removed and its drop collected (F-034): keep waiting,
+						// the cleanup itself is bounded by CLEANUP_MAX_TICKS.
+						deadline = System.currentTimeMillis() + PLACE_WAIT_MS;
+					}
 					if (outcome == null) {
 						try {
 							Thread.sleep(25L);
@@ -1745,6 +1766,7 @@ public final class ConnectorClient implements ClientModInitializer {
 						lastDetail = "placing at " + coords(placeTarget);
 					}
 				} else if (++placeSneakTicks >= SNEAK_TICKS) {
+					placeTargetWasAir = client.level.getBlockState(placeTarget).isAir();
 					BlockHitResult hit = supportHit(client.level, placeTarget, center);
 					client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
 					keyShift.setDown(false);
@@ -1758,16 +1780,71 @@ public final class ConnectorClient implements ClientModInitializer {
 
 		// The client predicts placements; only the block that is still there CONFIRM_TICKS later counts.
 		if (placeCheck != null && ++placeCheckTicks >= CONFIRM_TICKS) {
-			boolean held = client.level.getBlockState(placeCheck).is(placeExpected);
-			lastDetail = held
-				? "placed " + coords(placeCheck)
-				: "failed to place at " + coords(placeCheck) + " (dort: "
-					+ client.level.getBlockState(placeCheck).getBlock().builtInRegistryHolder().key().identifier() + ")";
-			placeOutcome = held
-				? "{\"ok\":true,\"detail\":\"" + lastDetail.replace("\"", "'") + "\"}"
-				: "{\"ok\":false,\"detail\":\"" + lastDetail.replace("\"", "'") + "\"}";
+			BlockState actual = client.level.getBlockState(placeCheck);
+			boolean held = actual.is(placeExpected);
+			String actualId = actual.getBlock().builtInRegistryHolder().key().identifier().toString();
+			if (held) {
+				lastDetail = "placed " + coords(placeCheck);
+				placeOutcome = "{\"ok\":true,\"detail\":\"" + lastDetail.replace("\"", "'") + "\"}";
+			} else if (!actual.isAir() && placeTargetWasAir) {
+				// The server hand held another item than the one we asked for: that foreign block is
+				// already in the world. Remove it (and collect the drop) before answering — F-034.
+				placeWrongPos = placeCheck.immutable();
+				placeWrongBlock = actual.getBlock();
+				placeWrongId = actualId;
+				placeCleanupTicks = 0;
+				placeCleanupAirTicks = 0;
+				placeCollecting = false;
+				placeCleanupActive = true;
+				mineTarget = placeWrongPos;
+				mineSeenSolid = true;
+				mineAirTicks = 0;
+				placeOutcome = null;
+				lastDetail = "wrong item: " + placeWrongId + " at " + coords(placeWrongPos) + " - removing it";
+			} else {
+				lastDetail = "failed to place at " + coords(placeCheck) + " (dort: " + actualId + ")";
+				placeOutcome = "{\"ok\":false,\"detail\":\"" + lastDetail.replace("\"", "'") + "\"}";
+			}
 			placeCheck = null;
 			placeExpected = null;
+		}
+
+		// Cleanup of a wrongly placed block: mine it, wait for the server, then pick the drop up.
+		if (placeCleanupActive && placeWrongPos != null) {
+			placeCleanupTicks++;
+			boolean cellAir = client.level.getBlockState(placeWrongPos).isAir();
+			int carried = carriedCount(player, placeWrongBlock);
+			if (placeCollecting) {
+				if (carried >= placeCollectExpect || placeCleanupTicks > CLEANUP_MAX_TICKS) {
+					placeCleanupActive = false;
+					placeCollecting = false;
+					walkTarget = null;
+					lastDetail = "removed " + placeWrongId + " at " + coords(placeWrongPos)
+						+ ", " + carried + " " + placeWrongId + " carried";
+					placeOutcome = "{\"ok\":false,\"cleanup\":\"removed\",\"detail\":\"falsches Item ("
+						+ placeWrongId + ") auf " + coords(placeWrongPos) + " gesetzt und wieder abgebaut, "
+						+ carried + " im Inventar\"}";
+				} else {
+					lastDetail = "collecting drop of " + placeWrongId + " at " + coords(placeWrongPos);
+				}
+			} else if (placeCleanupTicks > CLEANUP_MAX_TICKS) {
+				placeCleanupActive = false;
+				mineTarget = null;
+				lastDetail = "wrong block still at " + coords(placeWrongPos);
+				placeOutcome = "{\"ok\":false,\"cleanup\":\"failed\",\"detail\":\"falsches Item ("
+					+ placeWrongId + ") steht weiter auf " + coords(placeWrongPos) + "\"}";
+			} else if (cellAir) {
+				if (++placeCleanupAirTicks >= CONFIRM_TICKS) {
+					placeCollecting = true;
+					placeCollectExpect = carried + 1;
+					mineTarget = null;
+					goal = null;
+					path = null;
+					walkTarget = Vec3.atCenterOf(placeWrongPos);
+				}
+			} else {
+				placeCleanupAirTicks = 0;
+			}
 		}
 
 		// Straight steering (used by /move and by the step-aside in /place).
@@ -1996,9 +2073,32 @@ public final class ConnectorClient implements ClientModInitializer {
 		placeSneakTicks = 0;
 		placeCheck = null;
 		placeCheckTicks = 0;
+		placeWrongPos = null;
+		placeWrongBlock = null;
+		placeWrongId = "";
+		placeCleanupTicks = 0;
+		placeCleanupAirTicks = 0;
+		placeCollecting = false;
+		placeCleanupActive = false;
 		if (keyShift != null) {
 			keyShift.setDown(false);
 		}
+	}
+
+	/** How many items of {@code block} the player carries; used to prove a cleanup drop arrived. */
+	private static int carriedCount(LocalPlayer player, Block block) {
+		if (player == null || block == null) {
+			return 0;
+		}
+		int carried = 0;
+		var inventory = player.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (stack.is(block.asItem())) {
+				carried += stack.getCount();
+			}
+		}
+		return carried;
 	}
 
 	/** Select the hotbar slot holding {@code itemId}: "selected", "missing" or "no player". */

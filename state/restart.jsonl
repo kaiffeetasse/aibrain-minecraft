@@ -14,3 +14,7 @@
 {"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:42:32.801"}
 {"type": "restart", "reason": "F-026 Rechtsklick-Serie begrenzt", "before": "inGame=True path=0 detail=idle pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:43:52.667"}
 {"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T14:44:15.631"}
+{"type": "restart", "reason": "F-034 place cleanup jar", "before": "inGame=True path=0 detail=stopped pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T15:05:24.202"}
+{"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T15:05:49.249"}
+{"type": "restart", "reason": "F-034 guard jar", "before": "inGame=True path=0 detail=stopped pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T15:07:06.057"}
+{"type": "restart_done", "after": "pos=[678.5, 64.0, -490.5]", "ts": "2026-12-11T15:07:28.976"}

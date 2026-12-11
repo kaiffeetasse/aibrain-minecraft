@@ -972,3 +972,33 @@ Ehrlich: Material ist **diorite** (0 Planks im Inventar) — als P2-Flicken in F
 Dabei **F-034** neu: `/place?item=cobblestone` meldete `failed to place … (dort: minecraft:diorite)`,
 hatte die Zelle vorher aber von Luft zu diorite geändert (Server-Hand ≠ Client-Hotbar). Rot bleiben
 nur die bekannten Materialpunkte: Fenster South (Sand, F-024) und Bett (Wolle, F-014).
+
+## 15:03–15:12 — `/place` räumt fremde Blöcke selbst weg (F-034 teilbelegt, F-035 neu)
+
+**Warum dieser Punkt:** die offenen P0 (F-014 Bett, F-009 Süd-Fenster) sind weiter materialblockiert —
+`execute as @e[type=minecraft:sheep]` liefert **keine** Schafe (RCON, leer), Sand liegt nur unter Wasser
+(F-024). Also der oberste offene P1-Befund: F-034 (`/place?item=` setzt den Server-Hand-Stack).
+
+**Fix (Mod, Jar gebaut + 2× im Idle deployt, Position je identisch `678.50/64/-490.50`):**
+`ConnectorClient` merkt sich beim Klick `placeTargetWasAir`; ist die Zelle danach ein anderer Block als
+das angeforderte Item, wird **genau dieser** Block per `mineTarget` abgebaut, der Drop eingesammelt
+(`carriedCount`) und erst dann geantwortet: `{"ok":false,"cleanup":"removed",…}` bzw. `cleanup:"failed"`.
+Ohne den Vorher-Luft-Guard hätte der Cleanup belegte Wandzellen abgeräumt (siehe LEARNINGS).
+
+**Belege (echte Läufe):** (a) belegte Zelle `676/64/-488` + `item=minecraft:stone` →
+`{"ok":false,"detail":"failed to place at 676,64,-488 (dort: minecraft:diorite)"}`, RCON
+`execute if block 676 64 -488 minecraft:diorite` → *Test passed* (Wand unangetastet).
+(b) freie Zelle `679/64/-486` → `/state detail "placed 679,64,-486"`, RCON
+`execute if block 679 64 -486 minecraft:stone` → *Test passed*, danach per `/mine` entfernt
+(RCON `execute if block 679 64 -486 minecraft:air` → *Test passed*).
+**Nicht belegt:** der Cleanup selbst — ein Hand-Desync war nach dem Restart nicht herstellbar, weil
+`/hotbar` jetzt `setSelectedSlot` nutzt (synchronisiert). Nächster Schritt steht in F-034.
+
+**Review (Pflicht):** `bauabnahme` + `task_review --box 674 63 -494 680 67 -488` → Exit 1, rot nur
+„Fenster south 0" (Sand fehlt, F-024) und „Bett fehlt" (keine Wolle, F-014). Dabei **F-035** gefunden:
+`679/64–65/-488` waren zwischen 15:05 und 15:08 Luft geworden (Ursache offen), beide Zellen mit
+`diorite` geschlossen (RCON je *Test passed*), Wände wieder dicht 0 offene Zellen. Ein `stone`-Drop des
+Testblocks blieb liegen (6 → 5) — ehrlich als Verlust notiert.
+
+**Nächster BAUKASTEN-Punkt:** unverändert §4 (Eimer → Lava → Obsidian, F-002/F-006); die Fenster/Bett-
+Punkte brauchen erst Sand (trocken) bzw. Schafe.

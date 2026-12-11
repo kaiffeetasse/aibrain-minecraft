@@ -3,6 +3,16 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein Auto-Cleanup ohne Vorher-Zustand baut die Wand ab, die es schützen soll
+
+- **Erkenntnis:** Der F-034-Fix sollte einen falsch platzierten Block wieder abbauen. Ohne die Info
+  „Zelle war vor dem Klick Luft" hätte derselbe Code bei `/place` auf eine **belegte** Zelle den
+  bestehenden Wandblock abgebaut (Test A: `676/64/-488` war diorite, Anfrage `item=stone`).
+- **Regel:** Jede Rückabwicklung merkt sich den Zustand **vor** der Aktion (`placeTargetWasAir`) und
+  greift nur, wenn die Änderung nachweislich von ihr stammt; belegte Zelle = `ok:false`, nichts anfassen.
+- **Zusatz:** `/place?item=` bedient nur Hotbar 0–8 — Rucksack-Item vorher per `/hotbar`/`/swap` holen,
+  sonst `{"ok":false,"detail":"item not in hotbar"}`.
+
 ## 2026-12-11 · Rechtsklick-Serie auf leeren Cursor nimmt das Item wieder heraus
 
 - **Erkenntnis:** `/smelt count=3` mit **1** Plank im Inventar plante 2 Rechtsklicks: der erste legte den

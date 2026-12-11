@@ -61,6 +61,44 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** vor dem Klick den serverseitigen Handslot angleichen (`/swap`-Pfad, F-015-Lehre) oder
       nach dem Klick prüfen, ob der platzierte Block == `item` ist, und bei Abweichung den Block wieder
       abbauen statt ihn stehen zu lassen. Quelle: Nachtbau 11.12. 14:47.
+      **Stand 11.12. 15:09 — Cleanup implementiert und deployt, echter Desync-Test offen:**
+      `ConnectorClient` merkt sich beim Klick, ob die Zielzelle **vorher Luft** war (`placeTargetWasAir`);
+      ist die Zelle danach ein *anderer* Block als das angeforderte Item, wird genau dieser Block per
+      `mineTarget` abgebaut, der Drop eingesammelt (Zähler über `carriedCount`), und erst dann antwortet
+      `/place` mit `{"ok":false,"cleanup":"removed","detail":"falsches Item (X) auf x,y,z gesetzt und
+      wieder abgebaut, N im Inventar"}`. Klappt das nicht, kommt `cleanup:"failed"` statt einer
+      Erfolgsmeldung. Jar gebaut, `safe_restart.sh` im Idle (Position vor/nach identisch
+      `678.50/64/-490.50`).
+      **Teilbelege (echte Läufe):** (a) **Schutz vor Kollateralschaden** — `/place … 676 64 -488
+      item=minecraft:stone` auf eine **belegte** Wandzelle → `{"ok":false,"detail":"failed to place at
+      676,64,-488 (dort: minecraft:diorite)"}`, RCON `execute if block 676 64 -488 minecraft:diorite`
+      → *Test passed* (der bestehende Block bleibt also stehen; ohne den `placeTargetWasAir`-Guard hätte
+      der Cleanup die Wand abgebaut). (b) **Normalfall unverändert** — `/place … 679 64 -486
+      item=minecraft:stone` (Luft, Gras darunter) → `/state detail "placed 679,64,-486"`, RCON
+      `execute if block 679 64 -486 minecraft:stone` → *Test passed*; Testblock anschließend per `/mine`
+      entfernt (RCON `air` → *Test passed*). **Nicht belegt:** der Cleanup selbst — ein Server-Hand-Desync
+      ließ sich nach dem Restart nicht mehr herstellen (`/hotbar` nutzt jetzt `setSelectedSlot`, das
+      synchronisiert). Nächster Schritt: Desync gezielt über ein offenes Container-Menü erzeugen
+      (`/smelt` offen lassen, dann `/hotbar`) und den Cleanup-Pfad beobachten.
+      **Nebenfund:** `/place?item=` sieht nur Hotbar-Slots 0–8 — liegt das Item im Rucksack, kommt
+      `{"ok":false,"detail":"item not in hotbar"}` (heute 2× passiert); vorher `/hotbar`/`/swap`.
+      Quelle: Nachtbau 11.12. 15:09.
+
+- [ ] **F-035** (P1) **Bei den F-034-Tests wurden zwei Südwandzellen Luft — Ursache offen (F-023-Klasse).**
+      Zeitlinie: `bauabnahme --box 674 63 -494 680 67 -488` meldete **15:05** „Wände dicht: 0 offene
+      Wandzellen" (Exit 1 nur wegen Fenster/Bett); um **15:08** waren `679/64/-488` + `679/65/-488`
+      `minecraft:air` (RCON `execute if block … minecraft:air` → *Test passed*). Dazwischen lagen nur
+      Mod-Aktionen in der Nähe: `/place 676 64 -488` (abgelehnt, belegte Zelle), `/place 679 64 -486`
+      (ok, Bot lief dorthin), `/hotbar?item=minecraft:stone&slot=0`, `/mine 679 64 -486`.
+      **Reparatur 15:08:** beide Zellen per Mod-`/place` als `minecraft:diorite` gesetzt, RCON
+      `execute if block 679 64 -488 minecraft:diorite` und `… 65 …` → je *Test passed*; `bauabnahme`
+      danach „Wände dicht: 0 offene Wandzellen", `task_review` „keine schwebenden Baublöcke" grün.
+      **Ehrlich:** Material ist wieder **diorite** (kein Plank im Inventar) — P2-Auftrag wie F-033.
+      Dazu ein verlorener Drop: `stone` 6 → 5 (1 verbaut, Drop des Testblocks nach `/mine` nicht
+      eingesammelt, keine Item-Entity im 5-Block-Radius).
+      **Auftrag:** Ursache eingrenzen — `/mine`-Dig-Pfad (`continueDestroyBlock` wirkt auf Nachbarzellen,
+      F-013/F-023) oder der `/place`-Walk. Reproduktion mit RCON-Ringscan y64–66 vor/nach jedem Aufruf.
+      Quelle: Nachtbau 11.12. 15:05–15:09.
 
 - [x] **F-028** (P0) **`connector_agent.py` rief `agent_trace.emit` ohne Import auf — jeder LLM-Request
       wäre mit `NameError` gestorben.** Der Modul-Trace wurde in `64f777c` (11.12. 12:17) eingebaut,
