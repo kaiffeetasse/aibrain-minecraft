@@ -40,6 +40,22 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-048** (P0) **Der Client kommt seit 19:22 nicht mehr auf den Server — der Microsoft-Access-Token ist abgelaufen (kein Mod-Fehler).**
+      Befund 11.12. 19:22–19:29 (journald + Serverlog pils + Auth-Probe): nach dem Deploy
+      (`safe_restart.sh --reason "F-045/F-046 bucket fix"`, 19:21:52) verbindet sich der Client alle ~20 s neu,
+      `/state` bleibt `{"inGame":false,"detail":"no player (menu or connecting)"}`, das Serverlog zeigt
+      **`SuperAnii lost connection: Disconnected`** ohne vorheriges „joined the game". Client-seitig:
+      `Failed to fetch user properties … 401`, `Realms … 401`. **Direkte Probe:**
+      `GET https://api.minecraftservices.com/minecraft/profile` mit dem Token aus
+      `~/.secrets/aibrain-account.json` → **HTTP 401**. Der Server läuft (`online-mode=true`,
+      `enforce-whitelist=true`, `pause-when-empty-seconds=60`, RCON `list` → 0 Spieler).
+      **Ursache:** `scripts/launch_fabric.py` benutzt den statischen `access_token` (kein Refresh); MS-Tokens
+      gelten ~24 h. **Fix nur durch Menschen:** `~/.local/venvs/mclogin/bin/python scripts/ms_login.py`
+      (Device-Code) → neues `~/.secrets/aibrain-account.json`, dann `sudo systemctl restart aibrain-client`.
+      **Auftrag (Technik):** Refresh-Token im Account-File ablegen und `launch_fabric.py` das Token selbst
+      erneuern lassen, damit ein abgelaufener Token nicht den ganzen Nachtbau blockiert.
+      Quelle: Nachtbau 11.12. 19:29.
+
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
       `{"ok":false,"detail":"hand ist minecraft:bucket, nicht minecraft:water_bucket"}`; die Prüfung ist
@@ -51,6 +67,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis:** `/bucket/fill` an einer Lavaquelle → `lava_bucket` (RCON `SelectedItem`), `/bucket/empty`
       auf eine Stein-Höhle → RCON `minecraft:lava[level=0]`, Eimer wieder leer.
       Quelle: Nachtbau 11.12. 19:29.
+      **Stand 11.12. 19:36 — Mod-Teil gebaut und deployt, Live-Beweis durch F-048 blockiert (ehrlich offen):**
+      `bucketClick` leitet das Fluid jetzt aus dem gehaltenen Eimer ab (`water_bucket`/`lava_bucket`), die
+      Antwort kommt aus `bucketVerdict` erst **600 ms nach dem Klick** aus dem echten Weltzustand
+      (`fluid.isSource()` + Fluid-ID, bei Abweichung `ok:false` + echte Zelle) — Jar 19:21 aus
+      `./gradlew -p connector/mod build` (Tests `PathfinderTest`/`DigGuardTest` grün), per
+      `safe_restart.sh` im Idle deployt (Position vor/nach `652.7/32/-492.5`). **Kein `/bucket/*`-Aufruf
+      in diesem Lauf möglich:** (a) Client seit 19:22 nicht auf dem Server (F-048), (b) im y28-Pool gibt es
+      keine Lavaquelle mehr — Raster x644…656/y26…33/z−498…−486 zeigt 0 Lava, `650/28/-493` = `obsidian`
+      (RCON *Test passed*), die einzige Quelle ist seit 19:31 verbraucht (F-046-Folge). Nächster Lauf:
+      erst F-048 (Token), dann F-044-Stollen zum See bei `657/-8/-468` (dort ist die nächste Quelle).
+      Quelle: Nachtbau 11.12. 19:36.
 
 - [ ] **F-046** (P1) **`/bucket/empty` leert in eine Nachbarzelle statt in die angeforderte — Wasser lief in die Lavakammer und hat die einzige Quelle zu Obsidian gemacht.**
       Befund 11.12. 19:31 (RCON, echter Lauf): Aufruf `/bucket/empty?x=652&y=31&z=-492` →
@@ -66,6 +93,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** Zielzelle aus dem Raycast-Hit ableiten *und* die tatsächliche Platzierungszelle zurückgeben;
       nach dem Klick `ok:false` + echte Zelle, wenn sie nicht der Anforderung entspricht (Muster F-034/F-022).
       Quelle: Nachtbau 11.12. 19:31.
+      **Stand 11.12. 19:36 — im Mod umgesetzt (`pourFace`), aber nicht live belegt (F-048):** statt auf das
+      Zentrum der Zielzelle zu zielen, sucht `pourFace` einen festen Nachbarn, dessen Fläche der Guss treffen
+      muss (`hit.relative(hit.direction) == pos`, Sichtlinie per `level.clip` geprüft, Reihenfolge unten,
+      N/S, W/E, oben); danach nennt `bucketVerdict` die Zelle, in der die Quelle wirklich steht — landet sie
+      woanders, kommt `ok:false` + `"Guss landete in x,y,z statt …"`. Deployt mit dem F-045-Jar (19:21);
+      Beweis fehlt, weil der Client seit 19:22 nicht auf dem Server ist. Quelle: Nachtbau 11.12. 19:36.
 
 - [ ] **F-047** (P2) **`/bucket/fill` reicht nicht bis zur Lava: 4,4 Blöcke = `zu weit weg`.**
       Beleg 19:28: Bot `651.30/31/-492.5`, Quelle `650/28/-493` (Distanz ~3,3 horizontal, 3 y) →

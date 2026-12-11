@@ -60,6 +60,13 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final int SNEAK_TICKS = 2;
 	/** /place answers only after the click and its CONFIRM_TICKS check, never on the client prediction. */
 	private static final long PLACE_WAIT_MS = 5000L;
+	/** /bucket answers only after the server had time to send the new fluid state (F-045/F-046). */
+	private static final long BUCKET_WAIT_MS = 600L;
+	/** Held item, expected fluid and click result of the running bucket action. */
+	private static String bucketHand = "";
+	private static String bucketExpect = "";
+	private static String bucketBefore = "";
+	private static String bucketClickResult = "";
 	/** Give up on a path when the player moves less than this horizontally ... */
 	private static final double STUCK_DISTANCE = 0.05;
 	/** ... for this many ticks (5 s). Hopping in place does not count as progress. */
@@ -411,12 +418,12 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/bucket/fill", exchange -> {
 				Map<String, String> q = query(exchange);
 				BlockPos target = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
-				respond(exchange, onClientThread(() -> bucketUse(target, false)));
+				respond(exchange, bucketUse(target, false));
 			});
 			server.createContext("/bucket/empty", exchange -> {
 				Map<String, String> q = query(exchange);
 				BlockPos target = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
-				respond(exchange, onClientThread(() -> bucketUse(target, true)));
+				respond(exchange, bucketUse(target, true));
 			});
 
 			server.createContext("/craft", exchange -> {
@@ -1192,28 +1199,123 @@ public final class ConnectorClient implements ClientModInitializer {
 	 * which raycasts from the player's eyes itself. {@code /use} sends a constructed
 	 * {@code BlockHitResult} through {@code useItemOn}; the server then never runs the
 	 * bucket logic. So: aim, then send a real right-click (useItem) and let vanilla
-	 * pick the fluid. {@code empty=true} pours water at the clicked face.
+	 * pick the fluid.
+	 *
+	 * <p>F-045: pouring works with {@code water_bucket} <em>and</em> {@code lava_bucket} —
+	 * the fluid is derived from the held item, there is no hard-coded water check.</p>
+	 * <p>F-046: vanilla puts the fluid into {@code hit.relative(hit.direction)}. Aiming at
+	 * the centre of {@code pos} therefore pours into a neighbour cell (+1 y/−1 x measured).
+	 * We now look at the face of a solid neighbour so the ray resolves {@code pos} itself,
+	 * and the answer is built from the world after {@link #BUCKET_WAIT_MS} — never from
+	 * the client prediction ({@code Success[swingSource=PREDICTED]} is not a proof).</p>
 	 */
 	private static String bucketUse(BlockPos pos, boolean empty) {
+		String prep = onClientThread(() -> bucketClick(pos, empty));
+		if (prep != null) return prep; // Vorbereitung gescheitert, nichts geklickt
+		sleepQuietly(BUCKET_WAIT_MS);
+		return onClientThread(() -> bucketVerdict(pos, empty));
+	}
+
+	/** Hand check, aim and click. Returns {@code null} when the click went out. */
+	private static String bucketClick(BlockPos pos, boolean empty) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
 		if (client.gui.screen() != null) return "{\"ok\":false,\"detail\":\"screen offen\"}";
 		String held = itemId(player.getMainHandItem());
-		String want = empty ? "minecraft:water_bucket" : "minecraft:bucket";
-		if (!held.equals(want)) {
-			return "{\"ok\":false,\"detail\":\"hand ist " + held + ", nicht " + want + "\"}";
+		bucketHand = held;
+		bucketExpect = "";
+		if (empty) {
+			// F-045: Fluid aus dem Item ableiten, nicht hart auf Wasser verdrahten.
+			if (held.equals("minecraft:water_bucket")) bucketExpect = "minecraft:water";
+			else if (held.equals("minecraft:lava_bucket")) bucketExpect = "minecraft:lava";
+			else {
+				return "{\"ok\":false,\"detail\":\"hand ist " + held + ", nicht water_bucket oder lava_bucket\"}";
+			}
+		} else if (!held.equals("minecraft:bucket")) {
+			return "{\"ok\":false,\"detail\":\"hand ist " + held + ", nicht minecraft:bucket\"}";
 		}
 		Vec3 center = Vec3.atCenterOf(pos);
-		if (player.getEyePosition().distanceToSqr(center) > 20) {
-			return "{\"ok\":false,\"detail\":\"zu weit weg\"}";
+		double distance = Math.sqrt(player.getEyePosition().distanceToSqr(center));
+		if (distance * distance > 20.0) {
+			return String.format(java.util.Locale.ROOT,
+				"{\"ok\":false,\"detail\":\"zu weit weg: %.2f Bloecke (Reichweite 4.47)\"}", distance);
 		}
-		var fluid = client.level.getFluidState(pos);
-		lookAt(player, center);
+		bucketBefore = fluidId(client.level.getFluidState(pos));
+		if (!empty) bucketExpect = bucketBefore;
+		Vec3 aim = empty ? pourFace(client, player, pos) : center;
+		if (aim == null) {
+			return "{\"ok\":false,\"detail\":\"keine Flaeche fuer den Guss an " + coords(pos) + "\"}";
+		}
+		lookAt(player, aim);
 		var result = client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
-		return "{\"ok\":" + result.consumesAction() + ",\"result\":\"" + result
-			+ "\",\"fluid\":\"" + fluid.getType() + "\",\"source\":" + fluid.isSource()
-			+ ",\"handAfter\":\"" + itemId(player.getMainHandItem()) + "\"}";
+		bucketClickResult = result.toString();
+		lastDetail = (empty ? "pour at " : "fill at ") + coords(pos);
+		return null;
+	}
+
+	/** Read the real world state and answer with the cell that actually changed. */
+	private static String bucketVerdict(BlockPos pos, boolean empty) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		String handAfter = itemId(player.getMainHandItem());
+		var fluid = client.level.getFluidState(pos);
+		String at = fluidId(fluid);
+		if (empty) {
+			if (fluid.isSource() && at.equals(bucketExpect)) {
+				return "{\"ok\":true,\"fluid\":\"" + at + "\",\"cell\":\"" + coords(pos)
+					+ "\",\"handAfter\":\"" + handAfter + "\"}";
+			}
+			BlockPos[] around = {pos.east(), pos.west(), pos.north(), pos.south(), pos.above(), pos.below(),
+				pos.east().above(), pos.west().above(), pos.north().above(), pos.south().above()};
+			for (BlockPos candidate : around) {
+				var near = client.level.getFluidState(candidate);
+				if (near.isSource() && fluidId(near).equals(bucketExpect)) {
+					// F-046: nicht "ok" melden, sondern die echte Zelle nennen.
+					return "{\"ok\":false,\"detail\":\"Guss landete in " + coords(candidate) + " statt "
+						+ coords(pos) + "\",\"cell\":\"" + coords(candidate)
+						+ "\",\"handAfter\":\"" + handAfter + "\"}";
+				}
+			}
+			String block = client.level.getBlockState(pos).getBlock().builtInRegistryHolder().key().identifier().toString();
+			return "{\"ok\":false,\"detail\":\"kein " + bucketExpect + " an " + coords(pos) + " (dort: "
+				+ block + ")\",\"handAfter\":\"" + handAfter + "\"}";
+		}
+		String wantBucket = bucketBefore.equals("minecraft:lava") ? "minecraft:lava_bucket" : "minecraft:water_bucket";
+		if (at.equals("minecraft:empty") && handAfter.equals(wantBucket)) {
+			return "{\"ok\":true,\"filled\":\"" + bucketBefore + "\",\"cell\":\"" + coords(pos)
+				+ "\",\"handAfter\":\"" + handAfter + "\"}";
+		}
+		return "{\"ok\":false,\"detail\":\"Zelle " + coords(pos) + " ist " + at + ", Hand " + handAfter + "\"}";
+	}
+
+	/**
+	 * Face to look at so vanilla's bucket raycast places the fluid into {@code pos}:
+	 * hit block is {@code pos.relative(d)}, hit face is the opposite one, so
+	 * {@code hit.relative(hit.direction) == pos}. Needs a solid neighbour and a clear
+	 * line of sight to the centre of that face.
+	 */
+	private static Vec3 pourFace(Minecraft client, LocalPlayer player, BlockPos pos) {
+		Vec3 eye = player.getEyePosition();
+		for (Direction d : new Direction[]{Direction.DOWN, Direction.NORTH, Direction.SOUTH,
+				Direction.WEST, Direction.EAST, Direction.UP}) {
+			BlockPos support = pos.relative(d);
+			if (client.level.getBlockState(support).canBeReplaced()) continue;
+			Vec3 face = Vec3.atCenterOf(pos).add(d.getStepX() * 0.5, d.getStepY() * 0.5, d.getStepZ() * 0.5);
+			if (eye.distanceToSqr(face) > 20.0) continue;
+			var hit = client.level.clip(new net.minecraft.world.level.ClipContext(eye, face,
+				net.minecraft.world.level.ClipContext.Block.OUTLINE,
+				net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+			if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) continue;
+			if (!hit.getBlockPos().equals(support) || hit.getDirection() != d.getOpposite()) continue;
+			return face;
+		}
+		return null;
+	}
+
+	private static String fluidId(net.minecraft.world.level.material.FluidState fluid) {
+		return BuiltInRegistries.FLUID.getKey(fluid.getType()).toString();
 	}
 
 	/**

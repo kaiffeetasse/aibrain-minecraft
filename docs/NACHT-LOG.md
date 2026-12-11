@@ -1399,3 +1399,36 @@ danach **0 Wasserzellen** im Fenster x646…654 / y28…32 / z−497…−487; B
 **Ehrlich:** kein Portalrahmen, kein zweiter Obsidian, keine Quelle mehr im y28-Pool.
 Reihenfolge für den nächsten Lauf: F-045 + F-046 im Mod fixen (Jar + `safe_restart.sh`), dann F-044
 (tiefer See y−8) und den Rahmen dort gießen. Neustarts in diesem Lauf: 0.
+
+## 19:15–19:40 · F-045/F-046 im Mod gefixt und deployt — Live-Beweis durch abgelaufenen Token blockiert (F-048)
+
+**Ist-Zustand 19:15:** Bot `652.70/32.00/-492.50` in der Lavakammer, health 20, Hand `cobblestone` (63),
+Inventar ohne Lava-/Wassereimer (`bucket` 1). RCON: `650/28/-493` = **obsidian** (RCON *Test passed*),
+`lava` *Test failed*; Raster x644…656 / y26…33 / z−498…−486 → **0 Lava**, 0 Wasser.
+
+**Fix (Jar 19:21, `./gradlew -p connector/mod build`, Tests `PathfinderTest`+`DigGuardTest` grün):**
+- **F-045:** `bucketClick` leitet das Fluid aus dem gehaltenen Eimer ab — `water_bucket` → `minecraft:water`,
+  `lava_bucket` → `minecraft:lava`; jede andere Hand → `ok:false`. Die harte `water_bucket`-Prüfung ist weg.
+- **F-046:** neues `pourFace` sucht einen **festen Nachbarn** der Zielzelle, dessen Fläche der
+  Bucket-Raycast treffen muss (`hit.relative(hit.direction) == pos`, Sichtlinie per `level.clip` geprüft;
+  Reihenfolge unten → N/S → W/E → oben). Damit landet der Guss in der angeforderten Zelle statt +1 y/−1 x.
+- **Beweis statt Vorhersage:** `bucketVerdict` liest **600 ms nach dem Klick** den echten Weltzustand
+  (`fluid.isSource()` + Fluid-ID, für `/bucket/fill` zusätzlich die Hand nach dem Füllen) und nennt die
+  Zelle; landet die Quelle woanders → `ok:false` + „Guss landete in x,y,z statt …". `PREDICTED` gibt es
+  in der Antwort nicht mehr.
+
+**Deploy:** `safe_restart.sh --reason "F-045/F-046 bucket fix"` im Idle (Position vor/nach
+`652.7/32/-492.5`), Jar nach `connector/client/mods/`.
+
+**Blocker (neu, P0 = F-048):** seit 19:22 kommt der Client **nicht mehr auf den Server** — Reconnect alle
+20 s, `/state` `no player (menu or connecting)`, Serverlog (pils, `docker logs aibrain-mc`)
+`SuperAnii lost connection: Disconnected` ohne „joined". Client 401 auf `/player/attributes` und Realms.
+Probe `GET api.minecraftservices.com/minecraft/profile` mit dem Token aus `~/.secrets/aibrain-account.json`
+→ **HTTP 401**: Access-Token abgelaufen; `launch_fabric.py` benutzt ihn statisch. Server selbst gesund
+(`online-mode=true`, `enforce-whitelist=true`, `pause-when-empty-seconds=60`, RCON `list` → 0 Spieler).
+
+**Ehrlich:** kein einziger `/bucket/*`-Aufruf in diesem Lauf — also **keine Live-Beweise** für F-045/F-046,
+beide bleiben offen. Ohne erreichbare Lavaquelle (einzige im y28-Pool wurde 19:31 zu Obsidian, F-046-Folge)
+käme der Lava-Beweis ohnehin erst nach dem Stollen zum See `657/-8/-468` (F-044).
+Nächster Lauf zuerst: Token erneuern (`scripts/ms_login.py`, Device-Code = Mensch), dann F-044.
+Neustarts in diesem Lauf: 1 (Deploy, Idle). Kein Bauauftrag, daher kein `bauabnahme`/`task_review`.

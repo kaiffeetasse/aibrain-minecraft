@@ -3,6 +3,19 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein Reconnect-Loop ist erst ein Token-Problem, dann ein Mod-Problem
+
+- **Erkenntnis:** nach dem Jar-Deploy (19:21:52) verband sich der Client alle 20 s neu, Serverlog nur
+  `SuperAnii lost connection: Disconnected` (kein „joined"), Client 401 auf `/player/attributes` und
+  Realms; `/state` blieb `no player (menu or connecting)`. Kein Stacktrace, keine Mod-Meldung.
+  Die Probe `GET https://api.minecraftservices.com/minecraft/profile` mit dem Token aus
+  `~/.secrets/aibrain-account.json` → **HTTP 401**: der Access-Token war abgelaufen, `launch_fabric.py`
+  benutzt ihn statisch ohne Refresh.
+- **Regel:** Bei „verbindet, kommt aber nicht rein" zuerst den Token gegen
+  `api.minecraftservices.com/minecraft/profile` prüfen (401 = Token, nicht Mod, nicht Server), erst
+  danach Jar/Server verdächtigen — und den Deploy nicht als Ursache in die Logs schreiben, wenn nur die
+  Zeit zusammenfällt.
+
 ## 2026-12-11 · Ein Eimer-Aufruf „ok" ist kein Weltbeweis — und der Guss trifft die Nachbarzelle
 
 - **Erkenntnis:** `/bucket/empty?x=652&y=31&z=-492` antwortete `ok:true` mit
