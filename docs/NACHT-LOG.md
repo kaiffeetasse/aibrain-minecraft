@@ -666,3 +666,29 @@ die letzte (`679/64/−477`) war von der Beet-Mitte „zu weit weg" → Bot auf 
 **Ehrlich offen:** §4 (Kies → Flint → Feuerzeug, Lava schöpfen → Obsidian → Portal) steht weiter
 aus; der Tunnel hat weiter keinen Treppen-Ausstieg (letzter Lauf: `tp` als Infrastruktur nötig).
 Laufzeit ~16 min. Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.
+
+## 10:19 Lauf: Flint gefunden — Feuerzeug wartet auf 1 Eisenbarren
+**Was lief:** erster offener Punkt aus BAUKASTEN (§4 Kies → Flint). Kiesfläche am Teich-Nordrand
+(`677/62/-464`, `674/62/-464`) per Mod-`/mine` abgebaut, Bot jeweils auf die Zelle gelaufen
+(Drops einsammeln). **RCON-Inventar danach: `minecraft:flint: 1`, `gravel: 2`** aus 4 Kies.
+Serverchat (`/chat`, ok:true): „Feuerstein ist da: 1 Flint aus 4 Kies. Fuer das Feuerzeug fehlt
+noch ein Eisenbarren."
+
+**Zwei echte Fehler, beide dokumentiert:**
+1. **`/scan` liefert Untergrund zuerst.** `scripts/flint_hunt.py` (neu) nahm die 24 nächsten
+   Kies-Treffer — das waren die alten Tunnel-Vorkommen bei `y55` → 11× `no path to …` /
+   `stuck … no progress`, 0 Kies. Ein Höhenfilter (`y ≥ Oberfläche`) fehlt noch; der Bot stand
+   danach im Tunnel bei `669/56/-474` und kam nicht raus (bekannte fehlende Treppe),
+   `tp 674.5 63 -464.5` als Infrastruktur.
+2. **Kies am Ufer ist eine Falle.** Die zwei abgebauten Zellen lesen jetzt
+   `minecraft:water` (RCON `/block`), das Wasser des Teichs ist nachgelaufen. Kein Schaden
+   (Leben 20, Bot rechtzeitig auf `674/63/-462`), aber als Kies-Quelle ungeeignet — nächstes Mal
+   die Reihe `z−465` (Erde dahinter) oder Binnenland-Kies.
+   Nebenbefund: 2× `failed: block restored` — Kies fällt beim Abbau nach (Gravitation), der
+   Nachbarblock rutscht in das Loch.
+
+**Offen (Rest desselben Punkts):** `flint_and_steel` braucht 1 Eisenbarren; die 3 Barren stecken
+im Eimer. Erz: nur `697/57/-433` + `697/56/-433` im 40er-Radius. `/smelt` nimmt **nur Kohle** als
+Brennstoff (Kohle liegt unter der Kiesfläche, `676…679/57/-462…-465`). Mod-Rezept für
+`flint_and_steel` (Eisen Slot 0, Flint Slot 1) fehlt noch — ohne Barren nicht testbar.
+Laufzeit ~18 min. Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.

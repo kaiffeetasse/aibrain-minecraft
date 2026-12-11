@@ -235,6 +235,21 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
       zur Oberfläche („no path to 674/63/−488") — Ausstieg fehlt weiterhin, `tp` (Infrastruktur)
       half. Der Tunnel braucht eine Treppe nach oben (offener Punkt, nicht in diesem Lauf).
 - [ ] Kies abbauen bis Feuerstein (Flint), `flint_and_steel` craften (1 Eisen + 1 Flint)
+      **Flint steht (10:30, RCON):** Inventar `minecraft:flint: 1` (+ 2 `gravel`) nach **4 geminten
+      Kies** (Rate 1/4, theoretisch 1/10). Fläche: Oberflächen-Kies unter dem Teich-Nordrand,
+      `677/62/-464` und `674/62/-464` per Mod-`/mine` abgebaut, Bot lief jeweils auf die Zelle
+      (Drops sonst weg). Werkzeug `scripts/flint_hunt.py` (neu) — der erste Ansatz scheiterte, weil
+      `/scan` die **unterirdischen** Kies-Ansammlungen bei y55 (aus dem alten Eisentunnel) zuerst
+      lieferte: 11× `no path`/`stuck`. Filter `y ≥ Oberfläche` fehlt noch.
+      **Ehrlich:** die zwei Zellen sind jetzt **Wasser** (RCON `/block` → `minecraft:water`) — der
+      Kies war die Uferböschung des Teichs, beim Abbau lief Wasser nach. Kein Schaden (Bot lief
+      rechtzeitig raus, Leben 20), aber Kies am Teichrand ist die falsche Stelle; sicherer ist die
+      Reihe `z−465` mit Erde dahinter.
+      **Rest des Punkts offen:** 1 **Eisenbarren** fehlt (Eimer hat die 3 verbraucht). Erz:
+      `697/57/-433` + `697/56/-433` (einzige `iron_ore` im 40er-Radius). Brennstoff: Kohle liegt
+      direkt unter der Kiesfläche (`676…679/57/-462…-465`, 259 Erze im 40er-Radius) — `/smelt`
+      akzeptiert aber **nur Kohle** als Slot-1-Brennstoff. Rezept `minecraft:flint_and_steel`
+      (Eisen Slot 0, Flint Slot 1) fehlt noch in der Mod-Rezept-Tabelle; ohne Barren nicht testbar.
 - [ ] Eimer craften (3 Eisen), Lava schöpfen, Wasser daneben gießen → Obsidian
       **Eimer steht (08:32, RCON):** Rezept `minecraft:bucket` (Slots 0/2/4, 3 `iron_ingot`) in die
       Rezept-Tabelle ergänzt (Jar 08:30), am Tisch `673/62/−488` gecraftet; RCON-Inventar
