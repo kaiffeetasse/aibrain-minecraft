@@ -50,6 +50,12 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       (Zelle danach `air`). **Reparatur:** Wandzellen mit `mangrove_planks` geschlossen
       (RCON *Test passed* für `680 64 -490` und `680 65 -490`), Fackel als Bodentorch auf
       `679/64/-490` (RCON `minecraft:torch` → passed, `bauabnahme` Licht 2/2 grün).
+      **Nachschlag 12:27:** der Ringscan y62–66 fand zusätzlich `680/64/-491` + `680/65/-491`
+      (Wand) und `674/63/-490` + `680/63/-490` (Fundamentring) als Luft — alle vier mit
+      `jungle_planks` geschlossen (RCON *Test passed* für jede Zelle), danach `task_review`
+      „Wände dicht 0 offene Wandzellen", „keine schwebenden Baublöcke" grün.
+      Die Hohlräume sind damit zu; **offen bleibt die Ursache** (der Bot sammelte die Blöcke ein:
+      `jungle_planks` 0 → 5, `jungle_door` 3 → 2).
       **Auftrag:** Dig-Pfad auf die Zielzelle begrenzen (F-013 ist damit nicht erledigt, sondern
       schlimmer: der Fehler tritt auch bei `/goto` auf, ohne `/mine`-Aufruf).
       Quelle: Nachtbau 11.12. 12:22–12:31.

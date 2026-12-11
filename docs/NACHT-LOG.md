@@ -803,3 +803,8 @@ Damit sind es 2 neue P1-Befunde mehr als vor dem Lauf (F-022, F-024) plus F-023 
 Ringscan-Beleg: `state/rcon.jsonl`; kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken.
 **Offen:** F-009/F-010 (Fenster, Sand/Glas), F-014 (Bett, keine Schafe), F-016/F-017 (Restarts),
 F-021 Ursache der verschwundenen Tür.
+**Nachtrag 12:28:** Ringscan y62–66 fand weitere 4 Hohlräume (`680/64–65/-491` Wand,
+`674/63/-490` + `680/63/-490` Fundament) — alle mit `jungle_planks` geschlossen, jede Zelle per
+RCON *Test passed*. Danach `task_review.py` → nur noch „Fenster (0 Scheiben)" und „Bett fehlt" rot,
+Umgebung grün. Sandsuche im 32er-Radius: 2539 Sandzellen, **max y 62** (alles Wasserlinie) —
+Fenster bleiben für diesen Lauf unbaubar, F-024 bleibt offen.
