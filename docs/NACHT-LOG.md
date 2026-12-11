@@ -1002,3 +1002,39 @@ Testblocks blieb liegen (6 → 5) — ehrlich als Verlust notiert.
 
 **Nächster BAUKASTEN-Punkt:** unverändert §4 (Eimer → Lava → Obsidian, F-002/F-006); die Fenster/Bett-
 Punkte brauchen erst Sand (trocken) bzw. Schafe.
+
+## 15:25–15:40 — F-035 reproduziert: die verdächtigte Aufruf-Folge ist entlastet, zwei neue Befunde
+
+**Warum dieser Punkt:** die offenen P0 sind weiter materialblockiert (keine Schafe → kein Bett, Sand nur
+unter Wasser → kein viertes Fenster; beide 15:26 erneut geprüft: `execute as @e[type=minecraft:sheep]`
+→ leer). Also der oberste offene P1-Befund im Funktions-Block: F-035 (Südwandzellen wurden während der
+F-034-Tests Luft) — Ursache eingrenzen statt raten.
+
+**Methode (ehrlich, ohne Mod-Änderung):** Shell-Scan über **170** Rand-/Dachzellen (y63–67) in einer
+RCON-Verbindung (`~/.hermes/cache/scratch/walls_scan.py`), jeweils **vor und nach** jedem Schritt.
+Baseline 15:27: **0 Luft-Zellen**. Dann exakt die in F-035 dokumentierte Folge:
+`/place 679 64 -486 item=minecraft:stone` → `{"ok":true,"detail":"placed 679,64,-486"}`;
+`/mine 679 64 -486` → `{"ok":true}`, `/state` danach `detail: mined 679,64,-486`; `/mine` auf die wieder
+leere Zelle → `{"ok":true,"detail":"failed: no block at 679,64,-486"}`. Nach jedem Schritt: **0
+Luft-Zellen**. Zusatzprobe `/mine` auf die Ranke `679/64/-487` direkt vor der Südwand → Wand dahinter
+(`679/64/-488`) bleibt stehen (RCON `execute if block … minecraft:air` → *Test failed*).
+→ Die in der 15:05–15:08-Zeitlinie verdächtigte Aufruf-Folge ist als Ursache **ausgeschlossen**; was die
+zwei Zellen damals geleert hat, bleibt offen (Kandidat: paralleler Track am selben Client).
+
+**Neuer Befund F-036 (P1, RCON-belegt):** `/place` setzt in die **eigene Kopfzelle** — `placed
+679,64,-486` bei unveränderter Position `[679.50, 63.00, -486.30]`; der F-029-Guard trat nicht weg.
+Der Bot stand damit im soliden Block (Leben blieb 20, nach 2 s wieder abgebaut).
+
+**Neuer Befund F-037 (P2, RCON-belegt):** der Drop eines abgebauten Blocks liegt **im Block darunter**
+(`[681.875, 63.0, -486.30]`, Zelle `681/63/-486` = `grass_block`) und war nicht einsammelbar;
+`/goto 681 63 -486` meldete `ok:true`, der Bot bewegte sich nicht (F-027-Klasse). **Ehrlich:** das Item
+(`minecraft:cobblestone`) liegt weiter in der Welt. **Wichtige Korrektur:** `stone` droppt Vanilla
+`cobblestone` — der in F-035 als „verloren" notierte Stein-Drop ist als Cobblestone zu suchen.
+
+**Review (Pflicht):** `bauabnahme` + `task_review --box 674 63 -494 680 67 -488` → Exit 1, rot
+unverändert nur „Fenster south 0" (F-024) und „Bett fehlt" (F-014); Wände dicht 0 offene Zellen, keine
+schwebenden Baublöcke, kein Möbel draußen. **Kein Häkchen gesetzt**, weil keine Bau-Regel neu grün wurde.
+
+**Verbraucht/offen:** 2 `stone` verbaut+abgebaut (Inventar `stone` 5 → 3, `cobblestone` +1 als Drop
+liegen geblieben). Nächster Schritt für F-036: Guard auf Kopfzelle erweitern (Jar-Build + Idle-Deploy);
+für F-034 unverändert der Desync-Test über ein offenes Container-Menü.

@@ -3,6 +3,33 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · „Drop verloren" war Vanilla: `stone` droppt `cobblestone`, und der Drop lag im Block darunter
+
+- **Erkenntnis:** `/mine` auf einen gesetzten `stone`-Block senkte `stone` 2 → 2/3 wie erwartet, aber
+  „kein Drop gefunden" — die Item-Entität hieß **`cobblestone`** und lag bei `[681.875, 63.0, -486.30]`,
+  also eine Zelle **tiefer** in der `grass_block`-Grundzelle; `/goto` dorthin meldete `ok:true` ohne
+  Bewegung. Der scheinbare Drop-Verlust in F-035 hat dieselbe Form.
+- **Regel:** Beim Einsammeln die **Drop-ID** prüfen, nicht die Block-ID (Stein → Bruchstein, Erz → Roherz),
+  und die Item-Position (y) mitlesen, nicht nur den Radius — Items unter der Abbauzelle liegen im Boden.
+- **Zusatz:** Ein zweiter Fehlschluss derselben Klasse: „kein Werkzeug, also kein Drop" war hier falsch —
+  auch mit der Spitzhacke in der Hand kam `cobblestone`, nur eben an der falschen Stelle gesucht.
+
+## 2026-12-11 · `/place` in die eigene Kopfzelle: Guard prüft nur, was er sieht
+
+- **Erkenntnis:** `/place?x=679&y=64&z=-486&item=minecraft:stone` → `{"ok":true,"detail":"placed
+  679,64,-486"}`, während der Bot unverändert auf `[679.50, 63.00, -486.30]` stand — die Zelle ist seine
+  Kopfzelle (Box y63.0–64.8), der F-029-Guard (`ConnectorClient:1741`) trat nicht weg.
+- **Regel:** Ein Platzierungs-Guard muss **Fuß- und Kopfzelle** gegen die Spieler-Box prüfen; ein
+  erfolgreiches `placed` auf die eigene Zelle ist kein Erfolg, sondern ein Körper im Block (F-036).
+
+## 2026-12-11 · Wand-Schaden reproduzieren heißt: Hülle scannen, nicht die eine Zelle
+
+- **Erkenntnis:** Ein Shell-Scan (170 Rand-/Dachzellen, eine RCON-Verbindung) vor/nach jedem Aufruf
+  zeigte, dass `/place` + `/mine` auf `679/64/-486` und `/mine` auf die leere Zelle die Südwand
+  **nicht** antasten. Die in F-035 verdächtigte Aufruf-Folge ist damit entlastet.
+- **Regel:** Ursachenbehauptungen („/mine gräbt die Wand") nur mit Vorher-/Nachher-Scan der ganzen
+  Hülle belegen — eine Einzelzellen-Prüfung verwechselt Ursache und Zufall (F-035).
+
 ## 2026-12-11 · Ein Auto-Cleanup ohne Vorher-Zustand baut die Wand ab, die es schützen soll
 
 - **Erkenntnis:** Der F-034-Fix sollte einen falsch platzierten Block wieder abbauen. Ohne die Info

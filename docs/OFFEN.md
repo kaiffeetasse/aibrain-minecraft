@@ -84,6 +84,33 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `{"ok":false,"detail":"item not in hotbar"}` (heute 2× passiert); vorher `/hotbar`/`/swap`.
       Quelle: Nachtbau 11.12. 15:09.
 
+- [ ] **F-036** (P1) **`/place` setzt einen Block in die eigene Kopfzelle — der Bot steht danach im Block (F-029-Klasse, Guard greift nicht).**
+      Beleg 11.12. 15:32 (RCON): `/state` vorher `pos [679.50, 63.00, -486.30]`; Aufruf
+      `/place?x=679&y=64&z=-486&item=minecraft:stone` → `{"ok":true,"detail":"placed 679,64,-486"}`,
+      `/state` unmittelbar danach **unverändert** `[679.50, 63.00, -486.30]`, RCON
+      `execute if block 679 64 -486 minecraft:stone` → *Test passed*. Die Zelle `679/64/-486` ist die
+      **Kopfzelle** des Bots (Füße y63, Box y63.0–64.8, Zelle y64–65) — der F-029-Guard
+      (`ConnectorClient:1741`, `player.getBoundingBox().intersects(new AABB(placeTarget))`) hätte
+      anschlagen und 1,6 Blöcke wegtreten müssen; er hat es nicht getan (Position identisch).
+      **Risiko:** Bot steckt im soliden Block (Erstickungsschaden), und ein späteres `/mine` auf die
+      eigene Zelle verliert den Drop im Bodenblock (F-037). Vorher: `/hotbar?item=minecraft:stone&slot=0`
+      nötig, sonst `{"ok":false,"detail":"item not in hotbar"}` (F-034-Nebenbefund).
+      **Auftrag:** Guard auch für Kopfzelle/Kopfraum prüfen (nicht nur Fußzelle), sonst `ok:false`
+      „Ziel ist eigene Körperzelle". Quelle: Nachtbau 11.12. 15:32.
+
+- [ ] **F-037** (P2) **Drop eines abgebauten Blocks bleibt im Block darunter stecken und ist nicht einsammelbar.**
+      Beleg 11.12. 15:31: nach `/mine 681/64/-486` (Block auf Gras) liegt die Item-Entität bei
+      `[681.875, 63.0, -486.30]` — die Zelle `681/63/-486` ist `minecraft:grass_block` (RCON *Test passed*),
+      das Item steckt also in der Grundzelle. `/goto 681 63 -486` antwortete `{"ok":true}`, der Bot
+      blieb aber auf `[680.98, 64.0, -485.54]` stehen (F-027-Klasse, kein Bewegungsbeweis) —
+      `execute if entity @e[type=minecraft:item,distance=..64]` → *Test passed. Count: 1*, Inventar
+      unverändert `minecraft:cobblestone: 16`. **Ehrlich offen:** Item liegt noch da.
+      **Nebenbefund (wichtig für F-035):** `stone` droppt **`cobblestone`** (Vanilla) — die
+      „verlorenen Drops" in F-035 sind damit als Cobblestone-Drops zu suchen, nicht als `stone`.
+      **Auftrag:** Beim Einsammeln die Drop-ID statt der Block-ID prüfen und Items, die in einer
+      Grundzelle liegen, gezielt anlaufen (Bot eine Zelle über die Item-Position stellen).
+      Quelle: Nachtbau 11.12. 15:31.
+
 - [ ] **F-035** (P1) **Bei den F-034-Tests wurden zwei Südwandzellen Luft — Ursache offen (F-023-Klasse).**
       Zeitlinie: `bauabnahme --box 674 63 -494 680 67 -488` meldete **15:05** „Wände dicht: 0 offene
       Wandzellen" (Exit 1 nur wegen Fenster/Bett); um **15:08** waren `679/64/-488` + `679/65/-488`
@@ -99,6 +126,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** Ursache eingrenzen — `/mine`-Dig-Pfad (`continueDestroyBlock` wirkt auf Nachbarzellen,
       F-013/F-023) oder der `/place`-Walk. Reproduktion mit RCON-Ringscan y64–66 vor/nach jedem Aufruf.
       Quelle: Nachtbau 11.12. 15:05–15:09.
+      **Stand 11.12. 15:31 — Sequenz zweimal nachgestellt, Wände blieben dicht (Teil-Entlastung):**
+      Shell-Scan (170 Rand-/Dachzellen y63–67, je `execute if block … minecraft:air`, eine
+      RCON-Verbindung) vor und nach jedem Schritt: (1) `/place?x=679&y=64&z=-486&item=minecraft:stone`
+      → `placed 679,64,-486`; (2) `/mine?x=679&y=64&z=-486` → `mined 679,64,-486`; (3) `/mine` auf
+      die wieder leere Zelle → `{"ok":true,"detail":"failed: no block at 679,64,-486"}` (kein
+      Fremd-Graben mehr). Nach allen drei Schritten **0 Luft-Zellen** in der Hülle; auch `/mine` auf
+      eine Ranke direkt vor der Südwand (`679/64/-487`, Zelle dahinter = Wand) ließ die Wand stehen.
+      Damit ist genau die in der Zeitlinie dokumentierte Aufruf-Folge als Ursache **ausgeschlossen**;
+      offen bleibt, welche Aktion zwischen 15:05 und 15:08 die zwei Zellen geleert hat (Kandidaten:
+      paralleler Track / Chat-Agent am selben Client). Quelle: Nachtbau 11.12. 15:31.
 
 - [x] **F-028** (P0) **`connector_agent.py` rief `agent_trace.emit` ohne Import auf — jeder LLM-Request
       wäre mit `NameError` gestorben.** Der Modul-Trace wurde in `64f777c` (11.12. 12:17) eingebaut,
