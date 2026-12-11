@@ -1754,3 +1754,16 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Der Mensch bleibt nötig:** `~/.local/venvs/mclogin/bin/python scripts/ms_login.py`,
   Code auf https://www.microsoft.com/link eingeben; `aibrain-client-account.path` startet den Dienst
   danach selbst. F-048 ist P0 und bleibt offen.
+
+## 23:45–23:58 — kein Client: flaches Lavaband ohne Quelle gemessen (F-052)
+- **Live-Lage unverändert (ehrlich):** `mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`;
+  Dienst `failed` / `ExecMainStatus=3` / `NRestarts=0`; `/state` :18799 tot; RCON `list` → **0 Spieler**,
+  `difficulty` → Peaceful. F-048 bleibt P0, der einmalige `ms_login.py`-Login des Menschen fehlt.
+  Kein Bauen, keine `bauabnahme`, kein Häkchen an BAUKASTEN-Punkten.
+- **RCON-Messung (echter Lauf 23:52):** `python3 scripts/lava_sources.py --x 628 692 --y -12 -5
+  --z -502 -438 --step 3 --forceload` → **1 Pool, 34 Lavazellen** (`660…665 / y−13…−11 / z−474…−470`),
+  **0 Quellen**; 1.622 Befehle in 42 s; `forceload query` danach → „No force loaded chunks".
+  Damit ist die Abkürzung „flaches Lavaband" ausgeschlossen — Quellen gibt es nur bei y−57…−55 (F-050).
+- **Folge für F-052:** Zugang bleibt ~85 Blöcke tief; Plan im Register (Kehrtreppe `650/30/-493`,
+  1 Block je Stufe, 2 hoch, 4 Beine à ~22 Blöcke) — Ausführung erst mit Client.
+- **Kein Häkchen**, F-048 P0, F-050/F-051/F-052/F-045/F-046/F-047 unverändert offen.

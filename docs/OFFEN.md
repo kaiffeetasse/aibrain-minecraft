@@ -251,6 +251,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Werkzeug liegt:** `scripts/lava_corridor.py` (Dijkstra über Fußzellen, 2 hoch, gräbt nicht in
       Fluid-Nachbarschaft, Bodenpflicht, `--start-any`), 7 Unit-Tests grün; echter Lauf gegen das Fenster →
       „Startzellen: 0 … KEIN WEG" (das ist der Beleg für den Befund), Plan-JSON `state/lava-corridor-plan.json`.
+      **Stand 11.12. 23:52 — flache Bänder als Abkürzung ausgeschlossen:** Zensus über das Band direkt über
+      dem y−8-See, `python3 scripts/lava_sources.py --x 628 692 --y -12 -5 --z -502 -438 --step 3 --forceload`
+      → **1 Pool, 34 Lavazellen** (bbox `660…665 / y−13…−11 / z−474…−470`), **0 Quellen** (jede Zelle per
+      `lava[level=0]` geprüft), `forceload query` danach → „No force loaded chunks". Es gibt also außer den
+      Tiefenseen (F-050, y−57…−55) **keinen Quellen-Vorrat** im erreichbaren Band — der Zugang bleibt ~85
+      Blöcke tief. Plan für den Client-Lauf: Kehrtreppe vom Endkammer-Bereich (`650/30/-493`), 1 Block je
+      Stufe, 2 hoch, 4 Beine à ~22 Blöcken in x640…660 / z−500…−480, Auflage je Stufe per RCON prüfen,
+      bei Fluid abbrechen. **Nicht gegraben** — Client seit 19:22 offline (F-048). Quelle: Nachtbau 11.12. 23:52.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
