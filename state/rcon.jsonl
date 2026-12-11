@@ -4724,3 +4724,8 @@
 {"ts": "2026-12-11T19:13:05.210", "command": "execute if block 652 32 -488 minecraft:water", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 652 32 -488 minecraft:water"}
 {"ts": "2026-12-11T19:13:05.358", "command": "execute if block 653 32 -488 minecraft:water", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 653 32 -488 minecraft:water"}
 {"ts": "2026-12-11T19:13:05.504", "command": "execute if block 654 32 -488 minecraft:water", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 654 32 -488 minecraft:water"}
+{"ts": "2026-12-11T19:16:10.968", "command": "execute if block 650 28 -493 minecraft:obsidian", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 650 28 -493 minecraft:obsidian"}
+{"ts": "2026-12-11T19:16:11.136", "command": "execute if block 650 28 -493 minecraft:lava", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 650 28 -493 minecraft:lava"}
+{"ts": "2026-12-11T19:16:11.259", "command": "data get entity SuperAnii SelectedItem", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py data get entity SuperAnii SelectedItem"}
+{"ts": "2026-12-11T19:16:11.435", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T19:25:39.567", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}

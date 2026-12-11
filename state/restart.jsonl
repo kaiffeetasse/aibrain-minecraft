@@ -50,3 +50,5 @@
 {"type": "restart_done", "after": "pos=[688.25, 63.0, -501.43]", "ts": "2026-12-11T18:02:33.661"}
 {"type": "restart", "reason": "F-042 /scan y0/y1", "before": "inGame=True path=0 detail=stopped pos=[693.96, 65.0, -500.44]", "ts": "2026-12-11T18:17:04.592"}
 {"type": "restart_done", "after": "pos=[693.96, 65.0, -500.44]", "ts": "2026-12-11T18:17:35.816"}
+{"type": "restart", "reason": "F-045/F-046 bucket fix", "before": "inGame=True path=0 detail=arrived at (653.5, 33.0, -492.5) pos=[652.7, 32.0, -492.5]", "ts": "2026-12-11T19:21:51.644"}
+{"type": "restart_done", "after": "nicht im Spiel", "ts": "2026-12-11T19:23:52.963"}

@@ -1400,7 +1400,7 @@ danach **0 Wasserzellen** im Fenster x646…654 / y28…32 / z−497…−487; B
 Reihenfolge für den nächsten Lauf: F-045 + F-046 im Mod fixen (Jar + `safe_restart.sh`), dann F-044
 (tiefer See y−8) und den Rahmen dort gießen. Neustarts in diesem Lauf: 0.
 
-## 19:15–19:40 · F-045/F-046 im Mod gefixt und deployt — Live-Beweis durch abgelaufenen Token blockiert (F-048)
+## 19:15–19:30 · F-045/F-046 im Mod gefixt und deployt — Live-Beweis durch abgelaufenen Token blockiert (F-048)
 
 **Ist-Zustand 19:15:** Bot `652.70/32.00/-492.50` in der Lavakammer, health 20, Hand `cobblestone` (63),
 Inventar ohne Lava-/Wassereimer (`bucket` 1). RCON: `650/28/-493` = **obsidian** (RCON *Test passed*),

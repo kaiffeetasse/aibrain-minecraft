@@ -67,7 +67,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis:** `/bucket/fill` an einer Lavaquelle → `lava_bucket` (RCON `SelectedItem`), `/bucket/empty`
       auf eine Stein-Höhle → RCON `minecraft:lava[level=0]`, Eimer wieder leer.
       Quelle: Nachtbau 11.12. 19:29.
-      **Stand 11.12. 19:36 — Mod-Teil gebaut und deployt, Live-Beweis durch F-048 blockiert (ehrlich offen):**
+      **Stand 11.12. 19:30 — Mod-Teil gebaut und deployt, Live-Beweis durch F-048 blockiert (ehrlich offen):**
       `bucketClick` leitet das Fluid jetzt aus dem gehaltenen Eimer ab (`water_bucket`/`lava_bucket`), die
       Antwort kommt aus `bucketVerdict` erst **600 ms nach dem Klick** aus dem echten Weltzustand
       (`fluid.isSource()` + Fluid-ID, bei Abweichung `ok:false` + echte Zelle) — Jar 19:21 aus
@@ -77,7 +77,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       keine Lavaquelle mehr — Raster x644…656/y26…33/z−498…−486 zeigt 0 Lava, `650/28/-493` = `obsidian`
       (RCON *Test passed*), die einzige Quelle ist seit 19:31 verbraucht (F-046-Folge). Nächster Lauf:
       erst F-048 (Token), dann F-044-Stollen zum See bei `657/-8/-468` (dort ist die nächste Quelle).
-      Quelle: Nachtbau 11.12. 19:36.
+      Quelle: Nachtbau 11.12. 19:30.
 
 - [ ] **F-046** (P1) **`/bucket/empty` leert in eine Nachbarzelle statt in die angeforderte — Wasser lief in die Lavakammer und hat die einzige Quelle zu Obsidian gemacht.**
       Befund 11.12. 19:31 (RCON, echter Lauf): Aufruf `/bucket/empty?x=652&y=31&z=-492` →
@@ -93,12 +93,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** Zielzelle aus dem Raycast-Hit ableiten *und* die tatsächliche Platzierungszelle zurückgeben;
       nach dem Klick `ok:false` + echte Zelle, wenn sie nicht der Anforderung entspricht (Muster F-034/F-022).
       Quelle: Nachtbau 11.12. 19:31.
-      **Stand 11.12. 19:36 — im Mod umgesetzt (`pourFace`), aber nicht live belegt (F-048):** statt auf das
+      **Stand 11.12. 19:30 — im Mod umgesetzt (`pourFace`), aber nicht live belegt (F-048):** statt auf das
       Zentrum der Zielzelle zu zielen, sucht `pourFace` einen festen Nachbarn, dessen Fläche der Guss treffen
       muss (`hit.relative(hit.direction) == pos`, Sichtlinie per `level.clip` geprüft, Reihenfolge unten,
       N/S, W/E, oben); danach nennt `bucketVerdict` die Zelle, in der die Quelle wirklich steht — landet sie
       woanders, kommt `ok:false` + `"Guss landete in x,y,z statt …"`. Deployt mit dem F-045-Jar (19:21);
-      Beweis fehlt, weil der Client seit 19:22 nicht auf dem Server ist. Quelle: Nachtbau 11.12. 19:36.
+      Beweis fehlt, weil der Client seit 19:22 nicht auf dem Server ist. Quelle: Nachtbau 11.12. 19:30.
 
 - [ ] **F-047** (P2) **`/bucket/fill` reicht nicht bis zur Lava: 4,4 Blöcke = `zu weit weg`.**
       Beleg 19:28: Bot `651.30/31/-492.5`, Quelle `650/28/-493` (Distanz ~3,3 horizontal, 3 y) →
