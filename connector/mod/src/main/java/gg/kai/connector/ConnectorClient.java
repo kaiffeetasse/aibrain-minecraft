@@ -254,6 +254,21 @@ public final class ConnectorClient implements ClientModInitializer {
 				respond(exchange, onClientThread(() -> scan(wanted, radius, limit)));
 			});
 
+			server.createContext("/map", exchange -> {
+				Map<String, String> q = query(exchange);
+				Minecraft mine = client();
+				int px = mine.player == null ? 0 : mine.player.blockPosition().getX();
+				int pz = mine.player == null ? 0 : mine.player.blockPosition().getZ();
+				int w = (int) Math.max(8, Math.min(128, q.containsKey("w") ? num(q, "w") : 64));
+				int h = (int) Math.max(8, Math.min(128, q.containsKey("h") ? num(q, "h") : 64));
+				int x0 = (int) (q.containsKey("x0") ? num(q, "x0") : px - w / 2);
+				int z0 = (int) (q.containsKey("z0") ? num(q, "z0") : pz - h / 2);
+				int yTop = (int) (q.containsKey("ytop") ? num(q, "ytop") : 96);
+				int yBottom = (int) (q.containsKey("ybot") ? num(q, "ybot") : 40);
+				boolean canopy = q.containsKey("canopy") && !"0".equals(q.get("canopy"));
+				respond(exchange, onClientThread(() -> map(x0, z0, w, h, yTop, yBottom, canopy)));
+			});
+
 			server.createContext("/fight", exchange -> {
 				Map<String, String> q = query(exchange);
 				int seconds = (int) num(q, "seconds");
@@ -1943,6 +1958,66 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		sb.append("]}");
 		return sb.toString();
+	}
+
+	/**
+	 * Top-down map: one column per (x,z), the highest block that is not air and not a
+	 * replaceable plant (grass, flowers, snow layer). Water counts — a pond should be
+	 * visible. Runs in a few milliseconds because the blocks come from the loaded
+	 * client chunks instead of thousands of RCON probes.
+	 */
+	private static String map(int x0, int z0, int w, int h, int yTop, int yBottom, boolean canopy) {
+		Minecraft c = client();
+		if (c.player == null || c.level == null) return "{\"ok\":false,\"detail\":\"no world\"}";
+		Level level = c.level;
+		Map<String, Integer> palette = new java.util.LinkedHashMap<>();
+		StringBuilder grid = new StringBuilder("[");
+		StringBuilder heights = new StringBuilder("[");
+		for (int dz = 0; dz < h; dz++) {
+			if (dz > 0) { grid.append(','); heights.append(','); }
+			grid.append('[');
+			heights.append('[');
+			for (int dx = 0; dx < w; dx++) {
+				int x = x0 + dx;
+				int z = z0 + dz;
+				int foundY = -1;
+				String foundId = null;
+				for (int y = yTop; y >= yBottom; y--) {
+					BlockPos pos = new BlockPos(x, y, z);
+					if (!level.isLoaded(pos)) continue;
+					BlockState state = level.getBlockState(pos);
+					if (state.isAir()) continue;
+					if (state.getFluidState().isEmpty() && state.canBeReplaced()) continue;
+					// Ohne canopy=1 bleibt das Blätterdach weg: sonst ist die Karte nur Wald
+					// und das Haus darunter unsichtbar.
+					if (!canopy && state.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
+					foundY = y;
+					foundId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+					break;
+				}
+				int idx = foundId == null ? -1 : palette.computeIfAbsent(foundId, key -> palette.size());
+				if (dx > 0) { grid.append(','); heights.append(','); }
+				grid.append(idx);
+				heights.append(foundY);
+			}
+			grid.append(']');
+			heights.append(']');
+		}
+		grid.append(']');
+		heights.append(']');
+		StringBuilder names = new StringBuilder("[");
+		for (String id : palette.keySet()) {
+			if (names.length() > 1) names.append(',');
+			names.append('"').append(id).append('"');
+		}
+		names.append(']');
+		Vec3 p = c.player.position();
+		return "{\"ok\":true,\"x0\":" + x0 + ",\"z0\":" + z0 + ",\"w\":" + w + ",\"h\":" + h
+			+ ",\"ytop\":" + yTop + ",\"ybot\":" + yBottom + ",\"canopy\":" + canopy
+			+ ",\"palette\":" + names + ",\"grid\":" + grid + ",\"y\":" + heights
+			+ ",\"player\":{\"x\":" + String.format("%.2f", p.x) + ",\"y\":" + String.format("%.2f", p.y)
+			+ ",\"z\":" + String.format("%.2f", p.z) + ",\"yaw\":" + String.format("%.1f", c.player.getYRot()) + "}"
+			+ ",\"dimension\":\"" + level.dimension().identifier() + "\"}";
 	}
 
 	private static String state() {

@@ -730,3 +730,13 @@ mit nur noch einem `jungle_log` lieferte echte `jungle_planks`. In `docs/OFFEN.m
 `docs/LEARNINGS.md`-Regel eingetragen.
 **Ehrlich:** Der Modus „ein Punkt je Lauf" ist eingehalten; F-002 (Eisenbarren unter Wasser-Pocket)
 und F-003 (Scan-Höhenfilter) bleiben offen. Laufzeit ~4 min.
+
+## 11:35 Karte im Web (Kai-Wunsch) — `/karte` live
+**Neu:** Mod-Endpunkt `/map` (liest die geladenen Chunks, 64×64 in Millisekunden statt
+4 000 RCON-Proben), Web-Route `/api/map` (guard + Durchreichen), Seite `/karte` mit
+Leinwand: ein Pixel je Block, Relief aus dem Höhenunterschied, Blickrichtung des Bots
+als Pfeil, Raster alle 16 Blöcke, Hover zeigt `x/y/z` + Block, Legende zählt die
+häufigsten Blöcke. Blätterdach optional (sonst Wald statt Haus).
+**Beleg:** `https://aibrain.kai.gg/karte` → 200, Karte zeigt Wasser/Gras/Holz, Bot bei
+`673.5/63/-487.9`, Legende `water 1495 · grass_block 1375 · mud 416 …` (Screenshot 11:34).
+Deploy über `scripts/deploy_web.sh`, Smoke grün.
