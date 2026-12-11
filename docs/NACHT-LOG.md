@@ -222,3 +222,42 @@ Dazu `scripts/pad_sweep.py` (neu): räumt y63–y65, prüft jedes Ziel per `/blo
 
 **Nächster Lauf:** Stamm nachholen (1–2 Bäume) → 24 Planks → Fundament-Ring 7×7 auf y62
 (`/place`, Beweis 4 Ecken `minecraft:oak_planks`).
+
+## 04:03–04:45 Lauf: Fundament-Ring 7×7 steht — Mod konnte Hotbar nicht füllen (jetzt schon)
+
+Ziel: erster offener Punkt §2 („Fundament-Ring 7×7 aus Planks"). **Erreicht und abgehakt.**
+
+**Belege (RCON, live 04:41):**
+- 24/24 Randzellen `execute if block <x> 63 <z> minecraft:jungle_planks` → „Test passed"
+  (Ring x 674…680 / z −494…−488, Boden y62 Gras, Innenraum `677 63 -491 air` → passed).
+- Inventar `data get entity SuperAnii Inventory`: 7 cobblestone, 2 oak_sapling, 5 stick,
+  wooden_sword 1, wooden_pickaxe 1 (damage 23), stone_pickaxe 1, oak_planks 3, dirt 22 —
+  **24 jungle_planks verbraucht**, kein Plank mehr übrig.
+- Serverchat „Fundament steht: 7×7-Ring aus Dschungelbrettern auf y63."
+
+Ablauf: 2 jungle_log per `/mine` (683/64/−493, 679/63/−496) → 6 Stämme; `/craft minecraft:jungle_planks`
+count 24 → 24 Planks. Dann `scripts/foundation.py` (neu): läuft den Ring in einer Runde ab,
+`/place` je Zelle, Nachprüfung per `/block`, Retry. Erster Durchlauf 19/24, zweiter 22/24,
+die letzten zwei (674/−491 Gras, 678/−494) einzeln — 678/−494 ging erst, als der Bot **weiter weg**
+stand (`/goto 677/63/−490`): aus 0,6 Blöcken Abstand scheiterte der Klick reproduzierbar.
+
+**Der eigentliche Blocker diese Nacht — Mod-Fähigkeit fehlte:**
+`/place`/`/hold` sehen nur Hotbar-Slots 0–8; die Hotbar war voll (dirt, cobble, log, sapling,
+stick, sword, 2 pickaxes, oak_planks). Frisch gecraftete Planks landen im Rucksack → `item not in hotbar`.
+1. Erster Versuch: `Inventory.setItem()` von Hand tauschen — **wirkungslos**, der Server setzt die
+   Client-Änderung zurück (Inventar sprang zurück, `/hotbar` meldete trotzdem ok). Dabei wurde
+   versehentlich 1 Dirt an 676/63/−494 platziert und per `/mine` wieder abgetragen.
+2. Fix: `/hotbar?item=&slot=` und `/swap?from=&to=` über **echte Container-Klicks**
+   (`gameMode.handleContainerInput(…, ContainerInput.SWAP, …)`, wie der Craft-Pfad). Danach per RCON
+   belegt: `jungle_planks: 24` in Slot 0, `dirt` nach Slot 35. Jar 04:30 deployt, Restart ~45 s.
+
+**Ehrlich offen / gelernt:**
+1. `/place` scheitert aus nächster Nähe (≈0,6 Blöcke) reproduzierbar; auf 2–3 Blöcke Distanz klappt es.
+   Ursache nicht im Mod-Code gefunden — Kandidat: Raycast trifft den eigenen Körper/den Boden davor.
+2. `/mine` auf `short_grass` funktioniert (Block ist weg), aber es lag danach **kein wheat_seed**
+   im Inventar — für die Farm müssen Samen also noch wirklich eingesammelt werden (Drop-Pickup prüfen).
+3. `/swap` (PICKUP-Kette ohne Slot-Menü) ist ungetestet; gebraucht wurde bisher nur `/hotbar` (SWAP-Klick).
+4. Laufzeit ~42 min statt 20 — Mod-Build + zwei Restarts (~2 min) plus 24 Platzierungen mit Reach-Weg.
+
+**Nächster Lauf:** Wände 3 hoch auf dem Ring (y64–66, jungle_planks), Türöffnung in der Südwand;
+Holz dafür: Stammspitze 680/66…73/−487 und 40 oak_log bei 684/68/−500 sind per `/scan` da.

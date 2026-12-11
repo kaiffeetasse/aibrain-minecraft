@@ -46,11 +46,21 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       Der Filterfehler von 03:13 ist behoben: Blätter/Stämme/Lianen gelten jetzt als fest.
       **Offen (überragt nur das Dach):** Stammspitze `680/66…73/-487` (RCON `… 66 -487 jungle_log`
       → passed) und Krone ab y70 stehen noch; fällen, wenn Holz fürs Dach gebraucht wird.
-- [ ] Fundament-Ring 7×7 aus Planks auf y = Basis
+- [x] Fundament-Ring 7×7 aus Planks auf y = Basis
+      Beleg 04:41: **24/24 Randzellen** `execute if block <x> 63 <z> minecraft:jungle_planks`
+      → „Test passed" (Ring x 674…680 / z −494…−488 auf Boden y62, innen 5×5 weiter leer:
+      `677 63 -491 air` → passed). Serverchat „Fundament steht: 7×7-Ring aus Dschungelbrettern auf y63."
+      Material: 6 jungle_log → 24 jungle_planks (Dschungelrand, kein Eichenholz in Reichweite).
+      Werkzeug: `scripts/foundation.py` (neu) legt den Ring in einer Runde und prüft jeden Block per `/block`.
+      **Mod-Fähigkeit ergänzt (Jar 04:30):** `/hotbar?item=&slot=` und `/swap?from=&to=` —
+      Inventar-Slot-Tausch über echte Container-Klicks (`ContainerInput.SWAP`). Client-seitiges
+      `Inventory.setItem()` wird vom Server verworfen (04:20 getestet, Inventar sprang zurück);
+      ohne diese Fähigkeit kommt gecraftetes Material nie in die Hotbar und `/place` bleibt blockiert.
 - [ ] Wände 3 hoch, in einer Wand eine Tür (Eichenholztür, 2 hoch)
 - [ ] Dach flach aus Planks (oder Treppen), Lücke für Eingang
 - [ ] Fackeln innen (Kohle aus Stein? sonst weglassen)
-- Beweis: `execute if block <x> <y> <z> minecraft:oak_planks` an 4 Ecken → passed;
+- Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
+      Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`
 
 ## 3. Farm (5×5, Weizen)

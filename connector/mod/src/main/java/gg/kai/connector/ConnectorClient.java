@@ -273,6 +273,25 @@ public final class ConnectorClient implements ClientModInitializer {
 				respond(exchange, onClientThread(() -> holdItem(id)));
 			});
 
+			// Inventar-Slot tauschen (kein GUI-Klick): Hotbar <-> Rucksack.
+			// Noetig, weil /place und /hold nur Hotbar-Slots 0..8 sehen.
+			server.createContext("/swap", exchange -> {
+				Map<String, String> q = query(exchange);
+				final int from = (int) num(q, "from");
+				final int to = (int) num(q, "to");
+				respond(exchange, onClientThread(() -> swapSlots(from, to)));
+			});
+
+			// Item aus dem Rucksack in einen Hotbar-Slot holen und auswaehlen.
+			server.createContext("/hotbar", exchange -> {
+				Map<String, String> q = query(exchange);
+				String item = q.getOrDefault("item", "");
+				if (!item.contains(":")) item = "minecraft:" + item;
+				final String id = item;
+				final int wantedSlot = q.containsKey("slot") ? (int) num(q, "slot") : -1;
+				respond(exchange, onClientThread(() -> moveToHotbar(id, wantedSlot)));
+			});
+
 			server.createContext("/use", exchange -> {
 				Map<String, String> q = query(exchange);
 				BlockPos target = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
@@ -850,6 +869,49 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (best == null) return "{\"ok\":false,\"detail\":\"kein Biom gefunden\"}";
 		return "{\"ok\":true,\"x\":" + best.getX() + ",\"y\":" + best.getY() + ",\"z\":" + best.getZ()
 			+ ",\"distance\":" + (int) Math.sqrt(bestDist) + "}";
+	}
+
+	private static String swapSlots(int from, int to) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		int size = player.inventoryMenu.getItems().size();
+		if (from < 0 || to < 0 || from >= size || to >= size || from == to) {
+			return "{\"ok\":false,\"detail\":\"bad slot (0.." + (size - 1) + ")\"}";
+		}
+		// Ein Spieler zieht die Stacks im Inventar; der Server sieht nur Container-Klicks.
+		// Client-seitiges Inventory.setItem() wird serverseitig zurueckgesetzt (getestet 04:20).
+		client.gameMode.handleContainerInput(player.inventoryMenu.containerId, from, 0, ContainerInput.PICKUP, player);
+		client.gameMode.handleContainerInput(player.inventoryMenu.containerId, to, 0, ContainerInput.PICKUP, player);
+		lastDetail = "swap " + from + "<->" + to;
+		return "{\"ok\":true,\"from\":" + from + ",\"to\":" + to + "}";
+	}
+
+	/** Item aus dem Rucksack in die Hotbar holen (Slot wie ein Spieler per Ziehen, nur ohne GUI). */
+	private static String moveToHotbar(String itemId, int wantedSlot) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		var inv = player.getInventory();
+		int found = -1;
+		for (int slot = 0; slot < 36; slot++) {
+			ItemStack stack = inv.getItem(slot);
+			if (!stack.isEmpty() && itemId(stack).equals(itemId)) {
+				found = slot;
+				break;
+			}
+		}
+		if (found < 0) return "{\"ok\":false,\"detail\":\"item nicht im Inventar\"}";
+		int target = wantedSlot >= 0 && wantedSlot < 9 ? wantedSlot : inv.getSelectedSlot();
+		if (found < 9) {
+			inv.setSelectedSlot(found);
+			return "{\"ok\":true,\"slot\":" + found + ",\"moved\":false}";
+		}
+		// HOTBAR_SWAP: Slot found mit Hotbar-Slot target tauschen — ein echter Container-Klick.
+		client.gameMode.handleContainerInput(player.inventoryMenu.containerId, found, target, ContainerInput.SWAP, player);
+		inv.setSelectedSlot(target);
+		lastDetail = "hotbar swap " + found + "->" + target;
+		return "{\"ok\":true,\"slot\":" + target + ",\"moved\":true,\"from\":" + found + "}";
 	}
 
 	private static String holdItem(String itemId) {
