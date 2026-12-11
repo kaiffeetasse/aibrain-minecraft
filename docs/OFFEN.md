@@ -801,9 +801,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (13 min Abstand, alle `:48`). Jeder Start ist ein Exit nach ~1 s, kostet aber Startzähler und
       Journal-Rauschen. **Auftrag:** Wächter prüft vor dem Restart `mc_token.py --check --account-file
       /home/kai/.secrets/aibrain-account.json` **und** `systemctl show -p ExecMainStatus`; Exit 3 bzw.
-      abgelaufener Token ohne Refresh ⇒ nicht neu starten, nur melden. Teilschritt dazu ist schon live:
+      abgelaufener Token ohne Refresh ⇒ nicht neu starten, nur melden.
+      Teilschritt dazu ist schon live:
       `aibrain-client-account.path` startet nach neuem Login automatisch (siehe F-048, 22:52).
       Quelle: Nachtbau 11.12. 22:50.
+      **Stand 11.12. 23:02 — Wächter prüft jetzt die Ursache; echter Lauf: kein Start mehr bei totem Token.**
+      `scripts/watch_client.py` hat einen Vorflug: `systemctl show -p ExecMainStatus` == 3 ⇒ kein Neustart,
+      sonst `mc_token.py --check` (Exit ≠ 0) ⇒ kein Neustart. Der Befund wird über `state/watch_client.json`
+      nur bei **neuer** Ursache ausgegeben (10-Minuten-Job soll nicht dieselbe Zeile wiederholen).
+      **Belege (echte Läufe 23:01:57):** `python3 scripts/watch_client.py` → Exit 0, genau eine Zeile
+      „Kein Client-Neustart: Dienst endet mit Exit 3 (Token tot …) … ms_login.py"; `journalctl -u
+      aibrain-client --since today | grep -c "Started aibrain-client"` **vorher 83, nachher 83**
+      (vorher wuchs der Zähler im 13-Minuten-Takt); zweiter Lauf auf demselben Zustand → **stumm** (Exit 0).
+      8 Unit-Tests (`python3 -m unittest scripts.test_watch_client`) grün: Exit 3 stoppt den Neustart,
+      toter Token stoppt ihn, gültiger Token startet wie bisher, Doppelmeldung wird unterdrückt.
+      **Cron-Beweis (23:10:49):** der 10-Minuten-Job `aibrain-client-waechter` (Job `985e71246af6`) lief
+      und endete **„silent (empty output)"** — kein Start, keine Wiederholung; `Started aibrain-client`
+      bleibt bei **83** (vorher 22:47/23:00 noch Exit-3-Neustarts). **F-017 bleibt offen**
+      (Abnahme unverändert: ≤ 3 Starts ohne Deploy/Tag, 0 Crash-Schleifen — heute
+      stehen 83 Starts als Altlast). Quelle: Nachtbau 11.12. 23:02.
 
 - [ ] **F-016** (P0) **Dienst-Restart wirkt wie ein Teleport.** Belegt 11.12.: Client-Restart um 11:55 und
       12:03 (Jar-Deploy im Lauf 11:53), Position vor/nach identisch `678.50/64/-491.50` — der Bot

@@ -2004,3 +2004,4 @@ Exit 3 (Token tot) abbricht: 82 Starts heute, 15× Exit 3, Muster 21:13/21:26/21
 `systemctl show -p ExecMainStatus`); Exit 3 heißt „Mensch muss einloggen" — Neustart ist dann kein Fix,
 sondern nur ein Startzähler. Umgekehrt gilt: nach dem Login darf der Start automatisch passieren
 (`aibrain-client-account.path`), nicht per Hand.
+- **Regel (11.12. 23:02, F-017):** Ein Wächter prüft **vor** dem Neustart die Ursache (`systemctl show -p ExecMainStatus`, `mc_token.py --check`) und dedupliziert seinen Befund über eine State-Datei — sonst startet er im 10-Minuten-Takt einen Exit-3-Dienst neu und wiederholt dieselbe Zeile.

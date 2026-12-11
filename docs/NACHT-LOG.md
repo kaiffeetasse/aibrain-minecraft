@@ -1696,3 +1696,16 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   `Started aibrain-client` heute **82×**, davon **15× Exit 3**, letzte acht Starts `21:13:48 … 22:44:48`
   im 13-Minuten-Takt. In OFFEN.md als Auftrag ergänzt (Wächter soll Token/ExecMainStatus prüfen).
 - **Kein Häkchen** an BAUKASTEN-Punkten; F-048 bleibt P0, F-050/F-051 unverändert offen.
+
+## 23:00–23:20 — ohne Client: Wächter startet bei totem Token nicht mehr (F-017)
+- **Live-Lage unverändert (ehrlich):** `mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`,
+  Dienst `failed`/`ExecMainStatus=3`/`NRestarts=0`, `/state` :18799 tot, RCON (Env geladen) `list` → **0 Spieler**,
+  `difficulty` → Peaceful. F-048 bleibt P0 und braucht den einmaligen `ms_login.py`-Login des Menschen.
+- **Fix F-017 (Ursache der Startflut):** `scripts/watch_client.py` prüft vor jedem Neustart
+  `ExecMainStatus == 3` und `mc_token.py --check`; ist der Token tot, wird **nicht** gestartet, sondern einmalig
+  eine Zeile mit dem Login-Befehl ausgegeben (Dedupe über `state/watch_client.json`, jetzt in `.gitignore`).
+- **Belege:** erster echter Lauf 23:01:57 → Exit 0, eine Zeile „Kein Client-Neustart: Dienst endet mit Exit 3 …",
+  `Started aibrain-client` **83 → 83** (vorher 13-Minuten-Takt); zweiter Lauf → stumm; 8 Unit-Tests grün.
+- **Kein Bauen möglich** (kein Client): BAUKASTEN unverändert, keine `bauabnahme`. F-050/F-051 bleiben offen.
+- **Cron-Beweis 23:10:49:** der echte Wächter-Job (`985e71246af6`, 10-Minuten-Takt) lief und war
+  **„silent (empty output)"**; `Started aibrain-client` bleibt **83** — der Exit-3-Neustart-Takt ist beendet.

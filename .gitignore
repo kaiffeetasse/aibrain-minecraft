@@ -89,6 +89,9 @@ docker/mc-data/
 # cron lock (runtime only)
 state/cron.lock
 
+# watchdog dedupe state (runtime only, F-017)
+state/watch_client.json
+
 # local LAN server (world + jar + password)
 lanserver/
 

@@ -4794,3 +4794,9 @@
 {"ts": "2026-12-11T22:34:33.581", "command": "execute if block 655 -56 -490 minecraft:lava", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 655 -56 -490 minecraft:lava"}
 {"ts": "2026-12-11T22:34:40.734", "command": "execute if block 677 63 -479 minecraft:water[level=0]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 677 63 -479 minecraft:water[level=0]"}
 {"ts": "2026-12-11T22:34:40.895", "command": "execute if block 677 63 -479 minecraft:water[level=1]", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py execute if block 677 63 -479 minecraft:water[level=1]"}
+{"ts": "2026-12-11T22:45:58.541", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T22:46:03.839", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 127.0.0.1 --port 25575 --password *** list"}
+{"ts": "2026-12-11T23:00:57.081", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py --host 100.72.111.97 --port 25575 --password *** list"}
+{"ts": "2026-12-11T23:01:05.781", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T23:01:11.667", "command": "list", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py list"}
+{"ts": "2026-12-11T23:01:11.861", "command": "difficulty", "cwd": "/home/kai/workspace/minecraft-aibrain", "argv": "scripts/rcon.py difficulty"}
