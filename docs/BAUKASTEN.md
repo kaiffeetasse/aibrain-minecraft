@@ -124,7 +124,8 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       übrig). Unhydriertes Farmland revertiert per Random-Tick — der Schritt ist also erst sinnvoll,
       wenn Wasser daneben liegt. Fläche bleibt als gemähtes, flaches 5×5-Feld (x675…679 / z−484…−480,
       y63) liegen; Hacke steht im Hotbar-Slot 0.
-      **Damit ist §3 hinter §4 (Eisen → Eimer) blockiert.** Alternative ohne Eimer: Beet auf y62
+      **Damit ist §3 hinter §4 (Eisen → Eimer) blockiert.** Stand 08:29 liegen **3 `iron_ingot`**
+      im Inventar — der Eimer ist nur noch ein Craft entfernt. Alternative ohne Eimer: Beet auf y62
       direkt an den Teich (Wasser bei `672/62/−492…−493`) — dort ist aber keine 5×5-Fläche frei
       (nur 3 Spalten Gras, x669…671 / z−491…−486), also Terrainarbeit.
       **Mod-Fähigkeit ergänzt (Jar 07:37):** Rezept `minecraft:wooden_hoe` (Planks 0/1, Sticks 4/7).
@@ -167,11 +168,24 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
          der Bot in sein eigenes Loch („no path").
       Wasser-Grenze: bei `x662 / z-492…-493` steht Wasser an der Tunnelwand (Guard hat gestoppt),
       das Erz `663/56/-492` blieb deshalb stehen — nicht verschüttet, nur noch nicht geholt.
-- [ ] Ofen craften, Eisen schmelzen → 3 Eisenbarren
-      **Blocker (Mod):** die Mod hat **keine Ofen-Fähigkeit** (kein `/smelt`, kein Furnace-Menü;
-      `grep -i furnace ConnectorClient.java` → nichts). Nächster Lauf: `/use` auf Ofen + Container-Klicks
-      (wie `queueCraft`) für Brennstoff/Einsatz/Ergebnis, dann 3 `iron_ingot`. Ofen selbst ist craftbar
-      (8 cobblestone, 33 vorhanden), Tisch `673/62/-488`.
+- [x] Ofen craften, Eisen schmelzen → 3 Eisenbarren
+      **08:29 FERTIG, per RCON belegt:** Ofen aus 8 Cobblestone am Tisch (`673/62/−488`) gecraftet
+      (Mod-Rezept `minecraft:furnace` ergänzt, Jar 08:25, Restart), platziert bei `675/63/−491`
+      im Haus — RCON `execute if block 675 63 -491 minecraft:furnace` → „Test passed".
+      **Neue Mod-Fähigkeit `/smelt?x=&y=&z=&count=`** (+ `/smelt/status`): öffnet den Ofen per
+      `useItemOn`, legt 1 Kohle in Slot 1 und n raw_iron in Slot 0 über echte Container-Klicks,
+      wartet die Brennticks ab und holt das Ergebnis per QUICK_MOVE (Shift-Klick) ab.
+      Ablauf im Lauf: `phase 2 → 0/3, 1/3, 2/3` → `detail: „3 iron_ingot im Inventar"`.
+      RCON-Gegenprobe: `minecraft:iron_ingot: 3` in Slot 0; `raw_iron` und `coal` verbraucht
+      (Kohle war der Brennstoff). Serverchat „Ofen steht im Haus … drei Eisenbarren …".
+      **Desync dabei:** direkt nach dem Furnace-Craft meldete `/hotbar` `moved:true` (Client: Ofen
+      in Hotbar 0), der Server hatte ihn aber noch in Slot 32 — Folge: Platzieren hätte das falsche
+      Item genommen. Wie dokumentiert half der **Dienst-Restart** (voller Inventar-Sync); danach war
+      `SelectedItem` = `minecraft:furnace` und `/place` setzte den Ofen. Regel bleibt: nach Craft +
+      Hotbar-Swap `SelectedItem` per RCON prüfen, bei Abweichung Restart.
+      Nebenbefund: der Bot stand nach dem Eisen-Lauf im Tunnel (`665/57/−490`) und fand keinen Pfad
+      zur Oberfläche („no path to 674/63/−488") — Ausstieg fehlt weiterhin, `tp` (Infrastruktur)
+      half. Der Tunnel braucht eine Treppe nach oben (offener Punkt, nicht in diesem Lauf).
 - [ ] Kies abbauen bis Feuerstein (Flint), `flint_and_steel` craften (1 Eisen + 1 Flint)
 - [ ] Eimer craften (3 Eisen), Lava schöpfen, Wasser daneben gießen → Obsidian
       (alternativ: 10 Obsidian mit Diamant-Pickaxe — nur wenn Diamanten gefunden)

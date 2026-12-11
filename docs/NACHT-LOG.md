@@ -510,3 +510,37 @@ Furnace-Menü — `grep -i furnace` findet in `ConnectorClient.java` nichts). Oh
 Container-Klicks auf den Ofen (Brennstoff/Einsatz/Ergebnis, analog `queueCraft`), Jar bauen,
 deployen, Restart, dann 3 Barren + Eimer.
 **Laufzeit ~17 min.** Nichts erfunden, §3 unverändert blockiert.
+
+## 08:23–08:32 Lauf: Ofen im Mod, 3 Eisenbarren geschmolzen (RCON-belegt)
+
+Ziel: §4 zweiter Punkt „Ofen craften, Eisen schmelzen → 3 Eisenbarren". **Erreicht und belegt.**
+
+**Mod-Fähigkeit gebaut:** `ConnectorClient.java` hat jetzt `/smelt?x=&y=&z=&count=` und
+`/smelt/status`. Ablauf in vier Phasen: Ofen per `useItemOn` öffnen → 1 Kohle in Slot 1 und
+n `raw_iron` in Slot 0 per echten Container-Klicks einlegen (Stack aufnehmen, je 1 Rechtsklick,
+Rest zurück) → auf die Brennticks warten → Ergebnis per `QUICK_MOVE` (Shift-Klick) abholen und
+die Inventar-Zahl gegenprüfen. Dazu Rezept `minecraft:furnace` (8 Cobblestone im 3×3-Ring) in
+der Rezept-Tabelle. Jar 08:25 gebaut + deployt, Dienst-Restart.
+
+**Belege (RCON, live):**
+- `execute if block 675 63 -491 minecraft:furnace` → „Test passed" (Ofen steht im Haus)
+- `data get entity SuperAnii Inventory` → `{count: 3, Slot: 0b, id: "minecraft:iron_ingot"}`;
+  `raw_iron` und `coal` sind weg (Kohle war der Brennstoff)
+- `/smelt/status` endete mit `{"active":false,"phase":3,"made":3,"detail":"3 iron_ingot im Inventar"}`
+- Serverchat: „Ofen steht im Haus bei 675/63/-491, drei Eisenbarren sind fertig geschmolzen."
+
+**Echte Fehler dabei:**
+1. **Desync nach dem Craft:** `/hotbar?item=minecraft:furnace` meldete `moved:true` (Client hatte
+   den Ofen in Hotbar 0), der Server aber weiter Slot 32 → `SelectedItem` war `wooden_hoe`. Erst
+   der Dienst-Restart (voller Sync) machte den Ofen zum echten Hand-Item; danach `/place` ok.
+   Bestätigt die alte Regel: nach Craft + Hotbar-Swap `SelectedItem` per RCON prüfen.
+2. **Kein Ausstieg aus dem Eisentunnel:** der Bot stand noch bei `665/57/-490`, `/goto 674/63/-488`
+   → „no path". `tp` (Infrastruktur, erlaubt) half. Der Tunnel braucht eine Treppe nach oben —
+   offener Punkt, in diesem Lauf nicht angefasst.
+3. Erster Build-Versuch scheiterte an einem doppelt escapten String-Literal (Compiler:
+   „illegal character '\'") — behoben, zweiter Build grün.
+
+**Ehrlich offen:** Eimer noch nicht gecraftet (3 Eisen liegen bereit), Wasser damit noch nicht im
+Beet, §3 unverändert blockiert. Nächster Lauf: Eimer (3 Eisen) → Wasser in die Beet-Mitte →
+Hacke + 25× `/use` (Farmland hält dann) → Samen. Danach §4 weiter (Kies/Flint).
+**Laufzeit ~9 min.** Kein `/give`, `/setblock`, `/fill`; kein Pixel-Klicken.

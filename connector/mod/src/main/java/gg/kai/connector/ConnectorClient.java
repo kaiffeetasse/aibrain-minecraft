@@ -27,6 +27,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
@@ -140,6 +141,17 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static int craftMade;
 	private static int craftWait;
 	private static String craftDetail = "";
+	// --- Ofen (Container-Klicks auf AbstractFurnaceMenu: 0 Einsatz, 1 Brennstoff, 2 Ergebnis) ---
+	private static final java.util.Deque<int[]> smeltClicks = new java.util.ArrayDeque<>(); // {slot, button, input}
+	private static boolean smeltActive;
+	private static String smeltDetail = "";
+	private static int smeltWanted;
+	private static int smeltMade;
+	private static int smeltWait;
+	private static int smeltPhase;   // 0 = Ofen oeffnen, 1 = einlegen, 2 = warten, 3 = Ergebnis abholen
+	private static int smeltTicks;
+	private static int smeltRetries;
+	private static BlockPos smeltFurnace;
 	// --- Nahkampf / Selbstschutz ---
 	private static boolean fightActive;
 	private static int fightTicks;
@@ -310,6 +322,16 @@ public final class ConnectorClient implements ClientModInitializer {
 			});
 
 			server.createContext("/craft/status", exchange -> respond(exchange, craftStatus()));
+
+		// Ofen: /use auf den Ofen, dann Einsatz (raw_iron) + Brennstoff (Kohle) per
+		// Container-Klick einlegen und das Ergebnis (iron_ingot) abholen.
+		server.createContext("/smelt", exchange -> {
+			Map<String, String> q = query(exchange);
+			BlockPos furnace = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
+			int count = Math.max(1, Math.min(16, (int) num(q, "count")));
+			respond(exchange, onClientThread(() -> startSmelt(furnace, count)));
+		});
+		server.createContext("/smelt/status", exchange -> respond(exchange, smeltStatus()));
 
 			server.createContext("/job", exchange -> {
 				Map<String, String> query = query(exchange);
@@ -857,6 +879,10 @@ public final class ConnectorClient implements ClientModInitializer {
 					"minecraft:birch_door", "minecraft:acacia_door", "minecraft:dark_oak_door" -> {
 				for (int slot : new int[]{0, 1, 3, 4, 6, 7}) plan.add(new Object[]{slot, "planks"});
 			}
+			// Ofen: 8 Cobblestone im 3x3-Ring (ohne Mitte) -> 1 Ofen.
+			case "minecraft:furnace" -> {
+				for (int slot : new int[]{0, 1, 2, 3, 5, 6, 7, 8}) plan.add(new Object[]{slot, "cobblestone"});
+			}
 			default -> {
 				// Jede Holzart: jungle_log ergibt jungle_planks (Dschungelrand-Welt).
 				if (item.endsWith("_planks")) plan.add(new Object[]{0, "log"});
@@ -1111,6 +1137,169 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 	}
 
+	/** Start smelting: open the furnace block, then let tickSmelt() drive the clicks. */
+	private static String startSmelt(BlockPos furnace, int count) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		if (player.getEyePosition().distanceToSqr(Vec3.atCenterOf(furnace)) > 36) {
+			return "{\"ok\":false,\"detail\":\"zu weit weg\"}";
+		}
+		if (!(client.level.getBlockState(furnace).getBlock() instanceof net.minecraft.world.level.block.AbstractFurnaceBlock)) {
+			return "{\"ok\":false,\"detail\":\"dort ist kein Ofen\"}";
+		}
+		smeltFurnace = furnace;
+		smeltWanted = count;
+		smeltMade = 0;
+		smeltClicks.clear();
+		smeltPhase = 0;
+		smeltTicks = 0;
+		smeltWait = 0;
+		smeltRetries = 0;
+		smeltActive = true;
+		smeltDetail = "oeffne Ofen";
+		return "{\"ok\":true,\"wanted\":" + count + "}";
+	}
+
+	private static String smeltStatus() {
+		return "{\"active\":" + smeltActive + ",\"phase\":" + smeltPhase + ",\"wanted\":" + smeltWanted
+			+ ",\"made\":" + smeltMade + ",\"detail\":\"" + smeltDetail.replace("\"", "'") + "\"}";
+	}
+
+	/** Count items of one type in the player slots of the currently open menu. */
+	private static int countInMenu(LocalPlayer player, String itemId) {
+		if (player.containerMenu == null) return 0;
+		int total = 0;
+		for (int i = 0; i < player.containerMenu.slots.size(); i++) {
+			Slot slot = player.containerMenu.slots.get(i);
+			if (slot.container != player.getInventory()) continue;
+			ItemStack stack = slot.getItem();
+			if (!stack.isEmpty() && itemId(stack).equals(itemId)) total += stack.getCount();
+		}
+		return total;
+	}
+
+	private static int firstPlayerSlotWith(LocalPlayer player, String itemId) {
+		if (player.containerMenu == null) return -1;
+		for (int i = 0; i < player.containerMenu.slots.size(); i++) {
+			Slot slot = player.containerMenu.slots.get(i);
+			if (slot.container != player.getInventory()) continue;
+			ItemStack stack = slot.getItem();
+			if (!stack.isEmpty() && itemId(stack).equals(itemId)) return i;
+		}
+		return -1;
+	}
+
+	/** Plan the clicks when the furnace menu is open: coal to slot 1, raw_iron to slot 0. */
+	private static void planSmelt(LocalPlayer player) {
+		Minecraft client = Minecraft.getInstance();
+		int ironSrc = firstPlayerSlotWith(player, "minecraft:raw_iron");
+		int fuelSrc = firstPlayerSlotWith(player, "minecraft:coal");
+		if (ironSrc < 0) {
+			smeltActive = false;
+			smeltDetail = "kein raw_iron im Inventar";
+			return;
+		}
+		if (fuelSrc < 0) {
+			smeltActive = false;
+			smeltDetail = "keine Kohle als Brennstoff";
+			return;
+		}
+		smeltClicks.clear();
+		// Brennstoff: ganzen Stack aufnehmen, 1 Rechtsklick in Slot 1, Rest zurueck.
+		smeltClicks.add(new int[]{fuelSrc, 0, 0});
+		smeltClicks.add(new int[]{1, 1, 0});
+		smeltClicks.add(new int[]{fuelSrc, 0, 0});
+		// Einsatz: ganzen Stack aufnehmen, je 1 Rechtsklick in Slot 0, Rest zurueck.
+		smeltClicks.add(new int[]{ironSrc, 0, 0});
+		for (int i = 0; i < smeltWanted; i++) {
+			smeltClicks.add(new int[]{0, 1, 0});
+		}
+		smeltClicks.add(new int[]{ironSrc, 0, 0});
+		smeltPhase = 1;
+		smeltWait = 0;
+		smeltTicks = 0;
+		smeltDetail = "lege " + smeltWanted + " raw_iron + Kohle ein";
+	}
+
+	/**
+	 * Furnace like a player: open it with /use, place fuel + input through real
+	 * container clicks, wait for the smelt ticks, then shift-click the result out.
+	 */
+	private static void tickSmelt(Minecraft client, LocalPlayer player) {
+		if (!smeltActive) return;
+		if (player.containerMenu == null) {
+			smeltActive = false;
+			smeltDetail = "kein Menue offen";
+			return;
+		}
+		if (++smeltTicks > 2400) {
+			smeltActive = false;
+			smeltDetail = "Zeitlimit erreicht (Phase " + smeltPhase + ")";
+			return;
+		}
+		if (smeltPhase == 0) {
+			if (player.containerMenu instanceof AbstractFurnaceMenu) {
+				planSmelt(player);
+				return;
+			}
+			if (smeltTicks % 10 != 1) return;
+			if (smeltFurnace == null) {
+				smeltActive = false;
+				smeltDetail = "kein Ofen-Ziel";
+				return;
+			}
+			if (player.getEyePosition().distanceToSqr(Vec3.atCenterOf(smeltFurnace)) > 25) {
+				smeltActive = false;
+				smeltDetail = "ausser Reichweite";
+				return;
+			}
+			lookAt(player, Vec3.atCenterOf(smeltFurnace));
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(smeltFurnace), Direction.UP, smeltFurnace, false);
+			client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+			smeltDetail = "oeffne Ofen bei " + coords(smeltFurnace);
+			return;
+		}
+		if (smeltPhase == 1) {
+			if (!smeltClicks.isEmpty()) {
+				int[] click = smeltClicks.poll();
+				client.gameMode.handleContainerInput(player.containerMenu.containerId, click[0], click[1],
+					click[2] == 0 ? ContainerInput.PICKUP : ContainerInput.QUICK_MOVE, player);
+				smeltWait = 2;
+				return;
+			}
+			if (smeltWait-- > 0) return;
+			smeltPhase = 2;
+			smeltTicks = 0;
+			smeltDetail = "schmelze";
+			return;
+		}
+		if (smeltPhase == 2) {
+			ItemStack out = player.containerMenu.slots.size() > 2 ? player.containerMenu.getSlot(2).getItem() : ItemStack.EMPTY;
+			int have = out.isEmpty() ? 0 : out.getCount();
+			smeltDetail = have + "/" + smeltWanted + " im Ofen";
+			if (have >= smeltWanted) {
+				smeltPhase = 3;
+				smeltWait = 0;
+			}
+			return;
+		}
+		// Phase 3: take the result. The click is a prediction, so verify the
+		// inventory count over a few tries before reporting success.
+		if (smeltWait-- > 0) return;
+		client.gameMode.handleContainerInput(player.containerMenu.containerId, 2, 0, ContainerInput.QUICK_MOVE, player);
+		smeltWait = 20;
+		int ingots = countInMenu(player, "minecraft:iron_ingot");
+		smeltMade = ingots;
+		if (ingots >= smeltWanted) {
+			smeltActive = false;
+			smeltDetail = ingots + " iron_ingot im Inventar";
+		} else if (++smeltRetries > 6) {
+			smeltActive = false;
+			smeltDetail = "nur " + ingots + "/" + smeltWanted + " iron_ingot im Inventar";
+		}
+	}
+
 	/** Nearest hostile monster in reach of a fight, or null. */
 	private static net.minecraft.world.entity.LivingEntity nearestMonster(Minecraft client, LocalPlayer player, double range) {
 		net.minecraft.world.phys.AABB box = player.getBoundingBox().inflate(range);
@@ -1212,6 +1401,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		respawnCooldown = 0;
 		tickJob(client, player);
 		tickCraft(client, player);
+		tickSmelt(client, player);
 		tickFight(client, player);
 		if (client.gui.screen() instanceof DeathScreen) {
 			// Closing it while dead would only reopen it, so this waits for the living player.
