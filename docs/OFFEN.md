@@ -129,6 +129,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       vermessenen Bereich gibt es **keine 10 Quellen**. Ein 10-Zellen-Rahmen ist nur über eine erneuerbare
       Quelle möglich (Tropfstein + Kessel über einer Lavaquelle) oder über Diamanten für den vorhandenen
       Obsidian; beides prüfen, bevor weitere 140 Blöcke Stollen gegraben werden. Quelle: Nachtbau 11.12. 22:05.
+      **Stand 11.12. 22:30 — die beiden Auswege sind vermessen, beide sind weit; Werkzeug zum Abnehmen des
+      Rahmens liegt bereit.** Ohne Client (`/state` tot, F-048) per RCON:
+      (a) **Ruined Portal:** `locate structure minecraft:ruined_portal` → `[128, ~, 336]`, **989 Blöcke** weg —
+      als Laufziel unbrauchbar (zum Vergleich: 140 Blöcke Stollen = mehrere Nächte).
+      (b) **Erneuerbare Lava (Tropfstein + Kessel):** `locate biome minecraft:dripstone_caves` →
+      `[352, -1, -266]`, **395 Blöcke**; Kessel kostet **7 Eisenbarren**, Eisen ist knapp (bekannte Adern nur
+      `697/56–57/-433` und der 663er-Tunnel). Mit *einer* Quelle reicht der Kessel dauerhaft: Quelle unter
+      Tropfstein, Kessel darüber, 10× Eimer füllen → 10 Güsse. Das ist der einzige Weg, der die
+      Quellendichte umgeht, und er braucht keine Diamanten.
+      (c) **Inventar derzeit nicht lesbar:** `data get entity SuperAnii Inventory` → „No entity was found"
+      (Spieler offline) — Eisen-/Eimer-Bestand ist erst mit Token wieder belegbar, nicht schätzen.
+      **Neu: `scripts/portal_frame.py`** (nur RCON, kein Schreiben) baut den 4×5-Rahmen als Zellenliste
+      (10 Pflichtzellen, `--corners` = 14) und prüft jede per `execute if block … minecraft:obsidian`;
+      `--portal` prüft die 6 Innenzellen auf `nether_portal`. Belege: 7 Unit-Tests grün
+      (`python3 -m unittest test_portal_frame`), echter Lauf gegen eine leere Stelle
+      `--origin 648 30 -496 --axis x` → „0/10 Obsidian, 10 fehlen" (Chunks per forceload geladen, danach
+      `forceload query` → „No force loaded chunks"). Die Abnahme des Rahmens ist damit ein Kommando:
+      `python3 scripts/portal_frame.py --origin <x> <y> <z> --axis x --portal` → Exit 0.
+      **F-050 bleibt offen** (kein Client, keine Quelle gesetzt). Quelle: Nachtbau 11.12. 22:30.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

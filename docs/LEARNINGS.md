@@ -1975,3 +1975,9 @@ Volles Raster (4.625 Zellen) um den tiefen See ergab 25 Lavazellen, aber genau 1
 (y28-Pool: 1 von 9). Regel: Baupläne, die „n Quellen" brauchen, erst mit einem Raster-Zensus über das
 ganze Fenster belegen (jede Zelle `lava[level=0]` prüfen, Trefferzahl nennen) — und bei zu geringer
 Dichte die Alternative (Tropfstein+Kessel = erneuerbare Quelle, Diamantenwerkzeug) vor dem Graben prüfen.
+
+## 2026-12-11 · Ein `locate`-Treffer ist keine Route
+`locate structure ruined_portal` lieferte `[128, ~, 336]` — 989 Blöcke weg, während ein 140-Block-Stollen
+schon mehrere Nächte brauchte. Regel: vor jedem Expeditionsplan die Distanz des `locate`-Treffers mit
+`/goto`-Erfahrung vergleichen; alles > ~200 Blöcke ist kein Bauplan, sondern eine eigene Aufgabe — dann
+zuerst die lokale Variante (erneuerbare Quelle) prüfen, statt Entfernungen zu ignorieren.

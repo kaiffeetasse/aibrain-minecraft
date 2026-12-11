@@ -1645,3 +1645,17 @@ Raster y−8/z−466 = `###......` ab x654 (Quelle x656, offen ab x657).
 Bereich gibt es **keine 10 Quellen**; ein 10-Zellen-Rahmen braucht eine erneuerbare Lavaquelle
 (Tropfstein + Kessel) oder Diamanten für den vorhandenen Obsidian. Vor dem 140-Block-Stollen (F-044)
 erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt offen.
+
+## 22:15–22:35 — ohne Client: Wege zum Obsidian vermessen, Rahmen-Prüfwerkzeug gebaut
+- **Ausgangslage:** F-048 unverändert P0 (MS-Token abgelaufen, Dienst `failed`/Exit 3, `/state` auf
+  :18799 antwortet nicht, RCON `list` → **0 Spieler**). Bauen ist damit unmöglich; gearbeitet wurde
+  read-only per RCON.
+- **F-050 (P1) weiter:** `locate structure minecraft:ruined_portal` → `[128, ~, 336]` = **989 Blöcke**
+  (unbrauchbar als Laufziel). `locate biome minecraft:dripstone_caves` → `[352, -1, -266]` = **395 Blöcke**;
+  Kessel kostet 7 Eisenbarren — der einzige Weg, der *eine* Quelle für 10 Güsse nutzbar macht.
+  `data get entity SuperAnii Inventory` → „No entity was found" (Inventar offline nicht belegbar).
+- **Neu `scripts/portal_frame.py`:** Rahmen (10 Pflichtzellen, `--corners` 14) + Innenzellen (`--portal`)
+  per RCON prüfen, Exit 0 = Rahmen vollständig. 7 Unit-Tests grün; echter Lauf gegen leere Stelle
+  `--origin 648 30 -496 --axis x` → „0/10 Obsidian, 10 fehlen" (forceload gesetzt, danach
+  `forceload query` → „No force loaded chunks").
+- **Ehrlich:** kein Häkchen an einem BAUKASTEN-Punkt, kein Client-Fortschritt. F-050 bleibt offen.
