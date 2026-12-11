@@ -146,3 +146,41 @@ also 3×3 am Tisch). Jar gebaut (`./gradlew -p connector/mod build`) und nach
 **Status:** Ziel 1 (Werkzeug) vollständig belegt. Ziel 2 (Haus) offen; Vorrat: 3 Eichen-Planks,
 7 Cobblestone, 9 Dirt — für ein 7×7-Fundament reicht das nicht, erst Holz farmen.
 Nächster Schritt: Stamm-Serie (Holz-Job) → Planks → Fundament-Ring, dann Wände/Tür.
+
+## 02:47–03:13 Lauf: Baustelle vermessen, Pad angegraben — Ebene NICHT erreicht
+
+Ziel war der erste offene Punkt aus BAUKASTEN §2 („Baustelle räumen, Boden auf eine Ebene, 9×9").
+Neu im Repo: `scripts/site_probe.py` (Höhenkarte einer Region per `/block`) und
+`scripts/house_site.py` (`list` / `plan` / `dig` — graben ausschließlich per Mod-`/mine`,
+kein `/setblock`, kein `/fill`).
+
+**Pad A gewählt: x 673…681, z −495…−487** (81 Zellen), Zielebene **y = 62**.
+Messung: 69 Zellen liegen bei y62 (Gras/Erde), nur der Ostrand (x681) und die Zellen
+z −492…−487 stehen auf y63.
+
+**Belege (RCON, echte Welt):**
+- `execute if block 679 62 -489 minecraft:grass_block` → „Test passed" (Padboden y62 da)
+- `execute if block 679 63 -489 minecraft:air` → „Test passed" (Block abgebaut)
+- `execute if block 680 63 -490 minecraft:air` → „Test passed"
+- `execute if block 678 63 -487 minecraft:air` → „Test passed"
+- `execute if block 681 63 -493 minecraft:grass_block` → „Test passed" (Ostrand noch **nicht** abgetragen)
+- `data get entity SuperAnii Inventory` → dirt 10, cobblestone 7, stick 3, wooden_sword 1,
+  wooden_pickaxe 1, stone_pickaxe 1, oak_planks 3
+Serverchat: keiner in diesem Lauf (keine Erfolgsmeldung behauptet).
+
+**Ehrlich offen — warum das Häkchen NICHT gesetzt ist:**
+1. Über dem Pad hängt eine **Blätterdecke auf y63** (oak_leaves fast flächig; die erste
+   Höhenkarte hatte Blätter als „Boden" gelesen, deshalb sah das Pad flacher aus als es ist).
+   Blätter sind fest und müssen mit weg — sie waren aber nicht in den Grab-Zielen
+   (Vegetation war aus der Zielliste gefiltert). Genau dieser Filter ist der Fehler.
+2. Am Padrand steht ein Baum: `680 64 -487 minecraft:jungle_log` — gutes Holz, aber erst fällen,
+   bevor das Fundament dort hin soll.
+3. Von den 20 festen Blöcken über y62 sind 11 abgebaut, 9 fehlen (x681, z −493…−487).
+4. Bot blieb beim Graben hängen: `/state` „stuck at 679.22,64.00,-487.47 (no progress to node
+   679,63,-488)" — er stand in `vine`/Blattwerk. Raus per `/move` (kein `tp` nötig).
+   Bekannter Bug bestätigt: `/move` meldet „arrived at (…63…)", während `/state` y 66 zeigte.
+
+**Nächster Lauf (in dieser Reihenfolge):** Blätter y63 im Pad per `/mine` abräumen (Mod-API),
+x681 auf y62 abtragen, Baum bei 680/64/-487 fällen (Holz für Planks), dann mit
+`execute if block … minecraft:air` über alle 81 Zellen die Ebene belegen und erst dann
+das Häkchen in BAUKASTEN §2 setzen.

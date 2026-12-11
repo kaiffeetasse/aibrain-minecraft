@@ -37,6 +37,10 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
 
 ## 2. Haus (7×7, Holz, Tür, Dach)
 - [ ] Baustelle räumen: Boden auf eine Ebene bringen (Gras/Erde weg, 9×9)
+      Pad A: x 673…681, z −495…−487, Zielebene y = 62 (69 der 81 Zellen liegen schon auf 62).
+      Stand 03:13: 11 feste Blöcke abgebaut (RCON-Belege im NACHT-LOG), **Blätterdecke auf y63
+      und Ostrand x681 noch nicht weg** → Punkt bleibt offen. Werkzeug: `scripts/site_probe.py`
+      (Höhenkarte) und `scripts/house_site.py dig` (graben nur per Mod-`/mine`).
 - [ ] Fundament-Ring 7×7 aus Planks auf y = Basis
 - [ ] Wände 3 hoch, in einer Wand eine Tür (Eichenholztür, 2 hoch)
 - [ ] Dach flach aus Planks (oder Treppen), Lücke für Eingang
