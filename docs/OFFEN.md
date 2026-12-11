@@ -160,6 +160,11 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       seitlich trocken anfahren oder Drop gezielt aufsammeln, dann 6 Sand → Glas → 4 `glass_pane`.
       Quelle: Nachtbau 11.12. 12:35.
 
+**Stand 11.12. 12:31 (Nachtbau):** Sandsuche an drei Punkten (686/64/-494, 692/64/-500,
+680/64/-500) über `/scan` block=minecraft:sand, Radius 32: 2071 / 2862 / 2321 Treffer, **max y
+61–62** — der gesamte Sand im Umkreis liegt auf Wasserlinie bzw. darunter (Teichboden). Trockener
+Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf erlaubt).
+
 - [ ] **F-015** (P1) **`/hotbar` und `/place` melden `ok:true`, während die Server-Hand leer ist.**
       Nach mehreren `/place` in Folge (Boden/Wand) meldete `/hotbar?item=…&slot=0` `moved:true`,
       `/place` je `{"ok":true}` — die Zielzellen blieben `air`, und RCON
@@ -267,8 +272,3 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
 - [x] **F-100** (P0) **Beet war unbepflanzt** (22 Zellen leer, `wheat_seeds: 0`).
       Erledigt 11.12. 10:04 · `451df6a` — 22 Samen aus Kurzgras, Beet 24/24 bepflanzt (RCON-belegt).
       Quelle: Morgenbericht 11.12. → vom Nachtbau noch am selben Vormittag geschlossen.
-
-**Stand 11.12. 12:31 (Nachtbau):** Sandsuche an drei Punkten (686/64/-494, 692/64/-500,
-680/64/-500) über `/scan` block=minecraft:sand, Radius 32: 2071 / 2862 / 2321 Treffer, **max y
-61–62** — der gesamte Sand im Umkreis liegt auf Wasserlinie bzw. darunter (Teichboden). Trockener
-Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf erlaubt).
