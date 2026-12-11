@@ -102,3 +102,9 @@ t264/
 t263test/
 # second lab server dir (testserver-264), never part of the repo
 testserver-2*/
+
+# Die Web-Seite /logs ist Quellcode, kein Laufzeit-Log:
+!web/src/app/logs/
+!web/src/app/logs/**
+!web/src/app/api/logs/
+!web/src/app/api/logs/**

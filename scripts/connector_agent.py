@@ -212,8 +212,23 @@ def llm(messages: list[dict]) -> dict:
             "authorization": f"Bearer {os.environ.get('DEEPSEEK_API_KEY') or os.environ.get('AIBRAIN_API_KEY')}",
         },
     )
+    started = time.time()
+    agent_trace.emit("llm_request", model=MODEL, messages=messages[-6:], tools=[t["function"]["name"] for t in TOOLS])
     with urllib.request.urlopen(request, timeout=120) as response:
-        return json.loads(response.read())
+        answer = json.loads(response.read())
+    choice = (answer.get("choices") or [{}])[0].get("message") or {}
+    trace_fields = {
+        "model": answer.get("model", MODEL),
+        "content": choice.get("content"),
+        "tool_calls": choice.get("tool_calls"),
+        "usage": answer.get("usage"),
+        "duration_ms": int((time.time() - started) * 1000),
+    }
+    # DeepSeek-Reasoner liefert den Denkweg getrennt; wenn vorhanden, gehört er ins Log.
+    if choice.get("reasoning_content"):
+        trace_fields["reasoning"] = choice["reasoning_content"]
+    agent_trace.emit("llm_response", **trace_fields)
+    return answer
 
 
 MATERIALS = {
@@ -350,6 +365,8 @@ def main() -> int:
         print(("PASS" if ok else "FAIL") + ": " + detail, flush=True)
         return 0 if ok else 2
 
+    agent_trace.emit("run_start", task=args.task, verify=args.verify, model=MODEL,
+                     state=state(), inventory=call("/inventory"))
     messages = [
         {"role": "system", "content": (
             "You control a real Minecraft player through tools. Work strictly step by step.\n"
@@ -379,6 +396,7 @@ def main() -> int:
         for tool_call in calls:
             name = tool_call["function"]["name"]
             arguments = json.loads(tool_call["function"].get("arguments") or "{}")
+            tool_started = time.time()
             implementation = TOOL_IMPLS.get(name)
             if implementation is None:
                 result = {"error": f"unknown tool {name}"}
@@ -388,6 +406,8 @@ def main() -> int:
                 except Exception as error:  # noqa: BLE001 - report to the model
                     result = {"error": str(error)}
             print(f"[tool] {name} {arguments} -> {json.dumps(result)[:300]}")
+            agent_trace.emit("tool_call", name=name, args=arguments, result=result,
+                             duration_ms=int((time.time() - tool_started) * 1000))
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call["id"],
@@ -395,6 +415,7 @@ def main() -> int:
             })
 
     ok, detail = verify(args.verify)
+    agent_trace.emit("run_end", ok=ok, detail=detail, steps=args.max_steps)
     print(("PASS" if ok else "FAIL") + f": {detail}")
     return 0 if ok else 1
 

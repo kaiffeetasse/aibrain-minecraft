@@ -190,6 +190,19 @@ Status: `offen` · `in Arbeit` · `erledigt` · `verworfen (Grund)`
       falsche Holzart sein. Beweis: `data get entity SuperAnii Inventory` (11.12. 11:15).
       Quelle: Nachtbau 11.12. 11:15.
 
+- [ ] **F-019** (P1) **Live-Log zeigt noch nicht die LLM-/Tool-Spur der Hermes-Cronläufe.**
+      `/logs` speist sich aus `state/agent-*.jsonl` (Client-Agent `connector_agent.py`), `state/motion-*.jsonl`,
+      `state/rcon.jsonl` und der Aufgaben-Ausgabe. Die Nachtbau-/Kern-Track-Läufe sind aber Hermes-Jobs; deren
+      Prompts, Tool-Aufrufe und Denkschritte liegen nicht in einer anhängbaren Datei (nur der Abschlussbericht
+      unter `~/.hermes/cron/output/`). **Auftrag:** Hermes-Hook, der je Tool-Aufruf/LLM-Antwort eine Zeile in
+      `state/agent-<tag>.jsonl` schreibt (`type:"hermes_tool"`), dann erscheint es ohne weitere UI-Arbeit im Log.
+      Quelle: Kai 11.12. („alle Aktionen/Inputs/Events/Outputs/Thinking/LLM/Tool-Calls live").
+- [ ] **F-020** (P2) **Web-Agent-Läufe scheitern teils mit „Connection refused".** Im Live-Log stehen
+      `[tool] get_block … {'error': '<urlopen error [Errno 111] Connection refused>'}` — der Agent sprach einen
+      Port an, auf dem kein Client lauschte (Spawn-Modus vs. Dienst 18799). **Auftrag:** `CONNECTOR_API` beim
+      Start immer auf den tatsächlich laufenden Port setzen und den Fehler im UI als Klartext zeigen.
+      Quelle: Live-Log 11.12.
+
 - [x] **F-018** **Zwei Werkbänke standen draußen** (Kai 11.12.: „warum steht der crafting table immer
       noch draußen?"). Gefunden per neuer Review-Regel: `673/62/-488` (alte Werkbank vom Start) und
       `685/63/-501`. **Erledigt 11.12. 12:4x** — beide abgebaut, Drops aufgesammelt, Inventar
