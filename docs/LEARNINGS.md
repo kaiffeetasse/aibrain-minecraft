@@ -1996,3 +1996,11 @@ Dichte die Alternative (Tropfstein+Kessel = erneuerbare Quelle, Diamantenwerkzeu
 schon mehrere Nächte brauchte. Regel: vor jedem Expeditionsplan die Distanz des `locate`-Treffers mit
 `/goto`-Erfahrung vergleichen; alles > ~200 Blöcke ist kein Bauplan, sondern eine eigene Aufgabe — dann
 zuerst die lokale Variante (erneuerbare Quelle) prüfen, statt Entfernungen zu ignorieren.
+
+## 2026-12-11 · Ein Wächter, der bei totem Token neu startet, zählt nur Starts
+`aibrain-client-waechter` (10-min-Job) startet den Dienst auch dann neu, wenn `launch_fabric.py` mit
+Exit 3 (Token tot) abbricht: 82 Starts heute, 15× Exit 3, Muster 21:13/21:26/21:39/21:52/22:05/22:18
+(alle `:48`, 13 min Abstand). Regel: vor jedem Wächter-Restart die Ursache prüfen (`mc_token.py --check`,
+`systemctl show -p ExecMainStatus`); Exit 3 heißt „Mensch muss einloggen" — Neustart ist dann kein Fix,
+sondern nur ein Startzähler. Umgekehrt gilt: nach dem Login darf der Start automatisch passieren
+(`aibrain-client-account.path`), nicht per Hand.

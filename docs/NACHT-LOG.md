@@ -1679,3 +1679,20 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Ergebnis (ehrlich):** 10 Lavaquellen **existieren** (mehrfach), aber bei y−57…−55 = ~120 Blöcke unter
   der Basis und von Stein umschlossen — kein Standplatz an der Quelle (neuer **F-051**). Nächster Schritt
   ohne Client nicht möglich. **Kein Häkchen** an BAUKASTEN §4, F-050 bleibt offen (Rahmen/Guss unbelegt).
+
+## 22:45–23:00 — ohne Client: Login→Start automatisiert, Wächter-Ursache gemessen (F-048/F-017)
+- **Live-Lage unverändert (ehrlich):** `mc_token.py --check` → `ABGELAUFEN … 401 … refresh_token: NEIN`,
+  Dienst `failed`/`ExecMainStatus=3`, `/state` auf :18799 tot, RCON `list` → **0 Spieler** (Tunnel
+  `127.0.0.1:25575`, Passwort aus `~/.secrets/aibrain-mc.env`). Kein Bauen, keine `bauabnahme` möglich.
+- **Neu `scripts/account_watch.sh` + systemd-Paar `aibrain-client-account.path`/`.service`** (installiert,
+  `enable --now`): die `.path`-Unit überwacht `~/.secrets/aibrain-account.json`; das Skript startet den
+  Dienst nur, wenn (a) er nicht läuft und (b) `mc_token.py --check --account-file …` einen **gültigen**
+  Token sieht. Damit fällt der zweite Mensch-Schritt (`sudo systemctl restart`) weg — Login genügt.
+  **Belege:** `is-enabled` → enabled, `is-active` → active/`waiting`; `touch` der Account-Datei →
+  Journal `account_watch: Token weiterhin ungültig — Client bleibt aus. (ABGELAUFEN … refresh_token: NEIN)`,
+  Dienst bleibt `failed` (kein Pingpong). 3 Unit-Tests grün (Start bei gültigem Token, kein Start bei
+  ungültigem, laufender Dienst unangetastet). **Ehrlich:** Gute-Fall nur mit Stubs — echter Token fehlt.
+- **F-017-Ursache gemessen:** `aibrain-client-waechter` (10-min-Job) startet den Dienst auch bei Exit 3 neu.
+  `Started aibrain-client` heute **82×**, davon **15× Exit 3**, letzte acht Starts `21:13:48 … 22:44:48`
+  im 13-Minuten-Takt. In OFFEN.md als Auftrag ergänzt (Wächter soll Token/ExecMainStatus prüfen).
+- **Kein Häkchen** an BAUKASTEN-Punkten; F-048 bleibt P0, F-050/F-051 unverändert offen.

@@ -97,8 +97,22 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `ABGELAUFEN … refresh_token: NEIN`; Dienst `failed`/Exit 3/NRestarts 0; `/state` tot; RCON `list`
       → 0 Spieler. `ms-accounts.json` der Web-App enthält nur bei `pending-ms` einen Refresh-Token
       (`superanii`: leer), dessen Minecraft-Schritt an der App-Registrierung scheitert — derselbe
-      Sackgassen-Befund wie 20:03. **Fix bleibt: einmal `ms_login.py` (Device-Code) durch den Menschen**,
+      Sackgassen-Befund wie 20:03.
+      **Fix bleibt: einmal `ms_login.py` (Device-Code) durch den Menschen**,
       danach `sudo systemctl restart aibrain-client`. Quelle: Nachtbau 11.12. 21:31.
+      **Stand 11.12. 22:52 — der zweite Mensch-Schritt (manueller Restart) ist weg: `aibrain-client-account.path`
+      startet den Client selbst, sobald `ms_login.py` die Account-Datei schreibt.** Neu `scripts/account_watch.sh`
+      (läuft als root aus einer systemd-`.path`-Unit): prüft erst `systemctl is-active` (läuft der Dienst,
+      passiert nichts — kein Restart im Betrieb, F-016) und dann `mc_token.py --check --account-file
+      /home/kai/.secrets/aibrain-account.json`; nur bei gültigem Token folgt `reset-failed` + `start`.
+      **Belege (echte Läufe):** Units installiert + `systemctl enable --now aibrain-client-account.path`
+      (`is-enabled` → enabled, `is-active` → active, SubState `waiting`); `touch` der Account-Datei →
+      Journal `account_watch: Token weiterhin ungültig — Client bleibt aus. (ABGELAUFEN … refresh_token: NEIN)`,
+      Dienst bleibt `failed` (kein Exit-3-Pingpong); 3 Unit-Tests (`test_account_watch.py`) grün:
+      gültiger Token → `reset-failed` + `start`, ungültiger → kein Start, laufender Dienst → „kein Eingriff".
+      **Ehrlich:** der Gute-Fall ist nur mit Stubs belegt (echter Token fehlt), der Live-Beweis kommt mit
+      dem ersten erfolgreichen `ms_login.py`. **F-048 bleibt P0**, bis der Client wieder auf dem Server ist.
+      Quelle: Nachtbau 11.12. 22:52.
 
 - [ ] **F-050** (P1) **Der „tiefe Lavasee" (657/−8/−468) hat im vermessenen Fenster genau 1 Quelle — die 104 Lavazellen aus F-044 sind keine 104 Quellen, der 10-Zellen-Rahmen ist damit nicht belegt.**
       Befund 11.12. 21:47–21:55 (RCON, Chunks per `forceload add 650 -474 662 -462`, danach
@@ -779,6 +793,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** F-017 bleibt offen — die Watchdog-/Backoff-Seite ist unverändert, und 44 Starts ohne
       Deploy sind fast alle saubere `systemctl`-Restarts (kein Crash), also ein Disziplin-/Prozess-Thema,
       kein Absturz. Quelle: Nachtbau 11.12. 20:55.
+      **Ursache der „Starts ohne Deploy" gemessen (11.12. 22:50, journald):** der 10-Minuten-Job
+      `aibrain-client-waechter` (Hermes-Cron, `interval 10m`) macht `systemctl reset-failed` + `restart`,
+      sobald der Client nicht im Spiel ist — **auch bei totem Token**. Beleg: `Started aibrain-client`
+      heute **82×**, davon **15×** `status=3/NOTIMPLEMENTED`, die letzten acht Starts exakt
+      `21:13:48 / 21:26:48 / 21:39:48 / 21:52:48 / 22:05:48 / 22:18:48 / 22:31:48 / 22:44:48`
+      (13 min Abstand, alle `:48`). Jeder Start ist ein Exit nach ~1 s, kostet aber Startzähler und
+      Journal-Rauschen. **Auftrag:** Wächter prüft vor dem Restart `mc_token.py --check --account-file
+      /home/kai/.secrets/aibrain-account.json` **und** `systemctl show -p ExecMainStatus`; Exit 3 bzw.
+      abgelaufener Token ohne Refresh ⇒ nicht neu starten, nur melden. Teilschritt dazu ist schon live:
+      `aibrain-client-account.path` startet nach neuem Login automatisch (siehe F-048, 22:52).
+      Quelle: Nachtbau 11.12. 22:50.
 
 - [ ] **F-016** (P0) **Dienst-Restart wirkt wie ein Teleport.** Belegt 11.12.: Client-Restart um 11:55 und
       12:03 (Jar-Deploy im Lauf 11:53), Position vor/nach identisch `678.50/64/-491.50` — der Bot
