@@ -1912,6 +1912,12 @@ Erster `/use` direkt nach `/place` liefert `menu:"InventoryMenu"` (Client hat de
 Regel: Tisch-Zugriffe in einer Schleife „öffnen bis `CraftingMenu`, dann genau ein `/craft`", sonst kommt
 `crafting_table_noetig` — und `/craft` mit `ok:true` ist bei Mißerfolg gelogen (`craft/status` prüfen).
 
+## 2026-12-11 · Ein Platzhalterwert ist kein Messwert — `pos=[0,0,0]` beim Join ist kein Sprung
+`/state` meldet nach dem Join ein bis zwei Abtastungen lang `pos=[0,0,0]` mit `detail="idle"`; die erste
+echte Position wurde damit als 836-Block-Teleport im Bewegungsprotokoll geführt. Regel: Sensorwerte gegen
+ihre Platzhalter prüfen (Position `0,0,0`, `detail=idle`, leere Liste) und solche Proben verwerfen statt
+sie als Bewegung/Änderung zu protokollieren — sonst wandert ein Ladezustand als Weltbeweis ins Log.
+
 ## 2026-12-11 · Eine Lavazelle ist keine Lavaquelle — Obsidian braucht `level=0` je Zelle
 Der y28-Pool sah nach „9 Lavazellen" aus, hatte aber genau 1 Quelle + 8 fließende (RCON `lava[level=0]`).
 Fließende Lava + Wasser = Bruchstein, nicht Obsidian. Regel: vor jedem Gussplan Quellen zählen

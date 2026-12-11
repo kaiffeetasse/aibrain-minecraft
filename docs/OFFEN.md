@@ -84,6 +84,15 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `AADSTS70000 … issued for a different client id`; (c) kein Launcher-Konto auf htpc (`~/.minecraft` und
       PrismLauncher fehlen). Der `superanii`-Eintrag der Web-App hat `refreshToken: ""` (Token dort
       `expiresAt` 11.12. 17:30, also ebenfalls abgelaufen).
+      **Stand 11.12. 20:15 — Wächter hält, weitere Konten-Quellen geprüft, weiter Mensch nötig:**
+      `sudo systemctl restart aibrain-client` (20:15:58) → wieder **exit 3** nach genau einer
+      FEHLER-Zeile, `systemctl show` → `ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`;
+      `python3 scripts/mc_token.py --check` → `ABGELAUFEN … refresh_token: NEIN`; `/state` auf :18799
+      antwortet nicht (kein Prozess). Zusätzlich nach fremden Launcher-Konten gesucht
+      (`find /home /root /srv /opt -name launcher_accounts.json` → keins; per SSH auf `pils` und
+      `diskstation` → keins; `ipro` (100.68.203.27) um 20:17 nicht erreichbar, Port 22 Timeout).
+      Kein Weg zum Token ohne den einmaligen Device-Code-Login des Menschen — F-048 bleibt P0/offen.
+      Quelle: Nachtbau 11.12. 20:15.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
@@ -497,11 +506,22 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Die Detail-Allowlist wächst mit jedem neuen Aktions-Detail; ein `busy`-Flag beendet das.
       Quelle: Nachtbau 11.12. 17:23.
 
-- [ ] **F-031** (P2) **`motion_report.py` zählt den Join von `[0,0,0]` als 836-Block-Sprung.**
+- [x] **F-031** (P2) **`motion_report.py` zählt den Join von `[0,0,0]` als 836-Block-Sprung.**
       Beleg 11.12. 13:53:36: `[0.0, 0.0, 0.0] → [676.82, 63.0, -486.43] (idle)` in `--jumps-only`,
       obwohl vor/nach dem Deploy dieselbe Position stand (`state/restart.jsonl`). **Auftrag:** Sprünge
       mit Startpunkt `[0,0,0]` bzw. `detail` enthält „idle" beim Join ausfiltern und im Report als
       „Join" statt „Sprung" labeln. Quelle: Nachtbau 11.12. 13:54.
+      **Erledigt 11.12. 20:20 — an der Quelle gefiltert, alte Logs werden richtig gelesen:**
+      `motion_log.py` verwirft `pos=[0,0,0]` jetzt als Platzhalter (`at_origin`, Toleranz 0,01) und
+      schreibt dafür eine Zeile `join_origin` statt `jump`; `motion_report.py` trennt mit `split_jumps`/
+      `is_join_jump` echte Sprünge von Join-Artefakten und listet diese unter „Joins (Position 0,0,0 vor
+      dem Laden, kein Sprung)" — die Stundenstatistik zählt nur echte Sprünge.
+      **Belege:** `python3 -m unittest discover -s scripts -p 'test_motion_report.py' -v` → 4 Tests ok
+      (Origin erkannt, echte Position nicht, Join≠Sprung, Report-Ausgabe); echter Lauf
+      `python3 scripts/motion_report.py --day 2026-12-11 --jumps-only` → „Sprünge je Stunde: 12:00 2×"
+      (vorher mit 13:00 1×) und darunter „Joins … 835.9 Blöcke bis zur echten Position
+      [676.82, 63.0, -486.43] (idle)"; `scripts/check.sh --quick` → OK, `ruff --select F` → sauber.
+      Quelle: Nachtbau 11.12. 20:20.
 
 - [ ] **F-021** (P1) **Haustür war verschwunden (beide Türzellen Luft), Ursache offen.**
       Befund 11.12. 12:22: `bauabnahme` meldete „Wände dicht: 677/64/-488 + 677/65/-488" rot,

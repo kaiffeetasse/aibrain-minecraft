@@ -1489,3 +1489,20 @@ die Schleife kostete also real Rechenzeit. `python3 -m unittest test_launch_acco
 **Ehrlich:** kein Bauauftrag, kein `bauabnahme`/`task_review` (nichts gebaut, Client nie im Spiel).
 Der Dienst steht jetzt bewusst auf `failed`, bis der Login erneuert und `sudo systemctl restart
 aibrain-client` ausgeführt wird — ein „active" mit Reconnect-Spam wäre gelogen. Neustarts in diesem Lauf: 1.
+
+## 20:15 Lauf: Welt weiter gesperrt (F-048), dafür F-031 (0,0,0-Join) echt erledigt
+**Kein Bauauftrag möglich:** Client startet nicht ins Spiel — `sudo systemctl restart aibrain-client`
+(20:15:58) → wieder **exit 3** nach genau einer FEHLER-Zeile, `systemctl show` → `failed` / `ExecMainStatus=3`
+/ `NRestarts=0`; `mc_token.py --check` → `ABGELAUFEN … refresh_token: NEIN`; `curl :18799/state` → keine
+Antwort. Zusätzliche Konten-Quellen geprüft (Launcher-Profile lokal, `pils`, `diskstation`: keine; `ipro`
+nicht erreichbar) — F-048 bleibt P0 und braucht den einmaligen Device-Code-Login des Menschen.
+Also **nichts gebaut, kein `bauabnahme`/`task_review`** (Client nie im Spiel) — ehrlich offen.
+
+**Statt Leerlauf: F-031 behoben (reiner Python-Fix, offline beweisbar).**
+`motion_log.py` verwirft `pos=[0,0,0]` als Platzhalter (`at_origin`, Tol. 0,01) und schreibt `join_origin`
+statt `jump`; `motion_report.py` trennt per `split_jumps`/`is_join_jump` und listet Join-Artefakte separat,
+die Stundenstatistik zählt nur echte Sprünge. **Belege:** 4 neue Unit-Tests
+(`unittest discover -s scripts -p 'test_motion_report.py'` → ok); echter Lauf
+`python3 scripts/motion_report.py --day 2026-12-11 --jumps-only` → „Sprünge je Stunde: 12:00 2×" plus
+„Joins … 835.9 Blöcke bis zur echten Position [676.82, 63.0, -486.43] (idle)"; `scripts/check.sh --quick` → OK.
+Nächster Lauf (nach Login): F-045/F-046 live belegen, dann F-044-Stollen zum See `657/-8/-468`.

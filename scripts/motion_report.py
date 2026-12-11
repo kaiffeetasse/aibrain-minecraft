@@ -49,6 +49,26 @@ def restarts(day: str) -> list[str]:
     return [line.split(" ", 2)[0][11:19] for line in output.splitlines() if "Started aibrain-client" in line]
 
 
+def is_join_jump(entry: dict) -> bool:
+    """Ein „Sprung" aus (0,0,0) ist kein Teleport, sondern der Welt-Ladevorgang (F-031).
+
+    Der Client meldet beim Join kurz `pos=[0,0,0]` mit `detail="idle"`; der
+    Abstand zur ersten echten Position ist dann die Distanz zum Spawn.
+    """
+    frm = entry.get("from") or []
+    return len(frm) == 3 and all(abs(float(v)) < 0.01 for v in frm)
+
+
+def split_jumps(entries) -> tuple[list[dict], list[dict]]:
+    """Teilt die Bewegungszeilen in (echte Sprünge, Join-Artefakte)."""
+    jumps, joins = [], []
+    for entry in entries:
+        if entry.get("type") not in ("jump", "external_move"):
+            continue
+        (joins if is_join_jump(entry) else jumps).append(entry)
+    return jumps, joins
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Bewegungsprotokoll auswerten")
     parser.add_argument("--day", default=datetime.now().strftime("%Y-%m-%d"))
@@ -56,14 +76,14 @@ def main() -> int:
     args = parser.parse_args()
 
     motion = os.path.join(STATE, f"motion-{args.day}.jsonl")
-    jumps: list[dict] = []
+    rows = list(read_jsonl(motion))
     events = collections.Counter()
     per_hour: collections.Counter = collections.Counter()
-    for entry in read_jsonl(motion):
+    for entry in rows:
         events[entry.get("type", "?")] += 1
-        if entry.get("type") in ("jump", "external_move"):
-            jumps.append(entry)
-            per_hour[entry["ts"][11:13]] += 1
+    jumps, joins = split_jumps(rows)
+    for entry in jumps:
+        per_hour[entry["ts"][11:13]] += 1
 
     starts = restarts(args.day)
     rcon_tp = [e for e in read_jsonl(os.path.join(STATE, "rcon.jsonl"))
@@ -87,6 +107,11 @@ def main() -> int:
                 print(f"  {ts}  {entry.get('delta', 0):.1f} Blöcke  {entry.get('from')} → {entry.get('to')}  (Server-Korrektur)")
     elif not args.jumps_only:
         print("\nKeine Sprünge im Protokoll.")
+    if joins:
+        print("\nJoins (Position 0,0,0 vor dem Laden, kein Sprung):")
+        for entry in joins[-10:]:
+            print(f"  {entry['ts'][11:19]}  {entry.get('delta', 0):.1f} Blöcke bis zur echten Position "
+                  f"{entry.get('to')}  ({entry.get('detail', '')})")
     return 0
 
 

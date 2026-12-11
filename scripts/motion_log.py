@@ -32,6 +32,17 @@ STATE = os.path.join(HERE, "..", "state")
 # sondern ein gesetzter Punkt (Server-Korrektur, Respawn, Reconnect, tp).
 SPEED_LIMIT = 9.0
 JUMP_THRESHOLD = 3.0  # absolute Untergrenze: kleine Sätze sind Sprint, kein Teleport
+ORIGIN_TOL = 0.01  # |x|<Tol und |y|<Tol und |z|<Tol = (0,0,0), also Welt lädt noch
+
+
+def at_origin(pos) -> bool:
+    """True, wenn /state noch den Platzhalter (0,0,0) meldet (F-031).
+
+    Der Client liefert beim Join für ein bis zwei Abtastungen `pos=[0,0,0]`
+    mit `detail="idle"`; die nächste echte Position wäre sonst ein „Sprung"
+    über hunderte Blöcke.
+    """
+    return len(pos) == 3 and all(abs(float(v)) < ORIGIN_TOL for v in pos)
 
 
 def stamp() -> str:
@@ -82,6 +93,14 @@ def collect(url: str, hz: float) -> None:
             continue
 
         x, y, z = state["pos"]
+        if at_origin((x, y, z)):
+            # Kein Messwert: (0,0,0) ist der Platzhalter vor dem Weltspawn (F-031).
+            if last is not None:
+                writer.write({"type": "join_origin", "from": [round(v, 2) for v in last],
+                              "detail": "Position (0,0,0) — Welt lädt noch, kein Sprung"})
+                last = None
+            time.sleep(period)
+            continue
         now = time.time()
         if lost_at is not None:
             entry = {"type": "back", "pos": [round(x, 2), round(y, 2), round(z, 2)],
