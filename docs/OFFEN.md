@@ -305,6 +305,22 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       ist damit noch nicht vermessen. Reihenfolge für den Client-Lauf: Spirale `650/30` → y−56 im gemessenen Fenster,
       dann horizontal nach Westen ~8–10 Blöcke bis unter den Pool, Decke erst *nach* Standplatz-Freigabe durchstoßen.
       Quelle: Nachtbau 12.12. 00:22.
+      **Stand 12.12. 00:55 — der Anmarsch zum Seeufer ist jetzt vermessen: die See-Oberkante liegt bei y−56, die Decke y−55…−53 ist durchgehend fest, und der Schachtfuß steht 1 Block neben einer Lavazelle.** Ohne Client per RCON
+      (`scripts/corridor_probe.py`, forceload, 1.071 Zellen x636…652 / z−496…−488 / y−59…−53, 115 s, 0× „not loaded",
+      `forceload query` danach → „No force loaded chunks"); Rohdaten `state/corridor-profile-2026-12-12.json`.
+      Ergebnis: **y−53, y−54 und y−55 sind im ganzen Fenster fest** (Decke); Lavasee liegt bei **y−56** (Quellen z. B.
+      z−493: x639…641, z−492: x639…642) und **y−57** (z−491: x639…652, z−490: x640…652, z−489: x641…652), darunter y−58.
+      **Wichtig: bei y−57 reicht der See bis x652 in den Zeilen z−491/−490 — also bis 1 Block an das Descent-Fenster
+      (x649…651 / z−494…−492) heran.** Die 783/783-feste Messung bleibt richtig (dort ist Stein), aber die Schachtwand
+      bei z−492 ist ab y−57 nur **1 Block** dick gegen eine Quelle `649/−57/−491` — nicht durchbrechen.
+      **Folge für den Guss (statt 10 Quellen am Ufer anzugraben):** Schacht nur bis **y−54** abteufen (Säule
+      `650/−53…−57/−493` ist durchgehend fest), dann Gang auf y−54/−53 nach Westen (alles Stein) und je Guss **eine
+      Deckenzelle y−55 über einer Quelle öffnen** (z. B. `641/−55/−493` → darunter `641/−56/−493` = L0) und von oben
+      den Eimer füllen. Lava läuft nicht nach oben, der Gang bleibt trocken. Verfügbare Deckelzellen über L0 bei y−56:
+      z−496 4×, z−495 2×, z−494 2×, z−493 3×, z−492 4×, z−491 5×, z−490 5× ⇒ **≥10 Füllungen ohne einen Tropfen im Gang**.
+      Die 10 Eimer werden nach oben getragen und der Rahmen an der Oberfläche gegossen (Ufer-Standplatz gibt es nicht:
+      **0 Luftzellen im Fenster**).
+      Quelle: Nachtbau 12.12. 00:55.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

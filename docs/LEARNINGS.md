@@ -2032,3 +2032,10 @@ Regel: bei fremden Client-IDs zuerst `devicecode` **beide** Endpunkte probieren 
 Account-Datei mitschreiben (`token_url`); ein Refresh-Token gilt nur bei dem Endpunkt, der es ausgestellt hat.
 Zweite Regel: eine Fehlermeldung, die „Invalid app registration“ sagt, meint die **App**, nicht den Token —
 MS-Refresh/XBL/XSTS können alle 200 sein und der Minecraft-Schritt trotzdem scheitern.
+
+## 2026-12-12 · `execute if block … run <befehl>` liefert kein „Test passed"
+Ein Zellraster, das auf „Test passed" prüft, aber `execute if block … run time query gametime` schickt,
+meldet **jede** Zelle als fest (Erfolgssignal ist „The time is …") — 1.071 Zellen sahen wie massiver Stein
+aus, obwohl dort der Lavasee liegt. Regel: für Blockaussagen `execute if block <x> <y> <z> <typ>` **ohne**
+`run …` verwenden; ein `run`-Zusatz nur, wenn zusätzlich „not loaded" erkannt werden muss — dann zählt
+**nicht-leere** Antwort als Treffer, nie der Text „Test passed".
