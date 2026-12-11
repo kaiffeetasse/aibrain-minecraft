@@ -66,6 +66,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `python3 scripts/mc_token.py --check` → ehrlich `ABGELAUFEN … refresh_token: NEIN` für den echten
       Account. **Ohne den einmaligen Device-Code-Login (`ms_login.py`, Mensch) gibt es keinen
       Refresh-Token** — bis dahin bleibt F-048 offen.
+      **Stand 11.12. 20:03 — der Client startet bei totem Token nicht mehr (Schleife beendet), F-048 bleibt P0:**
+      `scripts/launch_fabric.py` hat jetzt `resolve_account()` + `--check-account`: wird der Token von
+      `/minecraft/profile` mit 401 abgelehnt und ist nicht erneuerbar, endet der Start mit **Exit 3** und einer
+      Zeile mit dem Login-Befehl; die Unit hat `RestartPreventExitStatus=3`, damit systemd nicht alle 20 s neu startet.
+      **Belege (echter Lauf 20:03):** `python3 scripts/launch_fabric.py --check-account --account-file
+      ~/.secrets/aibrain-account.json` → `FEHLER: access_token … abgelaufen und nicht erneuerbar … ms_login.py`,
+      **exit 3**; `systemctl show aibrain-client -p ActiveState -p ExecMainStatus -p NRestarts` → `failed` / `3` / `0`;
+      Journal genau **eine** FEHLER-Zeile, danach kein `Connecting to mc.kai.gg` mehr. Der alte Prozess hatte
+      `Consumed 30min 17.722s CPU time, 1.1G memory peak` — die Reconnect-Schleife ist damit beendet.
+      4 Tests (`python3 -m unittest test_launch_account`) grün: toter Token blockiert, gültiger Token startet
+      trotz Refresh-Fehler, Netzfehler blockiert nicht, erfolgreicher Refresh wird durchgereicht.
+      **Weiterhin Mensch nötig (drei Wege geprüft, alle Sackgassen):** (a) Device-Code (`ms_login.py`);
+      (b) der MS-Refresh-Token der Web-App (`~/aibrain-web-release/data/ms-accounts.json`, Schlüssel `pending-ms`)
+      erneuert sich zwar (**MS ok**), der Minecraft-Schritt antwortet aber `HTTP 403 Invalid app registration`
+      (Token an die Azure-App der Web-App gebunden) — mit der öffentlichen Xbox-Client-ID kommt
+      `AADSTS70000 … issued for a different client id`; (c) kein Launcher-Konto auf htpc (`~/.minecraft` und
+      PrismLauncher fehlen). Der `superanii`-Eintrag der Web-App hat `refreshToken: ""` (Token dort
+      `expiresAt` 11.12. 17:30, also ebenfalls abgelaufen).
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

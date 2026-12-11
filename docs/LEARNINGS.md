@@ -3,6 +3,18 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-11 · Ein toter Token gehört nicht in den Start — sonst 20-s-Schleife statt Fehler
+
+- **Erkenntnis:** `launch_fabric.py` warnte bei nicht erneuerbarem Token und startete trotzdem; der Client
+  verband sich 40 Minuten lang alle 20 s mit 401 (Serverlog nur „Disconnected"), der Prozess hatte
+  `30min 17s` CPU und `1,1 GB` Peak — und im Journal stand keine Zeile, die den Grund nennt. Jetzt prüft
+  `resolve_account()` den Token gegen `/minecraft/profile`; harter 401 → Exit 3 + `ms_login.py`-Hinweis,
+  `RestartPreventExitStatus=3` beendet die Schleife (1 Zeile, Unit `failed`). Netzfehler blockieren nicht.
+- **Regel:** Ein Dienst, der mit einem nachweislich ungültigen Credential startet, versteckt den Fehler
+  teuer. Credential vor dem Start prüfen, bei hartem 401 **nicht** starten (eigener Exit-Code +
+  `RestartPreventExitStatus`), aber Netzfehler dürfen den Start nicht verhindern (sonst startet nichts
+  mehr, wenn der Prüf-Endpunkt kurz weg ist).
+
 ## 2026-12-11 · Ein Reconnect-Loop ist erst ein Token-Problem, dann ein Mod-Problem
 
 - **Erkenntnis:** nach dem Jar-Deploy (19:21:52) verband sich der Client alle 20 s neu, Serverlog nur

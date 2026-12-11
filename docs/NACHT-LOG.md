@@ -1461,3 +1461,31 @@ Menschen (`~/.local/venvs/mclogin/bin/python scripts/ms_login.py`); danach genü
 alle weiteren Abläufe erneuern sich selbst. F-045/F-046 bleiben ohne Live-Beweis (kein Client im Spiel),
 F-044 (tiefer Lavasee) unangetastet. Kein `bauabnahme`/`task_review` — es wurde nichts gebaut.
 Neustarts in diesem Lauf: 0. Kein Bauauftrag abgeschlossen.
+
+## 20:00–20:10 · Kein Bau möglich (F-048 P0) — Reconnect-Schleife gestoppt, drei Token-Wege als Sackgasse belegt
+
+**Ist-Zustand (HTTP/Journal):** `/state` `{"inGame":false,"detail":"no player (menu or connecting)"}`,
+`/inventory` `no player`; Journal im 20-s-Reconnect (`Connecting to mc.kai.gg`), `mc_token.py --check` →
+`ABGELAUFEN … refresh_token: NEIN`. Damit kein `/goto`, `/mine`, `/place` und **keine** RCON-Weltbeweise:
+F-045/F-046 (Guss) und F-044 (tiefer See) bleiben unangetastet offen.
+
+**Refresh-Token gesucht, drei Wege geprüft — alle Sackgassen (echte HTTP-Antworten):** (a) Web-App-Daten
+`~/aibrain-web-release/data/ms-accounts.json`, Schlüssel `pending-ms`: MS-Refresh **ok** (Token gültig,
+neuer refresh_token da), aber `login_with_xbox` → `HTTP 403 Invalid app registration`; derselbe
+Refresh-Token mit der öffentlichen Xbox-Client-ID → `AADSTS70000 … issued for a different client id`.
+(b) Schlüssel `superanii`: `refreshToken: ""`, accessToken `expiresAt` 11.12. 17:30 (abgelaufen).
+(c) kein Launcher-Konto auf htpc (`~/.minecraft`, PrismLauncher fehlen). → Der Mensch muss einmal
+`~/.local/venvs/mclogin/bin/python scripts/ms_login.py` laufen lassen.
+
+**Umgesetzt (statt untätig zu warten):** `scripts/launch_fabric.py` hat `resolve_account()` und
+`--check-account`; ein nachweislich toter Token beendet den Start mit **Exit 3** und dem Login-Befehl,
+die Unit hat `RestartPreventExitStatus=3`. **Belege:** `--check-account` → `exit 3` +
+`FEHLER: access_token … abgelaufen und nicht erneuerbar … ms_login.py`; `systemctl show` →
+`ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`; Journal genau **eine** Zeile, danach keine
+Verbindungsversuche. Der alte Prozess hatte `Consumed 30min 17.722s CPU time, 1.1G memory peak` —
+die Schleife kostete also real Rechenzeit. `python3 -m unittest test_launch_account` → 4/4 ok,
+`scripts/check.sh --quick` → Exit 0, `ruff --select F` → „All checks passed!".
+
+**Ehrlich:** kein Bauauftrag, kein `bauabnahme`/`task_review` (nichts gebaut, Client nie im Spiel).
+Der Dienst steht jetzt bewusst auf `failed`, bis der Login erneuert und `sudo systemctl restart
+aibrain-client` ausgeführt wird — ein „active" mit Reconnect-Spam wäre gelogen. Neustarts in diesem Lauf: 1.

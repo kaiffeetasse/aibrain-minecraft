@@ -94,6 +94,44 @@ def find_free_display(limit: int = 40) -> tuple[str, subprocess.Popen] | None:
     return None
 
 
+class AccountBlocked(RuntimeError):
+    """access_token nachweislich abgelaufen und nicht erneuerbar (F-048)."""
+
+
+def resolve_account(path, ensure=None, profile_fn=None):
+    """F-048: Token vor dem Start prüfen und bei totem Token ehrlich abbrechen.
+
+    ``ensure_account`` erneuert per refresh_token. Klappt das nicht, wird der
+    vorhandene Token gegen ``/minecraft/profile`` geprüft: gültig → Start wie
+    bisher, nachweislich abgelehnt → ``AccountBlocked`` (Exit 3). Sonst startet
+    der Client mit einem toten Token und verbindet sich endlos neu — im
+    Serverlog nur ``Disconnected``, ohne Fehlermeldung (F-017).
+    """
+    from mc_token import TokenError, ensure_account, load, profile
+
+    path = Path(path).expanduser()
+    account = load(path)
+    ensure = ensure or ensure_account
+    profile_fn = profile_fn or profile
+    try:
+        return ensure(path)
+    except TokenError as error:
+        try:
+            who = profile_fn(account.get("access_token") or "")
+        except TokenError as net_error:
+            print(f"WARNUNG: Token-Prüfung ohne Netz nicht möglich ({net_error}) — Start mit vorhandenem Token.")
+            return account
+        if who is not None:
+            print(f"WARNUNG: Token-Erneuerung fehlgeschlagen ({error}) — vorhandener Token ist noch gültig.")
+            return account
+        raise AccountBlocked(
+            f"access_token in {path} ist abgelaufen und nicht erneuerbar ({error}). "
+            "Der Client startet deshalb nicht (sonst 20-s-Reconnect-Schleife, Serverlog nur "
+            "'Disconnected'). Neu einloggen: ~/.local/venvs/mclogin/bin/python scripts/ms_login.py "
+            "(Device-Code, Mensch nötig), danach: sudo systemctl restart aibrain-client"
+        ) from error
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default="connector")
@@ -119,7 +157,24 @@ def main() -> int:
         default="",
         help="JSON mit {name, uuid, access_token} (z. B. ~/.secrets/mc-account.json); ohne: offline, accessToken 0",
     )
+    parser.add_argument(
+        "--check-account",
+        action="store_true",
+        help="nur den Token prüfen (Exit 3 = abgelaufen/nicht erneuerbar), kein Java-Start",
+    )
     args = parser.parse_args()
+
+    if args.check_account:
+        if not args.account_file:
+            print("FEHLER: --check-account braucht --account-file")
+            return 2
+        try:
+            account = resolve_account(args.account_file)
+        except AccountBlocked as blocked:
+            print(f"FEHLER: {blocked}")
+            return 3
+        print(f"OK: {account.get('name')} — access_token gültig")
+        return 0
 
     if port_in_use(args.port, args.bind):
         raise SystemExit(
@@ -189,12 +244,10 @@ def main() -> int:
         # refresh_token erneuern — sonst verbindet der Client endlos mit einem
         # abgelaufenen Token ("Disconnected" im Serverlog, keine Fehlermeldung).
         try:
-            from mc_token import TokenError, ensure_account
-
-            ensure_account(Path(args.account_file).expanduser())
-        except TokenError as error:
-            print(f"WARNUNG: Token nicht erneuerbar ({error}) — Start mit dem vorhandenen Token.")
-        account = json.loads(Path(args.account_file).expanduser().read_text())
+            account = resolve_account(args.account_file)
+        except AccountBlocked as blocked:
+            print(f"FEHLER: {blocked}")
+            return 3
         if not account.get("access_token"):
             raise SystemExit(f"{args.account_file}: kein access_token")
         username = account.get("name") or username
