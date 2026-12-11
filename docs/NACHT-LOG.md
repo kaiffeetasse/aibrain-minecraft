@@ -1175,6 +1175,7 @@ y 57 → 58 → 59 → 60 → 61 → 62 → 63. Serverchat gesendet (`ok:true`).
 
 **Ehrlich:** 6 Steinzellen abgebaut, `cobblestone` 16 → 16 (keine Item-Entity im 32er-Radius,
 F-037-Klasse); `mud` 22 → 34 eingesammelt. Treppe ist 1 Block breit ohne Geländer (P2); der alte
-Schacht `x701/z−435` bleibt daneben offen. Haus-Review in diesem Lauf nicht nötig (kein Haus-Block
-angefasst); `/goto`-Weg vom Haus in den Tunnel grub wie bei F-035 die Südwand — beide Zellen
-`679/64–65/-488` blieben in diesem Lauf unangetastet (16:56 gesetzt, nicht erneut geprüft).
+Schacht `x701/z−435` bleibt daneben offen. **F-035 erneut bestätigt:** der `/goto` vom Haus in den
+Tunnel hob die Südwandzellen `679/64/-488` + `679/65/-488` wieder aus (RCON `air` → *Test passed*);
+beide 17:19 per `/place` als `minecraft:jungle_planks` zurückgesetzt (RCON *Test passed*),
+`bauabnahme` danach wieder nur „Fenster south 0" (F-009) und „Bett fehlt" (F-014) rot.
