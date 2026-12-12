@@ -36,6 +36,11 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
 
 - **Wichtig:** `/inventory` der Mod ist unzuverlässig (zeigte 3 Planks als 1, Cobblestone als 0).
   Wahrheit nur per RCON `data get entity SuperAnii Inventory`.
+- **Wichtig (13.12. 01:00, F-106):** die Tisch-Kette (`/hotbar` → `/use` → `/craft` am Tisch) ist im Dev-Stack **live belegt**
+  (4 `birch_planks` → `crafting_table`, RCON Slot 6; `/hotbar?item=&slot=0` → `SelectedItem` = `crafting_table`;
+  `/use` → `screen=CraftingScreen`; `/craft?item=minecraft:wooden_pickaxe` → `{"ok":true,"placed":5}`, RCON `wooden_pickaxe: 1`).
+  `ensure_table()` holt den Tisch jetzt per `/hotbar` (nicht `/hold`, das sieht nur Hotbar 0..8) und nimmt die Position aus dem
+  **`/scan`**, weil `/place` in dieser Welt eine Zelle zu tief setzt und dabei `ok:false` meldet — die Antwort ist kein Beweis.
 - **Wichtig:** auch das **Hand-Item** kann client-/serverseitig auseinanderlaufen. Vor jedem `/mine`
   mit Werkzeugpflicht: RCON `data get entity SuperAnii SelectedItem` prüfen, sonst droppt der Block
   nichts (07:1x: 2× coal_ore verpufft, weil serverseitig Planks in der Hand lagen).

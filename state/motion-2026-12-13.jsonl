@@ -163,3 +163,272 @@
 {"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:16.494"}
 {"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:17.001"}
 {"type": "lost", "error": "[Errno 104] Connection reset by peer", "ts": "2026-12-13T00:04:17.521"}
+{"type": "back", "pos": [-16.54, 73.0, -11.47], "away_s": 2540.75, "delta_since_lost": 23.88, "note": "Position nach Unterbrechung gesprungen — Reconnect oder Korrektur", "ts": "2026-12-13T00:46:38.277"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:38.784"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:39.312"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:39.829"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:40.355"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:40.859"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:41.364"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:41.867"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:42.371"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:42.875"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:43.379"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:43.882"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:44.384"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:44.890"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:45.393"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:45.898"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:46.402"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:46.910"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:47.413"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:47.917"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:48.420"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:48.923"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:49.427"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:49.930"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:50.434"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:50.937"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:51.439"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:51.942"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:52.445"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:52.948"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:53.451"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:53.956"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:54.462"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:54.964"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:55.467"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:55.972"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:56.477"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:56.982"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:57.484"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:57.986"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:58.492"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:58.994"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:46:59.497"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:00.001"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:00.506"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:01.008"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:01.511"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:02.014"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:02.517"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:03.021"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:03.524"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:04.031"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:04.535"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:05.037"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:05.540"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:06.046"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:06.549"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:07.054"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:07.558"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:08.063"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:08.567"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:09.069"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:09.575"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:10.082"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:10.584"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:11.087"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:11.589"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:12.096"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:12.600"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:13.103"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:13.606"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:14.109"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:14.639"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:15.149"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:15.663"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:16.167"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:16.716"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:17.218"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:17.753"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:18.258"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:18.763"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:19.279"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": 90.5, "path": 0, "detail": "idle", "ts": "2026-12-13T00:47:19.787"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:20.382"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:20.886"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:21.389"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:21.891"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:22.397"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:22.903"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:23.406"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:23.908"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:24.410"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:24.914"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:25.416"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:25.919"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:26.421"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:26.923"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:27.425"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:27.927"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:28.429"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:28.932"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:29.434"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:29.938"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:30.445"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:30.947"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:31.449"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:31.956"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:32.461"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:32.970"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:33.476"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:33.978"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:34.480"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:34.983"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:35.485"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:35.987"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:36.489"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:36.991"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:37.493"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:37.996"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:38.498"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:39.002"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:39.507"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:40.063"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:40.566"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13: held item is not a block", "ts": "2026-12-13T00:47:41.068"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:41.744"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:42.250"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:42.752"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:43.254"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:43.756"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:44.259"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:44.762"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:45.265"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:45.771"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:46.273"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:46.781"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:47.285"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:47.789"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:48.292"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:48.795"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:49.372"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:49.874"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:50.376"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:50.878"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:51.386"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:51.887"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:52.389"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:52.894"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:53.396"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:53.898"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "failed to place at -17,73,-13 (dort: minecraft:air)", "ts": "2026-12-13T00:47:54.400"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:54.902"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:55.406"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:55.908"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:56.410"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:56.912"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:57.414"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:57.916"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:58.418"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:58.920"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:59.422"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:47:59.924"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:00.425"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:00.928"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:01.432"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:01.934"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:02.436"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:02.941"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:03.448"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:03.953"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:04.457"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:04.960"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:05.462"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:05.964"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:06.469"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:06.972"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:07.474"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:07.976"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:08.479"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:08.984"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:09.486"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:09.988"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:10.490"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:10.992"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:11.494"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:11.996"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:12.497"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:12.999"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:13.502"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:14.004"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:14.507"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:15.009"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:15.511"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:16.013"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:16.515"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:17.017"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:17.518"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:18.020"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:18.526"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:19.028"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:19.530"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:20.032"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:20.534"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:21.036"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:21.538"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:22.040"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:22.542"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:23.044"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:23.546"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:24.048"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:24.551"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:25.054"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:25.558"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:26.059"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:26.565"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:27.067"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:27.569"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:28.071"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:28.574"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:29.076"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:29.585"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:30.089"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:30.592"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:31.094"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:31.595"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:32.102"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:32.604"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:33.106"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:33.608"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:34.109"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:34.611"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:35.114"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:35.616"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:36.118"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:36.621"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:37.123"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:37.625"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:38.128"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:38.629"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:39.132"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:39.634"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:40.136"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:40.644"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:41.146"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:41.648"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:42.149"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:42.651"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:43.153"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:43.655"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:44.157"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:44.659"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:45.161"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:45.663"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:46.167"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:46.668"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:47.170"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:47.672"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:48.175"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:48.678"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:49.183"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:49.685"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:50.187"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:50.688"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:51.190"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:51.692"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:52.194"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:52.696"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:53.201"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:53.703"}

@@ -186,19 +186,28 @@ def ensure_table() -> tuple[int, int, int] | None:
         return spot[0], spot[1], spot[2]
     if count("minecraft:crafting_table") == 0 and not craft("minecraft:crafting_table"):
         return None
-    held = call("/hold", item="minecraft:crafting_table")
+    # F-106: /hold sieht nur die Hotbar 0..8, der gecraftete Tisch liegt aber im
+    # Rucksack → /hold antwortete "item nicht im Hotbar" und der Lauf meldete
+    # "kein Tisch", obwohl der Tisch im Inventar lag. Erst per /hotbar holen.
+    moved = call("/hotbar", item="minecraft:crafting_table", slot=0)
+    held = call("/hold", item="minecraft:crafting_table") if moved.get("ok") else moved
     if not held.get("ok"):
+        print(f"[table] nicht in die Hand zu bekommen: {held.get('detail')}", flush=True)
         return None
     pos = block_pos()
     for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        placed = call("/place", x=pos[0] + dx, y=pos[1], z=pos[2] + dz)
-        if placed.get("ok"):
-            time.sleep(0.8)
-            nearby = call("/scan", block="minecraft:crafting_table", radius=4, limit=1)
-            if nearby.get("pos"):
-                spot = nearby["pos"][0]
-                print(f"[table] steht bei {spot[0]},{spot[1]},{spot[2]}", flush=True)
-                return spot[0], spot[1], spot[2]
+        target = [pos[0] + dx, pos[1], pos[2] + dz]
+        placed = call("/place", x=target[0], y=target[1], z=target[2])
+        time.sleep(0.6)
+        # F-106: /place kann trotz ok:false einen Block gesetzt haben (in dieser
+        # Welt eine Zelle tiefer) — der Scan ist die Wahrheit, nicht die Antwort.
+        nearby = call("/scan", block="minecraft:crafting_table", radius=4, limit=1)
+        if nearby.get("pos"):
+            spot = nearby["pos"][0]
+            print(f"[table] steht bei {spot[0]},{spot[1]},{spot[2]}"
+                  f" (place ok={placed.get('ok')} target={target})", flush=True)
+            return spot[0], spot[1], spot[2]
+        print(f"[table] place {target}: {placed.get('detail')}", flush=True)
     return None
 
 

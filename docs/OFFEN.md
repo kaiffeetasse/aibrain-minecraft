@@ -40,6 +40,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-106** (P1) **Die Pickel-Kette scheiterte an zwei Schnittstellen: `ensure_table()` rief `/hold` für ein Item, das im Rucksack lag („item nicht im Hotbar" → „kein Tisch"), und `/place` setzte den Tisch eine Zelle zu tief und meldete dabei `ok:false` — der Tisch war also in der Welt, das Skript sah aber einen Fehlschlag.**
+      Befund 13.12. 00:47–00:59 (echter Lauf, Dev-Stack `127.0.0.1:25566`, Client offline auf `:18799`):
+      `python3 scripts/toolchain.py --pickaxe` → 3× `birch_planks` (2→14), `/craft?item=minecraft:crafting_table` **ok**,
+      dann **`[pickaxe] kein Tisch` / `FAIL: keine Pickaxe`** nach 6 s. RCON-Inventar direkt danach: **kein `crafting_table`**
+      (Desync, erst der zweite Craft landete in Slot 6); `curl /hold?item=minecraft:crafting_table` → **`{"ok":false,"detail":"item nicht im Hotbar"}`**,
+      und der Place-Versuch endete als `state.detail` = „failed to place at -17,73,-13: held item is not a block".
+      **Zweiter, echter Mod-Fund:** `/place?x=-17&y=73&z=-13` → **`ok:false`**, aber RCON
+      `execute if block -17 72 -13 minecraft:crafting_table` → **Test passed**, `-17 73 -13` → **Test failed** ⇒ der Block steht **eine Zelle tiefer** als beauftragt (`supportHit()` `Direction.UP` auf `target.below()`), und die Antwort nennt diesen Fehlschlag.
+      **Fix (Skript, 01:00):** `ensure_table()` holt den Tisch erst per **`/hotbar?item=&slot=0`** in die Hotbar (Fallback `/hold`), und prüft nach jedem `/place` per **`/scan`**, wo der Tisch wirklich steht — die Position aus dem Scan wird zurückgegeben, `ok:false` wird nur protokolliert.
+      **Belege (echte Läufe):** manuelle Kette im Dev-Stack bewies die Fähigkeit: `/hotbar?item=minecraft:crafting_table&slot=0` → `{"ok":true,"slot":6,"moved":false}`, RCON `SelectedItem` = **`crafting_table`**;
+      `/use?x=-17&y=72&z=-13` → `{"ok":true}`, `/state.screen` = **`CraftingScreen`**; `/craft?item=minecraft:wooden_pickaxe` → `{"ok":true,"placed":5}`,
+      `/craft/status` = `made:1, "1x minecraft:wooden_pickaxe"`; **RCON-Inventar** →
+      `[{count: 1, Slot: 6b, id: "minecraft:wooden_pickaxe"}, {count: 2, Slot: 7b, id: "minecraft:stick"}, {count: 3, Slot: 8b, id: "minecraft:birch_planks"}]`.
+      Nach dem Fix: `toolchain.py --pickaxe` → `OK: Pickaxe vorhanden` (Exit 0), `--port 18999` → Gate-Zeile + **Exit 3**.
+      **Ehrlich offen:** (a) der **Place-Unterschied von einer Zelle** ist im Mod nicht behoben (nur im Skript umgangen) — bei Haus/Dach trifft jede `/place`-Zelle potenziell y−1, das muss als eigener Mod-Fix kommen (Hypothese: `supportHit()` + Vanilla-`useItemOn` in 26.4 setzt auf die getroffene Zelle, nicht auf `above()`);
+      (b) der **volle** Kaltstart (Baum → Pickel) ist noch nicht durch das gepatchte Skript gelaufen, weil der Pickel jetzt im Inventar liegt.
+      Quelle: Nachtbau 13.12. 01:00.
+
 - [ ] **F-103** (P1) **`scripts/toolchain.py` hatte den Prod-Port fest verdrahtet (`BASE = http://127.0.0.1:18799`) und prüfte die Verbindung nicht: im Dev-Stack (`:18800`) lief es 280 s blind — `state()` gab `{}` zurück, der Bot „lief“ von `[0,64,0]` aus vier Etappen und meldete „kein Holz gefunden“, obwohl 883 `birch_log` zwei Blöcke entfernt standen.**
       Befund 13.12. 00:20–00:24 (echter Lauf, Dev-Client offline auf `:18800`): `python3 scripts/toolchain.py --pickaxe`
       → nur `[wood] Etappe 1/24 … 4/24`, Position `4.5/81/−3.5` unverändert, Inventar leer; `/state` auf `:18799`
@@ -202,6 +220,13 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `/craft?item=minecraft:stick` (RCON 4 Sticks, `/craft/status` made:1) — 2×2-Rezepte laufen live über Container-Klicks.
       **Offen bleibt nur der Tisch-Zweig:** `tool_prep.py --execute` (Steinpickel am `crafting_table`) ist ungetestet, und
       ein Tisch existiert in der Dev-Welt nicht (muss aus 4 Planks gecraftet + gesetzt werden). Quelle: Nachtbau 13.12. 00:44.
+      **13.12. 01:00 — Tisch-Zweig jetzt live belegt (der letzte offene Teil von F-099):** im Dev-Stack
+      `crafting_table` aus 4 `birch_planks` gecraftet (RCON Slot 6), `/hotbar?item=…&slot=0` → `SelectedItem` = `crafting_table`,
+      `execute if block -17 72 -13 minecraft:crafting_table` → **Test passed** (Platzierung landete 1 Zelle tiefer, F-106),
+      `/use` → `/state.screen` = **`CraftingScreen`**, `/craft?item=minecraft:wooden_pickaxe` → `{"ok":true,"placed":5}`,
+      RCON-Inventar **`wooden_pickaxe: 1`** (+2 `stick`, 3 `birch_planks`). Damit laufen 2×2- **und** 3×3-Rezepte über echte
+      Container-Klicks. **Weiter offen an F-099:** `tool_prep.py --execute` selbst (Steinpickel-Bedarf) ist nicht gelaufen —
+      dafür fehlt Stein in der Dev-Welt (Holzpickel steht jetzt, Schacht/Graben wäre der nächste Schritt).
 
 - [ ] **F-098** (P1) **Der Grab-Ausführer `portal_dig.py` kannte keinen Werkzeug-Vorrat: er stoppte erst, *nachdem* der Pickel bei Schaden ≥120 angekommen war — für die 239 Zellen braucht es aber ≥262 Hiebe (2 frische Steinpickel), sonst steht der Bot mitten im Schacht ohne Hacke (F-058).**
       Befund 12.12. 22:31 (Code-Lesen, Client aus — F-048): `mine_cell` prüft vor jedem `/mine` das Hand-Item,

@@ -3265,3 +3265,32 @@ microsoft.com/link eingeben, `./scripts/login_watch.sh`). Kein Block in der echt
 Das Jar lädt beim nächsten Prod-Start mit. Client danach gestoppt, Dev-Container läuft weiter.
 **Offen:** F-048 (Mensch), F-099 (Tisch-Zweig), F-098/F-096/F-095 (Graben), F-092/F-088 (Guss), F-064/F-063 (Bett), F-057,
 F-056/F-051/F-052, F-045/F-046/F-047, F-027, F-103 (übrige Skripte mit festem 18799), F-014/F-009/F-010.
+
+## 13.12. 00:45–01:05 — F-106: die Tisch-Kette lief nicht (Rucksack vs Hotbar + `/place` eine Zelle zu tief)
+
+**Ist-Zustand:** `aibrain-client.service` **failed** (F-048, Microsoft-Login = Mensch), `/state` :18799 tot.
+Dev-Container `aibrain-mc` healthy (26.4, RCON 25576), Client **offline neu gestartet**:
+`PYTHONPATH= python3 scripts/launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii --port 18799`
+→ `/state` **`inGame:true`**, `pos [-16.54,73.00,-11.47]`, `health 20`; RCON `list` → „1 of a max of 20 players online: SuperAnii"
+(beide Zeugen, mit allen drei Zugangsdaten aus `./.env`).
+
+**F-106 (P1, Skript behoben, Mod-Ursache offen):**
+`scripts/toolchain.py --pickaxe` → 3× Planks (2→14), `/craft crafting_table` **ok**, dann **„[pickaxe] kein Tisch"** in 6 s.
+Diagnose live: `/hold?item=minecraft:crafting_table` → **„item nicht im Hotbar"** (Item lag im Rucksack, `/hold` sieht nur 0..8);
+der anschließende `/place` meldete nur „held item is not a block". Nach dem Craft war der Tisch client-seitig kurz **weg**
+(RCON-Inventar ohne `crafting_table`), der zweite `/craft` legte ihn in **Slot 6**.
+**Zweiter Fund (Mod):** `/place -17/73/-13` → `ok:false`, RCON aber `execute if block -17 72 -13 minecraft:crafting_table` → **Test passed**,
+`-17 73 -13` → **Test failed** ⇒ der Block steht **eine Zelle tiefer** als beauftragt (Skript-Konsequenz: Position nie aus der
+Platz-Antwort ableiten, immer per `/scan` nachsehen).
+
+**Live-Belege der Fähigkeit (echter Lauf, Dev-Stack):** `/hotbar?item=minecraft:crafting_table&slot=0` → `{"ok":true,"slot":6,"moved":false}`,
+RCON `SelectedItem` = `crafting_table`; `/use` → `{"ok":true}`, `/state.screen` = **`CraftingScreen`**;
+`/craft?item=minecraft:wooden_pickaxe` → `{"ok":true,"placed":5}`, `/craft/status` `made:1`;
+**RCON** `data get entity SuperAnii Inventory` → `[{count: 1, Slot: 6b, id: "minecraft:wooden_pickaxe"}, {count: 2, Slot: 7b, id: "minecraft:stick"}, {count: 3, Slot: 8b, id: "minecraft:birch_planks"}]`.
+Nach dem Fix: `toolchain.py --pickaxe` → `OK: Pickaxe vorhanden` (Exit 0), `--port 18999` → Gate-Zeile + **Exit 3**.
+
+**Ehrlich:** die **echte** Welt (Haus/Farm/Portal) blieb unberührt — kein Block dort gesetzt, kein Baufortschritt; alles hängt an
+F-048 (Mensch: `./scripts/login_watch.sh` → Code auf microsoft.com/link). Offen bleiben: der **Mod-Fix** für die y−1-Platzierung
+(F-106a), `tool_prep.py --execute` (F-099, braucht Stein im Dev-Stack), F-098/F-096/F-095 (Graben), F-092/F-088 (Guss),
+F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-103 (übrige Skripte mit festem 18799), F-014/F-009/F-010.
+Client läuft weiter (PID aus diesem Lauf), Dev-Container läuft weiter.
