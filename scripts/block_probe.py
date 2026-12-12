@@ -43,8 +43,6 @@ TAG_CASCADE: tuple[tuple[str, tuple[str, ...]], ...] = (
              + ("stripped_oak_log",)),
     ("leaves", tuple(f"{w}_leaves" for w in WOODS) + ("azalea_leaves", "flowering_azalea_leaves")),
     ("base_stone_overworld", ("deepslate", "stone", "granite", "diorite", "andesite", "tuff")),
-    ("dirt", ("grass_block", "dirt", "coarse_dirt", "rooted_dirt", "podzol", "mycelium",
-              "moss_block", "mud", "muddy_mangrove_roots")),
     ("sand", ("sand", "red_sand", "suspicious_sand")),
     ("crops", ("wheat", "carrots", "potatoes", "beetroots", "torchflower_crop",
                "pitcher_crop", "melon_stem", "pumpkin_stem")),
@@ -64,6 +62,16 @@ TAG_CASCADE: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("doors", tuple(f"{w}_door" for w in WOODS) + ("iron_door",)),
     ("trapdoors", tuple(f"{w}_trapdoor" for w in WOODS) + ("iron_trapdoor",)),
     ("signs", tuple(f"{w}_sign" for w in WOODS)),
+)
+
+# Member lists probed directly, without a tag: the server's tags are not proof.
+# Measured 12.12.: `#minecraft:dirt` is a valid tag here (no "Unknown block tag")
+# but does NOT match `minecraft:grass_block`, so the tag cascade said "no match"
+# and a grass block came back as `id: null` (F-068). Direct block tests are the
+# only identity that holds — grass_block first because it is the common surface.
+MEMBER_CASCADE: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("dirt", ("grass_block", "dirt", "coarse_dirt", "rooted_dirt", "podzol", "mycelium",
+              "moss_block", "mud", "muddy_mangrove_roots")),
 )
 
 # Blocks without a useful tag — checked when no tag matched.
@@ -176,11 +184,23 @@ def identify(session: Session, pos: tuple[int, int, int]) -> dict:
             continue
         hits = [m for m in members
                 if probe(session, x, y, z, f"minecraft:{m}")[0]]
+        if not hits:
+            # A tag that matches but whose members all say no means the member
+            # list is incomplete — that is an error, not "unknown block".
+            result["errors"].append(f"#minecraft:{tag} matched, kein Mitglied benannt")
         result.update(family=tag, tag=f"#minecraft:{tag}", matches=hits,
                       id=hits[0] if hits else None, uncertain=not hits)
         if hits:
             result["id"] = hits[0]
         return result
+
+    for family, members in MEMBER_CASCADE:
+        hits = [m for m in members
+                if probe(session, x, y, z, f"minecraft:{m}")[0]]
+        if hits:
+            result.update(id=hits[0], family=family, tag=None, matches=hits,
+                          uncertain=False)
+            return result
 
     hits = [m for m in EXPLICIT if probe(session, x, y, z, f"minecraft:{m}")[0]]
     if hits:

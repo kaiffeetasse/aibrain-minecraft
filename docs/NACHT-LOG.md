@@ -2322,3 +2322,16 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen), F-063/F-014 (Bett), F-058, F-057,
   F-056/F-050–F-052, F-045–F-047, F-053, F-068/F-069, F-070.
   **Kein Block gesetzt, nichts gebaut.** Lock wird freigegeben.
+
+## 13:15–13:20 — Client weiter tot (F-048); F-068 geschlossen: `block_probe` benennt Grasblöcke wieder
+- **Live (echte Läufe 13:16):** `curl :18799/state` + `/inventory` → Exit 7 (kein Prozess); `systemctl show aibrain-client`
+  → `failed`/`ExecMainStatus=3`/`NRestarts=0`; `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  RCON `list` → 0 Spieler. Kein `/goto`/`/mine`/`/place` ⇒ **kein Bauen möglich** (Mensch: einmal `python3 scripts/ms_login.py`).
+  Git: `Already up to date.`
+- **F-068 erledigt (RCON):** Ursache war der Tag, nicht die Mitgliederliste — `execute if block 672 63 -478 #minecraft:dirt
+  run time query gametime` → **leer** (gültiger Tag, der nicht trifft), `… minecraft:grass_block` → *Test passed*.
+  `scripts/block_probe.py`: Dirt aus `TAG_CASCADE` entfernt, als `MEMBER_CASCADE` (direkte Blocktests, Gras zuerst) geführt;
+  Tag-Treffer ohne benennbares Mitglied ist jetzt ein **Fehler**. Beleg: `block_probe.py --at 672,63,-478` → `id: grass_block`,
+  `family: dirt`, `uncertain: false`, Exit 0; 9 Unit-Tests OK; `check.sh --quick` → `[check] OK`.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen), F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052,
+  F-045–F-047, F-053, F-069, F-070. **Kein Block gesetzt, nichts gebaut.**

@@ -2191,3 +2191,9 @@ absolute. `execute if block <zelle> #minecraft:replaceable` ist ein Prädikat �
 `route_mask` liest Wasser auf y62/y63; `608/−363` hat seine Quelle auf **y64** (y63 fest) und fehlte deshalb im
 „5 nass"-Befund (F-069). Wer Oberfläche und Nässe in einem Durchgang braucht: erst Bodenhöhe bestimmen, dann Wasser
 in einem Fenster um diese Höhe prüfen — nicht mit einer Konstante.
+
+## 2026-12-12 · Server-Tags sind kein Identitätsbeweis — `#minecraft:dirt` ist gültig und trifft trotzdem keinen Grasblock
+`block_probe` stützte die Blocknamen auf Tag-Mitgliederlisten; `execute if block 672 63 -478 minecraft:grass_block` → *Test passed*,
+`… #minecraft:dirt` → **leer** (kein Fehler, also ein gültiger Tag, der nicht trifft) ⇒ Grasblock kam als `id: null` zurück (F-068).
+Regel: unbekannte Blöcke zusätzlich über eine **direkte** Mitgliederliste (`MEMBER_CASCADE`) testen, und ein Tag-Treffer ohne
+benennbares Mitglied ist ein **Fehler** („kein Mitglied benannt"), nie ein unbekannter Block.

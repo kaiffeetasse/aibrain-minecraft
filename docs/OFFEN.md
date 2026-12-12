@@ -108,7 +108,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **12** (78 im Inventar, F-058). Und: der Weg ist **weiter nicht gegangen** (Client fehlt, F-048) —
       F-064 bleibt offen. Quelle: Nachtbau 12.12. 13:10.
 
-- [ ] **F-068** (P2) **`block_probe.py` kann `minecraft:grass_block` nicht benennen — die Zelle gilt als `uncertain`/`null`, obwohl RCON sie eindeutig als Grasblock liest.**
+- [x] **F-068** (P2) **`block_probe.py` kann `minecraft:grass_block` nicht benennen — die Zelle gilt als `uncertain`/`null`, obwohl RCON sie eindeutig als Grasblock liest.**
       Befund 12.12. 12:50: `python3 scripts/block_probe.py --at 672,63,-478` → `id: null`, `uncertain: true`,
       `errors: []`; RCON `execute if block 672 63 -478 minecraft:grass_block` → *Test passed*
       (dieselbe Zelle ist auch **nicht** `#minecraft:replaceable`, also fester Boden).
@@ -118,6 +118,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `#minecraft:dirt`-Kaskade bzw. EXPLICIT-Liste aufnehmen und einen Test dafür schreiben.
       **Beweis:** `block_probe.py --at 672,63,-478` → `id: minecraft:grass_block`, `uncertain: false`.
       Quelle: Nachtbau 12.12. 12:55.
+      **Erledigt 12.12. 13:17 — Ursache war der Tag selbst, nicht die Liste: `#minecraft:dirt` ist auf diesem Server gültig
+      (kein „Unknown block tag") und trifft trotzdem nichts.** Gemessen `execute if block 672 63 -478 #minecraft:dirt run time
+      query gametime` → **leer** (= Prädikat falsch), `… minecraft:grass_block` → *Test passed*, dito `678/63/−478` und
+      `676/63/−477`. Fix in `scripts/block_probe.py`: Dirt-Eintrag aus `TAG_CASCADE` entfernt und als **`MEMBER_CASCADE`**
+      (direkte Blocktests, `grass_block` zuerst) geführt; ein Tag-Treffer ohne benennbares Mitglied wird jetzt als **Fehler**
+      („`#minecraft:x` matched, kein Mitglied benannt") gemeldet statt als unbekannter Block.
+      **Belege (echte Läufe 13:16–13:17):** `python3 scripts/block_probe.py --at 672,63,-478` → `id: "grass_block"`,
+      `family: "dirt"`, `uncertain: false`, `errors: []`, Exit 0; `python3 -m unittest discover -s scripts -p 'test_block_probe.py'`
+      → **9 Tests OK** (neu: `test_grass_block_is_named_even_when_the_dirt_tag_does_not_match` mit Fake-Server, dessen
+      `#minecraft:dirt` wie der echte leer trifft, und `test_tag_hit_without_a_named_member_is_an_error`);
+      `./scripts/check.sh --quick` → `[check] OK`. Quelle: Nachtbau 12.12. 13:17.
 
 - [ ] **F-069** (P2) **`route_mask.py` liest Wasser nur auf y62/y63 — ein Wasserblock auf y64 ist unsichtbar; die Nord-Route lief unbemerkt an einer Wasserzelle vorbei.**
       Befund 12.12. 12:58: `route_ground.py` meldet für den Nordweg 6 nasse Zellen, `route_mask` am 12.12. 12:52

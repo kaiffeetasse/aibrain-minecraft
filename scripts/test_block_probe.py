@@ -14,7 +14,9 @@ TAGS = {
     "#minecraft:planks": {"jungle_planks", "mangrove_planks", "oak_planks"},
     "#minecraft:logs": {"jungle_log"},
     "#minecraft:base_stone_overworld": {"stone", "diorite"},
-    "#minecraft:dirt": {"grass_block", "dirt"},
+    # Auf dem echten Server gültig, trifft aber keinen Block (12.12. gemessen,
+    # F-068) — `grass_block` kam deshalb als `id: null` zurück.
+    "#minecraft:dirt": set(),
     "#minecraft:impermeable": {"glass"},
 }
 
@@ -90,6 +92,30 @@ class IdentifyTest(unittest.TestCase):
         found = bp.identify(session, (1, 2, 3))
         self.assertEqual(found["id"], "cobblestone")
         self.assertEqual(found["family"], "explicit")
+
+    def test_grass_block_is_named_even_when_the_dirt_tag_does_not_match(self):
+        # F-068: `#minecraft:dirt` ist gültig, trifft aber nichts — der Block
+        # muss trotzdem über die direkte Mitgliederliste benannt werden.
+        session = FakeSession({(1, 2, 3): "grass_block"})
+        found = bp.identify(session, (1, 2, 3))
+        self.assertEqual(found["id"], "grass_block")
+        self.assertEqual(found["family"], "dirt")
+        self.assertIsNone(found["tag"])
+        self.assertFalse(found["uncertain"])
+        self.assertFalse(any("dirt" in e for e in found["errors"]))
+
+    def test_tag_hit_without_a_named_member_is_an_error(self):
+        session = FakeSession({(1, 2, 3): "bamboo_planks"})
+        original_tags, original_cascade = dict(TAGS), bp.TAG_CASCADE
+        TAGS["#minecraft:planks"] = {"bamboo_planks"}  # Tag trifft, Mitgliederliste blind
+        bp.TAG_CASCADE = (("planks", ("jungle_planks", "oak_planks")),)
+        try:
+            found = bp.identify(session, (1, 2, 3))
+        finally:
+            TAGS.update(original_tags)
+            bp.TAG_CASCADE = original_cascade
+        self.assertIsNone(found["id"])
+        self.assertTrue(any("kein Mitglied benannt" in e for e in found["errors"]))
 
     def test_box_counts_every_cell(self):
         session = FakeSession({(0, 0, 0): "jungle_planks", (0, 1, 0): "glass",
