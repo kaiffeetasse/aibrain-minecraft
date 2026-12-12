@@ -3008,6 +3008,8 @@ startet das als User-Unit **`mclogin-watch`** (Default 12 h) und startet **keine
 Datei mit `attempt: 1`; `login_watch.sh` → „läuft schon — Code VGLWSW9T … gültig bis 22:01:47 (Versuch 1)", Exit 0.
 **Tests:** `test_ms_login` **Ran 9 … OK** (3 neu), volle Suite **Ran 329 … OK** (vorher 326), `ruff check --select F` sauber, `check.sh --quick` → `[check] OK`.
 **Ehrlich:** der Mensch bleibt nötig (Bestätigung auf microsoft.com/link); der Watch nimmt nur das Zeitfenster weg. Kein Block gesetzt.
+**Rotation live belegt 22:02:** `VGLWSW9T` (bis 22:01:47) verfiel → **10 s später** `[2] Code MUPHRYSW · gültig bis 22:16:57`, Datei `attempt: 2`, Unit active.
+(Nebenfund: die neuen Tests schrieben in die echte Code-Datei — Default-Pfad in tmp umgebogen, md5 vor/nach Testlauf identisch.)
 
 **Mensch-Aktion (eine Minute):** `state/login-code.json` öffnen (oder `scripts/login_watch.sh` — es zeigt den aktuellen Code) →
 Code auf https://www.microsoft.com/link eingeben. Danach schreibt `ms_login.py` `~/.secrets/aibrain-account.json`, und

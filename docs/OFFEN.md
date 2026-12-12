@@ -1280,6 +1280,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `access_denied` bricht ab), volle Suite **Ran 329 … OK**, `ruff check --select F` sauber.
       **Ehrlich:** der Mensch bleibt nötig — bestätigt werden muss auf microsoft.com/link; der Watch ersetzt nur das Zeitfenster,
       nicht die Bestätigung. Kein Block gesetzt. Quelle: Nachtbau 12.12. 21:50.
+      **22:02 — die Rotation ist live belegt, nicht nur im Test:** Code `VGLWSW9T` (bis 22:01:47) verfiel, der Watch gab **10 s später**
+      `[2] Code MUPHRYSW · gültig bis 22:16:57` aus, `state/login-code.json` trägt `attempt: 2`/`expires_at` 22:16:57, Unit weiter **active**.
+      Nebenfund dabei behoben: die neuen Watch-Tests schrieben in die **echte** `state/login-code.json` (Default-Pfad) und überschrieben
+      den laufenden Code mit `AAAA-1111` — `setUp/tearDown` biegen `ms_login.CODE_FILE` jetzt auf tmp um, ein Assert prüft den Default-Pfad.
+      **Beleg:** md5 der echten Datei vor/nach `test_ms_login` identisch (`8dee992a…`), `test_ms_login` **Ran 9 … OK**, volle Suite **Ran 329 … OK**.
+      Quelle: Nachtbau 12.12. 22:02.
 
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
