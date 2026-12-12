@@ -22,6 +22,32 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from block_probe import Session, probe  # noqa: E402
 
+# F-064/LEARNINGS: in einem nicht geladenen Chunk antwortet jedes Prädikat leer — das sieht
+# wie "kein Wasser" aus. Bedrock auf y=-64 gibt es in jedem geladenen Chunk, also ist das der
+# Ladetest; er zählt nichts und ändert nichts.
+BEDROCK_Y = -64
+
+
+def chunk_key(x: int, z: int) -> tuple[int, int]:
+    return x >> 4, z >> 4
+
+
+def unloaded_chunks(session: Session, xs, zs) -> set[tuple[int, int]]:
+    """Chunks ohne Bedrock auf y=-64 = nicht geladen (leere Antwort ist kein Beweis)."""
+    keys = {(chunk_key(x, z), x, z) for x in xs for z in zs}
+    probe_pos = {}
+    for key, x, z in keys:
+        probe_pos.setdefault(key, (x, z))
+    gone = set()
+    for key, (x, z) in probe_pos.items():
+        wet, err = probe(session, x, BEDROCK_Y, z, "minecraft:bedrock")
+        if err:
+            raise SystemExit(f"RCON-Fehler beim Ladetest {x}/{BEDROCK_Y}/{z}: {err}")
+        if not wet:
+            gone.add(key)
+    return gone
+
+
 
 def env() -> dict:
     path = os.path.expanduser("~/.secrets/aibrain-mc.env")
@@ -66,11 +92,18 @@ def parse_waypoints(text: str) -> list[tuple[int, int]]:
     return pts
 
 
-def mask(session: Session, xs, zs, y: int, levels: int) -> dict:
+def mask(session: Session, xs, zs, y: int, levels: int, gone: set | None = None) -> dict:
+    gone = gone or set()
     grid = {}
+    unknown = 0
     for z in zs:
         row = []
         for x in xs:
+            if chunk_key(x, z) in gone:
+                row.append("?")
+                grid[f"{x},{z}"] = None
+                unknown += 1
+                continue
             wet = False
             err_seen = ""
             for yy in range(y - levels + 1, y + 1):
@@ -86,13 +119,19 @@ def mask(session: Session, xs, zs, y: int, levels: int) -> dict:
             grid[f"{x},{z}"] = wet
         print(f"z={z:6d}  " + "".join(row))
     print("Zeile = z, Spalte = x " + f"({xs[0]}..{xs[-1]}), Wasser in y{y - levels + 1}..{y}; "
-          "~ = Wasser, # = kein Wasser")
+          "~ = Wasser, # = kein Wasser, ? = Chunk nicht geladen")
     return {"y": y, "levels": levels, "xs": xs, "zs": zs, "water": grid,
-            "wet": sum(1 for v in grid.values() if v), "total": len(grid)}
+            "wet": sum(1 for v in grid.values() if v), "unknown": unknown,
+            "total": len(grid)}
 
 
 def check_route(session: Session, pts, y: int, step: float) -> int:
     dots = walk_points(pts, step)
+    gone = unloaded_chunks(session, [p[0] for p in dots], [p[1] for p in dots])
+    if gone:
+        print(f"FEHLER: {len(gone)} Chunk(s) entlang der Route nicht geladen — "
+              "'trocken' wäre kein Beweis (forceload nötig).")
+        return 2
     wet = []
     for x, z in dots:
         for yy in (y, y + 1):
@@ -119,6 +158,8 @@ def main() -> int:
                     help="y-Ebenen y-levels+1 … y je Zelle prüfen (Standard 4 = y59..y62)")
     ap.add_argument("--step", type=int, default=8)
     ap.add_argument("--route-step", type=float, default=4.0)
+    ap.add_argument("--forceload", action="store_true",
+                    help="Fenster für die Dauer der Messung laden (Pflicht für echte Abwesenheitsbeweise)")
     ap.add_argument("--json")
     args = ap.parse_args()
     if not args.mask and not args.route:
@@ -127,19 +168,40 @@ def main() -> int:
     e = env()
     s = Session(e["AIBRAIN_MC_RCON_HOST"], int(e["AIBRAIN_MC_RCON_PORT"]),
                 e["AIBRAIN_MC_RCON_PASSWORD"])
+    loaded_window = None
     try:
+        if args.forceload:
+            if args.mask and args.x and args.z:
+                loaded_window = (min(args.x), min(args.z), max(args.x), max(args.z))
+            elif args.route:
+                pts = parse_waypoints(args.route)
+                pad = 16
+                loaded_window = (min(p[0] for p in pts) - pad, min(p[1] for p in pts) - pad,
+                                 max(p[0] for p in pts) + pad, max(p[1] for p in pts) + pad)
+            if loaded_window:
+                print(s.cmd(f"forceload add {loaded_window[0]} {loaded_window[1]} "
+                            f"{loaded_window[2]} {loaded_window[3]}").strip())
         if args.mask:
             if not args.x or not args.z:
                 return ap.error("--mask braucht --x und --z")
             xs, zs = cells(args.x[0], args.x[1], args.z[0], args.z[1], args.step)
-            data = mask(s, xs, zs, args.y, args.levels)
+            gone = unloaded_chunks(s, xs, zs)
+            data = mask(s, xs, zs, args.y, args.levels, gone)
+            if gone:
+                print(f"WARNUNG: {len(gone)} Chunk(s) nicht geladen → "
+                      f"{data['unknown']} Zellen als '?' markiert (kein Trocken-Beweis).")
             if args.json:
                 with open(args.json, "w") as fh:
                     json.dump(data, fh, indent=1)
-                print(f"Rohdaten: {args.json} ({data['wet']}/{data['total']} Wasser)")
+                print(f"Rohdaten: {args.json} ({data['wet']}/{data['total']} Wasser, "
+                      f"{data['unknown']} unbekannt)")
         if args.route:
             return check_route(s, parse_waypoints(args.route), args.y, args.route_step)
     finally:
+        if loaded_window:
+            s.cmd(f"forceload remove {loaded_window[0]} {loaded_window[1]} "
+                  f"{loaded_window[2]} {loaded_window[3]}")
+            print("forceload nachher: " + s.cmd("forceload query").strip())
         s.close()
     return 0
 

@@ -135,6 +135,40 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       ~1 min mit dem neuen Werkzeug; 0,02 s je Prüfung) und dort BFS von `672/−480`; danach der Nordteil x520…600 / z−340…0.
       Brücke erst, wenn die Lücke auch bei Schritt 1 nicht umlaufen werden kann. **Kein Block gesetzt.**
       Quelle: Nachtbau 12.12. 11:50.
+      **Nachtrag 12.12. 12:00 — Schritt-2-Maske und Schritt-1-Nachmessung: das Wasserband bei z−404 ist durchgehend, die „1 Rasterzelle Lücke" der 8er-Maske existiert nicht — ohne Brücke gibt es keinen Landweg.**
+      Client weiter aus (F-048): `/state` + `/inventory` leer, Dienst `failed`/Exit 3, RCON `list` → 0 Spieler, `difficulty` Peaceful.
+      (1) **Maske Schritt 2** über x560…700 / z−480…−340 (71×71 = **5.041 Zellen**, y62, 1 m 41 s, **0 unbekannt** nach
+      neuem Ladetest) → **1.896/5.041 Wasser** (`state/route-foot-mask-fine-2026-12-12.json`).
+      BFS von `672/−480` (4-Nachbarn **und** 8-Nachbarn mit Eckregel) → **942 Zellen erreichbar, max z = −406**;
+      Front `(598…616, −406…−410)` ⇒ **keine Verbindung nach Norden** im ganzen 140-Block-Korridor.
+      (2) **Maske Schritt 1** über x590…660 / z−416…−380 (**2.627 Zellen**, 53 s, 0 unbekannt) → **1.441/2.627 Wasser**
+      (`state/route-gap-step1-2026-12-12.json`). BFS ab `606/−408` → **151 Zellen, max z = −405**; die Zeile **z−404 ist
+      von x590 bis x660 fast durchgehend Wasser** (nur eine 7er-Landzunge x647…653), d. h. das Band ist ein
+      **Ost-West-Gewässer** und nicht zu umlaufen. Die 11:50 notierte „kürzeste Lücke = 1 Rasterzelle (8 Blöcke)"
+      war ein **Artefakt des 8er-Rasters** — bei Schritt 1 bleibt kein Übergang.
+      **Folge:** der Bett-Weg braucht eine **Brücke** über das Band bei z≈−404; Material: 78 `cobblestone` im Inventar
+      (F-058), also Brücke in Cobblestone, nicht in `jungle_planks` (nur 1 im Inventar).
+      **Nächster Schritt:** Übergangsstelle wählen (Kandidat x624, nördlich schließt der trockene Zickzack bei z−400 an),
+      Wasserbreite dort bei Schritt 1 messen, Brückenzellen planen, danach die ganze Route mit
+      `route_mask.py --route … --route-step 1 --forceload` (je Segment `execute if block <fuß> minecraft:water` → *Test failed*).
+      **Ehrlich:** nur gemessen, kein Block gesetzt, Client fehlt (F-048). F-064 bleibt **offen**.
+      Quelle: Nachtbau 12.12. 12:00.
+
+- [x] **F-065** (P2) **`route_mask.py` zählte ungeladene Chunks als „kein Wasser" — jeder Trocken-Befund ohne `forceload` war ein leerer Beweis.**
+      Befund 12.12. 11:52 beim Nachmessen (F-064): `execute if block 10000 62 10000 minecraft:water run time query gametime`
+      → **leere Antwort**, exakt wie eine echte Landzelle; `probe()` kann „Prädikat falsch" und „Chunk nicht geladen"
+      nicht unterscheiden. Das Skript lud nichts (`grep forceload scripts/route_mask.py` → 0 Treffer), die 11:50-Maske
+      war also nur trocken, weil die Chunks zufällig geladen waren — nicht belegt.
+      **Fix 12.12. 11:57:** (a) **Ladetest je Chunk** über `minecraft:bedrock` auf **y = −64** (jeder geladene Chunk hat
+      Bedrock; leer = nicht geladen), (b) ungeladene Zellen werden als **`?`** markiert und als `unknown` gezählt,
+      nie als trocken, (c) `--forceload` lädt das Fenster für die Dauer der Messung und entfernt es danach
+      (`forceload query` wird ausgegeben), (d) `check_route` endet bei ungeladenen Chunks mit **Exit 2** statt „trocken".
+      **Belege (echte Läufe):** `python3 -m unittest discover -s scripts -p 'test_route_mask.py'` → **OK**
+      (4 Tests: Chunk-Mapping inkl. negativer Koordinaten, Wasser/Land-Zählung, `?` statt trocken bei fehlendem Bedrock,
+      Route-Exit 2 bei ungeladenem Chunk); die beiden echten Masken (11:57 und 12:00) melden **0 unknown** und
+      `forceload nachher: No force loaded chunks were found`; `./scripts/check.sh --quick` → `[check] OK`.
+      Quelle: Nachtbau 12.12. 12:00.
+
 
 - [x] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
       Befund 12.12. 06:05 (RCON, Cron-Kontext, kein Client): Ring x674…680 / z−494…−488, y64…66, Tür

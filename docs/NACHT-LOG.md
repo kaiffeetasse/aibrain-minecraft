@@ -2219,3 +2219,19 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   neue LEARNINGS-Regel („8-Block-Raster ist kein Wegbeweis").
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg), F-063/F-014 (Bett), F-058 (2 Steinpicken), F-057 (Beet 20/24),
   F-056/F-050/F-051/F-052, F-045/F-046/F-047. **Kein Block gesetzt.**
+
+## 12:00–12:15 — Client weiter tot (F-048); Bett-Route bei Schritt 1 nachgemessen: Wasserband z−404 ist durchgehend, Brücke nötig (F-064), Masken-Werkzeug gegen leere Chunk-Beweise gehärtet (F-065)
+- **Live (echte Läufe 11:46):** `/state` + `/inventory` :18799 leer, `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`,
+  `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`, RCON `list` → 0 Spieler, `difficulty` → Peaceful.
+  Kein `/goto`/`/mine`/`/place` ⇒ **kein Bauen, kein Häkchen** (F-048 P0, Mensch: einmal `scripts/ms_login.py`).
+  Git: `Already up to date.`
+- **F-065 gefunden und gefixt:** `route_mask.py` lud keine Chunks und wertete die leere Antwort als „kein Wasser".
+  Jetzt Ladetest über `bedrock` auf y−64, `?`/`unknown` statt trocken, `--forceload` (räumt selbst auf),
+  `check_route` → Exit 2 bei ungeladenen Chunks; 4 Unit-Tests neu, `./scripts/check.sh --quick` → `[OK]`.
+- **F-064 gemessen (RCON, Client aus):** Schritt-2-Maske x560…700 / z−480…−340 = 5.041 Zellen → **1.896 Wasser, 0 unbekannt**;
+  BFS ab `672/−480` → 942 Zellen, **max z −406**. Schritt-1-Maske x590…660 / z−416…−380 = 2.627 Zellen → **1.441 Wasser**;
+  BFS ab `606/−408` → 151 Zellen, **max z −405**, Zeile z−404 fast durchgehend Wasser (Landzunge nur x647…653).
+  ⇒ **kein Landweg** über das Band; die „1 Rasterzelle Lücke" aus der 8er-Maske war ein Rasterartefakt.
+  Brücke in `cobblestone` (78 im Inventar) ist der nächste Weg, Kandidat x624.
+- **Ehrlich offen:** F-048 (P0), F-064 (Brücke/Weg), F-063/F-014 (Bett), F-058 (2 Steinpicken), F-057, F-056/F-050–F-052, F-045–F-047.
+  **Kein Block gesetzt, nichts gebaut.** Lock wird freigegeben.

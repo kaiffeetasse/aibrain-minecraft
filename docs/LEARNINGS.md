@@ -2144,3 +2144,10 @@ Oberfläche (alle 63 Stichproben lasen y=72, obwohl `block_probe --at 670,72,-47
 entweder `execute if block … minecraft:air run time query gametime` (Treffer = „game time", leer = kein Treffer,
 so macht es `block_probe.probe()`) oder streng `"Test passed"` als Treffer werten — und das Ergebnis gegen eine
 zweite Quelle (`block_probe --at`) prüfen, bevor daraus ein Befund wird.
+
+## 2026-12-12 · Leere RCON-Antwort ist kein „nein" — ungeladene Chunks sehen wie Land aus
+`execute if block <x> 62 <z> minecraft:water run time query gametime` antwortet **leer**, sowohl wenn dort Land ist
+als auch wenn der Chunk nicht geladen ist (`10000/62/10000` → leer). Regel: jede Abwesenheitsmessung zuerst per
+Ladetest absichern — `minecraft:bedrock` auf **y = −64** (jeder geladene Chunk hat Bedrock), Chunks per `forceload add`
+laden und `forceload query` danach leer zeigen; ungeladene Zellen als `?`/`unknown` zählen, nie als trocken
+(`scripts/route_mask.py --forceload`, Exit 2 bei ungeladenen Chunks).
