@@ -2169,3 +2169,14 @@ für den Dorf-Nordweg `KEIN WEG`, obwohl alle 9.071 Zellen in einer Komponente l
 Deshalb vor dem Bau die Zielspalte nennen lassen: die 5 Brückenzellen sind auf **y62** Wasser (Quelle), y63 ist `air`/`vine` —
 also auf y62 setzen (Wasserzelle füllen), dann liegt der Weg auf Uferniveau statt 1 Block darüber. `uncertain` in `block_probe`
 heißt „Block nicht in der Kaskade", **nicht** Luft: erst Kaskade erweitern (`mangrove_roots`, `packed_mud`), dann urteilen.
+
+## 2026-12-12 · Begehbarkeit = Boden + Stufe, und „frei" heißt `#minecraft:replaceable`, nicht `air`
+`minecraft:air` als Prädikat liest Ranken und Farn als Wand (erster `route_ground`-Anlauf: 52 Phantom-Stufensprünge
+auf einem glatten Weg). Richtig ist der Block-Tag `#minecraft:replaceable` (Luft/Ranke/Farn/Gras = frei) und der erste
+feste Block als Boden; verglichen werden **relative** Höhen (+1 Schritt ok, −1…−4 Fall, alles andere Mangel), nie
+absolute. `execute if block <zelle> #minecraft:replaceable` ist ein Prädikat — 1 RCON-Roundtrip je y-Zelle.
+
+## 2026-12-12 · Wasser nur auf einer festen y-Ebene zu prüfen ist blind gegen erhöhte Teiche
+`route_mask` liest Wasser auf y62/y63; `608/−363` hat seine Quelle auf **y64** (y63 fest) und fehlte deshalb im
+„5 nass"-Befund (F-069). Wer Oberfläche und Nässe in einem Durchgang braucht: erst Bodenhöhe bestimmen, dann Wasser
+in einem Fenster um diese Höhe prüfen — nicht mit einer Konstante.

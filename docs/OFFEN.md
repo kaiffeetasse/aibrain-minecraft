@@ -40,7 +40,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-066** (P1) **Die Wasser-Masken beweisen nur „nicht Wasser" — Luft, Ranke und unbenannte Blöcke zählen als „trocken"; der Dorf-Weg ist damit nicht als begehbar belegt.**
+- [x] **F-066** (P1) **Die Wasser-Masken beweisen nur „nicht Wasser" — Luft, Ranke und unbenannte Blöcke zählen als „trocken"; der Dorf-Weg ist damit nicht als begehbar belegt.**
       Befund 12.12. 12:55–13:05 (RCON, Client aus, F-048): `route_mask.check_route` prüft genau
       `minecraft:water` in y62/y63 — ein Loch (Luft), eine `vine` oder ein unbekannter Block liest
       identisch „trocken". Beim Nachmessen der geplanten Brückenzellen (`block_probe.py --at`) sind die
@@ -54,6 +54,62 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       sonst `execute if block <fuß-1> minecraft:air` → darf *Test failed* sein).
       **Beweis:** je Wegpunkt `execute if block <x> 61 <z> minecraft:air` → *Test failed* (Boden da).
       **Status: offen**, nichts gebaut. Quelle: Nachtbau 12.12. 13:05.
+      **Erledigt 12.12. 12:55 — Begehbarkeit ist jetzt gemessen statt „nicht Wasser": neues Werkzeug
+      `scripts/route_ground.py`** (11 Unit-Tests grün, `ruff --select F` sauber). Je Wegpunkt wird die
+      Bodenoberkante von y64 nach y60 gelesen; „frei" ist der Block-Tag **`#minecraft:replaceable`**
+      (Luft, Ranke, Farn, Gras blockieren den Spieler nicht), der erste feste Block ist der Boden. Daraus
+      folgt die Stufenhöhe zur Nachbarzelle (+1 = Vanilla-Schritt, −1…−4 = Fall, MAX_DROP 4).
+      **Echte Läufe** (`--forceload`, danach `forceload query` → „No force loaded chunks", RCON):
+      (a) **West 285 Punkte**: 169 `ok`, 81 `treppe`, 6 `tief`, 5 `wasser`, **0 Löcher**, aber **13 Kanten
+      mit +2/+3 Blöcken** (→ F-067), Exit 1.
+      (b) **Nord 413 Punkte**: 10 `ok`, 139 `treppe`, 258 `stufe2` (Plateau 2 hoch — **absolute** Höhe,
+      keine Sprünge), 6 `wasser`, **0 Löcher, 0 Sprünge > 1**, **Exit 0**.
+      (c) **Gegenprobe Brücken:** die 5 nassen Zellen im Westteil sind **exakt** die geplanten
+      `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401`; Nord = 4 Seam-Zellen + `576/−81` +
+      **`608/−363`** (Wasser liegt dort auf **y64**, y63 ist fest → route_mask (y62/y63) sah es nicht, F-069).
+      Rohdaten `state/route-ground-west-2026-12-12.json` + `state/route-ground-north-2026-12-12.json`.
+      **Ehrlich:** der Nordweg ist damit stufenfest, der Westanmarsch **nicht** (13 Stellen, F-067);
+      „stufe2" ist im Bericht eine absolute Einordnung, kein Mangel — Mängel sind nur Loch und relativer
+      Sprung. **Kein Block gesetzt** (Client fehlt, F-048). Quelle: Nachtbau 12.12. 12:55.
+
+- [ ] **F-067** (P1) **Der West-Anmarsch der Bett-Route ist an 13 Stellen nicht begehbar: die geplante Zellenkette steigt dort 2–3 Blöcke in einem Schritt.**
+      Befund 12.12. 12:55 (`scripts/route_ground.py`, echter Lauf über
+      `state/route-west-step1-waypoints-2026-12-12.txt`, Exit 1): die Wegpunkte sind auf y62 geplant,
+      das Gelände steigt aber am Dschungelhang. Sprünge **> 1 Block** (Geh-Level-Differenz):
+      `620/−477 → 620/−478 (+2)`, `616/−455 → 617/−455 (+2)`, `623/−441 → 622/−441 (+2)`,
+      `622/−442 → 621/−442 (+2)`, `608/−436 → 608/−435 (+2)`, `605/−431 → 605/−430 (+2)`,
+      `606/−423 → 607/−423 (+2)`, **`606/−405 → 607/−405 (+3)`**, `607/−402 → 608/−402 (+2)`,
+      `609/−399 → 609/−398 (+2)`, `612/−395 → 613/−395 (+2)`, `614/−381 → 613/−381 (+2)`,
+      `610/−381 → 610/−382 (+2)`.
+      RCON-Gegenprobe der schlimmsten Stelle: `execute if block 607 63 -405 minecraft:grass_block` →
+      *Test failed*, `execute if block 607 64 -405 minecraft:mangrove_roots` → *Test passed*
+      (dort steht eine Mangrovenwurzel auf y64, Boden also 2 hoch), `606/62/−405` ist eine Stufe tiefer.
+      **Auftrag:** je Kante eine Nachbarzelle mit Zwischenhöhe wählen (1 Block Umweg) und die Kette neu
+      schreiben — oder, wenn keine existiert, 1 `cobblestone` als Trittstufe setzen (Material 78).
+      **Beweis:** `python3 scripts/route_ground.py --waypoints <neue Kette> --forceload` → Exit 0.
+      Quelle: Nachtbau 12.12. 12:55.
+
+- [ ] **F-068** (P2) **`block_probe.py` kann `minecraft:grass_block` nicht benennen — die Zelle gilt als `uncertain`/`null`, obwohl RCON sie eindeutig als Grasblock liest.**
+      Befund 12.12. 12:50: `python3 scripts/block_probe.py --at 672,63,-478` → `id: null`, `uncertain: true`,
+      `errors: []`; RCON `execute if block 672 63 -478 minecraft:grass_block` → *Test passed*
+      (dieselbe Zelle ist auch **nicht** `#minecraft:replaceable`, also fester Boden).
+      **Folge:** grasbedeckte Hangstufen (häufig am Dschungelrand) werden in Bestandsaufnahmen als
+      „unbekannt" geführt; `route_ground.py` stört das nicht (es fragt nur den Tag ab), aber jede
+      `--box`-Auswertung zählt sie falsch. **Auftrag:** `grass_block`/`dirt`-Familie in die
+      `#minecraft:dirt`-Kaskade bzw. EXPLICIT-Liste aufnehmen und einen Test dafür schreiben.
+      **Beweis:** `block_probe.py --at 672,63,-478` → `id: minecraft:grass_block`, `uncertain: false`.
+      Quelle: Nachtbau 12.12. 12:55.
+
+- [ ] **F-069** (P2) **`route_mask.py` liest Wasser nur auf y62/y63 — ein Wasserblock auf y64 ist unsichtbar; die Nord-Route lief unbemerkt an einer Wasserzelle vorbei.**
+      Befund 12.12. 12:58: `route_ground.py` meldet für den Nordweg 6 nasse Zellen, `route_mask` am 12.12. 12:52
+      nur 5. Die sechste ist `608/−363`: RCON `execute if block 608 64 -363 minecraft:water` → *Test passed*,
+      `… 63 … minecraft:water` → *Test failed*, `608/63/−363 #minecraft:replaceable` → *Test failed*
+      (also fester Block auf y63, Wasser darüber). **Folge:** „nass" hängt an der fest verdrahteten
+      y-Ebene; ein erhöhter Teich wird als trocken gezählt. **Auftrag:** in `check_route`/`mask` die
+      Wasserprüfung über ein y-Fenster (foot−2…foot+2) laufen lassen oder die Oberfläche zuerst bestimmen.
+      **Beweis:** `route_mask.py --route state/route-north-step2-waypoints-2026-12-12.txt --route-step 1 --forceload`
+      → **6 nass** (mit `608/−363`), dieselbe Zahl wie `route_ground.py`.
+      Quelle: Nachtbau 12.12. 12:58.
 
 - [ ] **F-063** (P2) **Bett fehlt (einziger offener Einrichtungs-Punkt im Haus) — und Wolle ist 243 Blöcke entfernt: im 96er-Radius um die Basis lebt kein passives Tier, das nächste Plains-Biom liegt bei `768/63/−266`.**
       Befund 12.12. 06:42–06:48 (RCON, Client aus, F-048). **Einrichtung vollständig vermessen** (Haus-Innenraum

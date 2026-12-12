@@ -2281,3 +2281,23 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen, Begehbarkeit nur als „nicht Wasser" belegt = F-066),
   F-063/F-014 (Bett), F-058 (2 Steinpicken vor dem Abstieg), F-057, F-056/F-050–F-052, F-045–F-047.
   **Kein Block gesetzt, nichts gebaut.** Lock wird freigegeben.
+
+## 12:45–13:00 — F-066 geschlossen: Begehbarkeit der Bett-Route gemessen (Boden + Stufe), 2 neue Befunde
+- **Live (echte Läufe 12:46):** `curl :18799/state` + `/inventory` → Exit 7 (kein Prozess); `systemctl show aibrain-client`
+  → `failed`/`ExecMainStatus=3`/`NRestarts=0`; `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  RCON `list` → 0 Spieler, `difficulty` → Peaceful. Kein `/goto`/`/mine`/`/place` ⇒ **kein Bauen möglich**
+  (Mensch: einmal `python3 scripts/ms_login.py`, danach startet `aibrain-client-account.path` den Dienst).
+- **Neu `scripts/route_ground.py`** (11 Unit-Tests, `ruff --select F` sauber): liest je Wegpunkt die Bodenoberkante
+  über `#minecraft:replaceable` (frei) vs. fester Block (Boden) und vergleicht Nachbarzellen auf Stufenhöhe.
+  Exit 0 = begehbar, 1 = Mängelliste mit Koordinaten, 2 = Chunk nicht geladen.
+- **F-066 erledigt (RCON, `--forceload`, `forceload query` danach leer):**
+  West **285 Punkte** → 169 `ok`, 81 `treppe`, 6 `tief`, **5 `wasser`** (= exakt die geplanten Brückenzellen
+  `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401`), **0 Löcher**, **13 Kanten +2/+3** → Exit 1.
+  Nord **413 Punkte** → 10 `ok`, 139 `treppe`, 258 `stufe2` (Plateau 2 hoch, absolut), 6 `wasser`,
+  **0 Löcher, 0 Sprünge > 1** → **Exit 0**. Rohdaten `state/route-ground-{west,north}-2026-12-12.json`.
+- **Neue Befunde:** **F-067** (P1) die 13 +2/+3-Kanten im West-Anmarsch (schlimmste: `606/−405 → 607/−405 +3`,
+  dort `mangrove_roots` auf y64); **F-068** (P2) `block_probe` nennt `minecraft:grass_block` `uncertain/null`;
+  **F-069** (P2) `route_mask` prüft Wasser nur y62/y63 — `608/−363` hat Wasser auf y64 und fehlte im Nord-Befund.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-067 (West-Anmarsch nicht begehbar), F-064 (Weg nicht gegangen),
+  F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052, F-045–F-047, F-053, F-068/F-069.
+  **Kein Block gesetzt, nichts gebaut.** Lock wird freigegeben.

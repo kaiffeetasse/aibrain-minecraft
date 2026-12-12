@@ -158,6 +158,11 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       Brücke 1 Block über dem Ufer (`mangrove_roots` auf y62 bei `608/−402`). Bei `606/−415` und `607/−404`
       steht oben eine `vine` — vor dem Setzen abbauen; die 5 Zellen liegen in **3 Gruppen** (1 + 3 + 1).
       Danach Route mit `route_mask.py --route … --route-step 1 --forceload` belegen (Nordteil x590…600 / z−380…0 fehlt noch).
+      **12.12. 12:55 — Begehbarkeit mit `scripts/route_ground.py` gemessen (F-066):** Nordweg **413 Punkte, 0 Löcher,
+      0 Sprünge > 1, Exit 0** (Boden + Stufe belegt); Westanmarsch **285 Punkte, 0 Löcher, aber 13 Kanten +2/+3, Exit 1**
+      (F-067 — dort erst Umweg/Trittstufe, dann Brücke). Die 5 West-Brückenzellen sind weiterhin genau
+      `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401`; Nord kommen `608/−380…−373`, `608/−363` (Wasser auf
+      y64) und `576/−81` dazu.
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`
