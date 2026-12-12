@@ -40,6 +40,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-091** (P1) **Die einzige Wasserquelle im Guss-Plan liegt 85 Blöcke über dem Portal: das gemessene Tiefen-Profil hat auf y−59…−53 keine Wasserzelle, `portal_site` trägt als `water` den Teich `672/62/−493` — „Wasserquelle wird wiederverwendet" ist damit nicht belegt.**
+      Befund 12.12. 20:10 (Profil + Plan, Client aus — F-048): `state/corridor-profile-2026-12-12.json`
+      (Fenster `636..652 / −59..−53 / −496..−488`) enthält **909 × `s`, 162 × `L0`, 0 × `W`** — im ganzen
+      Tiefenfenster kein Wasser. Der neue F-090-Plan schreibt je Zyklus `water: [672, 62, −493]` (Teich-Quelle,
+      BAUKASTEN 09:31 belegt), das sind ~85 Blöcke und 13 Etagen Treppe **je Nachfüllung**; bei 14 Zellen wäre
+      der Wasser-Eimer 14× oben zu holen, wenn der Guss das Wasser wirklich verbraucht.
+      **Folge:** entweder eine Wasserquelle im Stollen anlegen (Eimer Wasser an der Oberfläche holen, in einer
+      abgedichteten Zelle `y−54` ausgießen — dann ist sie wiederverwendbar), oder im Plan je Zyklus die
+      Wasser-Nachfüllung als eigene Etappe mit Weg nach oben führen (dann ist „1 Wasserquelle" falsch).
+      **Beweis (offen):** RCON `execute if block <zelle> minecraft:water[level=0]` für die gewählte
+      Stollen-Wasserzelle, plus `execute if block 672 62 -493 minecraft:water[level=0]` (Bestand).
+      Quelle: Nachtbau 12.12. 20:10.
+
 - [ ] **F-090** (P1) **Der Guss-Plan (14 Rahmenzellen, Stand `642/−54/−492`) enthält keine Füll- und Eimer-Rechnung: kein Schritt sagt, aus welcher Lavaquelle gefüllt wird, und mit 1 `bucket` + 1 `water_bucket` muss er 14× pendeln — F-056 rechnet noch mit „10 Eimern".**
       Befund 12.12. 19:31 (Plan-JSON + Code, kein Client — F-048): `state/portal-pour-plan-2026-12-12.json` trägt die
       Schlüssel `['carve','depth','open_after','plane','plug','sealed','stand','steps','y0','z0']` — **kein** Feld für
@@ -56,6 +69,20 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis (offen):** Test in `test_portal_site.py`, der für jede der 14 Zellen eine `fill_from`-Quelle aus den 10
       verifizierten nennt und die Pendelstrecke ≤ 4,4 hält; der Guss selbst bleibt F-088 (Client).
       Quelle: Nachtbau 12.12. 19:31.
+      **20:08 — Zyklus-Plan gebaut (Code+Test), aber das Pendelbudget hält real nur 7/14:** `pour_plan(...)` liefert jetzt
+      `cycles` (je `frame` → `fill_from`, `stand_at_cover`, `cover`, `cover_state`, `pour`, `water`, `pendel`, `status`) und
+      die Summenzeile. Quellenliste **live per RCON auf 14 erweitert** (`pour_plan.py --need 14 --verify` → 14/14 Quelle
+      `lava[level=0]`, 14/14 Deckel fest, Abweichungen 0, Exit 0 → `state/lava-pour-plan-14-2026-12-12.json`); damit ist
+      die „10 Quellen"-Annahme aus F-056 überholt, ohne dass ein Block gesetzt wurde.
+      **Echter Lauf gegen diese Liste:** `python3 scripts/portal_site.py --plan --sources state/lava-pour-plan-14-2026-12-12.json`
+      → **14 Füllungen, 14 Güsse, 1 Wasserquelle (672/62/−493), Quellen benutzt 14/14, Pendel max 13 (Grenze 4,4),
+      nicht im Budget: 7**, Exit 1. Die 7 Ausreißer liegen bei Pendel **5** (`640/−52/−490`, `640/−51/−493`, `640/−51/−490`),
+      **6** (`640/−50/−493`), **11** (`640/−50/−492`), **12** (`640/−50/−491`), **13** (`640/−50/−490`) — die nahen Quellen
+      (Pendel 1–4) sind nach 7 Zellen verbraucht. **Ehrlich:** (a) Teil „jede Zelle hat eine Füllquelle" ist erledigt und
+      belegt, (b) das Pendelbudget ≤ 4,4 ist mit diesen 14 Quellen **nicht** erfüllbar ⇒ F-090 bleibt offen; entweder
+      Budget begründet anheben (laute Entscheidung) oder mehr nahe Quellen verifizieren. Testsuite `Ran 25 tests … OK`,
+      `ruff` sauber. **Kein Block gesetzt** (Client fehlt, F-048); der Guss bleibt F-088.
+      Quelle: Nachtbau 12.12. 20:08.
 
 - [x] **F-089** (P2) **Die Testsuite war seit der F-088-Geometrie auf `main` rot: `test_standzelle_liegt_im_gang` prüfte die alte 1-tiefe Nische samt Pfropfen bei `x640` — der 18:34-Lauf hatte nur zwei Testdateien gefahren und „grün" behauptet.**
       Befund 12.12. 18:47 (echter Lauf): `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 286 tests …

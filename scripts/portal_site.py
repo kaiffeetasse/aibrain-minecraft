@@ -54,8 +54,120 @@ def interior_cells(axis: str, plane: int, z0: int, y0: int) -> list[tuple[int, i
     return [(plane, y0 + dy, z0 + dz) for dy in (1, 2, 3) for dz in (1, 2)]
 
 
+# Guss-Treibstoff (F-090). Die Lavaquellen liegen unter dem Stollenboden: Quelle y-56,
+# Deckel y-55 (muss aufgehauen werden), Stand beim Fuellen y-54 daneben.
+SRC_Y, LID_Y, FEET_Y = -56, -55, -54
+WATER_SOURCE = (672, 62, -493)      # Teich-Quelle, BAUKASTEN 09:31: water[level=0]
+PENDEL_MAX = 4.4                    # hin+rueck je Zelle: Deckel <-> Guss-Stand
+SOURCES_DEFAULT = os.path.join(HERE, "..", "state", "lava-pour-plan-2026-12-12.json")
+
+
+def load_sources(path: str | None = None) -> list[dict]:
+    """Verifizierte Lavaquellen aus `pour_plan.py --need N --verify` (source/lid/stand)."""
+    d = json.load(open(path or SOURCES_DEFAULT))
+    return [{"source": list(p["source"]), "lid": list(p["lid"]), "stand": list(p["stand"])}
+            for p in d.get("pours", [])]
+
+
+def walk_steps(start, goal, walk_cells: set) -> int | None:
+    """Laufweg in Schritten auf y-54 (BFS) — Abstand ist keine Begehbarkeit (F-088-Lehre)."""
+    from collections import deque
+    start, goal = tuple(start), tuple(goal)
+    if start not in walk_cells or goal not in walk_cells:
+        return None
+    q, dist = deque([start]), {start: 0}
+    while q:
+        cur = q.popleft()
+        if cur == goal:
+            return dist[cur]
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nxt = (cur[0] + dx, cur[1], cur[2] + dz)
+            if nxt in dist or nxt not in walk_cells:
+                continue
+            dist[nxt] = dist[cur] + 1
+            q.append(nxt)
+    return None
+
+
+def open_lids_from_profile(cells: dict[str, str], sources: list[dict]) -> list[list[int]]:
+    """Deckel gelten nur als offen, wenn das gemessene Profil dort Luft liest (F-090)."""
+    out = []
+    for s in sources:
+        x, y, z = s["lid"]
+        if cells.get(f"{x},{y},{z}") == "a":
+            out.append(list(s["lid"]))
+    return out
+
+
+def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
+                water: tuple[int, int, int] | None = None,
+                lid_open=()) -> dict:
+    """Je Rahmenzelle ein Fueil-/Guss-Zyklus: Quelle -> Deckel -> Stand -> Guss -> Wasser.
+
+    Mit 1 `bucket` + 1 `water_bucket` ist jeder Zyklus ein Pendelgang; die Wasserquelle
+    wird wiederverwendet (F-090). Jede Quelle wird nur einmal verbraucht — reicht der
+    Vorrat nicht, bleibt die Zelle als `keine Quelle` stehen statt doppelt zu fuellen.
+    """
+    water_cell = list(water or WATER_SOURCE)
+    stand = tuple(plan["stand"])
+    opened = {tuple(c) for c in lid_open}
+    pool = [s for s in sources if s["source"][1] == SRC_Y and s["lid"][1] == LID_Y]
+    rows, used = [], []
+    for step in plan["steps"]:
+        frame = tuple(step["frame"])
+        best = None
+        for s in pool:
+            if any(u is s for u in used):
+                continue
+            cover = tuple(s["stand"])
+            d = walk_steps(cover, stand, walk_cells)
+            key = (d if d is not None else 10 ** 6,
+                   abs(cover[0] - frame[0]) + abs(cover[2] - frame[2]))
+            if best is None or key < best[0]:
+                best = (key, s, d)
+        pour = {"stand": list(stand), "cell": list(frame), "reach": step["reach"]}
+        if best is None:
+            rows.append({"frame": list(frame), "fill_from": None, "stand_at_cover": None,
+                         "cover": None, "cover_state": "—", "pour": pour,
+                         "water": water_cell, "pendel": None, "status": "keine Quelle mehr"})
+            continue
+        (_, _), src, d = best
+        used.append(src)
+        if d is None:
+            status = "kein Weg"
+        elif d > PENDEL_MAX:
+            status = "zu weit"
+        else:
+            status = "ok"
+        rows.append({"frame": list(frame), "fill_from": list(src["source"]),
+                     "stand_at_cover": list(src["stand"]), "cover": list(src["lid"]),
+                     "cover_state": "offen (RCON)" if tuple(src["lid"]) in opened else "geschlossen",
+                     "pour": pour, "water": water_cell, "pendel": d, "status": status})
+    fills = sum(1 for r in rows if r["fill_from"])
+    pendel = [r["pendel"] for r in rows if r["pendel"] is not None]
+    summary = {
+        "frames": len(rows), "fills": fills, "gushes": fills, "water_sources": 1,
+        "water": water_cell, "sources_used": len(used),
+        "missing": len(rows) - fills,
+        "pendel_max": max(pendel) if pendel else None,
+        "over_budget": [r["frame"] for r in rows if r["status"] != "ok"],
+        "pendel_max_allowed": PENDEL_MAX,
+    }
+    return {"cycles": rows, "summary": summary}
+
+
+def summary_line(summary: dict) -> str:
+    """Summenzeile fuer Log/Register (F-090 verlangt sie wortgleich im Plan)."""
+    return (f"{summary['fills']} Füllungen, {summary['gushes']} Güsse, "
+            f"{summary['water_sources']} Wasserquelle ({'/'.join(map(str, summary['water']))}), "
+            f"Quellen benutzt {summary['sources_used']}/{summary['frames']}, "
+            f"Pendel max {summary['pendel_max']} (Grenze {summary['pendel_max_allowed']}), "
+            f"nicht im Budget: {len(summary['over_budget'])}, fehlende Quellen: {summary['missing']}")
+
+
 def pour_plan(axis: str, plane: int, z0: int, y0: int, sealed: bool = True,
-              depth: int = 3) -> dict:
+              depth: int = 3, sources: list[dict] | None = None,
+              walk_cells: set | None = None, water=None, lid_open=()) -> dict:
     """Reihenfolge fuer den Guss: unten -> Seiten -> oben, Standzelle im Aufstellraum.
 
     F-080 (12.12. 15:35): die alte Standzelle (plane+1, y0, z0+1) ist *das Gangmaul* —
@@ -80,10 +192,19 @@ def pour_plan(axis: str, plane: int, z0: int, y0: int, sealed: bool = True,
              for c in order]
     carve = [(plane + d, y0 + dy, z0 + dz)
              for d in range(depth) for dy in range(5) for dz in range(4)]
-    return {"plane": plane, "z0": z0, "y0": y0, "depth": depth, "stand": list(stand),
-            "sealed": bool(sealed and depth == 1),
-            "plug": [list(c) for c in plug], "open_after": [list(c) for c in plug],
-            "carve": [list(c) for c in carve], "steps": steps}
+    out = {"plane": plane, "z0": z0, "y0": y0, "depth": depth, "stand": list(stand),
+           "sealed": bool(sealed and depth == 1),
+           "plug": [list(c) for c in plug], "open_after": [list(c) for c in plug],
+           "carve": [list(c) for c in carve], "steps": steps}
+    if sources is not None:
+        walk = walk_cells if walk_cells is not None else {
+            (x, y, z) for x, y, z in carve if y == FEET_Y} | {
+            tuple(s["stand"]) for s in sources if s["stand"][1] == FEET_Y} | {stand}
+        cyc = cycles_plan(out, sources, walk, water=water, lid_open=lid_open)
+        out["cycles"] = cyc["cycles"]
+        out["cycle_summary"] = cyc["summary"]
+        out["summary"] = summary_line(cyc["summary"])
+    return out
 
 
 def evaluate(cells: dict[str, str], axis: str, plane: int, z0: int, y0: int,
@@ -196,6 +317,10 @@ def main() -> int:
     ap.add_argument("--depth", type=int, default=DEFAULT["depth"],
                     help="Ebenen: 1 = alte Nische, 3 = Molde + Aufstellraum + Stand (F-088)")
     ap.add_argument("--plan", action="store_true", help="aus dem gespeicherten Profil den Guss-Plan schreiben")
+    ap.add_argument("--sources", default=SOURCES_DEFAULT,
+                    help="verifizierte Lavaquellen (pour_plan.py --verify), Standard state/lava-pour-plan-2026-12-12.json")
+    ap.add_argument("--water", nargs=3, type=int, default=list(WATER_SOURCE),
+                    help="Wasserquelle fuer den Wasser-Eimer (wird wiederverwendet)")
     ap.add_argument("--reach", action="store_true",
                     help="Sichtlinie Stand -> Rahmenzellen auf dem Grab-Plan pruefen (F-088)")
     a = ap.parse_args()
@@ -230,7 +355,23 @@ def main() -> int:
             for p in res["problems"]:
                 print("  ROT:", p)
             return 1
+        import portal_access
         plan = pour_plan("x", a.plane, a.z0, a.y0, depth=a.depth)
+        dig = {(x, y, z) for sec in portal_access.plan()["sections"].values() for x, y, z in sec["cells"]}
+        try:
+            sources = load_sources(a.sources)
+        except (OSError, KeyError, ValueError) as exc:      # Plan ohne Quellen ist kein Plan (F-090)
+            print(f"keine Quellenliste ({a.sources}): {exc}")
+            return 1
+        walk = dig | {(x, y, z) for x, y, z in plan["carve"] if y == FEET_Y} \
+            | {tuple(s["stand"]) for s in sources if s["stand"][1] == FEET_Y}
+        try:   # der Stollen aus dem Quellenplan ist der Weg zum Deckel
+            walk |= {(x, FEET_Y, z) for x, z in json.load(open(a.sources)).get("corridor", [])}
+        except (OSError, ValueError):
+            pass
+        plan = pour_plan("x", a.plane, a.z0, a.y0, depth=a.depth, sources=sources,
+                         walk_cells=walk, water=tuple(a.water),
+                         lid_open=open_lids_from_profile(cells, sources))
         out = os.path.join(HERE, "..", "state", "portal-pour-plan-2026-12-12.json")
         with open(out, "w") as f:
             json.dump(plan, f, indent=1)
@@ -239,7 +380,12 @@ def main() -> int:
         print(f"Pfropfen: {plan['plug']} (kein Pfropfen bei Tiefe >= 2, F-088)")
         print(f"{len(plan['steps'])} Guss-Zellen, groesste Reichweite "
               f"{max(s['reach'] for s in plan['steps'])} → {out}")
-        return 0
+        print("F-090-Zyklen:")
+        for c in plan["cycles"]:
+            print(f"  Rahmen {c['frame']} ← Quelle {c['fill_from']} Stand {c['stand_at_cover']} "
+                  f"Deckel {c['cover']} ({c['cover_state']}), Pendel {c['pendel']}, {c['status']}")
+        print(plan["summary"])
+        return 0 if not plan["cycle_summary"]["over_budget"] and not plan["cycle_summary"]["missing"] else 1
     if not a.probe:
         print("nur lesende Messung — mit --probe starten")
         return 0

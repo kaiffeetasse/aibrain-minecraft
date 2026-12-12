@@ -2326,3 +2326,6 @@ Eine Molde 1 Block hinter der Wand bleibt blind (0/14); 2 Ebenen mit Stand `x642
 
 ## 2026-12-12 · Der Device-Code-Weg ist ohne Menschen bis zum Warten prüfbar
 `python3 scripts/ms_login.py --probe` liefert Code, `verification_uri` und Serverstatus (`pending` = Client-ID und Grant akzeptiert, nur die Bestätigung fehlt) — „der Login geht nicht" ohne diesen Lauf ist eine Behauptung. Regel: vor jedem „Mensch muss ran" den `--probe`-Pfad einmal fahren und Code + Status ins Register schreiben.
+
+## 2026-12-12 · Ein Plan, der „wiederverwendet" sagt, muss die Quelle im gemessenen Profil zeigen
+Der Guss-Plan schrieb „1 Wasserquelle, wird wiederverwendet" und trug als einzige Wasserzelle den Teich 85 Blöcke über dem Portal — im Tiefenprofil (`y−59…−53`) stand **0 × Wasser** (F-091). Umgekehrt war „10 Lavaquellen" eine Zählung aus `--need 10`; mit `--need 14 --verify` waren **14** Quellen belegt. Regel: jede Betriebsmittel-Zeile im Plan (Quelle, Deckel, Wasser, Eimer) wird gegen das **gemessene** Profil geprüft und die Zahl aus dem Vorratslauf abgeleitet, nicht aus dem alten Bedarf; ein „wiederverwendet" ohne Zelle im Profil ist eine Behauptung.

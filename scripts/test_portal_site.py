@@ -157,5 +157,88 @@ class LineOfSight(unittest.TestCase):
         self.assertEqual([r for r in rep if r["visible"]], [])
 
 
+class Cycles(unittest.TestCase):
+    """F-090: je Rahmenzelle eine Fuellquelle, ein Deckel, ein Guss, eine Wasserquelle."""
+
+    STAND = (642, -54, -492)
+
+    def _sources(self, n=14, spread=1):
+        """n Quellen unter y-56 in der Naehe des Guss-Stands, Standzelle je 1 Block daneben."""
+        out = []
+        for i in range(n):
+            x = 643 + (i % 5) * spread
+            z = -492 + (i // 5) * spread
+            out.append({"source": [x, -56, z], "lid": [x, -55, z], "stand": [x, -54, z]})
+        return out
+
+    def _walk(self, sources, extra=()):
+        cells = {tuple(s["stand"]) for s in sources} | {self.STAND} | set(extra)
+        # alles zwischen Stand und Quellen als Gang oeffnen (y-54)
+        xs = [c[0] for c in cells]
+        zs = [c[2] for c in cells]
+        for x in range(min(xs), max(xs) + 1):
+            for z in range(min(zs), max(zs) + 1):
+                cells.add((x, -54, z))
+        return cells
+
+    def test_every_frame_gets_one_source_one_cover_and_the_same_water(self):
+        # 14 Standzellen im Pendelbudget (Manhattan <= 4 um den Guss-Stand)
+        offsets = [(dx, dz) for dx in range(-2, 3) for dz in range(-2, 3)
+                   if 0 < abs(dx) + abs(dz) <= 4][:14]
+        srcs = [{"source": [self.STAND[0] + dx, -56, self.STAND[2] + dz],
+                 "lid": [self.STAND[0] + dx, -55, self.STAND[2] + dz],
+                 "stand": [self.STAND[0] + dx, -54, self.STAND[2] + dz]} for dx, dz in offsets]
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=self._walk(srcs))
+        cyc = plan["cycles"]
+        self.assertEqual(len(cyc), 14)
+        self.assertEqual([c["frame"] for c in cyc], [s["frame"] for s in plan["steps"]])
+        used = [tuple(c["fill_from"]) for c in cyc]
+        self.assertEqual(len(set(used)), 14, "jede Quelle nur einmal verbraucht")
+        self.assertTrue(all(tuple(u) in {tuple(s["source"]) for s in srcs} for u in used))
+        self.assertEqual({tuple(c["water"]) for c in cyc}, {ps.WATER_SOURCE})
+        self.assertTrue(all(c["pour"]["cell"] == c["frame"] for c in cyc))
+        self.assertLessEqual(max(c["pendel"] for c in cyc), ps.PENDEL_MAX)
+        self.assertEqual(plan["cycle_summary"]["missing"], 0)
+
+    def test_too_few_sources_stay_open_instead_of_filling_twice(self):
+        srcs = self._sources(10)
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=self._walk(srcs))
+        self.assertEqual(plan["cycle_summary"]["fills"], 10)
+        self.assertEqual(plan["cycle_summary"]["missing"], 4)
+        self.assertEqual(sum(1 for c in plan["cycles"] if c["fill_from"] is None), 4)
+        self.assertEqual(plan["cycle_summary"]["sources_used"], 10)
+
+    def test_covers_are_closed_until_the_profile_reads_air(self):
+        srcs = self._sources(14)
+        closed = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=self._walk(srcs))
+        self.assertEqual({c["cover_state"] for c in closed["cycles"]}, {"geschlossen"})
+        cells = {f"{x},{y},{z}": "s" for s in srcs for x, y, z in [s["lid"]]}
+        cells["643,-55,-492"] = "a"
+        lids = ps.open_lids_from_profile(cells, srcs)
+        self.assertEqual(lids, [[643, -55, -492]])
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs,
+                            walk_cells=self._walk(srcs), lid_open=lids)
+        states = {tuple(c["cover"]): c["cover_state"] for c in plan["cycles"]}
+        self.assertEqual(states[(643, -55, -492)], "offen (RCON)")
+        self.assertTrue(all(v == "geschlossen" for k, v in states.items() if k != (643, -55, -492)))
+
+    def test_summary_line_names_fills_gushes_and_the_single_water_source(self):
+        srcs = self._sources(14)
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=self._walk(srcs))
+        line = plan["summary"]
+        self.assertIn("14 Füllungen, 14 Güsse, 1 Wasserquelle", line)
+        self.assertIn("Pendel max", line)
+
+    def test_no_path_is_not_reported_as_ok(self):
+        """Abstand ist keine Begehbarkeit: ohne Gangzellen bleibt der Zyklus 'kein Weg'."""
+        srcs = [{"source": [660, -56, -500], "lid": [660, -55, -500], "stand": [660, -54, -500]}]
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs,
+                            walk_cells={(660, -54, -500), self.STAND})
+        self.assertEqual(plan["cycles"][0]["status"], "kein Weg")
+        self.assertEqual(plan["cycles"][0]["pendel"], None)
+        self.assertEqual(plan["cycle_summary"]["missing"], 13, "eine Quelle fuer 14 Rahmenzellen")
+        self.assertIn(plan["cycles"][0]["frame"], plan["cycle_summary"]["over_budget"])
+
+
 if __name__ == "__main__":
     unittest.main()

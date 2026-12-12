@@ -2775,3 +2775,33 @@ welcher Rahmenzelle gehört (ein Fehlgriff verbraucht eine der 10 verifizierten 
 **Offen unverändert:** F-048/F-053 (Token, Mensch), F-090 (Füll-Plan), F-088 (Guss-Test im Spiel), F-063/F-064 (Bett + Weg,
 13 Brücken), F-057 (20 statt 24 Weizen), F-056/F-051/F-052 (Abstieg/Guss), F-045/F-046 (nur im Spiel belegbar),
 F-014/F-009/F-010 (Innenausbau/Glas).
+
+## 19:45–20:20 — Client aus (F-048), frisches Login-Fenster; F-090-Zyklusplan gebaut: 14 Quellen live belegt, Pendelbudget hält nur 7/14; F-091 neu
+
+**Client (F-048, P0):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl is-active aibrain-client` → **failed**;
+`/state` :18799 `http_code=000`; Account-Datei unverändert 18:46. Neuer Warteprozess läuft (`scripts/ms_login.py`, PID 1759292),
+**Code `R6SXNLNR`** auf `https://www.microsoft.com/link`, gültig bis **≈20:27**, pollt alle ~5 s. Nach der Bestätigung schreibt das
+Skript die Account-Datei atomar → `aibrain-client-account.path` startet den Dienst selbst.
+
+**Mensch-Aktion (eine Minute):** microsoft.com/link → Code `R6SXNLNR` → bestätigen.
+
+**F-090 (Guss-Plan ohne Füll-/Eimer-Rechnung) — Planseite gebaut, Budget verfehlt (ehrlich):**
+`pour_plan()` in `scripts/portal_site.py` liefert jetzt `cycles` je Rahmenzelle (`fill_from`, `stand_at_cover`, `cover`,
+`cover_state`, `pour`, `water`, `pendel`, `status`) + Summenzeile; Deckel stehen `geschlossen`, bis das gemessene Profil dort
+Luft liest (`open_lids_from_profile`), und der Weg Deckel→Guss-Stand ist ein **BFS** (nicht Manhattan).
+**RCON-Beleg Quellen:** `python3 scripts/pour_plan.py --need 14 --verify` → **14/14 Quelle `lava[level=0]`, 14/14 Deckel fest,
+Abweichungen 0, Exit 0** → `state/lava-pour-plan-14-2026-12-12.json` (die „10 Quellen" aus F-056 sind damit überholt).
+**Echter Planlauf:** `python3 scripts/portal_site.py --plan --sources state/lava-pour-plan-14-2026-12-12.json` → **Exit 1**,
+Summenzeile „14 Füllungen, 14 Güsse, 1 Wasserquelle (672/62/−493), Quellen benutzt 14/14, Pendel max 13 (Grenze 4,4),
+nicht im Budget: 7". Die 7 Ausreißer: Pendel 5 (`640/−52/−490`, `640/−51/−493`, `640/−51/−490`), 6 (`640/−50/−493`),
+11 (`640/−50/−492`), 12 (`640/−50/−491`), 13 (`640/−50/−490`) — die nahen Quellen sind nach der Hälfte verbraucht.
+⇒ F-090 bleibt offen; Entscheidung nötig (Budget begründet anheben oder mehr nahe Quellen verifizieren).
+Tests: **Ran 291 tests … OK** (5 neue in `test_portal_site.Cycles`), `ruff` sauber.
+
+**F-091 (P1) neu — Wasser für den Guss fehlt in der Tiefe:** das gemessene Profil (`state/corridor-profile-2026-12-12.json`,
+`636..652 / −59..−53 / −496..−488`) hat **0 Wasserzellen** (909 fest, 162 Lavaquellen). Der Plan trägt als `water` den Teich
+`672/62/−493` — ~85 Blöcke und 13 Etagen **je Nachfüllung**; „eine Wasserquelle wird wiederverwendet" ist damit nicht belegt.
+
+**Ehrlich:** kein Block gesetzt, kein Häkchen, keine BAUORDNUNG/`task_review`-Abnahme (Client fehlt).
+**Offen:** F-048/F-053 (Token, Mensch), F-091 (Wasser in der Tiefe), F-090 (Pendelbudget 7/14), F-088 (Guss-Test im Spiel),
+F-063/F-064 (Bett + Weg, 13 Brücken), F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.
