@@ -1158,6 +1158,8 @@
   "water_walk": 2,
   "water_note": "1 Fuellung am Teich [672, 62, -493] (116 Bloecke Hoehe), danach je Zyklus Quelle aufnehmen und neu giessen (~2 Bloecke); traegt nur, wenn das Wasser nicht in die Lavazelle selbst laeuft (F-045/F-046, im Spiel ungetestet: F-092)",
   "sources_used": 14,
+  "sources_available": 14,
+  "duplicate_sources": 0,
   "missing": 0,
   "pendel_max": 13,
   "over_budget": [],

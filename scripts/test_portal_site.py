@@ -289,6 +289,52 @@ class Cycles(unittest.TestCase):
         self.assertIn("Laufweg", plan["cycles"][0]["status"])
         self.assertIn(plan["cycles"][0]["frame"], plan["cycle_summary"]["over_budget"])
 
+    def test_two_separately_loaded_source_lists_share_one_reservation(self):
+        """F-093: Reservierung ueber Koordinaten — frisch geladene Listen sind andere Objekte."""
+        first = self._sources(14)
+        # dieselben 14 Zellen, neu geladen (andere dict-Objekte, gleiche Koordinaten)
+        second = [{"source": list(s["source"]), "lid": list(s["lid"]), "stand": list(s["stand"])}
+                  for s in first]
+        self.assertFalse(any(a is b for a in first for b in second))
+        # Profil + Quellen-Datei: beide Listen vollstaendig, also 28 Eintraege / 14 Zellen
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=first + second,
+                            walk_cells=self._walk(first))
+        sm = plan["cycle_summary"]
+        self.assertEqual(sm["sources_used"], 14, "koordinatengleich = dieselbe Quelle")
+        self.assertEqual(sm["missing"], 0)
+        self.assertEqual(sm["sources_available"], 14)
+        self.assertEqual(sm["duplicate_sources"], 14, "die zweite Liste ist eine Kopie")
+        used = [tuple(c["fill_from"]) for c in plan["cycles"]]
+        self.assertEqual(len(set(used)), 14, "keine Zelle doppelt verbraucht")
+
+    def test_seven_plus_seven_different_lists_use_all_fourteen(self):
+        """F-093: zwei *verschiedene* frisch geladene Listen ergeben 14 Quellen."""
+        first = self._sources(7)
+        rest = self._sources(14)[7:]
+        second = [{"source": list(s["source"]), "lid": list(s["lid"]), "stand": list(s["stand"])}
+                  for s in rest]
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=first + second,
+                            walk_cells=self._walk(first + second))
+        sm = plan["cycle_summary"]
+        self.assertEqual(sm["sources_used"], 14)
+        self.assertEqual(sm["missing"], 0)
+        self.assertEqual(sm["sources_available"], 14)
+        self.assertEqual(sm["duplicate_sources"], 0, "7+7 sind verschiedene Zellen")
+
+    def test_the_same_cell_twice_in_the_pool_is_reported_and_used_once(self):
+        """F-093: dieselbe Zelle doppelt in einer Liste ist keine zweite Quelle."""
+        srcs = self._sources(10)
+        twin = {"source": list(srcs[0]["source"]), "lid": list(srcs[0]["lid"]),
+                "stand": list(srcs[0]["stand"])}
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs + [twin],
+                            walk_cells=self._walk(srcs))
+        sm = plan["cycle_summary"]
+        self.assertEqual(sm["duplicate_sources"], 1)
+        self.assertEqual(sm["sources_available"], 10)
+        self.assertEqual(sm["sources_used"], 10)
+        used = [tuple(c["fill_from"]) for c in plan["cycles"] if c["fill_from"]]
+        self.assertEqual(used.count(tuple(srcs[0]["source"])), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

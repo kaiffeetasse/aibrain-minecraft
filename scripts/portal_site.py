@@ -153,12 +153,15 @@ def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
     stand = tuple(plan["stand"])
     opened = {tuple(c) for c in lid_open}
     pool = [s for s in sources if s["source"][1] == SRC_Y and s["lid"][1] == LID_Y]
-    rows, used = [], []
+    # F-093: Reservierung ueber Koordinaten, nicht ueber Objekt-Identitaet. `u is s` trug nur,
+    # solange `pool` und `used` aus einem load_sources()-Aufruf stammten; zwei getrennt geladene
+    # Listen (Profil + Quellen-Datei) haetten dieselbe Zelle zweimal verbraucht.
+    rows, used, used_cells = [], [], set()
     for step in plan["steps"]:
         frame = tuple(step["frame"])
         best = None
         for s in pool:
-            if any(u is s for u in used):
+            if tuple(s["source"]) in used_cells:
                 continue
             cover = tuple(s["stand"])
             d = walk_steps(cover, stand, walk_cells)
@@ -176,6 +179,7 @@ def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
             continue
         (_, _), src, d = best
         used.append(src)
+        used_cells.add(tuple(src["source"]))
         if d is None:
             status = "kein Weg"
         elif step["reach"] > PENDEL_MAX:
@@ -197,6 +201,8 @@ def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
         "water": water_cell, "water_mode": wp["mode"], "water_trips_up": wp["trips_up"],
         "water_walk": wp["walk_per_cycle"], "water_note": wp["note"],
         "sources_used": len(used),
+        "sources_available": len({tuple(s["source"]) for s in pool}),
+        "duplicate_sources": len(pool) - len({tuple(s["source"]) for s in pool}),
         "missing": len(rows) - fills,
         "pendel_max": max(pendel) if pendel else None,
         "over_budget": [r["frame"] for r in rows if r["status"] != "ok"],

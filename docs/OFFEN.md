@@ -133,7 +133,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       („10 Eimer") ist mit den 14 verifizierten Quellen ohnehin überholt.
       Quelle: Nachtbau 12.12. 20:18.
 
-- [ ] **F-093** (P2) **Die Reservierung der Lavaquellen im Guss-Zyklus hängt an der Objekt-Identität (`u is s`) — eine neu geladene Quellenliste mit gleichen Koordinaten würde als „andere Quelle" gelten und dieselbe Zelle doppelt verbrauchen.**
+- [x] **F-093** (P2) **Die Reservierung der Lavaquellen im Guss-Zyklus hängt an der Objekt-Identität (`u is s`) — eine neu geladene Quellenliste mit gleichen Koordinaten würde als „andere Quelle" gelten und dieselbe Zelle doppelt verbrauchen.**
       Befund 12.12. 20:18 (Code-Lesen, Client aus): `portal_site.cycles_plan` prüft `if any(u is s for u in used)`; das
       trägt nur, solange `pool` und `used` aus **einem** `load_sources()`-Aufruf stammen. Ein Aufrufer, der die Quellen
       zweimal lädt (z. B. Profil + Quellen-Datei) oder `dict`s kopiert, bekommt Duplikate **ohne Fehlermeldung** —
@@ -141,6 +141,20 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** auf Koordinaten prüfen (`tuple(s["source"]) in used_cells`), Test mit zwei gleichwertigen Listen.
       **Beweis (offen):** Unit-Test, der zwei getrennt geladene Quellenlisten mischt und `sources_used == 14` behält.
       Quelle: Nachtbau 12.12. 20:18.
+      **Erledigt 12.12. 20:38 — Reservierung läuft jetzt über die Koordinate, und zwei getrennt geladene Listen ergeben dasselbe Ergebnis wie eine.**
+      Fix in `scripts/portal_site.cycles_plan`: `used` ist eine Menge von `tuple(s["source"])`, geprüft wird `tuple(s["source"]) in used_cells`
+      (statt `any(u is s …)`); das Ergebnis trägt zusätzlich `sources_available` und `duplicate_sources`, damit eine doppelt geladene Liste
+      **sichtbar** ist statt still zu verpuffen.
+      **Echter Lauf (gleiche Quellen, zwei `load_sources()`-Aufrufe = verschiedene Objekte, `identische Objekte: False`):**
+      eine Liste (14 Einträge) → `fills 14, sources_used 14, sources_available 14, duplicate_sources 0, missing 0, over_budget 0,
+      Pendel max 13`, Summenzeile „Quellen benutzt 14/14 … nicht im Budget: 0"; **dieselben 14 Zellen zweimal geladen (28 Einträge)** →
+      `fills 14, sources_used 14, sources_available 14, **duplicate_sources 14**, missing 0, over_budget 0, Pendel max 13` — **identisch**,
+      keine Zelle doppelt verbraucht.
+      **Tests:** `test_portal_site` **Ran 31 … OK** (neu `test_two_separately_loaded_source_lists_share_one_reservation`,
+      `test_seven_plus_seven_different_lists_use_all_fourteen`, `test_the_same_cell_twice_in_the_pool_is_reported_and_used_once`),
+      volle Suite **Ran 297 … OK**, `ruff check --select F scripts/` → **All checks passed!**. Lehre in `docs/LEARNINGS.md` (12.12.).
+      **Ehrlich:** nur Werkzeug/Plan, **kein Block gesetzt** (Client fehlt, F-048); der Guss selbst bleibt F-088/F-092.
+      Quelle: Nachtbau 12.12. 20:38.
 
 - [x] **F-089** (P2) **Die Testsuite war seit der F-088-Geometrie auf `main` rot: `test_standzelle_liegt_im_gang` prüfte die alte 1-tiefe Nische samt Pfropfen bei `x640` — der 18:34-Lauf hatte nur zwei Testdateien gefahren und „grün" behauptet.**
       Befund 12.12. 18:47 (echter Lauf): `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 286 tests …

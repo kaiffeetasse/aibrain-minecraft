@@ -2335,3 +2335,6 @@ Ein Eimer Wasser, der **in** eine Lavazelle gegossen wird, ist verbraucht (1 Zel
 
 ## 2026-12-12 · Reichweite ist keine Strecke, Strecke ist keine Reichweite
 `PENDEL_MAX = 4.4` (Arm-Reichweite aus F-047) wurde gegen `walk_steps()` (BFS-Schritte im Stollen) verglichen — 7 von 14 Guss-Zellen galten damit als „zu weit zu laufen", obwohl 13 Schritte ein normaler Gang sind (F-090). Regel: je Grenze die **Einheit** in den Namen schreiben (`PENDEL_MAX_WALK` = Schritte, `PENDEL_MAX` = Blöcke Arm) und im Status nennen, welche Grenze verletzt ist; ein Budget, das man anhebt, wird mit Zeit gerechnet (Schritte ÷ Gebgeschwindigkeit), nicht mit einem neuen Gefühlswert.
+
+## 2026-12-12 · Ein Vorrat wird über die Koordinate reserviert, nicht über die Objekt-Identität
+`cycles_plan` prüfte verbrauchte Lavaquellen mit `u is s` — das trägt nur bei **einem** `load_sources()`-Aufruf; zwei getrennt geladene Listen (Profil + Datei) hätten dieselbe Lavazelle zweimal verbraucht, ohne Meldung (F-093). Regel: Reservierungen und Dublettenchecks über den fachlichen Schlüssel (hier `tuple(source)`) führen **und** die Zahl der Dubletten im Ergebnis melden (`duplicate_sources`), damit eine doppelt geladene Liste sichtbar wird statt still zu verpuffen.

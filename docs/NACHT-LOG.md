@@ -2855,3 +2855,22 @@ dieselbe Zelle doppelt verbrauchen, ohne Meldung (Klasse F-077). Auftrag + Bewei
 **Ehrlich:** kein Block gesetzt, keine BAUORDNUNG/`task_review`-Abnahme (Client fehlt) — die Abnahme braucht ein Gebäude,
 und gebaut wurde nichts. **Offen:** F-048/F-053 (Token, Mensch), F-092 + F-088 (Guss/Wasserportabilität nur im Spiel),
 F-063/F-064 (Bett + Weg, 13 Brücken), F-093, F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.
+
+## 20:31–20:40 — Nachtbau-Lauf: F-093 geschlossen (Quelle über Koordinate reserviert), Client weiter aus
+
+**Client (F-048, P0):** `systemctl show aibrain-client.service` → **failed/failed**, `NRestarts=0`; `/state` + `/inventory`
+:18799 **Exit 7**; RCON `list` → 0 Spieler. Der Device-Code-Helfer `mclogin-night20` lief noch (`active`, Code **TG4L3Q6Z**,
+letzte Zeilen „… noch nicht bestätigt", gültig bis ≈20:33). Also wieder reine Werkzeug-/Planarbeit, **kein Block gesetzt**.
+
+**F-093 (P2) erledigt — Lavaquellen werden über die Koordinate reserviert, nicht über die Objekt-Identität:**
+`cycles_plan` prüfte `any(u is s for u in used)`; das trägt nur, wenn `pool` und `used` aus demselben `load_sources()` kommen.
+Fix: `used_cells` = Menge von `tuple(s["source"])`, Prüfung dagegen; das Ergebnis trägt neu `sources_available` und
+`duplicate_sources`, damit eine doppelt geladene Liste **sichtbar** ist.
+Echter Lauf mit den 14 verifizierten Quellen (`state/lava-pour-plan-14-2026-12-12.json`), zwei getrennte `load_sources()`-Aufrufe
+(`identische Objekte: False`): eine Liste → `fills 14, sources_used 14, duplicate_sources 0, over_budget 0, Pendel max 13`;
+dieselben 14 Zellen zweimal geladen (28 Einträge) → **identisch**, `sources_used 14`, **`duplicate_sources 14`**, `over_budget 0`.
+Tests `test_portal_site` **Ran 31 … OK** (3 neue), volle Suite **Ran 297 … OK**, `ruff --select F` sauber. Lehre in `docs/LEARNINGS.md`.
+
+**Ehrlich:** kein Block gesetzt, keine BAUORDNUNG/`task_review`-Abnahme (ohne Client nichts gebaut — die Abnahme braucht ein Gebäude).
+**Offen:** F-048/F-053 (Token, Mensch), **F-092 + F-088** (Guss/Wasserportabilität nur im Spiel belegbar), F-063/F-064 (Bett + Weg,
+13 Brücken), F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.
