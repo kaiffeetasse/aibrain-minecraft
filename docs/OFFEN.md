@@ -126,6 +126,15 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       funktionierende Kette ist der öffentliche Xbox-Client `00000000402b5328` — nur über
       `ms_login.py` (Device-Code) und nur mit menschlicher Bestätigung. F-048 bleibt P0/offen.
       Quelle: Nachtbau 11.12. 23:33.
+      **Stand 12.12. 01:04 — unverändert P0, keine neue Token-Quelle; der Lauf war wieder auf RCON beschränkt.**
+      Echte Läufe: `python3 scripts/mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show aibrain-client -p ActiveState -p ExecMainStatus -p NRestarts` → `failed` / `3` / `0`;
+      `curl -m 5 :18799/state` und `/inventory` → Exit 7 (kein Prozess); RCON `list` → **0 Spieler**,
+      `difficulty` → Peaceful, `execute if block 677 64 -488 minecraft:jungle_door` → *Test passed*
+      (Welt unverändert, Haus steht). Kein `/goto`, `/mine`, `/place`, `/bucket/*` möglich ⇒ kein Bauen,
+      keine `bauabnahme`/`task_review`, kein Häkchen an BAUKASTEN-Punkten. `./scripts/check.sh --quick` → `[check] OK`.
+      **Fix bleibt: einmal `python3 scripts/ms_login.py` (Device-Code auf https://www.microsoft.com/link)**,
+      danach startet `aibrain-client-account.path` den Dienst selbst. Quelle: Nachtbau 12.12. 01:04.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
@@ -353,6 +362,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `diamond_ore`/`deepslate_diamond_ore`-Zensus im Tiefenbereich; Eisenbestand erst mit Client (F-048) lesen.
       **Beweis:** ≥10× `execute if block <frame-zelle> minecraft:obsidian` → *Test passed* (unverändert).
       Quelle: Nachtbau 12.12. 00:52.
+      **Stand 12.12. 01:08 — es gibt einen dritten, billigeren Weg: das Pendel fällt weg, wenn der Rahmen unten gegossen wird (Idee, nicht belegt).**
+      Zwei Vanilla-Fakten, die den 00:52-Plan umbauen: (a) **Wasser wird beim Obsidian-Guss nicht verbraucht** —
+      nur die Lavaquelle wird zu Obsidian; ein einmal gesetzter Wasserguss kann also über mehrere Lavazellen
+      laufen (Beleg bisher nur für eine Zelle: F-046, 11.12. 19:31, `650/28/-493` = obsidian).
+      (b) Der Rahmen muss **nicht unter freiem Himmel** stehen: ein Portal im Stollen funktioniert genauso.
+      Damit braucht es weder 30 Eisen noch 10 Pendelfahrten: Rahmenzellen in der Nähe der Quellen (y−57…−53)
+      als 1 Block tiefe Hohlräume schlagen, je Zelle eine `/bucket/fill`-Ladung Lava hinein (Abstand Stand→Quelle
+      ~2 Blöcke statt 85), einen Wasserguss darüber — 1 `water_bucket` genügt für alle Zellen.
+      **Ehrlich offen (Geometrie ungelöst):** eine Lavaquelle in einem Hohlraum mit offener Frontseite
+      fließt aus; die Zellen brauchen oben eine Öffnung zum Gießen und dürfen nur dort offen sein.
+      Das ist vor dem nächsten Guss zu vermessen (welche Wand im Stollen 4×5×1 Träger hat, RCON-Raster),
+      **nicht** als erledigt zu verbuchen. Bleibt F-056/P1 bis ≥10 Obsidian-Zellen per RCON belegt sind.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

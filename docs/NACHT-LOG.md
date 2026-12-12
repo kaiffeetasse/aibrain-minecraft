@@ -1860,3 +1860,22 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   F-017/F-016 (Betriebsruhe), F-014 (Bett), F-009 (nur noch Bett).
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link) —
   danach startet `aibrain-client-account.path` den Dienst selbst.
+
+## 01:00–01:15 — kein Client (F-048 P0); Lauf bleibt bei RCON, Guss-Plan um eine billigere Variante ergänzt
+- **Gate:** `LOCK OK host=htpc pid=4115946` (Task-PID 4115944), allein im Repo; `git pull --rebase` → „Already up to date." (F-054-Fix hält).
+- **Live-Lage, ehrlich (echte Läufe 01:02):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl -m 5 :18799/state` und
+  `/inventory` → **Exit 7**; RCON `list` → **0 Spieler**, `difficulty` → Peaceful,
+  `execute if block 677 64 -488 minecraft:jungle_door` → *Test passed* (Welt und Haus unverändert).
+  ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`, keine `bauabnahme`/`task_review`, **kein Häkchen** an BAUKASTEN-Punkten.
+- **Offline-Gate geprüft:** `./scripts/check.sh --quick` → `[check] OK` (keine Regression aus der letzten Nacht).
+  `ruff` ist in dieser Venv nicht installiert — deshalb hier nicht als Beleg verwendet (ehrlich).
+- **F-056 ergänzt (Idee, ausdrücklich nicht belegt):** Wasser wird beim Obsidian-Guss nicht verbraucht, nur die
+  Lavaquelle; ein Portal darf im Stollen stehen. Dann kostet der Rahmen kein Eisen und keine 10 Pendelfahrten —
+  Rahmenzellen neben den Quellen (y−57…−53) gießen, Stand→Quelle ~2 Blöcke, 1 `water_bucket` für alle Zellen.
+  **Offen bleibt die Geometrie** (Lavaquelle in einem Hohlraum mit offener Front fließt aus) — vor dem nächsten Guss
+  zu vermessen, nicht als erledigt verbuchen.
+- **Offen bleibt:** F-048 (P0, Mensch), F-056/F-050/F-051/F-052/F-045/F-046/F-047 (Portal-Kette), F-017/F-016
+  (Betriebsruhe), F-014 (Bett). BAUKASTEN §1–§3 unverändert grün, §4 hängt an F-048.
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link eingeben
+  — `aibrain-client-account.path` startet den Dienst danach selbst.
