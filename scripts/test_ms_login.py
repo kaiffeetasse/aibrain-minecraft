@@ -98,5 +98,70 @@ class AccountFileTest(unittest.TestCase):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
 
+class WatchTest(unittest.TestCase):
+    """F-048: ein 15-Minuten-Code war nachts nie zu treffen — --watch gibt nach Ablauf einen neuen aus."""
+
+    def _flow(self, code="AAAA-1111"):
+        return {"device_code": "dc-" + code, "user_code": code, "verification_uri": "https://www.microsoft.com/link",
+                "expires_in": 900, "interval": 5}
+
+    def test_new_code_after_expiry_and_second_round_wins(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        codes = ["AAAA-1111", "BBBB-2222"]
+        started = []
+
+        def start():
+            code = codes.pop(0)
+            started.append(code)
+            return self._flow(code)
+
+        waits = [ms_login.CodeExpired("abgelaufen"), {"access_token": "ms-at", "refresh_token": "rt"}]
+
+        def wait(flow, **kwargs):
+            result = waits.pop(0)
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "login-code.json"
+            token = ms_login.watch(hours=1, code_file=target, start=start, wait=wait,
+                                   now=lambda: 1000.0, sleep=lambda s: None, log=lambda *a: None)
+            self.assertEqual(token["access_token"], "ms-at")
+            self.assertEqual(started, ["AAAA-1111", "BBBB-2222"])
+            data = json.loads(target.read_text())
+            self.assertEqual(data["user_code"], "BBBB-2222")
+            self.assertEqual(data["attempt"], 2)
+            self.assertEqual(data["expires_at"], 1900)
+            self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+
+    def test_no_code_when_time_budget_is_over(self):
+        calls = []
+
+        def start():
+            calls.append(1)
+            return self._flow()
+
+        with self.assertRaises(ms_login.LoginError) as caught:
+            ms_login.watch(hours=0, start=start, wait=lambda *a, **k: None,
+                           now=lambda: 1000.0, sleep=lambda s: None, log=lambda *a: None)
+        self.assertIn("kein Code bestätigt", str(caught.exception))
+        self.assertEqual(calls, [])
+
+    def test_consent_denied_stops_the_watch(self):
+        def start():
+            return self._flow()
+
+        def wait(flow, **kwargs):
+            raise ms_login.LoginError("Login abgelehnt: access_denied")
+
+        with self.assertRaises(ms_login.LoginError):
+            ms_login.watch(hours=1, start=start, wait=wait, now=lambda: 1000.0,
+                           sleep=lambda s: None, log=lambda *a: None)
+
+
 if __name__ == "__main__":
     unittest.main()

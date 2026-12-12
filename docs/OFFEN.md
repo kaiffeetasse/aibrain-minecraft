@@ -1263,6 +1263,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `mc_token.py --check` → „ABGELAUFEN … 401; refresh_token: NEIN"; neuer Wartehelfer **`mclogin-night2045`**
       (PID 1858418, 20:49:41), **Code `YWXCNJ42`**, gültig bis ≈**21:04** (`journalctl --user -u mclogin-night2045`).
       Die Codes `JPYW4XFA`, `CQ7G6LYL`, `TG4L3Q6Z` sind abgelaufen. Quelle: Nachtbau 12.12. 20:49.
+      **Stand 12.12. 21:50 — das 15-Minuten-Rennen ist zu: der Login hält sich selbst am Leben (`ms_login.py --watch`, Code-Datei), sonst unverändert P0.**
+      Lage: `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`;
+      `/state` + `/inventory` :18799 Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful ⇒ kein Bauen.
+      **Ursache der 48 h ohne Client war nicht nur der fehlende Mensch, sondern der Prozess:** jeder Lauf startete einen Code mit
+      **15 min** Gültigkeit, der bis zum Lesen des Berichts längst verfallen war (vier Codes an diesem Abend, keiner bestätigt).
+      **Neu:** `scripts/ms_login.py --watch` fordert nach `CodeExpired` sofort einen neuen Code an, schreibt den gültigen nach
+      **`state/login-code.json`** (0600, `user_code`/`verification_uri`/`expires_at`/`attempt`) und loggt jede Runde.
+      `scripts/login_watch.sh [Stunden]` startet das als User-Unit **`mclogin-watch`** (Default 12 h) und startet **keinen** zweiten
+      Watcher, wenn einer läuft. `CodeExpired` ist eine eigene Ausnahme — „Nutzer hat abgelehnt" beendet den Watch weiterhin sofort.
+      **Belege (echte Läufe 12.12. 21:46–21:50):** `systemd-run --user … ms_login.py --watch --hours 12` → Unit **active**,
+      `journalctl` `[1] Code VGLWSW9T · https://www.microsoft.com/link · gültig bis 22:01:47 · …/state/login-code.json`,
+      pollt alle ~5 s; `cat state/login-code.json` zeigt `attempt: 1` mit `expires_at` 22:01:47; `scripts/login_watch.sh` →
+      „läuft schon — Code VGLWSW9T … gültig bis 22:01:47 (Versuch 1)", Exit 0 (kein Doppelstart).
+      Tests: `test_ms_login` **Ran 9 … OK** (neu: neuer Code nach `CodeExpired` + Datei-Inhalt/0600, Zeitbudget 0 startet nichts,
+      `access_denied` bricht ab), volle Suite **Ran 329 … OK**, `ruff check --select F` sauber.
+      **Ehrlich:** der Mensch bleibt nötig — bestätigt werden muss auf microsoft.com/link; der Watch ersetzt nur das Zeitfenster,
+      nicht die Bestätigung. Kein Block gesetzt. Quelle: Nachtbau 12.12. 21:50.
+
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte

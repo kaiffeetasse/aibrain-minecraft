@@ -37,10 +37,18 @@ TOKEN_URL = "https://login.live.com/oauth20_token.srf"
 SCOPE = "XboxLive.signin offline_access"
 OUT = Path(os.environ.get("MC_ACCOUNT_FILE", Path.home() / ".secrets" / "aibrain-account.json"))
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+REPO = Path(__file__).resolve().parent.parent
+# Letzter ausgegebener Code, damit ein Mensch ihn findet, ohne im Journal zu
+# suchen (F-048: 15-Minuten-Fenster war nachts nie zu treffen).
+CODE_FILE = REPO / "state" / "login-code.json"
 
 
 class LoginError(RuntimeError):
     """Device-Code-Flow abgelehnt oder abgelaufen."""
+
+
+class CodeExpired(LoginError):
+    """Nur der Code ist verfallen — ein neuer Code hilft (--watch macht das)."""
 
 
 def post_form(url: str, payload: dict, timeout: int = 20) -> tuple[int, dict]:
@@ -109,11 +117,64 @@ def wait_for_token(flow: dict, client_id: str = CLIENT_ID, request=post_form, sl
             interval += 5
             continue
         if state == "expired":
-            raise LoginError("Device-Code abgelaufen — Skript erneut starten")
+            raise CodeExpired("Device-Code abgelaufen — Skript erneut starten")
         if state == "error":
             raise LoginError(f"Login abgelehnt: {body.get('error_description') or body.get('error') or body}")
         log("… noch nicht bestätigt")
-    raise LoginError("Zeitfenster ohne Bestätigung abgelaufen")
+    raise CodeExpired("Zeitfenster ohne Bestätigung abgelaufen")
+
+
+def write_code_file(flow: dict, attempt: int, expires_at: float, path: Path | None = None) -> Path:
+    """Schreibt den aktuellen Code atomar nach ``state/login-code.json`` (0600)."""
+    target = Path(path) if path else CODE_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(target.suffix + ".tmp")
+    tmp.write_text(
+        json.dumps(
+            {
+                "user_code": flow["user_code"],
+                "verification_uri": flow["verification_uri"],
+                "attempt": attempt,
+                "expires_at": int(expires_at),
+                "issued_at": int(time.time()),
+            },
+            indent=1,
+        )
+    )
+    os.chmod(tmp, 0o600)
+    tmp.replace(target)
+    return target
+
+
+def watch(hours: float = 12.0, code_file: Path | None = None, start=start_device_flow,
+          wait=wait_for_token, now=time.time, sleep=time.sleep, log=print) -> dict:
+    """Hält den Device-Code-Flow am Leben: nach Ablauf sofort ein neuer Code.
+
+    Ohne das muss der Mensch ein 15-Minuten-Fenster treffen (F-048: 48 h lang
+    verpasst). Der jeweils gültige Code steht in ``code_file`` (Default
+    ``state/login-code.json``) und in der Ausgabe/Journal.
+    """
+    deadline = now() + float(hours) * 3600
+    attempt = 0
+    while now() < deadline:
+        attempt += 1
+        if attempt > 1:
+            # nicht im Sekundentakt neue Codes anfordern
+            sleep(5)
+        flow = start()
+        expires_at = now() + flow["expires_in"]
+        target = write_code_file(flow, attempt, expires_at, code_file)
+        log(
+            f"[{attempt}] Code {flow['user_code']} · {flow['verification_uri']} · "
+            f"gültig bis {time.strftime('%H:%M:%S', time.localtime(expires_at))} · {target}"
+        )
+        try:
+            return wait(flow, log=log)
+        except CodeExpired:
+            log(f"[{attempt}] Code {flow['user_code']} verfallen — neuer Code")
+            continue
+    raise LoginError(f"in {hours:g} h kein Code bestätigt — letzter Code in {code_file or CODE_FILE}")
+
 
 
 def minecraft_tokens(ms_access_token: str) -> dict:
@@ -150,6 +211,34 @@ def write_account(token: dict, profile: dict) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+
+    if "--watch" in argv:
+        hours = 12.0
+        code_file = None
+        for index, arg in enumerate(argv):
+            if arg == "--hours" and index + 1 < len(argv):
+                hours = float(argv[index + 1])
+            if arg == "--code-file" and index + 1 < len(argv):
+                code_file = Path(argv[index + 1])
+        print(f"watch: {hours:g} h, Code-Datei {code_file or CODE_FILE}", flush=True)
+        try:
+            token = watch(hours=hours, code_file=code_file)
+            print("Microsoft-Login ok, hole Xbox-/Minecraft-Token …", flush=True)
+            chain = minecraft_tokens(token["access_token"])
+            profile = chain["profile"]
+            path = write_account(
+                {"mc_access_token": chain["mc"]["access_token"], "refresh_token": token.get("refresh_token", "")},
+                profile,
+            )
+        except LoginError as error:
+            print(f"FEHLER: {error}", file=sys.stderr, flush=True)
+            return 1
+        except Exception as error:  # noqa: BLE001 — Bibliothek wirft eigene Typen
+            print(f"FEHLER nach dem Login: {error}", file=sys.stderr, flush=True)
+            return 1
+        print(f"Gespeichert: {path} (Account {profile['name']}, UUID {profile['id']})", flush=True)
+        return 0
+
     try:
         flow = start_device_flow()
     except LoginError as error:

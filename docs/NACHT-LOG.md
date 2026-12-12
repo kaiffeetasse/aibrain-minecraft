@@ -2988,3 +2988,30 @@ Lehre in `docs/LEARNINGS.md`. **Ehrlich:** Live-Zweig nur mit Fakes getestet, ke
 
 **Offen:** F-048 (Token, Mensch — Code F6W2ZWUE), F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test),
 F-064/F-063 (Bett: 13 Brücken + Weg), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 21:45–22:05 — Nachtbau-Lauf: P0 weiter Token; das 15-Minuten-Fenster ist zu (F-048: `--watch` + Code-Datei)
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → **Exit 7**; `systemctl show aibrain-client` → **failed / Exit 3 / NRestarts=0**;
+`mc_token.py --check` → **ABGELAUFEN (401); refresh_token: NEIN**; RCON `list` → „0 of a max of 10 players"; `difficulty` → Peaceful.
+Kein Client ⇒ **kein Block gesetzt**, keine `bauabnahme`/`task_review`, kein Häkchen in BAUKASTEN. `ipro` (100.68.203.27) für eine
+fremde Token-Quelle erneut versucht → **Connection timed out** (wie 11.12.).
+
+**Der eigentliche Fund war der Prozess, nicht nur der fehlende Mensch:** an diesem Abend liefen vier Codes (`YWXCNJ42`, `MUS84229`,
+`F6W2ZWUE`, zuletzt `VGLWSW9T`), jeder **15 min** gültig, keiner bis zum Lesen bestätigt. Ein Code pro Nachtlauf kann den Morgen
+strukturell nicht erreichen.
+
+**Fix 21:46–21:50 (F-048):** `scripts/ms_login.py --watch [--hours N]` fordert nach `CodeExpired` (neue eigene Ausnahme, getrennt von
+`LoginError`/`access_denied`) sofort einen neuen Code an, schreibt den gültigen Code **atomar nach `state/login-code.json`** (0600,
+`user_code`, `verification_uri`, `expires_at`, `attempt`; in `.gitignore`) und loggt jede Runde mit Ablaufzeit. `scripts/login_watch.sh [h]`
+startet das als User-Unit **`mclogin-watch`** (Default 12 h) und startet **keinen Doppel-Watcher**, wenn einer läuft (idempotent).
+**Echte Belege 21:46:** Unit `mclogin-watch` **active**, Journal `[1] Code VGLWSW9T · https://www.microsoft.com/link · gültig bis 22:01:47`,
+Datei mit `attempt: 1`; `login_watch.sh` → „läuft schon — Code VGLWSW9T … gültig bis 22:01:47 (Versuch 1)", Exit 0.
+**Tests:** `test_ms_login` **Ran 9 … OK** (3 neu), volle Suite **Ran 329 … OK** (vorher 326), `ruff check --select F` sauber, `check.sh --quick` → `[check] OK`.
+**Ehrlich:** der Mensch bleibt nötig (Bestätigung auf microsoft.com/link); der Watch nimmt nur das Zeitfenster weg. Kein Block gesetzt.
+
+**Mensch-Aktion (eine Minute):** `state/login-code.json` öffnen (oder `scripts/login_watch.sh` — es zeigt den aktuellen Code) →
+Code auf https://www.microsoft.com/link eingeben. Danach schreibt `ms_login.py` `~/.secrets/aibrain-account.json`, und
+`aibrain-client-account.path` startet `aibrain-client.service` selbst.
+
+**Offen:** F-048 (Mensch), F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test), F-064/F-063 (Bett: 13 Brücken + Weg),
+F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
