@@ -40,6 +40,22 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-081** (P2) **`scripts/rcon.py` lud das Secrets-File nicht selbst — jeder Aufruf ohne exportierte Env-Variablen lief gegen `127.0.0.1` mit Passwort `aibrain-test` und meldete „authentication failed", obwohl Server und Secrets in Ordnung waren.**
+      Befund 12.12. 15:31 (echter Lauf): `python3 scripts/rcon.py "list"` → `RCON error: RCON authentication failed`,
+      obwohl `~/.secrets/aibrain-mc.env` `AIBRAIN_MC_RCON_HOST=100.72.111.97` enthält; alle anderen Skripte
+      (`farm.py`, `block_probe.py`, `lava_sources.py` …) lesen das File selbst, nur der dokumentierte CLI-Aufruf nicht.
+      **Zusatzbefund:** ein **alter SSH-Tunnel** aus dem F-025-Workaround lief seit **11.12. 14:11**
+      (`ssh -f -N -L 25575:100.72.111.97:25575 pils`, PID 3088541, `ss -ltnp` → Listener 127.0.0.1:25575) —
+      dadurch sah der falsche Default-Host wie „erreichbar" aus. Tunnel beendet; danach ehrlich getrennt gemessen:
+      `python3 scripts/rcon.py --host 127.0.0.1 "list"` → **`Connection refused`**, direkt über das Secrets-File
+      → „There are 0 of a max of 10 players online".
+      **Fix 12.12. 15:34:** `load_secrets()` in `scripts/rcon.py` (liest `~/.secrets/aibrain-mc.env`, `os.environ`
+      gewinnt immer), Aufruf in `main()`; Fehlerzeile nennt jetzt `host:port`.
+      **Belege:** `python3 scripts/test_rcon.py` → **Ran 3 tests … OK** (füllt fehlende Namen, Env gewinnt,
+      fehlende Datei kein Fehler); `env -u AIBRAIN_MC_RCON_HOST -u AIBRAIN_MC_RCON_PORT -u AIBRAIN_MC_RCON_PASSWORD -u AIBRAIN_MC_HOST python3 scripts/rcon.py "list"`
+      → „There are 0 of a max of 10 players online"; `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** Werkzeug repariert, kein Block gesetzt; Client weiter aus (F-048). Quelle: Nachtbau 12.12. 15:40.
+
 - [x] **F-080** (P1) **Zwei Portal-Pläne waren je für sich grün und zusammen falsch: die Bauabnahme verlangt eine feste Nischenfront (20/20), der Grabplan gräbt genau dort das Gangmaul aus — die erste Lava wäre in die Standzelle des Bots gelaufen.**
       Befund 12.12. 15:40 (Code + Pläne, kein Client — F-048): `portal_site.evaluate()` fordert
       **Front `x=640` 20/20 fest** (sonst Exit 1), `portal_access.plan()` grub den Gang bis **`x640`**
@@ -776,6 +792,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `systemctl show` → `failed`/Exit 3/`NRestarts=0` (seit 11.12. 22:57); `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler,
       `difficulty` → Peaceful. Kein Bauen; der Lauf hat den **Bett-Haus-Eingang** gemessen (F-078) und die Dorfweg-Blindstelle
       in `block_probe` geschlossen (F-079). Quelle: Nachtbau 12.12. 15:05.
+      **Stand 12.12. 15:40 — unverändert P0, 22 h ohne Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler,
+      `difficulty` → Peaceful, Haus unverändert (`677/64/−488 jungle_door` *Test passed*); Offline-Inventar
+      (`playerdata.py`) identisch zu 01:52 (78 `cobblestone`, 6 `stick`, `wooden_pickaxe` Schaden 57).
+      Der Lauf hat den RCON-CLI-Zugang repariert (F-081). Quelle: Nachtbau 12.12. 15:40.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
@@ -1673,6 +1694,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (Exit 0), und 140 `execute if block`-Proben liefen aus demselben Prozess durch. Die 11.12.-Sperre ist damit
       **nicht reproduzierbar** (Ursache bleibt unklar, Eintrag bleibt deshalb offen — kein Häkchen ohne Ursache).
       Quelle: Morgenbericht 12.12. 06:05.
+      **Korrektur 12.12. 15:40 (F-081):** die „direkt erreichbar"-Messungen liefen über den **Default-Host 127.0.0.1**,
+      und dort lauschte ein **SSH-Tunnel vom 11.12. 14:11** (Workaround) — der Direktweg `100.72.111.97:25575` ist
+      erst jetzt sauber belegt: Tunnel beendet, `rcon.py --host 127.0.0.1` → **Connection refused**, `rcon.py "list"`
+      über das Secrets-File (Host 100.72.111.97) → „There are 0 of a max of 10 players online". Damit ist der
+      Env-Teil wirklich erledigt; offen bleibt allein die **Ursache der 11.12.-Sperre** (nicht reproduzierbar).
+      Quelle: Nachtbau 12.12. 15:40.
 
 - [x] **F-026** (P1) **`/smelt` verarbeitet Restgut im Ofen nicht weiter und rechnet den Brennstoff nicht.**
       Beleg 12:53–13:10: `/smelt count=3 fuel=minecraft:mangrove_planks` (2 Planks im Inventar) → 1 Glas,

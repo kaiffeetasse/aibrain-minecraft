@@ -79,6 +79,27 @@ def run(host: str, port: int, password: str, command: str, timeout: float = 10.0
         return payload
 
 
+SECRETS = os.path.expanduser("~/.secrets/aibrain-mc.env")
+
+
+def load_secrets(path: str = SECRETS) -> None:
+    """Secrets-File als Default laden — os.environ gewinnt, nie überschreiben.
+
+    Ohne das startet `python3 scripts/rcon.py "list"` mit Host 127.0.0.1 und
+    Passwort `aibrain-test` und meldet „authentication failed", obwohl Server und
+    Secrets in Ordnung sind (F-081). Die anderen Skripte lesen das File längst selbst.
+    """
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
 def env(*names: str, default: str = "") -> str:
     """Erster gesetzter Name gewinnt — das Secrets-File nutzt AIBRAIN_MC_*, ältere Aufrufe AIBRAIN_*."""
     for name in names:
@@ -89,6 +110,7 @@ def env(*names: str, default: str = "") -> str:
 
 
 def main() -> int:
+    load_secrets()
     parser = argparse.ArgumentParser()
     parser.add_argument("command")
     parser.add_argument("--host", default=env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST", default="127.0.0.1"))
@@ -98,7 +120,7 @@ def main() -> int:
     try:
         print(run(args.host, args.port, args.password, args.command))
     except Exception as exc:  # noqa: BLE001 - CLI should print a clean error
-        print(f"RCON error: {exc}", file=sys.stderr)
+        print(f"RCON error ({args.host}:{args.port}): {exc}", file=sys.stderr)
         return 1
     return 0
 

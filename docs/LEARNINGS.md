@@ -2162,9 +2162,12 @@ RCON `data get entity SuperAnii Inventory` → „No entity was found", solange 
 `python3 scripts/playerdata.py --file <dat>` (Position + Slots + Schaden), und die Datei gegen eine bekannte
 Position aus dem Log prüfen (Treffer = es ist der richtige Spieler/Stand); Werkzeug-**Schaden** mitlesen, denn
 „Werkzeug vorhanden" ≠ „Werkzeug benutzbar".
-Zweite Regel: `scripts/rcon.py` liest die Zugangsdaten **nur aus der Umgebung** — ohne
-`set -a; . ~/.secrets/aibrain-mc.env; set +a` kommt `RCON authentication failed` (Default-Passwort), obwohl die
-Route offen ist; das sieht wie ein Netzproblem aus, ist aber ein Env-Problem.
+Zweite Regel (ab 12.12. 15:40 überholt): `scripts/rcon.py` lädt `~/.secrets/aibrain-mc.env` jetzt selbst
+(`load_secrets()`, Env gewinnt) — der dokumentierte Aufruf `python3 scripts/rcon.py "list"` funktioniert ohne
+`set -a; . …; set +a`. Ein `authentication failed` heißt ab jetzt wirklich Passwort/Route, nicht mehr Env.
+Dritte Regel: ein alter `ssh -L 25575:…`-Tunnel lässt den **falschen Default-Host 127.0.0.1** wie „erreichbar"
+aussehen — vor jeder Erreichbarkeits-Aussage prüfen, ob auf dem Port ein `ssh`-Listener steht (`ss -ltnp`), und
+den Direktweg explizit testen (F-081).
 
 
 ## 2026-12-12 · Ein Raster-Beweis braucht eine Positivkontrolle

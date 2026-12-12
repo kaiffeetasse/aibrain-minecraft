@@ -2509,3 +2509,22 @@ Belege: `test_portal_site` **15 Tests OK**, `test_portal_access` **5 Tests OK**;
 **Ehrlich offen:** F-048 (Mensch: `python3 scripts/ms_login.py`, Device-Code), F-056 (Guss), F-051/F-052 (Abstieg),
 F-064 (Weg zum Dorf nicht gegangen, 13 Brücken nicht gesetzt), F-063 (Bett), F-058 (Werkzeug), F-053.
 Nichts gebaut, kein Block gesetzt.
+
+## 12.12. 15:30–15:55 — Lauf 15:30: ohne Client (F-048 P0), RCON-Zugang repariert (F-081)
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; Dienst `failed`/Exit 3/`NRestarts=0`;
+`/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` Peaceful, Haus unverändert
+(`677/64/−488 minecraft:jungle_door` *Test passed*, `677/63/−491 air`, `679/64/−492 minecraft:furnace`) ⇒ **22 h ohne Client**,
+kein Bauen, keine `bauabnahme`/`task_review`. Offline-Inventar (`playerdata.py` aus dem Save) unverändert:
+78 `cobblestone`, 6 `stick`, `wooden_pickaxe` **Schaden 57** (F-058 bleibt).
+
+**F-081 neu und erledigt:** `python3 scripts/rcon.py "list"` scheiterte ohne exportierte Env mit
+„authentication failed", weil das Skript das Secrets-File nicht selbst las (Default 127.0.0.1/`aibrain-test`).
+Dabei aufgefallen: ein **SSH-Tunnel vom 11.12. 14:11** (PID 3088541) hielt 127.0.0.1:25575 offen — der falsche
+Default-Host sah dadurch „erreichbar" aus. Tunnel beendet, danach getrennt gemessen: `--host 127.0.0.1` →
+`Connection refused`, Direktweg über Secrets → 0 Spieler. Fix: `load_secrets()` in `rcon.py` (+ Fehlerzeile mit
+`host:port`), neue Tests `scripts/test_rcon.py` **Ran 3 tests … OK**, `./scripts/check.sh --quick` → `[check] OK`.
+F-025 damit korrigiert (Env-Teil wirklich erledigt; offen bleibt nur die nicht reproduzierbare 11.12.-Sperre).
+
+**Ehrlich offen:** F-048 (Mensch: `python3 scripts/ms_login.py`, Device-Code), F-056/F-051/F-052 (Abstieg/Guss),
+F-064 (Weg zum Dorf nicht gegangen), F-063 (Bett), F-058 (Werkzeug), F-053. Nichts gebaut, kein Block gesetzt.
