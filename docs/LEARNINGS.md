@@ -2157,3 +2157,9 @@ Ein Schritt-2-Korridor, der auf der Maske trocken aussieht, hat auf Schritt 1 si
 Regel: Korridor mit Schritt 1 maskieren (0 `unknown` per `--forceload`) und Dijkstra mit **Kosten = Wasserzellen** je Rasterkante
 rechnen — das Ergebnis ist die Zahl der Brückenzellen; danach mit `route_mask.py --route … --route-step 1` echt prüfen.
 Der erste Dijkstra-Pfad ist nicht der einzige: gleich teure Ziele (x606/x612/x620/x624 = 5) vor dem Bau vergleichen.
+
+## 2026-12-12 · Ein Planer muss im Rastermaß der Maske laufen — ±1-Nachbarn auf einer Schritt-2-Maske melden „kein Weg"
+`route_plan.plan()` lief mit ±1-Nachbarn; in einer Schritt-2-Maske (x 556,558,…) hat keine Zelle einen Nachbarn, also kam
+für den Dorf-Nordweg `KEIN WEG`, obwohl alle 9.071 Zellen in einer Komponente lagen. Regel: Rasterweite aus der Maske ableiten
+(`gcd` der Koordinaten-Abstände) und Nachbarn damit bilden; Schritt-1- und Schritt-2-Masken **nie** zu einer Karte verschmelzen
+(gemischte Abstände ⇒ gcd 1 ⇒ die Schritt-2-Zellen fallen aus dem Weg). Treffer mit `test_schritt2_maske_wird_verbunden`.

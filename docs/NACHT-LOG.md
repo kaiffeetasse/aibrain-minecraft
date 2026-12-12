@@ -2247,3 +2247,18 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Eigener Fehler korrigiert:** erst als „x624 widerlegt" notiert, Nachrechnung zeigt x612/620/624 kosten ebenfalls 5 → Text in OFFEN.md korrigiert.
 - **Schritt-2-Korridor erneut widerlegt:** 7 nasse Punkte (`618/−469`, `613/−462`, `623/−448`, `624/−447`, `608/−431`, `612/−425`, `606/−415`).
 - **Ehrlich offen:** F-048 (P0), F-064 (Nordteil x590…600 / z−380…0 unvermessen, kein Block gesetzt), F-063/F-014, F-058, F-057, F-056/F-050–F-052, F-045–F-047.
+
+## 12:15–12:55 — Client weiter tot (F-048); Dorf-Nordweg gemessen und geplant: 5 Brücken, Gesamtweg steht (F-064)
+- **Live (echte Läufe 12:16):** `/state` + `/inventory` :18799 Exit 7, `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`,
+  `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`, RCON `list` → 0 Spieler, `difficulty` Peaceful.
+  Kein `/goto`/`/mine`/`/place` ⇒ **kein Bauen, kein Häkchen** (F-048 P0, Mensch: einmal `scripts/ms_login.py`). Git: `Already up to date.`
+- **Neu `scripts/route_plan.py`** (+ 9 Unit-Tests): Masken laden, Dijkstra mit Wasserkosten = Brückenzellen, Wendepunkte als `--route`-String.
+  Eigener Fehler dabei gefunden und gefixt: ±1-Nachbarn fanden in einer Schritt-2-Maske keinen Nachbarn („KEIN WEG" bei 9.071 zusammenhängenden
+  Zellen) → Rasterweite jetzt per `gcd` aus der Maske; LEARNINGS-Regel ergänzt.
+- **F-064 Nordteil:** Maske Schritt 2 x556…648 / z−380…4 = 9.071 Zellen → **1.322 Wasser, 0 unbekannt** (`--forceload`);
+  Plan `608/−380 → 576/0` = 207 Zellen, 2 nass auf der Karte; echte Schritt-1-Prüfung → **413 Punkte, 5 nass**
+  (`608/−380`, `−379`, `−374`, `−373`, `576/−81`). Lokale Schritt-1-Fenster: Seam nicht zu umlaufen (2 Zellen bleiben), `576/−81` per 1 Zelle Umweg.
+  ⇒ Gesamtweg Basis → Dorf = **10 Cobblestone-Brücken** (5 West aus 12:20 + 5 Nord), Material 78 im Inventar.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg gerechnet, **nicht gegangen**; Zwischenzellen nur auf Schritt 2 gesehen),
+  F-063/F-014 (Bett), F-058 (2 Steinpicken vor dem Abstieg), F-057 (Beet 20/24), F-056/F-050–F-052, F-045–F-047.
+  **Kein Block gesetzt.** Lock wird freigegeben.

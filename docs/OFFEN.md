@@ -168,6 +168,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `608/−431`, `612/−425`, `606/−415`), d. h. Schritt-2-Wege bleiben wertlos (LEARNINGS).
       **Ehrlich offen:** nur bis z−380 gerechnet; der Nordteil x590…600 / z−380…0 ist **nicht** vermessen, und gesetzt ist kein Block
       (Client fehlt, F-048). F-064 bleibt **offen**. Quelle: Nachtbau 12.12. 12:20.
+      **Nachtrag 12.12. 12:52 — der Nordteil (z−380 → Dorf 576/0) ist jetzt gemessen und als Weg belegt: 207 Rasterzellen, 5 Brücken.**
+      Client weiter aus (F-048): `/state`/`/inventory` :18799 Exit 7, `systemctl show` → `failed`/Exit 3/`NRestarts=0`,
+      `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`, RCON `list` → 0 Spieler, `difficulty` Peaceful.
+      (1) **Maske Schritt 2** x556…648 / z−380…4 (47×193 = **9.071 Zellen**, y62, **0 unbekannt**, `--forceload`, 3 m 19 s)
+      → **1.322/9.071 Wasser** (`state/route-north-mask-2026-12-12.json`).
+      (2) **Neues Werkzeug `scripts/route_plan.py`** (Masken laden, Dijkstra mit Wasserkosten, 9 Unit-Tests):
+      `--start 608,-380 --target 576,0 --water-cost 40` → **207 Rasterzellen, 2 nasse auf der Rasterkarte**
+      (`state/route-north-step2-waypoints-2026-12-12.txt`, 22 Wendepunkte; Zug `608,-380 → 608,-298 → 606,-298 → 600,-290 →
+      598,-290 → 598,-172 → 586,-172 → 584,-122 → 582,-92 → 576,-90 → 576,0`).
+      (3) **Echte Schritt-1-Prüfung** `route_mask.py --route <22 Punkte> --y 62 --route-step 1 --forceload`
+      → **413 Punkte, 5 nass**, forceload danach „No force loaded chunks": `608/−380`, `608/−379`, `608/−374`, `608/−373`
+      (Seite am Band, 4 Zellen) und `576/−81` (1 Zelle). Lokale Schritt-1-Fenster nachgemessen
+      (x596…620 / z−392…−360 → 234/825 Wasser; x564…588 / z−94…−68 → 56/675 Wasser) und im Fenster neu geplant:
+      die 4 Seam-Zellen sind **nicht** zu umlaufen (2 Zellen bleiben auch lokal nass), `576/−81` ist mit 1 Zelle Umweg zu meiden.
+      ⇒ **Gesamtweg Basis → Dorf: West-Teil 5 Brücken (12:20) + Nord-Teil 5 Brücken (4 Seam + 1 bei 576/−81),
+      Material 10 `cobblestone` von 78 im Inventar.** Der 12:20-Satz „Nordteil fehlt" ist damit erledigt, der Weg aber
+      **weiter nicht gegangen** (kein Client). **Ehrlich:** die 5 Brückenzellen liegen auf Schritt-1-geprüften Punkten,
+      die Zellen dazwischen sind nur auf Schritt 2 gesehen; vor dem Bau Route mit `--route-step 1` nachfahren.
+      F-064 bleibt **offen** bis der Bot den Weg gelaufen ist (F-048). Quelle: Nachtbau 12.12. 12:52.
 
 - [x] **F-065** (P2) **`route_mask.py` zählte ungeladene Chunks als „kein Wasser" — jeder Trocken-Befund ohne `forceload` war ein leerer Beweis.**
       Befund 12.12. 11:52 beim Nachmessen (F-064): `execute if block 10000 62 10000 minecraft:water run time query gametime`
