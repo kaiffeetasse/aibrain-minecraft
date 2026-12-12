@@ -40,6 +40,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-085** (P1) **Das Pflicht-Review des Hauses läuft auch mit kleinem Budget nicht durch: die echte RCON-Rate ist 0,65–0,72 s/Zelle, nicht 0,33–0,5 — beide Läufe in diesem Fenster liefen ins Kommando-Limit.**
+      Befund 12.12. 17:05–17:25 (echte Läufe, Client aus): `task_review.py --box 674 63 -494 680 67 -488 --rcon --max-cells 1200`
+      → **Timeout nach 600 s**, kein Ergebnis; derselbe Aufruf mit `--max-cells 400` → **Timeout nach 420 s**, kein Ergebnis.
+      Rate gegengemessen: `block_probe.py --at <20 Zellen>` = **12,95 s ⇒ 0,65 s/Zelle**; `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon`
+      = **2 m 57 s für 245 Zellen ⇒ 0,72 s/Zelle**. Damit braucht der Review (Bau 245 + Raster, pad 0) ≈ 5–6 min, mit pad 2 ≈ 12 min —
+      die in F-083/F-084 notierten 0,5 s/Zelle sind zu niedrig. **Auftrag:** `task_review.py --rcon` braucht (a) Modus „nur Baukörper"
+      bzw. Resume/Fortschrittsausgabe, (b) Default-Zeitschätzung 0,7 s/Zelle, (c) Budget-Default aus der verfügbaren Zeit statt fester 600.
+      **Ehrlich:** das Haus ist damit weiterhin **nicht** reviewt (F-083-Grenze bleibt offen); in diesem Lauf belegt ist nur die
+      Bauabnahme: **10 von 11 Regeln ok, einziger roter Punkt „fehlt: Bett"** (`bauabnahme.py … --rcon`, 2 m 57 s, Exit 1).
+      Quelle: Nachtbau 12.12. 17:26.
+
 - [x] **F-084** (P2) **Das Zellen-Budget von `task_review.py --rcon` war nur eine Meldung: lag der Baukörper allein über dem Budget, lief der Lauf mit Umkreis 0 und mehr Zellen als erlaubt weiter und behauptete trotzdem „Budget 600".**
       Befund 12.12. 16:16 (echter Lauf, Client aus): `python3 scripts/task_review.py --box 674 63 -494 680 67 -488 --rcon`
       (Budget-Default 600) → Zeile „Hinweis: Umkreis auf 0 reduziert (RCON, Budget 600 Zellen)", direkt danach

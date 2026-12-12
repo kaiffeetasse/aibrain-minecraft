@@ -2304,3 +2304,6 @@ Regel: fehlt ein Endpunkt, den Ausschnitt zellweise über `block_probe.identify`
 
 ## 2026-12-12 · Zwei grüne Pläne können sich an der Naht widersprechen — die offene Fläche ist der Gussweg
 `portal_site` verlangte „Front x=640 20/20 fest", `portal_access` grub den Gang bis x=640 aus (F-080): beide Abnahmen Exit 0, zusammen wäre die erste Lava in die Standzelle gelaufen. Regel: eine Zelle, die der eine Plan als **Barriere** braucht und der andere als **Weg**, wird in beiden Plänen als eigene Rolle geführt (hier `PLUG_CELLS` / `plug` + `open_after`) und ein Test prüft, dass sie im Grabbefehl **nicht** vorkommt.
+
+## 2026-12-12 · RCON-Zellenraten sind Budget-Werte: erst messen, dann den Review planen
+`block_probe` misst real **0,65 s/Zelle** (20 Zellen = 12,95 s), `bauabnahme --rcon` **0,72 s/Zelle** (245 Zellen = 2 m 57 s) — die dokumentierten 0,33–0,5 s/Zelle (F-083/F-084) sind zu optimistisch, deshalb lief der Haus-Review mit `--max-cells 1200` und 400 zweimal ins Kommando-Limit (F-085). Regel: vor jedem RCON-Raster die Rate an ≤20 Zellen messen und die Zellenzahl aus der **Restzeit** ableiten (Zellen ≈ Restsekunden / gemessene Rate), nicht aus einem festen Default.

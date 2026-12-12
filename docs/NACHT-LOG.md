@@ -2552,3 +2552,23 @@ lief in das 560-s-Limit; es braucht ein eigenes Zeitfenster (`task_review.py --b
 ~5–8 min). F-048 (Mensch: `python3 scripts/ms_login.py`), F-064 (Weg nicht gegangen, 13 Brücken nicht gesetzt),
 F-063 (Bett), F-058 (Holzspitzhacke Schaden 57), F-056/F-051/F-052 (Abstieg/Guss/Portal), F-053. Nichts gebaut,
 kein Block gesetzt.
+
+## 12.12. 16:45–17:30 — Lauf 16:45: Client weiter aus (F-048), Haus-Bauabnahme belegt, Pflicht-Review am Zeitbudget gescheitert (F-085)
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl status` → **failed** seit 11.12. 22:57 (Exit 3);
+`/state` leer, RCON `list` → 0 Spieler ⇒ **~17,5 h ohne Client**. F-048 (Mensch: `python3 scripts/ms_login.py`) bleibt der Blocker für jedes Bauen.
+
+**Vorgängerarbeit committet:** der F-084-Fix (`plan_raster`, `cells`/`budget_exceeded` im JSON, `test_task_review.py`) lag noch uncommitted
+im Arbeitsbaum — Tests `Ran 5 tests … OK`, `check.sh --quick` → `[check] OK`, als `e45d46c` gepusht.
+
+**Haus-Bauabnahme (echter Lauf, 2 m 57 s):** `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` → **10 von 11 Regeln ok**
+(Boden 25 Zellen cobblestone ohne Loch, Wände dicht, Fenster je 1 pro Seite, Innenraum 0 Fremdblöcke, Dach 0 Löcher, 2 Lichtquellen, Tür `[[1,2]]`, Möbel frei/erreichbar), **einziger roter Punkt: „fehlt: Bett"** (F-063), Exit 1.
+
+**F-085 neu (P1) — das Pflicht-Review läuft nicht durch:** `task_review.py --box … --rcon --max-cells 1200` → **Timeout 600 s**,
+mit `--max-cells 400` → **Timeout 420 s**, jeweils ohne Ergebnis. Rate gegengemessen: `block_probe` 20 Zellen = **12,95 s (0,65 s/Zelle)**,
+`bauabnahme` 245 Zellen = 2 m 57 s (**0,72 s/Zelle**) ⇒ die dokumentierten 0,33–0,5 s/Zelle sind zu niedrig; pad 0 kostet schon 5–6 min,
+pad 2 ≈ 12 min. Lehre in `LEARNINGS.md` ergänzt (Rate erst an ≤20 Zellen messen, Zellen aus Restzeit ableiten).
+
+**Ehrlich:** Haus bleibt **nicht reviewt** (F-083-Grenze offen), Bett fehlt weiter, nichts gebaut, kein Block gesetzt.
+Lauf dauerte ~45 min statt 20 — die zwei Review-Versuche haben das Budget verbraucht; nächster Lauf: Review in eigenem Fenster
+mit ~250-Zellen-Budget (≈3 min) und Fortschrittsausgabe.
