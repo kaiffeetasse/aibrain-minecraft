@@ -92,9 +92,11 @@ def parse_waypoints(text: str) -> list[tuple[int, int]]:
     return pts
 
 
-def mask(session: Session, xs, zs, y: int, levels: int, gone: set | None = None) -> dict:
+def mask(session: Session, xs, zs, y: int, levels: int, gone: set | None = None,
+         above: int = 0) -> dict:
     gone = gone or set()
     grid = {}
+    level_of = {}
     unknown = 0
     for z in zs:
         row = []
@@ -105,27 +107,39 @@ def mask(session: Session, xs, zs, y: int, levels: int, gone: set | None = None)
                 unknown += 1
                 continue
             wet = False
+            wet_y = None
             err_seen = ""
-            for yy in range(y - levels + 1, y + 1):
+            for yy in list(range(y - levels + 1, y + 1)) + list(range(y + 1, y + above + 1)):
                 wet, err = probe(session, x, yy, z, "minecraft:water")
                 if err:
                     err_seen = err
                     break
                 if wet:
+                    wet_y = yy
                     break
             if err_seen:
                 raise SystemExit(f"RCON-Fehler bei {x}/{y}/{z}: {err_seen}")
             row.append("~" if wet else "#")
             grid[f"{x},{z}"] = wet
+            if wet_y is not None:
+                level_of[f"{x},{z}"] = wet_y
         print(f"z={z:6d}  " + "".join(row))
-    print("Zeile = z, Spalte = x " + f"({xs[0]}..{xs[-1]}), Wasser in y{y - levels + 1}..{y}; "
+    print("Zeile = z, Spalte = x " + f"({xs[0]}..{xs[-1]}), Wasser in y{y - levels + 1}..{y + above}; "
           "~ = Wasser, # = kein Wasser, ? = Chunk nicht geladen")
-    return {"y": y, "levels": levels, "xs": xs, "zs": zs, "water": grid,
+    return {"y": y, "levels": levels, "above": above, "xs": xs, "zs": zs, "water": grid,
+            "wet_y": level_of,
             "wet": sum(1 for v in grid.values() if v), "unknown": unknown,
             "total": len(grid)}
 
 
-def check_route(session: Session, pts, y: int, step: float) -> int:
+def check_route(session: Session, pts, y: int, step: float, above: int = 2) -> int:
+    """Prüft Wasser in einem Fenster um die Fußebene.
+
+    F-069: Wasser nur auf ``y``/``y+1`` zu lesen war blind gegen erhöhte Teiche —
+    ``608/−363`` hat seine Quelle auf **y64** (y63 fest) und fehlte im Befund.
+    Geprüft wird deshalb ``y−1 … y+above``; Wasser über der Fußebene ist ein
+    Hinweis (Fuß wird nass), kein Beweis für eine Brücke.
+    """
     dots = walk_points(pts, step)
     gone = unloaded_chunks(session, [p[0] for p in dots], [p[1] for p in dots])
     if gone:
@@ -134,14 +148,20 @@ def check_route(session: Session, pts, y: int, step: float) -> int:
         return 2
     wet = []
     for x, z in dots:
-        for yy in (y, y + 1):
+        # Nur y und darüber: unter y−1 liegt fester Boden bzw. Höhlenwasser,
+        # das den Weg nicht nass macht (gemessen 13:21: y61-Wasser an
+        # 608/−304 u. a. sind unterirdische Taschen unter festem Boden).
+        for yy in range(y, y + above + 1):
             is_wet, err = probe(session, x, yy, z, "minecraft:water")
             if err:
                 raise SystemExit(f"RCON-Fehler bei {x}/{yy}/{z}: {err}")
             if is_wet:
                 wet.append((x, yy, z))
                 break
-    print(f"{len(dots)} Punkte geprüft (y={y}/{y + 1}), {len(wet)} nass")
+    foot = [w for w in wet if w[1] <= y + 1]
+    high = [w for w in wet if w[1] > y + 1]
+    print(f"{len(dots)} Punkte geprüft (y={y}..{y + above}), {len(wet)} nass "
+          f"(davon {len(foot)} auf Fuß-/Kopfhöhe, {len(high)} darüber)")
     for x, yy, z in wet[:20]:
         print(f"  Wasser bei {x}/{yy}/{z}")
     return 0 if not wet else 1
@@ -156,6 +176,8 @@ def main() -> int:
     ap.add_argument("--y", type=int, default=62)
     ap.add_argument("--levels", type=int, default=4,
                     help="y-Ebenen y-levels+1 … y je Zelle prüfen (Standard 4 = y59..y62)")
+    ap.add_argument("--above", type=int, default=2,
+                    help="zusätzliche Ebenen über y mitprüfen (F-069: erhöhte Teiche; 0 = altes Verhalten)")
     ap.add_argument("--step", type=int, default=8)
     ap.add_argument("--route-step", type=float, default=4.0)
     ap.add_argument("--forceload", action="store_true",
@@ -186,7 +208,7 @@ def main() -> int:
                 return ap.error("--mask braucht --x und --z")
             xs, zs = cells(args.x[0], args.x[1], args.z[0], args.z[1], args.step)
             gone = unloaded_chunks(s, xs, zs)
-            data = mask(s, xs, zs, args.y, args.levels, gone)
+            data = mask(s, xs, zs, args.y, args.levels, gone, above=args.above)
             if gone:
                 print(f"WARNUNG: {len(gone)} Chunk(s) nicht geladen → "
                       f"{data['unknown']} Zellen als '?' markiert (kein Trocken-Beweis).")
@@ -196,7 +218,8 @@ def main() -> int:
                 print(f"Rohdaten: {args.json} ({data['wet']}/{data['total']} Wasser, "
                       f"{data['unknown']} unbekannt)")
         if args.route:
-            return check_route(s, parse_waypoints(args.route), args.y, args.route_step)
+            return check_route(s, parse_waypoints(args.route), args.y, args.route_step,
+                               above=args.above)
     finally:
         if loaded_window:
             s.cmd(f"forceload remove {loaded_window[0]} {loaded_window[1]} "

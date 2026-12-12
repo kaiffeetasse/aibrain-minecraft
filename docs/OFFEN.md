@@ -130,7 +130,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `#minecraft:dirt` wie der echte leer trifft, und `test_tag_hit_without_a_named_member_is_an_error`);
       `./scripts/check.sh --quick` → `[check] OK`. Quelle: Nachtbau 12.12. 13:17.
 
-- [ ] **F-069** (P2) **`route_mask.py` liest Wasser nur auf y62/y63 — ein Wasserblock auf y64 ist unsichtbar; die Nord-Route lief unbemerkt an einer Wasserzelle vorbei.**
+- [x] **F-069** (P2) **`route_mask.py` liest Wasser nur auf y62/y63 — ein Wasserblock auf y64 ist unsichtbar; die Nord-Route lief unbemerkt an einer Wasserzelle vorbei.**
       Befund 12.12. 12:58: `route_ground.py` meldet für den Nordweg 6 nasse Zellen, `route_mask` am 12.12. 12:52
       nur 5. Die sechste ist `608/−363`: RCON `execute if block 608 64 -363 minecraft:water` → *Test passed*,
       `… 63 … minecraft:water` → *Test failed*, `608/63/−363 #minecraft:replaceable` → *Test failed*
@@ -140,6 +140,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis:** `route_mask.py --route state/route-north-step2-waypoints-2026-12-12.txt --route-step 1 --forceload`
       → **6 nass** (mit `608/−363`), dieselbe Zahl wie `route_ground.py`.
       Quelle: Nachtbau 12.12. 12:58.
+      **Erledigt 12.12. 13:20 — Wasser wird jetzt in einem Fenster `y…y+2` geprüft (neues `--above`, Standard 2), und die
+      Treffer nennen ihre y-Ebene.** `check_route` öffnet das Fenster **nur nach oben**: der erste Anlauf mit `y−1…y+2` zählte
+      14 nass, weil y61-Wasser an `608/−304`, `600/−291`, `578/−92` **Höhlenwasser unter festem Boden** ist (route_ground
+      hatte dort 0 Wasser) — Fenster nach unten ist eine Falschmeldung. `mask` bekommt dasselbe `--above` und schreibt
+      `wet_y` je Zelle ins JSON. **Beleg (echter Lauf 13:19, `--forceload`, `forceload query` danach „No force loaded
+      chunks"):** `route_mask.py --route <22 Nord-Wendepunkte> --route-step 1 --forceload` → **413 Punkte, 6 nass
+      (5 auf Fuß-/Kopfhöhe, 1 darüber)**, Liste exakt `608/62/−380`, `−379`, `−374`, `−373`, **`608/64/−363`**, `576/62/−81`
+      — deckungsgleich mit `route_ground.py`, Exit 1 (Wasser vorhanden, wie vorher).
+      **Tests:** `python3 -m unittest discover -s scripts -p 'test_route_mask.py'` → **7 OK** (neu: Wasser über der Fußebene
+      wird gefunden und als „1 darüber" gezählt, Wasser unter der Fußebene bleibt trocken, `mask --above` setzt `wet_y`);
+      `./scripts/check.sh --quick` → `[check] OK`. Quelle: Nachtbau 12.12. 13:20.
 
 - [ ] **F-070** (P2) **Die reparierte West-Kette (F-067) kreuzt 7 Wasserzellen statt der geplanten 5 — der Brückenplan von 5 `cobblestone` deckt sie nicht mehr.**
       Befund 12.12. 13:10 (RCON, `route_ground.py --forceload` → Exit 0, 311 Punkte): nasse Zellen sind

@@ -2335,3 +2335,12 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   `family: dirt`, `uncertain: false`, Exit 0; 9 Unit-Tests OK; `check.sh --quick` → `[check] OK`.
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen), F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052,
   F-045–F-047, F-053, F-069, F-070. **Kein Block gesetzt, nichts gebaut.**
+
+## 13:17–13:22 — F-069 geschlossen: Wegprüfung sieht jetzt auch Wasser über der Fußebene
+- **F-069 (RCON, echter Lauf 13:19, `--forceload`):** `route_mask.py --route <22 Nord-Wendepunkte> --route-step 1 --forceload`
+  → **413 Punkte, 6 nass (5 Fuß/Kopf, 1 darüber)** — inklusive `608/64/−363`, genau die Zahl von `route_ground.py`;
+  `forceload query` danach „No force loaded chunks". Neues `--above` (Standard 2) für `--route` **und** `--mask` (JSON: `wet_y`).
+- **Eigener Fehler im ersten Anlauf:** Fenster `y−1…y+2` zählte 14 nass — y61-Wasser ist Höhlenwasser unter festem Boden
+  (route_ground: 0 dort). Fenster jetzt nur nach oben; LEARNINGS-Regel ergänzt. 7 Unit-Tests OK, `check.sh --quick` → `[check] OK`.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen), F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052,
+  F-045–F-047, F-053, F-070. **Kein Block gesetzt, nichts gebaut.**

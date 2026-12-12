@@ -2197,3 +2197,8 @@ in einem Fenster um diese Höhe prüfen — nicht mit einer Konstante.
 `… #minecraft:dirt` → **leer** (kein Fehler, also ein gültiger Tag, der nicht trifft) ⇒ Grasblock kam als `id: null` zurück (F-068).
 Regel: unbekannte Blöcke zusätzlich über eine **direkte** Mitgliederliste (`MEMBER_CASCADE`) testen, und ein Tag-Treffer ohne
 benennbares Mitglied ist ein **Fehler** („kein Mitglied benannt"), nie ein unbekannter Block.
+
+## 2026-12-12 · Das Wasserfenster nur nach oben öffnen — unter dem Fußboden ist Höhlenwasser
+`route_mask.check_route` mit Fenster `y−1…y+2` zählte am Nordweg 14 nass statt 6: die y61-Treffer (`608/−304`,
+`600/−291`, `578/−92`) liegen **unter** festem Boden, `route_ground` sah dort 0 Wasser. Regel: Wegprüfung `y…y+2`
+(Wasser auf und über der Fußebene), Untergrund nur beim Bestimmen der Oberfläche lesen.

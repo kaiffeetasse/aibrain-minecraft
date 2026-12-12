@@ -72,6 +72,33 @@ class MaskTest(unittest.TestCase):
         session = FakeSession(chunks_loaded=False)
         self.assertEqual(route_mask.check_route(session, [(672, -480), (660, -460)], 62, 4.0), 2)
 
+    def test_route_sees_water_above_the_foot_level(self):
+        """F-069: `608/−363` hat Wasser auf y64 (y63 fest) — y62/y63 allein war blind."""
+        import contextlib
+        import io
+
+        session = FakeSession(wet={(608, 64, -363)})
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = route_mask.check_route(session, [(608, -360), (608, -366)], 62, 1.0)
+        out = buf.getvalue()
+        self.assertEqual(code, 1)
+        self.assertIn("1 nass", out)
+        self.assertIn("davon 0 auf Fuß-/Kopfhöhe, 1 darüber", out)
+        self.assertIn("Wasser bei 608/64/-363", out)
+
+    def test_route_ignores_water_below_the_foot_level(self):
+        session = FakeSession(wet={(608, 60, -363)})
+        self.assertEqual(route_mask.check_route(session, [(608, -360), (608, -366)], 62, 1.0), 0)
+
+    def test_mask_can_look_above_the_foot_level(self):
+        session = FakeSession(wet={(608, 64, -363)})
+        gone = route_mask.unloaded_chunks(session, [608], [-363])
+        data = route_mask.mask(session, [608], [-363], 62, 1, gone, above=2)
+        self.assertEqual(data["wet"], 1)
+        self.assertEqual(data["wet_y"]["608,-363"], 64)
+
+
 
 if __name__ == "__main__":
     unittest.main()
