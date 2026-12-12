@@ -44,6 +44,25 @@ class LoadSecretsTest(unittest.TestCase):
         rcon.load_secrets(os.path.join(tempfile.gettempdir(), "gibt-es-nicht.env"))
         self.assertNotIn("AIBRAIN_MC_RCON_HOST", os.environ)
 
+    def test_explicit_legacy_port_wins_over_the_secrets_file(self) -> None:
+        """F-101: `AIBRAIN_RCON_PORT=25576` wurde still verworfen, weil der Secrets-Name zuerst kam."""
+        rcon.load_secrets(self.tmp.name)
+        os.environ["AIBRAIN_RCON_PORT"] = "25576"
+        try:
+            self.assertEqual(rcon.env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT"), "25576")
+        finally:
+            os.environ.pop("AIBRAIN_RCON_PORT", None)
+        self.assertEqual(rcon.env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT"), "25575")
+
+    def test_own_value_beats_a_file_filled_alias_even_in_declared_order(self) -> None:
+        """Der Aufrufer-Env gewinnt auch dann, wenn der Secrets-Name in der Liste vorn steht."""
+        rcon.load_secrets(self.tmp.name)
+        os.environ["AIBRAIN_RCON_HOST"] = "127.0.0.1"
+        try:
+            self.assertEqual(rcon.env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST"), "127.0.0.1")
+        finally:
+            os.environ.pop("AIBRAIN_RCON_HOST", None)
+
 
 if __name__ == "__main__":
     unittest.main()

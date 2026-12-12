@@ -81,6 +81,12 @@ def run(host: str, port: int, password: str, command: str, timeout: float = 10.0
 
 SECRETS = os.path.expanduser("~/.secrets/aibrain-mc.env")
 
+# Namen, die aus dem Secrets-File stammen (nicht aus dem echten Prozess-Env).
+# F-101: `env()` fragte den Secrets-Namen zuerst, dadurch wurde ein explizit
+# gesetztes `AIBRAIN_RCON_PORT=25576` still verworfen und der Aufruf ging an den
+# Produktionsserver („0 of a max of 10") statt an den Dev-Stack („max of 20").
+_SECRETS_FILLED: set[str] = set()
+
 
 def load_secrets(path: str = SECRETS) -> None:
     """Secrets-File als Default laden — os.environ gewinnt, nie überschreiben.
@@ -97,11 +103,24 @@ def load_secrets(path: str = SECRETS) -> None:
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+            key = key.strip()
+            if key in os.environ:
+                continue
+            os.environ[key] = value.strip().strip('"').strip("'")
+            _SECRETS_FILLED.add(key)
 
 
 def env(*names: str, default: str = "") -> str:
-    """Erster gesetzter Name gewinnt — das Secrets-File nutzt AIBRAIN_MC_*, ältere Aufrufe AIBRAIN_*."""
+    """Erster gesetzter Name gewinnt — aber echter Prozess-Env schlägt das Secrets-File.
+
+    Reihenfolge: (1) Namen, die der Aufrufer selbst gesetzt hat (in der übergebenen
+    Reihenfolge, also `AIBRAIN_MC_*` vor `AIBRAIN_*`), (2) Namen aus dem Secrets-File,
+    (3) Default. Ohne Stufe (1) gewinnt ein Teilsatz still das Falsche (F-101).
+    """
+    for name in names:
+        value = os.environ.get(name)
+        if value and name not in _SECRETS_FILLED:
+            return value
     for name in names:
         value = os.environ.get(name)
         if value:

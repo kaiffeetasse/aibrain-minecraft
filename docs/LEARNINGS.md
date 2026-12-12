@@ -2366,3 +2366,6 @@ Der lokale Dev-Stack (`docker-compose.yml`, `ONLINE_MODE: "FALSE"`) ist der einz
 ## 2026-12-12 · Eine Vorratszahl aus einem Rechteck altert — nachzählen heißt je Zelle
 Der Zensus vom 11.12. meldete „Pool `638…642 / y−58…−57 / z−494…−490`: 34/34 Quellen"; die Stichprobe am 12.12. 23:10 las von 12 Zellen dieses und des Nachbar-Rechtecks nur **6** als `lava[level=0]`, die anderen 6 waren **gar keine Lava** (F-050). Regel: Vorräte (Lava, Wasser, Material) nie als Rechteck-Summe weitergeben, sondern als **Zellenliste**, und vor dem Verbrauch dieselbe Liste je Zelle frisch prüfen (`pour_plan.py --verify` → 14/14, Exit 0) — die belastbare Zahl ist die verifizierte Liste, nicht die alte Zählung.
 
+
+## 2026-12-12 · Halb gesetzte Zugangsdaten fragen still den falschen Server
+`AIBRAIN_RCON_PORT=25576` allein war wirkungslos, weil `rcon.load_secrets()` beim Import `AIBRAIN_MC_RCON_PORT=25575` in die Umgebung schrieb und `env()` den Secrets-Namen zuerst las — der Aufruf landete auf `100.72.111.97:25575` (Prod, „max of 10") und die Antwort wurde als Dev-Antwort verbucht (F-101/F-102). Regel: ein Ziel wird nur mit **Host + Port + Passwort** gewechselt; Werkzeuge bevorzugen den Env des Aufrufers vor dem Secrets-File (`_SECRETS_FILLED`), und zwei Server mit verschiedener Kapazität (`max of 10` vs `max of 20`) sind der schnellste Zeuge dafür, welchen man gerade fragt.

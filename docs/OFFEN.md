@@ -80,7 +80,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (`rcon list` → 0 Spieler, `difficulty` Peaceful).
       Quelle: Nachtbau 12.12. 23:22.
 
-- [ ] **F-101** (P2) **Der Dev-Stack läuft, aber die beiden Zeugen widersprechen sich: RCON `list` (=0 Spieler) und `data get entity SuperAnii` („No entity was found") sagen „nicht auf dem Server", während der Client `/state` `inGame:true` mit Position meldet.**
+- [x] **F-101** (P2) **Der Dev-Stack läuft, aber die beiden Zeugen widersprechen sich: RCON `list` (=0 Spieler) und `data get entity SuperAnii` („No entity was found") sagen „nicht auf dem Server", während der Client `/state` `inGame:true` mit Position meldet.**
       Befund 12.12. 23:33 (echte Läufe, Dev-Stack nach F-100): Serverlog hat die Anmeldung
       (`SuperAnii … logged in with entity id 21 at (4.5, 81.0, -3.5)`), `curl :18800/state` → `inGame:true`;
       direkt danach `AIBRAIN_RCON_PORT=25576 python3 scripts/rcon.py "list"` → **„There are 0 of a max of 10 players online"**
@@ -90,6 +90,40 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       nacheinander lesen (`list` + `/state`) **ohne** den Wrapper anzufassen; Ursache erst dann als Fehler führen.
       **Beweis (offen):** `list` = „1 … SuperAnii" **und** `/state` inGame, gleichzeitig.
       Quelle: Nachtbau 12.12. 23:34.
+      **Erledigt 12.12. 23:47 — die Zeugen widersprechen sich nicht; der Beobachter hat den falschen Server gefragt (RCON-Defekt als F-102).**
+      Client frisch gestartet (`PYTHONPATH= python3 scripts/launch_fabric.py --mc 26.4 --server 127.0.0.1:25566
+      --username SuperAnii --port 18800`, ohne `--account-file`), **nicht** angefasst; Serverlog 23:46:30
+      „`SuperAnii[/192.168.48.1:54390] logged in with entity id 647 at (4.5, 81.0, -3.5)`".
+      **Beide Zeugen gleichzeitig (23:47):** `curl :18800/state` → **`inGame:true, pos [4.5,81,-3.5], health 20`**;
+      **`AIBRAIN_RCON_HOST=127.0.0.1 AIBRAIN_RCON_PORT=25576 … python3 scripts/rcon.py "list"` → „There are 1 of a max of 20
+      players online: SuperAnii"**, dazu `data get entity SuperAnii Pos` → **`[4.5d, 81.0d, -3.5d]`**, `Health` → `20.0f`.
+      Der alte 0-Spieler-Satz kam aus **`max of 10`** = Produktionsserver `100.72.111.97:25575` — der Aufruf mit nur
+      gesetzter Port-Variable hatte den Host aus dem Secrets-File und den Port ebenfalls von dort (F-102). Kein
+      Client-Fehler, kein Wrapper-Kill; die Vermutung im Befund war falsch. Client danach gestoppt, Dev-Container läuft.
+      Quelle: Nachtbau 12.12. 23:47.
+
+- [x] **F-102** (P1) **Ein Teilsatz von RCON-Zugangsdaten ging still an den falschen Server: `AIBRAIN_RCON_PORT=25576` wurde verworfen, weil `env()` den Secrets-Namen (`AIBRAIN_MC_RCON_PORT`) zuerst fragte — der „0 Spieler"-Befund F-101 und der F-100-Beleg `RCON :25576` maßen in Wahrheit die echte Welt.**
+      Befund 12.12. 23:46 (echte Läufe): `rcon.load_secrets()` schreibt beim Import `AIBRAIN_MC_RCON_PORT=25575` per
+      `os.environ.setdefault` in die Umgebung; `env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT")` liest den **ersten
+      gesetzten** Namen ⇒ der vom Aufrufer gesetzte Legacy-Name war chancenlos. Belege: `AIBRAIN_RCON_PORT=25576
+      python3 scripts/rcon.py "list"` → **„There are 0 of a max of 10 players online"** (Port 25575 der echten Welt),
+      während derselbe Port explizit `--host 100.72.111.97 --port 25576` **„Connection refused"** gibt; der Dev-Stack
+      meldet dagegen **„max of 20"**. Damit war auch die Anweisung in F-100 (`AIBRAIN_RCON_PORT=25576`) wirkungslos —
+      sie hat den Prod-Server befragt und als Dev-Antwort verbucht.
+      **Fix 23:46:** `load_secrets()` merkt sich, welche Namen **es** gefüllt hat (`_SECRETS_FILLED`); `env()` hat jetzt
+      zwei Stufen — (1) Namen aus dem echten Prozess-Env (in Aufruf-Reihenfolge), (2) Namen aus dem Secrets-File,
+      (3) Default. Damit gilt wieder, was F-081 versprochen hat: „os.environ gewinnt immer".
+      **Belege (echte Läufe 23:46–23:47):** `test_rcon` → **Ran 5 tests … OK** (neu:
+      `test_explicit_legacy_port_wins_over_the_secrets_file` — Legacy-Port 25576 schlägt den Datei-Wert 25575 und fällt
+      danach wieder auf 25575 zurück; `test_own_value_beats_a_file_filled_alias_even_in_declared_order`);
+      `AIBRAIN_RCON_HOST=127.0.0.1 python3 scripts/rcon.py "list"` → jetzt **„RCON error (127.0.0.1:25575): Connection
+      refused"** (vorher still die Prod-Antwort = der Beleg, dass der Host ignoriert wurde);
+      voller Dev-Satz `AIBRAIN_RCON_HOST=127.0.0.1 AIBRAIN_RCON_PORT=25576 AIBRAIN_RCON_PASSWORD=… … "list"` →
+      **„There are 1 of a max of 20 players online: SuperAnii"**; `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** kein Block gesetzt, kein Baufortschritt — der Fund ist ein Messfehler-Werkzeug; das halbe Setzen von
+      Zugangsdaten bleibt eine Falle (Haus-Skripte mit eigenem `os.environ`-Default, z. B. `house_site.py`), deshalb
+      gilt die LEARNINGS-Regel: Dev-Stack nur mit **Host + Port + Passwort** ansprechen. Client gestoppt.
+      Quelle: Nachtbau 12.12. 23:47.
 
 - [ ] **F-099** (P1) **`portal_dig --execute` verlangt N× `stone_pickaxe` und bricht sonst mit Exit 5 ab (F-098) — aber kein Skript hat sie gecraftet: der Morgenlauf wäre an genau dieser Zeile stehengeblieben. Und `tool_plan` zählte einen Inventar-Eintrag `count: 2` als *ein* Stück.**
       Befund 12.12. 22:52 (Code + Test, Client aus — F-048): `grep -n "stone_pickaxe" scripts/*.py` → nur `portal_dig` (Rechnung)

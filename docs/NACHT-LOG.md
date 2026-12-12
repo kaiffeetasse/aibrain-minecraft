@@ -3156,3 +3156,30 @@ F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
 - Ehrlich: **kein** Spieltest (Guss/Craft) — die Testzellen liegen in der echten Welt, die Dev-Welt ist leer. F-092/F-095/F-099 offen.
 - Neu **F-101** (P2): RCON `list`/`data get entity` sahen 0 Spieler, während `/state` `inGame:true` meldete (Wrapper-Kill als
   mögliche Ursache, nicht ausgeschlossen).
+
+## 12.12. 23:45–23:55 — F-101 aufgelöst: kein Client-Fehler, sondern der falsche Server befragt (F-102)
+
+**Frage dieses Laufs:** der oberste offene Eintrag war F-101 — RCON `list` sagte „0 Spieler", `/state` sagte `inGame:true`.
+Client ist weiter `failed` (F-048, Mensch: Code auf microsoft.com/link eingeben), also lief der Test im **Dev-Stack**
+(`aibrain-mc` healthy, RCON 25576, `ONLINE_MODE: FALSE`).
+
+**Ergebnis: die Zeugen stimmen überein.** Client frisch gestartet (`launch_fabric.py --mc 26.4 --server 127.0.0.1:25566
+--username SuperAnii --port 18800`, ohne Account = offline), Serverlog 23:46:30 „`SuperAnii … logged in with entity id 647`";
+gleichzeitig `curl :18800/state` → `inGame:true, pos [4.5,81,-3.5], health 20` **und**
+`rcon --host 127.0.0.1 --port 25576 "list"` → **„There are 1 of a max of 20 players online: SuperAnii"**, `data get entity
+SuperAnii Pos` → `[4.5d, 81.0d, -3.5d]`. Kein Disconnect im Log, der Wrapper blieb unangetastet.
+
+**Der eigentliche Befund (F-102, P1):** der alte „0 Spieler"-Satz kam aus **`max of 10`** — das ist der Produktionsserver.
+`rcon.load_secrets()` schreibt beim Import `AIBRAIN_MC_RCON_PORT=25575` in die Umgebung, und `env()` las den Secrets-Namen
+zuerst; `AIBRAIN_RCON_PORT=25576` wurde still verworfen (auch der Host). Damit hat auch die F-100-Anweisung den Dev-Stack
+nie wirklich befragt. **Fix:** `_SECRETS_FILLED` + zweistufiges `env()` (Aufrufer-Env vor Secrets-File), Tests
+`test_rcon` **Ran 5 … OK**, `check.sh --quick` → `[check] OK`; Beweis: Host-only-Aufruf gibt jetzt laut
+„RCON error (127.0.0.1:25575): Connection refused" statt still die Prod-Antwort.
+
+**Ehrlich:** kein Block gesetzt, kein Baufortschritt — das Ziel (Haus, Weizenfarm, Portal) liegt in der **echten** Welt und
+bleibt an F-048 (Mensch, Login) gebunden. Der Dev-Stack taugt als Testbett für Mechaniken (F-092 Guss, Craft-Zweig F-099),
+die Dev-Welt ist aber leer und ohne Admin-`setblock` nicht präparierbar. Client gestoppt, Dev-Container läuft weiter.
+
+**Mensch-Aktion (eine Minute):** `./scripts/login_watch.sh` zeigt den gültigen Code → https://www.microsoft.com/link.
+**Offen:** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss-Test), F-064/F-063 (Bett), F-057,
+F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
