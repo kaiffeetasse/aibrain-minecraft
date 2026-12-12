@@ -2151,3 +2151,9 @@ als auch wenn der Chunk nicht geladen ist (`10000/62/10000` → leer). Regel: je
 Ladetest absichern — `minecraft:bedrock` auf **y = −64** (jeder geladene Chunk hat Bedrock), Chunks per `forceload add`
 laden und `forceload query` danach leer zeigen; ungeladene Zellen als `?`/`unknown` zählen, nie als trocken
 (`scripts/route_mask.py --forceload`, Exit 2 bei ungeladenen Chunks).
+
+## 2026-12-12 · Die Brückenlänge kommt aus Dijkstra mit Wasserkosten, nicht aus „trocken bei Schritt 2"
+Ein Schritt-2-Korridor, der auf der Maske trocken aussieht, hat auf Schritt 1 sieben nasse Punkte (`606/−415` … `624/−447`).
+Regel: Korridor mit Schritt 1 maskieren (0 `unknown` per `--forceload`) und Dijkstra mit **Kosten = Wasserzellen** je Rasterkante
+rechnen — das Ergebnis ist die Zahl der Brückenzellen; danach mit `route_mask.py --route … --route-step 1` echt prüfen.
+Der erste Dijkstra-Pfad ist nicht der einzige: gleich teure Ziele (x606/x612/x620/x624 = 5) vor dem Bau vergleichen.

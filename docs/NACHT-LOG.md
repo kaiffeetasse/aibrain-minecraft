@@ -2235,3 +2235,15 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   Brücke in `cobblestone` (78 im Inventar) ist der nächste Weg, Kandidat x624.
 - **Ehrlich offen:** F-048 (P0), F-064 (Brücke/Weg), F-063/F-014 (Bett), F-058 (2 Steinpicken), F-057, F-056/F-050–F-052, F-045–F-047.
   **Kein Block gesetzt, nichts gebaut.** Lock wird freigegeben.
+
+## 12:00–12:25 — Client weiter tot (F-048); Bett-Brücke auf Schritt 1 durchgerechnet: 5 Cobblestone-Zellen (F-064)
+- **Live (echte Läufe 12:01):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`; `/state` :18799 → Exit 7; RCON `list` → 0 Spieler.
+  Kein `/goto`/`/mine`/`/place` ⇒ kein Bauen, kein Häkchen (F-048 P0, Mensch: einmal `scripts/ms_login.py`). `git pull --rebase` → „Already up to date."
+- **F-064 auf Schritt 1 entschieden:** Maske x600…672 / z−478…−404 (5.475 Zellen, y62, **0 unbekannt**, `--forceload`) → 2.802 Wasser;
+  mit der 12:00-Maske verschmolzen, **Dijkstra mit Wasserkosten** ab `672/−478` → Nordrand z−380 mit **5 nassen Zellen auf 285 Wegpunkten**
+  (`state/route-west-step1-waypoints-2026-12-12.txt`). Echte Prüfung `--route … --route-step 1 --forceload` → **285 Punkte, 5 nass, y63 trocken**.
+  Brückenzellen (y63, `cobblestone`): `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401`; bei zwei Zellen steht eine `vine` (vorher abbauen).
+- **Eigener Fehler korrigiert:** erst als „x624 widerlegt" notiert, Nachrechnung zeigt x612/620/624 kosten ebenfalls 5 → Text in OFFEN.md korrigiert.
+- **Schritt-2-Korridor erneut widerlegt:** 7 nasse Punkte (`618/−469`, `613/−462`, `623/−448`, `624/−447`, `608/−431`, `612/−425`, `606/−415`).
+- **Ehrlich offen:** F-048 (P0), F-064 (Nordteil x590…600 / z−380…0 unvermessen, kein Block gesetzt), F-063/F-014, F-058, F-057, F-056/F-050–F-052, F-045–F-047.

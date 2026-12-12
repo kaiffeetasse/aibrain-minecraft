@@ -151,7 +151,10 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       (x560…700 / z−480…−340, 5.041 Zellen) **1.896 Wasser**; BFS ab Basis → 942 Zellen, **max z −406**. Schritt-1-Maske
       (x590…660 / z−416…−380, 2.627 Zellen) **1.441 Wasser**, BFS ab `606/−408` → **max z −405**, z−404 fast durchgehend
       Wasser ⇒ die „1 Rasterzelle Lücke" der 8er-Maske ist ein Rasterartefakt. Brücke in `cobblestone` (78 im Inventar),
-      Kandidat x624; danach Route mit `route_mask.py --route … --route-step 1 --forceload` belegen.
+      **12.12. 12:20 auf Schritt 1 durchgerechnet: genau 5 Brückenzellen** `606/63/−415`, `607/63/−404`, `607/63/−403`,
+      `607/63/−402`, `608/63/−401` (Dijkstra mit Wasserkosten ab `672/−478`, 285 Wegpunkte bis z−380; echte Route-Prüfung
+      285 Punkte / 5 nass / y63 trocken). Bei `606/63/−415` und `607/63/−404` steht eine `vine` — vor dem Setzen abbauen.
+      Danach Route mit `route_mask.py --route … --route-step 1 --forceload` belegen (Nordteil x590…600 / z−380…0 fehlt noch).
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`

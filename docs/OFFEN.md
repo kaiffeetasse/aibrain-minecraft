@@ -153,6 +153,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `route_mask.py --route … --route-step 1 --forceload` (je Segment `execute if block <fuß> minecraft:water` → *Test failed*).
       **Ehrlich:** nur gemessen, kein Block gesetzt, Client fehlt (F-048). F-064 bleibt **offen**.
       Quelle: Nachtbau 12.12. 12:00.
+      **Nachtrag 12.12. 12:20 — der Weg ist jetzt auf Schritt 1 durchgerechnet: es braucht genau 5 Brückenzellen, nicht eine 8-Block-Querung.**
+      Schritt-1-Maske x600…672 / z−478…−404 (5.475 Zellen, y62, **0 unbekannt**, `state/route-approach-step1-2026-12-12.json`)
+      mit der Schritt-1-Maske aus 12:00 zusammengelegt und **Dijkstra mit Wasserkosten** (Wasserzelle = 1 Brückenblock)
+      ab `672/−478`: Nordrand z−380 ist mit **5 nassen Zellen auf 285 Wegpunkten** erreichbar
+      (`state/route-west-step1-waypoints-2026-12-12.txt`); echte Prüfung
+      `route_mask.py --route <285 Punkte> --y 62 --route-step 1 --forceload` → **285 Punkte, 5 nass, keine Zelle auf y63 nass**.
+      Die 5 Brückenzellen (je y63, `cobblestone`): **`606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401`**
+      (`block_probe --at`: y63 dort `air` — bei `606/−415` und `607/−404` steht eine **`vine`**, die vor dem Setzen weg muss).
+      Umfeld: `606/−404`, `608/−404`, `607/−401` sind ebenfalls Wasser, die 5 Zellen sind also Ufer einer Bucht, keine Inselkette.
+      **Korrektur am eigenen Text:** der 12:00-Kandidat „Brücke bei x624" ist **nicht** widerlegt — dieselbe Dijkstra-Rechnung
+      kostet auch dort **5** Wasserzellen (Ziele x612/620/624 → je 5, x608 → 7); x606 ist nur die erste gleichwertige Lösung.
+      Auch der Schritt-2-Korridor aus 11:50 ist erneut geplatzt (7 nasse Punkte, `618/−469`, `613/−462`, `623/−448`, `624/−447`,
+      `608/−431`, `612/−425`, `606/−415`), d. h. Schritt-2-Wege bleiben wertlos (LEARNINGS).
+      **Ehrlich offen:** nur bis z−380 gerechnet; der Nordteil x590…600 / z−380…0 ist **nicht** vermessen, und gesetzt ist kein Block
+      (Client fehlt, F-048). F-064 bleibt **offen**. Quelle: Nachtbau 12.12. 12:20.
 
 - [x] **F-065** (P2) **`route_mask.py` zählte ungeladene Chunks als „kein Wasser" — jeder Trocken-Befund ohne `forceload` war ein leerer Beweis.**
       Befund 12.12. 11:52 beim Nachmessen (F-064): `execute if block 10000 62 10000 minecraft:water run time query gametime`
