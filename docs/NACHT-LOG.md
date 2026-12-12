@@ -2750,14 +2750,15 @@ Nach der Bestätigung schreibt das Skript die Account-Datei atomar → `aibrain-
 Befehl erneut. **Offen unverändert:** F-048/F-053 (Token, Mensch), F-088 (Guss-Test), F-063/F-064 (Bett + Weg/13 Brücken),
 F-057 (20 statt 24 Weizen), F-056/F-051/F-052 (Abstieg/Guss), F-045/F-046 (nur im Spiel belegbar), F-014/F-009/F-010 (Innenausbau/Glas).
 
-## 19:30–19:52 — Client weiter aus (P0 F-048, 29 h), neues Login-Fenster live; dafür eine echte Lücke im Guss-Plan gefunden (F-090)
+## 19:30–19:32 — Client weiter aus (P0 F-048, 29 h), neues Login-Fenster live; dafür eine echte Lücke im Guss-Plan gefunden (F-090)
 
 **Client (F-048, P0):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` →
 **failed**/Exit 3/`NRestarts=0` (`ActiveEnterTimestamp` 11.12. 22:57:48); `/state` + `/inventory` :18799 Exit 7;
 RCON `list` → 0 Spieler, `difficulty` → Peaceful; `aibrain-client-account.path` → active.
-Der Code aus dem 19:25-Lauf (`JPYW4XFA`) lief um 19:34 ab, der Warteprozess (PID 1714790) war beendet. Neu gestartet um 19:41:
+Der Code aus dem 19:25-Lauf (`JPYW4XFA`) galt bis **≈19:34**; sein Prozess (PID 1714790) pollte beim Prüfen noch. Für ein
+**frisches** 15-Minuten-Fenster wurde um **19:31:37** ein zweiter Warteprozess gestartet:
 `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (PID 1736809), **Code `CQ7G6LYL`**, `https://www.microsoft.com/link`,
-gültig bis **≈19:56**, pollt alle ~5 s. Nach der Bestätigung schreibt das Skript die Account-Datei atomar →
+gültig bis **≈19:46**, pollt alle ~5 s. Nach der Bestätigung schreibt das Skript die Account-Datei atomar →
 `aibrain-client-account.path` startet den Dienst selbst (kein sudo).
 
 **Mensch-Aktion (eine Minute):** microsoft.com/link → Code `CQ7G6LYL` → bestätigen. Ist er abgelaufen, genügt derselbe Befehl erneut.
