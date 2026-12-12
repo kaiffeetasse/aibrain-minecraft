@@ -3087,3 +3087,31 @@ Danach schreibt `ms_login.py` den `refresh_token`, `aibrain-client-account.path`
 
 **Offen:** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test),
 F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 23:00–23:15 — Nachtbau-Lauf: Lava-Vorrat frisch nachgezählt und F-050 geschlossen (Client weiter am Menschen)
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → **Exit 7** (kein Prozess); `aibrain-client.service` **failed**;
+Account-Datei weiter der Alt-Import **ohne `refresh_token`**. Der Code-Wächter (F-097) hält: `mclogin-watch` **active**,
+`NRestarts=1`, `state/login-code.json` → **`62YM6LNZ`, `attempt: 4`, gültig bis 23:18:02** (Vorgänger `9S42ZXBG` verfiel 23:02,
+Nachfolger kam 23:03). RCON: `list` → 0 Spieler, `difficulty` → Peaceful, Haus unverändert
+(`execute if block 677 64 -488 minecraft:jungle_door` → *Test passed*). **Kein Block gesetzt**, keine Abnahme/Review,
+kein Häkchen an BAUKASTEN.
+
+**F-050 (P1, erledigt) — die Beweisforderung war erfüllbar, ohne den Client:** `python3 scripts/pour_plan.py --verify --need 14`
+→ **14/14 `Quelle L0=ok`, 14/14 `Deckel fest=ok`, „Abweichungen: 0", Exit 0** (`639/−56/−493`, `640/−56/−496`,
+`642/−56/−492`, `643/−56/−491`, `652/−56/−490` …). Damit ist „≥10 Quellen mit Koordinaten, je `lava[level=0]` *Test passed*"
+belegt und der 1-Quelle-Befund des y−8-Sees ist kein Blocker mehr; der Rahmen ist gießbar. **Ehrlich:** die alte
+Rechteck-Zahl „34/34" ließ sich nicht reproduzieren — Stichprobe 12 Zellen → **6** Quellen, die anderen 6 gar keine Lava
+(neue LEARNINGS-Regel: Vorrat als Zellenliste, je Zelle frisch prüfen). Offen bleibt der **Weg** zu den Quellen
+(F-051/F-052) und der Guss (F-088/F-092) — beides Client.
+
+**Nebenbei geprüft, kein Befund:** das Mod-Jar in `connector/client/mods/` hat mtime **11.12. 21:18**, enthält aber
+`menuSlot`, `minecraft:torch`, `wooden_hoe`, `flint_and_steel` und ist **md5-gleich** mit `connector/mod/build/libs/`
+(`f633b176…`) — die mtime ist ein Kopier-Artefakt, der Stand ist aktuell. Kein Deploy-Gap.
+
+**Mensch-Aktion (eine Minute):** Code aus `state/login-code.json` (oder `scripts/login_watch.sh`) auf
+https://www.microsoft.com/link eingeben. Danach schreibt `ms_login.py` den `refresh_token`, `aibrain-client-account.path`
+startet den Dienst selbst — dann laufen `tool_prep` → `portal_dig` → `pour_test` als geplante Kette weiter.
+
+**Offen:** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test),
+F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.

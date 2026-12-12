@@ -1351,6 +1351,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       den laufenden Code mit `AAAA-1111` — `setUp/tearDown` biegen `ms_login.CODE_FILE` jetzt auf tmp um, ein Assert prüft den Default-Pfad.
       **Beleg:** md5 der echten Datei vor/nach `test_ms_login` identisch (`8dee992a…`), `test_ms_login` **Ran 9 … OK**, volle Suite **Ran 329 … OK**.
       Quelle: Nachtbau 12.12. 22:02.
+      **Stand 12.12. 23:05 — unverändert P0, 28 h ohne Client; die Code-Rotation hält (Versuch 4).**
+      `curl -m 5 :18799/state` + `/inventory` → leer (Exit 7, kein Prozess); `systemctl is-active aibrain-client` → **failed**;
+      `mc_token.py --check`-Kette unverändert (Account-Datei weiter ohne `refresh_token`, Alt-Import von 22:16).
+      `state/login-code.json` → **`62YM6LNZ`, `attempt: 4`, gültig bis 23:18:02**; `mclogin-watch` **active**,
+      `NRestarts=1` (F-097-Unit), Journal pollt alle ~5 s („… noch nicht bestätigt"). RCON: `list` → **0 Spieler**,
+      `difficulty` → Peaceful, Haus unverändert (`execute if block 677 64 -488 minecraft:jungle_door` → *Test passed*).
+      Kein `/goto`/`/mine`/`/place`/`/bucket/*` ⇒ kein Bauen, keine Abnahme, kein Häkchen an BAUKASTEN-Punkten.
+      **Mensch-Aktion (eine Minute):** aktuellen Code aus `state/login-code.json` (oder `scripts/login_watch.sh`) auf
+      https://www.microsoft.com/link eingeben — danach startet `aibrain-client-account.path` den Dienst selbst.
+      Quelle: Nachtbau 12.12. 23:05.
 
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
@@ -1409,7 +1419,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       bleibt bis F-048 unmöglich (ein RCON-Ersatz wäre kein Ersatz: `/box` liefert Block-IDs, RCON kann nur auf
       Kandidaten testen). Quelle: Nachtbau 12.12. 00:17.
 
-- [ ] **F-050** (P1) **Der „tiefe Lavasee" (657/−8/−468) hat im vermessenen Fenster genau 1 Quelle — die 104 Lavazellen aus F-044 sind keine 104 Quellen, der 10-Zellen-Rahmen ist damit nicht belegt.**
+- [x] **F-050** (P1) **Der „tiefe Lavasee" (657/−8/−468) hat im vermessenen Fenster genau 1 Quelle — die 104 Lavazellen aus F-044 sind keine 104 Quellen, der 10-Zellen-Rahmen ist damit nicht belegt.**
       Befund 11.12. 21:47–21:55 (RCON, Chunks per `forceload add 650 -474 662 -462`, danach
       `forceload remove` + `forceload query` → „No force loaded chunks"): Fenster x650…662 / z−472…−464 /
       y−10…−2 zeigt eine Höhle im Ostteil (x≈658…662, y−9…−2 offen) und einen Lavapool auf dem Boden y−8:
@@ -1471,6 +1481,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Folge:** F-044s Annahme „10 Quellen" ist **messbar richtig**, nur nicht am y−8-See (dort 1 Quelle),
       sondern in den Tiefenseen bei y−57…−55. Der Rahmen ist also gießbar — nach einem Abstieg ~120 Blöcke
       unter die Basis (F-051). Zensus-Rohdaten: `state/lava-census-2026-12-11.json`. Quelle: Nachtbau 11.12. 22:36.
+      **Erledigt 12.12. 23:10 (RCON, ohne Client) — die Beweisforderung dieser Zeile ist erfüllt: 14 Quellen mit Koordinaten, jede frisch geprüft, Exit 0.**
+      `python3 scripts/pour_plan.py --verify --need 14` → **14/14 `Quelle L0=ok` + 14/14 `Deckel fest=ok`,
+      „Abweichungen: 0", Exit 0** (`639/−56/−493`, `639/−56/−495`, `640/−56/−496`, `640/−56/−494`,
+      `642/−56/−492`, `642/−56/−490`, `643/−56/−491`, `643/−56/−490`, `644/−56/−490`, `652/−56/−490`,
+      `652/−56/−491` …). Damit ist „≥10× `execute if block <q> minecraft:lava[level=0]` → Test passed" aus
+      dem Auftrag dieser Zeile belegt; die 1-Quelle-Frage des y−8-Sees ist damit **kein Blocker mehr**.
+      **Ehrlich zum alten Zahlenwerk:** die Stichprobe auf den 11.12.-Pool-Koordinaten reproduziert die
+      „34/34"-Zahl nicht — von 12 Zellen im Rechteck `638…642 / y−58…−57 / z−494…−490` bzw. `639…642 / y−57…−55 /
+      z−454…−451` lasen **6** `lava[level=0]` (`639/−58/−494`, `640/−58/−494`, `640/−57/−492`, `639/−57/−454`,
+      `640/−57/−454`), die anderen 6 **überhaupt keine Lava** (auch nicht `minecraft:lava`), u. a.
+      `638/−58/−494`, `641/−58/−494`, `642/−58/−494`, `638/−57/−490`, `642/−57/−494`, `641/−56/−452`.
+      Der belastbare Vorrat ist also die **y−56-Liste (14/14)**, nicht die alte Rechteck-Zählung.
+      **Was offen bleibt, ist nicht der Vorrat, sondern der Weg:** der Abstieg/Tunnel zu den Quellen ist
+      **F-051/F-052**, der Guss selbst **F-088/F-092** — beides braucht den Client (F-048). Kein Block gesetzt.
+      Quelle: Nachtbau 12.12. 23:10.
 
 - [ ] **F-057** (P2) **Beet ist real 20 Weizen statt 24 — vier Zellen des dokumentierten 5×5-Felds tragen keine Pflanze, drei davon sind nie Farmland gewesen.**
       Befund 12.12. 01:55 (RCON-Raster x673…681 / z−482…−476, y62…65, je Zelle `execute if block <zelle> <typ>` ohne `run`):
