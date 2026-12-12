@@ -40,6 +40,39 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-103** (P1) **`scripts/toolchain.py` hatte den Prod-Port fest verdrahtet (`BASE = http://127.0.0.1:18799`) und prüfte die Verbindung nicht: im Dev-Stack (`:18800`) lief es 280 s blind — `state()` gab `{}` zurück, der Bot „lief“ von `[0,64,0]` aus vier Etappen und meldete „kein Holz gefunden“, obwohl 883 `birch_log` zwei Blöcke entfernt standen.**
+      Befund 13.12. 00:20–00:24 (echter Lauf, Dev-Client offline auf `:18800`): `python3 scripts/toolchain.py --pickaxe`
+      → nur `[wood] Etappe 1/24 … 4/24`, Position `4.5/81/−3.5` unverändert, Inventar leer; `/state` auf `:18799`
+      `Connection refused`, auf `:18800` `inGame:true`.
+      **Fix 00:25:** `--port` (Default `AIBRAIN_PORT` oder 18799) + `set_port()`; `main()` bricht jetzt mit **Exit 3**
+      und einer Zeile ab, wenn `/state` kein `inGame` liefert (vorher blind weiter).
+      **Belege (echte Läufe):** `python3 scripts/toolchain.py --pickaxe --port 18999` → „FEHLER: kein Mod auf
+      http://127.0.0.1:18999 (detail='<urlopen error [Errno 111] Connection refused>') — Client laeuft? (F-103)“,
+      **Exit 3**; mit `--port 18800` liefert `toolchain.find_block(LOG_BLOCKS)` → **`('minecraft:oak_log', [-28, 77, -21])`** (vorher `None`).
+      **Ehrlich:** nur `toolchain.py` hat jetzt `--port`; die übrigen Skripte mit festem 18799 (`farm.py`, `seed_hunt.py`,
+      `flint_hunt.py`, `foundation.py`, `roof.py`, …) sind **nicht** umgestellt. Quelle: Nachtbau 13.12. 00:25.
+
+- [ ] **F-104** (P1) **`/scan` antwortete mit ungültigem JSON (`"y":73..89` ohne Anführungszeichen) — `json.loads` scheiterte bei jedem Python-Aufruf, `call()` verschluckte das als `{"ok":false,"detail":"Expecting ',' delimiter"}`, und jede Suche las „nicht gefunden“.**
+      Befund 13.12. 00:26 (echter Lauf, Dev-Client): `curl …/scan?block=minecraft:birch_log&radius=48` →
+      `{"ok":true,…,"count":883,"y":73..89,…}`; `json.loads` darauf → **`Expecting ',' delimiter: line 1 column 60`**;
+      `toolchain.find_block(LOG_BLOCKS)` → **None** bei 883 sichtbaren Stämmen. Ursache im Mod:
+      `ConnectorClient.java:2551` schrieb `fromY + ".." + toY` unquoted.
+      **Fix 00:22 (Jar gebaut `connector/mod/build/libs/aibrain-connector-0.1.0.jar`, kopiert nach `connector/client/mods/`):**
+      `"y":[73,89],"yRange":"73..89"` — gültiges JSON, alte Semantik als String erhalten.
+      **Belege (echte Läufe 00:26, Dev-Client mit neuem Jar):** Antwort `{"ok":true,"block":"minecraft:birch_log","count":883,
+      "y":[73,89],"yRange":"73..89","radius":48,"pos":[[3,80,-3],[3,79,-3],[3,78,-3],[3,77,-3]]}`;
+      `toolchain.find_block(...)` → **`('minecraft:oak_log', [-28, 77, -21])`**.
+      **Ehrlich:** das neue Jar lief nur im **Dev-Client**; der Produktions-Client ist down (F-048) und lädt es erst beim
+      nächsten Start. Frühere „nichts gefunden“-Läufe (Holz, Samen, Kies) können dieselbe Ursache gehabt haben — nicht
+      rückwirkend als Fehler verbucht, im nächsten Prod-Lauf gegenprüfen. Quelle: Nachtbau 13.12. 00:27.
+
+- [ ] **F-105** (P2) **Der `/job`-Pfad läuft im Dev-Stack los, kommt aber nicht zum Hieb: 72 Ziele, `state:"walk"`, `mined:0` nach 70 s, Inventar leer.**
+      Befund 13.12. 00:30–00:32 (echter Lauf, Dev-Welt, Spieler `4.5/81/−3.5`, 883 `birch_log` im 48er-Radius):
+      `GET /job?block=minecraft:birch_log&count=3&radius=32` → `{"ok":true,"targets":72}`; 70 s später
+      `/job/status` → `{"active":true,"state":"walk","wanted":3,"mined":0,"have":0,"remaining":72,"detail":"72 Ziele gefunden"}`;
+      `/inventory` → `{}`. Kein Fehler-Detail, kein Absturz. **Offen:** Dev-Welt (Spawn/Steigung) oder Job-Pfad —
+      Auftrag: `/job/status` um Ziel-Position/`lastError` ergänzen und im Prod-Lauf gegenprüfen. Quelle: Nachtbau 13.12. 00:32.
+
 - [x] **F-100** (P1) **Der einzige Testweg ohne Microsoft-Login war kaputt: Dev-Server startete nicht, weil das gemountete Mod-Jar Minecraft 26.4 verlangt und das Compose-File 26.3 pinnte.**
       **Erledigt 12.12. 23:31–23:33 (echte Läufe):** `docker-compose.yml` auf `VERSION: "26.4"` + `fabric-api-0.169.3+26.4`
       (Modrinth/Maven-Abfrage: einzige 26.4-Linie), alten `fabric-api-0.169.0+26.3.jar` aus `docker/mc-data/mods/` entfernt,
@@ -143,6 +176,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** der Craft-Zweig (`ensure_table` → `/craft` → RCON-Zähler) ist **nicht** live gelaufen (Client fehlt); belegt sind
       Rechnung, Materialprüfung, Offline-Zweig und dass Exit 5 nicht mehr die letzte Zeile des Grab-Ausführers ist. Kein Block gesetzt.
       Quelle: Nachtbau 12.12. 22:56.
+      **13.12. 00:35 — weiterhin offen, aber der Testweg steht jetzt:** Dev-Client offline auf `:18800` (`inGame:true`),
+      `toolchain.py` kann ihn per `--port` ansprechen (F-103) und liest `/scan` wieder (F-104, Jar 00:22). Der Live-Lauf kam
+      trotzdem nicht bis zum Holz: `/job` bleibt nach 70 s in `state:"walk"` mit `mined:0` (F-105) — der Craft-Zweig von
+      `tool_prep.py` ist damit **nicht** belegt, nur erreichbar. Quelle: Nachtbau 13.12. 00:35.
 
 - [ ] **F-098** (P1) **Der Grab-Ausführer `portal_dig.py` kannte keinen Werkzeug-Vorrat: er stoppte erst, *nachdem* der Pickel bei Schaden ≥120 angekommen war — für die 239 Zellen braucht es aber ≥262 Hiebe (2 frische Steinpickel), sonst steht der Bot mitten im Schacht ohne Hacke (F-058).**
       Befund 12.12. 22:31 (Code-Lesen, Client aus — F-048): `mine_cell` prüft vor jedem `/mine` das Hand-Item,

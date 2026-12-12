@@ -2548,7 +2548,8 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		found.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
 		StringBuilder sb = new StringBuilder("{\"ok\":true,\"block\":\"" + blockId + "\",\"count\":" + found.size()
-				+ ",\"y\":" + fromY + ".." + toY + ",\"radius\":" + radius + ",\"pos\":[");
+				// F-104: unquoted range (`"y":73..89`) was invalid JSON — every urllib client failed to parse /scan.
+				+ ",\"y\":[" + fromY + "," + toY + "],\"yRange\":\"" + fromY + ".." + toY + "\",\"radius\":" + radius + ",\"pos\":[");
 		int used = 0;
 		for (BlockPos pos : found) {
 			if (used >= limit) break;

@@ -3207,3 +3207,34 @@ mehr ins Zeitfenster; er steht als Auftrag in F-027. Client danach gestoppt, Dev
 
 **Offen (unverändert):** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss-Test), F-064/F-063 (Bett),
 F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-027 (neu belegt), F-014/F-009/F-010.
+
+## 13.12. 00:15–00:38 — F-103/F-104: der Testweg selbst war kaputt (Port-Falle + `/scan` war kein JSON)
+
+**Ist-Zustand:** `aibrain-client.service` = **failed** (Exit 3 seit 11.12. 22:57, F-048: Microsoft-Token abgelaufen,
+kein Refresh-Token, Mensch nötig), `/state` :18799 tot, RCON Prod `list` → „0 of a max of 10", `difficulty` Peaceful.
+Der Dev-Stack (`aibrain-mc`) lief healthy (26.4, RCON 25576) — Client offline gestartet:
+`launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii --port 18800` → `/state` **`inGame:true`**,
+`pos [4.5,81,-3.5]`, Inventar leer, Welt eine **Birkenwald-Dev-Welt** (883 `birch_log` im 48er-Radius, `oak_log` bei `-28/77/-21`).
+
+**F-103 (P1, behoben):** `toolchain.py` hatte `BASE = http://127.0.0.1:18799` fest und prüfte die Verbindung nicht —
+im Dev-Stack lief es 280 s **blind** (`state()` → `{}`, `pos`-Default `[0,64,0]`, vier Etappen „nach (48,0)") und meldete
+„kein Holz gefunden", obwohl 883 Stämme zwei Blöcke entfernt standen. Fix: `--port` + `AIBRAIN_PORT`, `set_port()`,
+Gate in `main()` (`/state` ohne `inGame` → **Exit 3** mit Zeile). Belege: `--port 18999` → „FEHLER: kein Mod auf
+http://127.0.0.1:18999 … Client laeuft? (F-103)", **Exit 3**; mit `--port 18800` → `find_block` **`('minecraft:oak_log', [-28,77,-21])`**.
+
+**F-104 (P1, behoben — der eigentliche Fund):** `/scan` lieferte **ungültiges JSON**: `"y":73..89` unquoted
+(`ConnectorClient.java:2551`), `json.loads` → **`Expecting ',' delimiter: line 1 column 60`**, `call()` verschluckte das als
+`ok:false`, `find_block()` gab `None`. Darum „fand" keine Suche Holz/Samen/Kies, egal wie nah. Fix: `"y":[73,89],"yRange":"73..89"`
+→ Jar gebaut (`connector/mod/build/libs/aibrain-connector-0.1.0.jar`, 00:22) und nach `connector/client/mods/` kopiert,
+Dev-Client neu gestartet. **Beleg (echter Lauf):** Antwort jetzt `{"ok":true,…,"count":883,"y":[73,89],"yRange":"73..89",…}`,
+`find_block` → `('minecraft:oak_log', [-28,77,-21])`.
+
+**F-105 (P2, neu):** der `/job`-Pfad läuft los, kommt aber nicht zum Hieb — `GET /job?block=minecraft:birch_log&count=3&radius=32`
+→ `{"ok":true,"targets":72}`, 70 s später `state:"walk"`, `mined:0`, `/inventory` `{}`. Kein Fehler-Detail; offen, ob Dev-Welt
+(Spawn/Steigung) oder Job. Deshalb ist der Live-Craft-Zweig von `tool_prep.py` (F-099) **weiterhin nicht belegt**, nur erreichbar.
+
+**Ehrlich:** kein Block in der echten Welt gesetzt, kein Baufortschritt (Haus/Farm/Portal hängen an F-048). Das neue Jar läuft
+nur im Dev-Client; der Prod-Client lädt es beim nächsten Start (nach dem Login). Client danach gestoppt, Dev-Container läuft weiter.
+**Mensch-Aktion (eine Minute):** `./scripts/login_watch.sh` → Code auf https://www.microsoft.com/link → Dienst startet selbst.
+**Offen:** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss-Test), F-064/F-063 (Bett), F-057, F-056/F-051/F-052,
+F-045/F-046/F-047, F-027, F-105 (neu), F-014/F-009/F-010.

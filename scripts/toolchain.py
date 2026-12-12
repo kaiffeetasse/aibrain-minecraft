@@ -12,11 +12,18 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import time
 import urllib.parse
 import urllib.request
 
-BASE = "http://127.0.0.1:18799"
+BASE = f"http://127.0.0.1:{os.environ.get('AIBRAIN_PORT', '18799')}"
+
+
+def set_port(port: int) -> None:
+    """Ziel-Port festlegen — die Dev-Welt laeuft auf 18800 (F-103)."""
+    global BASE
+    BASE = f"http://127.0.0.1:{port}"
 LOG_BLOCKS = ["minecraft:oak_log", "minecraft:birch_log", "minecraft:spruce_log",
               "minecraft:acacia_log", "minecraft:jungle_log", "minecraft:dark_oak_log",
               "minecraft:mangrove_log", "minecraft:cherry_log"]
@@ -330,7 +337,17 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--stone", type=int, default=0, help="Stein sammeln (inkl. Werkzeugkette)")
     parser.add_argument("--pickaxe", action="store_true", help="nur Werkzeugkette")
+    parser.add_argument("--port", type=int,
+                        default=int(os.environ.get("AIBRAIN_PORT", "18799")),
+                        help="Mod-Port (Default 18799 Produktion, Dev-Welt 18800)")
     args = parser.parse_args()
+    set_port(args.port)
+
+    status = state()
+    if not status.get("inGame"):
+        print(f"FEHLER: kein Mod auf http://127.0.0.1:{args.port} "
+              f"(detail={status.get('detail')!r}) — Client laeuft? (F-103)", flush=True)
+        return 3
 
     if args.pickaxe or args.stone:
         if not ensure_pickaxe():
