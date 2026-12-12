@@ -2726,3 +2726,26 @@ weiteres Zutun; der Prozess verfällt nach 15 min, dann genügt derselbe Befehl 
 **Ehrlich:** kein Block gesetzt, kein Häkchen; BAUORDNUNG/`task_review` nicht möglich (Client). **Offen unverändert:** F-048/F-053
 (Token, Mensch), F-088 (Guss-Test), F-063/F-064 (Bett + Weg, 13 Brücken), F-057 (20 statt 24 Weizen), F-056/F-051/F-052
 (Abstieg/Guss), F-045/F-046 (`/bucket/empty` nur Wasser/Nachbarzelle), F-014/F-009/F-010 (Innenausbau/Glas).
+
+## 19:15–19:25 — Client weiter aus (P0 F-048), aber der Login wartet mit frischem Code; Inventar und Guss-Treibstoff nachgeprüft
+
+**Client (F-048, P0):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` →
+**failed**/Exit 3/`NRestarts=0`; `/state` + `/inventory` :18799 Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful;
+`aibrain-client-account.path` → **active**. Der Warteprozess aus dem 19:00-Lauf war um 19:17 abgelaufen und beendet.
+
+**Deshalb neu gestartet:** `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` läuft als Hintergrundprozess (PID 1714790),
+**Code `JPYW4XFA`** auf `https://www.microsoft.com/link`, gültig **≈15 min (bis 19:34)**, pollt alle ~5 s.
+Nach der Bestätigung schreibt das Skript die Account-Datei atomar → `aibrain-client-account.path` startet den Dienst (kein sudo, kein zweiter Schritt).
+
+**Zwei client-lose Belege mit echtem Lauf:**
+1. **Inventar** (offline aus dem Server-Save, `ssh pils 'docker exec aibrain-mc cat …/e406b8b1-….dat'` → `playerdata.py`):
+   78 `cobblestone` (13 Brücken passen, 65 bleiben), 6 `stick`, 1 `bucket`, 1 `flint_and_steel`, `wooden_pickaxe`,
+   `wooden_hoe`, `wooden_sword`, 1 `jungle_planks`, 55 `dirt`, 34 `mud`, 15 `diorite` — **0 Eisen, 0 Wolle, 0 `jungle_log`**.
+2. **Guss-Treibstoff:** `python3 scripts/pour_plan.py --verify` → **10/10 Quellen `lava[level=0]` + 10/10 Deckel fest,
+   Abweichungen 0, Exit 0** (10 Lavaquellen bei y−56 unverändert). Notiert: Füllen nur an einem geöffneten Deckel im Stollen,
+   der Bot muss zwischen Füllen und Gießen in den Aufstellraum `642/−54/−492` zurücklaufen.
+
+**Ehrlich:** kein Block gesetzt, kein Häkchen, keine BAUORDNUNG/`task_review`-Abnahme möglich (Client).
+**Mensch-Aktion (eine Minute):** microsoft.com/link → Code `JPYW4XFA` → bestätigen. Ist der Code abgelaufen, genügt derselbe
+Befehl erneut. **Offen unverändert:** F-048/F-053 (Token, Mensch), F-088 (Guss-Test), F-063/F-064 (Bett + Weg/13 Brücken),
+F-057 (20 statt 24 Weizen), F-056/F-051/F-052 (Abstieg/Guss), F-045/F-046 (nur im Spiel belegbar), F-014/F-009/F-010 (Innenausbau/Glas).

@@ -99,8 +99,15 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `640/−54/−493`, `640/−50/−493`, `640/−54/−490`, `640/−50/−490` und die Standzelle `642/−54/−492` sind **je `deepslate`**
       (`execute if block … minecraft:deepslate run time query gametime` → „The game time is 5196680 tick(s)"),
       `640/−54/−493` und `640/−50/−490` sind **nicht** `#minecraft:replaceable` (leere Antwort = Test failed) ⇒ nichts aufgefüllt,
-      nichts abgesunken. Der Guss-Test selbst bleibt ungetestet (Client, F-048).
+      nichts aufgefüllt, nichts abgesunken. Der Guss-Test selbst bleibt ungetestet (Client, F-048).
       Quelle: Nachtbau 12.12. 18:34.
+      **19:22 — Treibstoff des Gusses frisch nachgeprüft (RCON, kein Block gesetzt):** `python3 scripts/pour_plan.py --verify`
+      → **10/10 Quellen `lava[level=0]` *Test passed*, 10/10 Deckel (y−55) weiter fest, „Abweichungen: 0", Exit 0**
+      (Quellen u. a. `640/−56/−494`, `641/−56/−493`, `642/−56/−492`, `643/−56/−491`, `652/−56/−490`). Damit steht die
+      Lava-Versorgung für die 14 Rahmenzellen unverändert; **was weiter fehlt, ist der Guss selbst** (eine Testzelle
+      `640/−54/−493`, dann RCON `minecraft:obsidian`) — Client, F-048. Notiz für den Client-Lauf: Füllen geht nur an
+      einem geöffneten Deckel im Stollen (Abstand 2,5–3,1 Blöcke vom Stand `642/−54/−492`), zwischen Füllen und Gießen
+      muss der Bot also in den Aufstellraum zurücklaufen.
 
 - [x] **F-085** (P1) **Das Pflicht-Review des Hauses läuft auch mit kleinem Budget nicht durch: die echte RCON-Rate ist 0,65–0,72 s/Zelle, nicht 0,33–0,5 — beide Läufe in diesem Fenster liefen ins Kommando-Limit.**
       Befund 12.12. 17:05–17:25 (echte Läufe, Client aus): `task_review.py --box 674 63 -494 680 67 -488 --rcon --max-cells 1200`
@@ -1052,6 +1059,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       microsoft.com/link eingeben → `aibrain-client-account.path` startet `aibrain-client.service` selbst.
       **Ehrlich:** kein Block gesetzt, kein Häkchen; F-048 bleibt **P0**, weil der Token weiterhin tot ist.
       Quelle: Nachtbau 12.12. 18:47.
+      **Stand 12.12. 19:20 — unverändert P0, 48 h ohne Client; der Login wartet ab jetzt mit *frischem* Code live (der 18:57-Prozess war um 19:17 abgelaufen und beendet):**
+      `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`;
+      `/state` + `/inventory` Exit 7 (leer); RCON `list` → 0 Spieler, `difficulty` → Peaceful; `aibrain-client-account.path` → **active**.
+      Neuer voller Device-Code-Flow läuft als Hintergrundprozess (`~/.local/venvs/mclogin/bin/python scripts/ms_login.py`, PID 1714790),
+      **Code `JPYW4XFA`**, `https://www.microsoft.com/link`, gültig bis **≈19:34** (15 min), pollt alle ~5 s.
+      **Inventar offline frisch gelesen** (`ssh pils 'docker exec aibrain-mc cat world/players/data/e406b8b1-…dat'` → `playerdata.py`,
+      Datei-mtime 11.12. 19:21 = letzte Verbindung): **78 `cobblestone`** (13 Brücken passen, 65 bleiben), 6 `stick`,
+      1 `bucket`, 1 `flint_and_steel`, 1 `wooden_pickaxe`, 1 `jungle_planks`, 1 `wooden_hoe`, 1 `wooden_sword`, 55 `dirt`,
+      34 `mud`, 15 `diorite` — **0 Eisen, 0 Wolle, 0 `jungle_log`** (Bett braucht also erst 1 Stamm für die 3 Planks).
+      **Treibstoff für den Guss unverändert nachgeprüft:** `python3 scripts/pour_plan.py --verify` → **10/10 Quellen
+      `lava[level=0]` + 10/10 Deckel fest, Abweichungen 0, Exit 0** (frischer Lauf 19:22, F-088).
+      **Ehrlich:** kein Block gesetzt, kein Häkchen; ohne die Bestätigung auf microsoft.com/link bleibt der Client aus.
+      Quelle: Nachtbau 12.12. 19:22.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
