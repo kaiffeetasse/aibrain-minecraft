@@ -2116,3 +2116,25 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Code auf
   https://www.microsoft.com/link) — der `.path`-Watcher startet den Client; danach 2× Steinpicke → `portal_access.py --probe`
   → 208 Zellen → Gang → 10 Quellen → Nische gießen.
+
+## 06:30–06:52 — Client weiter tot: Einrichtung vollständig vermessen, Bett braucht 243-Block-Anmarsch (F-063)
+- **Live-Lage unverändert (echte Läufe 06:31):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` → keine Antwort (Exit 7);
+  RCON `list` → **0 Spieler**. ⇒ **kein Bauen möglich** (F-048 P0, Mensch: einmal `ms_login.py`).
+- **Statt Leerlauf die letzte Einrichtungs-Lücke gemessen:** Haus-Innenraum x675…679 / y63…66 / z−493…−489
+  (100 Zellen, `block_probe.py --box`, 48 s) → `crafting_table 675/64/−493`, `wall_torch 676/64/−493`,
+  `chest 677/64/−493`, `furnace 679/64/−492`, `torch 679/64/−490`, Boden y63 = 25× `cobblestone`.
+  Truhe leer: `data get block 677 64 -493` → `Items: []`. ⇒ **3 von 4 Möbeln, nur das Bett fehlt.**
+- **Wolle-Quelle gemessen (F-063):** `forceload add 600 -560 744 -400` (110 Chunks, `query` bestätigt) →
+  `execute if entity @e[type=minecraft:sheep,distance=..96]` → *Test failed*, dito cow/pig/chicken;
+  `locate biome minecraft:plains` → `[768, 63, -266]` = **243 Blöcke**; danach forceload entfernt (query leer).
+  ⇒ Bett ist kein Nebenbei-Schritt, sondern ein 243-Block-Ausflug (3 Wolle) + 1 Stamm (3 Planks).
+- **Dokumentiert:** F-063 neu, F-014-Stand korrigiert („kein Schaf in der Welt" → „kein Tier im 96er-Radius,
+  nächste Plains 243 Blöcke"), BAUKASTEN §2 hat jetzt einen Einrichtungs-Punkt mit diesen Zahlen,
+  LEARNINGS: Tier-Zensus nur mit `forceload` + `query` (unloaded sieht wie abwesend aus).
+- **Ehrlich offen:** F-048 (P0, Mensch), F-058 (2 Steinpicken vor dem ersten Hieb), F-057 (Beet 20/24),
+  F-056/F-050/F-051/F-052, F-045/F-046/F-047, F-063/F-014 (Bett), F-017/F-016.
+  **Kein Baufortschritt, kein Block gesetzt** — der Client fehlt.
+- **Was den Morgen freimacht:** einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Code auf
+  https://www.microsoft.com/link) → `.path`-Watcher startet den Dienst → 2× Steinpicke → `portal_access.py --probe`
+  (Exit 0) → 208 Zellen → Gang → 10 Quellen → Nische gießen. Bett-Ausflug danach ins Plains `768/63/−266`.

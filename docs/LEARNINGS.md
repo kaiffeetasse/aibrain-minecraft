@@ -2101,3 +2101,9 @@ Anzahl der Werkzeuge + Material (Sticks/Cobblestone) in den Plan schreiben, nich
 (`scripts/block_probe.py --at/--box`, 0,4 s je Zelle). Zweite Regel: ein **abgelehntes** Prädikat
 (`Unknown block tag …`) muss als Fehler zurückkommen, nicht als „kein Treffer" — sonst liest ein Tippfehler
 sich wie Luft, und ein Raster meldet lauter Unbekanntes als Fakten.
+
+## 2026-12-12 · „Kein Tier da" gilt erst bei geladenen Chunks
+`execute if entity @e[…]` antwortet in nicht geladenen Chunks genauso wie bei echter Abwesenheit (`Test failed`);
+offline ist das der Normalfall. Regel: vor jedem Tier-/Item-Zensus `forceload add <x0> <z0> <x1> <z1>` und
+`forceload query` als Beleg lesen, danach `forceload remove` + `query` → „No force loaded chunks"; Abwesenheit
+zusätzlich gegen eine erreichbare Quelle prüfen (`locate biome minecraft:plains` statt „kein Schaf in der Welt").

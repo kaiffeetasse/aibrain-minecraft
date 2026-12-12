@@ -40,6 +40,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-063** (P2) **Bett fehlt (einziger offener Einrichtungs-Punkt im Haus) — und Wolle ist 243 Blöcke entfernt: im 96er-Radius um die Basis lebt kein passives Tier, das nächste Plains-Biom liegt bei `768/63/−266`.**
+      Befund 12.12. 06:42–06:48 (RCON, Client aus, F-048). **Einrichtung vollständig vermessen** (Haus-Innenraum
+      x675…679 / y63…66 / z−493…−489, `block_probe.py --box` 100 Zellen, 48 s; dann y64 namentlich):
+      **`crafting_table` `675/64/−493`, `wall_torch` `676/64/−493`, `chest` `677/64/−493`, `furnace` `679/64/−492`,
+      `torch` `679/64/−490`**, Boden y63 = 25× `cobblestone` (kein Gras), Rest Luft → **3 von 4 Möbelstücken stehen,
+      `Bett` fehlt**. Truhe ist **leer**: `data get block 677 64 -493` → `Items: []`.
+      **Wolle-Quelle gemessen:** `forceload add 600 -560 744 -400` (110 Chunks, `forceload query` bestätigt) und dann
+      `execute positioned 672 70 -480 run execute if entity @e[type=minecraft:sheep,distance=..96]` → **`Test failed`**
+      (dito `cow`, `pig`, `chicken`); ohne Distance im geladenen Bereich ebenfalls `Test failed`. Kein Tier in ~96 Blöcken.
+      `locate biome minecraft:plains` → **`[768, 63, -266]`, 243 Blöcke** entfernt (Jungle ist direkt an der Basis:
+      `locate biome minecraft:jungle` → `[672, 63, -490]`, 0 Blöcke). forceload danach entfernt
+      (`forceload query` → „No force loaded chunks").
+      **Folge für den Morgen:** Bett = 3 Wolle + 3 „Planks". Wolle kostet einen **243-Block-Anmarsch ins Plains**
+      (3 Schafe → 3 Wolle; Schere wäre billiger, kostet aber 2 Eisen) und ist damit **kein Nebenbei-Schritt** des
+      Haus-Feinschliffs. Planks: 1 `jungle_log` → 4 Planks (Inventar hat laut F-058 nur 1 `jungle_planks`).
+      **Ehrlich:** nur gemessen, nichts gebaut/gesetzt; Bett bleibt offen, F-014 bleibt offen (Route ist jetzt bekannt).
+      Quelle: Nachtbau 12.12. 06:48.
+
 - [x] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
       Befund 12.12. 06:05 (RCON, Cron-Kontext, kein Client): Ring x674…680 / z−494…−488, y64…66, Tür
       `677/64–65/−488` ausgenommen = **70 Zellen**. Ergebnis: **58** `jungle_planks`, **4** `glass`
@@ -1278,6 +1296,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       und „Bett fehlt“.** **Warum kein Bett:** kein Schaf in der Welt (`execute as @e[type=minecraft:sheep]`
       → leer), difficulty peaceful ⇒ keine Spinnenfäden als Wolle-Ersatz. Nächster Schritt: Schafe
       finden/züchten oder Fäden (nur mit Mobs) — Bett bleibt offen.
+      **Stand 12.12. 06:42 — „kein Schaf in der Welt" ist zu absolut; gemessen ist: kein Tier in der Nähe, nächste Wolle-Quelle 243 Blöcke weg.**
+      RCON (Client aus, F-048), Basis `672/70/−480`: `forceload add 600 -560 744 -400` (**110 Chunks**, `forceload query`
+      bestätigt) → `execute positioned 672 70 -480 run execute if entity @e[type=minecraft:sheep,distance=..96]`
+      → **`Test failed`**, dito `cow`/`pig`/`chicken`; `locate biome minecraft:plains` → **`[768, 63, −266]`, 243 Blöcke**.
+      Einrichtung erneut vollständig gezählt (100 Zellen, `block_probe.py --box`): `crafting_table 675/64/−493`,
+      `wall_torch 676/64/−493`, `chest 677/64/−493` (**leer**, `data get block … Items: []`), `furnace 679/64/−492`,
+      `torch 679/64/−490`, Boden y63 = 25× `cobblestone` → **nur das Bett fehlt**.
+      **Auftrag für den nächsten Client-Lauf (Reihenfolge):** 1 `jungle_log` → 4 Planks (Bett braucht 3) und 243 Blöcke
+      nach SO ins Plains (`768/63/−266`), dort 3 Schafe schlachten (3 Wolle) oder mit 2 Eisen eine Schere craften;
+      Rückweg, Bett an eine freie Bodenzelle y64 (freie Nachbarn: y64 sind 20 von 25 Zellen Luft), `task_review` erneut.
+      **Ehrlich:** Bett bleibt offen; nur Messung, kein Block gesetzt. Zusatzbefund in F-063.
+      Quelle: Nachtbau 12.12. 06:42.
 
 - [ ] **F-009** (P0) **Haus ist außen ein Haus, innen eine Baustelle** (Kai 11.12.: „keine Fenster,
       kein Boden, random 2 Blöcke an der Decke"). Box `674/63/-494 … 680/67/-488`.

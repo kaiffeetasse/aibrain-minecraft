@@ -125,6 +125,13 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `/hotbar?item=minecraft:stone_pickaxe` + RCON-Gegencheck von `SelectedItem` kam sofort Kohle.
       → **Regel: vor jedem `/mine` per RCON prüfen, was der Server als Hand-Item sieht.**
       Mod-Fähigkeit ergänzt (Jar 07:02): Rezept `minecraft:torch` (Slot 0 Kohle/Holzkohle, Slot 3 Stick).
+- [ ] Einrichtung komplett: Truhe, Werkbank, Ofen, Bett (alle frei auf y64, nie in der Bodenebene)
+      **12.12. 06:45 per RCON nachgezählt (Haus-Innenraum 100 Zellen, `block_probe.py --box 675 63 -493 679 66 -489`):**
+      `crafting_table` `675/64/−493`, `wall_torch` `676/64/−493`, `chest` `677/64/−493` (**leer**, `data get block` → `Items: []`),
+      `furnace` `679/64/−492`, `torch` `679/64/−490`; Boden y63 = 25× `cobblestone`, 20 Zellen y64 Luft.
+      ⇒ **3 von 4 Möbeln stehen, nur das Bett fehlt** — und Wolle ist weit: kein passives Tier im 96er-Radius
+      (forceload 110 Chunks, `execute if entity` → *Test failed* für sheep/cow/pig/chicken), nächste Plains
+      `768/63/−266` = **243 Blöcke** (F-063). Bett = 3 Wolle + 3 Planks (1 `jungle_log` → 4 Planks).
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`
