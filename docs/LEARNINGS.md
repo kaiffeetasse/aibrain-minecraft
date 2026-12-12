@@ -2307,3 +2307,6 @@ Regel: fehlt ein Endpunkt, den Ausschnitt zellweise über `block_probe.identify`
 
 ## 2026-12-12 · RCON-Zellenraten sind Budget-Werte: erst messen, dann den Review planen
 `block_probe` misst real **0,65 s/Zelle** (20 Zellen = 12,95 s), `bauabnahme --rcon` **0,72 s/Zelle** (245 Zellen = 2 m 57 s) — die dokumentierten 0,33–0,5 s/Zelle (F-083/F-084) sind zu optimistisch, deshalb lief der Haus-Review mit `--max-cells 1200` und 400 zweimal ins Kommando-Limit (F-085). Regel: vor jedem RCON-Raster die Rate an ≤20 Zellen messen und die Zellenzahl aus der **Restzeit** ableiten (Zellen ≈ Restsekunden / gemessene Rate), nicht aus einem festen Default.
+
+## 2026-12-12 · Zwei Prüfungen auf einem Ausschnitt: erst ein Raster lesen, dann beide darauf fahren
+`task_review` las die Bauabnahme als Unterprozess (245 Zellen) **und** das Umgebungs-Raster (637) — doppelte Kosten, und der Lauf passte in kein Zeitfenster (F-085). Regel: wenn zwei Prüfungen dieselben Zellen brauchen, wird **einmal** gelesen und der Ausschnitt (`box_view`) weitergegeben; das Werkzeug muss laut sagen, wenn Raster und Box nicht deckungsgleich sind, statt still ein zweites Mal zu lesen.

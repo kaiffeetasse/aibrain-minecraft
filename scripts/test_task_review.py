@@ -50,6 +50,37 @@ class PlanRasterTest(unittest.TestCase):
             self.assertGreaterEqual(pad, 0)
             self.assertEqual(over, cells > budget)
 
+    def test_house_fits_into_a_time_budget_of_ten_minutes(self):
+        # 637 Zellen × 0,72 s = 459 s → bei --time-budget 600 muss 637 passen,
+        # bei 420 nicht (dann sagt der Lauf es laut statt ins Limit zu laufen).
+        self.assertEqual(task_review.COST_SECONDS, 0.72)
+        self.assertFalse(int(600 / task_review.COST_SECONDS) < 637)
+        self.assertTrue(int(420 / task_review.COST_SECONDS) < 637)
+
+
+class BoxViewTest(unittest.TestCase):
+    """Ein Raster, beide Prüfungen: der Bau-Ausschnitt kommt aus dem Umgebungs-Raster."""
+
+    def raster(self):
+        # 3×3×3-Raster, jede Zelle trägt ihren Index als Palettennamen
+        palette = [f"b{i}" for i in range(27)]
+        grid = [[[dy * 9 + dz * 3 + dx for dx in range(3)] for dz in range(3)] for dy in range(3)]
+        return {"x0": 100, "y0": 60, "z0": -50, "w": 3, "h": 3, "d": 3,
+                "palette": palette, "grid": grid, "unknown": [[101, 61, -49], [999, 61, -49]]}
+
+    def test_box_view_slices_the_box_out_of_the_raster(self):
+        view = task_review.box_view(self.raster(), [101, 61, -49, 102, 62, -48])
+        self.assertIsNotNone(view)
+        self.assertEqual((view["w"], view["h"], view["d"]), (2, 2, 2))
+        self.assertEqual((view["x0"], view["y0"], view["z0"]), (101, 61, -49))
+        # 101/61/-49 ist Rasterzelle dy=1, dz=1, dx=1 ⇒ Index 13
+        self.assertEqual(view["grid"][0][0][0], 13)
+        self.assertEqual(view["unknown"], [[101, 61, -49]])
+
+    def test_box_view_refuses_when_the_box_is_not_contained(self):
+        self.assertIsNone(task_review.box_view(self.raster(), [99, 61, -49, 102, 62, -48]))
+        self.assertIsNone(task_review.box_view(self.raster(), [101, 61, -49, 102, 70, -48]))
+
 
 if __name__ == "__main__":
     unittest.main()

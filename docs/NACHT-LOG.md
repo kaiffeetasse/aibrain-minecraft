@@ -2572,3 +2572,25 @@ pad 2 ≈ 12 min. Lehre in `LEARNINGS.md` ergänzt (Rate erst an ≤20 Zellen me
 **Ehrlich:** Haus bleibt **nicht reviewt** (F-083-Grenze offen), Bett fehlt weiter, nichts gebaut, kein Block gesetzt.
 Lauf dauerte ~45 min statt 20 — die zwei Review-Versuche haben das Budget verbraucht; nächster Lauf: Review in eigenem Fenster
 mit ~250-Zellen-Budget (≈3 min) und Fortschrittsausgabe.
+
+## 12.12. 17:15–17:40 — Lauf 17:15: Client weiter aus (F-048), Pflicht-Review repariert — Haus zum ersten Mal vollständig reviewt (F-085 erledigt)
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show` → **failed**/Exit 3/`NRestarts=0`;
+`/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful ⇒ **24 h ohne Client**. F-048 (Mensch:
+`python3 scripts/ms_login.py`) bleibt der Blocker für jedes Bauen — kein Block gesetzt.
+
+**F-085 erledigt (P1).** Drei Ursachen, drei Fixes in `scripts/task_review.py`: (a) **ein Raster für beide Prüfungen**
+(`box_view()` + `structure_from_grid()` fahren `bauabnahme.check()` auf dem schon gelesenen Umgebungs-Raster — Haus kostet
+637 statt 245 + 637 Zellen); (b) `COST_SECONDS = 0.72` (gemessen, nicht geschätzt); (c) `--time-budget` (Default 420 s)
+leitet `--max-cells` ab und endet mit **Exit 4 + klarer Zeile**, wenn selbst pad 0 nicht in die Zeit passt; dazu `--only-build`
+und durchgereichte Fortschrittszeilen („… y=63 gelesen").
+
+**Voll-Review Haus (echter Lauf, 17:25–17:31, ≈6 min):** `task_review.py --box 674 63 -494 680 67 -488 --rcon --time-budget 470`
+→ 637 Zellen, **13 Ebenen je „0 unbekannt"**, **Bau 10× ok / 1× `FEHL Einrichtung vorhanden … fehlt: Bett`**, Umgebung
+**„keine schwebenden Baublöcke"**, **„kein Möbel draußen"**, **Exit 1**. Wächter-Gegenprobe `--time-budget 300` → „637 Zellen
+≈ 459 s … Review NICHT durchgeführt", Exit 4. `--only-build` → 2 m 28 s, gleiches Ergebnis. Tests `Ran 8 tests … OK`,
+`check.sh --quick` → `[check] OK`.
+
+**Neu offen:** **F-086** (P2) — bei pad 0 prüft der Review keinen Umkreis neben dem Haus, und die 13 y-Ebenen sind der
+Kostentreiber (Vorschlag `--y-above/--y-below`). F-063 (Bett), F-064 (Bett-Weg/13 Brücken), F-058/F-056/F-051/F-052
+(Abstieg/Guss/Portal) unverändert offen.

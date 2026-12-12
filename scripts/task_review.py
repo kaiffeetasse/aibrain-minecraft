@@ -34,10 +34,11 @@ BUILT = ("planks", "cobblestone", "stone_bricks", "glass", "glass_pane", "bricks
 FURNITURE = ("crafting_table", "chest", "trapped_chest", "barrel", "furnace",
              "blast_furnace", "smoker", "anvil", "bookshelf")
 MAX_CELLS = 48
-# Gemessen 12.12. über RCON/Tailnet: 0,33 s je Luftzelle (F-083), 0,44 s im
-# Haus-Raster, 0,49 s im Voll-Review (637 + 245 Zellen in 7 m 12 s) — Schätzung
-# nimmt den oberen Wert, damit die Zeitangabe nicht zu optimistisch ist (F-084).
-COST_SECONDS = 0.5
+# Gemessen 12.12. über RCON/Tailnet: 0,65 s/Zelle (block_probe, 20 Zellen) und
+# 0,72 s/Zelle (bauabnahme, 245 Zellen) — die früheren 0,33–0,5 s waren zu
+# optimistisch, zwei Läufe liefen damit ins Kommando-Limit (F-085). Schätzung
+# nimmt den gemessenen oberen Wert.
+COST_SECONDS = 0.72
 
 
 
@@ -134,13 +135,68 @@ def run_structure(box_args: list[int], conn: dict | None = None) -> dict:
     if conn:
         cmd.append("--rcon")
         cmd += ["--host", conn["host"], "--port", str(conn["port"]), "--password", conn["password"]]
+    # Fortschritt von bauabnahme („… y=63 gelesen") mitschreiben statt in einen
+    # Puffer zu fangen: ohne diese Zeilen sieht ein langer RCON-Lauf wie ein
+    # Hänger aus, und niemand weiß, ob er noch arbeitet (F-085).
     result = subprocess.run(cmd, capture_output=True, text=True)
+    for line in (result.stderr or "").splitlines():
+        if line.strip():
+            print(line, file=sys.stderr)
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError:
         return {"ok": False, "results": [
             {"rule": "Bauabnahme", "ok": False, "detail": (result.stderr or result.stdout)[:200], "offenders": []}
         ]}
+
+
+def box_view(data: dict, box_args: list[int]) -> dict | None:
+    """Ausschnitt des schon gelesenen Rasters, der genau der Box entspricht.
+
+    `None`, wenn das Raster die Box nicht vollständig enthält (Box größer als
+    MAX_CELLS oder höher als das y-Fenster) — dann muss bauabnahme selbst lesen.
+    """
+    x1, y1, z1, x2, y2, z2 = box_args
+    ox, oy, oz = x1 - data["x0"], y1 - data["y0"], z1 - data["z0"]
+    w, h, d = x2 - x1 + 1, y2 - y1 + 1, z2 - z1 + 1
+    if ox < 0 or oy < 0 or oz < 0:
+        return None
+    if ox + w > data["w"] or oy + h > data["h"] or oz + d > data["d"]:
+        return None
+    grid = [[[data["grid"][oy + dy][oz + dz][ox + dx] for dx in range(w)]
+             for dz in range(d)] for dy in range(h)]
+    unknown = [[x, y, z] for x, y, z in data.get("unknown", [])
+               if x1 <= x <= x2 and y1 <= y <= y2 and z1 <= z <= z2]
+    return {"x0": x1, "y0": y1, "z0": z1, "w": w, "h": h, "d": d,
+            "palette": data["palette"], "grid": grid, "unknown": unknown}
+
+
+def structure_from_grid(view: dict) -> dict:
+    """Bauabnahme auf dem bereits gelesenen Raster — kein zweiter RCON-Durchlauf.
+
+    Ein Haus kostet sonst Bau (245 Zellen) **plus** Umgebung (637 Zellen) statt
+    einmal 637 (F-085). Die Regeln selbst laufen unverändert in bauabnahme.check.
+    """
+    import bauabnahme as ba  # gleicher Ordner
+
+    results = ba.check(ba.World(view))
+    return {"ok": all(r["ok"] for r in results), "results": results}
+
+
+def _print_only_build(box_args: list[int], structure: dict, offen_path: str) -> None:
+    x1, y1, z1, x2, y2, z2 = box_args
+    print(f"Task-Review (nur Bau) {x1}/{y1}/{z1} … {x2}/{y2}/{z2} — Umgebung NICHT geprüft")
+    print("  Bau:")
+    for result in structure["results"]:
+        print(f"    {'ok  ' if result['ok'] else 'FEHL'} {result['rule']}: {result['detail']}")
+        for offender in result["offenders"]:
+            print(f"         → {offender}")
+    findings = open_findings(offen_path, box_args)
+    if findings:
+        print("  Offene Punkte in diesem Bereich (docs/OFFEN.md):")
+        for item in findings:
+            print(f"    - {item}")
+    print("Ergebnis:", "bestanden (nur Bau)" if structure["ok"] else "Mängel offen (nur Bau)")
 
 
 def plan_raster(x1: int, z1: int, x2: int, z2: int, ry: int, ry2: int,
@@ -198,8 +254,13 @@ def main() -> int:
     parser.add_argument("--host", default=None, help="RCON-Host für --rcon")
     parser.add_argument("--port", type=int, default=None, help="RCON-Port für --rcon")
     parser.add_argument("--password", default=None, help="RCON-Passwort für --rcon")
-    parser.add_argument("--max-cells", type=int, default=600,
-                        help="Zellen-Budget für das Umgebungs-Raster bei --rcon (Default: %(default)s)")
+    parser.add_argument("--max-cells", type=int, default=None,
+                        help="Zellen-Budget für das Umgebungs-Raster bei --rcon "
+                             "(Default: aus --time-budget / %.2f s je Zelle)" % COST_SECONDS)
+    parser.add_argument("--time-budget", type=int, default=420,
+                        help="Sekunden, die der RCON-Lauf höchstens dauern darf (Default: %(default)s)")
+    parser.add_argument("--only-build", action="store_true",
+                        help="nur die Bauabnahme der Box (schnell), ohne Umgebungs-Raster")
     parser.add_argument("--offen", default=os.path.join(HERE, "..", "docs", "OFFEN.md"))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -218,26 +279,55 @@ def main() -> int:
             "password": args.password or rcon.env("AIBRAIN_MC_RCON_PASSWORD", "AIBRAIN_RCON_PASSWORD",
                                                   default="aibrain-test"),
         }
+    max_cells = args.max_cells
+    if conn and max_cells is None:
+        # Budget aus der verfügbaren Zeit statt aus einer festen 600 (F-085).
+        max_cells = max(1, int(args.time_budget / COST_SECONDS))
 
-    structure = run_structure([x1, y1, z1, x2, y2, z2], conn)
+    if args.only_build:
+        structure = run_structure([x1, y1, z1, x2, y2, z2], conn)
+        print(json.dumps({"box": [x1, y1, z1, x2, y2, z2], "ok": structure["ok"],
+                          "structure": structure["results"], "only_build": True,
+                          "environment": [], "furniture_outside": [], "unknown": [],
+                          "open_findings": open_findings(args.offen, [x1, y1, z1, x2, y2, z2])},
+                         ensure_ascii=False, indent=2) if args.json else
+              _print_only_build([x1, y1, z1, x2, y2, z2], structure, args.offen))
+        return 0 if structure["ok"] else 1
 
     ry, ry2 = y1 - 2, min(y1 + 14, y2 + 6)
     wanted = max(0, min(args.radius, 16))
     pad, rw, rh, rd, cells, over_budget = plan_raster(
-        x1, z1, x2, z2, ry, ry2, args.radius, args.max_cells if conn else None)
+        x1, z1, x2, z2, ry, ry2, args.radius, max_cells if conn else None)
     if over_budget:
-        print(f"Budget überschritten: der Baukörper allein ist {cells} Zellen groß (Budget {args.max_cells}) — "
+        print(f"Budget überschritten: der Baukörper allein ist {cells} Zellen groß (Budget {max_cells}) — "
               f"kleiner als Umkreis 0 geht nicht, es wird trotzdem gelesen. Wer das Budget halten will, "
               f"setzt --max-cells {cells} oder verkleinert die Box.", file=sys.stderr)
     elif pad < wanted:
-        print(f"Hinweis: Umkreis auf {pad} reduziert (RCON, Budget {args.max_cells} Zellen) — "
+        print(f"Hinweis: Umkreis auf {pad} reduziert (RCON, Budget {max_cells} Zellen) — "
               f"weiter weg liegende Blöcke sind NICHT geprüft.", file=sys.stderr)
-    rx, rz = x1 - pad, z1 - pad
     if conn:
-        print(f"RCON-Raster {rw}×{rh}×{rd} = {cells} Zellen ≈ {cells * COST_SECONDS / 60:.0f} min …",
+        need = cells * COST_SECONDS
+        print(f"RCON-Raster {rw}×{rh}×{rd} = {cells} Zellen ≈ {need:.0f} s "
+              f"(gemessen {COST_SECONDS:.2f} s/Zelle), Zeitbudget {args.time_budget} s …",
               file=sys.stderr)
+        if need > args.time_budget:
+            # Nicht blind ins Kommando-Limit laufen (F-085): laut sagen und raus.
+            print(f"FEHLER: {cells} Zellen brauchen ≈ {need:.0f} s, das Zeitbudget ist {args.time_budget} s. "
+                  f"Review NICHT durchgeführt. Enger: --time-budget {int(need) + 30}, kleinerer --radius, "
+                  f"kleinere Box oder --only-build (nur Bau).", file=sys.stderr)
+            return 4
+    rx, rz = x1 - pad, z1 - pad
     data, unknown = load_environment(rx, ry, rz, rw, rh, rd, conn, args.url)
     grid = Grid(data)
+
+    # Ein Raster, beide Prüfungen: die Bauabnahme läuft auf dem Ausschnitt, den
+    # der Umgebungs-Lauf schon gelesen hat — sonst kostet das Haus 245 + 637
+    # Zellen statt 637 (F-085).
+    view = box_view(data, [x1, y1, z1, x2, y2, z2]) if conn else None
+    if view is not None:
+        structure = structure_from_grid(view)
+    else:
+        structure = run_structure([x1, y1, z1, x2, y2, z2], conn)
 
     environment = review_environment(grid)
     outdoor_furniture = furniture_outside(grid, [x1, y1, z1, x2, y2, z2])

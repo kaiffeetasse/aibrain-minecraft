@@ -40,7 +40,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-085** (P1) **Das Pflicht-Review des Hauses läuft auch mit kleinem Budget nicht durch: die echte RCON-Rate ist 0,65–0,72 s/Zelle, nicht 0,33–0,5 — beide Läufe in diesem Fenster liefen ins Kommando-Limit.**
+- [x] **F-085** (P1) **Das Pflicht-Review des Hauses läuft auch mit kleinem Budget nicht durch: die echte RCON-Rate ist 0,65–0,72 s/Zelle, nicht 0,33–0,5 — beide Läufe in diesem Fenster liefen ins Kommando-Limit.**
       Befund 12.12. 17:05–17:25 (echte Läufe, Client aus): `task_review.py --box 674 63 -494 680 67 -488 --rcon --max-cells 1200`
       → **Timeout nach 600 s**, kein Ergebnis; derselbe Aufruf mit `--max-cells 400` → **Timeout nach 420 s**, kein Ergebnis.
       Rate gegengemessen: `block_probe.py --at <20 Zellen>` = **12,95 s ⇒ 0,65 s/Zelle**; `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon`
@@ -50,6 +50,37 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** das Haus ist damit weiterhin **nicht** reviewt (F-083-Grenze bleibt offen); in diesem Lauf belegt ist nur die
       Bauabnahme: **10 von 11 Regeln ok, einziger roter Punkt „fehlt: Bett"** (`bauabnahme.py … --rcon`, 2 m 57 s, Exit 1).
       Quelle: Nachtbau 12.12. 17:26.
+      **Erledigt 12.12. 17:31 — alle drei Aufträge umgesetzt, und das Haus ist zum ersten Mal komplett reviewt (Exit 1, einziger Mangel „fehlt: Bett").**
+      Fix in `scripts/task_review.py`: (a) **ein Raster für beide Prüfungen** — `box_view()` schneidet die Box aus dem schon gelesenen
+      Umgebungs-Raster, `structure_from_grid()` fährt `bauabnahme.check()` darauf, statt `bauabnahme.py` als Unterprozess ein zweites Mal
+      lesen zu lassen (Haus: 637 Zellen statt 245 + 637); fällt das Raster zu klein aus (Box > 48 breit/tiefer oder höher als das y-Fenster),
+      liest `bauabnahme` wie bisher selbst. (b) `COST_SECONDS = 0.72` mit der gemessenen Zahl als Begründung. (c) neu `--time-budget`
+      (Default 420 s) ⇒ `--max-cells` wird daraus berechnet, wenn es nicht gesetzt ist; reicht die Zeit selbst für pad 0 nicht, sagt der
+      Lauf es **laut** („N Zellen brauchen ≈ X s, das Zeitbudget ist Y s … Review NICHT durchgeführt") und endet mit **Exit 4**, statt in
+      das Kommando-Limit zu laufen. (d) neu `--only-build` für die schnelle Bauabnahme; die Fortschrittszeilen von `bauabnahme`
+      („… y=63 gelesen") werden jetzt durchgereicht statt in einen Puffer zu verschwinden.
+      **Belege (echte Läufe 12.12. 17:24–17:31, Client aus, RCON direkt über das Secrets-File):**
+      (1) **Voll-Review Haus:** `python3 scripts/task_review.py --box 674 63 -494 680 67 -488 --rcon --time-budget 470`
+      → „RCON-Raster 7×13×7 = **637 Zellen ≈ 459 s** (gemessen 0.72 s/Zelle)", **13 Ebenen y61…y73 je „0 unbekannt"**,
+      **Bau 10× ok / 1× `FEHL Einrichtung vorhanden … fehlt: Bett`**, Umgebung **„ok keine schwebenden Baublöcke"** und
+      **„ok kein Möbel draußen vergessen"**, **Exit 1** — deckungsgleich mit der Bauabnahme aus F-073/F-085. Laufzeit ≈ 6 min
+      (eine Messung statt zwei). **(2) Zeitbudget-Wächter:** derselbe Aufruf mit `--time-budget 300` → „637 Zellen ≈ 459 s,
+      Zeitbudget 300 s … Review NICHT durchgeführt", **Exit 4, keine Zelle gelesen**. **(3) `--only-build`:** `--box 674 63 -494 680 67 -488
+      --rcon --only-build` → **2 m 28 s**, 10× ok + `fehlt: Bett`, Exit 1. **(4) kleiner Lauf:** `--box 677 64 -493 677 64 -493
+      --rcon --time-budget 60` → Umkreis auf 1 reduziert, `3×9×3 = 81 Zellen ≈ 58 s`, Fortschritt je y-Ebene sichtbar, Exit 1.
+      **Tests:** `python3 -m unittest discover -s scripts -p 'test_task_review.py'` → **Ran 8 tests … OK** (neu: `BoxViewTest`
+      schneidet die Box aus dem Raster bzw. verweigert sie, wenn sie nicht enthalten ist; `test_house_fits_into_a_time_budget_of_ten_minutes`
+      prüft 0,72 s/Zelle gegen 637 Zellen), `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** Werkzeug + Review belegt, **kein Block gesetzt** — der rote Punkt (Bett) ist F-063 und braucht den Client (F-048).
+      Neue Grenze als **F-086** notiert (Umkreis 0 bei pad 0). Quelle: Nachtbau 12.12. 17:31.
+
+- [ ] **F-086** (P2) **Seit F-085 liest der Haus-Review bei pad 0 nur die Box + 2 Ebenen darunter / 6 darüber — der „Umkreis 0"-Lauf prüft keine schwebenden Blöcke *neben* dem Haus, und die 13 y-Ebenen sind der Kostentreiber (637 Zellen für ein 245-Zellen-Haus).**
+      Befund 12.12. 17:31 (echter Lauf): `task_review.py --box 674 63 -494 680 67 -488 --rcon --time-budget 470` meldet
+      „Hinweis: Umkreis auf 0 reduziert (Budget 652 Zellen)" und liest `7×13×7 = 637` Zellen (13 Ebenen y61…y73).
+      Für das Haus wären ~11 Ebenen (2 unter, 3 über dem Dach) ausreichend; die restlichen 2 Ebenen oben kosten ~110 s.
+      **Auftrag:** `--y-above/--y-below` (Default 6/2) als Stellschraube, damit ein pad-0-Lauf genug Umkreis behalten kann,
+      und im Bericht klar sagen, wenn `pad == 0` („nur Hauskörper, kein Umkreis").
+      **Beweis:** Lauf mit `--y-above 3` liest ≤ 11 Ebenen und hält den gewünschten Umkreis. Quelle: Nachtbau 12.12. 17:31.
 
 - [x] **F-084** (P2) **Das Zellen-Budget von `task_review.py --rcon` war nur eine Meldung: lag der Baukörper allein über dem Budget, lief der Lauf mit Umkreis 0 und mehr Zellen als erlaubt weiter und behauptete trotzdem „Budget 600".**
       Befund 12.12. 16:16 (echter Lauf, Client aus): `python3 scripts/task_review.py --box 674 63 -494 680 67 -488 --rcon`
@@ -877,6 +908,9 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (direkt über das Secrets-File, ohne Tunnel). Kein Bauen; der Lauf hat die zwei Werkzeug-Blindstellen
       geschlossen, über die jeder client-lose Lauf stolperte: Secrets beim Import (F-082) und Review über RCON (F-083).
       Quelle: Nachtbau 12.12. 16:00.
+      **Stand 12.12. 17:15 — unverändert P0, 24 h ohne Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful.
+      Kein Bauen; der Lauf hat das Pflicht-Review repariert und den Haus-Review vollständig durchgeführt (F-085, F-086). Quelle: Nachtbau 12.12. 17:31.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
