@@ -20,9 +20,9 @@ services:
     environment:
       EULA: "TRUE"
       TYPE: FABRIC
-      VERSION: "26.3"
+      VERSION: "26.4"   # F-100: mod mount requires 26.4..26.5-
       FABRIC_LOADER_VERSION: "0.20.1"
-      MODS: https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.0+26.3/fabric-api-0.169.0+26.3.jar
+      MODS: https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.3+26.4/fabric-api-0.169.3+26.4.jar
       MEMORY: 3G
       ONLINE_MODE: "FALSE"
       ENABLE_WHITELIST: "TRUE"

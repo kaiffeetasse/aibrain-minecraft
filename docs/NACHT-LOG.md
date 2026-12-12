@@ -3145,3 +3145,14 @@ startet den Dienst selbst — dann laufen `tool_prep` → `portal_dig` → `pour
 
 **Offen:** F-048 (Mensch), F-100 (Dev-Stack 26.4), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss-Test),
 F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 12.12. 23:30–23:40 — F-100 erledigt: Dev-Stack läuft auf 26.4, Client offline im Spiel
+- `docker-compose.yml`: `VERSION "26.4"`, `fabric-api-0.169.3+26.4`; altes 26.3-Jar aus `docker/mc-data/mods/` entfernt;
+  Whitelist offline (`offline_users.py --add SuperAnii`).
+- Beleg Server: `docker compose up -d mc` → `Up (healthy)`, Log „Done (2.958s)", Modliste `aibrain 0.1.0` + `fabric-api 0.169.3+26.4`,
+  RCON `:25576 version` → 26.4 / protocol 778.
+- Beleg Client (ohne Account, `accessToken 0`): Serverlog `SuperAnii … logged in with entity id 21 at (4.5, 81.0, -3.5)`,
+  `curl :18800/state` → `inGame:true, pos [4.5,81,-3.5]`.
+- Ehrlich: **kein** Spieltest (Guss/Craft) — die Testzellen liegen in der echten Welt, die Dev-Welt ist leer. F-092/F-095/F-099 offen.
+- Neu **F-101** (P2): RCON `list`/`data get entity` sahen 0 Spieler, während `/state` `inGame:true` meldete (Wrapper-Kill als
+  mögliche Ursache, nicht ausgeschlossen).

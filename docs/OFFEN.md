@@ -40,7 +40,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-100** (P1) **Der einzige Testweg ohne Microsoft-Login ist kaputt: der lokale Docker-Dev-Server (`ONLINE_MODE: "FALSE"`) startet nicht, weil das gemountete Mod-Jar Minecraft **26.4** verlangt und das Compose-File **26.3** pinnt — deshalb ist die ganze Klasse „im Spiel ungetestet" (F-092 Guss-Mechanik, F-099 Craft-Zweig) seit Tagen nicht prüfbar.**
+- [x] **F-100** (P1) **Der einzige Testweg ohne Microsoft-Login war kaputt: Dev-Server startete nicht, weil das gemountete Mod-Jar Minecraft 26.4 verlangt und das Compose-File 26.3 pinnte.**
+      **Erledigt 12.12. 23:31–23:33 (echte Läufe):** `docker-compose.yml` auf `VERSION: "26.4"` + `fabric-api-0.169.3+26.4`
+      (Modrinth/Maven-Abfrage: einzige 26.4-Linie), alten `fabric-api-0.169.0+26.3.jar` aus `docker/mc-data/mods/` entfernt,
+      Whitelist per `offline_users.py --add SuperAnii` (offline-UUID) geschrieben. **Belege:** `docker compose up -d mc`
+      → Container `Up (healthy)`, Log „**Done (2.958s)**" + „AIBrain Companion initialized (Minecraft 26.4, server-side)";
+      RCON `:25576 version` → **id/name 26.4, protocol 778**; Modliste im Log: **`aibrain 0.1.0` + `fabric-api 0.169.3+26.4`**,
+      kein Versionsfehler mehr. **Client ohne Account:** Client-Mod-Jar auf fabric-api 26.4 umgestellt (26.3-Jar raus),
+      `PYTHONPATH= python3 scripts/launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii --port 18800`
+      (ohne `--account-file`, `accessToken 0`) → Serverlog `SuperAnii[/192.168.48.1:45432] logged in with entity id 21 at (4.5, 81.0, -3.5)`,
+      `curl :18800/state` → **`{"inGame":true,"name":"SuperAnii","pos":[4.5,81,-3.5],"dimension":"minecraft:overworld"}`**.
+      Damit ist der Dev-Stack als Testbett **ohne** Microsoft-Login belegt (Welt ist eine frische Dev-Welt, nicht die echte).
+      **Ehrlich:** dieser Lauf hat **keinen** Spieltest (Guss/Craft) gemacht — F-092/F-095/F-099 bleiben offen, weil ihre
+      Zellen (`640/−54/−493`) in der **echten** Welt liegen; die Dev-Welt müsste dafür erst entsprechend präpariert werden.
+      Der Client wurde gestoppt, der Dev-Container läuft weiter. Neu gemessen: **RCON `list` meldete 0 Spieler, während
+      `/state` `inGame:true` sagte** → **F-101**.
       Befund 12.12. 23:16–23:22 (echter Versuch, Client weiter aus — F-048): `docker compose up -d mc` → Container
       `aibrain-mc` **crash-loopt**, im Log (`docker logs aibrain-mc`) steht
       **„Mod 'AIBrain Companion' (aibrain) 0.1.0 requires any version between 26.4 (inclusive) and 26.5- (exclusive) of
@@ -65,6 +79,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (Verzeichnis danach nur `fabric-api-0.169.0+26.3.jar`), die echte Welt auf `100.72.111.97` war unberührt
       (`rcon list` → 0 Spieler, `difficulty` Peaceful).
       Quelle: Nachtbau 12.12. 23:22.
+
+- [ ] **F-101** (P2) **Der Dev-Stack läuft, aber die beiden Zeugen widersprechen sich: RCON `list` (=0 Spieler) und `data get entity SuperAnii` („No entity was found") sagen „nicht auf dem Server", während der Client `/state` `inGame:true` mit Position meldet.**
+      Befund 12.12. 23:33 (echte Läufe, Dev-Stack nach F-100): Serverlog hat die Anmeldung
+      (`SuperAnii … logged in with entity id 21 at (4.5, 81.0, -3.5)`), `curl :18800/state` → `inGame:true`;
+      direkt danach `AIBRAIN_RCON_PORT=25576 python3 scripts/rcon.py "list"` → **„There are 0 of a max of 10 players online"**
+      und `"data get entity SuperAnii Health"` → **„No entity was found"**. Kein `left the game` im Log.
+      **Nicht ausgeschlossen:** der Beobachter (dieser Lauf) hat den Launcher-Wrapper gekillt, während Java weiterlief —
+      die Verbindung kann dadurch gerissen sein. **Auftrag:** Client frisch starten, 30 s warten, dann **beide** Zeugen
+      nacheinander lesen (`list` + `/state`) **ohne** den Wrapper anzufassen; Ursache erst dann als Fehler führen.
+      **Beweis (offen):** `list` = „1 … SuperAnii" **und** `/state` inGame, gleichzeitig.
+      Quelle: Nachtbau 12.12. 23:34.
 
 - [ ] **F-099** (P1) **`portal_dig --execute` verlangt N× `stone_pickaxe` und bricht sonst mit Exit 5 ab (F-098) — aber kein Skript hat sie gecraftet: der Morgenlauf wäre an genau dieser Zeile stehengeblieben. Und `tool_plan` zählte einen Inventar-Eintrag `count: 2` als *ein* Stück.**
       Befund 12.12. 22:52 (Code + Test, Client aus — F-048): `grep -n "stone_pickaxe" scripts/*.py` → nur `portal_dig` (Rechnung)
