@@ -2900,3 +2900,30 @@ steht unverändert gegen die Welt; er wartet nur auf den Client (F-088/F-092 sin
 **Ehrlich:** kein Block gesetzt, keine BAUORDNUNG/`task_review`-Abnahme (ohne Client nichts gebaut), kein Häkchen gesetzt.
 **Offen:** F-048/F-053 (Token, Mensch — Code oben), **F-092 + F-088** (Guss/Wasserportabilität nur im Spiel belegbar),
 F-064 (Bett-Weg, 13 Brücken), F-063, F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 21:00–21:05 — Nachtbau-Lauf: P0 unverändert (Token), Plan rechnet die Wasserseite jetzt konservativ (F-092)
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → **Exit 7** (kein Prozess); `systemctl show aibrain-client.service`
+→ **ActiveState=failed, SubState=failed, NRestarts=0, ExecMainStatus=3**; `mc_token.py --check` → **ABGELAUFEN:
+access_token wird abgelehnt (401); refresh_token: NEIN**; RCON `list` → „0 of a max of 10 players online". Kein Client
+⇒ **kein Block gesetzt**, keine `bauabnahme`/`task_review` (beide brauchen ein Gebäude), kein Häkchen.
+
+**Mensch-Aktion:** neuer Device-Code **HZ4BUTCF** → `https://www.microsoft.com/link` (transiente Unit
+**`mclogin-night2100`**, PID 1877806, gestartet 21:02:09, gültig bis ≈21:17, pollt alle ~5 s, `is-active` = active).
+Der Vorgänger `mclogin-night2045` (Code YWXCNJ42) läuft noch bis ≈21:04, sein Code verfällt danach. Nach der Bestätigung
+schreibt `ms_login.py` die Account-Datei atomar, `aibrain-client-account.path` startet den Dienst selbst (kein sudo).
+
+**F-092 (P1) — Teil fix, bleibt offen: `portable` ist nicht mehr der Default.** `portal_site.WATER_MODE_DEFAULT` stand
+auf `portable` (1 Weg nach oben) — also genau der Modus, der den offenen Befund ausmacht; jeder `--plan`-Lauf ohne
+`--water-mode` druckte die günstigere, ungeprüfte Zahl als Normalfall. Jetzt **`pond`** (14 Wege, 116 Blöcke Höhe),
+`portable` nur explizit und mit „im Spiel ungetestet" im Text.
+**Echter Lauf 21:02:** `python3 scripts/portal_site.py --plan --sources state/lava-pour-plan-14-2026-12-12.json` →
+„14 Füllungen, 14 Güsse, **Wasser pond: 14 Weg(e) nach oben** zur Quelle (672/62/-493), Quellen benutzt 14/14,
+Pendel max 13 Schritte (Grenze 16), nicht im Budget: 0, fehlende Quellen: 0", **Exit 0**.
+Tests `test_portal_site` **Ran 32 tests … OK** (neu `test_default_water_mode_is_the_proven_one`), volle Suite
+**Ran 298 tests … OK**, `ruff check --select F scripts/` → **All checks passed!**. Lehre in `docs/LEARNINGS.md`.
+
+**Ehrlich:** der Guss-Test im Spiel (Testzelle `640/−54/−493` gießen, RCON `minecraft:obsidian` **und**
+`water[level=0]` an der Wasserzelle) ist **nicht** gelaufen — Client fehlt. F-092, F-088, F-063/F-064 bleiben offen.
+**Offen:** F-048/F-053 (Token, Mensch — Code HZ4BUTCF), F-092 + F-088 (Spiel-Test), F-064 (13 Brücken), F-057,
+F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.

@@ -83,6 +83,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Quelle: Nachtbau 12.12. 20:16.
       **20:50 — Vorbedingung frisch belegt:** `pour_plan.py --verify --need 14` → 14/14 Quelle `lava[level=0]`, 14/14 Deckel fest,
       Abweichungen 0, Exit 0. Der Test wartet nur auf den Client (F-048); Code `YWXCNJ42` bis ≈21:04.
+      **21:02 — der ungetestete Modus ist nicht mehr der Default: der Plan behauptete im Vorbeigehen die günstigere Zahl.**
+      `portal_site.WATER_MODE_DEFAULT` stand auf `portable` (1 Weg nach oben), obwohl `portable` genau die hier offene
+      Mechanik ist ⇒ jeder Plan-Lauf ohne `--water-mode` druckte „1 Weg(e)" als Normalfall. Jetzt **`pond`** (14 Wege,
+      die ehrliche Zahl), `portable` nur noch explizit per `--water-mode portable` und mit dem Hinweis „im Spiel ungetestet".
+      **Echter Lauf 12.12. 21:02:** `python3 scripts/portal_site.py --plan --sources state/lava-pour-plan-14-2026-12-12.json`
+      → „14 Füllungen, 14 Güsse, **Wasser pond: 14 Weg(e) nach oben** zur Quelle (672/62/-493), Quellen benutzt 14/14,
+      Pendel max 13 Schritte (Grenze 16), nicht im Budget: 0", **Exit 0**; Tests `test_portal_site` **Ran 32 … OK**
+      (neu `test_default_water_mode_is_the_proven_one`), volle Suite **Ran 298 … OK**, `ruff check --select F` sauber.
+      **Ehrlich: F-092 bleibt offen** — der Guss-Test im Spiel (Testzelle `640/−54/−493`, danach RCON `minecraft:obsidian`
+      **und** `water[level=0]` an der Wasserzelle) ist nicht gelaufen, Client aus (F-048). Kein Block gesetzt.
 
 - [x] **F-090** (P1) **Der Guss-Plan (14 Rahmenzellen, Stand `642/−54/−492`) enthält keine Füll- und Eimer-Rechnung: kein Schritt sagt, aus welcher Lavaquelle gefüllt wird, und mit 1 `bucket` + 1 `water_bucket` muss er 14× pendeln — F-056 rechnet noch mit „10 Eimern".**
       Befund 12.12. 19:31 (Plan-JSON + Code, kein Client — F-048): `state/portal-pour-plan-2026-12-12.json` trägt die

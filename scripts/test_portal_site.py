@@ -228,8 +228,17 @@ class Cycles(unittest.TestCase):
         line = plan["summary"]
         # F-091: keine „1 Wasserquelle, wird wiederverwendet"-Behauptung mehr, sondern die Zahl.
         self.assertIn("14 Füllungen, 14 Güsse", line)
-        self.assertIn("Wasser portable: 1 Weg(e) nach oben", line)
+        # F-092: der Default ist der belegte Modus (14 Wege), nicht der ungetestete (1 Weg).
+        self.assertIn("Wasser pond: 14 Weg(e) nach oben", line)
         self.assertIn("Pendel max", line)
+
+    def test_default_water_mode_is_the_proven_one(self):
+        """F-092: `portable` ist im Spiel ungetestet ⇒ Default muss `pond` sein."""
+        self.assertEqual(ps.WATER_MODE_DEFAULT, "pond")
+        srcs = self._sources(14)
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=self._walk(srcs))
+        self.assertEqual(plan["water_plan"]["mode"], "pond")
+        self.assertEqual(plan["water_plan"]["trips_up"], 14)
 
     def test_water_side_is_computed_for_both_modes(self):
         """F-091: die Wasserseite ist eine eigene Rechnung, kein behauptetes Wiederverwenden."""

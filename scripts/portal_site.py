@@ -59,7 +59,10 @@ def interior_cells(axis: str, plane: int, z0: int, y0: int) -> list[tuple[int, i
 SRC_Y, LID_Y, FEET_Y = -56, -55, -54
 WATER_SOURCE = (672, 62, -493)      # Teich-Quelle, BAUKASTEN 09:31: water[level=0]
 WATER_MODES = ("portable", "pond")  # F-091: portable = 1 Fuellung, danach Quelle mitnehmen
-WATER_MODE_DEFAULT = "portable"
+# F-092: `portable` rechnet mit einer Mechanik, die im Spiel **nicht** belegt ist (Wasser darf
+# nicht in die Lavazelle selbst laufen). Ein ungetesteter Modus darf nicht der Default sein —
+# `pond` (14 Wege nach oben) ist die ehrliche Zahl, bis der Guss-Test portable belegt hat.
+WATER_MODE_DEFAULT = "pond"
 PENDEL_MAX = 4.4                    # Arm-Reichweite je Guss (F-047) — NICHT der Laufweg
 # F-090: der Laufweg Deckel->Guss-Stand ist keine Reichweite. `walk_steps` zaehlt Schritte
 # im Stollen (y-54), der Vergleich mit 4,4 war eine Einheiten-Verwechslung (LEARNINGS 12.12.).

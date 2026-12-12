@@ -2338,3 +2338,6 @@ Ein Eimer Wasser, der **in** eine Lavazelle gegossen wird, ist verbraucht (1 Zel
 
 ## 2026-12-12 · Ein Vorrat wird über die Koordinate reserviert, nicht über die Objekt-Identität
 `cycles_plan` prüfte verbrauchte Lavaquellen mit `u is s` — das trägt nur bei **einem** `load_sources()`-Aufruf; zwei getrennt geladene Listen (Profil + Datei) hätten dieselbe Lavazelle zweimal verbraucht, ohne Meldung (F-093). Regel: Reservierungen und Dublettenchecks über den fachlichen Schlüssel (hier `tuple(source)`) führen **und** die Zahl der Dubletten im Ergebnis melden (`duplicate_sources`), damit eine doppelt geladene Liste sichtbar wird statt still zu verpuffen.
+
+## 2026-12-12 · Ein ungetesteter Modus darf nicht der Default sein
+`portal_site` rechnete die Wasserseite standardmäßig im Modus `portable` (1 Weg nach oben), obwohl genau dieser Modus den offenen Befund F-092 ausmacht — jeder Lauf ohne `--water-mode` behauptete damit die günstigere, ungeprüfte Zahl. Regel: die Option mit der **belegten** Zahl ist der Default, die ungeprüfte Variante nur explizit (und mit „ungetestet" im Text); ein Test hält den Default fest (`test_default_water_mode_is_the_proven_one`).
