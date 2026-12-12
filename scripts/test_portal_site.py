@@ -108,3 +108,33 @@ class SealedPour(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LineOfSight(unittest.TestCase):
+    """F-088: `reach` ist nur eine Entfernung — der Guss braucht Sichtlinie."""
+
+    def test_open_corridor_sees_the_target(self):
+        stand = (641, -54, -492)
+        target = (639, -54, -492)
+        # Auge steht 1,62 hoch -> Kopfzelle (641,-53,...); der Gang ist 2 hoch.
+        open_cells = {(641, -54, -492), (641, -53, -492),
+                      (640, -54, -492), (640, -53, -492)}
+        self.assertTrue(ps.visible(ps.eye_of(stand), target, open_cells))
+
+    def test_a_wall_cell_blocks_the_line(self):
+        stand = (641, -54, -492)
+        target = (639, -54, -492)
+        open_cells = {(641, -54, -492), (641, -53, -492)}
+        self.assertFalse(ps.visible(ps.eye_of(stand), target, open_cells))
+
+    def test_the_planned_niche_is_not_visible_from_the_stand_cell(self):
+        import portal_access
+        sections = portal_access.plan()["sections"]
+        dig = {(x, y, z) for sec in sections.values() for x, y, z in sec["cells"]}
+        plan = ps.pour_plan("x", 639, -493, -54)
+        open_cells = dig | {tuple(c) for c in plan["carve"]}
+        open_cells -= {tuple(c) for c in plan["plug"]}
+        rep = ps.reach_report(plan, open_cells)
+        visible = [r for r in rep if r["visible"]]
+        self.assertEqual(len(rep), 14)
+        self.assertEqual(visible, [], "F-088: Nische x=639 liegt hinter der Gangwand x=640")

@@ -40,6 +40,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-088** (P1) **Der Guss-Plan ist geometrisch nicht ausführbar: alle 14 Rahmenzellen liegen hinter der Gangwand `x=640` — aus der Standzelle `641/−54/−492` ist keine einzige Zelle sichtbar; `reach` war nur eine Entfernung.**
+      Befund 12.12. 18:40 (Plan-Geometrie, Client aus — F-048): neu `python3 scripts/portal_site.py --reach`
+      (Raymarch Auge→Zelle auf dem Grab-Plan, alles außerhalb des Plans gilt als fest) → **0/14 sichtbar,
+      Exit 1**, je Zelle `VERDECKT`; die größte Reichweite bleibt 4,04 (F-080), ist ohne Sichtlinie aber wertlos.
+      Ursache: `portal_access.plan()` gräbt den Gang `x649…641` nur auf `z−492` / `y−54,−53`, die Nische liegt
+      aber 4 breit (`z−493…−490`) und 5 hoch (`y−54…−50`) in `x=639`; dazwischen ist `x=640` komplett Fels
+      (nur die zwei Pfropfen-Zellen sind geplant). `bucketClick`/`pourFace` im Mod schickt einen **echten**
+      Raycast (F-045/F-046) ⇒ `/bucket/empty` kann so nicht in eine Rahmenzelle gießen.
+      **Nicht behoben** — die neue Geometrie braucht eine Entscheidung plus einen Guss-Test im Spiel (Client fehlt):
+      (a) Front `x=640` über die 4×5-Fläche mit ausheben, Stand dann 1 Zelle weiter hinten (`x=642`: reach bis
+      4,04 + 1 ≈ 5,0 ⇒ **über** der 4,4-Grenze aus F-047), (b) Nische 2 tief (x639 + x640), Rahmen in `x=640`,
+      Stand `x=642` — Reichweite und Sicht je Ecke mit `--reach` rechnen, (c) Guss von oben (Schacht über der
+      Nische) ist unvermessen. Vorschlag: (b) rechnen, dann **eine** Testzelle gießen und RCON
+      `execute if block <zelle> minecraft:obsidian` prüfen, bevor die restlichen 13 folgen.
+      **Beweis:** `python3 scripts/portal_site.py --reach` → Exit 1, „0/14 Rahmenzellen … sichtbar — Guss so NICHT
+      ausfuehrbar"; Tests `Ran 18 tests … OK` (neu `LineOfSight`: offener 2-hoher Gang sieht die Zelle, eine
+      Wandzelle blockt, die geplante Nische ist unsichtbar). **Kein Block gesetzt.**
+      Quelle: Nachtbau 12.12. 18:40.
+
 - [x] **F-085** (P1) **Das Pflicht-Review des Hauses läuft auch mit kleinem Budget nicht durch: die echte RCON-Rate ist 0,65–0,72 s/Zelle, nicht 0,33–0,5 — beide Läufe in diesem Fenster liefen ins Kommando-Limit.**
       Befund 12.12. 17:05–17:25 (echte Läufe, Client aus): `task_review.py --box 674 63 -494 680 67 -488 --rcon --max-cells 1200`
       → **Timeout nach 600 s**, kein Ergebnis; derselbe Aufruf mit `--max-cells 400` → **Timeout nach 420 s**, kein Ergebnis.

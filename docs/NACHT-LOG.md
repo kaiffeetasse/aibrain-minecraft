@@ -2629,3 +2629,24 @@ eine Einzelzelle ist keine Rate. Tests `Ran 18 tests … OK`, `check.sh --quick`
 **Ehrlich:** kein Block gesetzt. Die Stichprobe ist eine Schätzung (Luft billig, Möbel teuer, Eckzellen eher teuer = sichere Richtung);
 der Haus-Review bleibt mit 490 Zellen ≈ 7–10 min über dem 420-s-Kommandolimit. **Unverändert offen:** F-048/F-053 (Client/Token, Mensch),
 F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen), F-058/F-056/F-051/F-052 (Abstieg/Guss/Portal), F-014/F-009/F-010 (Innenausbau/Glas).
+
+## 18:15–18:45 — Client weiter aus (26 h), neuer P1-Befund F-088: der Guss-Plan ist geometrisch nicht ausführbar
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` →
+**failed**/Exit 3/`NRestarts=0` (seit 11.12. 22:57); `/state` + `/inventory` auf :18799 ohne Antwort (Exit 7);
+RCON `list` → 0 Spieler, `difficulty` → Peaceful ⇒ **kein Bauen** (F-048, Mensch: `ms_login.py`).
+
+**F-088 neu (P1, offen).** Beim Prüfen der Guss-Logistik (F-056) fiel eine Fehlerklasse auf, die F-080 nicht abdeckte:
+der Plan prüfte **Reichweite** (max 4,04 Blöcke), nicht **Sicht**. `portal_access.plan()` gräbt den Gang nur auf
+`z−492` / `y−54,−53`, die Nische liegt 4 breit (`z−493…−490`) und 5 hoch (`y−54…−50`) in `x=639` — dazwischen steht
+`x=640` komplett in Fels (nur die zwei Pfropfen-Zellen sind geplant).
+Neu `python3 scripts/portal_site.py --reach` (Raymarch Auge→Zelle auf dem Grab-Plan, alles außerhalb = fest):
+**0/14 Rahmenzellen sichtbar, Exit 1** — jede Zelle `VERDECKT`. Da `bucketClick`/`pourFace` im Mod einen echten
+Raycast schicken (F-045/F-046), kann `/bucket/empty` so in **keine** Rahmenzelle gießen. **Kein Block gesetzt**;
+drei Geometrie-Kandidaten stehen im Register (Front mit ausheben, Nische 2 tief, Guss von oben), Vorschlag:
+Nische 2 tief rechnen → **eine** Testzelle gießen → RCON `obsidian` prüfen, dann die restlichen 13.
+
+**Tests:** `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 284 tests … OK** (neu `LineOfSight`:
+offener 2-hoher Gang sieht die Zelle, Wandzelle blockt, geplante Nische unsichtbar), `./scripts/check.sh --quick` → `[check] OK`.
+**Unverändert offen:** F-048/F-053 (Client/Token, Mensch), F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen),
+F-056 (Eimer-Logistik), F-058/F-051/F-052 (Abstieg), F-045/F-046 (nur im Spiel belegbar), F-014/F-009/F-010 (Innenausbau/Glas).

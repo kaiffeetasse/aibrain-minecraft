@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -102,6 +103,52 @@ def evaluate(cells: dict[str, str], axis: str, plane: int, z0: int, y0: int) -> 
     }
 
 
+EYE_HEIGHT = 1.62
+
+
+def eye_of(stand: tuple[int, int, int]) -> tuple[float, float, float]:
+    return (stand[0] + 0.5, stand[1] + EYE_HEIGHT, stand[2] + 0.5)
+
+
+def visible(eye: tuple[float, float, float], target: tuple[int, int, int],
+            open_cells: set[tuple[int, int, int]]) -> bool:
+    """Sichtlinie Auge -> Zielzelle, gewertet auf dem Grab-Plan statt auf der Welt.
+
+    F-088: `reach` ist nur eine Entfernung. Die Nische liegt 1 Block hinter der
+    Gangwand (x640), der Pfropfen steht im Gangmaul — dann ist keine Rahmenzelle
+    zu sehen und `/bucket/empty` (echter Raycast, F-045/F-046) kann nicht gießen.
+    Deshalb hier ein Raymarch: jede Zelle vor dem Ziel muss ausgehoben sein.
+    """
+    tx, ty, tz = target[0] + 0.5, target[1] + 0.5, target[2] + 0.5
+    span = max(abs(tx - eye[0]), abs(ty - eye[1]), abs(tz - eye[2]))
+    steps = max(2, int(span / 0.02))
+    seen: set[tuple[int, int, int]] = set()
+    for i in range(1, steps + 1):
+        f = i / steps
+        cell = (math.floor(eye[0] + (tx - eye[0]) * f),
+                math.floor(eye[1] + (ty - eye[1]) * f),
+                math.floor(eye[2] + (tz - eye[2]) * f))
+        if cell == target:
+            return True
+        if cell in seen:
+            continue
+        seen.add(cell)
+        if cell not in open_cells:
+            return False
+    return True
+
+
+def reach_report(plan: dict, open_cells: set[tuple[int, int, int]]) -> list[dict]:
+    """Je Rahmenzelle: sichtbar aus der Standzelle? (Plan-Geometrie, keine Weltmessung)"""
+    eye = eye_of(tuple(plan["stand"]))
+    out = []
+    for step in plan["steps"]:
+        frame = tuple(step["frame"])
+        out.append({"frame": list(frame), "reach": step["reach"],
+                    "visible": visible(eye, frame, open_cells)})
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Portal-Nische im Fels vermessen (nur lesend).")
     ap.add_argument("--probe", action="store_true", help="Messung wirklich ausfuehren")
@@ -112,7 +159,26 @@ def main() -> int:
     ap.add_argument("--z0", type=int, default=DEFAULT["z0"])
     ap.add_argument("--y0", type=int, default=DEFAULT["y0"])
     ap.add_argument("--plan", action="store_true", help="aus dem gespeicherten Profil den Guss-Plan schreiben")
+    ap.add_argument("--reach", action="store_true",
+                    help="Sichtlinie Stand -> Rahmenzellen auf dem Grab-Plan pruefen (F-088)")
     a = ap.parse_args()
+    if a.reach:
+        import portal_access
+        sections = portal_access.plan()["sections"]
+        dig = {(x, y, z) for sec in sections.values() for x, y, z in sec["cells"]}
+        plan = pour_plan("x", a.plane, a.z0, a.y0)
+        open_cells = dig | {tuple(c) for c in plan["carve"]}
+        open_cells -= {tuple(c) for c in plan["plug"]}
+        rep = reach_report(plan, open_cells)
+        blocked = [r for r in rep if not r["visible"]]
+        print(f"Stand {plan['stand']}, Nische x={plan['plane']}, "
+              f"Pfropfen {plan['plug']}")
+        for r in rep:
+            print(f"  {'sichtbar' if r['visible'] else 'VERDECKT'} {r['frame']} "
+                  f"(reach {r['reach']})")
+        print(f"{len(rep) - len(blocked)}/{len(rep)} Rahmenzellen aus der Standzelle sichtbar"
+              f"{' — Guss so NICHT ausfuehrbar' if blocked else ''}")
+        return 1 if blocked else 0
     if a.plan:
         prof = json.load(open(PROFILE))
         cells = prof["cells"]
