@@ -101,6 +101,20 @@ class AccountFileTest(unittest.TestCase):
 class WatchTest(unittest.TestCase):
     """F-048: ein 15-Minuten-Code war nachts nie zu treffen — --watch gibt nach Ablauf einen neuen aus."""
 
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        # nie in den echten state/ schreiben: der Laufzeit-Watcher hält dort den gültigen Code
+        self._tmp = tempfile.TemporaryDirectory()
+        self._code_file = Path(self._tmp.name) / "login-code.json"
+        self._old_code_file = ms_login.CODE_FILE
+        ms_login.CODE_FILE = self._code_file
+
+    def tearDown(self):
+        ms_login.CODE_FILE = self._old_code_file
+        self._tmp.cleanup()
+
     def _flow(self, code="AAAA-1111"):
         return {"device_code": "dc-" + code, "user_code": code, "verification_uri": "https://www.microsoft.com/link",
                 "expires_in": 900, "interval": 5}
@@ -161,6 +175,8 @@ class WatchTest(unittest.TestCase):
         with self.assertRaises(ms_login.LoginError):
             ms_login.watch(hours=1, start=start, wait=wait, now=lambda: 1000.0,
                            sleep=lambda s: None, log=lambda *a: None)
+        # der ausgegebene Code steht trotzdem in der Default-Datei (hier ins tmp umgebogen)
+        self.assertIn("AAAA-1111", self._code_file.read_text())
 
 
 if __name__ == "__main__":
