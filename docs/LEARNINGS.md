@@ -2042,3 +2042,10 @@ meldet **jede** Zelle als fest (Erfolgssignal ist „The time is …") — 1.071
 aus, obwohl dort der Lavasee liegt. Regel: für Blockaussagen `execute if block <x> <y> <z> <typ>` **ohne**
 `run …` verwenden; ein `run`-Zusatz nur, wenn zusätzlich „not loaded" erkannt werden muss — dann zählt
 **nicht-leere** Antwort als Treffer, nie der Text „Test passed".
+
+## 2026-12-12 · Portal nicht zur Oberfläche tragen — im Stollen ist der Weg 6 Blöcke statt 85
+Ein 4×5-Rahmen braucht 14 Lavaquellen; mit *einem* Eimer sind das 14 Pendelfahrten. Steht der Rahmen
+neben dem See (Nische 4×5×1 in massivem Fels, Rücken 1 Block fest), ist jede Fahrt ~6 Blöcke statt 85 und
+es braucht kein zweites Eisen. Regel: vor jedem Guss mit `scripts/portal_site.py --probe` prüfen, dass
+Rahmen, Innenraum, Rücken (Plane−1), Front (Plane+1) und Sohle **fest** sind und im Fenster kein Fluid
+liegt — Exit 0 ist der Standortbeweis, nicht die Optik der Wand.

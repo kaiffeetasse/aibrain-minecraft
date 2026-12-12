@@ -1879,3 +1879,24 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   (Betriebsruhe), F-014 (Bett). BAUKASTEN §1–§3 unverändert grün, §4 hängt an F-048.
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link eingeben
   — `aibrain-client-account.path` startet den Dienst danach selbst.
+
+## 01:15–01:40 — kein Client (F-048 P0); Portal-Standort im Stollen vermessen (F-056)
+- **Gate:** `LOCK OK host=htpc pid=4142394` (Task-PID 4142395), allein im Repo; `git pull --rebase` → „Already up to date."
+- **Live-Lage, ehrlich (echte Läufe 01:16):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl -m 5 :18799/state` → **000** (kein Prozess);
+  RCON `list` → **0 Spieler**, `difficulty` → Peaceful, `execute if block 677 64 -488 minecraft:jungle_door run time query gametime`
+  → „The game time is 5196680 tick(s)" (Haus steht, Welt unverändert). ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`;
+  keine `bauabnahme`/`task_review`, **kein Häkchen** an BAUKASTEN-Punkten.
+- **Statt Leerlauf: die offene Geometrie-Frage aus F-056 (00:52) gemessen** — neues Werkzeug `scripts/portal_site.py`
+  (nur lesend; `--probe` = RCON-Raster, `--plan` = Guss-Plan; 11 Unit-Tests grün, `ruff --select F` sauber, `check.sh --quick` → OK).
+  Echter Lauf: **x637…642 / y−55…−49 / z−494…−489**, 252 Zellen, 52 s, 0× „not loaded", forceload danach entfernt
+  → **alle 252 fest, kein Fluid**. Abnahme: Rahmen 14/14, Innenraum 6/6, Rücken x638 20/20, Front x640 20/20,
+  Sohle y−55 8/8 fest ⇒ **Exit 0** für die Nische `x=639 / y−54…−50 / z−493…−490`.
+  Plan: 20 Zellen schneiden, 14 Rahmenzellen unten→oben gießen, Stand `640/−54/−492`, größte Reichweite **3,65** (Grenze 4,4).
+- **Was das ändert:** der Rahmen muss nicht 85 Blöcke nach oben getragen werden — 6 Blöcke neben dem See reichen,
+  also **ein** Eimer statt 30 Eisen (F-056-Weg (a) entfällt, (b) Diamanten werden nicht gebraucht).
+- **Ehrlich ungemessen:** Auslaufen der Nischen-Lava (Bruchstein-Nebenprodukt) und „1 `water_bucket` für alle Zellen"
+  sind Vanilla-Annahmen, ohne Client nicht prüfbar — als Prüfpunkte im Client-Lauf notiert, F-056 bleibt offen.
+- **Offen bleibt:** F-048 (P0, Mensch), F-056/F-050/F-051/F-052/F-045/F-046/F-047 (Portal-Kette), F-017/F-016 (Betriebsruhe), F-014 (Bett).
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link —
+  `aibrain-client-account.path` startet den Dienst danach selbst.

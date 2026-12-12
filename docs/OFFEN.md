@@ -374,6 +374,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       fließt aus; die Zellen brauchen oben eine Öffnung zum Gießen und dürfen nur dort offen sein.
       Das ist vor dem nächsten Guss zu vermessen (welche Wand im Stollen 4×5×1 Träger hat, RCON-Raster),
       **nicht** als erledigt zu verbuchen. Bleibt F-056/P1 bis ≥10 Obsidian-Zellen per RCON belegt sind.
+      **Stand 12.12. 01:32 — der billige Weg ist jetzt lokalisiert und die Wand dafür vermessen: eine Nische 4×5×1 bei `x=639 / y−54…−50 / z−493…−490` steht in massivem Fels, 1 Block hinter dem Schachtfuß — der Eimer muss 6 Blöcke laufen statt 85, also genügt *ein* Eimer (kein 30-Eisen-Problem).**
+      Neues Werkzeug `scripts/portal_site.py` (nur lesend, `--probe` misst, `--plan` schreibt den Guss-Plan, 11 Unit-Tests):
+      echter RCON-Lauf über **x637…642 / y−55…−49 / z−494…−489** (252 Zellen, 52 s, 0× „not loaded", `forceload query`
+      danach → „No force loaded chunks") → **0 Luft, 0 Lava, 0 Wasser, 252 fest**; Rohdaten `state/portal-site-2026-12-12.json`.
+      Abnahme der Nische mit dem Skript: **Rahmen 14/14 fest, Innenraum 6/6 fest, Rücken (`x=638`) 20/20 fest,
+      Front (`x=640`) 20/20 fest, Sohle (`y−55`, x640/641) 8/8 fest, kein Fluid im Fenster** ⇒ Exit 0.
+      Alternative Fenster `z0=−492` ebenfalls grün, `−491/−490` ragen aus dem Messfenster (nicht bewertet, nicht geraten).
+      **Plan (`state/portal-pour-plan-2026-12-12.json`):** 20 Nischen-Zellen schneiden (4 breit × 5 hoch, Ebene x639),
+      14 Rahmenzellen von unten nach oben gießen, Standzelle `640/−54/−492`, größte Reichweite **3,65 Blöcke** (Reichweite-Grenze
+      F-047: 4,4) — jede Zelle ist von *einer* Stellung aus erreichbar.
+      **Ehrlich ungemessen:** (a) ob Lava, die in eine 1 tiefe Nische mit offener Front gegossen wird, 1 Zelle ausläuft
+      (dann wird daraus mit Wasser Bruchstein, abbaubar) — Vanilla-Annahme, ohne Client nicht prüfbar; (b) ob ein
+      `water_bucket` für alle 14 Zellen reicht (Annahme: Wasser wird beim Guss nicht verbraucht). Beides steht als
+      Prüfpunkt im Client-Lauf, **F-056 bleibt offen** bis ≥10× `execute if block <rahmenzelle> minecraft:obsidian` → *Test passed*.
+      Quelle: Nachtbau 12.12. 01:32.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt
