@@ -152,7 +152,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       wird gefunden und als „1 darüber" gezählt, Wasser unter der Fußebene bleibt trocken, `mask --above` setzt `wet_y`);
       `./scripts/check.sh --quick` → `[check] OK`. Quelle: Nachtbau 12.12. 13:20.
 
-- [ ] **F-070** (P2) **Die reparierte West-Kette (F-067) kreuzt 7 Wasserzellen statt der geplanten 5 — der Brückenplan von 5 `cobblestone` deckt sie nicht mehr.**
+- [x] **F-070** (P2) **Die reparierte West-Kette (F-067) kreuzt 7 Wasserzellen statt der geplanten 5 — der Brückenplan von 5 `cobblestone` deckt sie nicht mehr.**
       Befund 12.12. 13:10 (RCON, `route_ground.py --forceload` → Exit 0, 311 Punkte): nasse Zellen sind
       `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401` (geplant, F-064) **plus `608/−425`** (Umweg um
       die Säule `606/−423`) **und `622/−440`** (Umweg um `623/−441`). Der Dijkstra in `route_repair.py` bestraft
@@ -162,6 +162,32 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       → *Test passed* (Wasser auf y62 = Brückenzelle), dito `622 62 -440`.
       **Auftrag:** beim Bauen 7 Zellen setzen (Vine vorher weg) oder die Kette an diesen zwei Stellen mit
       größerem Fenster (`--radius 6`) neu reparieren. Quelle: Nachtbau 12.12. 13:10.
+      **Erledigt 12.12. 13:52 — `--radius 6` ändert nichts (Kette byte-gleich), also gilt der 7-Zellen-Plan; alle 7 Zellen sind namentlich belegt.**
+      Echter Lauf `route_repair.py --waypoints state/route-west-step1-waypoints-2026-12-12.txt --out
+      state/route-west-step1-fixed-r6.txt --radius 6 --forceload --json state/route-repair-west-r6-2026-12-12.json`
+      → **311 Punkte, dieselben 13 Umwege, 0 offene Kanten, 0 Löcher, 1753 Zellen gemessen, Exit 0**;
+      `diff` gegen die F-067-Kette: **identisch** (ein größeres Umwegfenster findet keine trockene Alternative,
+      weil Wasser mit Kosten 40 schon bei Radius 4 alles Trockene gewinnt).
+      **Blockbeweis je Zelle (`block_probe.py --at`, echte RCON-Antworten):** alle 7 sind auf **y62 `water level=0`**
+      (`606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401`, `608/−425`, `622/−440`); auf **y63** stehen
+      **`vine`** bei `606/−415`, `607/−404`, `608/−425` (3 Ranken vor dem Setzen per `/mine` weg) und `air` bei den
+      übrigen vier; Sohle: `mud` (`606/−415`, `622/−440`), `dirt` (`608/−425`), **`water level=0`** (`608/−401`, dort
+      2 tief). ⇒ Brückenbedarf West bleibt **7 `cobblestone`** (von 78 im Inventar, F-058); gebaut ist nichts (Client fehlt, F-048).
+      Quelle: Nachtbau 12.12. 13:52.
+
+- [x] **F-071** (P2) **West- und Nord-Kette waren zwei getrennte Dateien — die Nahtzelle dazwischen (`607/−380`) war in keiner Messung und ist ebenfalls Wasser: Gesamtweg braucht 14 Brückenzellen, nicht 12.**
+      Befund 12.12. 13:47 (RCON, echter Lauf): `state/route-base-village-2026-12-12.txt` (West-Kette 311 Punkte + 22 Nord-Wendepunkte
+      = **333 Wegpunkte**, walk_points → **725 Punkte**) mit `route_ground.py --waypoints … --forceload --json
+      state/route-ground-base-village-2026-12-12.json` → **0 Löcher, 0 Kanten > 1 Block, Exit 0**, aber **15 nasse Punkte
+      = 14 verschiedene Zellen**: die 7 aus dem Westteil, **6 aus dem Nordteil** (`608/−380`, `−379`, `−374`, `−373`,
+      `608/−363` (Quelle y64, F-069), `576/−81`) — und **neu `607/−380`** aus dem Übergang `606/−380 → 608/−380`.
+      `622/−440` steht doppelt in der Kette (Schlaufe aus F-067, 9 doppelte Zellen / 9 Extra-Schritte insgesamt — kein Mangel, nur Umweg).
+      **Beleg der Nahtzelle:** `block_probe.py --at 607,62,-380` → `water level=0`, `607,63,-380` → `air`,
+      `607,61,-380` → `mud`, Nachbarn `606,62,−380` = `mud` (Ufer), `608,62,−380` = `water level=0`.
+      **Erledigt 12.12. 13:50:** die Ketten sind zu **einer** Datei zusammengeführt (`state/route-base-village-2026-12-12.txt`),
+      damit ist der Weg von der Basis bis zum Dorf **als Ganzes** grün gemessen (vorher nur zwei Teilstücke, Naht ungemessen).
+      Brückenplan Gesamt: **14 `cobblestone`** (7 West + 1 Naht + 6 Nord) von 78 im Inventar. Kein Block gesetzt, Weg nicht gegangen
+      (F-048) ⇒ **F-064 bleibt offen**. Quelle: Nachtbau 12.12. 13:50.
 
 - [ ] **F-063** (P2) **Bett fehlt (einziger offener Einrichtungs-Punkt im Haus) — und Wolle ist 243 Blöcke entfernt: im 96er-Radius um die Basis lebt kein passives Tier, das nächste Plains-Biom liegt bei `768/63/−266`.**
       Befund 12.12. 06:42–06:48 (RCON, Client aus, F-048). **Einrichtung vollständig vermessen** (Haus-Innenraum

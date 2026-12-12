@@ -1,0 +1,5091 @@
+{
+ "dots": 725,
+ "foot": 62,
+ "counts": {
+  "treppe": 227,
+  "ok": 197,
+  "stufe2": 279,
+  "tief": 7,
+  "wasser": 15
+ },
+ "unloaded": 0,
+ "holes": [],
+ "steps": [],
+ "cells": [
+  {
+   "x": 672,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 671,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 670,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 669,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 668,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 667,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 666,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 665,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 664,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 663,
+   "z": -478,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 662,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 661,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 660,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 660,
+   "z": -477,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 659,
+   "z": -477,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 658,
+   "z": -477,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 657,
+   "z": -477,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 656,
+   "z": -477,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 655,
+   "z": -477,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 654,
+   "z": -477,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 653,
+   "z": -477,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 653,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 652,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 651,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 650,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 649,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 648,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 647,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 646,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 646,
+   "z": -475,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 646,
+   "z": -474,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 647,
+   "z": -474,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 647,
+   "z": -473,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 647,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 646,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 645,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 644,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 643,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 642,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 641,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 640,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 639,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 638,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 637,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 636,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 635,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 634,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 633,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 632,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 631,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 630,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 629,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 628,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 627,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 626,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 625,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 624,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 623,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 622,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 620,
+   "z": -472,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 620,
+   "z": -473,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 620,
+   "z": -474,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 620,
+   "z": -475,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -475,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -476,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -477,
+   "kind": "tief",
+   "level": 62,
+   "foot": 62
+  },
+  {
+   "x": 620,
+   "z": -477,
+   "kind": "tief",
+   "level": 62,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -477,
+   "kind": "tief",
+   "level": 62,
+   "foot": 62
+  },
+  {
+   "x": 622,
+   "z": -477,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 620,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 619,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 616,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -478,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 612,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 611,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 610,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -478,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 604,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 603,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 602,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 601,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -478,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -477,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -476,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -475,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -474,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -473,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -472,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -471,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -470,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -469,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -468,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -467,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -466,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -465,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -464,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 601,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 602,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 603,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 604,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -463,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 610,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 611,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 612,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -463,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -463,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -462,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -461,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -460,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -460,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -459,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -458,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -458,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -457,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -456,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -456,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -455,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 616,
+   "z": -455,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -454,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -455,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -455,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -454,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -453,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -452,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 619,
+   "z": -452,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 619,
+   "z": -451,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 620,
+   "z": -451,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -451,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 622,
+   "z": -451,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 623,
+   "z": -451,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 624,
+   "z": -451,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 625,
+   "z": -451,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 626,
+   "z": -451,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 626,
+   "z": -450,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 627,
+   "z": -450,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 628,
+   "z": -450,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 628,
+   "z": -449,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 628,
+   "z": -448,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 629,
+   "z": -448,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 629,
+   "z": -447,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 629,
+   "z": -446,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 629,
+   "z": -445,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 629,
+   "z": -444,
+   "kind": "tief",
+   "level": 62,
+   "foot": 62
+  },
+  {
+   "x": 629,
+   "z": -443,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 628,
+   "z": -443,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 628,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 627,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 627,
+   "z": -441,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 626,
+   "z": -441,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 625,
+   "z": -441,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 624,
+   "z": -441,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 623,
+   "z": -441,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 623,
+   "z": -440,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 622,
+   "z": -440,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -439,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -440,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 622,
+   "z": -441,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 622,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 623,
+   "z": -441,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 623,
+   "z": -440,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 622,
+   "z": -440,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -439,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -440,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -441,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 621,
+   "z": -442,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 620,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 619,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 616,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 612,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 611,
+   "z": -442,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 611,
+   "z": -441,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 610,
+   "z": -441,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 610,
+   "z": -440,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -440,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -439,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -439,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -438,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -437,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -436,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -436,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 610,
+   "z": -437,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 610,
+   "z": -436,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -435,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -435,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -435,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -434,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -433,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -432,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -432,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -431,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -431,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -431,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -431,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -430,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -429,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -429,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -429,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 604,
+   "z": -429,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 604,
+   "z": -428,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 604,
+   "z": -427,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -427,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -426,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -426,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -425,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -424,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -423,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -424,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -425,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -425,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -424,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -423,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -423,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -422,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -421,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -420,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -419,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -419,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -419,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -418,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -418,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -418,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -417,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -416,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -416,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -415,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -414,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -413,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -412,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -411,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -410,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -410,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -409,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -408,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -408,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -407,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -406,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -405,
+   "kind": "tief",
+   "level": 62,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -404,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -403,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -402,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -401,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -400,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -399,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -399,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -398,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -398,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -397,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 610,
+   "z": -397,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 611,
+   "z": -397,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 611,
+   "z": -396,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 612,
+   "z": -396,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 612,
+   "z": -395,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -396,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -395,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -394,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -395,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -394,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -394,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -394,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -393,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 616,
+   "z": -393,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 616,
+   "z": -392,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -392,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -391,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -390,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -389,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -389,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -388,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 619,
+   "z": -388,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 619,
+   "z": -387,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 619,
+   "z": -386,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 619,
+   "z": -385,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -385,
+   "kind": "tief",
+   "level": 62,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -384,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 618,
+   "z": -383,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 617,
+   "z": -383,
+   "kind": "tief",
+   "level": 62,
+   "foot": 62
+  },
+  {
+   "x": 616,
+   "z": -383,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -383,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -382,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 615,
+   "z": -381,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 614,
+   "z": -381,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 613,
+   "z": -380,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 612,
+   "z": -380,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 611,
+   "z": -381,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 610,
+   "z": -381,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 609,
+   "z": -382,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -382,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -382,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -382,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -381,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -380,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -380,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -380,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -379,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -378,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -377,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -376,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -375,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -374,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -373,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -372,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -371,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -370,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -369,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -368,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -367,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -366,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -365,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -364,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -363,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -362,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -361,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -360,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -359,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -358,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -357,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -356,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -355,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -354,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -353,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -352,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -351,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -350,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -349,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -348,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -347,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -346,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -345,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -344,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -343,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -342,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -341,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -340,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -339,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -338,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -337,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -336,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -335,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -334,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -333,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -332,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -331,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -330,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -329,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -328,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -327,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -326,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -325,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -324,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -323,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -322,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -321,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -320,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -319,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -318,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -317,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -316,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -315,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -314,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -313,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -312,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -311,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -310,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -309,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -308,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -307,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -306,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -305,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -304,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -303,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -302,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -301,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -300,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -299,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 608,
+   "z": -298,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 607,
+   "z": -298,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -298,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -297,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 606,
+   "z": -296,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 605,
+   "z": -296,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 604,
+   "z": -296,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 604,
+   "z": -295,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 604,
+   "z": -294,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 603,
+   "z": -294,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 602,
+   "z": -294,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 602,
+   "z": -293,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 602,
+   "z": -292,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 601,
+   "z": -292,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -292,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -291,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 600,
+   "z": -290,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 599,
+   "z": -290,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -290,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -289,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -288,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -287,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -286,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -285,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -284,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -283,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -282,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -281,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -280,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -279,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -278,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -277,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -276,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -275,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -274,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -273,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -272,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -271,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -270,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -269,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -268,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -267,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -266,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -265,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -264,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -263,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -262,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -261,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -260,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -259,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -258,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -257,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -256,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -255,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -254,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -253,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -252,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -251,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -250,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -249,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -248,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -247,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -246,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -245,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -244,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -243,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -242,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -241,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -240,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -239,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -238,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -237,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -236,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -235,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -234,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -233,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -232,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -231,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -230,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -229,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -228,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -227,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -226,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -225,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -224,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -223,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -222,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -221,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -220,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -219,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -218,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -217,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -216,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -215,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -214,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -213,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -212,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -211,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -210,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -209,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -208,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -207,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -206,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -205,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -204,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -203,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -202,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -201,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -200,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -199,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -198,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -197,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -196,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -195,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -194,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -193,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -192,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -191,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -190,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -189,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -188,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -187,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -186,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -185,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -184,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -183,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -182,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -181,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -180,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -179,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -178,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -177,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -176,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -175,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -174,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -173,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 598,
+   "z": -172,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 597,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 596,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 595,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 594,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 593,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 592,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 591,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 590,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 589,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 588,
+   "z": -172,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 587,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 586,
+   "z": -172,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 586,
+   "z": -171,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 586,
+   "z": -170,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 585,
+   "z": -170,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -170,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -169,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -168,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -167,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -166,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -165,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -164,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -163,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -162,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -161,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -160,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -159,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -158,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -157,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -156,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -155,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -154,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -153,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -152,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -151,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -150,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -149,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -148,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -147,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -146,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -145,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -144,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -143,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -142,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -141,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -140,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -139,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -138,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -137,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -136,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -135,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -134,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -133,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -132,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -131,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -130,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -129,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -128,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -127,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -126,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -125,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -124,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -123,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 584,
+   "z": -122,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 583,
+   "z": -122,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -122,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -121,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -120,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -119,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -118,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -117,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -116,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -115,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -114,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -113,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -112,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -111,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -110,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -109,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -108,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -107,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -106,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -105,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -104,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -103,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -102,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -101,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -100,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -99,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -98,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -97,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -96,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -95,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -94,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -93,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 582,
+   "z": -92,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 581,
+   "z": -92,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 580,
+   "z": -92,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 579,
+   "z": -92,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 578,
+   "z": -92,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 578,
+   "z": -91,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 578,
+   "z": -90,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 577,
+   "z": -90,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -90,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -89,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -88,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -87,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -86,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -85,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -84,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -83,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -82,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -81,
+   "kind": "wasser",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -80,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -79,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -78,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -77,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -76,
+   "kind": "ok",
+   "level": 63,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -75,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -74,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -73,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -72,
+   "kind": "treppe",
+   "level": 64,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -71,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -70,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -69,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -68,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -67,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -66,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -65,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -64,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -63,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -62,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -61,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -60,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -59,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -58,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -57,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -56,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -55,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -54,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -53,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -52,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -51,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -50,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -49,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -48,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -47,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -46,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -45,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -44,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -43,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -42,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -41,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -40,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -39,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -38,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -37,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -36,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -35,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -34,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -33,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -32,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -31,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -30,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -29,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -28,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -27,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -26,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -25,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -24,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -23,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -22,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -21,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -20,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -19,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -18,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -17,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -16,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -15,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -14,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -13,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -12,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -11,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -10,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -9,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -8,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -7,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -6,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -5,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -4,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -3,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -2,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -1,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  }
+ ]
+}

@@ -2344,3 +2344,20 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   (route_ground: 0 dort). Fenster jetzt nur nach oben; LEARNINGS-Regel ergänzt. 7 Unit-Tests OK, `check.sh --quick` → `[check] OK`.
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen), F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052,
   F-045–F-047, F-053, F-070. **Kein Block gesetzt, nichts gebaut.**
+
+## 13:30–13:58 — Client weiter tot (F-048); F-070 geschlossen, F-071 neu+geschlossen (Nahtzelle, Gesamtweg 14 Brücken)
+- **Live (echte Läufe 13:32–13:40):** `curl :18799/state` + `/inventory` → HTTP 000/Exit 7 (kein Prozess);
+  `systemctl show aibrain-client` → `failed`/`ExecMainStatus=3`/`NRestarts=0`; `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `~/.secrets/aibrain-account.json` (11.12. 22:46) hat **keinen** `refresh_token`; RCON `list` → 0 Spieler, `difficulty` → Peaceful,
+  `execute if block 677 64 -488 minecraft:jungle_door` → *Test passed* (Welt unverändert). Also **kein Bauen** —
+  RCON nur nach `set -a; . ~/.secrets/aibrain-mc.env` (die CLI liest das File nicht selbst, sonst „RCON authentication failed").
+- **F-070 erledigt (RCON):** `route_repair.py --radius 6` liefert die **byte-gleiche** Kette (311 Punkte, 13 Umwege, 0 offene Kanten,
+  1753 Zellen, Exit 0) ⇒ kein billigerer Umweg. Alle 7 West-Brückenzellen per `block_probe --at` belegt: **y62 `water level=0`**,
+  y63 = `vine` an `606/−415`/`607/−404`/`608/−425`, sonst `air`; Sohle `mud`/`dirt`/`water`. Bleibt bei 7 `cobblestone`.
+- **F-071 (neu, im selben Lauf erledigt):** die Naht zwischen West- und Nord-Kette war nie gemessen — `607/−380` ist Wasser
+  (`water level=0`, y63 `air`, y61 `mud`, Nachbar `606/62/−380` = `mud`). Beide Ketten liegen jetzt in **einer** Datei
+  `state/route-base-village-2026-12-12.txt` (333 Wegpunkte); `route_ground.py --forceload` → **725 Punkte, 0 Löcher,
+  0 Kanten > 1 Block, Exit 0**, **14 verschiedene nasse Zellen** ⇒ Brückenbedarf **14** `cobblestone` (78 im Inventar, F-058).
+  Rohdaten `state/route-ground-base-village-2026-12-12.json`.
+- **Ehrlich offen:** F-048 (P0, Mensch: einmal `python3 scripts/ms_login.py`), F-064 (Weg **nicht gegangen**, keine Brücke gesetzt),
+  F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052, F-045–F-047, F-053. **Kein Block gesetzt, nichts gebaut.**

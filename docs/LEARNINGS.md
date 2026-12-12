@@ -2202,3 +2202,7 @@ benennbares Mitglied ist ein **Fehler** („kein Mitglied benannt"), nie ein unb
 `route_mask.check_route` mit Fenster `y−1…y+2` zählte am Nordweg 14 nass statt 6: die y61-Treffer (`608/−304`,
 `600/−291`, `578/−92`) liegen **unter** festem Boden, `route_ground` sah dort 0 Wasser. Regel: Wegprüfung `y…y+2`
 (Wasser auf und über der Fußebene), Untergrund nur beim Bestimmen der Oberfläche lesen.
+
+## 2026-12-12 · Zwei separat geprüfte Teilketten sind kein Weg — die Nahtzelle fehlt in beiden Messungen
+West-Kette endete auf `606/−380`, Nord-Kette begann auf `608/−380`; die Zelle dazwischen (`607/−380`) war in keiner Messung und ist Wasser (F-071).
+Regel: Ketten an der Naht mit `--step 1` durchmessen (oder lückenlos aneinanderhängen), bevor „Gesamtweg gemessen" im Log steht — sonst fehlt der Brückenblock genau dort.
