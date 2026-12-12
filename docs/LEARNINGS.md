@@ -2216,3 +2216,8 @@ benennbares Mitglied ist ein **Fehler** („kein Mitglied benannt"), nie ein unb
 ## 2026-12-12 · Zwei separat geprüfte Teilketten sind kein Weg — die Nahtzelle fehlt in beiden Messungen
 West-Kette endete auf `606/−380`, Nord-Kette begann auf `608/−380`; die Zelle dazwischen (`607/−380`) war in keiner Messung und ist Wasser (F-071).
 Regel: Ketten an der Naht mit `--step 1` durchmessen (oder lückenlos aneinanderhängen), bevor „Gesamtweg gemessen" im Log steht — sonst fehlt der Brückenblock genau dort.
+
+## 2026-12-12 · Eine fehlende Mod-Fähigkeit ist kein Grund, die Prüfung zu streichen — dieselbe Kaskade trägt sie
+Ohne Client galt „/box liefert IDs, RCON kann nur Kandidaten testen" und damit „keine Hausabnahme" (F-055).
+Regel: fehlt ein Endpunkt, den Ausschnitt zellweise über `block_probe.identify` lesen (`bauabnahme.py --rcon`) und
+„nicht benennbar" als **eigenen** Ausgang (Exit 2) führen — nie als Luft, nie als Mangel, nie als bestanden.

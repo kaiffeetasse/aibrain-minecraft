@@ -40,6 +40,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-073** (P2) **Die Bauabnahme war ohne Client unmöglich („/box liefert IDs, RCON kann nur Kandidaten testen") — jetzt liest `bauabnahme.py --rcon` denselben Ausschnitt über `block_probe`, und das Haus ist damit zum ersten Mal vollständig abgenommen: 10 von 11 Regeln grün, nur das Bett fehlt.**
+      Befund/Beleg 12.12. 14:05 (echter Lauf, Client aus: `curl :18799/state` → Exit 7, `systemctl show` →
+      `failed`/Exit 3, `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`):
+      neu `load_rcon()` in `scripts/bauabnahme.py` (`--rcon`, optional `--host/--port/--password`) befüllt dieselbe
+      `palette`/`grid`-Struktur wie `/box` über `block_probe.identify` (Tag-Kaskade) — **ein unbekannter Block wird als
+      `unbekannt` geführt und beendet den Lauf mit Exit 2**, nie stillschweigend als Luft oder als fest.
+      **Echter Lauf:** `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` (245 Zellen, ~70 s,
+      **0 unbekannt**) → `ok` für Boden vollständig (25 Zellen), Boden `cobblestone` (kein Gras), Wände dicht (0 offene
+      Zellen), Fenster **je 1 pro Seite** (north/south/west/east), Innenraum 0 Fremdblöcke, Decke 0 Löcher,
+      **2 Lichtquellen (2 nötig)**, Tür 2 hoch (`[[1, 2]]`), Möbel nicht im Boden, Möbel erreichbar — **einziger roter
+      Punkt: „Einrichtung vorhanden … fehlt: Bett"**, Exit 1. Das ist deckungsgleich mit F-063 (Bett offen) und der
+      erste unabhängige Vollbeleg des Hauses ohne Mod (BAUKASTEN §2 nennt bisher nur Einzelzellen).
+      **Tests:** `python3 -m unittest discover -s scripts -p 'test_bauabnahme.py'` → **3 Tests OK** (Grid/Palette,
+      unbekannte Zelle wird gemeldet statt Luft, Session wird auch bei Ausnahme geschlossen), `ruff check --select F` sauber.
+      **Ehrlich:** Werkzeug + Abnahme belegt, **kein Block gesetzt**; die fehlende Einrichtung (Bett) bleibt F-063/F-014 und
+      ist ohne Client nicht zu beheben (Wolle fehlt, F-063). Quelle: Nachtbau 12.12. 14:05.
+
 - [ ] **F-072** (P2) **Der Brückenplan „14 Cobblestone" zählt eine Zelle mit, die keinen Block braucht: `608/−363` hat Wasser auf y64 über festem Boden y62/y63 — gebraucht werden 13 Brücken und 4 Ranken müssen vorher weg.**
       Befund 12.12. 14:10 (RCON, neues Werkzeug `scripts/bridge_plan.py`, 10 Unit-Tests): `route_ground.py`
       meldet „wasser" für jede Zelle, in der im Fenster foot…foot+2 Wasser steht — **ohne y-Ebene**. Der Plan

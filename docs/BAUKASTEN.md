@@ -126,6 +126,11 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       → **Regel: vor jedem `/mine` per RCON prüfen, was der Server als Hand-Item sieht.**
       Mod-Fähigkeit ergänzt (Jar 07:02): Rezept `minecraft:torch` (Slot 0 Kohle/Holzkohle, Slot 3 Stick).
 - [ ] Einrichtung komplett: Truhe, Werkbank, Ofen, Bett (alle frei auf y64, nie in der Bodenebene)
+      **12.12. 14:05 — Haus jetzt als Ganzes abgenommen (neu `bauabnahme.py --rcon`, ohne Client):**
+      `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` (245 Zellen, 0 unbekannt) → **10 von 11
+      Regeln ok** (Boden 25 Zellen `cobblestone` ohne Loch, Wände dicht, Fenster je 1 pro Seite, Innenraum 0 Fremdblöcke,
+      Dach 0 Löcher, 2 Lichtquellen/2 nötig, Tür `[[1, 2]]`, Möbel frei) — **einziger roter Punkt: „fehlt: Bett"**, Exit 1.
+      Damit ist der Einrichtungs-Punkt exakt das Bett (F-063), alles andere ist belegt. Werkzeug-Beleg: F-073.
       **12.12. 06:45 per RCON nachgezählt (Haus-Innenraum 100 Zellen, `block_probe.py --box 675 63 -493 679 66 -489`):**
       `crafting_table` `675/64/−493`, `wall_torch` `676/64/−493`, `chest` `677/64/−493` (**leer**, `data get block` → `Items: []`),
       `furnace` `679/64/−492`, `torch` `679/64/−490`; Boden y63 = 25× `cobblestone`, 20 Zellen y64 Luft.

@@ -2378,3 +2378,18 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   (`608/61/−401 water` *Test passed*), braucht aber nur einen Block. **Material: 13 `cobblestone`** (78 im Inventar, F-058).
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg **nicht gegangen**, keine Brücke gesetzt), F-063/F-014 (Bett), F-058,
   F-057, F-056/F-050–F-052, F-045–F-047, F-053, F-072. **Kein Block gesetzt, nichts gebaut.**
+
+## 14:00–14:10 — Client weiter tot (F-048); F-073: Bauabnahme läuft jetzt ohne Client (Haus 10/11 grün, nur Bett fehlt)
+- **Live (echte Läufe 14:01–14:05):** `curl :18799/state` + `/inventory` → Exit 7 (kein Prozess); `systemctl show aibrain-client`
+  → `failed`/`ExecMainStatus=3`/`NRestarts=0`; `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  Git `Already up to date.` Kein `/goto`/`/mine`/`/place` ⇒ **kein Bauen** (Mensch: einmal `python3 scripts/ms_login.py`).
+- **Neue Fähigkeit `scripts/bauabnahme.py --rcon` (+`load_rcon`, `--host/--port/--password`, 3 neue Unit-Tests):** füllt
+  dieselbe `palette`/`grid`-Struktur wie der Mod-`/box`, zellweise über `block_probe.identify`; unbekannte Blöcke →
+  eigener Ausgang **Exit 2** („nicht bewertbar"), nie Luft und nie Mangel. Damit war die in F-055 als „kein Ersatz"
+  notierte Lücke („/box liefert IDs, RCON kann nur Kandidaten testen") geschlossen.
+- **F-073 (RCON, echter Lauf 14:05):** `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` → 245 Zellen, **0 unbekannt**,
+  **10 von 11 Regeln ok** (Boden vollständig/`cobblestone`, Wände dicht, Fenster je 1 pro Seite, Innenraum frei,
+  Dach 0 Löcher, 2 Lichtquellen, Tür 2 hoch, Möbel nicht im Boden und erreichbar) — **einziger roter Punkt
+  „Einrichtung vorhanden: fehlt: Bett"**, Exit 1. Deckungsgleich mit F-063.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg **nicht gegangen**, keine Brücke gesetzt), F-063/F-014 (Bett),
+  F-058, F-057, F-056/F-050–F-052, F-045–F-047, F-053, F-072. **Kein Block gesetzt, nichts gebaut.**
