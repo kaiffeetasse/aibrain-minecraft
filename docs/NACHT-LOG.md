@@ -2393,3 +2393,30 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   „Einrichtung vorhanden: fehlt: Bett"**, Exit 1. Deckungsgleich mit F-063.
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg **nicht gegangen**, keine Brücke gesetzt), F-063/F-014 (Bett),
   F-058, F-057, F-056/F-050–F-052, F-045–F-047, F-053, F-072. **Kein Block gesetzt, nichts gebaut.**
+
+## 14:15–14:35 Lauf: Client weiter tot (F-048) — Dorf-Bett erstmals namentlich belegt, Routenende liegt 11 Blöcke zu tief
+
+**Blocker unverändert (P0, F-048):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+`systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` :18799 leer;
+RCON `list` → **0 Spieler**, `difficulty` → Peaceful (Server selbst läuft). Also kein Bauen, kein
+`bauabnahme`/`task_review`-Live-Lauf am Haus, kein Häkchen an BAUKASTEN-Punkten.
+Einmaliger Fix bleibt: `python3 scripts/ms_login.py` (Device-Code auf https://www.microsoft.com/link),
+danach startet `aibrain-client-account.path` den Dienst selbst.
+
+**Fortschritt (alles per RCON belegt, Client aus, nichts gebaut):**
+- **Neues Werkzeug `scripts/bed_hunt.py`** — Blockzensus in einem Volumen per Block-Tag (`#minecraft:beds`),
+  Grob-Raster → Feinscan, `--forceload` mit Freigabe danach, ungeladene Chunks brechen ab statt als „nein" zu zählen.
+- **Das Dorf-Bett ist gefunden:** `572/77/15` + `573/77/15` (Fuß+Kopf = ein Bett), Hausboden `acacia_planks` y76,
+  `villager` auf y78.0. Vorher war nur „Dorf existiert (1 villager)" belegt.
+- **Aber das Routenende liegt zu tief:** die 725-Punkte-Kette endet bei `576/0` mit `level 65`; dort ist y74…78
+  Luft, echter Boden y71/72 ⇒ das Dorf liegt **7–11 Blöcke höher**. Mit dem korrigierten Messfenster
+  (`route_ground.py --up 14`) hat die letzte Etappe `576/−20 → 572/15` **4 Kanten > 1 Block** (+5/−5/+4/+4),
+  der Abschnitt `576/−90 → 576/−20` ebenfalls 4 (−12/+5/+2/+2). Rohdaten
+  `state/route-ground-village-final-2026-12-12.json` + `state/route-ground-village-north-2026-12-12.json`.
+- **Werkzeug-Fehler gefunden und gefixt (F-075):** `route_ground.surface()` maß starr `foot+2 … foot−2` und
+  meldete am Dorfrand einen Block **im** Hügel als Boden („Exit 0"). Neu `--up N` (Default 2, alte Belege bleiben
+  reproduzierbar), Test `test_high_relief_needs_the_up_window`, `test_route_ground` **OK**, `check.sh --quick` `[OK]`.
+  Ehrlich offen: das größere Fenster liest auch **Baumkronen** als Boden ⇒ die Kantenwerte sind eine Obergrenze.
+
+**Offen (F-074):** letzte Etappe 576/0 → 572/15 (≈15 Blöcke, +11 Höhe) mit einem kronenfesten Werkzeug messen,
+dann Stufenplan; erst danach ist der Bett-Ausflug (F-063/F-064) planbar. Kein Block gesetzt.

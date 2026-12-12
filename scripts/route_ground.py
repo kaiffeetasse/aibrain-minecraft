@@ -40,9 +40,15 @@ from route_mask import env, parse_waypoints, unloaded_chunks, walk_points  # noq
 PASSABLE = "#minecraft:replaceable"
 
 
-def surface(session: Session, x: int, z: int, foot: int) -> tuple[str, int | None]:
-    """Oberkante des Bodens in der Zelle (x,z) im Fenster foot-2 … foot+2."""
-    for y in range(foot + 2, foot - 3, -1):
+def surface(session: Session, x: int, z: int, foot: int, up: int = 2) -> tuple[str, int | None]:
+    """Oberkante des Bodens in der Zelle (x,z) im Fenster foot-up … foot+2.
+
+    ``up`` ist die Fensterhöhe **über** der Gehebene. F-075: mit dem alten
+    starren Fenster (foot+2) liest die Prüfung am Dorfrand (Oberfläche y72)
+    einen Block *im* Hügel als „Boden" und meldet „Exit 0", obwohl dort eine
+    4-Block-Stufe steht. Wege mit Relief > 2 Blöcken brauchen ``--up``.
+    """
+    for y in range(foot + up, foot - 3, -1):
         wet, err = probe(session, x, y, z, "minecraft:water")
         if err:
             raise SystemExit(f"RCON-Fehler bei {x}/{y}/{z}: {err}")
@@ -62,7 +68,7 @@ def surface(session: Session, x: int, z: int, foot: int) -> tuple[str, int | Non
     return "loch", None                   # zwei Blöcke tief nichts Festes
 
 
-def check(session: Session, pts: list[tuple[int, int]], foot: int) -> dict:
+def check(session: Session, pts: list[tuple[int, int]], foot: int, up: int = 2) -> dict:
     dots = walk_points(pts, 1.0)
     gone = unloaded_chunks(session, [p[0] for p in dots], [p[1] for p in dots])
     if gone:
@@ -73,7 +79,7 @@ def check(session: Session, pts: list[tuple[int, int]], foot: int) -> dict:
     cells = []
     counts: dict[str, int] = {}
     for x, z in dots:
-        kind, level = surface(session, x, z, foot)
+        kind, level = surface(session, x, z, foot, up)
         counts[kind] = counts.get(kind, 0) + 1
         cells.append({"x": x, "z": z, "kind": kind, "level": level, "foot": foot})
 
@@ -112,6 +118,8 @@ def main() -> int:
     ap.add_argument("--step", type=float, default=1.0,
                     help="Verdichtung zwischen Wegpunkten (Standard 1 Block)")
     ap.add_argument("--foot", type=int, default=62, help="Gehebene (Standard 62)")
+    ap.add_argument("--up", type=int, default=2,
+                    help="Fensterhöhe über der Gehebene (Standard 2; für Wege mit Relief > 2 nötig)")
     ap.add_argument("--forceload", action="store_true",
                     help="Fenster für die Dauer der Messung laden")
     ap.add_argument("--json")
@@ -137,7 +145,7 @@ def main() -> int:
                       max(p[0] for p in pts) + pad, max(p[1] for p in pts) + pad)
             print(session.cmd(f"forceload add {window[0]} {window[1]} "
                               f"{window[2]} {window[3]}").strip())
-        data = check(session, pts, args.foot)
+        data = check(session, pts, args.foot, args.up)
         if args.json:
             with open(args.json, "w", encoding="utf-8") as fh:
                 json.dump(data, fh, indent=1)

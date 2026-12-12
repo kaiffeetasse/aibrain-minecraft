@@ -40,6 +40,43 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-074** (P1) **Das Bett im Dorf ist jetzt namentlich belegt (`572/77/15` + `573/77/15`) — aber es steht 11 Blöcke über dem Routenende: die gemessene Route endet bei `576/0` auf Geh-Level y65, das Dorf hat dort Boden bei y71/72 und Boden im Haus `acacia_planks` y76.**
+      Befund 12.12. 14:20–14:30 (RCON, Client aus — F-048; neues Werkzeug `scripts/bed_hunt.py`, nur lesend):
+      Grob-Raster mit dem Block-Tag `#minecraft:beds` über x552…596 / y75…80 / z−56…24 (Schritt 2, 2.829 Befehle,
+      `--forceload`, danach `forceload query` → „No force loaded chunks") → **0 Treffer**; Feinscan auf der
+      **y-Ebene 77** (Schritt 1, 3.697 Befehle) → **2 Zellen: `572/77/15` und `573/77/15`** = genau ein Bett
+      (Fuß+Kopf). Tag-Syntax gegengeprüft: `#minecraft:beds` auf einer Hauszelle → *Test failed*,
+      `#minecraft:nosuchtag` → „Unknown block tag" (ein Tippfehler wird also nicht als „kein Bett" gezählt).
+      **Hausboden:** `block_probe.py --at 573,72…80,16` → `stone` y72…74, `dirt` y75, **`acacia_planks` y76**, y77…80 Luft;
+      der `villager` dort steht auf y78.0 (also auf dem Bett/Planken-Niveau), zweiter `villager` bei `565/77/−45`.
+      **Der Widerspruch:** `state/route-ground-base-village-2026-12-12.json` (F-071) endet bei `576/0` mit
+      `level: 65`, höchster Wert der ganzen 725-Punkte-Kette ist **65**; am selben Punkt ist y74…78 aber Luft
+      (`block_probe`), der echte Boden liegt bei **y71/72**. Ursache: `route_ground.surface()` las nur das Fenster
+      `foot+2 … foot−2` (y60…64) und meldete dort einen Block **im** Hügel als „Boden" ⇒ der „Exit 0" der
+      Nordkette gilt nur für y60…64 (Werkzeug-Defekt, **F-075**).
+      **Neu gemessen mit `--up 14` (echte Läufe, `--forceload`):** `576,−20 → 576,0 → 574,8 → 572,15`
+      → 36 Punkte, **4 Kanten > 1 Block: `576/−20→−19` +5, `576/−9→−8` −5, `576/1→2` +4, `573/10→11` +4**
+      (`state/route-ground-village-final-2026-12-12.json`, Exit 1); `576,−90 → 576,−20` → 71 Punkte, Kanten
+      **−12, +5, +2, +2** (`state/route-ground-village-north-2026-12-12.json`, Exit 1).
+      **Ehrlich:** dieses Fenster kann auch **Baumkronen** als Boden lesen (Blätter sind nicht `#minecraft:replaceable`),
+      d. h. die Kantenwerte sind eine Obergrenze, kein belegtes Profil; belegt ist nur: **die Route endet unter dem Dorf
+      und die letzte Etappe ist ungemessen.** Kein Block gesetzt, Bett nicht geholt.
+      **Auftrag:** letzte Etappe (576/0 → 572/15, ~15 Blöcke, +11 Höhe) mit einem Werkzeug messen, das Krone von Boden
+      trennt (Vorschlag: `#minecraft:leaves`/`#minecraft:logs` als passierbar, Boden erst ab 2 festen Blöcken untereinander),
+      danach Stufenplan; erst dann ist der Bett-Ausflug (F-063/F-064) planbar. Quelle: Nachtbau 12.12. 14:30.
+
+- [x] **F-075** (P1) **`route_ground.py` maß nur ein 5-Block-Fenster um die Gehebene — bei Relief > 2 Blöcken meldet es Boden *im* Hügel und „Exit 0", obwohl dort eine 4-Block-Stufe steht.**
+      Befund 12.12. 14:26 (F-074): `surface()` lief starr von `foot+2` nach `foot−2`; am Dorfrand (Boden y71/72,
+      Gehebene 62) wurde `576/0` als „ok/level 65" gewertet, echt liegt der Boden 7 Blöcke höher.
+      **Fix 14:28:** `surface(session, x, z, foot, up=2)` + `check(..., up=2)` + CLI `--up` — Default unverändert,
+      alte Messungen bleiben reproduzierbar; Wege mit Relief brauchen `--up N`.
+      **Belege (echte Läufe):** `python3 -m unittest discover -s scripts -p 'test_route_ground.py'` → **OK**
+      (neu: `test_high_relief_needs_the_up_window` — Boden y68 im Standardfenster = `loch`, mit `up=8` = `stufe2`/level 69);
+      `./scripts/check.sh --quick` → `[check] OK`; echte RCON-Läufe mit `--up 14` siehe F-074 (Exit 1, 4 + 4 Kanten).
+      **Ehrlich:** der Fix macht das Fenster einstellbar, er löst **nicht** das Kronen-Problem (Blätter zählen als Boden) —
+      das bleibt offen (Auftrag in F-074). Alte „Exit 0"-Belege für y62-Wege bleiben gültig, weil dort nichts über
+      y64 liegt. Quelle: Nachtbau 12.12. 14:30.
+
 - [x] **F-073** (P2) **Die Bauabnahme war ohne Client unmöglich („/box liefert IDs, RCON kann nur Kandidaten testen") — jetzt liest `bauabnahme.py --rcon` denselben Ausschnitt über `block_probe`, und das Haus ist damit zum ersten Mal vollständig abgenommen: 10 von 11 Regeln grün, nur das Bett fehlt.**
       Befund/Beleg 12.12. 14:05 (echter Lauf, Client aus: `curl :18799/state` → Exit 7, `systemctl show` →
       `failed`/Exit 3, `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`):

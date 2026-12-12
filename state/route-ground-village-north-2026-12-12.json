@@ -1,0 +1,554 @@
+{
+ "dots": 71,
+ "foot": 62,
+ "counts": {
+  "stufe2": 71
+ },
+ "unloaded": 0,
+ "holes": [],
+ "steps": [
+  {
+   "from": [
+    576,
+    -72
+   ],
+   "to": [
+    576,
+    -71
+   ],
+   "delta": -12
+  },
+  {
+   "from": [
+    576,
+    -63
+   ],
+   "to": [
+    576,
+    -62
+   ],
+   "delta": 5
+  },
+  {
+   "from": [
+    576,
+    -59
+   ],
+   "to": [
+    576,
+    -58
+   ],
+   "delta": 2
+  },
+  {
+   "from": [
+    576,
+    -47
+   ],
+   "to": [
+    576,
+    -46
+   ],
+   "delta": 2
+  }
+ ],
+ "cells": [
+  {
+   "x": 576,
+   "z": -90,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -89,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -88,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -87,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -86,
+   "kind": "stufe2",
+   "level": 76,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -85,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -84,
+   "kind": "stufe2",
+   "level": 76,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -83,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -82,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -81,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -80,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -79,
+   "kind": "stufe2",
+   "level": 76,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -78,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -77,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -76,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -75,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -74,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -73,
+   "kind": "stufe2",
+   "level": 76,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -72,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -71,
+   "kind": "stufe2",
+   "level": 65,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -70,
+   "kind": "stufe2",
+   "level": 66,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -69,
+   "kind": "stufe2",
+   "level": 67,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -68,
+   "kind": "stufe2",
+   "level": 67,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -67,
+   "kind": "stufe2",
+   "level": 67,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -66,
+   "kind": "stufe2",
+   "level": 68,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -65,
+   "kind": "stufe2",
+   "level": 68,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -64,
+   "kind": "stufe2",
+   "level": 69,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -63,
+   "kind": "stufe2",
+   "level": 69,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -62,
+   "kind": "stufe2",
+   "level": 74,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -61,
+   "kind": "stufe2",
+   "level": 74,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -60,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -59,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -58,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -57,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -56,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -55,
+   "kind": "stufe2",
+   "level": 76,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -54,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -53,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -52,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -51,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -50,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -49,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -48,
+   "kind": "stufe2",
+   "level": 74,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -47,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -46,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -45,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -44,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -43,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -42,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -41,
+   "kind": "stufe2",
+   "level": 74,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -40,
+   "kind": "stufe2",
+   "level": 74,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -39,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -38,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -37,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -36,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -35,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -34,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -33,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -32,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -31,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -30,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -29,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -28,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -27,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -26,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -25,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -24,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -23,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -22,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -21,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  },
+  {
+   "x": 576,
+   "z": -20,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62
+  }
+ ]
+}

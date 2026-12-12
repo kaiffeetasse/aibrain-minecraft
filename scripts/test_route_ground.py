@@ -122,6 +122,19 @@ class CheckTest(unittest.TestCase):
         data = route_ground.check(session, [(10, 10), (11, 10)], 62)
         self.assertEqual(data["unloaded"], 1)
 
+    def test_high_relief_needs_the_up_window(self):
+        # F-075: Boden bei y68 (= Geh-Level 69) liegt 6 Blöcke über der Gehebene.
+        # Das Standardfenster (foot+2) sieht ihn nicht und meldet „loch" bzw. Boden im Hügel.
+        session = world({(10, 10): 68})
+        kind, level = route_ground.surface(session, 10, 10, 62)
+        self.assertEqual((kind, level), ("loch", None))
+        kind, level = route_ground.surface(session, 10, 10, 62, 8)
+        self.assertEqual(level, 69)
+        self.assertEqual(kind, "stufe2")
+        # Auch check() nimmt das Fenster an (Default bleibt 2 = altes Verhalten).
+        data = route_ground.check(session, [(10, 10)], 62, 8)
+        self.assertEqual(data["counts"], {"stufe2": 1})
+
 
 if __name__ == "__main__":
     unittest.main()

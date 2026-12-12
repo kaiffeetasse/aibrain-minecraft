@@ -180,6 +180,13 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `607/−402`, `608/−401`, `608/−425`, `622/−440`), **Naht 1 (`607/−380`)**, Nord 6 (`608/−380…−373`,
       `608/−363`, `576/−81`). Alle 14 liegen auf **y62 `water level=0`**, gesetzt wird also auf y62; Ranken auf y63
       vorher weg bei `606/−415`, `607/−404`, `608/−425`. Bruchstein-Bedarf **14** von 78 im Inventar (F-058).
+      **12.12. 14:30 — das Bett selbst ist jetzt belegt und liegt 11 Blöcke über dem Routenende (F-074):**
+      `scripts/bed_hunt.py` (neu, Block-Tag `#minecraft:beds` per RCON) findet **`572/77/15` + `573/77/15`**
+      (Fuß+Kopf, ein Bett) im Savannen-Dorf; Hausboden dort `acacia_planks` auf **y76**, `villager` steht auf y78.0.
+      Die 725-Punkte-Route endet bei `576/0` mit **level 65**, am selben Punkt ist y74…78 aber Luft — Boden y71/72
+      ⇒ das Dorf liegt **7–11 Blöcke höher** als das Routenende, und die letzte Etappe (576/0 → 572/15) hat
+      +5/−5/+4/+4-Kanten (`route_ground.py --up 14`, Exit 1). Der Weg ist also **nicht** bis zum Bett gemessen.
+
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`

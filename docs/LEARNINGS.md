@@ -3,6 +3,26 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-12 · Ein Messfenster von ±2 Blöcken macht aus einem Hügel „ebenen Boden" — Relief braucht `--up`
+
+- **Erkenntnis:** `route_ground.surface()` las starr `foot+2 … foot−2` (y60…64 bei Gehebene 62). Am Dorfrand
+  (echter Boden y71/72) fand es einen Block **im** Hügel, nannte ihn Boden, und die Nordkette endete mit
+  „Exit 0 / level 65" — am selben Punkt ist y74…78 Luft (F-074/F-075).
+- **Regel:** Vor jedem „Weg ist grün"-Satz prüfen, ob die **Oberfläche im Messfenster** liegt: Relief > 2 Blöcke
+  ⇒ `route_ground.py --up N` (neu, Default 2 lässt alte Belege reproduzierbar). Das vergrößerte Fenster liest
+  allerdings **Baumkronen** als Boden (Blätter sind nicht `#minecraft:replaceable`) — Kronen-Kanten sind eine
+  Obergrenze, kein belegtes Profil.
+
+## 2026-12-12 · Möbel im Dorf findet man nicht mit `locate`, sondern mit dem Block-Tag
+
+- **Erkenntnis:** `locate structure` nennt nur die Struktur, `locate biome` sagt nichts über Blöcke,
+  `data get entity @e[type=villager] Brain.memories` ist **leer** (`{}`), solange die Chunks nie getickt haben.
+  `execute if block <x> <y> <z> #minecraft:beds` (Tag gültig, Gegenprobe mit `#minecraft:nosuchtag` →
+  „Unknown block tag") fand das Bett in zwei Rastern: **`572/77/15` + `573/77/15`** (F-074).
+- **Regel:** Möbel per Block-Tag zählen, grob (Schritt 2–4) → fein (Schritt 1) um jeden Treffer; die **y-Ebene
+  nie überspringen** (Schritt 2 in y verfehlte y76/77 komplett, 3.697 Befehle ≈ 78 s). Werkzeug:
+  `scripts/bed_hunt.py --x … --y … --z … --step … --forceload`.
+
 ## 2026-12-12 · „wasser" ohne y-Ebene ist kein Brückenplan — Wasser über Kopf braucht keinen Block
 
 - **Erkenntnis:** `route_ground.py` nennt eine Zelle „wasser", sobald im Fenster foot…foot+2 Wasser steht, und
