@@ -147,3 +147,19 @@
 {"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:08.442"}
 {"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:08.944"}
 {"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:09.446"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:09.950"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:10.453"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:10.955"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:11.458"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:11.963"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:12.465"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:12.969"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:13.471"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:13.973"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:14.476"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:14.978"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:15.484"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:15.988"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:16.494"}
+{"type": "move", "x": 4.5, "y": 81.0, "z": -3.5, "yaw": 0.0, "path": 0, "detail": "no path to BlockPos{x=14, y=81, z=-3}", "ts": "2026-12-13T00:04:17.001"}
+{"type": "lost", "error": "[Errno 104] Connection reset by peer", "ts": "2026-12-13T00:04:17.521"}
