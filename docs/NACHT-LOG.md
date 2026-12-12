@@ -2961,3 +2961,30 @@ ein Client-Lauf wäre an Schritt 4 gescheitert. Als **F-095 (P1)** eingetragen, 
 **Tests:** `test_pour_test` **Ran 10 … OK**, volle Suite **Ran 308 … OK** (vorher 298), `ruff check --select F` sauber.
 Lehre in `docs/LEARNINGS.md` (Trockenlauf vor Live-Test). **Ehrlich:** kein Block gesetzt, nichts abgehakt;
 F-095, F-092, F-088, F-063/F-064, F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010 bleiben offen.
+
+## 21:30–21:40 — Nachtbau-Lauf: P0 weiter Token; für den 242-Zellen-Grabplan gibt es jetzt einen Ausführer (F-096)
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → **Exit 7** (kein Prozess); `systemctl show aibrain-client.service`
+→ **ActiveState=failed, ExecMainStatus=3, NRestarts=0**; `mc_token.py --check` → **ABGELAUFEN (401); refresh_token: NEIN**;
+RCON `list` → „0 of a max of 10 players online". Kein Client ⇒ **kein Block gesetzt**, keine `bauabnahme`/`task_review`
+(beide brauchen ein Gebäude), kein Häkchen in BAUKASTEN.
+
+**Mensch-Aktion:** neuer Device-Code **F6W2ZWUE** → `https://www.microsoft.com/link`
+(Unit **`mclogin-night2135`**, gestartet 21:34:37, gültig bis ≈21:49, pollt alle ~5 s). Codes der Läufe 21:00/21:15/21:20
+sind verfallen (keine Bestätigung), ihre Units gestoppt. Nach der Bestätigung schreibt `ms_login.py` die Account-Datei
+atomar, `aibrain-client-account.path` startet den Dienst selbst (kein sudo).
+
+**F-096 (P1, neu) — der Grabplan F-095 hatte keinen Ausführer; jetzt `scripts/portal_dig.py`:** `portal_access.py` rechnet
+242 Zellen (Schacht 168 + Gang 18 + Nische 60, 103 Auflagen), aber nichts stellte den Bot, minte die Zelle und belegte sie —
+der nächste Client-Lauf hätte 239 Zellen handgraben müssen, ohne Fortsetzung nach 420 s. Neu: Plan-Reihenfolge abarbeiten,
+Standzelle aus **schon offenen** Zellen (≤ 4,4, F-047), **RCON `SelectedItem` vor jedem `/mine`** (LEARNINGS 12.12.),
+`#minecraft:replaceable` als Abnahme je Zelle, Fortschritt atomar in `state/portal-dig.json` (Resume), Exit 3 ohne Client,
+Exit 4 bei Budget oder Werkzeugschaden ≥ 120.
+**Echter Trockenlauf 21:34 (RCON, Client aus):** `python3 scripts/portal_dig.py --dry-run --json state/portal-dig-preflight-2026-12-12.json`
+→ „242 Grabzellen, 103 Auflagen, Stand [642, −54, −492]", **„3 Luft, 239 fest, 0 Fluid"**, „Zu graben: 239 Zellen",
+`support_violations: 0`, **Exit 0**, 52 s — die F-095-Zahl ist damit unabhängig nachgezählt (3/242 weg).
+**Tests:** `test_portal_dig` **Ran 18 … OK**, volle Suite **Ran 326 … OK** (vorher 308), `ruff check --select F scripts/` sauber.
+Lehre in `docs/LEARNINGS.md`. **Ehrlich:** Live-Zweig nur mit Fakes getestet, kein Block gesetzt.
+
+**Offen:** F-048 (Token, Mensch — Code F6W2ZWUE), F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test),
+F-064/F-063 (Bett: 13 Brücken + Weg), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.

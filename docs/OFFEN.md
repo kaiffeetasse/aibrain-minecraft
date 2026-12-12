@@ -40,6 +40,26 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-096** (P1) **Der 242-Zellen-Grabplan aus F-095 hatte keinen Ausführer: `portal_access.py` rechnet die Zellen, aber kein Skript hat sie gestellt, gemint und per RCON belegt — der nächste Client-Lauf hätte 239 Zellen von Hand graben müssen, ohne Fortsetzung nach Ablauf der Zeit.**
+      Befund 12.12. 21:32 (Code-Vergleich, Client aus — F-048): `portal_access.plan()` liefert `order`/`supports`,
+      `lava_stairs.py` ist auf die alte Treppe `686/66 → 651/31` fest verdrahtet, ein generischer Grab-Lauf existiert nicht
+      (`grep -l '/mine' scripts/*.py` → nur Einzelzweck-Skripte).
+      **Neu `scripts/portal_dig.py`** (18 Unit-Tests): arbeitet `plan()["order"]` ab (Schacht → Gang → Nische), wählt je Zelle
+      eine **schon offene** Standzelle mit Abstand ≤ 4,4 (F-047), prüft **vor jedem `/mine`** per RCON `SelectedItem`
+      (LEARNINGS 12.12.: falsches Hand-Item = Drop weg), belegt nach dem Mine `#minecraft:replaceable` an der Zelle und
+      schreibt Fortschritt (`done`/`failed`) nach `state/portal-dig.json` — ein zweiter Lauf setzt fort.
+      `--dry-run` liest nur (RCON), `--execute` braucht den Client, Exit 3 wenn `/state` nicht `inGame`, Exit 4 bei
+      Zeitbudget oder Werkzeugschaden ≥ 120 (dann ist Ersatz fällig, F-058).
+      **Echter Lauf 12.12. 21:34:** `python3 scripts/portal_dig.py --dry-run --json state/portal-dig-preflight-2026-12-12.json`
+      → **„Plan: 242 Grabzellen, 103 Auflagen, Stand [642, −54, −492]"**, **„RCON: 3 Luft, 239 fest, 0 Fluid"**,
+      **„Zu graben: 239 Zellen"**, keine Auflage im Grabplan (`support_violations: 0`), **Exit 0**, 52 s; erste Zelle
+      `648/28/−494` mit Stand `648/29/−494` (der offene Schachtfuß, F-052/F-059). **Damit ist die Zahl aus F-095
+      unabhängig nachgezählt: 3 von 242 Zellen sind weg, der Aufstellraum ist komplett Fels.**
+      **Tests:** `test_portal_dig` **Ran 18 … OK**, volle Suite **Ran 326 … OK**, `ruff check --select F scripts/` sauber.
+      **Beweis (offen, Client):** `portal_dig.py --execute` → Exit 0 und danach `pour_test.py --dry-run` → **5/5** (F-095).
+      **Ehrlich:** der Live-Zweig ist nur mit Fakes getestet, **kein Block gesetzt** (Client fehlt, F-048).
+      Quelle: Nachtbau 12.12. 21:34.
+
 - [ ] **F-095** (P1) **Der Guss-Test (F-088/F-092) ist eine Etappe zu früh geplant: die Standzelle `642/−54/−492` ist noch Fels — der 60-Zellen-Aufstellraum wurde nie gegraben, ein Client-Lauf würde bei Schritt 4 abbrechen.**
       Befund 12.12. 21:18 (neuer Trockenlauf `python3 scripts/pour_test.py --dry-run --json state/pour-test-preflight-2026-12-12.json`,
       RCON, Client aus — F-048): **4 von 5 Vorbedingungen ok** — Rahmenzelle `640/−54/−493` fest und fluidfrei,
