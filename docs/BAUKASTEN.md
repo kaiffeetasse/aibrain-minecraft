@@ -169,7 +169,7 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `route_ground.py … --forceload` → **Exit 0, 0 Löcher, 0 Sprünge > 1**. Nasse Zellen jetzt **7** statt 5
       (`+608/−425`, `+622/−440`) ⇒ Brückenbedarf West **7 `cobblestone`**, Gesamtweg **12** (F-070).
       Der Weg ist **noch nicht gegangen** (Client fehlt, F-048) — F-064 bleibt offen.
-      **12.12. 13:50 — Gesamtweg als eine Kette gemessen (F-071):** `state/route-base-village-2026-12-12.txt`
+      **12.12. 13:37 — Gesamtweg als eine Kette gemessen (F-071):** `state/route-base-village-2026-12-12.txt`
       (311 West-Punkte + 22 Nord-Wendepunkte), `route_ground.py --forceload` → **725 Punkte, 0 Löcher,
       0 Kanten > 1 Block, Exit 0**; nasse Zellen **14 verschiedene**: West 7 (`606/−415`, `607/−404`, `607/−403`,
       `607/−402`, `608/−401`, `608/−425`, `622/−440`), **Naht 1 (`607/−380`)**, Nord 6 (`608/−380…−373`,

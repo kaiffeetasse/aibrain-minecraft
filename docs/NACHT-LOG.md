@@ -2345,8 +2345,8 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen), F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052,
   F-045–F-047, F-053, F-070. **Kein Block gesetzt, nichts gebaut.**
 
-## 13:30–13:58 — Client weiter tot (F-048); F-070 geschlossen, F-071 neu+geschlossen (Nahtzelle, Gesamtweg 14 Brücken)
-- **Live (echte Läufe 13:32–13:40):** `curl :18799/state` + `/inventory` → HTTP 000/Exit 7 (kein Prozess);
+## 13:30–13:38 — Client weiter tot (F-048); F-070 geschlossen, F-071 neu+geschlossen (Nahtzelle, Gesamtweg 14 Brücken)
+- **Live (echte Läufe 13:31–13:38):** `curl :18799/state` + `/inventory` → HTTP 000/Exit 7 (kein Prozess);
   `systemctl show aibrain-client` → `failed`/`ExecMainStatus=3`/`NRestarts=0`; `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
   `~/.secrets/aibrain-account.json` (11.12. 22:46) hat **keinen** `refresh_token`; RCON `list` → 0 Spieler, `difficulty` → Peaceful,
   `execute if block 677 64 -488 minecraft:jungle_door` → *Test passed* (Welt unverändert). Also **kein Bauen** —
