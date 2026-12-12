@@ -100,11 +100,17 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(len(data["steps"]), 1)
         self.assertEqual(data["steps"][0]["y"], 62)
 
-    def test_verify_built_reports_missing_blocks(self):
-        plans = [bp.profile(column(water=(62,)), 606, -415, 62)]
-        missing = lambda x, y, z, b: (False, "")  # noqa: E731
-        self.assertEqual(bp.verify_built(missing, plans), 1)
-        self.assertEqual(bp.verify_built(column(water=(62,), built=True), plans), 0)
+    def test_verify_counts_against_the_plan_after_the_water_is_gone(self):
+        # Der Plan ist die Wahrheit: ist die Zelle gesetzt, ist ihr Wasser weg
+        # (kind „kein_wasser") — die Abnahme darf sie trotzdem nicht verlieren (F-077).
+        steps = [{"x": 606, "y": 62, "z": -415, "block": "cobblestone", "vine_first": True},
+                 {"x": 607, "y": 62, "z": -404, "block": "cobblestone", "vine_first": True}]
+        none_built = lambda x, y, z, b: (False, "")  # noqa: E731
+        self.assertEqual(bp.verify_steps(none_built, steps), 1)
+        self.assertEqual(bp.verify_steps(column(water=(), built=True), steps), 0)
+        # gemischt: eine Zelle fehlt ⇒ Exit 1, und die andere bleibt im Nenner
+        one_built = lambda x, y, z, b: (x == 606, "")  # noqa: E731
+        self.assertEqual(bp.verify_steps(one_built, steps), 1)
 
 
 if __name__ == "__main__":

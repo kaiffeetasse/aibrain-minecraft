@@ -2447,3 +2447,22 @@ das Geh-Level), LEARNINGS-Regel „Test-OK nur mit `Ran N tests`" ergänzt.
 
 **Ehrlich offen:** der Weg ist **nicht gegangen** (Client fehlt), Hauseingang am Bett ungeprüft, F-063/F-064 bleiben offen.
 Kein Block gesetzt.
+
+## 12.12. 14:45–15:05 — Lauf 14:45: ohne Client (F-048 weiter P0), F-072 belegt, Brücken-Abnahme repariert (F-077)
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; Dienst `failed`/Exit 3/`NRestarts=0`
+(seit 11.12. 22:57) ⇒ **20 h ohne Client**, kein Bauen, keine `bauabnahme`/`task_review`. RCON lief (Secrets gesourct),
+`list` → 0 Spieler, `difficulty` → Peaceful, Haus unverändert (`677/64/−488 jungle_door` *Test passed*).
+
+**F-072 erledigt (RCON, nichts gebaut):** `bridge_plan.py --ground …base-village… --forceload --json
+state/bridge-plan-verify-2026-12-12-1445.json` → **14 nasse Zellen: 13 Brücken, 1 über Kopf, 0 unklar, Exit 0**;
+Einzelproben: 13/13 Wasserzellen `water[level=0]` auf **y62** *Test passed*, 4/4 Ranken auf y63 *Test passed*,
+`608/−363` y64 Wasser / y62+y63 fest ⇒ kein Block. Material: **13 `cobblestone`** (78 da).
+
+**F-077 neu und erledigt:** `--verify` maß frisch nach — gesetzte Brücken sind dann `kein_wasser`, wurden übersprungen
+und die Abnahme meldete **„0/0 gesetzt", Exit 0**. Neu `verify_steps()` gegen die `steps` des Plan-JSON, `--verify`
+verlangt `--plan` (ohne: Exit 2). Belege: echter Lauf → **13× „fehlt", „0/13 gesetzt", Exit 1**; `Ran 10 tests … OK`;
+`./scripts/check.sh --quick` → `[check] OK`.
+
+**Ehrlich offen:** F-048 (Mensch: `python3 scripts/ms_login.py`, Device-Code), F-064 (Weg nicht gegangen, 13 Brücken
+nicht gesetzt), F-063 (Bett), F-058/F-051/F-052 (Abstieg/Portal), F-053. Nichts gebaut, kein Block gesetzt.

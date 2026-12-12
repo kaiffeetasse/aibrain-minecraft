@@ -3,6 +3,15 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-12 · Eine Abnahme, die die Zellen neu misst, verliert genau die erledigten Zellen
+
+- **Erkenntnis:** `bridge_plan.py --verify` hat den Zustand **neu profiliert**: eine gesetzte Brücke füllt ihre
+  Wasserzelle, `profile()` nennt die Zelle dann `kein_wasser`, `verify_built()` übersprang sie — der Nenner war
+  „Brücken der frischen Messung", also **0/0 gesetzt mit Exit 0**, obwohl nichts geprüft war (F-077).
+- **Regel:** Abnahme immer gegen die **gespeicherte Plan-Liste** (`steps` im Plan-JSON) prüfen und gegen deren Länge
+  zählen; ein Abnahme-Werkzeug ohne Plan endet mit **Exit 2** statt still eine leere Menge zu messen.
+  Aufruf: `bridge_plan.py --ground … --verify --plan <plan.json>`.
+
 ## 2026-12-12 · Ein Messfenster von ±2 Blöcken macht aus einem Hügel „ebenen Boden" — Relief braucht `--up`
 
 - **Erkenntnis:** `route_ground.surface()` las starr `foot+2 … foot−2` (y60…64 bei Gehebene 62). Am Dorfrand

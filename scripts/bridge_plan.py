@@ -121,21 +121,26 @@ def report(plans: list[dict], material: str = MATERIAL) -> dict:
                        "vine_first": p.get("over") == "vine"} for p in bridges]}
 
 
-def verify_built(probe_fn, plans: list[dict], material: str = MATERIAL) -> int:
-    bad = 0
-    for p in plans:
-        if not p["kind"].startswith("bruecke"):
-            continue
-        hit, err = probe_fn(p["x"], p["set_y"], p["z"], material)
+def verify_steps(probe_fn, steps: list[dict], material: str = MATERIAL) -> int:
+    """Abnahme gegen den **Plan**, nicht gegen eine neue Messung.
+
+    Grund (F-077): eine gesetzte Brücke füllt ihre Wasserzelle — eine frische
+    Messung derselben Zelle liefert dann ``kein_wasser``, die Zelle verschwindet
+    aus der Liste und die Abnahme meldete „0/0 gesetzt" / Exit 0. Deshalb werden
+    hier die Setz-Zellen (x/y/z + Block) aus dem Plan-JSON geprüft.
+    """
+    missing = 0
+    for step in steps:
+        x, y, z = int(step["x"]), int(step["y"]), int(step["z"])
+        hit, err = probe_fn(x, y, z, material)
         if err:
-            raise SystemExit(f"RCON-Fehler bei {p['x']}/{p['set_y']}/{p['z']}: {err}")
+            raise SystemExit(f"RCON-Fehler bei {x}/{y}/{z}: {err}")
         if not hit:
-            bad += 1
-            print(f"  fehlt: {p['x']}/{p['set_y']}/{p['z']} "
-                  f"(Beweis: execute if block {p['x']} {p['set_y']} {p['z']} {material})")
-    print(f"Brücken-Abnahme: {sum(1 for p in plans if p['kind'].startswith('bruecke')) - bad}"
-          f"/{sum(1 for p in plans if p['kind'].startswith('bruecke'))} gesetzt")
-    return 0 if bad == 0 else 1
+            missing += 1
+            print(f"  fehlt: {x}/{y}/{z} "
+                  f"(Beweis: execute if block {x} {y} {z} {material})")
+    print(f"Brücken-Abnahme: {len(steps) - missing}/{len(steps)} gesetzt")
+    return 0 if missing == 0 else 1
 
 
 def main() -> int:
@@ -143,9 +148,15 @@ def main() -> int:
     ap.add_argument("--ground", required=True, help="JSON aus route_ground.py --json")
     ap.add_argument("--foot", type=int, default=62)
     ap.add_argument("--forceload", action="store_true")
-    ap.add_argument("--verify", action="store_true", help="nach dem Bauen prüfen")
+    ap.add_argument("--verify", action="store_true", help="nach dem Bauen prüfen (braucht --plan)")
+    ap.add_argument("--plan", help="Plan-JSON aus --json: die Zellen, die --verify prüft")
     ap.add_argument("--json")
     args = ap.parse_args()
+
+    if args.verify and not args.plan:
+        print("FEHLER: --verify braucht --plan <plan.json> — ohne Plan würde die Abnahme "
+              "die Zellen neu messen, die noch Wasser sind (nach dem Bauen „0/0 gesetzt\").")
+        return 2
 
     with open(args.ground, encoding="utf-8") as fh:
         ground = json.load(fh)
@@ -153,6 +164,14 @@ def main() -> int:
     if not cells:
         print("keine nassen Zellen in den Rohdaten — nichts zu planen")
         return 0
+
+    steps: list[dict] = []
+    if args.verify:
+        with open(args.plan, encoding="utf-8") as fh:
+            steps = json.load(fh).get("steps", [])
+        if not steps:
+            print(f"FEHLER: {args.plan} enthält keine 'steps' — kein Abnahme-Beweis möglich.")
+            return 2
 
     e = env()
     session = Session(e["AIBRAIN_MC_RCON_HOST"], int(e["AIBRAIN_MC_RCON_PORT"]),
@@ -173,7 +192,7 @@ def main() -> int:
         probe_fn = lambda x, y, z, b: probe(session, x, y, z, b)  # noqa: E731
         plans = classify_all(probe_fn, cells, args.foot)
         if args.verify:
-            return verify_built(probe_fn, plans)
+            return verify_steps(probe_fn, steps)
         data = report(plans)
         if args.json:
             with open(args.json, "w", encoding="utf-8") as fh:

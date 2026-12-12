@@ -96,6 +96,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Lehre:** ein grüner Satz über Tests ist nur mit der Zeile `Ran N tests … OK` belegbar (LEARNINGS 12.12.).
       Quelle: Nachtbau 12.12. 14:41.
 
+- [x] **F-077** (P1) **Die Brücken-Abnahme `bridge_plan.py --verify` war blind: sie maß die Zellen frisch nach — eine gesetzte Brücke füllt ihre Wasserzelle, die Zelle fällt aus der Liste und die Abnahme meldete „0/0 gesetzt" mit Exit 0.**
+      Befund 12.12. 14:50 (Code + echter Lauf): `verify_built()` lief über `classify_all()`; `profile()` gibt für eine
+      Zelle ohne Wasser `kind: kein_wasser` zurück, `verify_built` übersprang sie (`continue`) und der Nenner war
+      „Brücken in der frischen Messung" ⇒ nach dem Bauen gibt es keine Wasserzellen mehr, also **0/0** und **Exit 0**,
+      obwohl nichts geprüft wurde; bei 5 von 13 gesetzten Zellen hätte es „0/8" gemeldet (Zahl falsch, Exit richtig).
+      **Fix 12.12. 14:53:** `verify_steps(probe_fn, steps)` prüft die **Setz-Zellen aus dem Plan-JSON** (`steps`: x/y/z +
+      Block) und zählt gegen `len(steps)`; `--verify` verlangt jetzt `--plan <plan.json>` und endet ohne Plan mit **Exit 2**
+      und klarer Zeile, statt still 0/0 zu messen.
+      **Belege (echte Läufe):** `python3 scripts/bridge_plan.py --ground state/route-ground-base-village-2026-12-12.json
+      --forceload --verify --plan state/bridge-plan-verify-2026-12-12-1445.json` → **13× „fehlt: …" + „Brücken-Abnahme:
+      0/13 gesetzt", Exit 1**, `forceload query` danach „No force loaded chunks"; ohne `--plan` → Fehlerzeile + **Exit 2**;
+      `python3 -m unittest discover -s scripts -p 'test_bridge_plan.py'` → **Ran 10 tests … OK** (neu:
+      `test_verify_counts_against_the_plan_after_the_water_is_gone`, deckt den 0/0-Fall und die gemischte Zählung ab);
+      `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** nur das Abnahme-Werkzeug repariert — **kein Block gesetzt** (Client fehlt, F-048); der Bau von 13
+      Brücken bleibt F-064. Quelle: Nachtbau 12.12. 14:53.
+
 - [x] **F-075** (P1) **`route_ground.py` maß nur ein 5-Block-Fenster um die Gehebene — bei Relief > 2 Blöcken meldet es Boden *im* Hügel und „Exit 0", obwohl dort eine 4-Block-Stufe steht.**
       Befund 12.12. 14:26 (F-074): `surface()` lief starr von `foot+2` nach `foot−2`; am Dorfrand (Boden y71/72,
       Gehebene 62) wurde `576/0` als „ok/level 65" gewertet, echt liegt der Boden 7 Blöcke höher.
@@ -125,7 +142,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** Werkzeug + Abnahme belegt, **kein Block gesetzt**; die fehlende Einrichtung (Bett) bleibt F-063/F-014 und
       ist ohne Client nicht zu beheben (Wolle fehlt, F-063). Quelle: Nachtbau 12.12. 14:05.
 
-- [ ] **F-072** (P2) **Der Brückenplan „14 Cobblestone" zählt eine Zelle mit, die keinen Block braucht: `608/−363` hat Wasser auf y64 über festem Boden y62/y63 — gebraucht werden 13 Brücken und 4 Ranken müssen vorher weg.**
+- [x] **F-072** (P2) **Der Brückenplan „14 Cobblestone" zählt eine Zelle mit, die keinen Block braucht: `608/−363` hat Wasser auf y64 über festem Boden y62/y63 — gebraucht werden 13 Brücken und 4 Ranken müssen vorher weg.**
       Befund 12.12. 14:10 (RCON, neues Werkzeug `scripts/bridge_plan.py`, 10 Unit-Tests): `route_ground.py`
       meldet „wasser" für jede Zelle, in der im Fenster foot…foot+2 Wasser steht — **ohne y-Ebene**. Der Plan
       las daraus 15 nasse Punkte = 14 Zellen (F-071) und machte daraus 14 Brücken. Einzeln je y geprüft:
@@ -142,6 +159,20 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       0 unklar, Exit 0**; Plan-JSON enthält die 13 Setz-Zellen mit y=62 und `vine_first` je Ranke.
       **Status: offen** — gebaut ist nichts (Client fehlt, F-048), der Plan ist nur korrigiert; F-064 bleibt
       offen bis der Weg gegangen ist. Quelle: Nachtbau 12.12. 14:10.
+      **Erledigt 12.12. 14:52 — Plan heute frisch gegen die Welt geprüft: 13 Brücken, 4 Ranken, 1 Zelle ohne Block, alle 13 Wasserzellen namentlich per RCON belegt.**
+      Echter Lauf `python3 scripts/bridge_plan.py --ground state/route-ground-base-village-2026-12-12.json --forceload
+      --json state/bridge-plan-verify-2026-12-12-1445.json` → **14 nasse Zellen: 13 Brücken, 1 über Kopf, 0 unklar,
+      Exit 0**, `forceload query` danach leer; Ergebnis identisch zum 14:10-Plan (kein Weltdrift).
+      **Einzelprobe je Zelle (eigene RCON-Kommandos, `forceload add 570 -445 626 -75`):** 13/13 ×
+      `execute if block <x> 62 <z> minecraft:water[level=0]` → *Test passed* (Quellen) — `622/−440`, `608/−425`,
+      `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401`, `607/−380`, `608/−380`, `608/−379`, `608/−374`,
+      `608/−373`, `576/−81`; 4/4 Ranken `execute if block <x> 63 <z> minecraft:vine` → *Test passed* (`608/−425`,
+      `606/−415`, `607/−404`, `608/−374`); Gegenprobe `608/−363`: y64 `minecraft:water` *Test passed*, y63 und y62
+      `#minecraft:replaceable` je *Test failed* (fester Boden) ⇒ dort **kein Block**.
+      **Folge:** Materialbedarf steht fest: **13 `cobblestone`** (78 im Inventar, F-058), Reihenfolge = `steps` im Plan-JSON
+      (4 Zellen mit `vine_first: true`). Abnahme nach dem Bauen: `bridge_plan.py --verify --plan <dieselbe Datei>` (F-077,
+      jetzt gegen den Plan statt gegen eine frische Messung — vorher meldete das Werkzeug „0/0 gesetzt").
+      **Ehrlich:** gebaut ist **nichts** (Client fehlt, F-048); F-064 bleibt offen. Quelle: Nachtbau 12.12. 14:52.
 
 - [x] **F-066** (P1) **Die Wasser-Masken beweisen nur „nicht Wasser" — Luft, Ranke und unbenannte Blöcke zählen als „trocken"; der Dorf-Weg ist damit nicht als begehbar belegt.**
       Befund 12.12. 12:55–13:05 (RCON, Client aus, F-048): `route_mask.check_route` prüft genau
@@ -686,6 +717,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `systemctl show` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler,
       `difficulty` → Peaceful. Kein Client ⇒ kein Bauen; der Lauf hat stattdessen den West-Anmarsch der
       Bett-Route repariert (F-067 erledigt, F-070 neu). Quelle: Nachtbau 12.12. 13:01.
+      **Stand 12.12. 14:47 — unverändert P0, 20 h ohne Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/Exit 3/`NRestarts=0` (seit 11.12. 22:57); `/state` + `/inventory` leer (Exit 7);
+      RCON `list` → 0 Spieler, `difficulty` → Peaceful, Haus unverändert (`677/64/−488 minecraft:jungle_door` *Test passed*).
+      Kein Bauen möglich; der Lauf hat stattdessen F-072 belegt und die Brücken-Abnahme repariert (F-077).
+      Quelle: Nachtbau 12.12. 14:47.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
