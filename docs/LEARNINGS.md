@@ -2072,3 +2072,9 @@ Zweite Regel: `scripts/rcon.py` liest die Zugangsdaten **nur aus der Umgebung** 
 `set -a; . ~/.secrets/aibrain-mc.env; set +a` kommt `RCON authentication failed` (Default-Passwort), obwohl die
 Route offen ist; das sieht wie ein Netzproblem aus, ist aber ein Env-Problem.
 
+
+## 2026-12-12 · Ein Raster-Beweis braucht eine Positivkontrolle
+`state/descent-profile-2026-12-12.json` meldete „783/783 fest" für ein Fenster, in dem eine bekannt offene Zelle
+(`650/29/-493`, Schachtfuß) und eine echte Höhle (`650/9/-493`) liegen — das Werkzeug war blind und lieferte
+lauter `solid`. Regel: jedes Flächen-/Raster-Profil einmal gegen eine **bekannt offene** Zelle prüfen (muss `air`
+melden); meldet es dort `solid`, ist der ganze Lauf ungültig. Ersatz mit Positivkontrolle: `scripts/portal_access.py`.

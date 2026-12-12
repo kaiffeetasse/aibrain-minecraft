@@ -40,6 +40,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-059** (P1) **Der Abstieg zum Portal-Guss ist nicht durchgehend Fels: 17 von 208 Plan-Zellen sind schon Luft, 6 Auflagen fehlen — der Beleg „783/783 fest" (00:22) ist widerlegt, das Profil-Werkzeug war blind.**
+      Befund 12.12. 05:30 (RCON, echte Läufe, neues Werkzeug `scripts/portal_access.py --probe`, 4 Unit-Tests):
+      der Anmarsch (Schacht 2×2-Spirale x649…650 / z−493…−494 von y29 bis y−54, Gang x649→640 auf z−492,
+      Nische x639 / y−54…−50 / z−493…−490) hat **208 Grabzellen** und **98 Auflagen**; geprüft: **191 fest, 17 Luft,
+      0 Fluid, 6 Auflagen Luft**. Luftstellen: `650/29/-493` und `650/30/-493` (bekannter Schachtfuß) sowie
+      **`650/9/-493`, `650/9/-494`** und ein Cluster **y−16…−24** (u. a. `650/-16/-494`, `650/-19/-493`,
+      `649/-22/-494`, `650/-23/-493`). Gegenprobe je Zelle mit eigener Verbindung:
+      `execute if block 650 9 -493 minecraft:air` → *Test passed*, `650 9 -494` *passed*, `650 -16 -494` *passed*,
+      `649 -22 -494` *passed*; Kontrolle `650 20 -493` → *Test failed* (dort wirklich Stein).
+      **Widerspruch:** `state/descent-profile-2026-12-12.json` (00:22, `scratch/descent_probe.py`) meldet für dasselbe
+      Fenster x649…651 / z−494…−492 / y29…−57 **0 Luft** — obwohl `650/29/-493` und `650/9/-493` nachweislich Luft sind.
+      Das Profil ist damit als Abwesenheitsbeweis wertlos (Ursache nicht abschließend gepinnt: Antwort-Parsing/Frame
+      des Scratch-`Conn` oder stille Fehlschläge; `scripts/rcon.py` liefert für dieselben Kommandos die richtige Antwort).
+      **Folge:** die Spirale darf so nicht gegraben werden — bei y9 fehlt die Auflage (2-Zellen-Höhle), bei y−16…−24 steht
+      der Bot in einer offenen Kammer ohne Boden. Vor dem ersten Hieb: Höhlenzellen im Schacht meiden (Spirale versetzen)
+      oder Auflagen mit `cobblestone` schließen; die 105–110-Blöcke-Schätzung aus F-056 ist auf **208 Grabzellen** korrigiert.
+      **Beweis für „erledigt":** `python3 scripts/portal_access.py --probe` → „208/208 fest, 0 Auflagen offen, 0 Fluid" (Exit 0).
+      Quelle: Nachtbau 12.12. 05:30.
+
 - [ ] **F-048** (P0) **Der Client kommt seit 19:22 nicht mehr auf den Server — der Microsoft-Access-Token ist abgelaufen (kein Mod-Fehler).**
       Befund 11.12. 19:22–19:29 (journald + Serverlog pils + Auth-Probe): nach dem Deploy
       (`safe_restart.sh --reason "F-045/F-046 bucket fix"`, 19:21:52) verbindet sich der Client alle ~20 s neu,

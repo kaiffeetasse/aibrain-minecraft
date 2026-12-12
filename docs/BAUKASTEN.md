@@ -215,6 +215,10 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > 2-hoher Gang `x649 → 640` auf `z−492/−493`, **Standtasche** `640/−54…−53/−492` (heute `deepslate` — ohne sie
 > steht der Bot im Fels), erst dann die 20 Nischen-Zellen bei x639 schneiden und je Zelle Lava + sofort Wasser.
 > Budget ~105–110 Grabblöcke, nicht 20.
+>
+> **Korrektur 05:30 (F-059):** der Anmarsch ist gerechnet: **208 Grabzellen** (Schacht 2×2-Spirale 168, Gang 20,
+> Nische 20) + 98 Auflagen — und **17 Zellen sind schon Luft (y9, y−16…−24), 6 Auflagen fehlen**. Der Beleg
+> „783/783 fest" (00:22) ist widerlegt. Vor dem Graben `python3 scripts/portal_access.py --probe` (Exit 0 = Weg frei).
 - [x] Eisen finden, 3+ Eisen + Kohle
       **08:07 belegt:** Treppenschacht + Tunnel von der Oberfläche `663/64/-476` bis `663/57/-483`
       (7 Stufen) und weiter südlich bis `663/57/-491`, alles per `/mine` (2–3 hoch), RCON-Gegenprobe

@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Tests fuer scripts/portal_access.py (reine Zellenrechnung, ohne Welt)."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import portal_access as pa  # noqa: E402
+
+
+class PlanTest(unittest.TestCase):
+    def test_shaft_is_two_high_and_zigzag(self):
+        cells = pa.shaft_cells()
+        levels = pa.SHAFT_Y_TOP - pa.SHAFT_Y_BOTTOM + 1
+        self.assertEqual(len(cells), levels * 2)
+        self.assertEqual({z for _, _, z in cells}, {-493, -494})
+        for level, y in enumerate(range(pa.SHAFT_Y_TOP, pa.SHAFT_Y_BOTTOM - 1, -1)):
+            x, z = pa.SHAFT_QUAD[level % 4]
+            self.assertIn((x, y, z), cells, f"Fusszelle y={y} fehlt")
+            self.assertIn((x, y + 1, z), cells, f"Kopfzelle y={y + 1} fehlt")
+            if level:
+                px, pz = pa.SHAFT_QUAD[(level - 1) % 4]
+                self.assertEqual(abs(px - x) + abs(pz - z), 1, "Stufen muessen benachbart sein")
+        self.assertEqual(len({c[1] for c in cells if (c[0], c[1] + 1, c[2]) not in cells}), levels,
+                         "genau eine Fusszelle je y")
+
+    def test_corridor_reaches_stash(self):
+        cells = pa.corridor_cells()
+        xs = {x for x, _, _ in cells}
+        self.assertEqual(min(xs), 640, "Standtasche 640 muss im Gang liegen")
+        self.assertEqual(max(xs), 649, "Gang muss am Schachtfuss 649 anfangen")
+        self.assertEqual({y for _, y, _ in cells}, {-54, -53})
+        self.assertEqual({z for _, _, z in cells}, {-492})
+
+    def test_niche_is_4x5_one_deep(self):
+        cells = pa.niche_cells()
+        self.assertEqual(len(cells), 20)
+        self.assertEqual({x for x, _, _ in cells}, {639})
+        self.assertEqual({y for _, y, _ in cells}, set(range(-54, -49)))
+        self.assertEqual({z for _, _, z in cells}, {-493, -492, -491, -490})
+
+    def test_plan_deduplicates_and_orders(self):
+        p = pa.plan()
+        self.assertEqual(len(p["order"]), len({tuple(c) for c in p["order"]}))
+        self.assertEqual(p["total"], len(p["order"]))
+        self.assertEqual(p["order"][0][1], pa.SHAFT_Y_TOP, "Schacht zuerst")
+        self.assertEqual(p["order"][-1][0], pa.NICHE_PLANE, "Nische zuletzt")
+        self.assertEqual(p["sections"]["nische"]["count"], 20)
+        # Auflagen sind eigene Zellen: keine Grabzelle ist zugleich Auflage
+        self.assertEqual({tuple(c) for c in p["order"]} & {tuple(s) for s in p["supports"]}, set())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1981,3 +1981,27 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   F-045/F-046/F-047 (Portal-Kette), F-017/F-016, F-014 (Bett). **Kein Baufortschritt** — der Client fehlt.
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link —
   `aibrain-client-account.path` startet den Dienst selbst; danach zuerst Steinpicke craften, dann Schacht/Gang/Standtasche.
+
+## 05:15–05:40 — kein Client (F-048 P0); Anmarsch-Grabplan gerechnet und der Abstieg ist nicht Fels (F-059)
+- **Gate:** `LOCK OK host=htpc pid=313337` (Task-PID 313338), allein im Repo; `git pull --rebase` → „Already up to date."
+- **Live-Lage, ehrlich (echte Läufe 05:16):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl :18799/state` und `/inventory`
+  → Exit 7 (kein Prozess); RCON `list` → **0 Spieler**, `difficulty` → Peaceful. ⇒ kein `/goto`, `/mine`, `/place`,
+  `/bucket/*`, keine `bauabnahme`/`task_review`, **kein Häkchen** an BAUKASTEN-Punkten.
+- **Neu `scripts/portal_access.py`** (nur lesend; `--plan` rechnet, `--probe` prüft jede Zelle per RCON, 4 Unit-Tests grün,
+  `ruff --select F` sauber): Anmarsch = 2×2-Spirale x649…650 / z−493…−494 (y29→y−54) + Gang x649→640 auf z−492 +
+  Nische x639 / y−54…−50 / z−493…−490 = **208 Grabzellen, 98 Auflagen** (Plan: `state/portal-access-plan-2026-12-12.json`).
+- **Ein Test hat den Plan zuerst rot gemacht (echt):** der erste Entwurf war ein 1-Block-Zickzack in einer Spalte —
+  dabei ist die Auflage einer Stufe die Kopfzelle der Stufe 2 tiefer, also nach dem Graben weg (F-038-Klasse,
+  „Treppe ohne Boden = Schacht"). Deshalb 2×2-Spirale: nächste Stufe in anderer Spalte, Auflagen bleiben stehen.
+- **Dann der Welt-Befund F-059:** `--probe` → **191/208 fest, 17 Luft, 0 Fluid, 6 Auflagen Luft**. Gegenprobe mit
+  eigener RCON-Verbindung: `650 9 -493` air *Test passed*, `650 -16 -494` air *passed*, `649 -22 -494` air *passed*,
+  `650 20 -493` *Test failed* (Stein). Damit ist der 00:22-Beleg „783/783 fest" (`state/descent-profile-*.json`)
+  **widerlegt** — das Profil meldet für dieselbe Zelle `solid`, obwohl der Schachtfuß dort offen ist.
+- **Folge:** Spirale so nicht graben; Höhle bei y9 und Kammer y−16…−24 umgehen oder Auflagen mit Cobblestone schließen.
+  Grabaufwand ist **208 Zellen** statt der Schätzung „105–110" (F-056).
+- **Ehrlich offen:** F-048 (P0, Mensch), F-059 (neu), F-058 (Steinpicke vor dem ersten Hieb), F-057, F-056/F-050/F-051/F-052
+  und F-045/F-046/F-047 (Portal-Kette), F-017/F-016, F-014 (Bett). **Kein Baufortschritt** — der Client fehlt.
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link —
+  `aibrain-client-account.path` startet den Dienst selbst; danach: Steinpicke craften → `portal_access.py --probe` grün
+  machen (Höhlenzellen) → 208 Zellen graben → Nische gießen.
