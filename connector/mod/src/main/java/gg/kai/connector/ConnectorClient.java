@@ -144,6 +144,10 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static int jobRadius = 32;
 	private static String jobState = "idle"; // walk | mine | done | failed
 	private static String jobDetail = "";
+	// F-105: ein unerreichbares Ziel kostete 20 s (jobTicks-Deckel) und /job/status
+	// sagte nicht, warum. Jetzt zaehlen Pfad-Fehlschlaege und der Grund steht im Status.
+	private static int jobPathFails;
+	private static String jobLastError = "kein Pfad";
 	private static final java.util.List<BlockPos> jobTargets = new java.util.ArrayList<>();
 	private static BlockPos jobTarget;
 	private static int jobTicks;
@@ -689,8 +693,10 @@ public final class ConnectorClient implements ClientModInitializer {
 			// around it, so the sand rules below would filter every tree out.
 			boolean log = blockId.endsWith("_log") || blockId.endsWith("_wood");
 			if (log) {
-				// Chop what is reachable: trunks at or above foot level.
-				if (pos.getY() < player.blockPosition().getY() - 1) continue;
+				// A trunk is chopped from its base — the block whose neighbour has a real
+				// standing spot. Mid-trunk logs at foot level hang 8+ blocks up the stem and
+				// are unreachable (F-105: 158 targets in a birch forest, all skipped).
+				if (!trunkBase(client, pos) && standSpot(terrain, pos) == null) continue;
 			} else {
 				// A block buried on all sides cannot be reached without digging a tunnel;
 				// a real player takes the exposed ones first (in a shaft: the walls).
@@ -712,6 +718,12 @@ public final class ConnectorClient implements ClientModInitializer {
 			});
 		}
 		return found;
+	}
+
+	/** True when the block below is the same block: mid-trunk logs are not a chop start. */
+	private static boolean trunkBase(Minecraft client, BlockPos pos) {
+		return client.level.getBlockState(pos).getBlock()
+			== client.level.getBlockState(pos.below()).getBlock();
 	}
 
 	private static boolean isExposed(Terrain terrain, BlockPos pos) {
@@ -773,6 +785,8 @@ public final class ConnectorClient implements ClientModInitializer {
 		jobSkipped = 0;
 		jobTarget = null;
 		jobTicks = 0;
+		jobPathFails = 0;
+		jobLastError = "";
 		jobPickupTicks = 0;
 		jobEnding = false;
 		jobMinedSpots.clear();
@@ -812,7 +826,51 @@ public final class ConnectorClient implements ClientModInitializer {
 			+ "\"wanted\":" + jobWanted + ",\"mined\":" + jobMined + ",\"have\":" + have
 			+ ",\"baseline\":" + jobBaseline + ",\"skipped\":" + jobSkipped
 			+ ",\"remaining\":" + (jobTargets.size() + (jobTarget != null ? 1 : 0))
+			+ ",\"target\":" + (jobTarget == null ? "null" : "[" + jobTarget.getX() + "," + jobTarget.getY() + "," + jobTarget.getZ() + "]")
+			+ ",\"lastError\":\"" + jobLastError.replace("\"", "'") + "\""
 			+ ",\"detail\":\"" + jobDetail.replace("\"", "'") + "\"}";
+	}
+
+	/**
+	 * Next job target: prefer one already in reach (a player keeps mining the cluster
+	 * around them), else the nearest one a standing spot really exists for (F-105:
+	 * the old code picked a log inside the canopy, standSpot() returned null and the
+	 * goal itself was an unpathable block, so the job hung in "walk").
+	 */
+	private static BlockPos pickNextTarget(Minecraft client, LocalPlayer player) {
+		Terrain terrain = Terrain.of(client.level, player);
+		while (!jobTargets.isEmpty()) {
+			int pick = -1;
+			double bestReach = 2.7 * 2.7;
+			double bestAny = Double.MAX_VALUE;
+			int nearest = -1;
+			for (int i = 0; i < jobTargets.size(); i++) {
+				BlockPos candidate = jobTargets.get(i);
+				if (client.level.getBlockState(candidate).isAir()) continue;
+				double d = player.getEyePosition().distanceToSqr(Vec3.atCenterOf(candidate));
+				if (d < bestReach) {
+					bestReach = d;
+					pick = i;
+				}
+				if (d < bestAny) {
+					bestAny = d;
+					nearest = i;
+				}
+			}
+			if (pick < 0) pick = nearest;
+			if (pick < 0) return null;
+			BlockPos candidate = jobTargets.remove(pick);
+			if (Math.sqrt(player.getEyePosition().distanceToSqr(Vec3.atCenterOf(candidate))) <= 3.4) {
+				return candidate;
+			}
+			if (standSpot(terrain, candidate) != null) {
+				return candidate;
+			}
+			jobSkipped++;
+			jobLastError = "kein Standplatz an " + coords(candidate);
+			jobDetail = jobLastError;
+		}
+		return null;
 	}
 
 	/**
@@ -849,27 +907,8 @@ public final class ConnectorClient implements ClientModInitializer {
 
 		if (jobTarget == null) {
 			jobTicks = 0;
-			// Prefer a block that is already in reach: a player keeps mining the
-			// cluster around them instead of walking after every single block.
-			int pick = -1;
-			double bestReach = 2.7 * 2.7;
-			double bestAny = Double.MAX_VALUE;
-			int nearest = -1;
-			for (int i = 0; i < jobTargets.size(); i++) {
-				BlockPos candidate = jobTargets.get(i);
-				if (client.level.getBlockState(candidate).isAir()) continue;
-				double d = player.getEyePosition().distanceToSqr(Vec3.atCenterOf(candidate));
-				if (d < bestReach) {
-					bestReach = d;
-					pick = i;
-				}
-				if (d < bestAny) {
-					bestAny = d;
-					nearest = i;
-				}
-			}
-			if (pick < 0) pick = nearest;
-			if (pick >= 0) jobTarget = jobTargets.remove(pick);
+			jobPathFails = 0;
+			jobTarget = pickNextTarget(client, player);
 			if (jobTarget == null) {
 				jobEnding = true;
 				if (!jobMinedSpots.isEmpty()) {
@@ -906,13 +945,24 @@ public final class ConnectorClient implements ClientModInitializer {
 		if (distance > 3.4) {
 			// Still walking; the path follower handles the movement.
 			if (goal == null && path == null) {
+				// Der Follower hat den Pfad verworfen ("no path") oder noch keinen
+				// gesetzt: nach drei Fehlversuchen ist das Ziel unerreichbar (F-105).
+				if (++jobPathFails >= 3) {
+					jobSkipped++;
+					jobLastError = "kein Pfad zu " + coords(jobTarget);
+					jobDetail = jobLastError;
+					jobTarget = null;
+					jobTicks = 0;
+					return;
+				}
 				Terrain terrain = Terrain.of(client.level, player);
 				BlockPos spot = standSpot(terrain, jobTarget);
 				goal = spot != null ? spot : jobTarget;
 			}
 			if (++jobTicks > 20 * 20) {
 				jobSkipped++;
-				jobDetail = "Ziel nicht erreichbar (" + coords(jobTarget) + ")";
+				jobLastError = "Ziel nicht erreichbar (" + coords(jobTarget) + ")";
+				jobDetail = jobLastError;
 				jobTarget = null;
 				goal = null;
 				path = null;

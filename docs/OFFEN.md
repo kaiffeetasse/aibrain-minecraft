@@ -66,12 +66,29 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       nächsten Start. Frühere „nichts gefunden“-Läufe (Holz, Samen, Kies) können dieselbe Ursache gehabt haben — nicht
       rückwirkend als Fehler verbucht, im nächsten Prod-Lauf gegenprüfen. Quelle: Nachtbau 13.12. 00:27.
 
-- [ ] **F-105** (P2) **Der `/job`-Pfad läuft im Dev-Stack los, kommt aber nicht zum Hieb: 72 Ziele, `state:"walk"`, `mined:0` nach 70 s, Inventar leer.**
+- [x] **F-105** (P2) **Der `/job`-Pfad läuft im Dev-Stack los, kommt aber nicht zum Hieb: 72 Ziele, `state:"walk"`, `mined:0` nach 70 s, Inventar leer.**
       Befund 13.12. 00:30–00:32 (echter Lauf, Dev-Welt, Spieler `4.5/81/−3.5`, 883 `birch_log` im 48er-Radius):
       `GET /job?block=minecraft:birch_log&count=3&radius=32` → `{"ok":true,"targets":72}`; 70 s später
       `/job/status` → `{"active":true,"state":"walk","wanted":3,"mined":0,"have":0,"remaining":72,"detail":"72 Ziele gefunden"}`;
       `/inventory` → `{}`. Kein Fehler-Detail, kein Absturz. **Offen:** Dev-Welt (Spawn/Steigung) oder Job-Pfad —
       Auftrag: `/job/status` um Ziel-Position/`lastError` ergänzen und im Prod-Lauf gegenprüfen. Quelle: Nachtbau 13.12. 00:32.
+      **Erledigt 13.12. 00:44 — die Ursache war die Zielauswahl, nicht die Welt: `collectJobTargets` behielt nur Stämme „auf oder über Fußhöhe", das sind mitten im Birkenwald Blöcke 8+ über dem Boden; `standSpot()` fand dort keinen Standplatz, `goal` fiel auf den Stammblock selbst zurück und der A*-Planer meldete „no path" — 20 s pro Ziel, endlos.**
+      **Fix (Jar 00:36, kopiert nach `connector/client/mods/`, Dev-Client neu gestartet):** (a) Stämme werden über ihren
+      **Fuß** gesammelt (`trunkBase()`: Block darunter ist derselbe Block) oder über einen echten Standplatz, nicht über die y-Höhe;
+      (b) neu `pickNextTarget()` verwirft Ziele ohne Standplatz **sofort** (zählt `skipped`, schreibt `jobLastError`), statt sie
+      anzulaufen; (c) im Laufzweig wird ein Ziel nach **3** fehlgeschlagenen Pfadversuchen verworfen (vorher 400 Ticks = 20 s);
+      (d) `/job/status` trägt jetzt `target:[x,y,z]` und `lastError`.
+      **Belege (echte Läufe 00:38–00:44, Dev-Stack `127.0.0.1:18800`, Server `:25576`):**
+      `GET /job?block=minecraft:birch_log&count=3&radius=24` → `{"ok":true,"targets":420}`; Status 8 s später
+      **`state:"mine", target:[-6,72,-12], mined:2, skipped:26`**, 16 s später **`state:"done", mined:3, have:4,
+      detail:"3/3 minecraft:birch_log"`**, `lastError:"kein Standplatz an -14,74,-15"` (28 unerreichbare Ziele in <20 s verworfen);
+      **RCON-Gegenprobe** `data get entity SuperAnii Inventory` → **`[{count: 4, Slot: 0b, id: "minecraft:birch_log"}]`**
+      (vorher `{}`), `list` → „1 of a max of 20 players online: SuperAnii".
+      **Nebenbei der Craft-Zweig live belegt (Teil von F-099):** `/craft?item=minecraft:birch_planks` → `{"ok":true,"placed":1}`,
+      RCON danach `3 birch_log + 4 birch_planks`; `/craft?item=minecraft:stick` → `{"ok":true,"placed":2}`, RCON
+      `4 stick + 2 birch_planks`, `/craft/status` → `{"item":"minecraft:stick","made":1,…}`. Tisch-Rezepte (Steinpickel) bleiben offen.
+      **Ehrlich:** alles im **Dev-Stack** (frische Birkenwelt) — die echte Welt bleibt an F-048 (Microsoft-Login, Mensch) gebunden;
+      das Jar liegt in `connector/client/mods/` und lädt beim nächsten Prod-Start mit. Quelle: Nachtbau 13.12. 00:44.
 
 - [x] **F-100** (P1) **Der einzige Testweg ohne Microsoft-Login war kaputt: Dev-Server startete nicht, weil das gemountete Mod-Jar Minecraft 26.4 verlangt und das Compose-File 26.3 pinnte.**
       **Erledigt 12.12. 23:31–23:33 (echte Läufe):** `docker-compose.yml` auf `VERSION: "26.4"` + `fabric-api-0.169.3+26.4`
@@ -180,6 +197,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `toolchain.py` kann ihn per `--port` ansprechen (F-103) und liest `/scan` wieder (F-104, Jar 00:22). Der Live-Lauf kam
       trotzdem nicht bis zum Holz: `/job` bleibt nach 70 s in `state:"walk"` mit `mined:0` (F-105) — der Craft-Zweig von
       `tool_prep.py` ist damit **nicht** belegt, nur erreichbar. Quelle: Nachtbau 13.12. 00:35.
+      **13.12. 00:44 — der Blocker ist weg (F-105), und der Craft-Pfad hat jetzt echte Belege:** `/job` hat im Dev-Stack
+      3 `birch_log` gemint (RCON-Inventar 4), danach `/craft?item=minecraft:birch_planks` (RCON 4 Planks) und
+      `/craft?item=minecraft:stick` (RCON 4 Sticks, `/craft/status` made:1) — 2×2-Rezepte laufen live über Container-Klicks.
+      **Offen bleibt nur der Tisch-Zweig:** `tool_prep.py --execute` (Steinpickel am `crafting_table`) ist ungetestet, und
+      ein Tisch existiert in der Dev-Welt nicht (muss aus 4 Planks gecraftet + gesetzt werden). Quelle: Nachtbau 13.12. 00:44.
 
 - [ ] **F-098** (P1) **Der Grab-Ausführer `portal_dig.py` kannte keinen Werkzeug-Vorrat: er stoppte erst, *nachdem* der Pickel bei Schaden ≥120 angekommen war — für die 239 Zellen braucht es aber ≥262 Hiebe (2 frische Steinpickel), sonst steht der Bot mitten im Schacht ohne Hacke (F-058).**
       Befund 12.12. 22:31 (Code-Lesen, Client aus — F-048): `mine_cell` prüft vor jedem `/mine` das Hand-Item,

@@ -3238,3 +3238,30 @@ nur im Dev-Client; der Prod-Client lädt es beim nächsten Start (nach dem Login
 **Mensch-Aktion (eine Minute):** `./scripts/login_watch.sh` → Code auf https://www.microsoft.com/link → Dienst startet selbst.
 **Offen:** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss-Test), F-064/F-063 (Bett), F-057, F-056/F-051/F-052,
 F-045/F-046/F-047, F-027, F-105 (neu), F-014/F-009/F-010.
+
+## 13.12. 00:30–00:50 — F-105 erledigt: der Job-Pfad hiebt jetzt wirklich (3/3 Birkenstämme, RCON-belegt)
+
+**Ist-Zustand:** `aibrain-client.service` = **failed** (F-048, Microsoft-Login = Mensch), `/state` :18799 tot,
+Dev-Stack `aibrain-mc` healthy (26.4, RCON 25576) — Client offline gestartet
+(`launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii --port 18800`), Spieler `-1.77/79/−8.44`.
+
+**F-105 (P2, erledigt).** Reproduziert: `/job?block=minecraft:birch_log&count=3&radius=32` → `targets:72`,
+Status bleibt `walk`, `mined:0`, `detail:"72 Ziele gefunden"`; `/state` sagt **`no path to BlockPos{x=1, y=82, z=5}`** —
+der Zielblock steckt 8+ Blöcke über dem Boden im Stamm. **Ursache:** `collectJobTargets` filterte Stämme auf
+„Fußhöhe oder höher" (also die unerreichbare Stammmitte), `standSpot()` fand dort keinen Standplatz, `goal` fiel auf
+den Stammblock selbst zurück, und jeder Fehlschlag kostete 400 Ticks (20 s).
+**Fix (Jar 00:36, `connector/client/mods/`, Dev-Client neu gestartet):** Stämme über die **Basis** sammeln
+(`trunkBase()`) bzw. nur mit echtem Standplatz; `pickNextTarget()` verwirft unerreichbare Ziele sofort;
+Pfad-Fehlschläge verwerfen ein Ziel nach 3 Versuchen; `/job/status` trägt `target` + `lastError`.
+
+**Belege (echte Läufe):** `/job … radius=24` → `targets:420`, nach 8 s **`state:"mine", target:[-6,72,-12], mined:2,
+skipped:26`**, nach 16 s **`state:"done", mined:3, have:4`**; **RCON** `data get entity SuperAnii Inventory` →
+**`[{count: 4, Slot: 0b, id: "minecraft:birch_log"}]`** (vorher `{}`), `list` → „1 of a max of 20 players online".
+**Craft-Zweig live (Teil von F-099):** `/craft?item=minecraft:birch_planks` → RCON 4 Planks, `/craft?item=minecraft:stick`
+→ RCON 4 Sticks, `/craft/status` `made:1`. Tisch-Rezepte (Steinpickel) bleiben offen, es gibt keinen Tisch in der Dev-Welt.
+
+**Ehrlich:** alles im **Dev-Stack**; die echte Welt (Haus/Farm/Portal) hängt weiter an F-048 (Mensch: Code auf
+microsoft.com/link eingeben, `./scripts/login_watch.sh`). Kein Block in der echten Welt gesetzt, kein Baufortschritt.
+Das Jar lädt beim nächsten Prod-Start mit. Client danach gestoppt, Dev-Container läuft weiter.
+**Offen:** F-048 (Mensch), F-099 (Tisch-Zweig), F-098/F-096/F-095 (Graben), F-092/F-088 (Guss), F-064/F-063 (Bett), F-057,
+F-056/F-051/F-052, F-045/F-046/F-047, F-027, F-103 (übrige Skripte mit festem 18799), F-014/F-009/F-010.
