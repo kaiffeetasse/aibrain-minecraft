@@ -40,6 +40,27 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
+      Befund 12.12. 06:05 (RCON, Cron-Kontext, kein Client): Ring x674…680 / z−494…−488, y64…66, Tür
+      `677/64–65/−488` ausgenommen = **70 Zellen**. Ergebnis: **58** `jungle_planks`, **4** `glass`
+      (`674/65/−490`, `676/65/−488`, `677/65/−494`, `680/65/−490` = Fenster), **3** `diorite`
+      (`676/64/−488`, `680/64–65/−491`), **2** `cobblestone` (`679/64–65/−494`), **3** `mangrove_planks`
+      (`680/64–65/−493`, `680/64/−490`). **0 von 70 Zellen sind Luft** → Haus ist dicht; die Mangrove-Zellen
+      sind der Rest von **F-007** (Plank-Familie wurde verwechselt), kein neuer Fehler.
+      **Beweis:** `execute if block 680 64 -493 minecraft:jungle_planks` → *Test failed*,
+      `… minecraft:mangrove_planks` → *Test passed*, `… #minecraft:planks` → *Test passed*;
+      Raster über alle 70 Zellen (Skript-Ausgabe 58/70 planks, 70/70 fest). Quelle: Morgenbericht 12.12. 06:05.
+
+- [ ] **F-062** (P2) **RCON kann einen Block nicht benennen — `data get block` scheitert an jedem Nicht-Block-Entity; Identität nur per Kandidatenliste/Tags.**
+      Befund 12.12. 06:10: `data get block 639 -54 -491` → „The target block is not a block entity"
+      (gleiche Antwort für deepslate, air, farmland — also nutzlos für Messungen). Die drei Mangrove-Zellen
+      aus F-061 wurden erst im **dritten** Kandidaten-Durchgang benannt (`#minecraft:planks`-Tag als Krücke).
+      **Folge:** jede Bestandsaufnahme ohne Client kostet 3–4 RCON-Runden pro Zelle; ein falscher Kandidat
+      sieht wie „unbekannter Block" aus und kann als Loch fehlgedeutet werden (F-059-Klasse).
+      **Auftrag:** sobald der Client läuft `GET /block?x=&y=&z=` als Standard nutzen; für Client-lose Läufe
+      eine Tag-Kaskade (`#minecraft:planks` → Holzart, `#minecraft:base_stone_overworld` → Steinart) in
+      `scripts/block_probe.py` festschreiben. Quelle: Morgenbericht 12.12. 06:10.
+
 - [x] **F-059** (P1) **Der Abstieg zum Portal-Guss ist nicht durchgehend Fels: 17 von 208 Plan-Zellen sind schon Luft, 6 Auflagen fehlen — der Beleg „783/783 fest" (00:22) ist widerlegt, das Profil-Werkzeug war blind.**
       Befund 12.12. 05:30 (RCON, echte Läufe, neues Werkzeug `scripts/portal_access.py --probe`, 4 Unit-Tests):
       der Anmarsch (Schacht 2×2-Spirale x649…650 / z−493…−494 von y29 bis y−54, Gang x649→640 auf z−492,
@@ -198,6 +219,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `systemctl show` → `failed`/`3`/`0`; `/state` + `/inventory` keine Antwort; RCON `list` → 0 Spieler,
       `difficulty` → Peaceful. Kein Client ⇒ kein Bauen; der Lauf hat stattdessen den Abstieg umgeroutet (F-059).
       Quelle: Nachtbau 12.12. 05:35.
+      **Stand 12.12. 06:01 (Morgenbericht) — unverändert P0, 7 h ohne Client:** `systemctl status aibrain-client`
+      → `failed` seit **11.12. 22:57:49** (Exit 3), `NRestarts=0`; Journal seit 22:57 **keine** weitere Zeile
+      (auch kein Restart-Versuch — `aibrain-client-account.path` ist `active (waiting)` und feuert nur bei
+      Dateiänderung); `curl :18799/state` + `/inventory` → leer/Exit 7; `mc_token.py --check` →
+      `ABGELAUFEN … 401; refresh_token: NEIN`; RCON `list` → **0 Spieler**. Kein Bauen möglich.
+      Quelle: Morgenbericht 12.12. 06:01.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
@@ -334,6 +361,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Nachtrag 12.12. 02:00 (Inventar offline gelesen):** es sind **0 `wheat_seeds`** im Inventar (Slots 0–35, `playerdata.py`)
       — die drei Graszellen lassen sich also nicht einfach nachpflanzen, vorher müssen 3 Samen aus `short_grass` geholt werden
       (Rate ≈1/8, siehe §3/09:55).
+      **Gegenmessung 12.12. 06:06 (Morgenbericht, RCON ohne Client) — bestätigt, unverändert 20/24:**
+      `farmland` 20/24 auf y63 (`676/63/−477`, `678/63/−478`, `679/63/−481`, `679/63/−478` → *Test failed*,
+      alle vier `minecraft:grass_block`); `wheat` y64 genau **20× passed, 4× failed** (dieselben vier Zellen);
+      Wasser `677/63/−479` `water` *Test passed*. Nichts geerntet, nichts nachgewachsen ⇒ Beet seit 01:55 unverändert.
+      Quelle: Morgenbericht 12.12. 06:06.
 
 - [ ] **F-058** (P1) **Das einzige Werkzeug für den 85-Block-Abstieg ist praktisch verbraucht: `wooden_pickaxe` mit Schaden 57 von 59 — der Client-Lauf würde nach 2 Blöcken ohne Hacke dastehen. Und es gibt kein Eisen (0), aber 78 Cobblestone + 6 Sticks.**
       Befund 12.12. 01:52 (Offline-Inventar aus dem Server-Save, `scripts/playerdata.py`, neues Werkzeug + 5 Unit-Tests):
@@ -1083,6 +1115,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `100.72.111.97:25575` antwortet von htpc **wieder** (gemessen 13:12) — der Tunnel ist damit
       nicht mehr nötig. **Offen:** Ursache der zeitweisen Sperre (Firewall/Tailscale-Route) klären,
       damit der Fall nicht wiederkehrt.
+      **Stand 12.12. 06:05 (Morgenbericht) — aus dem Cron-Kontext direkt erreichbar, kein Tunnel:** mit nur geladenem
+      `~/.secrets/aibrain-mc.env` antwortet `python3 scripts/rcon.py "list"` → „There are 0 of a max of 10 players online"
+      (Exit 0), und 140 `execute if block`-Proben liefen aus demselben Prozess durch. Die 11.12.-Sperre ist damit
+      **nicht reproduzierbar** (Ursache bleibt unklar, Eintrag bleibt deshalb offen — kein Häkchen ohne Ursache).
+      Quelle: Morgenbericht 12.12. 06:05.
 
 - [x] **F-026** (P1) **`/smelt` verarbeitet Restgut im Ofen nicht weiter und rechnet den Brennstoff nicht.**
       Beleg 12:53–13:10: `/smelt count=3 fuel=minecraft:mangrove_planks` (2 Planks im Inventar) → 1 Glas,
@@ -1457,6 +1494,13 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Pool: Lava nur y28, Quelle `650/28/-493`, Decke `650/29` Stein, Luft nur `648–649 y29+30` — die
       Stellfläche bleibt östlich (`651/29+30`). **Offen:** Schritt `683/63` blieb fest (RCON `air` → *Test failed*),
       nachziehen; Lava noch nicht geschöpft. Der Rahmen ist laut F-043 nur gießbar, nicht abbaubar.
+      **Gegenmessung 12.12. 06:04 (Morgenbericht, RCON) — Portal bleibt „nichts", der Rahmen steht nirgends:**
+      Rahmenebene **x639 / y−54…−50 / z−493…−490** = 20 Zellen, `execute if block <zelle> <y> <z> minecraft:obsidian`
+      → **0 von 20** *Test passed*; die Zellen sind **unverändert Fels** (`639/−54/−491` = `deepslate`, *Test passed*
+      für deepslate, *failed* für air). Der neue Schachtfuß ist ebenfalls noch Fels: `647/−54/−493` = `deepslate`
+      (kein `air`), offen sind nur die bekannten Höhlenzellen `648/29…30/−493` und `650/30/−493` (*air passed*).
+      ⇒ **kein einziger Portal-Block gesetzt, kein Meter Schacht gegraben**; BAUKASTEN §4 steht bei 0.
+      Quelle: Morgenbericht 12.12. 06:04.
 - [x] **F-007** (P1) **`/craft` prüft die Ziel-ID nicht: `jungle_planks` wurden aus `mangrove_log` gebaut.**
       `GET /craft?item=minecraft:jungle_planks` → `craft/status {wanted:1, made:3, "3x minecraft:jungle_planks"}`,
       danach RCON-Inventar: `mangrove_log` 3→0, `mangrove_planks` 0→**12**, `jungle_log` unverändert 1.

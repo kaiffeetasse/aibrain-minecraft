@@ -72,6 +72,9 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       rundum, 64 von 64 Zellen aus Dschungelbrettern, Tuer im Sueden steht."
       Werkzeug: `scripts/walls.py` (Ebenen) + `scripts/walls_finish.py` (neu, Stellposition im
       Innenraum je Zelle).
+      **Korrektur 12.12. 06:05 (F-061):** der Ring hat **70** Zellen (3 Ebenen × 24 Randzellen − 2 Türzellen),
+      nicht 64. RCON-Gegenmessung: 58 `jungle_planks`, 4 `glass` (Fenster y65), 3 `diorite`, 2 `cobblestone`,
+      3 `mangrove_planks` (Rest von F-007) — **0 Luft**, Wand also dicht, aber die Zahl „64/64 planks" ist falsch.
       **Die 9 „Offenen" waren zwei Fehler, beide behoben:**
       1. **Zwei Türen steckten in den Wandzellen** `675/64–65/-494` und `676/64–65/-488` (aus dem
          04:47-Lauf, unbemerkt). Ursache: der Client hielt in Hotbar-Slot 0 Dschungelbretter, der

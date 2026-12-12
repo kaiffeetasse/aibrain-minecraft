@@ -2074,3 +2074,27 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link) —
   `aibrain-client-account.path` startet den Dienst selbst; danach: **zwei** Steinspitzhacken craften →
   `portal_access.py --probe` (Exit 0) → 208 Zellen spiralförmig graben → Gang → 10 Quellen füllen → Nische gießen.
+
+## 06:00–06:10 — Morgenbericht: Haus steht dicht, Beet 20/24, Portal 0/20 (F-061/F-062 neu)
+- **Gate:** kein Lock-Konflikt (nur dieser Lauf), `git pull --rebase` sauber; keine Änderung an `main` außer Doku.
+- **Live-Lage, ehrlich (echte Läufe 06:01):** `systemctl status aibrain-client` → **failed seit 11.12. 22:57:49**
+  (Exit 3, `NRestarts=0`), Journal seitdem **leer**; `aibrain-client-account.path` `active (waiting)` (feuert nur bei
+  Dateiänderung) ⇒ kein automatischer Neustart; `curl :18799/state` + `/inventory` → keine Antwort;
+  `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; RCON `list` → **0 Spieler**; `difficulty` Peaceful.
+- **RCON-Bestandsaufnahme (echte Proben, forceload add/remove um jede Region):**
+  **Haus** Ring x674…680 / z−494…−488, y64…66 (Tür ausgenommen) = 70 Zellen: **58 jungle_planks**, 4 `glass`
+  (Fenster y65), 3 `diorite`, 2 `cobblestone`, 3 `mangrove_planks` (Rest von F-007) — **0 Luft**, Dach y67 **49/49**,
+  Tür `677/64–65/−488` **2/2** `jungle_door`. ⇒ Haus steht dicht.
+  **Beet** x675…679 / z−481…−477 y63: `farmland` **20/24**, `wheat` y64 **20/24**, Wasser `677/63/−479` = `water`;
+  die vier Zellen `676/−477`, `678/−478`, `679/−481`, `679/−478` sind `grass_block` (F-057 bestätigt).
+  **Portal** Rahmenebene x639 / y−54…−50 / z−493…−490: `obsidian` **0/20**, Zellen sind `deepslate`;
+  Schachtfuß `647/−54/−493` = `deepslate` (nichts gegraben). ⇒ BAUKASTEN §4 bei 0.
+- **Neu eingetragen:** F-061 (Wand-Belegzahl „64/64" falsch, 70 Zellen / 3 Mangrove), F-062 (RCON kann Blöcke nicht
+  benennen — `data get block` scheitert, Identität nur per Kandidatenliste/Tags). F-057, F-006, F-048, F-025 mit
+  heutiger Gegenmessung ergänzt; **nichts** auf erledigt gesetzt, weil kein Client und kein neuer Blockbeweis
+  für einen Fix vorliegt.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-058 (Steinpicke), F-057, F-061, F-062, F-056/F-050/F-051/F-052,
+  F-045/F-046/F-047, F-017/F-016, F-014. **Kein Baufortschritt** — der Client fehlt.
+- **Was den Morgen freimacht:** einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Code auf
+  https://www.microsoft.com/link) — `aibrain-client-account.path` startet den Dienst selbst; danach Steinpicke
+  craften → `portal_access.py --probe` (Exit 0) → 208 Zellen graben → Gang → 10 Quellen (F-060) → Nische gießen.
