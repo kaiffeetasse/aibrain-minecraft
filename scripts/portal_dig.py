@@ -162,11 +162,13 @@ def tool_plan(cells: int, items: list[dict], tool: str = "minecraft:stone_pickax
         return {"tool": name, "needed": cells, "remaining": None, "enough": True,
                 "limit": None, "pieces": len(stock), "craft": 0,
                 "note": f"kein Nutzungs-Limit fuer {name} bekannt — Rechnung aus"}
-    remaining = sum(max(0, limit - int(i.get("damage") or 0)) for i in stock)
+    remaining = sum(int(i.get("count") or 1) * max(0, limit - int(i.get("damage") or 0))
+                    for i in stock)
     gap = max(0, cells - remaining)
     craft = -(-gap // limit) if gap else 0
     return {"tool": name, "needed": cells, "remaining": remaining,
-            "enough": remaining >= cells, "limit": limit, "pieces": len(stock),
+            "enough": remaining >= cells, "limit": limit,
+            "pieces": sum(int(i.get("count") or 1) for i in stock),
             "craft": craft, "note": ""}
 
 

@@ -171,6 +171,14 @@ class ToolBudgetTest(unittest.TestCase):
         self.assertFalse(plan["enough"])
         self.assertEqual(plan["craft"], 1)
 
+    def test_stueckzahl_zaehlt_nicht_nur_den_ersten_eintrag(self):
+        # F-099: ein Eintrag mit count: 2 sind zwei Pickel (262 Hiebe), nicht einer.
+        items = [{"id": "minecraft:stone_pickaxe", "count": 2, "damage": 0}]
+        plan = portal_dig.tool_plan(239, items)
+        self.assertEqual(plan["remaining"], 262)
+        self.assertEqual(plan["pieces"], 2)
+        self.assertTrue(plan["enough"])
+
     def test_unbekanntes_werkzeug_ist_keine_falsche_grenze(self):
         plan = portal_dig.tool_plan(50, [{"id": "minecraft:netherite_pickaxe", "count": 1, "damage": 0}],
                                     "minecraft:netherite_pickaxe")

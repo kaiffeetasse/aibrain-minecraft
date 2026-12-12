@@ -309,6 +309,10 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > `642/−54/−492`: sie ist Fels, der 60-Zellen-Aufstellraum ist nie gegraben worden.** Also erst Nische graben
 > (`portal_access.py`-Plan, 242 Zellen), dann `--dry-run` → Exit 0, dann `--execute` (ein Kommando für den Ein-Zellen-Guss).
 >
+> **22:55 (F-099) — Werkzeug vorher craften:** `python3 scripts/tool_prep.py --execute` rechnet Hiebe gegen Zellen,
+> prüft Material (3 `cobblestone` + 2 `stick` je Steinpickel) und craftet die fehlenden Stücke am Tisch; ohne genug
+> Werkzeug bleibt `portal_dig.py --execute` bei Exit 5 stehen und verweist auf diese Zeile.
+>
 > **21:34 (F-096) — das Graben ist jetzt ein Kommando:** `python3 scripts/portal_dig.py --execute` arbeitet die 242 Zellen
 > in Plan-Reihenfolge ab, belegt jede mit RCON (`SelectedItem` vor dem Mine, `#minecraft:replaceable` danach), setzt nach
 > Zeitbudget/Absturz in `state/portal-dig.json` fort. Stand 21:34 (Trockenlauf): **3 Luft / 239 fest / 0 Fluid**, Exit 0.

@@ -3066,3 +3066,24 @@ Block mit Exit 5 ab. Echter Lauf 22:33: `portal_dig.py --dry-run` → 242 Zellen
 
 **Offen:** F-048 (Mensch), F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test), F-064/F-063 (Bett: 13 Brücken + Weg),
 F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 22:45–23:00 — Nachtbau-Lauf: Werkzeug-Lücke geschlossen (F-099), Client weiter am Menschen
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → **Exit 7** (kein Prozess), `aibrain-client.service` **failed / Exit 3**,
+`mc_token.py --check` → **ABGELAUFEN (401); refresh_token: NEIN**. Code-Wächter `mclogin-watch` **active** (F-097), Code
+`BBLXUFVC` (bis ~22:47) — **kein Block gesetzt**, keine Bauabnahme/Review, kein Häkchen in BAUKASTEN.
+
+**F-099 (P1, Fix + Trockenlauf, Live-Beweis offen):** `portal_dig --execute` bricht bei zu wenig Werkzeug mit Exit 5 ab
+(„erst 2× stone_pickaxe craften", F-098) — aber nichts hat sie gecraftet; der Morgenlauf wäre dort stehengeblieben. Neu
+**`scripts/tool_prep.py`**: gleiche Hiebe-Rechnung (`portal_dig.tool_plan`), Materialprüfung je Rezept, Craft am Tisch
+(`toolchain.ensure_table` + `/craft`), RCON-Zähler **je Stück**; Exits 0/1/3/5/6. Dabei ein echter Zählfehler gefunden:
+`tool_plan` rechnete Hiebe je **Eintrag** statt je **Stück** (`count: 2` = 131 statt 262) — multipliziert, Test ergänzt.
+Echter Lauf 22:55: `tool_prep.py --dry-run` → „242 Zellen aus Plan + Fortschritt", „Inventar nicht lesbar (F-048) —
+Plan-Bedarf: **2× stone_pickaxe**", Exit 3. Tests `test_tool_prep` **Ran 9 … OK**, `test_portal_dig` **Ran 18 … OK**,
+`check.sh --quick` → `[check] OK`. **Ehrlich:** Craft-Zweig nicht live gelaufen (Client fehlt).
+
+**Mensch-Aktion (eine Minute):** `scripts/login_watch.sh` zeigt den gültigen Code → auf https://www.microsoft.com/link eingeben.
+Danach schreibt `ms_login.py` den `refresh_token`, `aibrain-client-account.path` startet den Client selbst (22:16 belegt).
+
+**Offen:** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test),
+F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.

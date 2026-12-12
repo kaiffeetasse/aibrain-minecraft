@@ -40,6 +40,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-099** (P1) **`portal_dig --execute` verlangt N× `stone_pickaxe` und bricht sonst mit Exit 5 ab (F-098) — aber kein Skript hat sie gecraftet: der Morgenlauf wäre an genau dieser Zeile stehengeblieben. Und `tool_plan` zählte einen Inventar-Eintrag `count: 2` als *ein* Stück.**
+      Befund 12.12. 22:52 (Code + Test, Client aus — F-048): `grep -n "stone_pickaxe" scripts/*.py` → nur `portal_dig` (Rechnung)
+      und `toolchain` (nur Holz-Stufe); `tool_plan` rechnete `limit − damage` je **Eintrag** ohne `count`, ein Stack aus 2 Pickeln
+      ergab damit **131 statt 262** Hiebe — im Test aufgefallen (`Ran 9`, 1 rot), nicht live, weil kein Client.
+      **Fix 22:54:** (a) `portal_dig.tool_plan` multipliziert mit `count`, `pieces` summiert `count`; neuer Test
+      `test_stueckzahl_zaehlt_nicht_nur_den_ersten_eintrag`. (b) neu **`scripts/tool_prep.py`**: rechnet denselben Bedarf
+      (`portal_dig.tool_plan`, eine Wahrheit), prüft das Rezept-Material (Stein: 3 `cobblestone` + 2 `stick` je Stück, Holz: 3 `*_planks` + 2 `stick`),
+      craftet die fehlenden Stücke am Tisch (`toolchain.ensure_table` + `/craft`, ein Stück je Aufruf) und belegt **jedes** Stück per
+      RCON-Inventar. Exit 0 = genug/gecraftet, 1 = Rezept unbekannt, 3 = Client fehlt (F-048), 5 = Material fehlt (mit Zahl),
+      6 = Craft gemeldet, Inventar zählt nicht hoch (Desync, F-015-Klasse). Ohne `--cells` nimmt es Planlänge − Fortschritt aus
+      `state/portal-dig.json` (Obergrenze, Luft zählt mit — lieber ein Pickel zu viel als mitten im Schacht ohne).
+      **Belege (echte Läufe 22:55):** `python3 scripts/tool_prep.py --dry-run --json state/tool-prep-2026-12-12-2255.json` →
+      „Zellen aus Plan + Fortschritt: **242** (Obergrenze, Luft zaehlt mit)", „Inventar nicht lesbar (Spieler nicht auf dem Server,
+      F-048) — Plan-Bedarf: 242 Zellen, **2× stone_pickaxe** craften", **Exit 3**; `test_tool_prep` **Ran 9 … OK**,
+      `test_portal_dig` **Ran 18 … OK**, `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** der Craft-Zweig (`ensure_table` → `/craft` → RCON-Zähler) ist **nicht** live gelaufen (Client fehlt); belegt sind
+      Rechnung, Materialprüfung, Offline-Zweig und dass Exit 5 nicht mehr die letzte Zeile des Grab-Ausführers ist. Kein Block gesetzt.
+      Quelle: Nachtbau 12.12. 22:56.
+
 - [ ] **F-098** (P1) **Der Grab-Ausführer `portal_dig.py` kannte keinen Werkzeug-Vorrat: er stoppte erst, *nachdem* der Pickel bei Schaden ≥120 angekommen war — für die 239 Zellen braucht es aber ≥262 Hiebe (2 frische Steinpickel), sonst steht der Bot mitten im Schacht ohne Hacke (F-058).**
       Befund 12.12. 22:31 (Code-Lesen, Client aus — F-048): `mine_cell` prüft vor jedem `/mine` das Hand-Item,
       die Lauf-Schleife bricht erst bei `damage >= args.max_switch_damage` (Default 120) ab; **vor** dem ersten

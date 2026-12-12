@@ -1,0 +1,29 @@
+{
+ "cells": 242,
+ "inventory": null,
+ "plan": {
+  "tool": "stone_pickaxe",
+  "cells": 242,
+  "hits_remaining": 0,
+  "limit": 131,
+  "craft": 2,
+  "ok": false,
+  "missing": {
+   "cobblestone": {
+    "need": 6,
+    "have": 0,
+    "short": 6
+   },
+   "stick": {
+    "need": 4,
+    "have": 0,
+    "short": 4
+   }
+  },
+  "recipe": {
+   "cobblestone": 3,
+   "stick": 2
+  },
+  "note": ""
+ }
+}
