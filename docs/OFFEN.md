@@ -40,7 +40,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
+- [x] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
       Befund 12.12. 06:05 (RCON, Cron-Kontext, kein Client): Ring x674…680 / z−494…−488, y64…66, Tür
       `677/64–65/−488` ausgenommen = **70 Zellen**. Ergebnis: **58** `jungle_planks`, **4** `glass`
       (`674/65/−490`, `676/65/−488`, `677/65/−494`, `680/65/−490` = Fenster), **3** `diorite`
@@ -50,8 +50,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis:** `execute if block 680 64 -493 minecraft:jungle_planks` → *Test failed*,
       `… minecraft:mangrove_planks` → *Test passed*, `… #minecraft:planks` → *Test passed*;
       Raster über alle 70 Zellen (Skript-Ausgabe 58/70 planks, 70/70 fest). Quelle: Morgenbericht 12.12. 06:05.
+      **Erledigt 12.12. 06:30 — Zahl an der Quelle korrigiert und mit einem Kommando nachgemessen:**
+      `python3 scripts/block_probe.py --at <70 Ring-Zellen>` (neues F-062-Werkzeug, eine RCON-Verbindung, 26 s)
+      → **58 `jungle_planks` / 4 `glass` / 3 `diorite` / 2 `cobblestone` / 3 `mangrove_planks`, 0 `air`,
+      0 unbekannte Zellen, 0 Fehler, Exit 0** — deckungsgleich mit der 06:05-Messung, aber namentlich statt per
+      Kandidatenliste. `docs/BAUKASTEN.md` §2 trägt jetzt diese Zahl (die „64/64 planks" ist ersetzt).
+      **Ehrlich:** nur Dokumentation/Beweisführung korrigiert, kein Block gesetzt — das Haus war und bleibt dicht;
+      die 12 Fremdzellen sind F-033/F-035 (diorite, cobblestone) und F-007 (mangrove), P2-Politur bei nächstem Holz.
+      Quelle: Nachtbau 12.12. 06:30.
 
-- [ ] **F-062** (P2) **RCON kann einen Block nicht benennen — `data get block` scheitert an jedem Nicht-Block-Entity; Identität nur per Kandidatenliste/Tags.**
+- [x] **F-062** (P2) **RCON kann einen Block nicht benennen — `data get block` scheitert an jedem Nicht-Block-Entity; Identität nur per Kandidatenliste/Tags.**
       Befund 12.12. 06:10: `data get block 639 -54 -491` → „The target block is not a block entity"
       (gleiche Antwort für deepslate, air, farmland — also nutzlos für Messungen). Die drei Mangrove-Zellen
       aus F-061 wurden erst im **dritten** Kandidaten-Durchgang benannt (`#minecraft:planks`-Tag als Krücke).
@@ -60,6 +68,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** sobald der Client läuft `GET /block?x=&y=&z=` als Standard nutzen; für Client-lose Läufe
       eine Tag-Kaskade (`#minecraft:planks` → Holzart, `#minecraft:base_stone_overworld` → Steinart) in
       `scripts/block_probe.py` festschreiben. Quelle: Morgenbericht 12.12. 06:10.
+      **Erledigt 12.12. 06:30 — `scripts/block_probe.py --at x,y,z` (und `--box`) benennt Blöcke über RCON, ohne Client.**
+      Kaskade: `air`/`cave_air`/`void_air` → `water`/`lava` (+`level=0..8`) → 18 Tags
+      (`#minecraft:planks`, `logs`, `leaves`, `base_stone_overworld`, `dirt`, `sand`, `crops`, `saplings`,
+      `small_flowers`, `wool`, `impermeable`, `stairs`, `slabs`, `fences`, `walls`, `doors`, `trapdoors`, `signs`)
+      → Mitgliederliste → `EXPLICIT`-Liste (61 tag-lose Blöcke). **Ein Prädikat = ein RCON-Roundtrip**
+      (`execute if block … run time query gametime`; Treffer = Zeit-Text, kein Treffer = leere Antwort) ⇒ 0,4 s je Zelle.
+      **Ein unbekannter Tag/Block wird als `errors` gemeldet, nie als „kein Treffer"** — genau die F-062-Falle.
+      **Belege (echte RCON-Läufe 06:21–06:29):** 8 Kontrollzellen → `mangrove_planks` (Tag planks), `glass`
+      (impermeable), `diorite` (base_stone_overworld), `cobblestone` (explicit), `water level=0` (fluid),
+      `wheat` (crops), `jungle_leaves` (leaves), `farmland` (explicit), 0 Fehler, Exit 0;
+      **Ring-Raster 70 Zellen in 26 s**: 58 `jungle_planks`, 4 `glass`, 3 `diorite`, 2 `cobblestone`,
+      3 `mangrove_planks`, **0 unbekannt, 0 Fehler** — dieselben 12 Fremdzellen, die F-061 vorher nur per
+      Kandidatenraten gefunden hatte, jetzt in einem Aufruf. 7 Unit-Tests (`test_block_probe.py`: Kaskade,
+      Air-Kurzschluss, Wasser-Level, unbekannter Tag wird gemeldet statt verschluckt, Explicit-Fallback,
+      Box-Zählung, Argumentprüfung) grün; `./scripts/check.sh --quick` → `[check] OK`.
+      **Nebenbefund gefixt:** das Skript las nur `AIBRAIN_RCON_PASSWORD`, das Secrets-File setzt
+      `AIBRAIN_MC_RCON_PASSWORD` → jeder Aufruf endete mit `RCON authentication failed`; jetzt über `rcon.env(...)`.
+      Quelle: Nachtbau 12.12. 06:30.
 
 - [x] **F-059** (P1) **Der Abstieg zum Portal-Guss ist nicht durchgehend Fels: 17 von 208 Plan-Zellen sind schon Luft, 6 Auflagen fehlen — der Beleg „783/783 fest" (00:22) ist widerlegt, das Profil-Werkzeug war blind.**
       Befund 12.12. 05:30 (RCON, echte Läufe, neues Werkzeug `scripts/portal_access.py --probe`, 4 Unit-Tests):

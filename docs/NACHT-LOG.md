@@ -2098,3 +2098,21 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Code auf
   https://www.microsoft.com/link) — `aibrain-client-account.path` startet den Dienst selbst; danach Steinpicke
   craften → `portal_access.py --probe` (Exit 0) → 208 Zellen graben → Gang → 10 Quellen (F-060) → Nische gießen.
+
+## 06:15–06:40 — Client-los: RCON lernt Blöcke benennen (F-062), Wandzahl belegt (F-061)
+- **Live-Lage unverändert (echte Läufe 06:16):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` → keine Antwort (Exit 7);
+  RCON `list` → **0 Spieler**, `difficulty` → Peaceful. ⇒ **kein Bauen möglich** (F-048 P0, Mensch).
+- **Statt Leerlauf die Messlücke geschlossen (F-062, P2):** `scripts/block_probe.py` benennt Blöcke jetzt über
+  `--at x,y,z` / `--box` per Tag-Kaskade (air → Fluid+level → 18 Tags → 61 explizite Blöcke), ein Prädikat =
+  ein RCON-Roundtrip. Ein abgelehnter Tag kommt als `errors` zurück, nicht als „kein Treffer".
+  Belege: 8 Kontrollzellen namentlich richtig (jungle_leaves, farmland, glass, diorite, cobblestone, water level=0 …),
+  0 Fehler; 7 Unit-Tests grün; `check.sh --quick` → OK.
+- **F-061 nachgemessen und an der Quelle korrigiert:** Ring x674…680 / z−494…−488, y64…66 (Tür aus) = **70 Zellen**
+  → **58 `jungle_planks`**, 4 `glass`, 3 `diorite`, 2 `cobblestone`, 3 `mangrove_planks`, **0 Luft** in 26 s.
+  BAUKASTEN §2 trägt diese Zahl jetzt; die Behauptung „64/64 planks" ist ersetzt.
+- **Ehrlich:** kein Block gesetzt, kein Häkchen an BAUKASTEN-Punkten, kein Portal-Fortschritt. Offen bleiben
+  F-048 (P0, Mensch), F-058 (2 Steinpicke), F-057, F-056/F-050/F-051/F-052, F-045/F-046/F-047, F-017/F-016, F-014.
+- **Was den Morgen freimacht:** einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Code auf
+  https://www.microsoft.com/link) — der `.path`-Watcher startet den Client; danach 2× Steinpicke → `portal_access.py --probe`
+  → 208 Zellen → Gang → 10 Quellen → Nische gießen.

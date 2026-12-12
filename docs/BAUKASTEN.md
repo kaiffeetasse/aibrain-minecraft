@@ -89,6 +89,12 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `/place` meldet jetzt zusätzlich, welcher Block tatsächlich in der Zelle steht.
       **Gelernt:** `/inventory` und Client-Inventar können lügen; nach Inventar-Desync hilft
       Dienst-Restart (voller Sync) oder ein akzeptierter Container-Klick.
+      **Korrektur 12.12. 06:30 (F-061/F-062, ein Kommando statt Kandidatenraten):** der Ring ist mit
+      `scripts/block_probe.py --at <70 Zellen>` **namentlich** gemessen — **58 `jungle_planks`, 4 `glass`
+      (Fenster y65: `674/65/-490`, `676/65/-488`, `677/65/-494`, `680/65/-490`), 3 `diorite`
+      (`676/64/-488`, `680/64-65/-491`), 2 `cobblestone` (`679/64-65/-494`), 3 `mangrove_planks`
+      (`680/64-65/-493`, `680/64/-490`), 0 `air`, 0 Fehler.** Die Zahl „64/64 Wandzellen planks" ist damit
+      endgültig ersetzt (70 Zellen, 12 fremdes Material aus F-033/F-035/F-007); die Wand ist **dicht**.
 
 - [x] Dach flach aus Planks (oder Treppen), Lücke für Eingang
       **06:52 FERTIG, 49/49 per RCON belegt:** alle Zellen x674…680 / z−494…−488 auf y67

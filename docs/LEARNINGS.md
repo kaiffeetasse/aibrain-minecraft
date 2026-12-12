@@ -2094,3 +2094,10 @@ ROT (Exit 1), nur die Startebenen gelten als offen; sonst rutscht genau der Höh
 208 Grabzellen geplant, aber nur *eine* neue Stone-Pickaxe vorgesehen: Vanilla hält 131 Nutzungen, also
 fehlt die zweite Picke mitten im Schacht. Regel: vor jedem Grabplan `Zellen / Haltbarkeit` rechnen und die
 Anzahl der Werkzeuge + Material (Sticks/Cobblestone) in den Plan schreiben, nicht „Werkzeug ist craftbar".
+
+## 2026-12-12 · Blöcke benennen: Tag zuerst, und ein unbekannter Tag ist ein Fehler
+`data get block` kann nur Block-Entities lesen — für Identität per RCON ist die Kaskade `air` → Fluid+`level`
+→ engster Tag (`#minecraft:planks`, `base_stone_overworld`, `crops`, `impermeable` …) → Mitgliederliste richtig
+(`scripts/block_probe.py --at/--box`, 0,4 s je Zelle). Zweite Regel: ein **abgelehntes** Prädikat
+(`Unknown block tag …`) muss als Fehler zurückkommen, nicht als „kein Treffer" — sonst liest ein Tippfehler
+sich wie Luft, und ein Raster meldet lauter Unbekanntes als Fakten.
