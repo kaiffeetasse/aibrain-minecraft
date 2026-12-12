@@ -2612,3 +2612,20 @@ Vorschlag (`--y-above …`, `--time-budget …`). Belege (echte Läufe, Client a
 **Neu offen: F-087** (P1) — die reale Rate war **1,21 s/Zelle** statt 0,72 (9 m 52 s für 490 Zellen); die Budget-Rechnung
 braucht eine Stichprobe je Lauf statt eines festen Faktors. **Unverändert offen:** F-048 (Client/Token), F-053 (ms_login),
 F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen), F-058/F-056/F-051/F-052 (Abstieg/Guss/Portal).
+
+## 18:01–18:15 — Client weiter aus (25 h), F-087 erledigt: Review-Rate wird je Lauf gemessen statt geschätzt
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show` → **failed**/Exit 3/`NRestarts=0`;
+`/state` + `/inventory` keine Antwort; RCON `list` → 0 Spieler, `difficulty` → Peaceful ⇒ **kein Bauen** (F-048, Mensch: `ms_login.py`).
+
+**F-087 erledigt (P1).** `task_review.py --rcon` misst vor dem Raster eine echte Stichprobe (`sample_rate`/`measure_rate` über denselben
+`block_probe.identify`-Pfad, erster Befehl als Aufwärmen nicht mitgemessen, Rate auf 0,2–3,0 s geklemmt, Stichprobenzeit vom Budget abgezogen);
+`COST_SECONDS` ist mit **1,2** nur noch Default. Belege (echte Läufe, Client aus): Haus `--y-above 3 --time-budget 400` → **„Rate: 0,85 s/Zelle
+gemessen (Stichprobe 6 Zellen in 5,1 s)"**, dann „490 Zellen ≈ 416 s … Review NICHT durchgeführt" → **Exit 4 nach 6 s, keine Zelle gelesen**;
+1-Zellen-Box `--time-budget 60 --json` → Stichprobe **5 Zellen / 12,3 s = 2,45 s/Zelle**, 9 Zellen vollständig gelesen, JSON
+`rate_seconds_per_cell 2.452 / max_cells 19`, **Exit 1**; vor dem Ring-Fix maß dieselbe Box 1 Zelle = 5,24 s („geklemmt auf 3.00") —
+eine Einzelzelle ist keine Rate. Tests `Ran 18 tests … OK`, `check.sh --quick` → `[check] OK`.
+
+**Ehrlich:** kein Block gesetzt. Die Stichprobe ist eine Schätzung (Luft billig, Möbel teuer, Eckzellen eher teuer = sichere Richtung);
+der Haus-Review bleibt mit 490 Zellen ≈ 7–10 min über dem 420-s-Kommandolimit. **Unverändert offen:** F-048/F-053 (Client/Token, Mensch),
+F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen), F-058/F-056/F-051/F-052 (Abstieg/Guss/Portal), F-014/F-009/F-010 (Innenausbau/Glas).

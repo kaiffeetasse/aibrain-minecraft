@@ -20,6 +20,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -34,11 +35,15 @@ BUILT = ("planks", "cobblestone", "stone_bricks", "glass", "glass_pane", "bricks
 FURNITURE = ("crafting_table", "chest", "trapped_chest", "barrel", "furnace",
              "blast_furnace", "smoker", "anvil", "bookshelf")
 MAX_CELLS = 48
-# Gemessen 12.12. über RCON/Tailnet: 0,65 s/Zelle (block_probe, 20 Zellen) und
-# 0,72 s/Zelle (bauabnahme, 245 Zellen) — die früheren 0,33–0,5 s waren zu
-# optimistisch, zwei Läufe liefen damit ins Kommando-Limit (F-085). Schätzung
-# nimmt den gemessenen oberen Wert.
-COST_SECONDS = 0.72
+# Gemessen 12.12. über RCON/Tailnet: 0,65 s/Zelle (block_probe, 20 Zellen),
+# 0,72 s/Zelle (bauabnahme, 245 Zellen) und 1,21 s/Zelle (Haus-Review, 490
+# Zellen) — die Rate ist keine Konstante (F-087). Deshalb misst jeder --rcon-Lauf
+# vorher eine Stichprobe; COST_SECONDS ist nur noch der konservative Default,
+# wenn keine Stichprobe möglich ist.
+COST_SECONDS = 1.2
+MIN_COST_SECONDS = 0.2
+MAX_COST_SECONDS = 3.0
+SAMPLE_CELLS = 6
 
 
 
@@ -239,6 +244,86 @@ def plan_raster(x1: int, z1: int, x2: int, z2: int, ry: int, ry2: int,
     return 0, w, h, d, w * d * h, True
 
 
+def budget_cells(time_budget: int, rate: float, sample_seconds: float = 0.0) -> int:
+    """Zellen, die in `time_budget` passen — abzüglich der schon verbrauchten Stichprobe.
+
+    F-087: gerechnet wird mit der **gemessenen** Rate des Laufs; die Stichprobe
+    selbst kostet Zeit und darf das Budget nicht sprengen.
+    """
+    usable = max(1, time_budget - int(round(sample_seconds)))
+    return max(1, int(usable / rate))
+
+
+def clamp_rate(rate: float, low: float = MIN_COST_SECONDS, high: float = MAX_COST_SECONDS) -> float:
+    """Messwerte auf einen plausiblen Bereich klemmen — eine 0,01 s/Zelle wäre ein Messfehler."""
+    return max(low, min(high, rate))
+
+
+def sample_positions(box_args: list[int], count: int = SAMPLE_CELLS) -> list[tuple[int, int, int]]:
+    """Bis zu `count` echte Zellen aus der Box für die Ratenmessung (Ecken + Mitte).
+
+    Die Stichprobe muss denselben Lesepfad benutzen wie das spätere Raster
+    (`block_probe.identify`, Tag-Kaskade) — nur dann ist ihre Rate übertragbar.
+    """
+    x1, y1, z1, x2, y2, z2 = box_args
+    if count <= 0:
+        return []
+    xm, ym, zm = (x1 + x2) // 2, (y1 + y2) // 2, (z1 + z2) // 2
+    candidates = [
+        (x1, y1, z1), (x2, y2, z2), (x1, y2, z2), (x2, y1, z1),
+        (xm, ym, zm), (x1, ym, z2), (x2, ym, z1),
+        # Ring um die Box: eine 1-Zellen-Box hat sonst nur eine Messzelle, und
+        # ein einzelner Wert (inkl. Verbindungsaufbau) ist keine Rate (F-087).
+        (x1 - 1, ym, z1), (x2 + 1, ym, z2), (xm, ym, z1 - 1), (xm, ym, z2 + 1),
+    ]
+    picked: list[tuple[int, int, int]] = []
+    for cell in candidates:
+        if cell not in picked:
+            picked.append(cell)
+        if len(picked) >= count:
+            break
+    return picked
+
+
+def sample_rate(positions: list[tuple[int, int, int]], probe_fn, clock=time.monotonic) -> tuple[float, int, float]:
+    """Misst Sekunden je Zelle an `positions` über `probe_fn` (testbar ohne RCON).
+
+    Gibt (rate, zellen, gesamtsekunden) zurück. F-087: die Rate ist keine
+    Konstante (0,65 / 0,72 / 1,21 s gemessen), also wird sie je Lauf gemessen
+    statt aus einem festen Faktor gerechnet.
+    """
+    if not positions:
+        return COST_SECONDS, 0, 0.0
+    start = clock()
+    for pos in positions:
+        probe_fn(pos)
+    elapsed = max(0.0, clock() - start)
+    return elapsed / len(positions), len(positions), elapsed
+
+
+def measure_rate(conn: dict, positions: list[tuple[int, int, int]]) -> tuple[float, int, float] | None:
+    """Echte RCON-Stichprobe: eine Verbindung, dieselbe `identify`-Kaskade wie das Raster."""
+    if not positions:
+        return None
+    import block_probe as bp  # gleicher Ordner
+
+    session = None
+    try:
+        session = bp.Session(conn["host"], conn["port"], conn["password"])
+        if len(positions) > 1:
+            # Aufwärmen: der erste Befehl auf einer frischen Verbindung trägt den
+            # Handshake — er wird nicht mitgemessen (F-087, sonst 5 s/Zelle bei n=1).
+            bp.identify(session, tuple(positions[0]))
+        return sample_rate(positions, lambda pos: bp.identify(session, tuple(pos)))
+    except (OSError, PermissionError) as exc:
+        print(f"Warnung: Raten-Stichprobe fehlgeschlagen ({exc}) — Schätzung mit Default "
+              f"{COST_SECONDS:.2f} s/Zelle.", file=sys.stderr)
+        return None
+    finally:
+        if session is not None:
+            session.close()
+
+
 def open_findings(path: str, box_args: list[int]) -> list[str]:
     """Offene Einträge aus docs/OFFEN.md, deren Koordinaten im geprüften Bereich liegen."""
     if not os.path.exists(path):
@@ -277,6 +362,8 @@ def main() -> int:
                              "(Default: aus --time-budget / %.2f s je Zelle)" % COST_SECONDS)
     parser.add_argument("--time-budget", type=int, default=420,
                         help="Sekunden, die der RCON-Lauf höchstens dauern darf (Default: %(default)s)")
+    parser.add_argument("--sample-cells", type=int, default=SAMPLE_CELLS,
+                        help="Zellen für die Raten-Stichprobe vor dem Raster (Default: %(default)s, 0 = keine)")
     parser.add_argument("--y-below", type=int, default=2,
                         help="y-Ebenen unter der Box im Umgebungs-Raster (Default: %(default)s)")
     parser.add_argument("--y-above", type=int, default=6,
@@ -303,9 +390,22 @@ def main() -> int:
                                                   default="aibrain-test"),
         }
     max_cells = args.max_cells
+    # F-087: die Rate ist je Lauf verschieden (0,65 / 0,72 / 1,21 s/Zelle) — vor
+    # dem Raster an wenigen echten Zellen messen und mit DIESER Rate rechnen.
+    rate, rate_label, sample_seconds = COST_SECONDS, f"Default {COST_SECONDS:.2f}", 0.0
+    if conn and args.sample_cells > 0:
+        measured = measure_rate(conn, sample_positions([x1, y1, z1, x2, y2, z2], args.sample_cells))
+        if measured is not None:
+            raw_rate, n, sample_seconds = measured
+            rate = clamp_rate(raw_rate)
+            rate_label = f"Stichprobe {n} Zellen in {sample_seconds:.1f} s"
+            clamped = "" if rate == raw_rate else f", geklemmt auf {rate:.2f}"
+            print(f"Rate: {raw_rate:.2f} s/Zelle gemessen ({rate_label}{clamped}; "
+                  f"Default {COST_SECONDS:.2f}).", file=sys.stderr)
     if conn and max_cells is None:
-        # Budget aus der verfügbaren Zeit statt aus einer festen 600 (F-085).
-        max_cells = max(1, int(args.time_budget / COST_SECONDS))
+        # Budget aus der verfügbaren Zeit statt aus einer festen 600 (F-085);
+        # die Stichprobe ist schon verbraucht, also von der Restzeit abziehen.
+        max_cells = budget_cells(args.time_budget, rate, sample_seconds)
 
     if args.only_build:
         structure = run_structure([x1, y1, z1, x2, y2, z2], conn)
@@ -339,14 +439,17 @@ def main() -> int:
               f"Mehr Umkreis: --y-above {max(0, args.y_above - 3)}/--y-below {args.y_below} "
               f"oder --time-budget {args.time_budget + 120}.", file=sys.stderr)
     if conn:
-        need = cells * COST_SECONDS
+        need = cells * rate
         print(f"RCON-Raster {rw}×{rh}×{rd} = {cells} Zellen ≈ {need:.0f} s "
-              f"(gemessen {COST_SECONDS:.2f} s/Zelle), Zeitbudget {args.time_budget} s …",
+              f"({rate:.2f} s/Zelle, {rate_label}, Stichprobe {sample_seconds:.0f} s), "
+              f"Zeitbudget {args.time_budget} s …",
               file=sys.stderr)
-        if need > args.time_budget:
+        if need + sample_seconds > args.time_budget:
             # Nicht blind ins Kommando-Limit laufen (F-085): laut sagen und raus.
-            print(f"FEHLER: {cells} Zellen brauchen ≈ {need:.0f} s, das Zeitbudget ist {args.time_budget} s. "
-                  f"Review NICHT durchgeführt. Enger: --time-budget {int(need) + 30}, kleinerer --radius, "
+            print(f"FEHLER: {cells} Zellen brauchen ≈ {need:.0f} s bei {rate:.2f} s/Zelle "
+                  f"({rate_label}), das Zeitbudget ist {args.time_budget} s (Stichprobe "
+                  f"{sample_seconds:.0f} s schon verbraucht). Review NICHT durchgeführt. Enger: "
+                  f"--time-budget {int(need + sample_seconds) + 30}, kleinerer --radius, "
                   f"kleinere Box oder --only-build (nur Bau).", file=sys.stderr)
             return 4
     rx, rz = x1 - pad, z1 - pad
@@ -375,6 +478,9 @@ def main() -> int:
             "furniture_outside": outdoor_furniture,
             "unknown": unknown, "radius_used": pad, "radius_wanted": wanted,
             "cells": cells, "budget_exceeded": over_budget,
+            "max_cells": max_cells,
+            "rate_seconds_per_cell": round(rate, 3), "rate_source": rate_label,
+            "sample_seconds": round(sample_seconds, 2),
             "y_below": args.y_below, "y_above": args.y_above, "y_levels": ry2 - ry + 1,
             "open_findings": findings,
         }, ensure_ascii=False, indent=2))

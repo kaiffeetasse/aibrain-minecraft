@@ -51,11 +51,51 @@ class PlanRasterTest(unittest.TestCase):
             self.assertEqual(over, cells > budget)
 
     def test_house_fits_into_a_time_budget_of_ten_minutes(self):
-        # 637 Zellen × 0,72 s = 459 s → bei --time-budget 600 muss 637 passen,
-        # bei 420 nicht (dann sagt der Lauf es laut statt ins Limit zu laufen).
-        self.assertEqual(task_review.COST_SECONDS, 0.72)
-        self.assertFalse(int(600 / task_review.COST_SECONDS) < 637)
-        self.assertTrue(int(420 / task_review.COST_SECONDS) < 637)
+        # 637 Zellen: mit dem alten 0,72-Faktor 459 s, mit dem konservativen
+        # Default 1,2 (F-087) 764 s. Der Default verspricht das Haus also NICHT
+        # mehr in 600 s — die Stichprobe des Laufs entscheidet mit der echten Rate.
+        self.assertEqual(task_review.COST_SECONDS, 1.2)
+        self.assertEqual(task_review.budget_cells(600, task_review.COST_SECONDS), 500)
+        self.assertLess(task_review.budget_cells(600, task_review.COST_SECONDS), 637)
+
+
+class RateSampleTest(unittest.TestCase):
+    """F-087: die Rate wird je Lauf an ≤10 echten Zellen gemessen, nicht geraten."""
+
+    def test_sample_rate_counts_seconds_per_cell(self):
+        ticks = iter([100.0, 107.2])  # 6 Zellen in 7,2 s
+        clock = lambda: next(ticks)
+        rate, cells, seconds = task_review.sample_rate(
+            [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0), (5, 0, 0)],
+            lambda pos: None, clock=clock)
+        self.assertEqual(cells, 6)
+        self.assertAlmostEqual(seconds, 7.2)
+        self.assertAlmostEqual(rate, 1.2)
+
+    def test_empty_sample_falls_back_to_the_conservative_default(self):
+        rate, cells, seconds = task_review.sample_rate([], lambda pos: None)
+        self.assertEqual((rate, cells, seconds), (task_review.COST_SECONDS, 0, 0.0))
+
+    def test_measured_rate_is_clamped_to_a_plausible_band(self):
+        self.assertEqual(task_review.clamp_rate(0.001), task_review.MIN_COST_SECONDS)
+        self.assertEqual(task_review.clamp_rate(60.0), task_review.MAX_COST_SECONDS)
+        self.assertAlmostEqual(task_review.clamp_rate(1.21), 1.21)
+
+    def test_sample_positions_stay_inside_the_box_and_are_limited(self):
+        box = [674, 63, -494, 680, 67, -488]
+        cells = task_review.sample_positions(box, 6)
+        self.assertEqual(len(cells), 6)
+        self.assertEqual(len(set(cells)), 6)
+        for x, y, z in cells:
+            self.assertTrue(674 <= x <= 680 and 63 <= y <= 67 and -494 <= z <= -488)
+        self.assertEqual(task_review.sample_positions(box, 0), [])
+
+    def test_budget_uses_the_measured_rate_and_pays_for_the_sample(self):
+        # 400 s Budget, 16 s Stichprobe, gemessen 0,72 s/Zelle ⇒ 533 Zellen
+        self.assertEqual(task_review.budget_cells(400, 0.72, 16), 533)
+        # derselbe Lauf mit gemessenen 1,21 s/Zelle ⇒ 317 Zellen (Haus-Review 490 passt nicht)
+        self.assertEqual(task_review.budget_cells(400, 1.21, 16), 317)
+        self.assertGreaterEqual(task_review.budget_cells(5, 1.2), 1)
 
 
 class YWindowTest(unittest.TestCase):
@@ -74,8 +114,9 @@ class YWindowTest(unittest.TestCase):
 
     def test_smaller_y_window_can_buy_a_radius(self):
         # Die eigentliche Beschwerde aus F-086: mit 10 Ebenen passt Umkreis 1
-        # ins 600-s-Budget (810 Zellen), mit 13 Ebenen nicht (1053).
-        budget = int(600 / task_review.COST_SECONDS)  # 833 Zellen
+        # ins Budget, mit 13 Ebenen nicht (1200 s Budget: 637 passt knapp, 810
+        # passt mit pad 1 nur bei flacherem Fenster).
+        budget = task_review.budget_cells(1200, task_review.COST_SECONDS)  # 1000 Zellen
         ry, ry2, _ = task_review.y_window(63, 67, below=2, above=3)
         pad_old, _, _, _, cells_old, _ = task_review.plan_raster(
             674, -494, 680, -488, 61, 73, 10, budget)

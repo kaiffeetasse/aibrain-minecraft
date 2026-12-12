@@ -74,7 +74,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** Werkzeug + Review belegt, **kein Block gesetzt** — der rote Punkt (Bett) ist F-063 und braucht den Client (F-048).
       Neue Grenze als **F-086** notiert (Umkreis 0 bei pad 0). Quelle: Nachtbau 12.12. 17:31.
 
-- [ ] **F-087** (P1) **Die gemessene RCON-Rate ist keine Konstante: derselbe Lesepfad brauchte im Haus-Review 1,21 s/Zelle statt 0,72 — die Zeitschätzung schützt nur nach oben, nicht nach unten (Lauf 10 min statt 6).**
+- [x] **F-087** (P1) **Die gemessene RCON-Rate ist keine Konstante: derselbe Lesepfad brauchte im Haus-Review 1,21 s/Zelle statt 0,72 — die Zeitschätzung schützt nur nach oben, nicht nach unten (Lauf 10 min statt 6).**
       Befund 12.12. 17:47–17:57 (echter Lauf, Client aus):
       `time python3 scripts/task_review.py --box 674 63 -494 680 67 -488 --rcon --y-above 3 --time-budget 400`
       → **490 Zellen (7×10×7), Laufzeit 9 m 52 s = 1,21 s/Zelle** (Schätzung sagte 353 s). Die Prüfung selbst
@@ -86,6 +86,28 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       der **gemessenen** Rate; parallel dazu `COST_SECONDS` als konservativen Default auf 1,2 setzen.
       **Beweis:** Lauf mit `--time-budget N` bricht ab oder passt, wenn die Stichprobe 1,2 s/Zelle zeigt.
       Quelle: Nachtbau 12.12. 17:57.
+      **Erledigt 12.12. 18:12 — `task_review --rcon` misst die Rate jetzt vor jedem Raster an einer echten Stichprobe; `COST_SECONDS` ist mit **1,2** nur noch der konservative Default.**
+      Neu in `scripts/task_review.py`: `sample_positions()` (bis zu 6 Zellen aus der Box, bei kleinen Boxen Ringzellen daneben), `sample_rate()`
+      (Sekunden je Zelle, testbar über injizierte Uhr), `measure_rate()` (eine `block_probe.Session`, **identischer Lesepfad** `identify` wie das Raster,
+      erster Befehl als Aufwärmen **nicht** mitgemessen), `clamp_rate()` (0,2–3,0 s/Zelle, damit ein Ausreißer keine Fantasie-Budgets erzeugt),
+      `budget_cells()` (Zellen = (Zeitbudget − Stichprobendauer) / **gemessene** Rate); CLI `--sample-cells N` (Default 6, 0 = keine).
+      Das Budget, die Schätzung, die Exit-4-Meldung und das JSON (`rate_seconds_per_cell`, `rate_source`, `sample_seconds`, `max_cells`) tragen
+      die gemessene Rate, nicht mehr den festen Faktor.
+      **Belege (echte Läufe 12.12. 18:0x, Client aus, RCON über Tailnet):** (1) **Stichprobe wirkt:** `task_review.py --box 674 63 -494 680 67 -488
+      --rcon --y-above 3 --time-budget 400` → „**Rate: 0,85 s/Zelle gemessen (Stichprobe 6 Zellen in 5,1 s)**", danach „490 Zellen ≈ 416 s …
+      Zeitbudget 400 s … **Review NICHT durchgeführt**", **Exit 4, keine Zelle gelesen, Laufzeit 6 s** (vorher mit festem 0,72 hätte der Lauf
+      gestartet und wäre 7 min gelaufen). (2) **Kleiner Lauf bis zum Ende:** `--box 677 64 -493 677 64 -493 --rcon --time-budget 60 --json`
+      → Stichprobe **5 Zellen / 12,3 s = 2,45 s/Zelle** (Ringzellen, weil die 1-Zellen-Box nur eine Messzelle hat), `9 Zellen ≈ 22 s`,
+      vollständig gelesen, JSON `"rate_seconds_per_cell": 2.452, "rate_source": "Stichprobe 5 Zellen in 12.3 s", "max_cells": 19`, **Exit 1**
+      (erwartete Mängel der 1-Zellen-Box). (3) **Klemmung:** derselbe 1-Zellen-Lauf vor dem Ring-Fix maß 1 Zelle = 5,24 s ⇒ „geklemmt auf 3.00"
+      (eine Einzelzelle inkl. Verbindungsaufbau ist keine Rate).
+      **Tests:** `python3 -m unittest discover -s scripts -p 'test_task_review.py'` → **Ran 18 tests … OK** (neu `RateSampleTest`: 6 Zellen in 7,2 s = 1,2 s/Zelle,
+      leere Stichprobe fällt auf den Default, Klemmung, Positionen liegen in der Box/limitiert, `budget_cells(400, 0.72, 16) = 533` vs.
+      `budget_cells(400, 1.21, 16) = 317`), `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** nur Werkzeug + Belege, **kein Block gesetzt** (Client aus, F-048). Die Stichprobe ist eine Schätzung: Luftzellen sind billig,
+      Möbelzellen (Tag-Kaskade) teuer — die Eckzellen fallen eher teuer aus, das ist die sichere Richtung, kann aber Läufe ablehnen, die gepasst hätten.
+      Der Haus-Review selbst bleibt bei 490 Zellen ≈ 7–10 min und damit außerhalb des 420-s-Kommandolimits (F-085-Grenze bleibt).
+      Quelle: Nachtbau 12.12. 18:12.
 
 - [x] **F-086** (P2) **Seit F-085 liest der Haus-Review bei pad 0 nur die Box + 2 Ebenen darunter / 6 darüber — der „Umkreis 0"-Lauf prüft keine schwebenden Blöcke *neben* dem Haus, und die 13 y-Ebenen sind der Kostentreiber (637 Zellen für ein 245-Zellen-Haus).**
       Befund 12.12. 17:31 (echter Lauf): `task_review.py --box 674 63 -494 680 67 -488 --rcon --time-budget 470` meldet
