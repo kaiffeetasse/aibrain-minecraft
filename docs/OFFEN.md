@@ -226,12 +226,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       RCON `minecraft:obsidian` **und** `water[level=0]`; Abbruch beim ersten Fehlschlag, Exit 3 wenn `/state` nicht `inGame`.
       **Ehrlich:** der Live-Pfad ist nur mit Fakes getestet, kein Block gesetzt.
 
-- [ ] **F-094** (P2) **`connector_cli.py` lief mit Default-Port **8899** — alle anderen Skripte und die Mod (`connector.port`) nutzen 18799, der dokumentierte CLI-Aufruf fand also nie einen Client.**
+- [x] **F-094** (P2) **`connector_cli.py` lief mit Default-Port **8899** — alle anderen Skripte und die Mod (`connector.port`) nutzen 18799, der dokumentierte CLI-Aufruf fand also nie einen Client.**
       Befund 12.12. 21:20 (Code-Vergleich): `grep -rn 18799 scripts/*.py` → `bauabnahme.py`, `connector_agent.py`,
       `deep_ore.py`, `farm.py`, `flint_hunt.py`, `floor.py`, `foundation.py` … ; **`scripts/connector_cli.py`: `DEFAULT_PORT = 8899`**
       (einziger Ausreißer), `ConnectorClient.java`: `port = Integer.getInteger("connector.port", 18799)`.
-      **Fix 12.12. 21:21:** Default auf **18799** (eine Zeile, Kommentar mit F-094). **Beweis (offen, Client):** `python3 scripts/connector_cli.py state` → `inGame`-Antwort statt `Connection refused`.
-      Quelle: Nachtbau 12.12. 21:20.
+      **Fix 12.12. 21:21:** Default auf **18799** (eine Zeile, Kommentar mit F-094).
+      **Erledigt 13.12. 00:13 (echter Lauf im Dev-Stack, Client offline):** Client ohne `--port` gestartet
+      (`launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii`), `ss -ltnp` → Listener **127.0.0.1:18799**;
+      **`python3 scripts/connector_cli.py state` → `{"inGame": true, "name": "SuperAnii", "pos": [4.5, 81.0, -3.5], … "detail": "idle"}`, Exit 0**
+      (vorher `ConnectionRefusedError` auf 8899). Server-Gegenprobe `RCON :25576 list` → „1 of a max of 20 players online: SuperAnii".
+      **Ehrlich:** im Dev-Stack belegt, nicht in der echten Welt (Client dort weiter `failed`, F-048) — der Port ist derselbe Code-Pfad.
+      Quelle: Nachtbau 13.12. 00:13.
 
 - [x] **F-091** (P1) **Die einzige Wasserquelle im Guss-Plan liegt 116 Blöcke über dem Portal: das gemessene Tiefen-Profil hat auf y−59…−53 keine Wasserzelle, `portal_site` trägt als `water` den Teich `672/62/−493` — „Wasserquelle wird wiederverwendet" ist damit nicht belegt.**
       Befund 12.12. 20:10 (Profil + Plan, Client aus — F-048): `state/corridor-profile-2026-12-12.json`
@@ -2398,6 +2403,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       blieb `jungle_planks`, `/state` danach `failed to place at 677,65,-494 (dort: minecraft:jungle_planks)`.
       Mit 3 s Wartezeit lief derselbe `/mine` sauber (`air` nach 2,8 s). **Auftrag:** `/goto` erst bei
       Ankunft beantworten oder `/mine` bei laufendem Walk in die Queue legen. Quelle: Nachtbau 11.12.
+      **13.12. 00:16 — im Dev-Stack reproduziert, und der Fall ist schärfer als notiert: `/goto` antwortet `ok:true`
+      auch dann, wenn der Mod im nächsten Tick gar keinen Pfad findet.** Client offline im Dev-Stack (`127.0.0.1:18799`,
+      Welt leer, keine fremden Blöcke im Weg): `GET /goto?x=14&y=81&z=-3` → **`{"ok":true}` nach 0,00 s**;
+      `/state` direkt danach `detail: "goto 14,81,-3"`, **0,5 s später `detail: "no path to BlockPos{x=14, y=81, z=-3}"`,
+      `path: 0`**, Position unverändert `[4.5, 81, -3.5]` (6 Messungen über 5 s + 4 s Nachlauf identisch).
+      Code-Ursache: der HTTP-Handler antwortet beim Setzen von `goal`; die Pfadsuche (`Pathfinder.find`,
+      `ConnectorClient.java:2050`) und `lastDetail = "no path to …"` (:2057) laufen erst im Client-Tick.
+      ⇒ Ein Aufrufer kann am `ok` **nicht** erkennen, ob der Bot losläuft — das ist dieselbe Klasse wie F-015
+      (`ok:true`, Serverhand leer). **Auftrag (offen, braucht Jar-Build):** `/goto` soll den ersten Tick abwarten
+      (≤ 500 ms) und bei `path == null` **`ok:false` + `detail`** liefern, oder `ok:true` nur mit `queued:true` und
+      der Pfadlänge. Gemessen mit reinem Mod-API, kein Block gesetzt.
+      Quelle: Nachtbau 13.12. 00:16.
 
 - [ ] **F-017** (P1) **Client startet viel zu oft neu — 33 Neustarts am 11.12. alone.** `journalctl -u
       aibrain-client | grep -c "Started aibrain-client"` = 33, mit Crash-Schleifen um 00:18–00:26

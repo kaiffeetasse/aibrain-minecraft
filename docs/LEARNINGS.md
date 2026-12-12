@@ -2369,3 +2369,6 @@ Der Zensus vom 11.12. meldete „Pool `638…642 / y−58…−57 / z−494…�
 
 ## 2026-12-12 · Halb gesetzte Zugangsdaten fragen still den falschen Server
 `AIBRAIN_RCON_PORT=25576` allein war wirkungslos, weil `rcon.load_secrets()` beim Import `AIBRAIN_MC_RCON_PORT=25575` in die Umgebung schrieb und `env()` den Secrets-Namen zuerst las — der Aufruf landete auf `100.72.111.97:25575` (Prod, „max of 10") und die Antwort wurde als Dev-Antwort verbucht (F-101/F-102). Regel: ein Ziel wird nur mit **Host + Port + Passwort** gewechselt; Werkzeuge bevorzugen den Env des Aufrufers vor dem Secrets-File (`_SECRETS_FILLED`), und zwei Server mit verschiedener Kapazität (`max of 10` vs `max of 20`) sind der schnellste Zeuge dafür, welchen man gerade fragt.
+
+## 2026-12-13 · `ok:true` heißt „gesetzt", nicht „gestartet" — und Dev-RCON braucht das Repo-Passwort
+`GET /goto` antwortete `{"ok":true}` in 0,00 s, während der Tick 0,5 s später `no path to …` meldete (F-027, Dev-Stack). Regel: ein HTTP-`ok` aus der Mod nur als „Ziel gesetzt" lesen; Erfolg erst aus `/state` (`path`/`detail`) bzw. einer RCON-Zelle. Zweite Falle: der Dev-Server (`127.0.0.1:25576`) hat sein eigenes Passwort aus `./.env` — `AIBRAIN_RCON_PORT=25576` allein nahm das Prod-Passwort aus `~/.secrets` und lief in „authentication failed"; Dev-Ziele immer mit **Host + Port + Repo-Passwort** ansprechen.

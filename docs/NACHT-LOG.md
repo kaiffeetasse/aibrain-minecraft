@@ -3183,3 +3183,27 @@ die Dev-Welt ist aber leer und ohne Admin-`setblock` nicht präparierbar. Client
 **Mensch-Aktion (eine Minute):** `./scripts/login_watch.sh` zeigt den gültigen Code → https://www.microsoft.com/link.
 **Offen:** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss-Test), F-064/F-063 (Bett), F-057,
 F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 13.12. 00:00–00:25 — echter Client fehlt weiter (F-048), Dev-Stack als Messbett genutzt: F-094 geschlossen, F-027 schärfer belegt
+
+**Ist-Zustand:** `aibrain-client.service` = **failed** (ExecMainStatus 3, seit 11.12. 22:57), `curl :18799/state` → leer,
+RCON echt `list` → „0 of a max of 10 players online", `difficulty` Peaceful. Der Microsoft-Login bleibt Menschenarbeit
+(`./scripts/login_watch.sh` → Code auf microsoft.com/link). Also lief die Arbeit im **Dev-Stack** (`aibrain-mc` healthy,
+26.4, RCON 25576, Client offline per `launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii`).
+
+- **F-094 erledigt (RCON/HTTP-Beleg):** Client ohne `--port`, `ss -ltnp` → **127.0.0.1:18799**;
+  `python3 scripts/connector_cli.py state` (Default-Port) → **`{"inGame": true, …, "detail": "idle"}`, Exit 0**;
+  RCON `:25576 list` → „There are 1 of a max of 20 players online: SuperAnii".
+- **F-027 neu gemessen (offen):** `/goto?x=14&y=81&z=-3` → `{"ok":true}` **nach 0,00 s**, 0,5 s später
+  `/state` = `detail: "no path to BlockPos{x=14, y=81, z=-3}", path: 0`, Position unverändert. Ursache im Code:
+  Antwort beim Setzen von `goal`, Pfadsuche erst im Tick (`ConnectorClient.java:2050/2057`). Ein Aufrufer kann am `ok`
+  nicht erkennen, ob der Bot überhaupt losläuft (F-015-Klasse).
+- **Dev-RCON-Falle (LEARNINGS):** `AIBRAIN_RCON_PORT=25576` allein → „authentication failed", weil das Passwort aus
+  `~/.secrets` (Prod) kam; Dev braucht Host + Port + Passwort aus `./.env` (Repo).
+
+**Ehrlich:** kein Block gesetzt, kein Baufortschritt — Haus/Farm/Portal liegen in der echten Welt und hängen an F-048.
+Der `/goto`-Fix (ersten Tick abwarten, `ok:false` bei `path == null`) braucht einen Jar-Build + Deploy und passte nicht
+mehr ins Zeitfenster; er steht als Auftrag in F-027. Client danach gestoppt, Dev-Container läuft weiter.
+
+**Offen (unverändert):** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss-Test), F-064/F-063 (Bett),
+F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-027 (neu belegt), F-014/F-009/F-010.
