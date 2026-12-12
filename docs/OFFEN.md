@@ -141,7 +141,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** auf Koordinaten prüfen (`tuple(s["source"]) in used_cells`), Test mit zwei gleichwertigen Listen.
       **Beweis (offen):** Unit-Test, der zwei getrennt geladene Quellenlisten mischt und `sources_used == 14` behält.
       Quelle: Nachtbau 12.12. 20:18.
-      **Erledigt 12.12. 20:38 — Reservierung läuft jetzt über die Koordinate, und zwei getrennt geladene Listen ergeben dasselbe Ergebnis wie eine.**
+      **Erledigt 12.12. 20:32 — Reservierung läuft jetzt über die Koordinate, und zwei getrennt geladene Listen ergeben dasselbe Ergebnis wie eine.**
       Fix in `scripts/portal_site.cycles_plan`: `used` ist eine Menge von `tuple(s["source"])`, geprüft wird `tuple(s["source"]) in used_cells`
       (statt `any(u is s …)`); das Ergebnis trägt zusätzlich `sources_available` und `duplicate_sources`, damit eine doppelt geladene Liste
       **sichtbar** ist statt still zu verpuffen.
@@ -154,7 +154,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `test_seven_plus_seven_different_lists_use_all_fourteen`, `test_the_same_cell_twice_in_the_pool_is_reported_and_used_once`),
       volle Suite **Ran 297 … OK**, `ruff check --select F scripts/` → **All checks passed!**. Lehre in `docs/LEARNINGS.md` (12.12.).
       **Ehrlich:** nur Werkzeug/Plan, **kein Block gesetzt** (Client fehlt, F-048); der Guss selbst bleibt F-088/F-092.
-      Quelle: Nachtbau 12.12. 20:38.
+      Quelle: Nachtbau 12.12. 20:32.
 
 - [x] **F-089** (P2) **Die Testsuite war seit der F-088-Geometrie auf `main` rot: `test_standzelle_liegt_im_gang` prüfte die alte 1-tiefe Nische samt Pfropfen bei `x640` — der 18:34-Lauf hatte nur zwei Testdateien gefahren und „grün" behauptet.**
       Befund 12.12. 18:47 (echter Lauf): `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 286 tests …

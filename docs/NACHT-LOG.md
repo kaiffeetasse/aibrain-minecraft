@@ -2856,7 +2856,7 @@ dieselbe Zelle doppelt verbrauchen, ohne Meldung (Klasse F-077). Auftrag + Bewei
 und gebaut wurde nichts. **Offen:** F-048/F-053 (Token, Mensch), F-092 + F-088 (Guss/Wasserportabilität nur im Spiel),
 F-063/F-064 (Bett + Weg, 13 Brücken), F-093, F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.
 
-## 20:31–20:40 — Nachtbau-Lauf: F-093 geschlossen (Quelle über Koordinate reserviert), Client weiter aus
+## 20:31–20:33 — Nachtbau-Lauf: F-093 geschlossen (Quelle über Koordinate reserviert), Client weiter aus
 
 **Client (F-048, P0):** `systemctl show aibrain-client.service` → **failed/failed**, `NRestarts=0`; `/state` + `/inventory`
 :18799 **Exit 7**; RCON `list` → 0 Spieler. Der Device-Code-Helfer `mclogin-night20` lief noch (`active`, Code **TG4L3Q6Z**,
