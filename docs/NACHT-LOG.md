@@ -3115,3 +3115,33 @@ startet den Dienst selbst — dann laufen `tool_prep` → `portal_dig` → `pour
 
 **Offen:** F-048 (Mensch), F-099/F-098/F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test),
 F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 23:15–23:30 — Nachtbau-Lauf: Offline-Testbett gesucht (Dev-Stack startet nicht, F-100), Client weiter am Menschen
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → **leer (Exit 7)**; `aibrain-client.service` **failed**,
+`ExecMainStatus=3` (Token-Zweig, `RestartPreventExitStatus=3` greift also); `mc_token.py --check` → **„ABGELAUFEN …
+401; refresh_token: NEIN"**, `~/.secrets/aibrain-account.json` trägt weiter nur `name`/`uuid`/`access_token`.
+Der Code-Wächter (F-097) rotiert: `mclogin-watch` **active**, `NRestarts=1`, `state/login-code.json` → **`8VLJYPJE`,
+`attempt: 5`, gültig bis 23:33** (Vorgänger `62YM6LNZ`, attempt 4, verfiel 23:18). **Kein Block gesetzt.**
+
+**F-100 (P1, neu) — der einzige login-freie Testweg ist kaputt:** `docker compose up -d mc` (lokaler Dev-Stack,
+`ONLINE_MODE: "FALSE"`, RCON 25576) startet **nicht**: `docker logs aibrain-mc` → **„Mod 'AIBrain Companion' (aibrain)
+0.1.0 requires any version between 26.4 (inclusive) and 26.5- (exclusive) of 'Minecraft', but only the wrong version is
+present: 26.3!"**, danach `Minecraft server failed … exitCode 1`; der Container crasht im Loop, RCON 25576 antwortet
+abwechselnd `Connection reset by peer`/`Connection refused`. Ursache: `docker-compose.yml:23` pinnt `VERSION: "26.3"`,
+gemountet wird `build/libs/aibrain-0.1.0.jar` (Mod-Range **26.4**).
+**Warum das zählt:** `launch_fabric.py` startet **ohne** `--account-file` bewusst offline (`accessToken 0`) und
+`connector/client/versions/fabric-loader-0.20.1-26.4` liegt lokal — ein 26.4-Dev-Server + Offline-Client wäre ein
+Testbett **ohne** Microsoft-Login und würde genau die „im Spiel ungetestet"-Klasse (F-092 Guss-Mechanik, F-099
+Craft-Zweig) belegbar machen. Auftrag steht in `docs/OFFEN.md` (Compose auf 26.4, Mod-Kopie in `docker/mc-data/mods/`
+vorher löschen, Whitelist per `offline_users.py`).
+**Aufgeräumt:** `docker compose stop mc` → **Stopped**, Kopie `docker/mc-data/mods/aibrain.jar` +
+`.var-list-manifest.json` entfernt (Verzeichnis danach nur `fabric-api-0.169.0+26.3.jar`). Die echte Welt
+`100.72.111.97` war **unberührt**: `rcon list` → 0 Spieler, `difficulty` → Peaceful.
+
+**Mensch-Aktion (eine Minute, jederzeit):** `./scripts/login_watch.sh` zeigt den aktuell gültigen Code → auf
+https://www.microsoft.com/link eingeben. Danach schreibt `ms_login.py` den `refresh_token`, `aibrain-client-account.path`
+startet den Dienst selbst — dann laufen `tool_prep` → `portal_dig` → `pour_test` als Kette weiter.
+
+**Offen:** F-048 (Mensch), F-100 (Dev-Stack 26.4), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss-Test),
+F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.

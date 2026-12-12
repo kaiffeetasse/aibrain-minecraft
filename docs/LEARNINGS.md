@@ -2360,6 +2360,9 @@ F-048 stand 48 h, obwohl der Device-Code-Weg technisch lief: jeder Nachtlauf sta
 ## 2026-12-12 · Werkzeug ist eine Hiebe-Rechnung, keine Stückzahl
 `portal_dig` zählte nur Werkzeug *im Inventar* und stoppte erst, wenn der Pickel schon bei Schaden 120 stand — bei 239 Grabzellen und 131 Nutzungen je Steinpickel (1,82 Pickel) heißt das: Abbruch mitten im Schacht (F-098/F-058). Regel: vor einem Grablauf **Resthiebe** summieren (Nutzungslimit − Schaden je Stück) und die Zahl der vorher zu craftenden Ersatzwerkzeuge ausgeben; reicht es nicht, bricht der Lauf **vor** dem ersten Block ab (Exit 5, mit Zahl), statt den Bot ohne Hacke stehen zu lassen.
 
+## 2026-12-12 · Offline-Testbett: Version von Mod und Dev-Server müssen zusammenpassen
+Der lokale Dev-Stack (`docker-compose.yml`, `ONLINE_MODE: "FALSE"`) ist der einzige Weg, Mod-Mechaniken ohne Microsoft-Login im Spiel zu prüfen (`launch_fabric.py` ohne `--account-file` = offline, `accessToken 0`) — aber das gemountete `build/libs/aibrain-0.1.0.jar` verlangt 26.4, `VERSION: "26.3"` pinnt 26.3 ⇒ „Incompatible mods found", Container crash-loop, RCON nur `reset`/`refused` (F-100). Regel: vor jedem Offline-Test **Mod-Range gegen Server-Version** prüfen (und die Mod-Kopie in `docker/mc-data/mods/` entfernen), sonst sieht ein Versions-Mismatch wie ein Serverfehler aus.
+
 ## 2026-12-12 · Eine Vorratszahl aus einem Rechteck altert — nachzählen heißt je Zelle
 Der Zensus vom 11.12. meldete „Pool `638…642 / y−58…−57 / z−494…−490`: 34/34 Quellen"; die Stichprobe am 12.12. 23:10 las von 12 Zellen dieses und des Nachbar-Rechtecks nur **6** als `lava[level=0]`, die anderen 6 waren **gar keine Lava** (F-050). Regel: Vorräte (Lava, Wasser, Material) nie als Rechteck-Summe weitergeben, sondern als **Zellenliste**, und vor dem Verbrauch dieselbe Liste je Zelle frisch prüfen (`pour_plan.py --verify` → 14/14, Exit 0) — die belastbare Zahl ist die verifizierte Liste, nicht die alte Zählung.
 

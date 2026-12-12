@@ -40,6 +40,32 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-100** (P1) **Der einzige Testweg ohne Microsoft-Login ist kaputt: der lokale Docker-Dev-Server (`ONLINE_MODE: "FALSE"`) startet nicht, weil das gemountete Mod-Jar Minecraft **26.4** verlangt und das Compose-File **26.3** pinnt — deshalb ist die ganze Klasse „im Spiel ungetestet" (F-092 Guss-Mechanik, F-099 Craft-Zweig) seit Tagen nicht prüfbar.**
+      Befund 12.12. 23:16–23:22 (echter Versuch, Client weiter aus — F-048): `docker compose up -d mc` → Container
+      `aibrain-mc` **crash-loopt**, im Log (`docker logs aibrain-mc`) steht
+      **„Mod 'AIBrain Companion' (aibrain) 0.1.0 requires any version between 26.4 (inclusive) and 26.5- (exclusive) of
+      'Minecraft', but only the wrong version is present: 26.3!"**, danach `Minecraft server failed … exitCode 1`;
+      RCON `127.0.0.1:25576` antwortet abwechselnd `Connection reset by peer` und `Connection refused` (frische
+      Container-Instanz je Restart), nie `players online`. `docker-compose.yml:23` `VERSION: "26.3"`,
+      `:25` fabric-api `0.169.0+26.3`, `:27` `ONLINE_MODE: "FALSE"`; gemountet wird `./build/libs/aibrain-0.1.0.jar`
+      (aktuelle Mod = 26.4).
+      **Warum das der Hebel ist:** `scripts/launch_fabric.py` startet **ohne** `--account-file` bewusst offline
+      (`accessToken 0`, Zeile 158/241) und `connector/client/versions/fabric-loader-0.20.1-26.4` liegt lokal vor —
+      ein 26.4-Dev-Server + Offline-Client (Whitelist-UUID per `scripts/offline_users.py`) wäre ein Testbett **ohne**
+      Microsoft-Login. Damit wären F-092 (`/bucket/empty` → Obsidian, Wasserquelle bleibt?) und der Craft-Zweig aus
+      F-099 (`tool_prep --execute`) erstmals **im Spiel** belegbar, statt nur mit Fakes.
+      **Auftrag:** Compose auf 26.4 heben (`VERSION: "26.4"` + passende fabric-api, sonst Mod-Mount für den Dev-Lauf
+      weglassen), `docker/mc-data/mods/aibrain.jar` vor dem Start entfernen (Kopie des Mounts bleibt sonst liegen),
+      Whitelist-Name (z. B. `SuperAnii`) per `offline_users.py --add` eintragen, Client mit `--mc 26.4
+      --server 127.0.0.1 --account-file` **weglassen** starten, dann `curl :18799/state`.
+      **Beweis (offen):** `docker compose up -d mc` → `RCON list` = „players online", `/state` = `inGame`, danach
+      `pour_test.py --execute` bzw. `tool_prep.py --execute` mit RCON-Gegenprobe.
+      **Ehrlich:** in diesem Lauf **nichts** gebaut/gesetzt; der Container wurde wieder gestoppt (`docker compose stop mc`
+      → `Stopped`), die Mod-Kopie `docker/mc-data/mods/aibrain.jar` + `.var-list-manifest.json` wieder entfernt
+      (Verzeichnis danach nur `fabric-api-0.169.0+26.3.jar`), die echte Welt auf `100.72.111.97` war unberührt
+      (`rcon list` → 0 Spieler, `difficulty` Peaceful).
+      Quelle: Nachtbau 12.12. 23:22.
+
 - [ ] **F-099** (P1) **`portal_dig --execute` verlangt N× `stone_pickaxe` und bricht sonst mit Exit 5 ab (F-098) — aber kein Skript hat sie gecraftet: der Morgenlauf wäre an genau dieser Zeile stehengeblieben. Und `tool_plan` zählte einen Inventar-Eintrag `count: 2` als *ein* Stück.**
       Befund 12.12. 22:52 (Code + Test, Client aus — F-048): `grep -n "stone_pickaxe" scripts/*.py` → nur `portal_dig` (Rechnung)
       und `toolchain` (nur Holz-Stufe); `tool_plan` rechnete `limit − damage` je **Eintrag** ohne `count`, ein Stack aus 2 Pickeln
