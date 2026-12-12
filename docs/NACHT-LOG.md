@@ -2922,6 +2922,8 @@ auf `portable` (1 Weg nach oben) — also genau der Modus, der den offenen Befun
 Pendel max 13 Schritte (Grenze 16), nicht im Budget: 0, fehlende Quellen: 0", **Exit 0**.
 Tests `test_portal_site` **Ran 32 tests … OK** (neu `test_default_water_mode_is_the_proven_one`), volle Suite
 **Ran 298 tests … OK**, `ruff check --select F scripts/` → **All checks passed!**. Lehre in `docs/LEARNINGS.md`.
+Nachgezogen: `water_walk` war im `pond`-Modus `null` — jetzt **232** Blöcke je Zyklus (116 hoch + 116 runter), im
+Plan-JSON je Zeile gesetzt (Lauf 21:08, Exit 0, `test_portal_site` **Ran 32 … OK**).
 
 **Ehrlich:** der Guss-Test im Spiel (Testzelle `640/−54/−493` gießen, RCON `minecraft:obsidian` **und**
 `water[level=0]` an der Wasserzelle) ist **nicht** gelaufen — Client fehlt. F-092, F-088, F-063/F-064 bleiben offen.

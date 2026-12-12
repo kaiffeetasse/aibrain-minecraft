@@ -538,8 +538,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 1,
    "status": "ok"
@@ -584,8 +584,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 1,
    "status": "ok"
@@ -630,8 +630,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 1,
    "status": "ok"
@@ -676,8 +676,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 3,
    "status": "ok"
@@ -722,8 +722,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 3,
    "status": "ok"
@@ -768,8 +768,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 4,
    "status": "ok"
@@ -814,8 +814,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 4,
    "status": "ok"
@@ -860,8 +860,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 5,
    "status": "ok"
@@ -906,8 +906,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 5,
    "status": "ok"
@@ -952,8 +952,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 5,
    "status": "ok"
@@ -998,8 +998,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 6,
    "status": "ok"
@@ -1044,8 +1044,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 11,
    "status": "ok"
@@ -1090,8 +1090,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 12,
    "status": "ok"
@@ -1136,8 +1136,8 @@
     62,
     -493
    ],
-   "water_mode": "portable",
-   "water_walk": 2,
+   "water_mode": "pond",
+   "water_walk": 232,
    "water_trips_up": 1,
    "pendel": 13,
    "status": "ok"
@@ -1153,10 +1153,10 @@
    62,
    -493
   ],
-  "water_mode": "portable",
-  "water_trips_up": 1,
-  "water_walk": 2,
-  "water_note": "1 Fuellung am Teich [672, 62, -493] (116 Bloecke Hoehe), danach je Zyklus Quelle aufnehmen und neu giessen (~2 Bloecke); traegt nur, wenn das Wasser nicht in die Lavazelle selbst laeuft (F-045/F-046, im Spiel ungetestet: F-092)",
+  "water_mode": "pond",
+  "water_trips_up": 14,
+  "water_walk": 232,
+  "water_note": "je Rahmenzelle 1 Eimer-Fuellung am Teich [672, 62, -493]: 14 Wege nach oben (116 Bloecke Hoehe); im Tiefenfenster y-59..-53 gibt es kein Wasser (F-091)",
   "sources_used": 14,
   "sources_available": 14,
   "duplicate_sources": 0,
@@ -1167,18 +1167,18 @@
   "reach_max_allowed": 4.4
  },
  "water_plan": {
-  "mode": "portable",
+  "mode": "pond",
   "initial_fill": [
    672,
    62,
    -493
   ],
   "refills": 0,
-  "trips_up": 1,
+  "trips_up": 14,
   "water_cells": 1,
-  "walk_per_cycle": 2,
+  "walk_per_cycle": 232,
   "height": 116,
-  "note": "1 Fuellung am Teich [672, 62, -493] (116 Bloecke Hoehe), danach je Zyklus Quelle aufnehmen und neu giessen (~2 Bloecke); traegt nur, wenn das Wasser nicht in die Lavazelle selbst laeuft (F-045/F-046, im Spiel ungetestet: F-092)"
+  "note": "je Rahmenzelle 1 Eimer-Fuellung am Teich [672, 62, -493]: 14 Wege nach oben (116 Bloecke Hoehe); im Tiefenfenster y-59..-53 gibt es kein Wasser (F-091)"
  },
- "summary": "14 F\u00fcllungen, 14 G\u00fcsse, Wasser portable: 1 Weg(e) nach oben zur Quelle (672/62/-493), Quellen benutzt 14/14, Pendel max 13 Schritte (Grenze 16), nicht im Budget: 0, fehlende Quellen: 0"
+ "summary": "14 F\u00fcllungen, 14 G\u00fcsse, Wasser pond: 14 Weg(e) nach oben zur Quelle (672/62/-493), Quellen benutzt 14/14, Pendel max 13 Schritte (Grenze 16), nicht im Budget: 0, fehlende Quellen: 0"
 }

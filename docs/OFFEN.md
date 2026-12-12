@@ -91,6 +91,8 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       → „14 Füllungen, 14 Güsse, **Wasser pond: 14 Weg(e) nach oben** zur Quelle (672/62/-493), Quellen benutzt 14/14,
       Pendel max 13 Schritte (Grenze 16), nicht im Budget: 0", **Exit 0**; Tests `test_portal_site` **Ran 32 … OK**
       (neu `test_default_water_mode_is_the_proven_one`), volle Suite **Ran 298 … OK**, `ruff check --select F` sauber.
+      Nachgezogen: `walk_per_cycle` war für `pond` `null` (die Zahl verschwand) — jetzt **232** = 116 hoch + 116 runter je
+      Zyklus, im Plan-JSON je Zeile `water_walk: 232` (echter Lauf 21:08, Exit 0, `test_portal_site` **Ran 32 … OK**).
       **Ehrlich: F-092 bleibt offen** — der Guss-Test im Spiel (Testzelle `640/−54/−493`, danach RCON `minecraft:obsidian`
       **und** `water[level=0]` an der Wasserzelle) ist nicht gelaufen, Client aus (F-048). Kein Block gesetzt.
 

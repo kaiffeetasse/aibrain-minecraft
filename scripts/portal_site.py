@@ -130,7 +130,7 @@ def water_plan(mode: str, stand, frames: int, initial=WATER_SOURCE) -> dict:
     height = abs(stand[1] - initial[1])
     if mode == "pond":
         return {"mode": "pond", "initial_fill": list(initial), "refills": 0,
-                "trips_up": frames, "water_cells": 1, "walk_per_cycle": None, "height": height,
+                "trips_up": frames, "water_cells": 1, "walk_per_cycle": 2 * height, "height": height,
                 "note": (f"je Rahmenzelle 1 Eimer-Fuellung am Teich {list(initial)}: "
                          f"{frames} Wege nach oben ({height} Bloecke Hoehe); im Tiefenfenster "
                          f"y-59..-53 gibt es kein Wasser (F-091)")}

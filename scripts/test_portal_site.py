@@ -239,6 +239,9 @@ class Cycles(unittest.TestCase):
         plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=self._walk(srcs))
         self.assertEqual(plan["water_plan"]["mode"], "pond")
         self.assertEqual(plan["water_plan"]["trips_up"], 14)
+        # pond: je Zyklus hin und zurueck zum Teich (116 Bloecke hoch, 116 runter).
+        self.assertEqual(plan["water_plan"]["walk_per_cycle"], 2 * 116)
+        self.assertEqual({c["water_walk"] for c in plan["cycles"]}, {232})
 
     def test_water_side_is_computed_for_both_modes(self):
         """F-091: die Wasserseite ist eine eigene Rechnung, kein behauptetes Wiederverwenden."""
