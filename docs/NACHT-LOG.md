@@ -3045,3 +3045,24 @@ startet `aibrain-client.service` selbst — diese Kette ist oben frisch belegt.
 
 **Offen:** F-048 (Mensch), F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test), F-064/F-063 (Bett: 13 Brücken + Weg),
 F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 22:30–22:35 — Nachtbau-Lauf: Grab-Ausführer rechnet jetzt Werkzeug-Hiebe (F-098)
+
+**Client (F-048, P0):** weiter aus — `/state` + `/inventory` :18799 Exit 7, `aibrain-client.service` **failed/Exit 3**,
+`mc_token.py --check` → **ABGELAUFEN (401); refresh_token: NEIN**; Code-Wächter `mclogin-watch` **active** (F-097, Datei-Unit).
+Kein Login ⇒ **kein Block gesetzt**, keine Bauabnahme/Review (kein Gebäude im Zugriff), kein Häkchen in BAUKASTEN.
+Die Account-Datei ist ein Alt-Import (`name`/`uuid`/`access_token` ohne `refresh_token`) — nach **einem** Device-Code-Login
+schreibt `ms_login.write_account` den `refresh_token` mit, dann erneuert `mc_token.py` 90 Tage ohne Menschen.
+
+**F-098 (P1, Fix + Trockenlauf, Live-Beweis offen):** der Grab-Ausführer aus F-096 stoppte erst bei Pickel-Schaden ≥120,
+obwohl 239 Zellen ≥262 Hiebe brauchen (2 frische `stone_pickaxe`). Neu `tool_plan()` (Hiebe statt Stücke, `craft`-Zahl),
+`nbt_inventory.parse_items()` (id/count/damage je Eintrag), `--execute` bricht bei zu wenig Werkzeug **vor** dem ersten
+Block mit Exit 5 ab. Echter Lauf 22:33: `portal_dig.py --dry-run` → 242 Zellen, 3 Luft/239 fest/0 Fluid,
+**„Plan-Bedarf: 239 Zellen / 131 Hiebe = 2× stone_pickaxe frisch"**, Exit 0. Tests **Ran 336 … OK**, `ruff --select F` sauber.
+**Ehrlich:** der Inventar-Pfad mit online-Spieler ist nur mit Fakes getestet.
+
+**Mensch-Aktion (eine Minute):** `state/login-code.json` lesen (oder `scripts/login_watch.sh` zeigt den gültigen Code)
+→ Code auf https://www.microsoft.com/link eingeben. Danach startet die Kette den Client selbst (22:16 belegt).
+
+**Offen:** F-048 (Mensch), F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test), F-064/F-063 (Bett: 13 Brücken + Weg),
+F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.

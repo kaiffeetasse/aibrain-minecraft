@@ -141,6 +141,44 @@ def damage_of(hand: str) -> int | None:
     return int(m.group(1)) if m else 0 if "id:" in hand else None
 
 
+# Nutzungen je Werkzeug (Vanilla): Holz 59, Stein 131, Eisen 250.
+USE_LIMIT = {"wooden_pickaxe": 59, "stone_pickaxe": 131, "iron_pickaxe": 250}
+
+INVENTORY_NONE = ("No entity was found", "That entity cannot be found", "Unknown or incomplete")
+
+
+def tool_plan(cells: int, items: list[dict], tool: str = "minecraft:stone_pickaxe") -> dict:
+    """Reicht das Werkzeug im Inventar fuer ``cells`` Zellen? (F-098)
+
+    ``items`` ist ``nbt_inventory.parse_items(...)``. Gezaehlt werden **Hiebe**,
+    nicht Stuecke: ein Steinpickel mit Schaden 120 hat noch 11. Das verhindert,
+    dass ein Lauf mitten im Schacht ohne Hacke dasteht (F-058) — der Abbruch
+    ist vorher eine Zahl, keine Ueberraschung.
+    """
+    name = tool.replace("minecraft:", "")
+    limit = USE_LIMIT.get(name)
+    stock = [i for i in items if i.get("id") == tool]
+    if limit is None:
+        return {"tool": name, "needed": cells, "remaining": None, "enough": True,
+                "limit": None, "pieces": len(stock), "craft": 0,
+                "note": f"kein Nutzungs-Limit fuer {name} bekannt — Rechnung aus"}
+    remaining = sum(max(0, limit - int(i.get("damage") or 0)) for i in stock)
+    gap = max(0, cells - remaining)
+    craft = -(-gap // limit) if gap else 0
+    return {"tool": name, "needed": cells, "remaining": remaining,
+            "enough": remaining >= cells, "limit": limit, "pieces": len(stock),
+            "craft": craft, "note": ""}
+
+
+def inventory_items(raw: str) -> list[dict] | None:
+    """Inventar-NBT → Eintraege, ``None`` wenn der Spieler nicht auf dem Server ist."""
+    if not raw or any(mark in raw for mark in INVENTORY_NONE):
+        return None
+    import nbt_inventory
+    return nbt_inventory.parse_items(raw)
+
+
+
 def is_replaceable(session, cell: Step) -> bool:
     x, y, z = cell
     return "Test passed" in session.command(
@@ -242,6 +280,23 @@ def main() -> int:
         print(f"Zu graben: {len(todo)} Zellen")
         for c in todo[:5]:
             print(f"  {c} → Stand {stand_for(c, air) or 'NOCH KEINE (erst Stufe darueber)'}")
+        items = inventory_items(session.command("data get entity SuperAnii Inventory"))
+        budget = None
+        if items is None:
+            need = tool_plan(len(todo), [], args.tool) if todo else None
+            hint = (f" — Plan-Bedarf: {need['needed']} Zellen / {need['limit']} Hiebe = "
+                    f"{need['craft'] or 1}× {need['tool']} frisch" if need and need["limit"] else "")
+            print("Werkzeug-Rechnung: Inventar nicht lesbar (Spieler nicht auf dem Server, F-048)"
+                  + hint)
+        elif todo:
+            budget = tool_plan(len(todo), items, args.tool)
+            if budget["remaining"] is None:
+                print(f"Werkzeug: {budget['note']}")
+            else:
+                state_word = "reicht" if budget["enough"] else "reicht NICHT"
+                print(f"Werkzeug: {budget['pieces']}× {budget['tool']} = {budget['remaining']} Hiebe "
+                      f"fuer {budget['needed']} Zellen — {state_word}"
+                      + (f", {budget['craft']} Ersatz vorher craften (F-058)" if budget["craft"] else ""))
         if args.json:
             first = []
             for c in todo[:20]:
@@ -251,6 +306,7 @@ def main() -> int:
                 json.dump({"total": len(order), "air": len(state["air"]),
                            "todo": len(todo), "fluids": state["fluids"],
                            "support_violations": [list(c) for c in viol],
+                           "tool_plan": budget,
                            "first": first}, fh, indent=1)
         if args.dry_run:
             print("Dry-Run: " + ("Plan grabbar (kein Fluid, keine Auflage im Plan)"
@@ -266,6 +322,11 @@ def main() -> int:
         if not st.get("inGame"):
             print(f"ABBRUCH: Client nicht im Spiel (`/state` = {st.get('detail', st)}) — F-048")
             return 3
+        if budget is not None and budget.get("remaining") is not None and not budget["enough"]:
+            print(f"ABBRUCH: Werkzeug reicht fuer {budget['remaining']} von {budget['needed']} Zellen — "
+                  f"erst {budget['craft']}× {budget['tool']} craften (F-058), sonst steht der Bot "
+                  f"mitten im Schacht ohne Hacke.")
+            return 5
         started = time.time()
         ok = failed = 0
         stand = None

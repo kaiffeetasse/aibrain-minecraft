@@ -40,6 +40,28 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-098** (P1) **Der Grab-Ausführer `portal_dig.py` kannte keinen Werkzeug-Vorrat: er stoppte erst, *nachdem* der Pickel bei Schaden ≥120 angekommen war — für die 239 Zellen braucht es aber ≥262 Hiebe (2 frische Steinpickel), sonst steht der Bot mitten im Schacht ohne Hacke (F-058).**
+      Befund 12.12. 22:31 (Code-Lesen, Client aus — F-048): `mine_cell` prüft vor jedem `/mine` das Hand-Item,
+      die Lauf-Schleife bricht erst bei `damage >= args.max_switch_damage` (Default 120) ab; **vor** dem ersten
+      Hieb rechnete niemand Hiebe gegen Zellen. Mit 131 Nutzungen je `stone_pickaxe` sind 239 Zellen
+      **1,82 Pickel** — ein einziger Pickel bricht nach der Hälfte (F-058 nennt für den Holzpickel 2 Restnutzungen).
+      **Fix 22:32:** neu `portal_dig.tool_plan(cells, items, tool)` zählt **Hiebe** (Nutzungslimit − Schaden je Stück,
+      Vanilla 59/131/250), nennt `craft` = Zahl der vorher zu craftenden Ersatzpickel; `nbt_inventory.parse_items(raw)`
+      (neu) liest dafür `id`/`count`/`damage` je Inventar-Eintrag, `portal_dig.inventory_items(raw)` gibt `None` zurück,
+      wenn der Spieler nicht auf dem Server ist („No entity was found"). `--execute` bricht **vor** dem ersten Block mit
+      **Exit 5** und der Zahl ab („Werkzeug reicht für X von Y Zellen — erst N× stone_pickaxe craften"), das Plan-JSON
+      trägt `tool_plan`.
+      **Belege (echte Läufe):** `python3 scripts/portal_dig.py --dry-run --json state/portal-dig-preflight-2026-12-12-2233.json`
+      → „Plan: 242 Grabzellen … RCON: 3 Luft, 239 fest, 0 Fluid … Zu graben: 239 Zellen",
+      **„Werkzeug-Rechnung: Inventar nicht lesbar (Spieler nicht auf dem Server, F-048) — Plan-Bedarf: 239 Zellen / 131 Hiebe = 2× stone_pickaxe frisch"**, Exit 0;
+      Tests `test_portal_dig` **Ran 25 … OK** (6 neu: 131 Hiebe frisch, Schaden 120 ⇒ 11 Resthiebe + 2 Ersatz,
+      zwei frische decken 239, zwei halb abgenutzte (222) nicht, unbekanntes Werkzeug keine falsche Grenze,
+      Offline-Inventar = `None`, `minecraft:damage` aus den components wird gelesen), `test_nbt_inventory` **Ran 4 … OK**,
+      volle Suite **Ran 336 … OK**, `ruff check --select F scripts/` sauber.
+      **Ehrlich:** der Inventar-Lesepfad (`data get entity SuperAnii Inventory` mit Spieler online) ist **nicht** live
+      gelaufen — Client aus (F-048), nur Fakes; belegt ist die Rechnung und der Offline-Zweig. Kein Block gesetzt.
+      Quelle: Nachtbau 12.12. 22:33.
+
 - [x] **F-097** (P0) **Der Device-Code-Wächter aus F-048 war nur eine *transiente* Unit (`systemd-run`, `Restart=no`, Datei in `/run/user/1000/systemd/transient/`): ein Absturz, ein Reboot oder ein Aufräumen von `/run/user` beendete die Code-Rotation still — dann läge am Morgen ein abgelaufener Code in `state/login-code.json`, und der Mensch hätte nichts zu bestätigen.**
       Befund 12.12. 22:17 (live, Client aus — F-048): `systemctl --user show -p FragmentPath -p Restart mclogin-watch`
       → **`FragmentPath=/run/user/1000/systemd/transient/mclogin-watch.service`, `Restart=no`** (gestartet per

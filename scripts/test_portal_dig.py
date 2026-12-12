@@ -138,3 +138,53 @@ class MineCellTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ToolBudgetTest(unittest.TestCase):
+    """F-098: Hiebe statt Stuecke — ein Lauf darf nicht mitten im Schacht ohne Hacke stehen."""
+
+    def test_frischer_steinpickel_hat_131_hiebe(self):
+        plan = portal_dig.tool_plan(131, [{"id": "minecraft:stone_pickaxe", "count": 1, "damage": 0}])
+        self.assertEqual(plan["remaining"], 131)
+        self.assertTrue(plan["enough"])
+        self.assertEqual(plan["craft"], 0)
+
+    def test_abgenutzter_pickel_zaehlt_nur_seine_resthiebe(self):
+        plan = portal_dig.tool_plan(239, [{"id": "minecraft:stone_pickaxe", "count": 1, "damage": 120}])
+        self.assertEqual(plan["remaining"], 11)
+        self.assertFalse(plan["enough"])
+        self.assertEqual(plan["craft"], 2)          # 239-11 = 228 => 2 x 131
+
+    def test_zwei_frische_pickel_decken_239_zellen(self):
+        items = [{"id": "minecraft:stone_pickaxe", "count": 1, "damage": 0},
+                 {"id": "minecraft:stone_pickaxe", "count": 1, "damage": 0}]
+        plan = portal_dig.tool_plan(239, items)
+        self.assertEqual(plan["remaining"], 262)
+        self.assertTrue(plan["enough"])
+
+    def test_zwei_halb_abgenutzte_pickel_reichen_nicht(self):
+        # 131 + (131-40) = 222 < 239: das ist der Unterschied zwischen Stueck und Hieb.
+        items = [{"id": "minecraft:stone_pickaxe", "count": 1, "damage": 0},
+                 {"id": "minecraft:stone_pickaxe", "count": 1, "damage": 40}]
+        plan = portal_dig.tool_plan(239, items)
+        self.assertEqual(plan["remaining"], 222)
+        self.assertFalse(plan["enough"])
+        self.assertEqual(plan["craft"], 1)
+
+    def test_unbekanntes_werkzeug_ist_keine_falsche_grenze(self):
+        plan = portal_dig.tool_plan(50, [{"id": "minecraft:netherite_pickaxe", "count": 1, "damage": 0}],
+                                    "minecraft:netherite_pickaxe")
+        self.assertIsNone(plan["remaining"])
+        self.assertIn("Nutzungs-Limit", plan["note"])
+
+    def test_offline_spieler_hat_kein_inventar(self):
+        self.assertIsNone(portal_dig.inventory_items("No entity was found"))
+        self.assertIsNone(portal_dig.inventory_items(""))
+
+    def test_schaden_aus_components_wird_gelesen(self):
+        raw = ('SuperAnii has the following entity data: [{Slot: 0b, count: 1, id: "minecraft:stone_pickaxe", '
+               'components: {"minecraft:damage": 77}}, {Slot: 1b, count: 78, id: "minecraft:cobblestone"}]')
+        items = portal_dig.inventory_items(raw)
+        self.assertEqual(items[0]["id"], "minecraft:stone_pickaxe")
+        self.assertEqual(items[0]["damage"], 77)
+        self.assertEqual(items[1]["count"], 78)
