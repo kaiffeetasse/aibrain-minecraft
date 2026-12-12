@@ -2196,3 +2196,26 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   F-056/F-050/F-051/F-052, F-045/F-046/F-047, F-017/F-016. **Kein Block gesetzt.**
 - **Was den Morgen freimacht:** `ms_login.py` → Dienst startet selbst → 2× `stone_pickaxe` → `portal_access.py --probe` (Exit 0)
   → 208 Zellen graben; Bett danach über einen **vermessenem** Landweg um den See (`x<648` oder `x>674`).
+
+## 11:30–11:55 — Client weiter tot; See-Querung als Raster gemessen, 8-Block-Raster als Wegbeweis widerlegt (F-064)
+- **Live-Lage unverändert (echte Läufe 11:31):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0` (seit 11.12. 22:57:48); `/state` + `/inventory` :18799
+  → keine Antwort; kein `/goto`, `/mine`, `/place` ⇒ kein Bauen, kein Häkchen (F-048 P0, Mensch: einmal
+  `~/.local/venvs/mclogin/bin/python scripts/ms_login.py`). Git: `Already up to date.`
+- **Neues Werkzeug `scripts/route_mask.py`** (nur RCON, eine Verbindung): `--mask` liest eine y-Ebene als Wasser/kein-Wasser-
+  Raster (optional mehrere y-Ebenen, JSON-Ausgabe), `--route "x,z;x,z;…"` prüft eine Wegpunktkette Segment für Segment
+  auf Wasser in Fuß- und Kopfzelle und endet bei Wasser mit Exit 1. Gemessen: 0,02 s je Zellprüfung (1.464 Zellen in 103 s).
+- **Maske Korridor x520…700 / z−480…0, Schritt 8:** 4 y-Ebenen (y59…62) **382/1.464 Wasser**, nur Fußebene y62
+  **349/1.464** (`state/route-water-mask-corridor-2026-12-12.json`, `state/route-foot-mask-corridor-2026-12-12.json`).
+  Komponenten: **Basis-Insel 76 Rasterzellen** (x584…700 / z−480…−392), **Dorf-Verbund 977 Zellen**; kleinste Lücke
+  1 Rasterzelle bei x600…632 / z−392…−376.
+- **Feinmessung:** Schritt 4 (x592…648 / z−404…−364) 53/165 Wasser (Teich x600…616 / z−384…−376); Schritt 2
+  (x584…648 / z−400…−356) 180/759 Wasser und ein **trockener Zickzack** `624/−400 → 624/−394 → 622/−394 → 622/−390 →
+  624/−390 → 624/−388 → 626/−388 → 626/−384 → 624/−384 → 624/−356` (BFS auf der Maske).
+- **Aber der Anmarsch ist nicht trocken:** die 8er-Kette `672/−480 → 664/−480 → 664/−464 → 624/−464 → 624/−400` fällt bei
+  Schritt 2 in **13 Wasserpunkten** (z−460…−402); die volle Route (291 Punkte) endet mit **19 nassen Punkten**, Exit 1
+  (auch `576/−124`, `576/−94`, `584/−178` im Nordteil). ⇒ Der Weg zum Dorf ist **noch nicht belegt**, Brücke nicht entschieden.
+- **Dokumentiert:** F-064-Nachtrag (Zahlen + nächster Schritt: Schritt-2-Maske x560…700 / z−480…−340, ~1 min), BAUKASTEN §2,
+  neue LEARNINGS-Regel („8-Block-Raster ist kein Wegbeweis").
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg), F-063/F-014 (Bett), F-058 (2 Steinpicken), F-057 (Beet 20/24),
+  F-056/F-050/F-051/F-052, F-045/F-046/F-047. **Kein Block gesetzt.**

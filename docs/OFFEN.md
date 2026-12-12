@@ -114,6 +114,27 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Bett-Auftrag, deren Segmente je `execute if block <fuß> minecraft:water` → *Test failed* liefern;
       Werkzeug dafür (Route/Waypoints statt einer 500-Block-Luftlinie) **existiert noch nicht**.
       **Status: offen** — nur gemessen, nichts gebaut. Quelle: Nachtbau 12.12. 11:20.
+      **Nachtrag 12.12. 11:50 — See-Ausdehnung jetzt als Raster gemessen (neues Werkzeug `scripts/route_mask.py`), und das 8-Block-Raster ist als Wegbeweis widerlegt.**
+      Wasser-Maske über den ganzen Korridor **x520…700 / z−480…0**, Schritt 8, je Zelle 4 y-Ebenen (y59…62):
+      **382 von 1.464 Zellen Wasser**; nur die Fußebene y62 gelesen: **349/1.464**
+      (`state/route-water-mask-corridor-2026-12-12.json`, `state/route-foot-mask-corridor-2026-12-12.json`).
+      Zusammenhangskomponenten auf der Fuß-Maske (4-Nachbarn, nur trockene Zellen): die **Basis-Insel ist 76 Rasterzellen**
+      groß (x584…700 / z−480…−392), der **Dorf-Verbund 977 Zellen** (x520…700 / z−480…0) — die kürzeste Lücke
+      zwischen beiden ist **1 Rasterzelle** bei x600…632 / z−392…−376 (z. B. `608/−392` ↔ `608/−376`).
+      Feiner nachgemessen (Schritt 4: x592…648 / z−404…−364) → **53/165 Wasser**, ein kleiner Teich
+      x600…616 / z−384…−376; bei **Schritt 2** (x584…648 / z−400…−356, 180/759 Wasser) existiert dort ein
+      **trockener Zickzack-Korridor** `624/−400 → 624/−394 → 622/−394 → 622/−390 → 624/−390 → 624/−388 →
+      626/−388 → 626/−384 → 624/−384 → 624/−356` (BFS auf der Maske, `state/route-water-gap-fine-2026-12-12.json`).
+      **Aber der Anmarsch von der Basis dorthin ist nicht trocken:** die auf der 8er-Maske trockene Kette
+      `672/−480 → 664/−480 → 664/−464 → 624/−464 → 624/−400` fällt bei Schritt 2 in **13 Wasserpunkten**
+      zwischen z−460 und z−402 (`624/−460 … 624/−402`, echte RCON-Prüfung, `route_mask.py --route … --route-step 2`,
+      Exit 1, 19 nasse von 291 Punkten); auch im Nordteil sind `576/−124`, `576/−94`, `584/−178` nass.
+      **Lehre:** ein 8-Block-Raster liefert trockene Zellen *zwischen* Wasserflächen — Wege nur mit ≤2-Block-Abtastung
+      belegen (LEARNINGS 12.12.).
+      **Nächster Schritt (konkret, ohne Client machbar):** Maske Schritt 2 über x560…700 / z−480…−340 (≈1.900 Zellen,
+      ~1 min mit dem neuen Werkzeug; 0,02 s je Prüfung) und dort BFS von `672/−480`; danach der Nordteil x520…600 / z−340…0.
+      Brücke erst, wenn die Lücke auch bei Schritt 1 nicht umlaufen werden kann. **Kein Block gesetzt.**
+      Quelle: Nachtbau 12.12. 11:50.
 
 - [x] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
       Befund 12.12. 06:05 (RCON, Cron-Kontext, kein Client): Ring x674…680 / z−494…−488, y64…66, Tür

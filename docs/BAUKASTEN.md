@@ -143,6 +143,10 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       Wasserpunkte (`666/−449` … `661/−425`); die y62-Maske über x648…674 / z−465…−415 ist **112 von 154 Zellen Wasser**
       (`state/route-water-mask-2026-12-12.txt`). Der See beginnt ~20 Blöcke nördlich der Basis, und der Bot kann nicht
       aus Wasser klettern ⇒ Bett-Ausflug erst nach vermessenem Umweg/Brücke.
+      **12.12. 11:50 — Korridor-Raster (neu `scripts/route_mask.py`):** x520…700 / z−480…0, Schritt 8 →
+      **349/1.464 Fußzellen Wasser**; Basis-Insel 76 Zellen, Dorf-Verbund 977, Lücke scheinbar 1 Zelle bei
+      x600…632 / z−392…−376. Bei Schritt 2 ist der Anmarsch dorthin **nicht** trocken (13 nasse Punkte z−460…−402,
+      `--route` Exit 1) ⇒ Weg noch nicht belegt, Bett bleibt offen (F-063/F-064).
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`

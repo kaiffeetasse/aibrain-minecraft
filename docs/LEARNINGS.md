@@ -3,6 +3,16 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-12 · Ein 8-Block-Raster ist kein Wegbeweis — es liefert trockene Zellen zwischen Wasserflächen
+
+- **Erkenntnis:** Wasser-Maske auf y62 über x520…700 / z−480…0 (Schritt 8, 1.464 Zellen): die Basis liegt auf einer
+  trockenen Insel von 76 Rasterzellen, der Dorf-Verbund hat 977 — die Verbindung sieht wie **eine** nasse Zelle aus
+  (x600…632 / z−392…−376). Bei Schritt 2 zerfällt genau dieser Anmarsch in 13 nasse Punkte zwischen z−460 und −402,
+  und `route_mask.py --route … --route-step 2` meldet 19 nasse von 291 Punkten (Exit 1).
+- **Regel:** Wege nur mit **≤2 Blöcken** Abtastung belegen; ein grobes Raster darf nur die Suchrichtung liefern,
+  nie „trocken". Und: `execute if block <x> 62 <z> minecraft:water` auf **einer** y-Ebene ist die Fußprobe —
+  Wasser in y59…61 unter festem Boden ist kein Hindernis, ein 4-Ebenen-Check macht die Karte nur scheinbar nasser.
+
 ## 2026-12-12 · Ein getracktes State-Log macht `git pull --rebase` unbrauchbar
 
 - **Regel:** Immer `git -c rebase.autoStash=true pull --rebase` als ersten Schritt — `state/rcon.jsonl` ist
