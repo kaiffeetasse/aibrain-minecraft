@@ -77,6 +77,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       „so graben ist sicher", nicht „fertig". Grabaufwand unverändert **208 Zellen** (F-056: ~105–110 war zu klein).
       Quelle: Nachtbau 12.12. 05:50.
 
+- [x] **F-060** (P1) **Der 10-Quellen-Gussplan rechnete weiter mit dem alten Schachtfuß `650/−54/−493` — seit der Umroute (F-059) ist das Fels; BFS-Start und alle Abstände waren ungültig.**
+      Befund 12.12. 05:48 (Code + Plan, echter Lauf): `scripts/pour_plan.py` hatte `SHAPE = (650,−54,−493)` hartkodiert
+      (Stand 00:52, als die Spirale noch x649…650 war). Nach F-059 liegt der tiefste Schachtfuß bei **`647/−54/−493`**
+      (`portal_access.shaft_cells()`), `650/−54/−493` ist ungegrabener Fels und in keinem Grabplan enthalten —
+      der Stollen-BFS startete also in einer Zelle, die es nicht gibt, und die `dist`-Sortierung der 10 Quellen
+      maß gegen den falschen Punkt.
+      **Fix 12.12. 05:49:** `shaft_foot()` liest die tiefste Fußzelle aus `portal_access` (Fallback `SHAPE`, falls Import
+      scheitert); `plan(..., shaft=None)` nimmt sie als Start, das Plan-JSON schreibt sie mit. Damit gibt es **eine**
+      Quelle für die Schacht-Geometrie statt zwei.
+      **Belege (echte Läufe):** `python3 -m unittest discover -s scripts -p 'test_pour_plan.py'` → **6 Tests ok**
+      (neu: `test_schachtfuss_kommt_aus_dem_anmarsch_plan` → Fuß = `647/−54/−493`, ≠ 650;
+      `test_standzelle_liegt_im_gang`); `python3 scripts/pour_plan.py --verify` → **10/10 Quellen `lava[level=0]`
+      *Test passed*, 10/10 Deckel weiterhin fest, „Abweichungen: 0"** (neue Quellenliste: 644/−56/−491, 645/−56/−490,
+      641/−56/−493, 642/−56/−492, 643/−56/−491, 652/−56/−491, 640/−56/−494, 644/−56/−490, 652/−56/−490, 643/−56/−490);
+      `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** nur gerechnet + Quellen/Deckel per RCON belegt — **nicht gegraben, kein Guss** (Client fehlt, F-048).
+      Quelle: Nachtbau 12.12. 05:49.
+
 - [ ] **F-048** (P0) **Der Client kommt seit 19:22 nicht mehr auf den Server — der Microsoft-Access-Token ist abgelaufen (kein Mod-Fehler).**
       Befund 11.12. 19:22–19:29 (journald + Serverlog pils + Auth-Probe): nach dem Deploy
       (`safe_restart.sh --reason "F-045/F-046 bucket fix"`, 19:21:52) verbindet sich der Client alle ~20 s neu,
@@ -503,6 +521,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Reihenfolge: Schacht → Gang → Standtasche → Nische → Guss je Zelle + Wasser.
       **Beweis unverändert offen:** ≥10× `execute if block <rahmenzelle> minecraft:obsidian` → *Test passed*.
       Quelle: Nachtbau 12.12. 05:05.
+      **Nachtrag 12.12. 05:49 — die „0 Zellen für Standtasche" sind falsch: die Standzelle ist eine Gang-Zelle.**
+      `portal_access.plan()` enthält `640/−54/−492` **und** `640/−53/−492` als Teil der 20 Gang-Zellen
+      (RCON-Beleg in `test_standzelle_liegt_im_gang`; die Zelle selbst ist heute `deepslate`, RCON *Test passed*,
+      wird also mit dem Gang ausgehoben). Damit ist das Grab-Budget **208** (Schacht 168 + Gang 20 + Nische 20) und
+      **nicht** 208 + Standtasche; die 05:05-Rechnung „~105–110 Blöcke" bleibt zu klein, die Gang-Zelle macht keine
+      Extra-Arbeit. Der Guss-Plan (`state/lava-pour-plan-2026-12-12.json`) ist gleichzeitig auf den neuen Schachtfuß
+      gerechnet (F-060). **Gegraben ist weiterhin nichts.**
+      Quelle: Nachtbau 12.12. 05:49.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

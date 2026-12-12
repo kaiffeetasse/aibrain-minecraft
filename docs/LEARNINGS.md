@@ -22,6 +22,10 @@ Der Stunden-Cronjob ergänzt diese Datei.
   vor dem Gussplan per RCON auf `air` prüfen (belegt: `portal_site.py` plante `640/−54/−492` als Standzelle, RCON
   → `deepslate` *Test passed*, 282/282 Zellen im Umfeld fest; F-056). Ein Plan, dessen Stellung im Fels liegt,
   ist nicht ausführbar, egal wie gut die Zielgeometrie passt.
+- **Regel (05:49):** Geometrie **einmal** definieren — nach jeder Umroute jedes Werkzeug prüfen, das denselben
+  Punkt noch selbst hartkodiert (`pour_plan.py` rechnete mit Schachtfuß `650/−54/−493`, die Spirale lag seit F-059
+  bei x647…648 → BFS-Start = Fels, Abstände falsch). Start-/Fußzelle aus dem Plan-Modul ableiten und mit einem
+  Test aneinanderbinden (F-060, belegt: `--verify` 10/10 Quellen, 0 Abweichungen).
 
 ## 2026-12-11 · Ein Lavasee ist Quellen, eine Pfütze nicht — Quellen zählen heißt `lava[level=0]` je Zelle
 

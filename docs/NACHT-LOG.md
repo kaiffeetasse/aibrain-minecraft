@@ -2027,3 +2027,26 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link) —
   `aibrain-client-account.path` startet den Dienst selbst; danach: Steinpicke craften → `portal_access.py --probe`
   (Exit 0) → 208 Zellen spiralförmig graben → Gang → Standtasche → Nische gießen.
+
+## 05:45–05:50 — kein Client (F-048 P0); Gussplan an den neuen Schachtfuß gebunden (F-060 erledigt)
+- **Gate:** `LOCK OK host=htpc pid=365487` (Task-PID 365488), allein im Repo; `git pull --rebase` → „Already up to date."
+- **Live-Lage, ehrlich (echte Läufe 05:46):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl :18799/state` + `/inventory`
+  → keine Antwort (Exit 7); RCON `list` → **0 Spieler**. ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`, keine
+  `bauabnahme`/`task_review`, **kein Häkchen** an BAUKASTEN-Punkten.
+- **RCON-Gegenproben (echt, 05:49):** `640 -54 -492 minecraft:deepslate` → *Test passed*, `… minecraft:air` →
+  *Test failed*; `650 -54 -493 minecraft:air` → *Test failed*; `647 -54 -493 minecraft:air` → *Test failed*.
+- **F-060 gefunden und gefixt:** `pour_plan.py` rechnete mit dem alten Schachtfuß `650/−54/−493` (seit F-059 Fels) —
+  BFS-Start und `dist`-Sortierung waren ungültig. Jetzt liest `shaft_foot()` den Fuß aus `portal_access`
+  (`647/−54/−493`), `plan(shaft=…)` ist testbar; **6 Unit-Tests ok**, `pour_plan.py --verify` → **10/10 Quellen
+  `lava[level=0]`, 10/10 Deckel fest, 0 Abweichungen**; `check.sh --quick` → OK. Neuer Plan: 25 Stollen-Zellen /
+  50 Grabblöcke y−54/−53, Quellen 644/645/641/642/643/652/640/644/652/643 (y−56).
+- **F-056 korrigiert:** die „0 Zellen für Standtasche" (05:05) sind falsch — `640/−54/−492` und `640/−53/−492` sind
+  Gang-Zellen der 20; Grab-Budget bleibt **208** (168 Schacht + 20 Gang + 20 Nische). Nichts gegraben.
+- **F-059 erneut grün gemessen:** `portal_access.py --plan --probe --neighbors` → 208 Zellen, **205/208 fest, 3 Luft
+  (offener Schachtfuß 648/29..30), 0 Fluid, 0 offene Auflagen, 0 Fluid-Nachbarn**, forceload danach leer, Exit 0.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-058 (Steinpicke vor dem ersten Hieb), F-057, F-056/F-050/F-051/F-052,
+  F-045/F-046/F-047, F-017/F-016, F-014. **Kein Baufortschritt** — der Client fehlt.
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link) —
+  `aibrain-client-account.path` startet den Dienst selbst; danach: Steinpicke craften → `portal_access.py --probe`
+  (Exit 0) → 208 Zellen graben → Gang → 10 Quellen füllen (Plan F-060) → Nische gießen.

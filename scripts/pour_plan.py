@@ -19,7 +19,11 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHAPE: tuple[int, int, int] = (650, -54, -493)   # Schachtfuß (Descent-Fenster x649..651 / z-494..-492)
+sys.path.insert(0, HERE)
+# Fallback, falls portal_access nicht importierbar ist. Der echte Schachtfuß wird aus
+# dem Anmarsch-Plan gelesen — F-059 hat die Spirale von x649..650 auf x647..648
+# versetzt, der alte Wert 650/-54/-493 ist seitdem Fels und nicht mehr erreichbar.
+SHAPE: tuple[int, int, int] = (650, -54, -493)
 FEET_Y, LID_Y, SRC_Y = -54, -55, -56
 STAND_MAX_DIST = 1                # horizontaler Abstand Standzelle -> Quelle
 
@@ -81,8 +85,23 @@ def bfs(g, start, goal):
     return None
 
 
-def plan(g, need=10):
-    shaft = (SHAPE[0], SHAPE[2])
+def shaft_foot() -> tuple[int, int, int]:
+    """Tiefste Fußzelle des Anmarsch-Schachts (aus `portal_access`, nicht hartkodiert).
+
+    F-059: die Spirale liegt bei x647..648 / z-493..-494; der alte Wert 650/-54/-493
+    ist Fels. Wer den Fuß hier doppelt einträgt, rechnet nach jeder Umroute falsch.
+    """
+    try:
+        import portal_access
+        foot = min(portal_access.shaft_cells(), key=lambda c: (c[1], c[0], c[2]))
+        return (foot[0], foot[1], foot[2])
+    except Exception:
+        return SHAPE
+
+
+def plan(g, need=10, shaft=None):
+    foot = shaft_foot() if shaft is None else shaft
+    shaft = (foot[0], foot[2])
     best = {}
     for (x, y, z), v in g.items():
         if v != "L0" or y != SRC_Y:
@@ -148,7 +167,7 @@ def main() -> int:
               f"Abstand {c['dist']} (+{c['corridor_add']} Stollen)")
     print("Stollen y-54 (Fuß):", " ".join(f"{x}/{z}" for x, z in sorted(corridor)))
     with open(a.out, "w") as fh:
-        json.dump({"window": window, "shaft": list(SHAPE), "pours": chosen,
+        json.dump({"window": window, "shaft": list(shaft_foot()), "pours": chosen,
                    "corridor": sorted(corridor), "digs": digs}, fh)
     print("Plan ->", a.out)
     if a.verify:

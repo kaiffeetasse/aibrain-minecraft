@@ -40,16 +40,27 @@ class PourPlanTest(unittest.TestCase):
 
     def test_plan_dedupliziert_quellen(self):
         g = grid(6, 6, {(2, 2), (4, 4)})
-        old, p.SHAPE = p.SHAPE, (0, p.FEET_Y, 0)          # Schacht in die synthetische Ecke legen
-        try:
-            chosen, corridor, digs = p.plan(g, need=2)
-        finally:
-            p.SHAPE = old
+        chosen, corridor, digs = p.plan(g, need=2, shaft=(0, p.FEET_Y, 0))   # Schacht in die Ecke legen
         self.assertEqual(len(chosen), 2)
         self.assertEqual(len({tuple(c["source"]) for c in chosen}), 2)
         self.assertEqual(len(digs), 2 * len(corridor))
         for c in chosen:
             self.assertNotEqual(g[tuple(c["source"])], g.get((c["stand"][0], p.SRC_Y, c["stand"][2])))
+
+    def test_schachtfuss_kommt_aus_dem_anmarsch_plan(self):
+        """F-059: Spirale liegt bei x647..648, der alte Wert 650 ist Fels."""
+        import portal_access
+        foot = p.shaft_foot()
+        self.assertEqual(foot, (647, p.FEET_Y, -493))
+        self.assertIn(foot, portal_access.shaft_cells())
+        self.assertNotEqual(foot[0], 650)
+
+    def test_standzelle_liegt_im_gang(self):
+        """F-056 (05:05 behauptete 0 Standzellen): 640/-54/-492 ist eine Gang-Zelle."""
+        import portal_access
+        corridor = {(x, y, z) for x, y, z in portal_access.corridor_cells()}
+        self.assertIn((640, p.FEET_Y, -492), corridor)
+        self.assertIn((640, p.FEET_Y + 1, -492), corridor)
 
 
 if __name__ == "__main__":
