@@ -361,6 +361,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       in F-052 00:22/00:38 vermessen. **Beweis:** RCON `data get entity SuperAnii Inventory` zeigt
       `stone_pickaxe: 1` **und** `wooden_pickaxe` unverändert — erst dann Häkchen.
       Quelle: Nachtbau 12.12. 01:58.
+      **Nachtrag 12.12. 06:03 — Bestand unverändert, aber eine Steinspitzhacke reicht für den Abstieg nicht:**
+      Offline-Inventar erneut aus dem Server-Save gelesen (`scripts/playerdata.py --file …/<uuid>.dat`,
+      Datei per `ssh pils 'docker exec aibrain-mc cat …'`) → **78 `cobblestone`, 6 `stick`, 1 `crafting_table`,
+      `wooden_pickaxe` (Schaden 57), 0 `iron_ingot`** — identisch zu 01:52 (der Spieler war seither nicht online,
+      RCON `list` → 0 Spieler). Rechnung (Terminal): der Anmarsch hat **208 Grabzellen** (F-059/F-060),
+      eine Steinspitzhacke trägt in Vanilla **131** Nutzungen ⇒ **2 Pickaxe nötig** (208/131 = 1,59;
+      mit den 50 Stollen-Blöcken aus `pour_plan` 1,97). Material reicht: 6 Sticks = 3 Pickaxe,
+      78 Cobblestone = 26; nach 208 Steinblöcken kommen ~208 Cobblestone als Drop zurück.
+      **Auftrag ergänzt:** im Morgenlauf **zwei** `stone_pickaxe` craften (6 Cobblestone + 4 Sticks), nicht eine —
+      sonst steht der Bot nach ~131 Blöcken mitten im Schacht ohne Werkzeug (F-058-Klasse).
+      Quelle: Nachtbau 12.12. 06:03.
 
 - [ ] **F-051** (P1) **Die Tiefenseen mit ≥10 Lavaquellen sind vollständig von Stein umschlossen — ohne gegrabenen Zugang gibt es keinen Standplatz, also keinen Guss.**
       Befund 11.12. 22:36 (RCON): `lava_sources.py` meldet für Pool `638…642 / y−58…−57 / z−494…−490`

@@ -2089,3 +2089,8 @@ per RCON geprüft, sechs sind rot, eine (dx−2) hat 0 offene Auflagen — 7 Zel
 kosten Graben + Material + Risiko. Regel: bevor Auflagen geschlossen werden, Nachbarvarianten derselben Route durchmessen.
 Zweite Regel: die Prüfung darf „schon offen" nicht mit „Loch" verwechseln — Luftzellen unterhalb des Startpunkts sind
 ROT (Exit 1), nur die Startebenen gelten als offen; sonst rutscht genau der Höhlenbefund durch eine grüne Meldung.
+
+## 2026-12-12 · Grabplan ohne Werkzeugbudget ist ein halber Plan
+208 Grabzellen geplant, aber nur *eine* neue Stone-Pickaxe vorgesehen: Vanilla hält 131 Nutzungen, also
+fehlt die zweite Picke mitten im Schacht. Regel: vor jedem Grabplan `Zellen / Haltbarkeit` rechnen und die
+Anzahl der Werkzeuge + Material (Sticks/Cobblestone) in den Plan schreiben, nicht „Werkzeug ist craftbar".

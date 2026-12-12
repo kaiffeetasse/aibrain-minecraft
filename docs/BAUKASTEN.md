@@ -210,6 +210,8 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > **Vor dem ersten `/mine` (F-058, 12.12. 01:58):** das einzige Werkzeug ist `wooden_pickaxe` mit **Schaden 57/59**,
 > also 2 Nutzungen. Material für Ersatz liegt bereit (78 `cobblestone`, 6 `stick`, `crafting_table` im Inventar):
 > erst `tisch setzen → /use → /craft?item=minecraft:stone_pickaxe`, RCON `Inventory` prüfen — dann graben.
+> **Budget 06:03:** 208 Grabzellen ÷ 131 Nutzungen (Vanilla) ⇒ **zwei** Steinspitzhacken craften (6 Cobblestone + 4 Sticks),
+> sonst steht der Bot nach der Hälfte des Schachts ohne Werkzeug da.
 >
 > **Reihenfolge bis zum ersten Guss (F-056, gemessen 12.12. 05:05):** Schacht `650/30` → y−54 (~84 Blöcke),
 > 2-hoher Gang `x649 → 640` auf `z−492/−493`, **Standtasche** `640/−54…−53/−492` (heute `deepslate` — ohne sie

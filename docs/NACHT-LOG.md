@@ -2050,3 +2050,27 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link) —
   `aibrain-client-account.path` startet den Dienst selbst; danach: Steinpicke craften → `portal_access.py --probe`
   (Exit 0) → 208 Zellen graben → Gang → 10 Quellen füllen (Plan F-060) → Nische gießen.
+
+## 06:00–06:10 — kein Client (F-048 P0); Werkzeugbudget des Abstiegs nachgerechnet: zwei Steinspitzhacken nötig
+- **Gate:** `LOCK OK host=htpc pid=390617` (Task-PID 390619), allein im Repo; `git pull --rebase` → „Already up to date."
+- **Live-Lage, ehrlich (echte Läufe 06:01):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl :18799/state` → Exit 7;
+  RCON `list` → **0 Spieler**. Der erste RCON-Aufruf scheiterte mit `RCON authentication failed`, weil die Env-Datei
+  nicht geladen war (`set -a; . ~/.secrets/aibrain-mc.env; set +a` → sofort „0 of a max of 10 players") — LEARNINGS-Regel
+  vom 12.12. bestätigt sich, kein Netzproblem. ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`, keine `bauabnahme`,
+  **kein Häkchen** an BAUKASTEN-Punkten.
+- **Welt unverändert (RCON 06:02):** Tür `677 64 -488` *passed*, Südglas `676 65 -488` *passed*,
+  Werkbank `675 64 -493` *passed*, Ofen `679 64 -492` *passed*, Beetwasser `677 63 -479 water[level=0]` *passed*.
+- **Plan erneut grün gemessen:** `portal_access.py --plan --probe --neighbors` → 208 Grabzellen / 98 Auflagen,
+  **205/208 fest, 3 Luft (offener Schachtfuß 648/29..30), 0 Fluid, 0 Auflagen offen**, forceload danach leer, **Exit 0**.
+- **Neu (F-058-Nachtrag):** Offline-Inventar erneut aus dem Server-Save gelesen (`playerdata.py`, Datei per `ssh pils`):
+  78 `cobblestone`, 6 `stick`, 1 `crafting_table`, `wooden_pickaxe` Schaden 57, 0 Eisen — unverändert zu 01:52.
+  Rechnung: 208 Zellen ÷ 131 Nutzungen (Stein-Spitzhacke) = **1,59 ⇒ zwei Pickaxe** müssen vor dem ersten Hieb
+  gecraftet werden (Material reicht: 6 Sticks = 3 Pickaxe). Eine Picke hätte nach der Hälfte des Schachts versagt.
+- **Neue LEARNINGS-Regel (06:03):** Grabplan ohne Werkzeugbudget ist ein halber Plan — `Zellen / Haltbarkeit` rechnen
+  und Werkzeuganzahl + Material in den Plan schreiben.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-058 (jetzt mit Zwei-Pickaxe-Auftrag), F-057, F-056/F-050/F-051/F-052,
+  F-045/F-046/F-047, F-014 (Bett: keine Schafe, peaceful), F-017/F-016. **Kein Baufortschritt** — der Client fehlt.
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link) —
+  `aibrain-client-account.path` startet den Dienst selbst; danach: **zwei** Steinspitzhacken craften →
+  `portal_access.py --probe` (Exit 0) → 208 Zellen spiralförmig graben → Gang → 10 Quellen füllen → Nische gießen.
