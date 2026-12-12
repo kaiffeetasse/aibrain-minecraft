@@ -58,6 +58,26 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       ausfuehrbar"; Tests `Ran 18 tests … OK` (neu `LineOfSight`: offener 2-hoher Gang sieht die Zelle, eine
       Wandzelle blockt, die geplante Nische ist unsichtbar). **Kein Block gesetzt.**
       Quelle: Nachtbau 12.12. 18:40.
+      **12.12. 18:34 — Geometrie entschieden und auf beiden Seiten belegt (Plan-Raymarch + Welt), Guss-Test bleibt offen:**
+      Variante (b), aber drei Ebenen statt zwei — **Molde x640** (Rahmen), **Aufstellraum x641 + x642** (ausgehöhlt),
+      **Rücken x639 bleibt Fels**, **Stand `642/−54/−492`**, kein Pfropfen mehr nötig. Umgerechnet in
+      `portal_access.py` (`NICHE_PLANE=640`, `NICHE_DEPTH=3`, `STAND_CELL`, `PLUG_CELLS=()`), `portal_site.py`
+      (`pour_plan(..., depth=3)`, `carve` = 3×20 Zellen, `evaluate` prüft die Frontwand **hinter dem Stand** `x643`,
+      neues `needed_cells()` liest nur 112 statt 252 Zellen).
+      **Plan-Beweis:** `python3 scripts/portal_site.py --reach` → **14/14 sichtbar, reach max 4,04** (Grenze 4,4), **Exit 0**;
+      die Kandidaten mit nur 2 Ebenen bzw. Stand `x642` ohne Raum wurden vorher durchgerechnet und verworfen
+      (2 Ebenen + Stand 642 = **5/14** sichtbar; 2 Ebenen + Stand 641 = 14/14, aber der Bot stünde 1 Block vor der Lava).
+      **Welt-Beweis (RCON, Client aus):** `python3 scripts/portal_site.py --probe --depth 3 --plane 640` → **112 Zellen in 10,6 s,
+      0× „not loaded", alle 112 `s` (fest), 0 Fluid, problems []**, Exit 0 — d. h. die 60 Grabzellen sind wirklich Fels,
+      Rücken `x639` 20/20 fest, Frontwand `x643` 20/20 fest, Sohle `y−55` fest, `forceload query` danach leer.
+      Grabplan jetzt **242 Zellen** (Schacht 168 + Gang 18 + Nische 60, 103 Auflagen) statt 208.
+      **Tests:** `test_portal_site` **Ran 20 … OK** (neu: 3-Ebenen-Carve, Stand im Aufstellraum, 14/14-Sicht,
+      Alt-Geometrie-bleibt-blind als Regression, `needed_cells` < 120), `test_portal_access` **Ran 5 … OK**, `ruff` sauber.
+      **Ehrlich offen:** der Guss selbst ist **nicht** getestet (Client fehlt, F-048) — und ohne Pfropfen kann Lava aus der
+      Molde nach Osten in den Aufstellraum laufen; geplant ist „je Zelle Lava + sofort Wasser". Genau das ist der
+      nächste Schritt: **eine** Testzelle (z. B. `640/−54/−493`) gießen und RCON `execute if block 640 -54 -493 minecraft:obsidian`
+      prüfen, bevor die restlichen 13 folgen. F-088 bleibt deshalb **offen**.
+      Quelle: Nachtbau 12.12. 18:34.
 
 - [x] **F-085** (P1) **Das Pflicht-Review des Hauses läuft auch mit kleinem Budget nicht durch: die echte RCON-Rate ist 0,65–0,72 s/Zelle, nicht 0,33–0,5 — beide Läufe in diesem Fenster liefen ins Kommando-Limit.**
       Befund 12.12. 17:05–17:25 (echte Läufe, Client aus): `task_review.py --box 674 63 -494 680 67 -488 --rcon --max-cells 1200`

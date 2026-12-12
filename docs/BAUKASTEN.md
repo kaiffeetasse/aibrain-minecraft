@@ -304,6 +304,12 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > steht der Bot im Fels), erst dann die 20 Nischen-Zellen bei x639 schneiden und je Zelle Lava + sofort Wasser.
 > Budget ~105–110 Grabblöcke, nicht 20.
 >
+> **Korrektur 18:34 (F-088):** Nische jetzt **3 Ebenen tief** — Molde `x640` (Rahmen), Aufstellraum `x641`/`x642`,
+> Rücken `x639` bleibt Fels, Stand `642/−54/−492`, **kein Pfropfen**. Belege: `portal_site.py --reach` → 14/14 sichtbar,
+> reach max 4,04 (Exit 0); `portal_site.py --probe --depth 3 --plane 640` → 112 Zellen, alle fest, 0 Fluid (Exit 0).
+> Grabplan **242 Zellen** (Schacht 168 + Gang 18 + Nische 60, 103 Auflagen). Der Guss selbst ist ungetestet (Client, F-048):
+> **eine** Testzelle `640/−54/−493` gießen, RCON `obsidian` prüfen, dann die restlichen 13.
+>
 > **Korrektur 05:30 (F-059):** der Anmarsch ist gerechnet: **208 Grabzellen** (Schacht 2×2-Spirale 168, Gang 20,
 > Nische 20) + 98 Auflagen — und **17 Zellen sind schon Luft (y9, y−16…−24), 6 Auflagen fehlen**. Der Beleg
 > „783/783 fest" (00:22) ist widerlegt. Vor dem Graben `python3 scripts/portal_access.py --probe` (Exit 0 = Weg frei).

@@ -2650,3 +2650,27 @@ Nische 2 tief rechnen → **eine** Testzelle gießen → RCON `obsidian` prüfen
 offener 2-hoher Gang sieht die Zelle, Wandzelle blockt, geplante Nische unsichtbar), `./scripts/check.sh --quick` → `[check] OK`.
 **Unverändert offen:** F-048/F-053 (Client/Token, Mensch), F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen),
 F-056 (Eimer-Logistik), F-058/F-051/F-052 (Abstieg), F-045/F-046 (nur im Spiel belegbar), F-014/F-009/F-010 (Innenausbau/Glas).
+
+## 18:30–18:40 — Client weiter aus (27 h), F-088-Geometrie entschieden und belegt: 3 Ebenen, 14/14 sichtbar, 242 Grabzellen
+
+**Client:** `systemctl is-active aibrain-client` → **failed**; `/state` + `/inventory` auf :18799 ohne Antwort;
+RCON `list` → 0 Spieler ⇒ **kein Bauen** (F-048, Mensch: `ms_login.py`).
+
+**F-088 (P1) — Plan-Geometrie gerechnet, Guss-Test bleibt offen.** Die 1 tiefe Nische `x639` war hinter der Gangwand
+`x640` blind; durchgerechnet wurden mehrere Varianten am Raymarch: Molde `x640` mit nur 2 Ebenen und Stand `x642` =
+**5/14** (die Randstrahlen treffen die feste Zelle bei `x642`), 2 Ebenen mit Stand `x641` = 14/14, aber der Bot stünde
+1 Block vor der Lava. Gewählt: **3 Ebenen** — Molde `x640`, Aufstellraum `x641`/`x642`, Rücken `x639` Fels, Stand
+`642/−54/−492`, kein Pfropfen. Umgesetzt in `portal_access.py` (`NICHE_PLANE=640`, `NICHE_DEPTH=3`, `STAND_CELL`,
+`PLUG_CELLS=()`), `portal_site.py` (`depth`-Parameter, `carve` 3×20, `evaluate` prüft die Frontwand hinter dem Stand,
+`needed_cells()` statt 252-Zellen-Fenster).
+**Belege (echte Läufe):** `portal_site.py --reach` → **14/14 sichtbar, reach max 4,04 (Grenze 4,4), Exit 0**;
+`portal_site.py --probe --depth 3 --plane 640` → **112 Zellen in 10,6 s, 0× not loaded, 112× fest, 0 Fluid, Exit 0**
+(60 Grabzellen wirklich Fels, Rücken `x639` 20/20, Frontwand `x643` 20/20, Sohle fest); Grabplan `portal_access.py --plan`
+→ **242 Zellen** (168 + 18 + 60) / 103 Auflagen.
+**Tests:** `test_portal_site` **Ran 20 … OK**, `test_portal_access` **Ran 5 … OK**, `ruff --select F` sauber.
+**Ehrlich:** kein Block gesetzt, der Guss ist **nicht** getestet (Client fehlt); ohne Pfropfen kann Lava aus der Molde in den
+Aufstellraum laufen — geplant ist je Zelle Lava + sofort Wasser, nächster Schritt ist **eine** Testzelle
+`640/−54/−493` + RCON `obsidian`. `check.sh` endet in diesem Lauf am Telemetrie-Gate (`task_id_not_in_telemetry`, Cron ohne
+Task-ID) — Unit-Tests und ruff darin liefen grün. F-088 bleibt offen.
+**Unverändert offen:** F-048/F-053 (Client/Token, Mensch), F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen),
+F-056/F-051/F-052 (Abstieg/Guss), F-045/F-046 (nur im Spiel belegbar), F-014/F-009/F-010 (Innenausbau/Glas).

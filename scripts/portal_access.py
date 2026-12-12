@@ -7,9 +7,10 @@ rechnet die vier Abschnitte aus der gemessenen Geometrie und prueft jede Zelle
 vorher gegen die Welt (fest, kein Fluid):
 
   Schacht   x650, y29 -> y-54, Zickzack z-493/z-494, je Stufe Fuss + Kopf (2 hoch)
-  Gang      x649 -> x641 auf z-492, y-54/-53 (2 hoch); x640 bleibt Pfropfen (F-080)
-  Nische    Ebene x639, y-54..-50, z-493..-490 (4 breit x 5 hoch, 1 tief)
-  Stand     x641/y-54/z-492 = Westende des Gangs (nicht das Maul, F-080)
+  Gang      x649 -> x641 auf z-492, y-54/-53 (2 hoch)
+  Nische    3 Ebenen x640..x642, y-54..-50, z-493..-490 (4 breit x 5 hoch x 3 tief);
+            Guss-Molde = Rahmen-Ebene x640, Aufstellraum x641/x642, Ruecken x639 = Fels
+  Stand     x642/y-54/z-492 (im Aufstellraum, 2 Zellen vor der Molde — F-088)
 
 Der Schacht-Fuss liegt heute bei `650/30/-493` (RCON air, F-052), die erste zu
 grabende Stufe ist also y29. Jede Stufe hat eine Auflage (y-1) — die wird mitgeprueft.
@@ -42,14 +43,19 @@ SHAFT_Y_TOP, SHAFT_Y_BOTTOM = 29, -54
 SHAFT_QUAD: tuple[tuple[int, int], ...] = ((648, -493), (648, -494), (647, -494), (647, -493))
 CORRIDOR_Z = -492
 CORRIDOR_Y: tuple[int, int] = (-54, -53)
-# F-080 (12.12. 15:40): der Gang endet bei x641, das alte Gangmaul x640 bleibt als
-# Pfropfen stehen. Sonst ist die Nischenfront (x640) bei y-54/-53 offen und die Lava
-# aus der vorderen Rahmenzelle laeuft in die Standzelle des Bots — und die Standzelle
-# des Gussplans (portal_site.pour_plan) liegt genau dort.
 CORRIDOR_X: tuple[int, int] = (649, 641)
-PLUG_CELLS: tuple[tuple[int, int, int], ...] = ((640, -54, -492), (640, -53, -492))
-NICHE_PLANE, NICHE_Y0, NICHE_Z0 = 639, -54, -493
+# F-088 (12.12. 18:30): die 1 tiefe Nische x639 war hinter der Gangwand x640 und aus
+# keiner Standzelle sichtbar (0/14). Der Guss braucht einen offenen Aufstellraum:
+# Rahmen-Ebene x640 (Molde), x641 und x642 ausgehoehlt (Stand), Ruecken x639 bleibt Fels.
+# Gemessen (Raymarch auf dem Grab-Plan): 14/14 Rahmenzellen sichtbar, reach max 4,04.
+NICHE_PLANE, NICHE_Y0, NICHE_Z0 = 640, -54, -493
 NICHE_WIDTH, NICHE_HEIGHT = 4, 5
+NICHE_DEPTH = 3
+STAND_CELL = (NICHE_PLANE + NICHE_DEPTH - 1, NICHE_Y0, NICHE_Z0 + 1)  # 642/-54/-492
+# Kein Pfropfen mehr: zwischen Molde (x640) und Stand (x642) liegt der Aufstellraum
+# x641; die Lava laeuft hoechstens dorthin, nicht in die Standzelle (F-080 bleibt
+# insofern erfuellt, als der Stand nicht das Gangmaul ist).
+PLUG_CELLS: tuple[tuple[int, int, int], ...] = ()
 OUT = os.path.join(HERE, "..", "state", "portal-access-plan-2026-12-12.json")
 
 
@@ -70,16 +76,24 @@ def corridor_cells() -> list[tuple[int, int, int]]:
 
 
 def niche_cells() -> list[tuple[int, int, int]]:
-    return [(NICHE_PLANE, NICHE_Y0 + dy, NICHE_Z0 + dz)
-            for dy in range(NICHE_HEIGHT) for dz in range(NICHE_WIDTH)]
+    """Guss-Molde + Aufstellraum: 4x5 je Ebene, NICHE_DEPTH Ebenen ab NICHE_PLANE."""
+    return [(NICHE_PLANE + d, NICHE_Y0 + dy, NICHE_Z0 + dz)
+            for d in range(NICHE_DEPTH) for dy in range(NICHE_HEIGHT) for dz in range(NICHE_WIDTH)]
+
+
+def stand_cells() -> list[tuple[int, int, int]]:
+    """Standzelle 2 hoch (Fuss + Kopf) im Aufstellraum; der Guss-Plan stellt den Bot hierher."""
+    x, y, z = STAND_CELL
+    return [(x, y, z), (x, y + 1, z)]
 
 
 def plan() -> dict:
     """Alle Grabzellen, dedupliziert, in Bauordnung: Schacht -> Gang -> Nische."""
-    sections = {"schacht": shaft_cells(), "gang": corridor_cells(), "nische": niche_cells()}
+    sections = {"schacht": shaft_cells(), "gang": corridor_cells(),
+                "nische": niche_cells(), "stand": stand_cells()}
     order: list[tuple[int, int, int]] = []
     seen: set[tuple[int, int, int]] = set()
-    for name in ("schacht", "gang", "nische"):
+    for name in ("schacht", "gang", "nische", "stand"):
         for cell in sections[name]:
             if cell not in seen:
                 seen.add(cell)
@@ -91,8 +105,9 @@ def plan() -> dict:
         "sections": {k: {"count": len(v), "cells": [list(c) for c in v]} for k, v in sections.items()},
         "order": [list(c) for c in order],
         "total": len(order),
+        "stand": list(STAND_CELL),
         "plug": [list(c) for c in PLUG_CELLS],
-        "plug_note": "erst nach dem Guss oeffnen (F-080)",
+        "plug_note": "kein Pfropfen: Molde x640, Aufstellraum x641, Stand x642 (F-088)",
         "supports": [list(c) for c in supports],
         "support_count": len(supports),
         "niche_back": [list(c) for c in niche_back],

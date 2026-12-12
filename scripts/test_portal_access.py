@@ -27,30 +27,36 @@ class PlanTest(unittest.TestCase):
     def test_corridor_reaches_stash(self):
         cells = pa.corridor_cells()
         xs = {x for x, _, _ in cells}
-        self.assertEqual(min(xs), 641, "Gang endet am Pfropfen (x640, F-080)")
+        self.assertEqual(min(xs), 641, "Gang endet am Aufstellraum (x640+), F-088")
         self.assertEqual(max(xs), 649, "Gang muss am Schachtfuss 649 anfangen")
         self.assertEqual({y for _, y, _ in cells}, {-54, -53})
         self.assertEqual({z for _, _, z in cells}, {-492})
-        self.assertEqual(min(x for x, _, _ in pa.niche_cells()), 639)
-        self.assertFalse({c[:1] for c in pa.PLUG_CELLS} & {c[:1] for c in cells},
-                         "Pfropfen darf nicht im Gang stehen")
+        self.assertEqual(min(x for x, _, _ in pa.niche_cells()), 640)
+        self.assertEqual(pa.STAND_CELL[0], pa.NICHE_PLANE + pa.NICHE_DEPTH - 1)
+        self.assertEqual(pa.PLUG_CELLS, (), "kein Pfropfen bei depth>=2 (F-088)")
 
-    def test_niche_is_4x5_one_deep(self):
+    def test_niche_is_4x5_three_deep(self):
         cells = pa.niche_cells()
-        self.assertEqual(len(cells), 20)
-        self.assertEqual({x for x, _, _ in cells}, {639})
+        self.assertEqual(len(cells), 60)
+        self.assertEqual({x for x, _, _ in cells}, {640, 641, 642})
         self.assertEqual({y for _, y, _ in cells}, set(range(-54, -49)))
         self.assertEqual({z for _, _, z in cells}, {-493, -492, -491, -490})
+        self.assertIn(pa.STAND_CELL, set(cells), "Standzelle liegt im Aufstellraum")
+        self.assertNotIn((639, -54, -493), set(cells), "Ruecken x639 bleibt Fels")
 
     def test_plan_deduplicates_and_orders(self):
         p = pa.plan()
         self.assertEqual(len(p["order"]), len({tuple(c) for c in p["order"]}))
         self.assertEqual(p["total"], len(p["order"]))
         self.assertEqual(p["order"][0][1], pa.SHAFT_Y_TOP, "Schacht zuerst")
-        self.assertEqual(p["order"][-1][0], pa.NICHE_PLANE, "Nische zuletzt")
-        self.assertEqual(p["sections"]["nische"]["count"], 20)
+        self.assertEqual(p["order"][-1][0], pa.STAND_CELL[0], "Stand/Aufstellraum zuletzt")
+        self.assertEqual(p["sections"]["nische"]["count"], 60)
+        self.assertEqual(p["stand"], list(pa.STAND_CELL))
         # Auflagen sind eigene Zellen: keine Grabzelle ist zugleich Auflage
         self.assertEqual({tuple(c) for c in p["order"]} & {tuple(s) for s in p["supports"]}, set())
+        # Ruecken der Molde (x639) ist Fels und wird geprueft, nicht gegraben
+        self.assertTrue(all(x == 639 for x, _, _ in p["niche_back"]))
+        self.assertEqual(len(p["niche_back"]), 20)
 
 
 class AirTest(unittest.TestCase):
