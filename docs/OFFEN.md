@@ -40,6 +40,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-090** (P1) **Der Guss-Plan (14 Rahmenzellen, Stand `642/−54/−492`) enthält keine Füll- und Eimer-Rechnung: kein Schritt sagt, aus welcher Lavaquelle gefüllt wird, und mit 1 `bucket` + 1 `water_bucket` muss er 14× pendeln — F-056 rechnet noch mit „10 Eimern".**
+      Befund 12.12. 19:44 (Plan-JSON + Code, kein Client — F-048): `state/portal-pour-plan-2026-12-12.json` trägt die
+      Schlüssel `['carve','depth','open_after','plane','plug','sealed','stand','steps','y0','z0']` — **kein** Feld für
+      Füllquelle, Eimer oder Wasser; `steps` = 14 Zellen mit `stand` + `reach` (2,24…4,04), `carve` = 60 Zellen.
+      `grep -n "fill\|bucket\|water" scripts/portal_site.py` → nur Kommentarzeilen (F-045/F-046) und die Zell-Legende
+      `("L","minecraft:lava")` — die Füllseite ist im Werkzeug nicht modelliert. Die Notiz aus F-088 („Füllen nur an einem
+      geöffneten Deckel im Stollen, Abstand 2,5–3,1 Blöcke") ist damit **nicht** durch einen Plan belegt, sondern Handrechnung.
+      **Folge:** der Client-Lauf müsste 14× zwischen Deckel (y−56) und Stand (y−54) pendeln, ohne dass ein Schritt sagt,
+      welcher Deckel zu welcher Rahmenzelle gehört; ein Fehlgriff verbraucht eine der 10 verifizierten Lavaquellen
+      (Quelle → Obsidian, F-045/F-046).
+      **Auftrag:** `portal_site.pour_plan(...)` um `cycles` erweitern: je Rahmenzelle `{frame, fill_from, stand_at_cover,
+      pour, water}` mit Abständen, Wasserguss einmal beschafft (`water_bucket` wiederverwendet), Summenzeile
+      „14 Füllungen, 14 Güsse, 1 Wasserquelle"; Deckel erst nach RCON-Prüfung als offen führen.
+      **Beweis (offen):** Test in `test_portal_site.py`, der für jede der 14 Zellen eine `fill_from`-Quelle aus den 10
+      verifizierten nennt und die Pendelstrecke ≤ 4,4 hält; der Guss selbst bleibt F-088 (Client).
+      Quelle: Nachtbau 12.12. 19:44.
+
 - [x] **F-089** (P2) **Die Testsuite war seit der F-088-Geometrie auf `main` rot: `test_standzelle_liegt_im_gang` prüfte die alte 1-tiefe Nische samt Pfropfen bei `x640` — der 18:34-Lauf hatte nur zwei Testdateien gefahren und „grün" behauptet.**
       Befund 12.12. 18:47 (echter Lauf): `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 286 tests …
       FAILED (failures=1)**, `test_pour_plan.PourPlanTest.test_standzelle_liegt_im_gang`:
@@ -1072,6 +1089,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `lava[level=0]` + 10/10 Deckel fest, Abweichungen 0, Exit 0** (frischer Lauf 19:22, F-088).
       **Ehrlich:** kein Block gesetzt, kein Häkchen; ohne die Bestätigung auf microsoft.com/link bleibt der Client aus.
       Quelle: Nachtbau 12.12. 19:22.
+      **Stand 12.12. 19:50 — unverändert P0, 29 h ohne Client; neues Login-Fenster (Code `CQ7G6LYL`, bis ≈19:56), sonst nichts baubar:**
+      `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` → `failed`/Exit 3/
+      `NRestarts=0` (seit 11.12. 22:57:48); `/state` + `/inventory` :18799 Exit 7; RCON `list` → 0 Spieler,
+      `difficulty` → Peaceful ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`. Der 19:25-Code `JPYW4XFA` lief um 19:34 ab
+      und der Warteprozess (PID 1714790) war beendet; neu gestartet um 19:41: `scripts/ms_login.py` (PID 1736809, pollt alle ~5 s).
+      **Mensch-Aktion (eine Minute):** microsoft.com/link → `CQ7G6LYL` → bestätigen; ist der Code abgelaufen, genügt derselbe Befehl.
+      Statt Bauen ist der Guss-Plan gegen seinen eigenen Code geprüft und die Lücke als **F-090** (P1) eingetragen.
+      Quelle: Nachtbau 12.12. 19:50.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte

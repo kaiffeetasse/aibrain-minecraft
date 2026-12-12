@@ -2749,3 +2749,28 @@ Nach der Bestätigung schreibt das Skript die Account-Datei atomar → `aibrain-
 **Mensch-Aktion (eine Minute):** microsoft.com/link → Code `JPYW4XFA` → bestätigen. Ist der Code abgelaufen, genügt derselbe
 Befehl erneut. **Offen unverändert:** F-048/F-053 (Token, Mensch), F-088 (Guss-Test), F-063/F-064 (Bett + Weg/13 Brücken),
 F-057 (20 statt 24 Weizen), F-056/F-051/F-052 (Abstieg/Guss), F-045/F-046 (nur im Spiel belegbar), F-014/F-009/F-010 (Innenausbau/Glas).
+
+## 19:30–19:52 — Client weiter aus (P0 F-048, 29 h), neues Login-Fenster live; dafür eine echte Lücke im Guss-Plan gefunden (F-090)
+
+**Client (F-048, P0):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` →
+**failed**/Exit 3/`NRestarts=0` (`ActiveEnterTimestamp` 11.12. 22:57:48); `/state` + `/inventory` :18799 Exit 7;
+RCON `list` → 0 Spieler, `difficulty` → Peaceful; `aibrain-client-account.path` → active.
+Der Code aus dem 19:25-Lauf (`JPYW4XFA`) lief um 19:34 ab, der Warteprozess (PID 1714790) war beendet. Neu gestartet um 19:41:
+`~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (PID 1736809), **Code `CQ7G6LYL`**, `https://www.microsoft.com/link`,
+gültig bis **≈19:56**, pollt alle ~5 s. Nach der Bestätigung schreibt das Skript die Account-Datei atomar →
+`aibrain-client-account.path` startet den Dienst selbst (kein sudo).
+
+**Mensch-Aktion (eine Minute):** microsoft.com/link → Code `CQ7G6LYL` → bestätigen. Ist er abgelaufen, genügt derselbe Befehl erneut.
+
+**F-090 (P1) neu — der Guss-Plan hat keine Füll-/Eimer-Rechnung.** Geprüft am eigenen Plan-JSON
+(`state/portal-pour-plan-2026-12-12.json`): Schlüssel `['carve','depth','open_after','plane','plug','sealed','stand','steps','y0','z0']`
+— **kein** Feld für Füllquelle, Eimer oder Wasser; `steps` = 14 Rahmenzellen mit `stand` `642/−54/−492` und `reach` 2,24…4,04,
+`carve` = 60 Zellen. `grep -n "fill\|bucket\|water" scripts/portal_site.py` → nur Kommentarzeilen und die Zell-Legende
+`("L","minecraft:lava")`. Damit ist die Notiz aus F-088 („Füllen nur an einem geöffneten Deckel, Abstand 2,5–3,1") eine
+Handrechnung, kein Plan: mit 1 `bucket` + 1 `water_bucket` muss der Bot 14× pendeln, und kein Schritt sagt, welcher Deckel zu
+welcher Rahmenzelle gehört (ein Fehlgriff verbraucht eine der 10 verifizierten Lavaquellen). Auftrag steht im Register.
+
+**Ehrlich:** kein Block gesetzt, kein Häkchen, keine BAUORDNUNG/`task_review`-Abnahme möglich (Client fehlt).
+**Offen unverändert:** F-048/F-053 (Token, Mensch), F-090 (Füll-Plan), F-088 (Guss-Test im Spiel), F-063/F-064 (Bett + Weg,
+13 Brücken), F-057 (20 statt 24 Weizen), F-056/F-051/F-052 (Abstieg/Guss), F-045/F-046 (nur im Spiel belegbar),
+F-014/F-009/F-010 (Innenausbau/Glas).
