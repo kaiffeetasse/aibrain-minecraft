@@ -95,6 +95,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Molde nach Osten in den Aufstellraum laufen; geplant ist „je Zelle Lava + sofort Wasser". Genau das ist der
       nächste Schritt: **eine** Testzelle (z. B. `640/−54/−493`) gießen und RCON `execute if block 640 -54 -493 minecraft:obsidian`
       prüfen, bevor die restlichen 13 folgen. F-088 bleibt deshalb **offen**.
+      **19:08 — Weltdrift ausgeschlossen (Stichprobe, RCON):** die neu geplante Molde steht unverändert in Fels:
+      `640/−54/−493`, `640/−50/−493`, `640/−54/−490`, `640/−50/−490` und die Standzelle `642/−54/−492` sind **je `deepslate`**
+      (`execute if block … minecraft:deepslate run time query gametime` → „The game time is 5196680 tick(s)"),
+      `640/−54/−493` und `640/−50/−490` sind **nicht** `#minecraft:replaceable` (leere Antwort = Test failed) ⇒ nichts aufgefüllt,
+      nichts abgesunken. Der Guss-Test selbst bleibt ungetestet (Client, F-048).
       Quelle: Nachtbau 12.12. 18:34.
 
 - [x] **F-085** (P1) **Das Pflicht-Review des Hauses läuft auch mit kleinem Budget nicht durch: die echte RCON-Rate ist 0,65–0,72 s/Zelle, nicht 0,33–0,5 — beide Läufe in diesem Fenster liefen ins Kommando-Limit.**
@@ -927,6 +932,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `AADSTS70000 … issued for a different client id`; (c) kein Launcher-Konto auf htpc (`~/.minecraft` und
       PrismLauncher fehlen). Der `superanii`-Eintrag der Web-App hat `refreshToken: ""` (Token dort
       `expiresAt` 11.12. 17:30, also ebenfalls abgelaufen).
+      **19:06 — nicht nur `--probe`: der volle Device-Code-Login läuft jetzt als wartender Prozess (Code im Bericht, 15 min gültig).**
+      Client-Lage 19:00 unverändert: `mc_token.py --check` → **ABGELAUFEN … 401; refresh_token: NEIN**,
+      `systemctl show aibrain-client` → **failed/Exit 3/`NRestarts=0`**, `/state`+`/inventory` :18799 leer, RCON `list` → 0 Spieler,
+      `difficulty` Peaceful. **Neu:** `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` wurde **voll** gestartet (nicht `--probe`),
+      Ausgabe `https://www.microsoft.com/link` + Code `RLTE3HF5`, „warte auf Bestätigung …" — Prozess pollt alle ~5 s (`… noch nicht bestätigt`).
+      Unit **`aibrain-client-account.path` = active** (`systemctl is-active`), d. h. nach der Bestätigung schreibt `ms_login.py` die Datei
+      atomar und `account_watch.sh` startet den Dienst selbst (kein sudo, kein zweiter Schritt). Der Startzweig selbst ist seit 12.12. 18:46
+      im Journal belegt (Token ungültig → korrekt **nicht** gestartet).
+      **Ehrlich:** ohne die menschliche Bestätigung bleibt F-048 offen; Code verfällt nach 15 min, danach genügt ein erneuter Start desselben
+      Kommandos. Kein Block gesetzt. Quelle: Nachtbau 12.12. 19:06.
       **Stand 11.12. 20:15 — Wächter hält, weitere Konten-Quellen geprüft, weiter Mensch nötig:**
       `sudo systemctl restart aibrain-client` (20:15:58) → wieder **exit 3** nach genau einer
       FEHLER-Zeile, `systemctl show` → `ActiveState=failed`, `ExecMainStatus=3`, `NRestarts=0`;

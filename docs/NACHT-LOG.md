@@ -2703,3 +2703,26 @@ notiert — genau die F-076-Klasse („grün" nur mit `Ran N tests … OK` über
 um die Nahtprüfung erweitert (Stand `642/−54/−492` in beiden Plänen, `carve` == `niche_cells()` 60 Zellen, Molde `640` hohl / Rücken
 `639` Fels, kein Pfropfen, Gang endet bei `x641`, 14 Rahmenzellen `reach ≤ 4,4`). **Belege:** `test_pour_plan` → **Ran 6 … OK**,
 volle Suite → **Ran 286 … OK**, `ruff --select F` → **All checks passed!** Kein Block gesetzt.
+
+## 19:00–19:12 — Client weiter aus (48 h), aber der Login wartet jetzt *live* auf den Menschen; Molde-Stichprobe ohne Drift
+
+**Client (F-048, P0):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` →
+**failed**/Exit 3/`NRestarts=0`; `/state`+`/inventory` :18799 leer (curl Exit 7); RCON `list` → 0 Spieler, `difficulty` → Peaceful.
+Zusätzlich geprüft und als Sackgasse bestätigt: der einzige vorhandene Refresh-Token (`~/aibrain-web-release/data/ms-accounts.json`,
+Schlüssel `pending-ms`) hilft nicht, `superanii` hat `refreshToken: ""` — d. h. es gibt systemweit **keinen** erneuerbaren Token.
+
+**Neu: der volle Device-Code-Flow läuft (nicht nur `--probe`).** `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` als
+wartender Hintergrundprozess gestartet → `https://www.microsoft.com/link`, **Code `RLTE3HF5`**, gültig 15 min, pollt alle ~5 s
+(`… noch nicht bestätigt`). `aibrain-client-account.path` ist **active** ⇒ nach der Bestätigung schreibt `ms_login.py` die Datei atomar,
+`account_watch.sh` startet `aibrain-client.service` selbst (kein sudo, kein zweiter Schritt).
+
+**Mensch-Aktion (eine Minute):** microsoft.com/link öffnen → Code `RLTE3HF5` eingeben → bestätigen. Danach läuft der Client ohne
+weiteres Zutun; der Prozess verfällt nach 15 min, dann genügt derselbe Befehl erneut.
+
+**F-088 (Guss-Geometrie) — Weltdrift ausgeschlossen:** Stichprobe per RCON auf der neuen Molde: `640/−54/−493`, `640/−50/−493`,
+`640/−54/−490`, `640/−50/−490`, Stand `642/−54/−492` = **je `deepslate`**; `640/−54/−493` und `640/−50/−490` **nicht**
+`#minecraft:replaceable` ⇒ Fels unverändert, nichts aufgefüllt/abgesunken. Der Guss-Test selbst bleibt offen (Client).
+
+**Ehrlich:** kein Block gesetzt, kein Häkchen; BAUORDNUNG/`task_review` nicht möglich (Client). **Offen unverändert:** F-048/F-053
+(Token, Mensch), F-088 (Guss-Test), F-063/F-064 (Bett + Weg, 13 Brücken), F-057 (20 statt 24 Weizen), F-056/F-051/F-052
+(Abstieg/Guss), F-045/F-046 (`/bucket/empty` nur Wasser/Nachbarzelle), F-014/F-009/F-010 (Innenausbau/Glas).
