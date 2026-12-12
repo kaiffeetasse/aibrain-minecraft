@@ -2262,3 +2262,22 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg gerechnet, **nicht gegangen**; Zwischenzellen nur auf Schritt 2 gesehen),
   F-063/F-014 (Bett), F-058 (2 Steinpicken vor dem Abstieg), F-057 (Beet 20/24), F-056/F-050–F-052, F-045–F-047.
   **Kein Block gesetzt.** Lock wird freigegeben.
+
+## 12:30–13:10 — Client weiter tot (F-048); Brückenhöhe korrigiert: die 5 Zellen sind y62-Wasser, nicht y63 (F-064/F-066)
+- **Live (echte Läufe 12:31):** `curl :18799/state` + `/inventory` → Exit 7 (kein Prozess); `systemctl show aibrain-client`
+  → `failed`/`ExecMainStatus=3`/`NRestarts=0`; `python3 scripts/mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  RCON `list` → 0 Spieler. Kein `/goto`/`/mine`/`/place` ⇒ **kein Bauen, kein Häkchen** (Mensch: einmal `scripts/ms_login.py`).
+- **Fallstrick im Lauf:** `scripts/rcon.py "list"` ohne `set -a; . ~/.secrets/aibrain-mc.env` antwortet
+  `RCON error: RCON authentication failed` (Default-Host 127.0.0.1) — das sieht wie ein falsches Passwort aus. Erst mit
+  gesourcter Env-Datei: `host=100.72.111.97`. (Nicht gefixt, hier notiert.)
+- **F-064 nachgemessen (RCON, forceload x595…615 / z−420…−385, danach `forceload query` → „No force loaded chunks"):**
+  die 5 geplanten Brückenzellen sind auf **y62** `water[level=0]` (Quellen), auf **y63** `air` bzw. `vine`
+  (`606/63/−415` Ranke, `607/63/−404` Ranke) — die Brücke gehört also **auf y62**, nicht auf y63 (12:20-Text korrigiert).
+  Trennzelle `608/62/−402` = `mangrove_roots` (fest) ⇒ die 5 nassen Zellen liegen in **3 Gruppen** (1 + 3 + 1), 5 Cobblestone reichen.
+- **Neuer Befund F-066 (P1):** `route_mask` prüft nur `minecraft:water` — Luft/Ranke/unbekannter Block = „trocken".
+  Drei Uferzellen bleiben selbst nach Kaskaden-Erweiterung unbenannt (`606/62/−416`, `606/62/−414`, `608/62/−400`);
+  `scripts/block_probe.py` kennt jetzt zusätzlich `mangrove_roots`, `mangrove_propagule`, `packed_mud`, `moss_carpet`, `leaf_litter`
+  (7 Unit-Tests grün, `./scripts/check.sh --quick` → `[check] OK`).
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen, Begehbarkeit nur als „nicht Wasser" belegt = F-066),
+  F-063/F-014 (Bett), F-058 (2 Steinpicken vor dem Abstieg), F-057, F-056/F-050–F-052, F-045–F-047.
+  **Kein Block gesetzt, nichts gebaut.** Lock wird freigegeben.

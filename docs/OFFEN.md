@@ -40,6 +40,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-066** (P1) **Die Wasser-Masken beweisen nur „nicht Wasser" — Luft, Ranke und unbenannte Blöcke zählen als „trocken"; der Dorf-Weg ist damit nicht als begehbar belegt.**
+      Befund 12.12. 12:55–13:05 (RCON, Client aus, F-048): `route_mask.check_route` prüft genau
+      `minecraft:water` in y62/y63 — ein Loch (Luft), eine `vine` oder ein unbekannter Block liest
+      identisch „trocken". Beim Nachmessen der geplanten Brückenzellen (`block_probe.py --at`) sind die
+      **Nachbarzellen der Brücke nicht Boden, sondern Wasser** (`605/62/−415`, `607/62/−415`,
+      `606/62/−403`, `607/62/−401`, `609/62/−401` je `water level=0`), und die Trennzelle
+      `608/62/−402` ist `mangrove_roots` (fest, begehbar). Drei Uferzellen bleiben auch nach Erweiterung
+      der Kaskade **unbenannt** (`606/62/−416`, `606/62/−414`, `608/62/−400`, `606/61/−415` — `uncertain`,
+      nicht Luft): die Kaskade in `scripts/block_probe.py` kennt den Block nicht.
+      **Folge:** „285 Punkte, 5 nass" heißt „5 Wasserzellen", nicht „5 Brücken und sonst Boden".
+      Vor dem Bett-Ausflug muss der Weg auf **Boden + Stufenhöhe** geprüft werden (Client `/box`,
+      sonst `execute if block <fuß-1> minecraft:air` → darf *Test failed* sein).
+      **Beweis:** je Wegpunkt `execute if block <x> 61 <z> minecraft:air` → *Test failed* (Boden da).
+      **Status: offen**, nichts gebaut. Quelle: Nachtbau 12.12. 13:05.
+
 - [ ] **F-063** (P2) **Bett fehlt (einziger offener Einrichtungs-Punkt im Haus) — und Wolle ist 243 Blöcke entfernt: im 96er-Radius um die Basis lebt kein passives Tier, das nächste Plains-Biom liegt bei `768/63/−266`.**
       Befund 12.12. 06:42–06:48 (RCON, Client aus, F-048). **Einrichtung vollständig vermessen** (Haus-Innenraum
       x675…679 / y63…66 / z−493…−489, `block_probe.py --box` 100 Zellen, 48 s; dann y64 namentlich):
@@ -187,6 +202,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **weiter nicht gegangen** (kein Client). **Ehrlich:** die 5 Brückenzellen liegen auf Schritt-1-geprüften Punkten,
       die Zellen dazwischen sind nur auf Schritt 2 gesehen; vor dem Bau Route mit `--route-step 1` nachfahren.
       F-064 bleibt **offen** bis der Bot den Weg gelaufen ist (F-048). Quelle: Nachtbau 12.12. 12:52.
+      **Nachtrag 12.12. 13:05 — Brückenhöhe korrigiert: die 5 Zellen sind auf y62 Wasser (Quelle), y63 ist Luft/Ranke — die Bretter gehören auf y62, nicht auf y63.**
+      Client weiter aus (F-048): `/state`/`/inventory` :18799 Exit 7, `systemctl show` → `failed`/Exit 3/NRestarts 0,
+      `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`, RCON `list` → 0 Spieler, `difficulty` Peaceful.
+      Gemessen mit `block_probe.py --at` (forceload x595…615 / z−420…−385, `forceload query` → 6 Chunks; danach entfernt):
+      `606/62/−415` = `water level=0`, `606/63/−415` = `vine`; `607/62/−404` = `water L0`, `607/63/−404` = `vine`;
+      `607/62/−403` = `water L0`, `607/63/−403` = `air`; `607/62/−402` = `water L0`, `607/63/−402` = `air`;
+      `608/62/−401` = `water L0`, `608/61/−401` = `water L0` (dort 2 tief), `608/63/−401` = `air`.
+      Die Trennzelle `608/62/−402` ist **`mangrove_roots`** (fest) — die 5 nassen Zellen liegen also in **3 Gruppen**
+      (1 × `606/−415`, 3 × `607/−404…−402`, 1 × `608/−401`), nicht als ein Lauf; 5 Cobblestone reichen weiterhin,
+      aber jede Gruppe braucht den Anschluss an eine feste Zelle am Ufer.
+      **Korrektur am Text:** die 12:20-Zeile „(je y63, `cobblestone`)" ist falsch — bei y63 stünde die Brücke
+      1 Block über dem Wasser, während die Ufer auf y62 liegen (`mangrove_roots`); Setzen auf y62 füllt die
+      Wasserzelle und hält den Weg eben. Vine bei `606/−415` und `607/−404` vorher per `/mine` weg.
+      **Ehrlich offen:** kein Block gesetzt, Client fehlt; „trocken" ist bisher nur „nicht Wasser" (neuer
+      Befund F-066). F-064 bleibt **offen**. Quelle: Nachtbau 12.12. 13:05.
 
 - [x] **F-065** (P2) **`route_mask.py` zählte ungeladene Chunks als „kein Wasser" — jeder Trocken-Befund ohne `forceload` war ein leerer Beweis.**
       Befund 12.12. 11:52 beim Nachmessen (F-064): `execute if block 10000 62 10000 minecraft:water run time query gametime`

@@ -75,6 +75,7 @@ EXPLICIT: tuple[str, ...] = (
     "crafting_table", "furnace", "blast_furnace", "smoker", "chest", "barrel",
     "torch", "wall_torch", "lantern", "campfire", "ladder", "scaffolding",
     "short_grass", "tall_grass", "fern", "large_fern", "vine", "glow_lichen",
+    "mangrove_roots", "mangrove_propagule", "packed_mud", "moss_carpet", "leaf_litter",
     "cocoa", "sugar_cane", "bamboo", "cactus", "lily_pad", "seagrass",
     "dead_bush", "brown_mushroom", "red_mushroom", "coal_ore", "iron_ore",
     "copper_ore", "gold_ore", "diamond_ore", "redstone_ore", "lapis_ore",

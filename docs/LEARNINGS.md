@@ -2163,3 +2163,9 @@ Der erste Dijkstra-Pfad ist nicht der einzige: gleich teure Ziele (x606/x612/x62
 für den Dorf-Nordweg `KEIN WEG`, obwohl alle 9.071 Zellen in einer Komponente lagen. Regel: Rasterweite aus der Maske ableiten
 (`gcd` der Koordinaten-Abstände) und Nachbarn damit bilden; Schritt-1- und Schritt-2-Masken **nie** zu einer Karte verschmelzen
 (gemischte Abstände ⇒ gcd 1 ⇒ die Schritt-2-Zellen fallen aus dem Weg). Treffer mit `test_schritt2_maske_wird_verbunden`.
+
+## 2026-12-12 · „Trocken" ist nur „kein Wasser" — Brücken gehören auf die Wasserzelle, nicht darüber
+`route_mask.check_route` prüft genau `minecraft:water`; Luft, Ranke und unbekannte Blöcke lesen identisch trocken (F-066).
+Deshalb vor dem Bau die Zielspalte nennen lassen: die 5 Brückenzellen sind auf **y62** Wasser (Quelle), y63 ist `air`/`vine` —
+also auf y62 setzen (Wasserzelle füllen), dann liegt der Weg auf Uferniveau statt 1 Block darüber. `uncertain` in `block_probe`
+heißt „Block nicht in der Kaskade", **nicht** Luft: erst Kaskade erweitern (`mangrove_roots`, `packed_mud`), dann urteilen.
