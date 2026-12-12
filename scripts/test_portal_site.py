@@ -222,12 +222,37 @@ class Cycles(unittest.TestCase):
         self.assertEqual(states[(643, -55, -492)], "offen (RCON)")
         self.assertTrue(all(v == "geschlossen" for k, v in states.items() if k != (643, -55, -492)))
 
-    def test_summary_line_names_fills_gushes_and_the_single_water_source(self):
+    def test_summary_line_names_fills_gushes_and_the_water_side(self):
         srcs = self._sources(14)
         plan = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=self._walk(srcs))
         line = plan["summary"]
-        self.assertIn("14 Füllungen, 14 Güsse, 1 Wasserquelle", line)
+        # F-091: keine „1 Wasserquelle, wird wiederverwendet"-Behauptung mehr, sondern die Zahl.
+        self.assertIn("14 Füllungen, 14 Güsse", line)
+        self.assertIn("Wasser portable: 1 Weg(e) nach oben", line)
         self.assertIn("Pendel max", line)
+
+    def test_water_side_is_computed_for_both_modes(self):
+        """F-091: die Wasserseite ist eine eigene Rechnung, kein behauptetes Wiederverwenden."""
+        srcs = self._sources(14)
+        walk = self._walk(srcs)
+        port = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=walk,
+                            water_mode="portable")
+        pond = ps.pour_plan("x", PLANE, -493, -54, sources=srcs, walk_cells=walk,
+                            water_mode="pond")
+        self.assertEqual(port["water_plan"]["trips_up"], 1)
+        self.assertEqual(pond["water_plan"]["trips_up"], 14, "je Zelle ein Weg zum Teich")
+        # Höhe wird aus den echten Koordinaten gerechnet (Teich y62, Stand y-54), nicht geraten.
+        self.assertEqual(port["water_plan"]["height"], 62 - (-54))
+        self.assertEqual(port["water_plan"]["initial_fill"], list(ps.WATER_SOURCE))
+        # Beide Modi tragen ihre Zahl in jeder Zykluszeile.
+        for cyc in (port, pond):
+            self.assertEqual({c["water_mode"] for c in cyc["cycles"]}, {cyc["water_plan"]["mode"]})
+            self.assertTrue(all(c["water_trips_up"] == 1 for c in cyc["cycles"]))
+        # „portable" nennt ausdrücklich die offene Mechanik (F-045/F-046) statt sie zu verschweigen.
+        self.assertIn("ungetestet", port["water_plan"]["note"])
+        self.assertIn("kein wasser", pond["water_plan"]["note"].lower())
+        with self.assertRaises(ValueError):
+            ps.water_plan("zauberei", (642, -54, -492), 14)
 
     def test_no_path_is_not_reported_as_ok(self):
         """Abstand ist keine Begehbarkeit: ohne Gangzellen bleibt der Zyklus 'kein Weg'."""

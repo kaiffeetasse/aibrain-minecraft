@@ -40,7 +40,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-091** (P1) **Die einzige Wasserquelle im Guss-Plan liegt 85 Blöcke über dem Portal: das gemessene Tiefen-Profil hat auf y−59…−53 keine Wasserzelle, `portal_site` trägt als `water` den Teich `672/62/−493` — „Wasserquelle wird wiederverwendet" ist damit nicht belegt.**
+- [x] **F-091** (P1) **Die einzige Wasserquelle im Guss-Plan liegt 116 Blöcke über dem Portal: das gemessene Tiefen-Profil hat auf y−59…−53 keine Wasserzelle, `portal_site` trägt als `water` den Teich `672/62/−493` — „Wasserquelle wird wiederverwendet" ist damit nicht belegt.**
       Befund 12.12. 20:10 (Profil + Plan, Client aus — F-048): `state/corridor-profile-2026-12-12.json`
       (Fenster `636..652 / −59..−53 / −496..−488`) enthält **909 × `s`, 162 × `L0`, 0 × `W`** — im ganzen
       Tiefenfenster kein Wasser. Der neue F-090-Plan schreibt je Zyklus `water: [672, 62, −493]` (Teich-Quelle,
@@ -52,6 +52,35 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis (offen):** RCON `execute if block <zelle> minecraft:water[level=0]` für die gewählte
       Stollen-Wasserzelle, plus `execute if block 672 62 -493 minecraft:water[level=0]` (Bestand).
       Quelle: Nachtbau 12.12. 20:10.
+      **Erledigt 12.12. 20:16 (Plan-Seite; der Guss selbst bleibt F-088) — die Wasserseite ist jetzt eine Rechnung mit Modus und Zahl, kein „wiederverwendet" mehr.**
+      Neu `portal_site.water_plan(mode, stand, frames, initial)` + CLI `--water-mode {portable,pond}`; jede Zykluszeile trägt
+      `water_mode`/`water_walk`/`water_trips_up`, das Plan-JSON zusätzlich `water_plan` (`mode`, `initial_fill`, `trips_up`,
+      `height`, `note`), und die Summenzeile nennt die Zahl der Wege nach oben statt einer Behauptung.
+      **Echter Lauf:** `python3 scripts/portal_site.py --plan --sources state/lava-pour-plan-14-2026-12-12.json` →
+      „14 Füllungen, 14 Güsse, **Wasser portable: 1 Weg(e) nach oben** zur Quelle (672/62/−493), Quellen benutzt 14/14,
+      Pendel max 13 (Grenze 4.4), nicht im Budget: 7, fehlende Quellen: 0", **Exit 1** (Pendel, das ist F-090);
+      JSON `water_plan = {mode: portable, trips_up: 1, height: 116}`. **Höhe korrigiert:** y62 → y−54 = **116 Blöcke**, nicht „~85".
+      **RCON:** `execute if block 672 62 -493 minecraft:water[level=0] run time query gametime` → „The game time is 5196680 tick(s)"
+      (Teich = **einmalige** Erstfüllung, bestätigt); Gegenprobe `execute if block 650 -54 -493 minecraft:water` → **leere Antwort**
+      (kein Wasser in der Tiefe), `difficulty` → Peaceful.
+      **Zwei Modi, beide ehrlich:** `pond` rechnet 14 Wege nach oben (das, was der alte Plan verschwieg); `portable` rechnet
+      **1** Füllung und danach „Quelle je Zyklus aufnehmen und neu gießen (~2 Blöcke)".
+      **Tests:** `test_portal_site` **Ran 26 … OK** (neu `test_water_side_is_computed_for_both_modes`: pond=14 Wege, portable=1,
+      Höhe aus Koordinaten, ungültiger Modus → `ValueError`); volle Suite **Ran 292 … OK**; `ruff check --select F` sauber.
+      **Ehrlich:** **kein Block gesetzt** (Client fehlt, F-048) — und `portable` trägt nur, wenn das gegossene Wasser **nicht** in die
+      Lavazelle selbst läuft (sonst ist es verbraucht, F-045/F-046). Diese Mechanik ist im Spiel ungetestet → **F-092** (neu).
+      Quelle: Nachtbau 12.12. 20:16.
+
+- [ ] **F-092** (P1) **Die portable Wasser-Mechanik des Guss-Plans ist reine Rechnung: sie trägt nur, wenn `/bucket/empty` das Wasser so setzt, dass es NICHT in die Lavazelle selbst läuft — im Spiel ist kein einziger Guss getestet.**
+      Befund 12.12. 20:16 (Plan/Code, Client aus — F-048): `water_plan("portable", …)` rechnet 1 Teich-Füllung + je Zyklus
+      „Quelle aufnehmen, neu gießen (~2 Blöcke)". Grundlage ist die Vanilla-Regel, dass fließendes Wasser eine Lavazelle zu
+      Obsidian macht, ohne dass die Wasserquelle verbraucht wird; gießt der Bot dagegen **in** die Lavazelle, ist das Wasser weg
+      und der Zyklus braucht einen neuen Weg nach oben (116 Blöcke je Zelle). Welchen Nachbarblock `/bucket/empty` wirklich
+      trifft, ist seit F-046 offen („setzt die Quelle in die Nachbarzelle").
+      **Beweis (offen, Client):** eine Testzelle `640/−54/−493` gießen, dann RCON `execute if block 640 -54 -493 minecraft:obsidian`
+      → *Test passed* **und** `execute if block <wasserzelle> minecraft:water[level=0]` → *Test passed* (Quelle steht noch =
+      portable trägt). Schlägt die zweite Probe fehl, gilt `--water-mode pond` (14 Wege) und F-090 braucht neue Quellen.
+      Quelle: Nachtbau 12.12. 20:16.
 
 - [ ] **F-090** (P1) **Der Guss-Plan (14 Rahmenzellen, Stand `642/−54/−492`) enthält keine Füll- und Eimer-Rechnung: kein Schritt sagt, aus welcher Lavaquelle gefüllt wird, und mit 1 `bucket` + 1 `water_bucket` muss er 14× pendeln — F-056 rechnet noch mit „10 Eimern".**
       Befund 12.12. 19:31 (Plan-JSON + Code, kein Client — F-048): `state/portal-pour-plan-2026-12-12.json` trägt die

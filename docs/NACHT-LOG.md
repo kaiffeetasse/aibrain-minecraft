@@ -2805,3 +2805,26 @@ Tests: **Ran 291 tests … OK** (5 neue in `test_portal_site.Cycles`), `ruff` sa
 **Ehrlich:** kein Block gesetzt, kein Häkchen, keine BAUORDNUNG/`task_review`-Abnahme (Client fehlt).
 **Offen:** F-048/F-053 (Token, Mensch), F-091 (Wasser in der Tiefe), F-090 (Pendelbudget 7/14), F-088 (Guss-Test im Spiel),
 F-063/F-064 (Bett + Weg, 13 Brücken), F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.
+
+## 20:00–20:18 — Nachtbau-Lauf: F-091 Planseite geschlossen (Wasserseite als Zahl), F-092 neu
+
+**Client (F-048, P0):** `systemctl show aibrain-client.service` → **failed/failed**; `/state` :18799 Exit 7 (kein JSON);
+RCON `list` → 0 Spieler; `difficulty` → Peaceful. Also reine Plan-/Werkzeugarbeit, kein Block gesetzt.
+
+**F-091 (Wasser im Guss-Plan) — Planseite geschlossen, Guss bleibt offen:** neu `portal_site.water_plan(mode, stand, frames, initial)`
++ CLI `--water-mode {portable,pond}`; jede Zykluszeile trägt `water_mode`/`water_walk`/`water_trips_up`, das Plan-JSON `water_plan`
+(`mode`, `initial_fill`, `trips_up`, `height`, `note`), die Summenzeile nennt die Zahl der Wege nach oben statt „wird wiederverwendet".
+Echter Lauf `python3 scripts/portal_site.py --plan --sources state/lava-pour-plan-14-2026-12-12.json` →
+„14 Füllungen, 14 Güsse, **Wasser portable: 1 Weg(e) nach oben** zur Quelle (672/62/−493), Quellen benutzt 14/14, Pendel max 13
+(Grenze 4.4), nicht im Budget: 7, fehlende Quellen: 0", Exit 1 (Pendel = F-090); JSON `water_plan.height=116`
+(**korrigiert: 116 Blöcke, nicht „~85"**). RCON: Teich `672 62 -493 minecraft:water[level=0]` → „The game time is 5196680 tick(s)";
+Gegenprobe `650 -54 -493 minecraft:water` → **leere Antwort** (kein Wasser in der Tiefe). Tests `test_portal_site` **Ran 26 … OK**
+(neu `test_water_side_is_computed_for_both_modes`), volle Suite **Ran 292 … OK**, `ruff check --select F` sauber.
+
+**F-092 (P1) neu:** die portable Mechanik (1 Füllung, danach Quelle aufnehmen und neu gießen) ist im Spiel **ungetestet** — sie trägt nur,
+wenn das Wasser nicht in die Lavazelle selbst läuft (sonst verbraucht, F-045/F-046). Beweisauftrag beim ersten Client-Lauf: eine Zelle
+`640/−54/−493` gießen, RCON `obsidian` **und** `water[level=0]` der Wasserzelle prüfen; schlägt die zweite Probe fehl, gilt `--water-mode pond`.
+
+**Ehrlich:** kein Block gesetzt, kein Bau-/Review-Häkchen (Client fehlt). **Offen:** F-048/F-053 (Token, Mensch), F-092 + F-088
+(Guss-Test im Spiel), F-090 (Pendelbudget 7/14), F-063/F-064 (Bett + Weg, 13 Brücken), F-057 (20 statt 24 Weizen),
+F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.

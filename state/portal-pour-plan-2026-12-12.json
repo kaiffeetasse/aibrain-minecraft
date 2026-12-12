@@ -538,6 +538,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 1,
    "status": "ok"
   },
@@ -581,6 +584,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 1,
    "status": "ok"
   },
@@ -624,6 +630,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 1,
    "status": "ok"
   },
@@ -667,6 +676,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 3,
    "status": "ok"
   },
@@ -710,6 +722,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 3,
    "status": "ok"
   },
@@ -753,6 +768,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 4,
    "status": "ok"
   },
@@ -796,6 +814,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 4,
    "status": "ok"
   },
@@ -839,6 +860,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 5,
    "status": "zu weit"
   },
@@ -882,6 +906,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 5,
    "status": "zu weit"
   },
@@ -925,6 +952,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 5,
    "status": "zu weit"
   },
@@ -968,6 +998,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 6,
    "status": "zu weit"
   },
@@ -1011,6 +1044,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 11,
    "status": "zu weit"
   },
@@ -1054,6 +1090,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 12,
    "status": "zu weit"
   },
@@ -1097,6 +1136,9 @@
     62,
     -493
    ],
+   "water_mode": "portable",
+   "water_walk": 2,
+   "water_trips_up": 1,
    "pendel": 13,
    "status": "zu weit"
   }
@@ -1111,6 +1153,10 @@
    62,
    -493
   ],
+  "water_mode": "portable",
+  "water_trips_up": 1,
+  "water_walk": 2,
+  "water_note": "1 Fuellung am Teich [672, 62, -493] (116 Bloecke Hoehe), danach je Zyklus Quelle aufnehmen und neu giessen (~2 Bloecke); traegt nur, wenn das Wasser nicht in die Lavazelle selbst laeuft (F-045/F-046, im Spiel ungetestet: F-092)",
   "sources_used": 14,
   "missing": 0,
   "pendel_max": 13,
@@ -1153,5 +1199,19 @@
   ],
   "pendel_max_allowed": 4.4
  },
- "summary": "14 F\u00fcllungen, 14 G\u00fcsse, 1 Wasserquelle (672/62/-493), Quellen benutzt 14/14, Pendel max 13 (Grenze 4.4), nicht im Budget: 7, fehlende Quellen: 0"
+ "water_plan": {
+  "mode": "portable",
+  "initial_fill": [
+   672,
+   62,
+   -493
+  ],
+  "refills": 0,
+  "trips_up": 1,
+  "water_cells": 1,
+  "walk_per_cycle": 2,
+  "height": 116,
+  "note": "1 Fuellung am Teich [672, 62, -493] (116 Bloecke Hoehe), danach je Zyklus Quelle aufnehmen und neu giessen (~2 Bloecke); traegt nur, wenn das Wasser nicht in die Lavazelle selbst laeuft (F-045/F-046, im Spiel ungetestet: F-092)"
+ },
+ "summary": "14 F\u00fcllungen, 14 G\u00fcsse, Wasser portable: 1 Weg(e) nach oben zur Quelle (672/62/-493), Quellen benutzt 14/14, Pendel max 13 (Grenze 4.4), nicht im Budget: 7, fehlende Quellen: 0"
 }

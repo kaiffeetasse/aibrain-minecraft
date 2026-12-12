@@ -2329,3 +2329,6 @@ Eine Molde 1 Block hinter der Wand bleibt blind (0/14); 2 Ebenen mit Stand `x642
 
 ## 2026-12-12 · Ein Plan, der „wiederverwendet" sagt, muss die Quelle im gemessenen Profil zeigen
 Der Guss-Plan schrieb „1 Wasserquelle, wird wiederverwendet" und trug als einzige Wasserzelle den Teich 85 Blöcke über dem Portal — im Tiefenprofil (`y−59…−53`) stand **0 × Wasser** (F-091). Umgekehrt war „10 Lavaquellen" eine Zählung aus `--need 10`; mit `--need 14 --verify` waren **14** Quellen belegt. Regel: jede Betriebsmittel-Zeile im Plan (Quelle, Deckel, Wasser, Eimer) wird gegen das **gemessene** Profil geprüft und die Zahl aus dem Vorratslauf abgeleitet, nicht aus dem alten Bedarf; ein „wiederverwendet" ohne Zelle im Profil ist eine Behauptung.
+
+## 2026-12-12 · Wasser im Plan ist eine Stückzahl, kein Adjektiv
+Ein Eimer Wasser, der **in** eine Lavazelle gegossen wird, ist verbraucht (1 Zelle = 1 Weg zur Quelle); nur fließendes Wasser auf einer Lavazelle lässt die Quelle stehen und trägt mehrere Zellen. Regel: die Wasserseite je Modus als Zahl in den Plan schreiben (`water_plan`: `mode`, `trips_up`, `height`) und die Höhendifferenz aus den Koordinaten rechnen (hier y62→y−54 = **116**, nicht „~85") — „wird wiederverwendet" ohne Modus ist eine Behauptung.

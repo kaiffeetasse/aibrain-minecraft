@@ -58,6 +58,8 @@ def interior_cells(axis: str, plane: int, z0: int, y0: int) -> list[tuple[int, i
 # Deckel y-55 (muss aufgehauen werden), Stand beim Fuellen y-54 daneben.
 SRC_Y, LID_Y, FEET_Y = -56, -55, -54
 WATER_SOURCE = (672, 62, -493)      # Teich-Quelle, BAUKASTEN 09:31: water[level=0]
+WATER_MODES = ("portable", "pond")  # F-091: portable = 1 Fuellung, danach Quelle mitnehmen
+WATER_MODE_DEFAULT = "portable"
 PENDEL_MAX = 4.4                    # hin+rueck je Zelle: Deckel <-> Guss-Stand
 SOURCES_DEFAULT = os.path.join(HERE, "..", "state", "lava-pour-plan-2026-12-12.json")
 
@@ -99,16 +101,50 @@ def open_lids_from_profile(cells: dict[str, str], sources: list[dict]) -> list[l
     return out
 
 
+def water_plan(mode: str, stand, frames: int, initial=WATER_SOURCE) -> dict:
+    """Wasserseite des Gusses als eigene Rechnung (F-091).
+
+    F-091: der Plan schrieb „1 Wasserquelle, wird wiederverwendet" und trug als einzige
+    Wasserzelle den Teich 62 Bloecke ueber dem Portal; im gemessenen Tiefenfenster
+    (y-59..-53) stand **0 x Wasser**. Also wird die Wasserseite jetzt explizit gerechnet:
+
+    * `pond`     — je Zelle eine Eimer-Fuellung am Teich ⇒ `frames` Wege nach oben.
+    * `portable` — **eine** Fuellung am Teich, danach wird die gegossene Quelle je Zyklus
+      aufgenommen (`bucket/fill`) und neben der naechsten Lavazelle neu gegossen
+      (`bucket/empty`). Das traegt nur, wenn das Wasser **nicht** in die Lavazelle selbst
+      laeuft (dann ist es verbraucht, F-045/F-046) — im Spiel ungetestet (F-092).
+
+    Beide Modi nennen ihre Zahl; kein Modus behauptet mehr „verbraucht kein Wasser".
+    """
+    if mode not in WATER_MODES:
+        raise ValueError(f"unbekannter Wasser-Modus {mode!r}, erlaubt: {WATER_MODES}")
+    stand = tuple(stand)
+    height = abs(stand[1] - initial[1])
+    if mode == "pond":
+        return {"mode": "pond", "initial_fill": list(initial), "refills": 0,
+                "trips_up": frames, "water_cells": 1, "walk_per_cycle": None, "height": height,
+                "note": (f"je Rahmenzelle 1 Eimer-Fuellung am Teich {list(initial)}: "
+                         f"{frames} Wege nach oben ({height} Bloecke Hoehe); im Tiefenfenster "
+                         f"y-59..-53 gibt es kein Wasser (F-091)")}
+    return {"mode": "portable", "initial_fill": list(initial), "refills": 0,
+            "trips_up": 1, "water_cells": 1, "walk_per_cycle": 2, "height": height,
+            "note": (f"1 Fuellung am Teich {list(initial)} ({height} Bloecke Hoehe), danach je Zyklus "
+                     f"Quelle aufnehmen und neu giessen (~{2} Bloecke); traegt nur, wenn das Wasser "
+                     f"nicht in die Lavazelle selbst laeuft (F-045/F-046, im Spiel ungetestet: F-092)")}
+
+
 def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
                 water: tuple[int, int, int] | None = None,
-                lid_open=()) -> dict:
+                lid_open=(), water_mode: str = WATER_MODE_DEFAULT) -> dict:
     """Je Rahmenzelle ein Fueil-/Guss-Zyklus: Quelle -> Deckel -> Stand -> Guss -> Wasser.
 
-    Mit 1 `bucket` + 1 `water_bucket` ist jeder Zyklus ein Pendelgang; die Wasserquelle
-    wird wiederverwendet (F-090). Jede Quelle wird nur einmal verbraucht — reicht der
+    Mit 1 `bucket` + 1 `water_bucket` ist jeder Zyklus ein Pendelgang; die Wasserseite
+    steht als eigene Rechnung daneben (`water_plan`, F-091) statt als Behauptung
+    „wird wiederverwendet". Jede Lavaquelle wird nur einmal verbraucht — reicht der
     Vorrat nicht, bleibt die Zelle als `keine Quelle` stehen statt doppelt zu fuellen.
     """
     water_cell = list(water or WATER_SOURCE)
+    wp = water_plan(water_mode, plan["stand"], len(plan["steps"]), tuple(water_cell))
     stand = tuple(plan["stand"])
     opened = {tuple(c) for c in lid_open}
     pool = [s for s in sources if s["source"][1] == SRC_Y and s["lid"][1] == LID_Y]
@@ -129,7 +165,9 @@ def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
         if best is None:
             rows.append({"frame": list(frame), "fill_from": None, "stand_at_cover": None,
                          "cover": None, "cover_state": "—", "pour": pour,
-                         "water": water_cell, "pendel": None, "status": "keine Quelle mehr"})
+                         "water": water_cell, "water_mode": wp["mode"],
+                         "water_walk": wp["walk_per_cycle"], "water_trips_up": 1,
+                         "pendel": None, "status": "keine Quelle mehr"})
             continue
         (_, _), src, d = best
         used.append(src)
@@ -142,12 +180,16 @@ def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
         rows.append({"frame": list(frame), "fill_from": list(src["source"]),
                      "stand_at_cover": list(src["stand"]), "cover": list(src["lid"]),
                      "cover_state": "offen (RCON)" if tuple(src["lid"]) in opened else "geschlossen",
-                     "pour": pour, "water": water_cell, "pendel": d, "status": status})
+                     "pour": pour, "water": water_cell, "water_mode": wp["mode"],
+                     "water_walk": wp["walk_per_cycle"], "water_trips_up": 1,
+                     "pendel": d, "status": status})
     fills = sum(1 for r in rows if r["fill_from"])
     pendel = [r["pendel"] for r in rows if r["pendel"] is not None]
     summary = {
-        "frames": len(rows), "fills": fills, "gushes": fills, "water_sources": 1,
-        "water": water_cell, "sources_used": len(used),
+        "frames": len(rows), "fills": fills, "gushes": fills, "water_sources": wp["water_cells"],
+        "water": water_cell, "water_mode": wp["mode"], "water_trips_up": wp["trips_up"],
+        "water_walk": wp["walk_per_cycle"], "water_note": wp["note"],
+        "sources_used": len(used),
         "missing": len(rows) - fills,
         "pendel_max": max(pendel) if pendel else None,
         "over_budget": [r["frame"] for r in rows if r["status"] != "ok"],
@@ -157,9 +199,15 @@ def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
 
 
 def summary_line(summary: dict) -> str:
-    """Summenzeile fuer Log/Register (F-090 verlangt sie wortgleich im Plan)."""
+    """Summenzeile fuer Log/Register (F-090 verlangt sie wortgleich im Plan).
+
+    F-091: die Wasserseite nennt jetzt Modus und Zahl der Wege nach oben — „1 Wasserquelle,
+    wird wiederverwendet" ist ersetzt, weil das Wasser im Tiefenfenster nicht existiert.
+    """
+    water = ("/".join(map(str, summary["water"])))
     return (f"{summary['fills']} Füllungen, {summary['gushes']} Güsse, "
-            f"{summary['water_sources']} Wasserquelle ({'/'.join(map(str, summary['water']))}), "
+            f"Wasser {summary['water_mode']}: {summary['water_trips_up']} Weg(e) nach oben "
+            f"zur Quelle ({water}), "
             f"Quellen benutzt {summary['sources_used']}/{summary['frames']}, "
             f"Pendel max {summary['pendel_max']} (Grenze {summary['pendel_max_allowed']}), "
             f"nicht im Budget: {len(summary['over_budget'])}, fehlende Quellen: {summary['missing']}")
@@ -167,7 +215,8 @@ def summary_line(summary: dict) -> str:
 
 def pour_plan(axis: str, plane: int, z0: int, y0: int, sealed: bool = True,
               depth: int = 3, sources: list[dict] | None = None,
-              walk_cells: set | None = None, water=None, lid_open=()) -> dict:
+              walk_cells: set | None = None, water=None, lid_open=(),
+              water_mode: str = WATER_MODE_DEFAULT) -> dict:
     """Reihenfolge fuer den Guss: unten -> Seiten -> oben, Standzelle im Aufstellraum.
 
     F-080 (12.12. 15:35): die alte Standzelle (plane+1, y0, z0+1) ist *das Gangmaul* —
@@ -200,9 +249,12 @@ def pour_plan(axis: str, plane: int, z0: int, y0: int, sealed: bool = True,
         walk = walk_cells if walk_cells is not None else {
             (x, y, z) for x, y, z in carve if y == FEET_Y} | {
             tuple(s["stand"]) for s in sources if s["stand"][1] == FEET_Y} | {stand}
-        cyc = cycles_plan(out, sources, walk, water=water, lid_open=lid_open)
+        cyc = cycles_plan(out, sources, walk, water=water, lid_open=lid_open,
+                          water_mode=water_mode)
         out["cycles"] = cyc["cycles"]
         out["cycle_summary"] = cyc["summary"]
+        out["water_plan"] = water_plan(water_mode, stand, len(steps),
+                                       tuple(water or WATER_SOURCE))
         out["summary"] = summary_line(cyc["summary"])
     return out
 
@@ -320,7 +372,9 @@ def main() -> int:
     ap.add_argument("--sources", default=SOURCES_DEFAULT,
                     help="verifizierte Lavaquellen (pour_plan.py --verify), Standard state/lava-pour-plan-2026-12-12.json")
     ap.add_argument("--water", nargs=3, type=int, default=list(WATER_SOURCE),
-                    help="Wasserquelle fuer den Wasser-Eimer (wird wiederverwendet)")
+                    help="Wasserquelle fuer den Wasser-Eimer (Teich, wird EINMAL gefuellt)")
+    ap.add_argument("--water-mode", choices=WATER_MODES, default=WATER_MODE_DEFAULT,
+                    help="portable = 1 Fuellung + Quelle mitnehmen, pond = je Zelle ein Weg nach oben (F-091)")
     ap.add_argument("--reach", action="store_true",
                     help="Sichtlinie Stand -> Rahmenzellen auf dem Grab-Plan pruefen (F-088)")
     a = ap.parse_args()
@@ -371,7 +425,8 @@ def main() -> int:
             pass
         plan = pour_plan("x", a.plane, a.z0, a.y0, depth=a.depth, sources=sources,
                          walk_cells=walk, water=tuple(a.water),
-                         lid_open=open_lids_from_profile(cells, sources))
+                         lid_open=open_lids_from_profile(cells, sources),
+                         water_mode=a.water_mode)
         out = os.path.join(HERE, "..", "state", "portal-pour-plan-2026-12-12.json")
         with open(out, "w") as f:
             json.dump(plan, f, indent=1)
@@ -385,6 +440,7 @@ def main() -> int:
             print(f"  Rahmen {c['frame']} ← Quelle {c['fill_from']} Stand {c['stand_at_cover']} "
                   f"Deckel {c['cover']} ({c['cover_state']}), Pendel {c['pendel']}, {c['status']}")
         print(plan["summary"])
+        print(f"Wasser ({plan['water_plan']['mode']}): {plan['water_plan']['note']}")
         return 0 if not plan["cycle_summary"]["over_budget"] and not plan["cycle_summary"]["missing"] else 1
     if not a.probe:
         print("nur lesende Messung — mit --probe starten")
