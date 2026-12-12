@@ -2320,3 +2320,9 @@ Der Guss-Plan maß nur die Entfernung Stand→Rahmenzelle (max 4,04 Blöcke, F-0
 
 ## 2026-12-12 · Sichtlinie braucht einen ausgehöhlten Aufstellraum, nicht nur eine nähere Molde — und die Grabzellen selbst werden mitgemessen
 Eine Molde 1 Block hinter der Wand bleibt blind (0/14); 2 Ebenen mit Stand `x642` ergeben **5/14**, weil die Randstrahlen die noch feste Decken-/Seitenzelle bei `x642` treffen. Erst **3 Ebenen** (Molde + 2 Aufstellraum-Ebenen, Stand `x642`) sind **14/14** bei reach 4,04. Regel: Sichtbarkeit immer für **alle** Ecken prüfen (Randzellen sind die Blocker, nicht die Mitte), und `--probe` muss die neuen Grabzellen **mitlesen** — sonst belegt der Lauf nur Rahmen/Rücken und die Aufstellraum-Tiefe ist unbewiesen (hier 112 statt 72 Zellen).
+
+## 2026-12-12 · Eine `.path`-Unit ist erst mit einem echten Schreibvorgang belegt — und System-Units sehen `~` als `/root`
+`aibrain-client-account.path` lief am 11.12. 22:46 als root und suchte `/root/.secrets/aibrain-account.json`; die Fehlermeldung trug „Token ungültig" als Etikett, und „Unit enabled + active (waiting)" sagte nichts über den Auslöser. Regel: den Auslöser einmal mit einem **atomaren** `os.replace` auf die echte Datei nachweisen (Journal-Zeile = Beweis) und in System-Units nur absolute Pfade (`/home/kai/...`) benutzen, nie `~`/`$HOME`.
+
+## 2026-12-12 · Der Device-Code-Weg ist ohne Menschen bis zum Warten prüfbar
+`python3 scripts/ms_login.py --probe` liefert Code, `verification_uri` und Serverstatus (`pending` = Client-ID und Grant akzeptiert, nur die Bestätigung fehlt) — „der Login geht nicht" ohne diesen Lauf ist eine Behauptung. Regel: vor jedem „Mensch muss ran" den `--probe`-Pfad einmal fahren und Code + Status ins Register schreiben.

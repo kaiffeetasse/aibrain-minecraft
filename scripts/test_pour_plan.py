@@ -55,14 +55,36 @@ class PourPlanTest(unittest.TestCase):
         self.assertIn(foot, portal_access.shaft_cells())
         self.assertNotEqual(foot[0], 650)
 
-    def test_standzelle_liegt_im_gang(self):
-        """F-056/F-080: das Westende des Gangs (x641) ist die Standzelle, x640 ist Pfropfen."""
+    def test_standzelle_liegt_im_aufstellraum(self):
+        """F-088: Stand (642) liegt im Aufstellraum, Molde x640, Rücken x639 Fels, kein Pfropfen mehr.
+
+        Der alte Test (F-056/F-080) prüfte die 1-tiefe Nische mit Pfropfen bei x640 — die ist
+        seit der 3-Ebenen-Entscheidung falsch und war bis 12.12. 18:47 rot (F-089).
+        """
         import portal_access
-        corridor = {(x, y, z) for x, y, z in portal_access.corridor_cells()}
+        import portal_site
+
+        carve = {tuple(c) for c in portal_access.niche_cells()}
+        stand = portal_access.STAND_CELL
+        self.assertEqual(stand, (642, p.FEET_Y, -492))
+        # Beide Pläne müssen dieselbe Standzelle nennen (F-080-Klasse: zwei Pläne, eine Zelle).
+        plan = portal_site.pour_plan("x", portal_access.NICHE_PLANE,
+                                     portal_access.NICHE_Z0, portal_access.NICHE_Y0)
+        self.assertEqual(tuple(plan["stand"]), stand)
+        self.assertEqual({tuple(c) for c in plan["carve"]}, carve)
+        # Stand und Molde sind ausgehöhlt, der Rücken bleibt Fels, es gibt keinen Pfropfen.
+        self.assertIn((642, p.FEET_Y, -492), carve)
+        self.assertIn((640, p.FEET_Y, -492), carve)
+        self.assertNotIn((639, p.FEET_Y, -492), carve)
+        self.assertEqual(portal_access.PLUG_CELLS, ())
+        self.assertEqual(plan["plug"], [])
+        # Der Gang endet vor der Molde, damit er die Rahmenebene nicht aushöhlt.
+        corridor = {tuple(c) for c in portal_access.corridor_cells()}
         self.assertIn((641, p.FEET_Y, -492), corridor)
-        self.assertIn((641, p.FEET_Y + 1, -492), corridor)
         self.assertNotIn((640, p.FEET_Y, -492), corridor)
-        self.assertIn((640, p.FEET_Y, -492), set(portal_access.PLUG_CELLS))
+        # Reichweite je Rahmenzelle bleibt unter der 4,4-Grenze aus F-047.
+        self.assertEqual(len(plan["steps"]), 14)
+        self.assertLessEqual(max(s["reach"] for s in plan["steps"]), 4.4)
 
 
 if __name__ == "__main__":

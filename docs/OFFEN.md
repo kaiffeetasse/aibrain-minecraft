@@ -40,6 +40,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-089** (P2) **Die Testsuite war seit der F-088-Geometrie auf `main` rot: `test_standzelle_liegt_im_gang` prüfte die alte 1-tiefe Nische samt Pfropfen bei `x640` — der 18:34-Lauf hatte nur zwei Testdateien gefahren und „grün" behauptet.**
+      Befund 12.12. 18:47 (echter Lauf): `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 286 tests …
+      FAILED (failures=1)**, `test_pour_plan.PourPlanTest.test_standzelle_liegt_im_gang`:
+      `AssertionError: (640, -54, -492) not found in set()` — der Test verlangte `PLUG_CELLS` mit dem Pfropfen,
+      den F-088 bewusst auf `()` gesetzt hat (3 Ebenen, Stand `642/−54/−492`). Die F-088-Zeile belegt nur
+      `test_portal_site` (20) und `test_portal_access` (5) — dieselbe Klasse wie F-076: ein grüner Satz über Tests
+      ohne `Ran N tests … OK` über **alle** Dateien; `check.sh --quick` war in jenem Lauf am Telemetrie-Gate
+      abgebrochen, die rote Suite fiel deshalb nicht auf.
+      **Fix 12.12. 18:52:** Test auf die neue Geometrie umgeschrieben (`test_standzelle_liegt_im_aufstellraum`) und
+      um die Nahtprüfung erweitert, die F-080 verlangt: `portal_access.STAND_CELL == (642,−54,−492)`,
+      `portal_site.pour_plan(...)["stand"]` identisch, `carve` deckungsgleich mit `niche_cells()` (60 Zellen),
+      Molde `640` ausgehöhlt / Rücken `639` Fels, `PLUG_CELLS == ()` und `plan["plug"] == []`,
+      Gang endet bei `x641` (Molde nicht im Gang), 14 Rahmenzellen mit `reach ≤ 4,4`.
+      **Belege:** `python3 -m unittest discover -s scripts -p 'test_pour_plan.py'` → **Ran 6 tests … OK**;
+      volle Suite **Ran 286 tests … OK**; `ruff check --select F scripts/` → **All checks passed!**.
+      **Ehrlich:** nur Test/Werkzeug, **kein Block gesetzt** (Client fehlt, F-048); der Guss-Test aus F-088 bleibt offen.
+      Quelle: Nachtbau 12.12. 18:52.
+
 - [ ] **F-088** (P1) **Der Guss-Plan ist geometrisch nicht ausführbar: alle 14 Rahmenzellen liegen hinter der Gangwand `x=640` — aus der Standzelle `641/−54/−492` ist keine einzige Zelle sichtbar; `reach` war nur eine Entfernung.**
       Befund 12.12. 18:40 (Plan-Geometrie, Client aus — F-048): neu `python3 scripts/portal_site.py --reach`
       (Raymarch Auge→Zelle auf dem Grab-Plan, alles außerhalb des Plans gilt als fest) → **0/14 sichtbar,
@@ -1003,6 +1021,22 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Stand 12.12. 17:45 — unverändert P0, 25 h ohne Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
       `systemctl show` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful.
       Kein Bauen; der Lauf hat das y-Fenster des Reviews repariert (F-086) und die Rate-Drift gemessen (F-087). Quelle: Nachtbau 12.12. 17:57.
+      **Stand 12.12. 18:47 — unverändert P0, 28 h ohne Client; dafür ist die Rettungskette jetzt auch am letzten Glied *live* belegt:**
+      `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`;
+      `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful ⇒ kein Bauen.
+      **Neu belegt (bisher nur mit Stubs): der `.path`-Auslöser feuert wirklich bei einem *atomaren* Dateischreiben.**
+      Account-Datei byte-identisch per `os.replace` neu geschrieben (1164 B, Modus 0600 erhalten) → Journal
+      `18:46:57 account_watch.sh[1666366]: account_watch: Token weiterhin ungültig — Client bleibt aus. (ABGELAUFEN … 401)`:
+      die Unit ist also angesprungen, hat als **root** die richtige Datei gelesen (`/home/kai/.secrets/…`, nicht `/root/…`
+      wie am 11.12. 22:46) und den Dienst korrekt **nicht** gestartet (kein Exit-3-Pingpong). Der Startzweig selbst ist
+      durch `scripts/test_account_watch.py` (3 Tests, Stubs) belegt; damit fehlt nur noch der Mensch.
+      **Und der Login-Weg funktioniert heute:** `python3 scripts/ms_login.py --probe` → neuer Code `Y2K2NEKG`,
+      `https://www.microsoft.com/link`, `probe: pending — The provided request has not yet been authorized by the user.`
+      (d. h. Client + Grant akzeptiert, nur die Bestätigung fehlt). **Mensch-Aktion = ein Kommando:**
+      `cd ~/workspace/minecraft-aibrain && python3 scripts/ms_login.py` (stdlib, keine venv nötig) → Code auf
+      microsoft.com/link eingeben → `aibrain-client-account.path` startet `aibrain-client.service` selbst.
+      **Ehrlich:** kein Block gesetzt, kein Häkchen; F-048 bleibt **P0**, weil der Token weiterhin tot ist.
+      Quelle: Nachtbau 12.12. 18:47.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte

@@ -2674,3 +2674,32 @@ Aufstellraum laufen — geplant ist je Zelle Lava + sofort Wasser, nächster Sch
 Task-ID) — Unit-Tests und ruff darin liefen grün. F-088 bleibt offen.
 **Unverändert offen:** F-048/F-053 (Client/Token, Mensch), F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen),
 F-056/F-051/F-052 (Abstieg/Guss), F-045/F-046 (nur im Spiel belegbar), F-014/F-009/F-010 (Innenausbau/Glas).
+
+## 18:45–18:50 — Client weiter aus (28 h), F-048-Rettungskette am letzten Glied live belegt (der Mensch fehlt)
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show aibrain-client` → **failed**/Exit 3/`NRestarts=0`;
+`/state` + `/inventory` auf :18799 Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful ⇒ **kein Bauen** (F-048, Mensch: `ms_login.py`).
+
+**Neu belegt (bisher nur Stubs): der `.path`-Auslöser feuert bei einem atomaren Schreiben.** Account-Datei byte-identisch per `os.replace`
+neu geschrieben (1164 B, Modus 0600 erhalten) → Journal `18:46:57 account_watch.sh[1666366]: account_watch: Token weiterhin ungültig —
+Client bleibt aus. (ABGELAUFEN … 401)`. Die Unit ist also angesprungen, hat **als root die richtige** Datei gelesen
+(`/home/kai/.secrets/…`, nicht `/root/…` wie am 11.12. 22:46) und den Dienst korrekt nicht gestartet; der Startzweig
+(`reset-failed` + `start`) bleibt durch `scripts/test_account_watch.py` (3 Tests, Stub-`systemctl`) belegt.
+**Login-Weg heute geprüft:** `python3 scripts/ms_login.py --probe` → Code `Y2K2NEKG`, `https://www.microsoft.com/link`,
+`probe: pending — … not yet been authorized by the user.` ⇒ Client-ID + Grant akzeptiert, nur die Bestätigung fehlt.
+
+**Mensch-Aktion (ein Kommando):** `cd ~/workspace/minecraft-aibrain && python3 scripts/ms_login.py` → Code auf
+microsoft.com/link eingeben; `aibrain-client-account.path` startet den Dienst danach selbst (kein zweiter Schritt, kein sudo).
+
+**Ehrlich:** kein Block gesetzt, kein Häkchen, keine BAUORDNUNG/Review-Prüfung möglich (Client). `docs/OFFEN.md` F-048 trägt den
+Befund, `docs/LEARNINGS.md` zwei neue Regeln (`.path`-Auslöser echt nachweisen; System-Units nie `~`; Device-Code mit `--probe` prüfen).
+**Unverändert offen:** F-048/F-053 (Client/Token, Mensch), F-088 (Guss-Test im Spiel), F-063/F-064 (Bett + Weg/13 Brücken),
+F-057 (20 statt 24 Weizen), F-056/F-051/F-052 (Abstieg/Guss), F-045/F-046 (nur im Spiel belegbar), F-014/F-009/F-010 (Innenausbau/Glas).
+
+**F-089 (P2) neu und im gleichen Lauf behoben: die Testsuite war auf `main` rot.** `python3 -m unittest discover -s scripts -p 'test_*.py'`
+→ **Ran 286 tests … FAILED (failures=1)**: `test_pour_plan.test_standzelle_liegt_im_gang` verlangte noch den Pfropfen bei `x640`, den
+F-088 auf `()` gesetzt hat. Der 18:34-Lauf hatte nur `test_portal_site` (20) und `test_portal_access` (5) gefahren und „Test grün"
+notiert — genau die F-076-Klasse („grün" nur mit `Ran N tests … OK` über alle Dateien). Test auf die 3-Ebenen-Geometrie umgeschrieben und
+um die Nahtprüfung erweitert (Stand `642/−54/−492` in beiden Plänen, `carve` == `niche_cells()` 60 Zellen, Molde `640` hohl / Rücken
+`639` Fels, kein Pfropfen, Gang endet bei `x641`, 14 Rahmenzellen `reach ≤ 4,4`). **Belege:** `test_pour_plan` → **Ran 6 … OK**,
+volle Suite → **Ran 286 … OK**, `ruff --select F` → **All checks passed!** Kein Block gesetzt.
