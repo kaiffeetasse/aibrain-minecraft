@@ -304,6 +304,11 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > steht der Bot im Fels), erst dann die 20 Nischen-Zellen bei x639 schneiden und je Zelle Lava + sofort Wasser.
 > Budget ~105–110 Grabblöcke, nicht 20.
 >
+> **21:22 (F-095) — Reihenfolge vor dem Guss:** `scripts/pour_test.py --dry-run` ist der Vortest (RCON, ohne Client):
+> Rahmenzelle fest/fluidfrei, Boden unter der Standzelle, Füllquelle `lava[level=0]` — **rot ist derzeit die Standzelle
+> `642/−54/−492`: sie ist Fels, der 60-Zellen-Aufstellraum ist nie gegraben worden.** Also erst Nische graben
+> (`portal_access.py`-Plan, 242 Zellen), dann `--dry-run` → Exit 0, dann `--execute` (ein Kommando für den Ein-Zellen-Guss).
+>
 > **Korrektur 18:34 (F-088):** Nische jetzt **3 Ebenen tief** — Molde `x640` (Rahmen), Aufstellraum `x641`/`x642`,
 > Rücken `x639` bleibt Fels, Stand `642/−54/−492`, **kein Pfropfen**. Belege: `portal_site.py --reach` → 14/14 sichtbar,
 > reach max 4,04 (Exit 0); `portal_site.py --probe --depth 3 --plane 640` → 112 Zellen, alle fest, 0 Fluid (Exit 0).

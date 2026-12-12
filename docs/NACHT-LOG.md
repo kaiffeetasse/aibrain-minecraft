@@ -2929,3 +2929,35 @@ Plan-JSON je Zeile gesetzt (Lauf 21:08, Exit 0, `test_portal_site` **Ran 32 … 
 `water[level=0]` an der Wasserzelle) ist **nicht** gelaufen — Client fehlt. F-092, F-088, F-063/F-064 bleiben offen.
 **Offen:** F-048/F-053 (Token, Mensch — Code HZ4BUTCF), F-092 + F-088 (Spiel-Test), F-064 (13 Brücken), F-057,
 F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 21:15–21:25 — Nachtbau-Lauf: P0 weiter Token; Guss-Test als ein Kommando gebaut, Trockenlauf findet den fehlenden Aufstellraum (F-095)
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → **Exit 7**; `systemctl is-active aibrain-client` → **failed**;
+`mc_token.py --check` → **ABGELAUFEN (401); refresh_token: NEIN**; RCON `list` → „0 of a max of 10 players".
+Kein Client ⇒ **kein Block gesetzt**, keine `bauabnahme`/`task_review` (beide brauchen ein Gebäude).
+
+**Mensch-Aktion:** neuer Device-Code **MUS84229** → `https://www.microsoft.com/link`
+(Unit **`mclogin-night2120`**, gestartet 21:17:16, gültig bis ≈21:32, pollt alle ~5 s, `is-active` = active).
+Der Vorgänger `mclogin-night2100` (Code HZ4BUTCF) wurde um 21:16 gestoppt, weil sein Code ≈21:17 verfiel; der ganz alte
+`mclogin-night2045` (YWXCNJ42) ebenso. Nach Bestätigung schreibt `ms_login.py` die Account-Datei atomar,
+`aibrain-client-account.path` startet den Dienst selbst (kein sudo). **Nebenbei:** `systemd-run --user` startet im
+Home-Verzeichnis — mit relativem Pfad scheiterte der Login sofort (`can't open file '/home/kai/scripts/ms_login.py'`);
+jetzt mit absolutem Pfad + `--working-directory` + `PYTHONUNBUFFERED=1` (sonst ist der Code im Journal unsichtbar).
+
+**F-092/F-088 — Live-Test ist jetzt ein Kommando: `scripts/pour_test.py`** (neu, 10 Unit-Tests, live grün gefahren):
+`--dry-run` prüft die Vorbedingungen per RCON (Rahmenzelle fest + fluidfrei, Boden unter der Standzelle,
+Füllquelle `lava[level=0]`), `--execute` fährt den Ein-Zellen-Guss über die Mod-API (`/hotbar` → `/move` → `/bucket/fill`
+mit RCON `SelectedItem`-Prüfung → `/move` Stand → `/bucket/empty` auf `640/−54/−493` → Wasser auf `641/−54/−493`) und
+verlangt **beides**: RCON `minecraft:obsidian` **und** `water[level=0]` an der Wasserzelle (das ist die F-092-Frage, ob
+`portable` trägt). Abbruch beim ersten Fehlschlag, Exit 3 wenn `/state` nicht `inGame`.
+**Echter Trockenlauf 21:18:** `python3 scripts/pour_test.py --dry-run --json state/pour-test-preflight-2026-12-12.json`
+→ **4/5 ok**, Füllquelle **`641/−56/−493` = `lava[level=0]`** (*Test passed*), **rot: „Standzelle ausgehöhlt"** —
+`642/−54/−492` **ist Fels**. Damit ist belegt: der 60-Zellen-Aufstellraum aus dem 242-Zellen-Grabplan wurde **nie gegraben**;
+ein Client-Lauf wäre an Schritt 4 gescheitert. Als **F-095 (P1)** eingetragen, in BAUKASTEN §4 als Reihenfolge notiert.
+
+**F-094 (P2) gefixt:** `connector_cli.py` hatte als einziges Skript `DEFAULT_PORT = 8899` (alle anderen und die Mod: **18799**)
+→ Default korrigiert. Live-Beweis fehlt (Client).
+
+**Tests:** `test_pour_test` **Ran 10 … OK**, volle Suite **Ran 308 … OK** (vorher 298), `ruff check --select F` sauber.
+Lehre in `docs/LEARNINGS.md` (Trockenlauf vor Live-Test). **Ehrlich:** kein Block gesetzt, nichts abgehakt;
+F-095, F-092, F-088, F-063/F-064, F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010 bleiben offen.

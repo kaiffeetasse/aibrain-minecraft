@@ -40,6 +40,29 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-095** (P1) **Der Guss-Test (F-088/F-092) ist eine Etappe zu früh geplant: die Standzelle `642/−54/−492` ist noch Fels — der 60-Zellen-Aufstellraum wurde nie gegraben, ein Client-Lauf würde bei Schritt 4 abbrechen.**
+      Befund 12.12. 21:18 (neuer Trockenlauf `python3 scripts/pour_test.py --dry-run --json state/pour-test-preflight-2026-12-12.json`,
+      RCON, Client aus — F-048): **4 von 5 Vorbedingungen ok** — Rahmenzelle `640/−54/−493` fest und fluidfrei,
+      Boden unter der Standzelle fest, Füllquelle **`641/−56/−493` = `lava[level=0]`** (*Test passed*) —,
+      **rot: „Standzelle ausgehöhlt (Fuß + Kopf Luft)"** (RCON: dort steht Fels).
+      Der Grabplan aus `portal_access.py` nennt 242 Zellen (Schacht 168 + Gang 18 + Nische 60); **gegraben ist nichts**
+      (Client fehlt). Die vier Plan-Läufe davor (F-088/F-090/F-092) prüften Sichtlinie, Pendel und Wasser, aber nie,
+      ob der Aufstellraum **existiert**.
+      **Beweis (offen):** nach dem Graben `python3 scripts/pour_test.py --dry-run` → **Exit 0** (5/5), erst dann `--execute`.
+      Quelle: Nachtbau 12.12. 21:18.
+      **Werkzeug dazu ist fertig (dieser Lauf):** `scripts/pour_test.py` (10 Unit-Tests) führt den Ein-Zellen-Guss in
+      **einem** Kommando aus — `/hotbar` → `/move` → `/bucket/fill` (RCON `SelectedItem` = `lava_bucket`) → `/move` Stand →
+      `/bucket/empty` auf `640/−54/−493` (Antwort nennt die echte Zelle, F-046) → Wasser auf `641/−54/−493` →
+      RCON `minecraft:obsidian` **und** `water[level=0]`; Abbruch beim ersten Fehlschlag, Exit 3 wenn `/state` nicht `inGame`.
+      **Ehrlich:** der Live-Pfad ist nur mit Fakes getestet, kein Block gesetzt.
+
+- [ ] **F-094** (P2) **`connector_cli.py` lief mit Default-Port **8899** — alle anderen Skripte und die Mod (`connector.port`) nutzen 18799, der dokumentierte CLI-Aufruf fand also nie einen Client.**
+      Befund 12.12. 21:20 (Code-Vergleich): `grep -rn 18799 scripts/*.py` → `bauabnahme.py`, `connector_agent.py`,
+      `deep_ore.py`, `farm.py`, `flint_hunt.py`, `floor.py`, `foundation.py` … ; **`scripts/connector_cli.py`: `DEFAULT_PORT = 8899`**
+      (einziger Ausreißer), `ConnectorClient.java`: `port = Integer.getInteger("connector.port", 18799)`.
+      **Fix 12.12. 21:21:** Default auf **18799** (eine Zeile, Kommentar mit F-094). **Beweis (offen, Client):** `python3 scripts/connector_cli.py state` → `inGame`-Antwort statt `Connection refused`.
+      Quelle: Nachtbau 12.12. 21:20.
+
 - [x] **F-091** (P1) **Die einzige Wasserquelle im Guss-Plan liegt 116 Blöcke über dem Portal: das gemessene Tiefen-Profil hat auf y−59…−53 keine Wasserzelle, `portal_site` trägt als `water` den Teich `672/62/−493` — „Wasserquelle wird wiederverwendet" ist damit nicht belegt.**
       Befund 12.12. 20:10 (Profil + Plan, Client aus — F-048): `state/corridor-profile-2026-12-12.json`
       (Fenster `636..652 / −59..−53 / −496..−488`) enthält **909 × `s`, 162 × `L0`, 0 × `W`** — im ganzen
@@ -95,6 +118,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Zyklus, im Plan-JSON je Zeile `water_walk: 232` (echter Lauf 21:08, Exit 0, `test_portal_site` **Ran 32 … OK**).
       **Ehrlich: F-092 bleibt offen** — der Guss-Test im Spiel (Testzelle `640/−54/−493`, danach RCON `minecraft:obsidian`
       **und** `water[level=0]` an der Wasserzelle) ist nicht gelaufen, Client aus (F-048). Kein Block gesetzt.
+      **21:22 — der Test ist jetzt ein Kommando, und der Trockenlauf hat einen Blocker davor gefunden (F-095):**
+      `scripts/pour_test.py` (`--dry-run` = RCON-Vorbedingungen, `--execute` = echter Lauf) führt genau diese Proben aus
+      (Wasserzelle im Aufstellraum `641/−54/−493`, RCON `minecraft:obsidian` **und** `water[level=0]`, Exit 0 nur bei beiden).
+      **Echter Lauf 21:18:** `--dry-run` → 4/5 ok, **rot: Standzelle noch Fels** ⇒ erst Graben (F-095), dann `--execute`.
+      Tests `test_pour_test` **Ran 10 … OK**, volle Suite **Ran 308 … OK**, `ruff --select F` sauber. Kein Block gesetzt.
 
 - [x] **F-090** (P1) **Der Guss-Plan (14 Rahmenzellen, Stand `642/−54/−492`) enthält keine Füll- und Eimer-Rechnung: kein Schritt sagt, aus welcher Lavaquelle gefüllt wird, und mit 1 `bucket` + 1 `water_bucket` muss er 14× pendeln — F-056 rechnet noch mit „10 Eimern".**
       Befund 12.12. 19:31 (Plan-JSON + Code, kein Client — F-048): `state/portal-pour-plan-2026-12-12.json` trägt die

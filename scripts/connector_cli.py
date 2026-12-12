@@ -17,7 +17,7 @@ import sys
 import urllib.parse
 import urllib.request
 
-DEFAULT_PORT = 8899
+DEFAULT_PORT = 18799  # F-094: identisch mit allen anderen Skripten (Mod: connector.port)
 
 
 def call(port: int, path: str, **params: str) -> dict:

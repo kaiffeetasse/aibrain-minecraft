@@ -2341,3 +2341,6 @@ Ein Eimer Wasser, der **in** eine Lavazelle gegossen wird, ist verbraucht (1 Zel
 
 ## 2026-12-12 · Ein ungetesteter Modus darf nicht der Default sein
 `portal_site` rechnete die Wasserseite standardmäßig im Modus `portable` (1 Weg nach oben), obwohl genau dieser Modus den offenen Befund F-092 ausmacht — jeder Lauf ohne `--water-mode` behauptete damit die günstigere, ungeprüfte Zahl. Regel: die Option mit der **belegten** Zahl ist der Default, die ungeprüfte Variante nur explizit (und mit „ungetestet" im Text); ein Test hält den Default fest (`test_default_water_mode_is_the_proven_one`).
+
+## 2026-12-12 · Ein Live-Test braucht erst einen Trockenlauf gegen die Vorbedingungen
+`pour_test.py --dry-run` prüfte die Geometrie per RCON und fand sofort den Blocker, den vier Plan-Läufe davor nicht sahen: die **Standzelle `642/−54/−492` ist noch Fels**, der Aufstellraum (60 Zellen) ist nie gegraben worden — ein Client-Lauf wäre an Schritt 4 gescheitert (F-095). Regel: jede geplante Spiel-Aktion bekommt einen `--dry-run`, der die Vorbedingungen (Zelle fest/Luft, Quelle `lava[level=0]`, Hand-Item) **vor** dem Client prüft; Exit 1 dort heißt „Plan ist eine Ebene zu früh".
