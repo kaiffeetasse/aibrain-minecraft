@@ -88,6 +88,32 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       NNW** (Bett mitnehmen) oder Mineshaft 249 (String → 4 String = 1 Wolle, Truhenrisiko). F-063 bleibt offen
       (nur gemessen, kein Block gesetzt — Client fehlt, F-048).
       Quelle: Nachtbau 12.12. 11:15.
+      **Nachtrag 12.12. 11:20 — die Luftlinie zum Dorf ist kein Weg: sie kreuzt 20 Blöcke nördlich der Basis ein Gewässer.**
+      Oberflächen-Stichprobe alle 8 Blöcke auf der Linie `672/−480 → 576/0` (63 Punkte, 0 „not loaded", `scratch/route_probe.py`):
+      y72 = `jungle_leaves`/`mangrove_leaves` (`block_probe --at`), also Krone statt Boden; dazwischen
+      **4× `water` auf y62** bei d = 32…56: `666/−449`, `664/−441`, `663/−433`, `661/−425`
+      (`execute if block <x> 62 <z> minecraft:water` → *Test passed*). Wasser-Maske y62
+      (x648…674 / z−465…−415, Schritt 2×5, 154 Zellen): **112× `water`, 42× fest** — ein See/Fluss von
+      mindestens **26 × 45 Blöcken**, dessen Südrand bei z−460 nur ~20 Blöcke von der Basis liegt.
+      Rohdaten `state/route-village-sample-2026-12-12.json` + `state/route-water-mask-2026-12-12.txt`.
+      **Folge:** der Bot kann nicht aus Wasser klettern (BAUKSTEN §1) ⇒ die Luftlinie scheidet aus, die Route muss
+      den See westlich (x<648) oder östlich (x>674) umgehen; beides **nicht vermessen** (neuer Befund F-064).
+      Ehrlich: nur Wasser/Oberfläche gelesen, kein Block gesetzt, Client weiter aus (F-048).
+      Quelle: Nachtbau 12.12. 11:20.
+
+- [ ] **F-064** (P1) **Der Weg zum Dorf-Bett (F-063) ist als Luftlinie durch ein Gewässer blockiert — Umweg oder Brücke sind unvermessen.**
+      Befund 12.12. 11:20 (RCON, echte Läufe, Client aus): 63 Oberflächen-Stichproben auf `672/−480 → 576/0`
+      lesen auf y62 **4 Wasserpunkte** (`666/−449`, `664/−441`, `663/−433`, `661/−425`); die Maske y62 über
+      x648…674 / z−465…−415 (Schritt 2×5) ist **112 von 154 Zellen `water`** ⇒ See/Fluss ≥26×45 Blöcke,
+      Südrand ~20 Blöcke nördlich der Basis (`state/route-water-mask-2026-12-12.txt`).
+      Der Planer kann schwimmen, aber **nicht aus dem Wasser klettern** (BAUKSTEN §1: nur Admin-`tp` half) —
+      eine 500-Blöcke-Wanderung mit See-Querung endet also im Wasser.
+      **Auftrag:** vor dem Bett-Ausflug die See-Ausdehnung nach West/Ost abtasten (Maske auf y62 alle 8 Blöcke,
+      x600…700 / z−480…−380) und einen Landweg mit ≤3 Blöcken Uferabstieg wählen; Brücke nur, wenn kein Ufer existiert
+      (dann 3 `jungle_planks` je Zelle, Material aus dem Bestand planen). **Beweis:** Waypoint-Liste im
+      Bett-Auftrag, deren Segmente je `execute if block <fuß> minecraft:water` → *Test failed* liefern;
+      Werkzeug dafür (Route/Waypoints statt einer 500-Block-Luftlinie) **existiert noch nicht**.
+      **Status: offen** — nur gemessen, nichts gebaut. Quelle: Nachtbau 12.12. 11:20.
 
 - [x] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
       Befund 12.12. 06:05 (RCON, Cron-Kontext, kein Client): Ring x674…680 / z−494…−488, y64…66, Tür

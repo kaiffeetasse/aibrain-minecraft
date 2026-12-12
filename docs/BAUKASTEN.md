@@ -139,6 +139,10 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `576/0`, Mineshaft `880/−352`. Etappen-Zensus auf beiden Routen (Ost x700…1260, Dorf-Route 672/−480 → 576/0):
       sheep/cow/pig/chicken **überall 0**, am Dorf je 1 `villager` ⇒ Wolle nur über Dorf-Bett (499 NNW) oder
       Mineshaft-Truhen, kein Tier auf dem Weg (`state/bett-route-census-2026-12-12.json`).
+      **12.12. 11:20 — die Luftlinie ist kein Weg (F-064):** 63 Stichproben alle 8 Blöcke lesen auf y62 vier
+      Wasserpunkte (`666/−449` … `661/−425`); die y62-Maske über x648…674 / z−465…−415 ist **112 von 154 Zellen Wasser**
+      (`state/route-water-mask-2026-12-12.txt`). Der See beginnt ~20 Blöcke nördlich der Basis, und der Bot kann nicht
+      aus Wasser klettern ⇒ Bett-Ausflug erst nach vermessenem Umweg/Brücke.
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`

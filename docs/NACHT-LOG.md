@@ -2175,3 +2175,24 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Dokumentiert:** F-063-Nachtrag (Koordinaten korrigiert + Zensus), BAUKASTEN §2, zwei LEARNINGS-Regeln.
 - **Ehrlich offen:** F-048 (P0, Mensch), F-063/F-014 (Bett: Dorf 499 vs. Mineshaft 249), F-058 (2 Steinpicken),
   F-057 (Beet 20/24), F-056/F-050/F-051/F-052, F-045/F-046/F-047, F-017/F-016. **Kein Block gesetzt.**
+
+## 11:15–11:35 — Client weiter tot; Dorf-Route hat ein Gewässer im Weg (F-064)
+- **Live-Lage unverändert (echte Läufe 11:16):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0` (seit 11.12. 22:57:48); `/state` + `/inventory` :18799
+  → keine Antwort; RCON `list` → **0 Spieler**. Kein `/goto`, `/mine`, `/place` ⇒ kein Bauen, kein Häkchen (F-048 P0, Mensch:
+  einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py`).
+- **Statt Leerlauf die Bett-Route auf Befahrbarkeit geprüft:** Oberflächen-Stichprobe alle 8 Blöcke auf der Linie
+  `672/−480 → 576/0` (63 Punkte, 0 „not loaded") → y72 ist Krone (`jungle_leaves`/`mangrove_leaves`), und **4 Punkte
+  lesen Wasser auf y62** (`666/−449`, `664/−441`, `663/−433`, `661/−425`). Maske y62 über x648…674 / z−465…−415
+  (Schritt 2×5): **112/154 Zellen `water`** ⇒ See/Fluss ≥26×45, Südrand ~20 Blöcke nördlich der Basis.
+  `execute if block 666 62 -449 minecraft:water` → *Test passed*, `… 648 62 -465` → *Test failed* (Kontrolle).
+- **Folge:** die Luftlinie ist kein Weg (Bot klettert nicht aus Wasser, BAUKASTEN §1) — Umweg westlich/östlich oder
+  Brücke, beides unvermessen ⇒ **neu F-064 (P1)**, F-063 bleibt offen. Rohdaten
+  `state/route-village-sample-2026-12-12.json`, `state/route-water-mask-2026-12-12.txt`.
+- **Eigener Messfehler gefunden und in LEARNINGS festgehalten:** erste Fassung parste `"Test failed" not in antwort`
+  und hielt jede Luftzelle für Oberfläche (alle 63 Punkte lasen y=72 gegen `block_probe --at 670,72,-472` = `air`);
+  jetzt strikt `"Test passed"` = Luft, sonst „unklar" statt Befund.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Umweg/Brücke), F-063/F-014 (Bett), F-058 (2 Steinpicken), F-057 (Beet 20/24),
+  F-056/F-050/F-051/F-052, F-045/F-046/F-047, F-017/F-016. **Kein Block gesetzt.**
+- **Was den Morgen freimacht:** `ms_login.py` → Dienst startet selbst → 2× `stone_pickaxe` → `portal_access.py --probe` (Exit 0)
+  → 208 Zellen graben; Bett danach über einen **vermessenem** Landweg um den See (`x<648` oder `x>674`).

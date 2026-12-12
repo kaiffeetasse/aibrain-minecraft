@@ -2127,3 +2127,10 @@ nur am Dorf `576/0` je 1 `villager`. Der eine `locate`-Treffer am Ziel sagt also
 beide Routen leer sind, ist „Wolle sammeln" kein Nebenprodukt, sondern Dorf-Bett (499 Blöcke) oder
 Mineshaft-Truhen. Regel: Bett-/Woll-Frage über einen Etappen-Zensus entlang der Route entscheiden und die
 Zählung (`state/bett-route-census-2026-12-12.json`) mitcommitten.
+
+## 2026-12-12 · `execute if block` ohne `run` antwortet „Test passed/failed" — „failed fehlt" heißt Luft, nicht Stein
+Erste Fassung des Routen-Probes prüfte `"Test failed" not in antwort` und hielt damit **jede Luftzelle** für
+Oberfläche (alle 63 Stichproben lasen y=72, obwohl `block_probe --at 670,72,-472` dort `air` nennt). Regel:
+entweder `execute if block … minecraft:air run time query gametime` (Treffer = „game time", leer = kein Treffer,
+so macht es `block_probe.probe()`) oder streng `"Test passed"` als Treffer werten — und das Ergebnis gegen eine
+zweite Quelle (`block_probe --at`) prüfen, bevor daraus ein Befund wird.
