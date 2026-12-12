@@ -1,0 +1,105 @@
+{
+ "date": "2026-12-12",
+ "note": "Route Basis 672/-480 -> village_savanna 576/0, r45",
+ "rows": [
+  {
+   "x": 660,
+   "z": -440,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 0
+  },
+  {
+   "x": 648,
+   "z": -395,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 0
+  },
+  {
+   "x": 636,
+   "z": -350,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 0
+  },
+  {
+   "x": 624,
+   "z": -305,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 0
+  },
+  {
+   "x": 612,
+   "z": -260,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 0
+  },
+  {
+   "x": 606,
+   "z": -215,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 0
+  },
+  {
+   "x": 600,
+   "z": -170,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 0
+  },
+  {
+   "x": 594,
+   "z": -125,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 0
+  },
+  {
+   "x": 588,
+   "z": -80,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 1
+  },
+  {
+   "x": 582,
+   "z": -35,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 1
+  },
+  {
+   "x": 576,
+   "z": 5,
+   "sheep": 0,
+   "cow": 0,
+   "pig": 0,
+   "chicken": 0,
+   "villager": 1
+  }
+ ]
+}

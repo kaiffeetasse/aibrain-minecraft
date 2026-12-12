@@ -2114,3 +2114,16 @@ um `768/−266` waren sheep/cow/pig/chicken je **0** (nur 1 horse), obwohl das B
 Tier-Route je Art zählen (`forceload add` → `execute positioned <p> store result score #s <obj> if entity
 @e[type=minecraft:<art>,distance=..N]` → `scoreboard players get`) und die Route an der Zählung festmachen,
 nicht an der Biomkoordinate; Dorf/Mineshaft per `locate structure` (Typnamen mit Biomsuffix, z. B. `village_savanna`) mitmessen.
+
+## 2026-12-12 · `locate …` nennt absolute Koordinaten, keine Offsets
+`locate structure village_savanna` → `[576, ~, 0]` ist die **Weltposition** (x=576, z=0), nicht „576 Blöcke in x,
+0 in z"; die Distanz (499) steht nur in der Klammer. Wer die Zahl als Offset liest, lädt und zählt am falschen Ort
+(ein 550-Block-Zensus entlang x=700…1260 blieb komplett leer, das Dorf lag NNW). Regel: `locate`-Ausgabe immer als
+`(x, z)` behandeln und gegen die eigene Position nachrechnen (`sqrt(dx²+dz²) == Klammerwert`).
+
+## 2026-12-12 · Abwesenheit von Tieren: Route je Etappe zählen, nicht nur das Ziel
+Zwei Zensus-Läufe (Ost-Route x700…1260 und Route zum Dorf, je 45 Radius) ergaben **0** sheep/cow/pig/chicken —
+nur am Dorf `576/0` je 1 `villager`. Der eine `locate`-Treffer am Ziel sagt also nichts über den Weg; und wenn
+beide Routen leer sind, ist „Wolle sammeln" kein Nebenprodukt, sondern Dorf-Bett (499 Blöcke) oder
+Mineshaft-Truhen. Regel: Bett-/Woll-Frage über einen Etappen-Zensus entlang der Route entscheiden und die
+Zählung (`state/bett-route-census-2026-12-12.json`) mitcommitten.

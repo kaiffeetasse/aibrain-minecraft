@@ -2155,3 +2155,23 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Code auf
   https://www.microsoft.com/link) → `.path`-Watcher startet den Dienst → 2× Steinpicke → `portal_access.py --probe` (Exit 0)
   → 208 Zellen → Gang → 10 Quellen → Nische gießen; Bett danach über Dorf (499) oder Mineshaft (249).
+
+## 11:00–11:25 — Client weiter tot; Bett-Route entschieden gemessen: Dorf existiert, kein Tier auf dem Weg (F-063)
+- **Live-Lage unverändert (echte Läufe 11:05):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0` (seit 11.12. 22:57:48); `/state` :18799 → Exit 7;
+  RCON `list` → **0 Spieler**. Kein `/goto`, `/mine`, `/place` möglich ⇒ kein Bauen, kein Häkchen (F-048 P0, Mensch:
+  einmal `ms_login.py`). `ms-accounts.json` erneut geprüft: nur `pending-ms` hat einen Refresh-Token (373 Zeichen,
+  scheitert weiter an der App-Registrierung), `superanii` hat 0 — keine neue Token-Quelle.
+- **RCON-Hinweis:** `scripts/rcon.py` liest nur `os.environ`; ohne `set -a; . ~/.secrets/aibrain-mc.env; set +a`
+  kommt `RCON authentication failed` (Default-Passwort). Steht schon in LEARNINGS, hier nur als Erinnerung.
+- **Statt Leerlauf die Bett-Route entschieden (F-063):** `locate structure` liefert **absolute** Koordinaten —
+  `village_savanna` `[576, ~, 0]` (499 Blöcke), `mineshaft` `[880, ~, −352]` (249). Die alten Notizen „576/~0"
+  waren als Offset lesbar; neuer LEARNINGS-Eintrag.
+- **Zensus je Etappe** (`forceload` 153 Chunks + `query` als Beleg, danach `remove all` → „No force loaded chunks",
+  Zählung über `store result score … if entity @e[type=…,distance=..45]`): Ost-Route x700…1260/z−480 →
+  sheep/cow/pig/chicken **je 0** an 11 Punkten; Dorf-Route 672/−480 → 576/0 → ebenfalls **je 0**, aber an
+  `576/−80`, `582/−35`, `576/5` **je 1 `villager`** ⇒ das Dorf ist echt und generiert (Bett vorhanden).
+  Rohdaten `state/bett-route-census-2026-12-12.json`.
+- **Dokumentiert:** F-063-Nachtrag (Koordinaten korrigiert + Zensus), BAUKASTEN §2, zwei LEARNINGS-Regeln.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-063/F-014 (Bett: Dorf 499 vs. Mineshaft 249), F-058 (2 Steinpicken),
+  F-057 (Beet 20/24), F-056/F-050/F-051/F-052, F-045/F-046/F-047, F-017/F-016. **Kein Block gesetzt.**

@@ -74,6 +74,20 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Schaf-Zensus **entlang** des Wegs etappenweise wiederholen (`forceload` + Zählung je Art), statt auf
       die eine Biompobe zu vertrauen. F-063 bleibt offen (nur Messung, kein Block gesetzt).
       Quelle: Nachtbau 12.12. 06:52.
+      **Nachtrag 12.12. 11:15 — Koordinaten korrigiert und beide Routen etappenweise gezählt: das Dorf existiert wirklich (1 `villager`), Tiere gibt es auf keiner Route.**
+      `locate structure minecraft:village_savanna` → `[576, ~, 0]` (499 Blöcke) und `minecraft:mineshaft` → `[880, ~, −352]`
+      (249) sind **absolute Weltkoordinaten**, keine Offsets — die alten Zeilen „576/~0" / „880/~−352" waren als
+      Offset lesbar und sind jetzt als `(x, z)` zu lesen (LEARNINGS 12.12.). Tier-Zensus je Art
+      (`forceload` 153 Chunks, `query` belegt, danach `remove all` + `query` → „No force loaded chunks";
+      `store result score … if entity @e[type=…,distance=..45]`):
+      (a) Ost-Route x700…1260 / z−480: sheep/cow/pig/chicken **je 0** an 11 Punkten;
+      (b) Route zur Dorf-Savanne (672/−480 → 576/0), 11 Punkte: sheep/cow/pig/chicken **je 0**, aber am Dorf
+      selbst `576/−80`, `582/−35`, `576/5` **je 1 `villager`** ⇒ es ist ein echtes, generiertes Dorf mit Bett.
+      Rohdaten `state/bett-route-census-2026-12-12.json`.
+      **Folge:** Wolle ist auf keiner der beiden gemessenen Routen zu holen; für das Bett bleibt **Dorf 499 Blöcke
+      NNW** (Bett mitnehmen) oder Mineshaft 249 (String → 4 String = 1 Wolle, Truhenrisiko). F-063 bleibt offen
+      (nur gemessen, kein Block gesetzt — Client fehlt, F-048).
+      Quelle: Nachtbau 12.12. 11:15.
 
 - [x] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
       Befund 12.12. 06:05 (RCON, Cron-Kontext, kein Client): Ring x674…680 / z−494…−488, y64…66, Tür

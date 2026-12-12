@@ -135,6 +135,10 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       **Korrektur 12.12. 06:53:** an dieser Plains-Koordinate stehen **0 Schafe** (88-Chunk-`forceload`, Zählung
       je Art per Scoreboard; auch cow/pig/chicken 0, nur 1 `horse`). Alternativen gemessen: `village_savanna`
       **499 Blöcke** (Dorf = Bett), `mineshaft` **249 Blöcke** (Truhen → String). Route erst entscheiden.
+      **12.12. 11:15 nachgemessen (F-063):** `locate structure` liefert **absolute** Koordinaten — Dorf
+      `576/0`, Mineshaft `880/−352`. Etappen-Zensus auf beiden Routen (Ost x700…1260, Dorf-Route 672/−480 → 576/0):
+      sheep/cow/pig/chicken **überall 0**, am Dorf je 1 `villager` ⇒ Wolle nur über Dorf-Bett (499 NNW) oder
+      Mineshaft-Truhen, kein Tier auf dem Weg (`state/bett-route-census-2026-12-12.json`).
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`
