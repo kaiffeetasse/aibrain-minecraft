@@ -79,7 +79,7 @@ EXPLICIT: tuple[str, ...] = (
     "cobblestone", "mossy_cobblestone", "stone_bricks", "mossy_stone_bricks",
     "deepslate_bricks", "deepslate_tiles", "polished_deepslate", "bricks",
     "mud_bricks", "obsidian", "crying_obsidian", "bedrock", "gravel", "clay",
-    "farmland", "podzol", "snow_block", "ice", "packed_ice", "blue_ice",
+    "farmland", "dirt_path", "podzol", "snow_block", "ice", "packed_ice", "blue_ice",
     "crafting_table", "furnace", "blast_furnace", "smoker", "chest", "barrel",
     "torch", "wall_torch", "lantern", "campfire", "ladder", "scaffolding",
     "short_grass", "tall_grass", "fern", "large_fern", "vine", "glow_lichen",

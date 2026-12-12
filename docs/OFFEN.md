@@ -40,6 +40,29 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-078** (P1) **Der Bett-Haus-Eingang ist gemessen: eine Südtür `575/77–78/16` mit Dorfweg davor — aber der 14:44-Weg endet *im* Haus (`572/15` = Bettzelle), nicht davor.**
+      Befund 12.12. 15:02–15:05 (RCON, Client aus — F-048; `forceload add 560 0 592 32`, danach
+      `forceload query` → „No force loaded chunks"; Raster Gehebene y77 + Kopfebene y78, x569…579 / z12…20,
+      Rohdaten `state/village-house-entry-2026-12-12.json`):
+      **Tür:** `575/77/16` + `575/78/16` je `#minecraft:wooden_doors` *Test passed* (einzige Tür im Raster).
+      **Davor (außen):** `576/77/16` und `576/78/16` = `air` (*passed*), Boden `576/76/16` = **`minecraft:dirt_path`**
+      (*passed*, Dorfweg) — der Eingang ist also frei und ebenerdig.
+      **Drinnen:** Türschwelle `575/76/16` + Innenboden `574/76/16`, `572/76/15` = `acacia_planks` (*passed*),
+      Innenraum **3×3** x572…574 / z15…17 (Wände aus `#minecraft:logs`), Bett `572/77/15` + `573/77/15` = `#minecraft:beds`
+      (*Test passed*, steht auf den Planken); Fenster (glass_pane) je Seite auf Kopfhöhe: `571/78/16`, `573/78/14`, `573/78/18`.
+      **Folge für F-063/F-064 (Plan-Korrektur):** der Zulauf muss **draußen** enden — letzter Wegpunkt `576/77/16`,
+      dann 1 Block westlich durch die Tür auf `574/77/16`, Bett 2 Blöcke weiter. Kein Graben, keine Treppe, keine Leiter.
+      Der 14:44-Endpunkt `572/15` liegt **hinter der Wand** und ist als Routenziel falsch (er wäre nur mit Durchbruch erreichbar).
+      **Ehrlich offen:** der Weg ist nicht gegangen, das Bett nicht geholt (Client fehlt, F-048); der Innenraum (3×3, Decke)
+      ist mit `route_ground` nicht prüfbar. F-063/F-064 bleiben offen. Quelle: Nachtbau 12.12. 15:05.
+
+- [x] **F-079** (P2) **`block_probe.py` kannte `minecraft:dirt_path` nicht — die Zelle vor der Dorftür las `id: null`, und ein fehlender Name sieht wie „kein Block" aus.**
+      Befund 12.12. 15:05 (echter Lauf): `identify(576,76,16)` → `id: None`, `errors: []`; direkte Probe
+      `execute if block 576 76 16 minecraft:dirt_path` → *Test passed*, `minecraft:path` → „Unknown block type".
+      **Fix:** `dirt_path` in `EXPLICIT`; neuer Test `test_dirt_path_is_named` (FakeSession kannte den Namen ebenfalls nicht).
+      **Belege:** `python3 -m unittest discover -s scripts -p 'test_block_probe.py'` → **Ran 10 tests … OK**;
+      `./scripts/check.sh --quick` → `[check] OK`. Quelle: Nachtbau 12.12. 15:05.
+
 - [x] **F-074** (P1) **Das Bett im Dorf ist jetzt namentlich belegt (`572/77/15` + `573/77/15`) — aber es steht 11 Blöcke über dem Routenende: die gemessene Route endet bei `576/0` auf Geh-Level y65, das Dorf hat dort Boden bei y71/72 und Boden im Haus `acacia_planks` y76.**
       Befund 12.12. 14:20–14:30 (RCON, Client aus — F-048; neues Werkzeug `scripts/bed_hunt.py`, nur lesend):
       Grob-Raster mit dem Block-Tag `#minecraft:beds` über x552…596 / y75…80 / z−56…24 (Schritt 2, 2.829 Befehle,
@@ -485,6 +508,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Wasserzelle und hält den Weg eben. Vine bei `606/−415` und `607/−404` vorher per `/mine` weg.
       **Ehrlich offen:** kein Block gesetzt, Client fehlt; „trocken" ist bisher nur „nicht Wasser" (neuer
       Befund F-066). F-064 bleibt **offen**. Quelle: Nachtbau 12.12. 13:05.
+      **Nachtrag 12.12. 15:05 — der Zulauf endet falsch (F-078):** das 14:44-Ziel `572/15` ist die **Bettzelle im Haus**
+      (Innenraum 3×3 x572…574 / z15…17 hinter `#minecraft:logs`-Wänden). Die Tür liegt bei **`575/77–78/16`**, der einzige
+      freie Zulauf ist `576/77/16` auf `dirt_path` (y76) — der Weg muss also **draußen** an `576/77/16` enden, danach
+      1 Block westlich durch die Tür. Kein Durchbruch, keine Treppe. Weg weiterhin **nicht gegangen** (F-048).
 
 - [x] **F-065** (P2) **`route_mask.py` zählte ungeladene Chunks als „kein Wasser" — jeder Trocken-Befund ohne `forceload` war ein leerer Beweis.**
       Befund 12.12. 11:52 beim Nachmessen (F-064): `execute if block 10000 62 10000 minecraft:water run time query gametime`
@@ -722,6 +749,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       RCON `list` → 0 Spieler, `difficulty` → Peaceful, Haus unverändert (`677/64/−488 minecraft:jungle_door` *Test passed*).
       Kein Bauen möglich; der Lauf hat stattdessen F-072 belegt und die Brücken-Abnahme repariert (F-077).
       Quelle: Nachtbau 12.12. 14:47.
+      **Stand 12.12. 15:05 — unverändert P0, 21 h ohne Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/Exit 3/`NRestarts=0` (seit 11.12. 22:57); `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler,
+      `difficulty` → Peaceful. Kein Bauen; der Lauf hat den **Bett-Haus-Eingang** gemessen (F-078) und die Dorfweg-Blindstelle
+      in `block_probe` geschlossen (F-079). Quelle: Nachtbau 12.12. 15:05.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte

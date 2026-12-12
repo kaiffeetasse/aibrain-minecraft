@@ -49,7 +49,7 @@ class FakeSession:
             return "The game time is 1 tick(s)" if self.fluids.get(cell) == (name, level) else ""
         if name not in {b.removeprefix("minecraft:") for b in TAGS["#minecraft:planks"]} | {
                 "stone", "diorite", "glass", "grass_block", "dirt", "farmland", "cobblestone",
-                "air", "cave_air", "void_air", "water", "lava", "jungle_log"}:
+                "air", "cave_air", "void_air", "water", "lava", "jungle_log", "dirt_path"}:
             return f"Unknown block type 'minecraft:{name}'...<--[HERE]"
         return "The game time is 1 tick(s)" if self.world.get(cell) == name else ""
 
@@ -92,6 +92,14 @@ class IdentifyTest(unittest.TestCase):
         found = bp.identify(session, (1, 2, 3))
         self.assertEqual(found["id"], "cobblestone")
         self.assertEqual(found["family"], "explicit")
+
+    def test_dirt_path_is_named(self):
+        # F-079: Dorfwege (`dirt_path`) standen in keiner Tag-/Namensliste —
+        # die Zelle vor einer Dorftuer las `id: null` (Nachtbau 12.12.).
+        session = FakeSession({(1, 2, 3): "dirt_path"})
+        found = bp.identify(session, (1, 2, 3))
+        self.assertEqual(found["id"], "dirt_path")
+        self.assertTrue(found["id"] in bp.EXPLICIT)
 
     def test_grass_block_is_named_even_when_the_dirt_tag_does_not_match(self):
         # F-068: `#minecraft:dirt` ist gültig, trifft aber nichts — der Block

@@ -2466,3 +2466,27 @@ verlangt `--plan` (ohne: Exit 2). Belege: echter Lauf → **13× „fehlt", „0
 
 **Ehrlich offen:** F-048 (Mensch: `python3 scripts/ms_login.py`, Device-Code), F-064 (Weg nicht gegangen, 13 Brücken
 nicht gesetzt), F-063 (Bett), F-058/F-051/F-052 (Abstieg/Portal), F-053. Nichts gebaut, kein Block gesetzt.
+
+## 12.12. 15:00–15:15 — Lauf 15:00: ohne Client (F-048 weiter P0), Bett-Haus-Eingang gemessen (F-078), block_probe-Blindstelle (F-079)
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; Dienst `failed`/Exit 3/`NRestarts=0`
+(seit 11.12. 22:57) ⇒ **21 h ohne Client**; `/state` + `/inventory` Exit 7, RCON `list` → 0 Spieler, `difficulty` Peaceful.
+Kein Bauen, keine `bauabnahme`/`task_review`.
+
+**F-078 erledigt (RCON, nichts gebaut):** Gehebene y77 + Kopfebene y78 als Raster (x569…579 / z12…20, forceload
+`560 0 592 32`, danach `forceload query` → „No force loaded chunks"). Tür = **`575/77/16` + `575/78/16`**
+(`#minecraft:wooden_doors`, *passed*), davor **`576/77/16`/`576/78/16` = air** und Boden **`576/76/16` = `dirt_path`**;
+drinnen `acacia_planks` bei `574/76/16`, `572/76/15`; Bett `572/77/15`+`573/77/15` (`#minecraft:beds` *passed*);
+Fenster `571/78/16`, `573/78/14`, `573/78/18`. ⇒ **Das 14:44-Ziel `572/15` ist die Bettzelle hinter der Wand** —
+der Zulauf muss draußen an `576/77/16` enden. Rohdaten `state/village-house-entry-2026-12-12.json`
+(Ad-hoc-Skript `scratch/village_entry.py`, nur lesend).
+
+**F-079 neu und erledigt:** `block_probe.identify(576,76,16)` → `id: null` bei leerer Fehlerliste, weil `dirt_path`
+in keiner Liste stand (`minecraft:path` existiert nicht). Fix: `dirt_path` in `EXPLICIT` + Test `test_dirt_path_is_named`
+(FakeSession kannte den Namen auch nicht). Belege: `Ran 10 tests … OK`, `./scripts/check.sh --quick` → `[check] OK`.
+
+**LEARNINGS:** zwei Regeln ergänzt (Eingang = Raster der Gehebene, letzter Wegpunkt außerhalb der Tür;
+Tag ≠ Block-ID, unbekannter Name ≠ „kein Block").
+
+**Ehrlich offen:** F-048 (Mensch: `python3 scripts/ms_login.py`, Device-Code), F-064 (Weg nicht gegangen, 13 Brücken
+nicht gesetzt), F-063 (Bett), F-058/F-051/F-052/F-056 (Abstieg/Guss/Portal), F-053. Nichts gebaut, kein Block gesetzt.

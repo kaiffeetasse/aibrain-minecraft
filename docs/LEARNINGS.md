@@ -3,6 +3,24 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-12 · Ein Haus-Eingang ist ein Raster auf der Gehebene, keine Wegpunkt-Frage
+
+- **Erkenntnis:** der Bett-Zulauf endete bei `572/15` — das ist die **Bettzelle innen**; die Tür stand bei `575/77–78/16`
+  und der einzige freie Zulauf ist `576/77/16` (Boden `dirt_path` auf y76). Ein `route_ground`-Endpunkt kann also
+  hinter einer Wand liegen, ohne dass es auffällt (F-078).
+- **Regel:** Vor jedem „Weg bis zum Ziel"-Satz im Zielgebäude **Gehebene und Kopfebene als Raster lesen** (Tür per
+  `#minecraft:wooden_doors`, Zelle davor/dahinter per `minecraft:air`, Boden unter der Tür per Block-Test) und den
+  letzten Wegpunkt **außerhalb** der Tür setzen — Innenräume sind mit `route_ground` grundsätzlich nicht messbar.
+
+## 2026-12-12 · Ein Tag ist keine Block-ID — und ein unbekannter Name darf nicht wie „kein Block" aussehen
+
+- **Erkenntnis:** `execute if block … minecraft:beds` antwortet „Unknown block type" (Tag nur mit `#`), und `dirt_path`
+  fehlte in der Namensliste von `block_probe` → `id: null` bei leerer Fehlerliste. Beides sieht aus wie „Zelle leer"
+  bzw. „Block unbekannt", obwohl der Server den Block kennt (F-079).
+- **Regel:** Block-Tags immer mit `#` (`#minecraft:beds`, `#minecraft:wooden_doors`); Klassifizierer müssen einen
+  Server-Fehler **getrennt** von einem Nicht-Treffer melden, und Dorf-/Wegeblöcke (`dirt_path`) gehören in die
+  EXPLICIT-Liste. Selbstgebaute Raster sind erst fertig, wenn keine Zelle `?`/`null` liefert.
+
 ## 2026-12-12 · Eine Abnahme, die die Zellen neu misst, verliert genau die erledigten Zellen
 
 - **Erkenntnis:** `bridge_plan.py --verify` hat den Zustand **neu profiliert**: eine gesetzte Brücke füllt ihre
