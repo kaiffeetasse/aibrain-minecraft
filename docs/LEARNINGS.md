@@ -18,6 +18,10 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel (00:52):** Ein Guss verbraucht die Quelle — **1 Eimer = 1 Obsidian**, `lava_bucket` stapelt nicht.
   Vor einem N-Guss-Plan die Materialseite rechnen (N Eimer = 3N Eisen) und die Standzelle **neben**, nie über
   der Deckenzelle wählen, sonst fehlt nach dem Öffnen der Boden (`scripts/pour_plan.py` prüft beides).
+- **Regel (05:05):** Stand- und Anmarschzellen sind **Grabeaufwand**, nicht Annahme — jede geplante Standzelle
+  vor dem Gussplan per RCON auf `air` prüfen (belegt: `portal_site.py` plante `640/−54/−492` als Standzelle, RCON
+  → `deepslate` *Test passed*, 282/282 Zellen im Umfeld fest; F-056). Ein Plan, dessen Stellung im Fels liegt,
+  ist nicht ausführbar, egal wie gut die Zielgeometrie passt.
 
 ## 2026-12-11 · Ein Lavasee ist Quellen, eine Pfütze nicht — Quellen zählen heißt `lava[level=0]` je Zelle
 

@@ -135,6 +135,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       keine `bauabnahme`/`task_review`, kein Häkchen an BAUKASTEN-Punkten. `./scripts/check.sh --quick` → `[check] OK`.
       **Fix bleibt: einmal `python3 scripts/ms_login.py` (Device-Code auf https://www.microsoft.com/link)**,
       danach startet `aibrain-client-account.path` den Dienst selbst. Quelle: Nachtbau 12.12. 01:04.
+      **Stand 12.12. 05:00 — unverändert P0:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/`3`/`0`; `/state` keine Antwort; RCON `list` → 0 Spieler. Kein Client ⇒ kein Bauen.
+      Der Lauf hat stattdessen den Gussplan (F-056) nachgemessen und dort eine echte Lücke gefunden (Standzelle = Fels).
+      Quelle: Nachtbau 12.12. 05:00.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
@@ -374,6 +378,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Die 10 Eimer werden nach oben getragen und der Rahmen an der Oberfläche gegossen (Ufer-Standplatz gibt es nicht:
       **0 Luftzellen im Fenster**).
       Quelle: Nachtbau 12.12. 00:38.
+      **Nachtrag 12.12. 05:06 — der Anmarsch ist gemessen, er existiert noch nicht:** Fenster
+      **x639…651 / y−55…−52 / z−493…−491** → **156/156 fest, 0 Luft** (RCON, forceload + `forceload query` leer);
+      der Schacht endet bei `650/30/-493` (*Test passed* auf `air`). Der 00:38-Satz „dann Gang auf y−54/−53 nach
+      Westen (alles Stein)" ist damit keine Beschreibung, sondern **Arbeitsauftrag** (2 Zellen hoch, 3 Reihen breit
+      gemessen = 156 Blöcke, real ~40 für einen 2-hohen Gang plus Standtasche, siehe F-056 05:05).
+      Quelle: Nachtbau 12.12. 05:06.
       **Stand 12.12. 00:52 — der Guss-Plan ist jetzt gerechnet und die 10 Quellen sind live per RCON belegt (Tool `scripts/pour_plan.py`, 4 Unit-Tests):**
       Aus dem Profil (00:38) wählt das Skript 10 **verschiedene** Quellen bei y−56, je mit Standzelle auf y−54
       (Boden y−55) und Deckenzelle in y−55; Standzellen liegen **nie über** einer Quelle (sonst fehlt nach dem
@@ -433,6 +443,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `water_bucket` für alle 14 Zellen reicht (Annahme: Wasser wird beim Guss nicht verbraucht). Beides steht als
       Prüfpunkt im Client-Lauf, **F-056 bleibt offen** bis ≥10× `execute if block <rahmenzelle> minecraft:obsidian` → *Test passed*.
       Quelle: Nachtbau 12.12. 01:32.
+      **Stand 12.12. 05:05 — der Plan hat keinen erreichbaren Standplatz: `640/−54/−492` ist `deepslate`, der ganze Anmarsch ist ungegraben (282/282 Zellen fest, 0 Luft).**
+      RCON-Raster (forceload, danach `forceload query` → „No force loaded chunks", echte Läufe 05:03–05:06):
+      (a) Fenster **x638…640 / y−55…−49 / z−494…−489** = 126 Zellen → **0 Luft, 0 Wasser, 0 Lava** — die in
+      `portal_site.py` als „Front (x=640) 20/20 fest" gemeldete Ebene enthält damit auch die geplante Standzelle;
+      Block-ID der Standzelle selbst geprüft: `execute if block 640 -54 -492 minecraft:deepslate` → *Test passed*,
+      `… minecraft:stone|tuff|andesite|gravel|diorite` → je *Test failed*.
+      (b) Fenster **x639…651 / y−55…−52 / z−493…−491** = 156 Zellen (Anmarsch vom Schachtfuß zur Nische) → **156 fest**.
+      (c) Der Abstieg endet heute bei y30: `execute if block 650 30 -493 minecraft:air` → *Test passed*,
+      `650 -54 -493 minecraft:air` → *Test failed*.
+      **Folge:** der 01:32-Plan zählt 20 Nischen-Zellen, aber **0** Zellen für Standtasche (`640/−54…−53/−492`, 2 hoch,
+      sonst steht der Bot im Fels) und **0** für den 2-hohen Gang `x649 → 640` auf `z−492/−493`; dazu fehlen die
+      ~84 Blöcke Schacht (y30 → y−54). Realistisches Grabbudget bis zum ersten Guss: **~105–110 Blöcke**
+      (F-058-Werkzeugfrage zuerst!), nicht „20 Zellen schneiden".
+      **Zweites Risiko jetzt benannt:** die Rahmenebene x639 liegt mit **offener Front** am Gang — beim Guss läuft Lava
+      in den Gang und wird dort mit Wasser Bruchstein; Abhilfe: je Zelle direkt nach dem Lava-Guss Wasser setzen
+      (Quellzelle wird Obsidian) und den Bruchstein im Gang per `/mine` einsammeln. Plan bleibt gültig, aber
+      Reihenfolge: Schacht → Gang → Standtasche → Nische → Guss je Zelle + Wasser.
+      **Beweis unverändert offen:** ≥10× `execute if block <rahmenzelle> minecraft:obsidian` → *Test passed*.
+      Quelle: Nachtbau 12.12. 05:05.
 
 - [ ] **F-045** (P1) **`/bucket/empty` kann nur Wasser ausgießen — Lava gießen ist im Mod unmöglich, der Guss-Plan (F-043) ist damit nicht ausführbar.**
       Befund 11.12. 19:29 (echter Lauf): mit `lava_bucket`-Absicht antwortet der Endpunkt

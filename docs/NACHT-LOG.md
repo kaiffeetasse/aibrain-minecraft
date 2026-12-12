@@ -1958,3 +1958,26 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   F-017/F-016 (Betriebsruhe), F-014 (Bett). Kein Baufortschritt in diesem Lauf — der Client fehlt.
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link —
   `aibrain-client-account.path` startet den Dienst selbst; danach **zuerst** Steinspitzhacke craften (F-058).
+
+## 05:00–05:10 — kein Client (F-048 P0); Gussplan-Standzelle als Fels nachgemessen (F-056)
+- **Gate:** `LOCK OK host=htpc pid=286570` (Task-PID 286572), allein im Repo; `git pull --rebase` → „Already up to date."
+- **Live-Lage, ehrlich (echte Läufe 05:01):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl :18799/state` → keine Antwort;
+  RCON `list` → **0 Spieler**, `difficulty` → Peaceful. ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`,
+  keine `bauabnahme`/`task_review`, kein Häkchen an BAUKASTEN-Punkten.
+- **Statt Leerlauf: den Gussplan aus F-056 (01:32) gegen die Welt geprüft — er hat keinen Standplatz.**
+  RCON-Raster mit forceload (danach `forceload query` → „No force loaded chunks"):
+  (a) x638…640 / y−55…−49 / z−494…−489 = **126 Zellen, 0 Luft/Wasser/Lava**; die geplante Standzelle
+  `640/−54/−492` ist **`deepslate`** (`… minecraft:deepslate` *Test passed*, stone/tuff/andesite/gravel/diorite je *Test failed*);
+  (b) Anmarsch x639…651 / y−55…−52 / z−493…−491 = **156 Zellen, alle fest**;
+  (c) der Abstieg endet heute bei y30 (`650/30/-493` air *passed*, `650/-54/-493` air *Test failed*).
+- **Folge (in OFFEN.md F-056 + F-052 + BAUKASTEN §4 eingetragen):** bis zum ersten Guss fehlen ~84 Schachtblöcke,
+  ein 2-hoher Gang x649→640 und eine 2-hohe Standtasche `640/−54…−53/−492` — zusammen **~105–110 Grabblöcke**,
+  nicht „20 Nischen-Zellen schneiden". Dazu neu benannt: die Rahmenebene x639 hat offene Front zum Gang, Lava läuft
+  beim Guss aus → je Zelle direkt Wasser nachsetzen, Bruchstein im Gang einsammeln.
+- **Neue Regel in LEARNINGS (05:05):** Stand-/Anmarschzellen sind Grabeaufwand — jede geplante Standzelle vor dem
+  Plan per RCON auf `air` prüfen.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-058 (Steinpicke vor dem ersten Hieb), F-057, F-056/F-050/F-051/F-052 und
+  F-045/F-046/F-047 (Portal-Kette), F-017/F-016, F-014 (Bett). **Kein Baufortschritt** — der Client fehlt.
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link —
+  `aibrain-client-account.path` startet den Dienst selbst; danach zuerst Steinpicke craften, dann Schacht/Gang/Standtasche.

@@ -210,6 +210,11 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > **Vor dem ersten `/mine` (F-058, 12.12. 01:58):** das einzige Werkzeug ist `wooden_pickaxe` mit **Schaden 57/59**,
 > also 2 Nutzungen. Material für Ersatz liegt bereit (78 `cobblestone`, 6 `stick`, `crafting_table` im Inventar):
 > erst `tisch setzen → /use → /craft?item=minecraft:stone_pickaxe`, RCON `Inventory` prüfen — dann graben.
+>
+> **Reihenfolge bis zum ersten Guss (F-056, gemessen 12.12. 05:05):** Schacht `650/30` → y−54 (~84 Blöcke),
+> 2-hoher Gang `x649 → 640` auf `z−492/−493`, **Standtasche** `640/−54…−53/−492` (heute `deepslate` — ohne sie
+> steht der Bot im Fels), erst dann die 20 Nischen-Zellen bei x639 schneiden und je Zelle Lava + sofort Wasser.
+> Budget ~105–110 Grabblöcke, nicht 20.
 - [x] Eisen finden, 3+ Eisen + Kohle
       **08:07 belegt:** Treppenschacht + Tunnel von der Oberfläche `663/64/-476` bis `663/57/-483`
       (7 Stufen) und weiter südlich bis `663/57/-491`, alles per `/mine` (2–3 hoch), RCON-Gegenprobe
