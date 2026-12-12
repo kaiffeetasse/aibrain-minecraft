@@ -40,6 +40,29 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-080** (P1) **Zwei Portal-Pläne waren je für sich grün und zusammen falsch: die Bauabnahme verlangt eine feste Nischenfront (20/20), der Grabplan gräbt genau dort das Gangmaul aus — die erste Lava wäre in die Standzelle des Bots gelaufen.**
+      Befund 12.12. 15:40 (Code + Pläne, kein Client — F-048): `portal_site.evaluate()` fordert
+      **Front `x=640` 20/20 fest** (sonst Exit 1), `portal_access.plan()` grub den Gang bis **`x640`**
+      (`corridor_cells()`, 20 Zellen x649…640 / y−54,−53 / z−492). Damit sind **`640/−54/−492` und
+      `640/−53/−492` Luft**, und die Standzelle des Gussplans `state/portal-pour-plan-2026-12-12.json`
+      war **genau `640/−54/−492`** (`pour_plan(..., plane+1, ...)`) — d. h. die vorderste Rahmenzelle
+      `639/−54/−492` hätte ihre Lava in das Feld gegossen, in dem der Bot steht (F-045/F-046-Klasse:
+      gegossenes Fluid läuft in die Nachbarzelle, in dieser Welt belegt).
+      **Fix 12.12. 15:42:** der Gang endet bei **x641**, `portal_access.PLUG_CELLS = ((640,−54,−492), (640,−53,−492))`
+      bleibt als **Pfropfen** stehen und steht als `plug`/`plug_note` im Plan-JSON (nicht im Grabbefehl);
+      `portal_site.pour_plan(..., sealed=True)` stellt den Bot auf **`641/−54/−492`** (Westende des Gangs,
+      nicht das Maul) und schreibt `plug` + `open_after` in den Gussplan — der Pfropfen wird **nach** dem
+      Guss geöffnet (dann ist alles Obsidian, Öffnen ist gefahrlos).
+      **Belege (echte Läufe):** `python3 -m unittest discover -s scripts -p 'test_portal_site.py'` → **Ran 15 tests … OK**
+      (neu: Stand = Westende und **nicht** Pfropfen; Pfropfen = `PLUG_CELLS` in beiden Plänen, nicht im Grabbefehl),
+      `… -p 'test_portal_access.py'` → **Ran 5 tests … OK**; Reichweite von der neuen Standzelle
+      **max 4,04 Blöcke** (Grenze 4,4, F-047) — alle 14 Rahmenzellen von einer Stellung erreichbar;
+      `portal_access.py --plan` → **168 Schacht + 18 Gang + 20 Nische = 206 Grabzellen, 97 Auflagen**.
+      **RCON (Client aus, 15:44):** `block_probe.py --at 640 −54 −492 / 640 −53 −492 / 641 −54 −492 / 641 −53 −492`
+      → **4× `deepslate`, 0 unbekannt, 0 Fehler**; `rcon list` → 0 Spieler.
+      **Ehrlich:** nur Plan + Werkzeug repariert, **kein Block gesetzt**; der Guss selbst bleibt F-056,
+      der Abstieg F-051/F-052, beides braucht den Client (F-048). Quelle: Nachtbau 12.12. 15:45.
+
 - [x] **F-078** (P1) **Der Bett-Haus-Eingang ist gemessen: eine Südtür `575/77–78/16` mit Dorfweg davor — aber der 14:44-Weg endet *im* Haus (`572/15` = Bettzelle), nicht davor.**
       Befund 12.12. 15:02–15:05 (RCON, Client aus — F-048; `forceload add 560 0 592 32`, danach
       `forceload query` → „No force loaded chunks"; Raster Gehebene y77 + Kopfebene y78, x569…579 / z12…20,
@@ -1072,6 +1095,8 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (dann wird daraus mit Wasser Bruchstein, abbaubar) — Vanilla-Annahme, ohne Client nicht prüfbar; (b) ob ein
       `water_bucket` für alle 14 Zellen reicht (Annahme: Wasser wird beim Guss nicht verbraucht). Beides steht als
       Prüfpunkt im Client-Lauf, **F-056 bleibt offen** bis ≥10× `execute if block <rahmenzelle> minecraft:obsidian` → *Test passed*.
+      **Nachtrag 12.12. 15:45 — die Standzelle war das Gangmaul (F-080):** der Gang endet jetzt bei x641, x640 bleibt
+      als Pfropfen stehen, Standzelle `641/−54/−492` (Reichweite max 4,04). Pfropfen **nach** dem Guss öffnen.
       Quelle: Nachtbau 12.12. 01:32.
       **Stand 12.12. 05:05 — der Plan hat keinen erreichbaren Standplatz: `640/−54/−492` ist `deepslate`, der ganze Anmarsch ist ungegraben (282/282 Zellen fest, 0 Luft).**
       RCON-Raster (forceload, danach `forceload query` → „No force loaded chunks", echte Läufe 05:03–05:06):

@@ -53,18 +53,27 @@ def interior_cells(axis: str, plane: int, z0: int, y0: int) -> list[tuple[int, i
     return [(plane, y0 + dy, z0 + dz) for dy in (1, 2, 3) for dz in (1, 2)]
 
 
-def pour_plan(axis: str, plane: int, z0: int, y0: int) -> dict:
-    """Reihenfolge fuer den Guss: unten -> Seiten -> oben, je Zelle Standzelle im Gang."""
+def pour_plan(axis: str, plane: int, z0: int, y0: int, sealed: bool = True) -> dict:
+    """Reihenfolge fuer den Guss: unten -> Seiten -> oben, je Zelle Standzelle im Gang.
+
+    F-080 (12.12. 15:35): Die alte Standzelle (plane+1, y0, z0+1) ist *das Gangmaul* —
+    `portal_access.corridor_cells()` graebt genau diese Zelle aus. Damit ist die
+    Nischenfront dort offen: Lava aus der Zelle davor laeuft in die Standzelle des Bots.
+    `sealed=True` stellt den Bot eine Zelle weiter oestlich (plane+2) und laesst das
+    Gangmaul als **Pfropfen** stehen; er wird erst nach dem Guss geoeffnet.
+    """
     frame = frame_cells(axis, plane, z0, y0)
     order = sorted(frame, key=lambda c: (c[1], c[2]))
-    stand = (plane + 1, y0, z0 + 1)
+    stand = (plane + 2 if sealed else plane + 1, y0, z0 + 1)
+    plug = [(plane + 1, y0, z0 + 1), (plane + 1, y0 + 1, z0 + 1)] if sealed else []
     steps = [{"frame": list(c), "stand": list(stand),
               "reach": round(((c[0] + 0.5 - (stand[0] + 0.5)) ** 2
                               + (c[1] + 0.5 - (stand[1] + 1.62)) ** 2
                               + (c[2] + 0.5 - (stand[2] + 0.5)) ** 2) ** 0.5, 2)}
              for c in order]
     carve = [(plane, y0 + dy, z0 + dz) for dy in range(5) for dz in range(4)]
-    return {"plane": plane, "z0": z0, "y0": y0, "stand": list(stand),
+    return {"plane": plane, "z0": z0, "y0": y0, "stand": list(stand), "sealed": sealed,
+            "plug": [list(c) for c in plug], "open_after": [list(c) for c in plug],
             "carve": [list(c) for c in carve], "steps": steps}
 
 
@@ -119,6 +128,7 @@ def main() -> int:
             json.dump(plan, f, indent=1)
         print(f"Nische {len(plan['carve'])} Zellen ({plan['plane']}, y{a.y0}..{a.y0 + 4}, "
               f"z{a.z0}..{a.z0 + 3}), Stand {plan['stand']}")
+        print(f"Pfropfen (erst nach dem Guss oeffnen): {plan['plug']}")
         print(f"{len(plan['steps'])} Guss-Zellen, groesste Reichweite "
               f"{max(s['reach'] for s in plan['steps'])} → {out}")
         return 0

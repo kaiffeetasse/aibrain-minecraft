@@ -56,11 +56,13 @@ class PourPlanTest(unittest.TestCase):
         self.assertNotEqual(foot[0], 650)
 
     def test_standzelle_liegt_im_gang(self):
-        """F-056 (05:05 behauptete 0 Standzellen): 640/-54/-492 ist eine Gang-Zelle."""
+        """F-056/F-080: das Westende des Gangs (x641) ist die Standzelle, x640 ist Pfropfen."""
         import portal_access
         corridor = {(x, y, z) for x, y, z in portal_access.corridor_cells()}
-        self.assertIn((640, p.FEET_Y, -492), corridor)
-        self.assertIn((640, p.FEET_Y + 1, -492), corridor)
+        self.assertIn((641, p.FEET_Y, -492), corridor)
+        self.assertIn((641, p.FEET_Y + 1, -492), corridor)
+        self.assertNotIn((640, p.FEET_Y, -492), corridor)
+        self.assertIn((640, p.FEET_Y, -492), set(portal_access.PLUG_CELLS))
 
 
 if __name__ == "__main__":

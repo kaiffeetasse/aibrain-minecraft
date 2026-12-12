@@ -2490,3 +2490,22 @@ Tag ≠ Block-ID, unbekannter Name ≠ „kein Block").
 
 **Ehrlich offen:** F-048 (Mensch: `python3 scripts/ms_login.py`, Device-Code), F-064 (Weg nicht gegangen, 13 Brücken
 nicht gesetzt), F-063 (Bett), F-058/F-051/F-052/F-056 (Abstieg/Guss/Portal), F-053. Nichts gebaut, kein Block gesetzt.
+
+## 12.12. 15:15–15:50 — Lauf 15:15: ohne Client (F-048 weiter P0), Portal-Gussplan gegen den Grabplan geprüft (F-080)
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; Dienst `failed`/Exit 3/`NRestarts=0`;
+`/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` Peaceful ⇒ **22 h ohne Client**, kein Bauen,
+keine `bauabnahme`/`task_review`.
+
+**F-080 neu und erledigt (Code/Plan, kein Block gesetzt):** `portal_site.evaluate()` verlangt die Nischenfront
+`x=640` 20/20 **fest**, `portal_access.corridor_cells()` grub den Gang bisher **bis x=640** — und die Standzelle des
+Gussplans war genau `640/−54/−492`. Damit hätte die erste Rahmenzelle ihre Lava in das Feld gegossen, in dem der Bot
+steht (F-045/F-046-Klasse). Fix: Gang endet bei **x641**, `PLUG_CELLS` `640/−54/−492` + `640/−53/−492` als Pfropfen
+in beiden Plänen (`plug`, `open_after`), Standzelle **`641/−54/−492`**, Reichweite **max 4,04** (< 4,4).
+Belege: `test_portal_site` **15 Tests OK**, `test_portal_access` **5 Tests OK**; `portal_access --plan` →
+**168 Schacht + 18 Gang + 20 Nische = 206 Grabzellen, 97 Auflagen**; RCON `block_probe --at` auf Pfropfen+Stand →
+**4× `deepslate`, 0 unbekannt, 0 Fehler**.
+
+**Ehrlich offen:** F-048 (Mensch: `python3 scripts/ms_login.py`, Device-Code), F-056 (Guss), F-051/F-052 (Abstieg),
+F-064 (Weg zum Dorf nicht gegangen, 13 Brücken nicht gesetzt), F-063 (Bett), F-058 (Werkzeug), F-053.
+Nichts gebaut, kein Block gesetzt.

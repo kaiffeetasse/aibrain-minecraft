@@ -27,10 +27,13 @@ class PlanTest(unittest.TestCase):
     def test_corridor_reaches_stash(self):
         cells = pa.corridor_cells()
         xs = {x for x, _, _ in cells}
-        self.assertEqual(min(xs), 640, "Standtasche 640 muss im Gang liegen")
+        self.assertEqual(min(xs), 641, "Gang endet am Pfropfen (x640, F-080)")
         self.assertEqual(max(xs), 649, "Gang muss am Schachtfuss 649 anfangen")
         self.assertEqual({y for _, y, _ in cells}, {-54, -53})
         self.assertEqual({z for _, _, z in cells}, {-492})
+        self.assertEqual(min(x for x, _, _ in pa.niche_cells()), 639)
+        self.assertFalse({c[:1] for c in pa.PLUG_CELLS} & {c[:1] for c in cells},
+                         "Pfropfen darf nicht im Gang stehen")
 
     def test_niche_is_4x5_one_deep(self):
         cells = pa.niche_cells()

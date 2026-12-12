@@ -7,9 +7,9 @@ rechnet die vier Abschnitte aus der gemessenen Geometrie und prueft jede Zelle
 vorher gegen die Welt (fest, kein Fluid):
 
   Schacht   x650, y29 -> y-54, Zickzack z-493/z-494, je Stufe Fuss + Kopf (2 hoch)
-  Gang      x649 -> x640 auf z-492, y-54/-53 (2 hoch)
+  Gang      x649 -> x641 auf z-492, y-54/-53 (2 hoch); x640 bleibt Pfropfen (F-080)
   Nische    Ebene x639, y-54..-50, z-493..-490 (4 breit x 5 hoch, 1 tief)
-  Stand     x640/y-54..-53/z-492 steckt im Gang (kein Extra-Block)
+  Stand     x641/y-54/z-492 = Westende des Gangs (nicht das Maul, F-080)
 
 Der Schacht-Fuss liegt heute bei `650/30/-493` (RCON air, F-052), die erste zu
 grabende Stufe ist also y29. Jede Stufe hat eine Auflage (y-1) — die wird mitgeprueft.
@@ -42,7 +42,12 @@ SHAFT_Y_TOP, SHAFT_Y_BOTTOM = 29, -54
 SHAFT_QUAD: tuple[tuple[int, int], ...] = ((648, -493), (648, -494), (647, -494), (647, -493))
 CORRIDOR_Z = -492
 CORRIDOR_Y: tuple[int, int] = (-54, -53)
-CORRIDOR_X: tuple[int, int] = (649, 640)
+# F-080 (12.12. 15:40): der Gang endet bei x641, das alte Gangmaul x640 bleibt als
+# Pfropfen stehen. Sonst ist die Nischenfront (x640) bei y-54/-53 offen und die Lava
+# aus der vorderen Rahmenzelle laeuft in die Standzelle des Bots — und die Standzelle
+# des Gussplans (portal_site.pour_plan) liegt genau dort.
+CORRIDOR_X: tuple[int, int] = (649, 641)
+PLUG_CELLS: tuple[tuple[int, int, int], ...] = ((640, -54, -492), (640, -53, -492))
 NICHE_PLANE, NICHE_Y0, NICHE_Z0 = 639, -54, -493
 NICHE_WIDTH, NICHE_HEIGHT = 4, 5
 OUT = os.path.join(HERE, "..", "state", "portal-access-plan-2026-12-12.json")
@@ -86,6 +91,8 @@ def plan() -> dict:
         "sections": {k: {"count": len(v), "cells": [list(c) for c in v]} for k, v in sections.items()},
         "order": [list(c) for c in order],
         "total": len(order),
+        "plug": [list(c) for c in PLUG_CELLS],
+        "plug_note": "erst nach dem Guss oeffnen (F-080)",
         "supports": [list(c) for c in supports],
         "support_count": len(supports),
         "niche_back": [list(c) for c in niche_back],

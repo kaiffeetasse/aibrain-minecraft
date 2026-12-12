@@ -76,5 +76,35 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan["steps"][0]["frame"][1], -54)
 
 
+class SealedPour(unittest.TestCase):
+    """F-080: die Standzelle darf nicht das Gangmaul sein (Lava laeuft sonst ins Standfeld)."""
+
+    def test_sealed_stand_is_the_west_end_but_not_the_mouth(self):
+        import portal_access as pa
+        plan = ps.pour_plan("x", 639, -493, -54)
+        corridor = set(pa.corridor_cells())
+        stand = tuple(plan["stand"])
+        self.assertIn(stand, corridor)
+        self.assertEqual(stand[0], min(x for x, _, _ in corridor))  # Westende = Stand
+        self.assertNotIn(stand, set(pa.PLUG_CELLS))
+
+    def test_plug_is_the_old_mouth_and_belongs_to_both_plans(self):
+        import portal_access as pa
+        plan = ps.pour_plan("x", 639, -493, -54)
+        self.assertEqual({tuple(c) for c in plan["plug"]}, set(pa.PLUG_CELLS))
+        self.assertEqual(plan["plug"], plan["open_after"])
+        dug = {tuple(c) for c in pa.plan()["order"]}
+        self.assertFalse(dug & set(pa.PLUG_CELLS), "Pfropfen darf nicht im Grabbefehl stehen")
+
+    def test_sealed_plan_is_still_in_reach_from_one_stance(self):
+        plan = ps.pour_plan("x", 639, -493, -54)
+        self.assertLessEqual(max(s["reach"] for s in plan["steps"]), 4.4)
+
+    def test_unsealed_plan_keeps_the_old_geometry(self):
+        plan = ps.pour_plan("x", 639, -493, -54, sealed=False)
+        self.assertEqual(plan["stand"], [640, -54, -492])
+        self.assertEqual(plan["plug"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

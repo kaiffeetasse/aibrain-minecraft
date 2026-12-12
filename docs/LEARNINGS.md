@@ -2280,3 +2280,6 @@ Regel: Ketten an der Naht mit `--step 1` durchmessen (oder lückenlos aneinander
 Ohne Client galt „/box liefert IDs, RCON kann nur Kandidaten testen" und damit „keine Hausabnahme" (F-055).
 Regel: fehlt ein Endpunkt, den Ausschnitt zellweise über `block_probe.identify` lesen (`bauabnahme.py --rcon`) und
 „nicht benennbar" als **eigenen** Ausgang (Exit 2) führen — nie als Luft, nie als Mangel, nie als bestanden.
+
+## 2026-12-12 · Zwei grüne Pläne können sich an der Naht widersprechen — die offene Fläche ist der Gussweg
+`portal_site` verlangte „Front x=640 20/20 fest", `portal_access` grub den Gang bis x=640 aus (F-080): beide Abnahmen Exit 0, zusammen wäre die erste Lava in die Standzelle gelaufen. Regel: eine Zelle, die der eine Plan als **Barriere** braucht und der andere als **Weg**, wird in beiden Plänen als eigene Rolle geführt (hier `PLUG_CELLS` / `plug` + `open_after`) und ein Test prüft, dass sie im Grabbefehl **nicht** vorkommt.
