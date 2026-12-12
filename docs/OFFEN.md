@@ -72,7 +72,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       „stufe2" ist im Bericht eine absolute Einordnung, kein Mangel — Mängel sind nur Loch und relativer
       Sprung. **Kein Block gesetzt** (Client fehlt, F-048). Quelle: Nachtbau 12.12. 12:55.
 
-- [ ] **F-067** (P1) **Der West-Anmarsch der Bett-Route ist an 13 Stellen nicht begehbar: die geplante Zellenkette steigt dort 2–3 Blöcke in einem Schritt.**
+- [x] **F-067** (P1) **Der West-Anmarsch der Bett-Route ist an 13 Stellen nicht begehbar: die geplante Zellenkette steigt dort 2–3 Blöcke in einem Schritt.**
       Befund 12.12. 12:55 (`scripts/route_ground.py`, echter Lauf über
       `state/route-west-step1-waypoints-2026-12-12.txt`, Exit 1): die Wegpunkte sind auf y62 geplant,
       das Gelände steigt aber am Dschungelhang. Sprünge **> 1 Block** (Geh-Level-Differenz):
@@ -88,6 +88,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       schreiben — oder, wenn keine existiert, 1 `cobblestone` als Trittstufe setzen (Material 78).
       **Beweis:** `python3 scripts/route_ground.py --waypoints <neue Kette> --forceload` → Exit 0.
       Quelle: Nachtbau 12.12. 12:55.
+      **Erledigt 12.12. 13:10 — alle 13 Kanten sind mit Umwegen repariert, ohne einen Block zu setzen; unabhängige Gegenmessung Exit 0.**
+      Neues Werkzeug **`scripts/route_repair.py`** (8 Unit-Tests): misst je Zelle den Geh-Level über
+      `route_ground.surface()` (Cache, 0,22 s/Zelle) und sucht je Sprungkante den kürzesten Umweg per Dijkstra
+      (8-Nachbarn, Kante ≤ +1 hoch / ≥ −4 runter, Wasserzelle kostet 40 — ein Umweg läuft nur nass, wenn es keinen
+      trockenen gibt). **Der eigentliche Fund:** die +2-Ziele sind meist **1-Block-Säulen** (Geh-Level 65 =
+      Block auf y64, z. B. `mangrove_roots`), also ist der Umweg nicht „Nachbarzelle einfügen", sondern
+      **die Säule aus der Kette nehmen** (Fenster `(j,k)` bis 2 Zellen zurück/vor). Mit dem engeren Fenster
+      blieben 6 der 13 Kanten offen (Irrtum im ersten Anlauf, ehrlich).
+      **Belege (echte Läufe, RCON, `--forceload`, `forceload query` danach jeweils „No force loaded chunks"):**
+      `route_repair.py --waypoints state/route-west-step1-waypoints-2026-12-12.txt --out state/route-west-step1-fixed-2026-12-12.txt`
+      → **13 Umwege, 0 offene Kanten, 0 Löcher, 1.073 Zellen gemessen, Exit 0**; unabhängige Gegenprobe
+      `python3 scripts/route_ground.py --waypoints state/route-west-step1-fixed-2026-12-12.txt --forceload --json
+      state/route-ground-west-fixed-2026-12-12.json` → **311 Punkte, ok 187 / treppe 88 / stufe2 21 / tief 7 /
+      wasser 8, 0 Löcher, 0 Sprünge > 1, Exit 0**. Rohdaten `state/route-repair-west-2026-12-12.json`.
+      **Ehrlich offen (neu, F-070):** die reparierte Kette kreuzt **7** Wasserzellen statt 5 — die geplanten
+      `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401` plus `608/−425` und `622/−440` (Umwege um die
+      Säulen bei `606/−423` bzw. `623/−441`). Brückenbedarf West also **7 `cobblestone`** (statt 5), Gesamtweg
+      **12** (78 im Inventar, F-058). Und: der Weg ist **weiter nicht gegangen** (Client fehlt, F-048) —
+      F-064 bleibt offen. Quelle: Nachtbau 12.12. 13:10.
 
 - [ ] **F-068** (P2) **`block_probe.py` kann `minecraft:grass_block` nicht benennen — die Zelle gilt als `uncertain`/`null`, obwohl RCON sie eindeutig als Grasblock liest.**
       Befund 12.12. 12:50: `python3 scripts/block_probe.py --at 672,63,-478` → `id: null`, `uncertain: true`,
@@ -110,6 +129,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis:** `route_mask.py --route state/route-north-step2-waypoints-2026-12-12.txt --route-step 1 --forceload`
       → **6 nass** (mit `608/−363`), dieselbe Zahl wie `route_ground.py`.
       Quelle: Nachtbau 12.12. 12:58.
+
+- [ ] **F-070** (P2) **Die reparierte West-Kette (F-067) kreuzt 7 Wasserzellen statt der geplanten 5 — der Brückenplan von 5 `cobblestone` deckt sie nicht mehr.**
+      Befund 12.12. 13:10 (RCON, `route_ground.py --forceload` → Exit 0, 311 Punkte): nasse Zellen sind
+      `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401` (geplant, F-064) **plus `608/−425`** (Umweg um
+      die Säule `606/−423`) **und `622/−440`** (Umweg um `623/−441`). Der Dijkstra in `route_repair.py` bestraft
+      Wasser mit Kosten 40, aber es gab keinen trockenen Umweg ohne neue Sprünge.
+      **Folge:** Brückenbedarf West 7 statt 5, Gesamtweg 12 `cobblestone` (78 im Inventar, F-058) — kein Engpass,
+      aber der Brückenplan in F-064 muss mit dieser Zahl laufen. **Beweis:** `execute if block 608 62 -425 minecraft:water`
+      → *Test passed* (Wasser auf y62 = Brückenzelle), dito `622 62 -440`.
+      **Auftrag:** beim Bauen 7 Zellen setzen (Vine vorher weg) oder die Kette an diesen zwei Stellen mit
+      größerem Fenster (`--radius 6`) neu reparieren. Quelle: Nachtbau 12.12. 13:10.
 
 - [ ] **F-063** (P2) **Bett fehlt (einziger offener Einrichtungs-Punkt im Haus) — und Wolle ist 243 Blöcke entfernt: im 96er-Radius um die Basis lebt kein passives Tier, das nächste Plains-Biom liegt bei `768/63/−266`.**
       Befund 12.12. 06:42–06:48 (RCON, Client aus, F-048). **Einrichtung vollständig vermessen** (Haus-Innenraum
@@ -501,6 +531,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Dateiänderung); `curl :18799/state` + `/inventory` → leer/Exit 7; `mc_token.py --check` →
       `ABGELAUFEN … 401; refresh_token: NEIN`; RCON `list` → **0 Spieler**. Kein Bauen möglich.
       Quelle: Morgenbericht 12.12. 06:01.
+      **Stand 12.12. 13:01 — unverändert P0:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler,
+      `difficulty` → Peaceful. Kein Client ⇒ kein Bauen; der Lauf hat stattdessen den West-Anmarsch der
+      Bett-Route repariert (F-067 erledigt, F-070 neu). Quelle: Nachtbau 12.12. 13:01.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte

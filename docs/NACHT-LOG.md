@@ -2301,3 +2301,24 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Ehrlich offen:** F-048 (P0, Mensch), F-067 (West-Anmarsch nicht begehbar), F-064 (Weg nicht gegangen),
   F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052, F-045–F-047, F-053, F-068/F-069.
   **Kein Block gesetzt, nichts gebaut.** Lock wird freigegeben.
+
+## 13:00–13:15 — F-067 geschlossen: West-Anmarsch der Bett-Route ist begehbar geplant (13/13 Kanten, Exit 0)
+- **Live (echte Läufe 13:01):** `curl :18799/state` + `/inventory` → Exit 7 (kein Prozess); `systemctl show aibrain-client`
+  → `failed`/`ExecMainStatus=3`/`NRestarts=0`; `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  RCON `list` → 0 Spieler, `difficulty` → Peaceful. Kein `/goto`/`/mine`/`/place` ⇒ **kein Bauen möglich**
+  (Mensch: einmal `python3 scripts/ms_login.py`, danach startet `aibrain-client-account.path` den Dienst).
+- **Neu `scripts/route_repair.py`** (8 Unit-Tests, `ruff --select F` sauber): repariert Höhensprünge einer Wegkette
+  mit einem lokalen Dijkstra über die gemessenen Geh-Level (`route_ground.surface()`, Cache 0,22 s/Zelle); Kanten
+  dürfen +1 hoch / −4 runter, Wasserzellen kosten 40 (Umweg nur nass, wenn trocken nicht geht).
+  **Der entscheidende Fund:** die +2-Ziele sind **1-Block-Säulen** (Level 65 = Block auf y64) — der Umweg muss die
+  Säule **aus der Kette nehmen**; ein Fenster nur zwischen den beiden Endpunkten blieb bei 7/13 Kanten hängen.
+- **F-067 erledigt (RCON, echte Läufe, `--forceload`, `forceload query` danach leer):** `route_repair.py` →
+  **13 Umwege, 0 offene Kanten, 0 Löcher, 1.073 Zellen, Exit 0**; unabhängige Gegenprobe `route_ground.py` über die
+  neue Kette `state/route-west-step1-fixed-2026-12-12.txt` → **311 Punkte (ok 187 / treppe 88 / stufe2 21 / tief 7 /
+  wasser 8), 0 Löcher, 0 Sprünge > 1, Exit 0**.
+- **Neuer Befund F-070** (P2): die reparierte Kette kreuzt 7 Wasserzellen statt 5 (`+608/−425`, `+622/−440`;
+  RCON `execute if block 608 62 -425 minecraft:water` und `622 62 -440 …` → je *Test passed*, `608 63 -425` → failed)
+  ⇒ Brückenbedarf West **7 cobblestone**, Gesamtweg **12** (78 im Inventar).
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg nicht gegangen), F-063/F-014 (Bett), F-058, F-057,
+  F-056/F-050–F-052, F-045–F-047, F-053, F-068/F-069, F-070.
+  **Kein Block gesetzt, nichts gebaut.** Lock wird freigegeben.

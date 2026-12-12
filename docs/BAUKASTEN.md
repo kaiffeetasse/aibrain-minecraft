@@ -163,6 +163,12 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       (F-067 — dort erst Umweg/Trittstufe, dann Brücke). Die 5 West-Brückenzellen sind weiterhin genau
       `606/−415`, `607/−404`, `607/−403`, `607/−402`, `608/−401`; Nord kommen `608/−380…−373`, `608/−363` (Wasser auf
       y64) und `576/−81` dazu.
+      **12.12. 13:10 — West-Anmarsch repariert (F-067 erledigt, F-070 neu):** `scripts/route_repair.py` hat alle
+      13 Sprungkanten mit Umwegen um die 1-Block-Säulen ersetzt, ohne einen Block zu setzen; neue Kette
+      `state/route-west-step1-fixed-2026-12-12.txt` (**311 Punkte**) und unabhängige Gegenprobe
+      `route_ground.py … --forceload` → **Exit 0, 0 Löcher, 0 Sprünge > 1**. Nasse Zellen jetzt **7** statt 5
+      (`+608/−425`, `+622/−440`) ⇒ Brückenbedarf West **7 `cobblestone`**, Gesamtweg **12** (F-070).
+      Der Weg ist **noch nicht gegangen** (Client fehlt, F-048) — F-064 bleibt offen.
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`

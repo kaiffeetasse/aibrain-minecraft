@@ -37,6 +37,17 @@ Der Stunden-Cronjob ergänzt diese Datei.
   bei x647…648 → BFS-Start = Fels, Abstände falsch). Start-/Fußzelle aus dem Plan-Modul ableiten und mit einem
   Test aneinanderbinden (F-060, belegt: `--verify` 10/10 Quellen, 0 Abweichungen).
 
+## 2026-12-12 · Ein Höhensprung in der Wegkette heißt meist „die Kette steigt auf eine Säule" — den Knoten entfernen, nicht Nachbarn einfügen
+
+- **Erkenntnis:** die 13 +2/+3-Kanten des West-Anmarschs (F-067) sind fast alle Zielzellen mit Geh-Level 65
+  (= fester Block auf y64, z. B. `mangrove_roots`), umgeben von Level 63. Ein Dijkstra „Kante a→b" kann sie
+  **prinzipiell nicht reparieren**, weil die letzte Kante auf die Säule +2 bleibt — erst ein Fenster, das die
+  Säule aus der Kette nimmt (`(i−2, i+3)`), brachte 13/13 auf 0 offene Kanten (`route_ground.py` Exit 0).
+  Mit dem engeren Fenster `(i−1, i+2)` blieben 6 Kanten offen (erster Anlauf, `route_repair.py`).
+- **Regel:** Bei einem Stufenbefund zuerst prüfen, **ob die Problemzelle selbst der Höcker ist** — dann Umweg um
+  sie herum planen und sie streichen, nicht zwischen zwei Knoten vermitteln. Und: Wasser im Umweg mit Kosten
+  bestrafen (40), sonst kauft der Dijkstra die Reparatur mit neuen Brückenzellen (F-070: 7 statt 5 nass).
+
 ## 2026-12-11 · Ein Lavasee ist Quellen, eine Pfütze nicht — Quellen zählen heißt `lava[level=0]` je Zelle
 
 - **Erkenntnis:** Der y−8-See (657/−8/−468) hat 25 Lavazellen und **1** Quelle; die Tiefenseen bei
