@@ -132,6 +132,9 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       ⇒ **3 von 4 Möbeln stehen, nur das Bett fehlt** — und Wolle ist weit: kein passives Tier im 96er-Radius
       (forceload 110 Chunks, `execute if entity` → *Test failed* für sheep/cow/pig/chicken), nächste Plains
       `768/63/−266` = **243 Blöcke** (F-063). Bett = 3 Wolle + 3 Planks (1 `jungle_log` → 4 Planks).
+      **Korrektur 12.12. 06:53:** an dieser Plains-Koordinate stehen **0 Schafe** (88-Chunk-`forceload`, Zählung
+      je Art per Scoreboard; auch cow/pig/chicken 0, nur 1 `horse`). Alternativen gemessen: `village_savanna`
+      **499 Blöcke** (Dorf = Bett), `mineshaft` **249 Blöcke** (Truhen → String). Route erst entscheiden.
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`

@@ -2107,3 +2107,10 @@ sich wie Luft, und ein Raster meldet lauter Unbekanntes als Fakten.
 offline ist das der Normalfall. Regel: vor jedem Tier-/Item-Zensus `forceload add <x0> <z0> <x1> <z1>` und
 `forceload query` als Beleg lesen, danach `forceload remove` + `query` → „No force loaded chunks"; Abwesenheit
 zusätzlich gegen eine erreichbare Quelle prüfen (`locate biome minecraft:plains` statt „kein Schaf in der Welt").
+
+## 2026-12-12 · `locate biome` ist eine Biompobe, kein Tier-Zensus
+`locate biome minecraft:plains` nennt eine Koordinate, nicht ob dort Schafe stehen — im 88-Chunk-`forceload`-Fenster
+um `768/−266` waren sheep/cow/pig/chicken je **0** (nur 1 horse), obwohl das Biom dort liegt. Regel: vor jeder
+Tier-Route je Art zählen (`forceload add` → `execute positioned <p> store result score #s <obj> if entity
+@e[type=minecraft:<art>,distance=..N]` → `scoreboard players get`) und die Route an der Zählung festmachen,
+nicht an der Biomkoordinate; Dorf/Mineshaft per `locate structure` (Typnamen mit Biomsuffix, z. B. `village_savanna`) mitmessen.

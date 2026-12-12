@@ -57,6 +57,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Haus-Feinschliffs. Planks: 1 `jungle_log` → 4 Planks (Inventar hat laut F-058 nur 1 `jungle_planks`).
       **Ehrlich:** nur gemessen, nichts gebaut/gesetzt; Bett bleibt offen, F-014 bleibt offen (Route ist jetzt bekannt).
       Quelle: Nachtbau 12.12. 06:48.
+      **Nachtrag 12.12. 06:52 — die 243-Block-Route ist als Wolle-Quelle nicht belegt: an der Plains-Koordinate steht kein Schaf.**
+      Client weiter aus (F-048), deshalb nur RCON: zwei `forceload`-Fenster geladen (25 Chunks x736…800 / z−300…−232,
+      dann 63 Chunks x720…880 / z−330…−210, `forceload query` nennt sie namentlich) und je Art gezählt
+      (`execute positioned <p> store result score #s aibrain_count if entity @e[type=minecraft:<art>,distance=..N]`
+      + `scoreboard players get`): **sheep 0** (und cow/pig/chicken 0) im 80er-Radius an vier Punkten
+      `768/70/−266`, `800/70/−300`, `800/70/−240`, `740/70/−300`; im 160er-Radius um `800/70/−266` ebenfalls
+      cow 0, pig 0, chicken 0 — **nur 1 `horse`**. Danach `forceload remove all` → „No force loaded chunks",
+      Objective `aibrain_count` wieder entfernt.
+      **Folge:** 243 Blöcke laufen, um dann vor einem leeren Plains-Streifen zu stehen, ist kein Plan;
+      die Biompobe aus `locate biome` sagt nichts über Tiere (LEARNINGS 12.12.).
+      **Alternativen neu gemessen (RCON `locate structure`, 06:53):** `village_savanna` **576/~0 = 499 Blöcke**
+      (Dorf = Bett direkt), `mineshaft` **880/~−352 = 249 Blöcke** (Truhen → String für Wolle),
+      `village_desert` 0/~−752 = 721, `jungle_pyramid` −272/~−2752 = 2451.
+      **Auftrag Morgen:** Bett-Route entscheiden (Dorf 499 vs. Mineshaft 249 mit Truhenrisiko), und den
+      Schaf-Zensus **entlang** des Wegs etappenweise wiederholen (`forceload` + Zählung je Art), statt auf
+      die eine Biompobe zu vertrauen. F-063 bleibt offen (nur Messung, kein Block gesetzt).
+      Quelle: Nachtbau 12.12. 06:52.
 
 - [x] **F-061** (P2) **BAUKASTEN §2 behauptet „64 von 64 Wandzellen `jungle_planks`" — der Ring hat 70 Zellen, und 12 davon sind fremdes Material (kein Loch, aber die Belegzahl ist falsch).**
       Befund 12.12. 06:05 (RCON, Cron-Kontext, kein Client): Ring x674…680 / z−494…−488, y64…66, Tür

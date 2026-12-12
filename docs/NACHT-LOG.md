@@ -2138,3 +2138,20 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Code auf
   https://www.microsoft.com/link) → `.path`-Watcher startet den Dienst → 2× Steinpicke → `portal_access.py --probe`
   (Exit 0) → 208 Zellen → Gang → 10 Quellen → Nische gießen. Bett-Ausflug danach ins Plains `768/63/−266`.
+
+## 06:45–06:55 — Client weiter tot; Wolle-Route als Sackgasse gemessen (F-063)
+- **Live-Lage unverändert (echte Läufe 06:46):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`; `curl :18799/state` → Exit 7; RCON `list` → **0 Spieler**,
+  `difficulty` Peaceful, Tür `677/64/−488` *Test passed*. ⇒ kein Bauen (F-048 P0, Mensch: einmal `ms_login.py`).
+- **Statt Leerlauf die Bett-Route nachgemessen:** das in F-063 als Wolle-Quelle genannte Plains `768/63/−266` hat
+  **keine Schafe** — 25 + 63 Chunks per `forceload` geladen (`query` belegt, danach `remove all` → „No force loaded chunks"),
+  Zählung je Art per `execute … store result score … if entity @e[type=…,distance=..N]`: sheep/cow/pig/chicken **0** im
+  80er-Radius an `768/−266`, `800/−300`, `800/−240`, `740/−300`; im 160er-Radius um `800/−266` nur **1 horse**.
+- **Alternativen gemessen (`locate structure`):** `village_savanna` **499 Blöcke** (Bett direkt), `mineshaft` **249 Blöcke**
+  (Truhen → String), `village_desert` 721, `jungle_pyramid` 2451.
+- **Dokumentiert:** F-063-Nachtrag + BAUKASTEN-§2-Korrektur, neue LEARNINGS-Regel („`locate biome` ist keine Tiergarantie").
+- **Ehrlich offen:** F-048 (P0, Mensch), F-058 (2 Steinpicken vor dem ersten Hieb), F-057 (Beet 20/24),
+  F-056/F-050/F-051/F-052, F-045/F-046/F-047, F-063/F-014 (Bett), F-017/F-016. **Kein Block gesetzt.**
+- **Was den Morgen freimacht:** einmal `~/.local/venvs/mclogin/bin/python scripts/ms_login.py` (Code auf
+  https://www.microsoft.com/link) → `.path`-Watcher startet den Dienst → 2× Steinpicke → `portal_access.py --probe` (Exit 0)
+  → 208 Zellen → Gang → 10 Quellen → Nische gießen; Bett danach über Dorf (499) oder Mineshaft (249).
