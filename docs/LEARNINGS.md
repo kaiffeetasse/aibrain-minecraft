@@ -3,6 +3,16 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-12 · „wasser" ohne y-Ebene ist kein Brückenplan — Wasser über Kopf braucht keinen Block
+
+- **Erkenntnis:** `route_ground.py` nennt eine Zelle „wasser", sobald im Fenster foot…foot+2 Wasser steht, und
+  sagt nicht, auf welcher Ebene. `608/−363` hat Wasser auf **y64** und festen Boden auf y62/y63 — aus „15 nasse
+  Punkte = 14 Zellen" wurden 14 geplante Brücken, richtig sind **13** (F-072, RCON je y geprüft).
+- **Regel:** Vor jedem Setzen die Wasser-Ebene **einzeln je y** prüfen: Wasser auf der Gehebene ⇒ ein Block auf
+  genau dieser Ebene; Wasser nur darüber ⇒ **kein** Block (sonst wird der Block unter dem Boden verbuddelt).
+  `scripts/bridge_plan.py` liefert Setz-Ebene, Ranken (vorher abbauen) und Materialzahl; `--verify` prüft nach
+  dem Bauen jede Zelle auf `cobblestone`. Auflage unter Wasser ist eine Notiz, kein Veto — Blöcke halten sich selbst.
+
 ## 2026-12-12 · Ein 8-Block-Raster ist kein Wegbeweis — es liefert trockene Zellen zwischen Wasserflächen
 
 - **Erkenntnis:** Wasser-Maske auf y62 über x520…700 / z−480…0 (Schritt 8, 1.464 Zellen): die Basis liegt auf einer

@@ -1,0 +1,283 @@
+{
+ "cells": [
+  {
+   "x": 622,
+   "z": -440,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 608,
+   "z": -425,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "vine",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 606,
+   "z": -415,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "vine",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 607,
+   "z": -404,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "vine",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 607,
+   "z": -403,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 607,
+   "z": -402,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 608,
+   "z": -401,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": false,
+   "deep": false
+  },
+  {
+   "x": 607,
+   "z": -380,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 608,
+   "z": -380,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 608,
+   "z": -379,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 608,
+   "z": -374,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "vine",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 608,
+   "z": -373,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 608,
+   "z": -363,
+   "kind": "wasser_ueber_kopf",
+   "set_y": 64,
+   "waters": [
+    64
+   ],
+   "over": "air",
+   "source": false,
+   "support": true,
+   "deep": false
+  },
+  {
+   "x": 576,
+   "z": -81,
+   "kind": "bruecke",
+   "set_y": 62,
+   "waters": [
+    62
+   ],
+   "over": "air",
+   "source": true,
+   "support": true,
+   "deep": false
+  }
+ ],
+ "bridges": 13,
+ "vines": 4,
+ "unclear": 0,
+ "material": "minecraft:cobblestone",
+ "steps": [
+  {
+   "x": 622,
+   "y": 62,
+   "z": -440,
+   "block": "cobblestone",
+   "vine_first": false
+  },
+  {
+   "x": 608,
+   "y": 62,
+   "z": -425,
+   "block": "cobblestone",
+   "vine_first": true
+  },
+  {
+   "x": 606,
+   "y": 62,
+   "z": -415,
+   "block": "cobblestone",
+   "vine_first": true
+  },
+  {
+   "x": 607,
+   "y": 62,
+   "z": -404,
+   "block": "cobblestone",
+   "vine_first": true
+  },
+  {
+   "x": 607,
+   "y": 62,
+   "z": -403,
+   "block": "cobblestone",
+   "vine_first": false
+  },
+  {
+   "x": 607,
+   "y": 62,
+   "z": -402,
+   "block": "cobblestone",
+   "vine_first": false
+  },
+  {
+   "x": 608,
+   "y": 62,
+   "z": -401,
+   "block": "cobblestone",
+   "vine_first": false
+  },
+  {
+   "x": 607,
+   "y": 62,
+   "z": -380,
+   "block": "cobblestone",
+   "vine_first": false
+  },
+  {
+   "x": 608,
+   "y": 62,
+   "z": -380,
+   "block": "cobblestone",
+   "vine_first": false
+  },
+  {
+   "x": 608,
+   "y": 62,
+   "z": -379,
+   "block": "cobblestone",
+   "vine_first": false
+  },
+  {
+   "x": 608,
+   "y": 62,
+   "z": -374,
+   "block": "cobblestone",
+   "vine_first": true
+  },
+  {
+   "x": 608,
+   "y": 62,
+   "z": -373,
+   "block": "cobblestone",
+   "vine_first": false
+  },
+  {
+   "x": 576,
+   "y": 62,
+   "z": -81,
+   "block": "cobblestone",
+   "vine_first": false
+  }
+ ]
+}

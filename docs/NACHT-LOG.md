@@ -2361,3 +2361,20 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
   Rohdaten `state/route-ground-base-village-2026-12-12.json`.
 - **Ehrlich offen:** F-048 (P0, Mensch: einmal `python3 scripts/ms_login.py`), F-064 (Weg **nicht gegangen**, keine Brücke gesetzt),
   F-063/F-014 (Bett), F-058, F-057, F-056/F-050–F-052, F-045–F-047, F-053. **Kein Block gesetzt, nichts gebaut.**
+
+## 13:45–14:20 — Client weiter tot (F-048); F-072 neu: Brückenplan ist 13 statt 14, `608/−363` braucht keinen Block
+- **Live (echte Läufe 13:46):** `curl :18799/state` → Exit 7 (kein Prozess), `/inventory` leer; `systemctl show aibrain-client`
+  → `failed`/`ExecMainStatus=3`/`NRestarts=0`; `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  Git `Already up to date.` Also **kein Bauen** (Mensch: einmal `python3 scripts/ms_login.py`).
+- **Neues Werkzeug `scripts/bridge_plan.py`** (+10 Unit-Tests, `ruff check --select F` sauber, `check.sh --quick` → `[check] OK`):
+  liest die Boden-Rohdaten und prüft je nasser Zelle **y = foot, foot+1, foot+2** einzeln — `route_ground` nennt nur
+  „wasser", nicht die Ebene. Klassen: `bruecke` (Wasser auf Gehebene), `bruecke_tief`, `wasser_ueber_kopf` (kein Block),
+  `unklar`; Plan-JSON mit Setz-Ebene, Ranken-Flag und Materialzahl, `--verify` für die Abnahme nach dem Bauen.
+- **F-072 (RCON, echter Lauf 14:10, `--forceload` 120 Chunks, danach „No force loaded chunks"):**
+  `bridge_plan.py --ground state/route-ground-base-village-2026-12-12.json --forceload --json
+  state/bridge-plan-base-village-2026-12-12.json` → **14 nasse Zellen: 13 Brücken, 1 über Kopf, 0 unklar, Exit 0**.
+  `608/−363` = Wasser auf **y64**, y62/y63 fest (`#minecraft:replaceable` je *Test failed*) ⇒ kein Block;
+  4 Ranken auf y63 (`606/−415`, `607/−404`, `608/−425`, `608/−374`) vor dem Setzen abbauen; `608/−401` ist 2 tief
+  (`608/61/−401 water` *Test passed*), braucht aber nur einen Block. **Material: 13 `cobblestone`** (78 im Inventar, F-058).
+- **Ehrlich offen:** F-048 (P0, Mensch), F-064 (Weg **nicht gegangen**, keine Brücke gesetzt), F-063/F-014 (Bett), F-058,
+  F-057, F-056/F-050–F-052, F-045–F-047, F-053, F-072. **Kein Block gesetzt, nichts gebaut.**

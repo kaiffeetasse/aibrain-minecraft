@@ -40,6 +40,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-072** (P2) **Der Brückenplan „14 Cobblestone" zählt eine Zelle mit, die keinen Block braucht: `608/−363` hat Wasser auf y64 über festem Boden y62/y63 — gebraucht werden 13 Brücken und 4 Ranken müssen vorher weg.**
+      Befund 12.12. 14:10 (RCON, neues Werkzeug `scripts/bridge_plan.py`, 10 Unit-Tests): `route_ground.py`
+      meldet „wasser" für jede Zelle, in der im Fenster foot…foot+2 Wasser steht — **ohne y-Ebene**. Der Plan
+      las daraus 15 nasse Punkte = 14 Zellen (F-071) und machte daraus 14 Brücken. Einzeln je y geprüft:
+      **`608/−363` ist `water` erst auf y64** (`execute if block 608 64 -363 minecraft:water` → *Test passed*),
+      y62 und y63 sind **fest** (`… #minecraft:replaceable` → je *Test failed*) ⇒ der Bot geht auf y63 trocken,
+      eine Cobblestone auf y62 wäre unter dem Boden verbuddelt. Die übrigen 13 Zellen haben Wasser auf **y62**
+      (Stichprobe `606/62/−415 minecraft:water[level=0]` → *Test passed*), vier davon mit **`vine` auf y63**
+      (`606/−415`, `607/−404`, `608/−425`, `608/−374`; Stichprobe `606/63/−415 minecraft:vine` → *Test passed*).
+      `608/−401` ist **2 tief** (auch `608/61/−401 minecraft:water` → *Test passed*), braucht aber weiterhin nur
+      **einen** Block (Blöcke halten sich selbst).
+      **Beleg (echter Lauf 14:10, `--forceload` 120 Chunks, `forceload query` danach „No force loaded chunks"):**
+      `python3 scripts/bridge_plan.py --ground state/route-ground-base-village-2026-12-12.json --forceload
+      --json state/bridge-plan-base-village-2026-12-12.json` → **14 nasse Zellen: 13 Brücken, 1 über Kopf,
+      0 unklar, Exit 0**; Plan-JSON enthält die 13 Setz-Zellen mit y=62 und `vine_first` je Ranke.
+      **Status: offen** — gebaut ist nichts (Client fehlt, F-048), der Plan ist nur korrigiert; F-064 bleibt
+      offen bis der Weg gegangen ist. Quelle: Nachtbau 12.12. 14:10.
+
 - [x] **F-066** (P1) **Die Wasser-Masken beweisen nur „nicht Wasser" — Luft, Ranke und unbenannte Blöcke zählen als „trocken"; der Dorf-Weg ist damit nicht als begehbar belegt.**
       Befund 12.12. 12:55–13:05 (RCON, Client aus, F-048): `route_mask.check_route` prüft genau
       `minecraft:water` in y62/y63 — ein Loch (Luft), eine `vine` oder ein unbekannter Block liest
