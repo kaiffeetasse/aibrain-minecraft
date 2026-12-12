@@ -60,7 +60,12 @@ SRC_Y, LID_Y, FEET_Y = -56, -55, -54
 WATER_SOURCE = (672, 62, -493)      # Teich-Quelle, BAUKASTEN 09:31: water[level=0]
 WATER_MODES = ("portable", "pond")  # F-091: portable = 1 Fuellung, danach Quelle mitnehmen
 WATER_MODE_DEFAULT = "portable"
-PENDEL_MAX = 4.4                    # hin+rueck je Zelle: Deckel <-> Guss-Stand
+PENDEL_MAX = 4.4                    # Arm-Reichweite je Guss (F-047) — NICHT der Laufweg
+# F-090: der Laufweg Deckel->Guss-Stand ist keine Reichweite. `walk_steps` zaehlt Schritte
+# im Stollen (y-54), der Vergleich mit 4,4 war eine Einheiten-Verwechslung (LEARNINGS 12.12.).
+# Budget aus der Zeit: 4,3 Bloecke/s im Stollen, 14 Zellen x 2 x 16 Schritte = 448 Schritte
+# ≈ 105 s Laufweg + ~14 x 10 s Fuellen/Giessen ⇒ < 5 min, passt in einen 20-min-Lauf.
+PENDEL_MAX_WALK = 16                # einseitiger Laufweg Deckel <-> Guss-Stand in Schritten
 SOURCES_DEFAULT = os.path.join(HERE, "..", "state", "lava-pour-plan-2026-12-12.json")
 
 
@@ -173,8 +178,10 @@ def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
         used.append(src)
         if d is None:
             status = "kein Weg"
-        elif d > PENDEL_MAX:
-            status = "zu weit"
+        elif step["reach"] > PENDEL_MAX:
+            status = f"zu weit (Reichweite {step['reach']:.2f} > {PENDEL_MAX})"
+        elif d > PENDEL_MAX_WALK:
+            status = f"zu weit (Laufweg {d} Schritte > {PENDEL_MAX_WALK})"
         else:
             status = "ok"
         rows.append({"frame": list(frame), "fill_from": list(src["source"]),
@@ -193,7 +200,8 @@ def cycles_plan(plan: dict, sources: list[dict], walk_cells: set,
         "missing": len(rows) - fills,
         "pendel_max": max(pendel) if pendel else None,
         "over_budget": [r["frame"] for r in rows if r["status"] != "ok"],
-        "pendel_max_allowed": PENDEL_MAX,
+        "pendel_max_allowed": PENDEL_MAX_WALK,
+        "reach_max_allowed": PENDEL_MAX,
     }
     return {"cycles": rows, "summary": summary}
 
@@ -209,7 +217,7 @@ def summary_line(summary: dict) -> str:
             f"Wasser {summary['water_mode']}: {summary['water_trips_up']} Weg(e) nach oben "
             f"zur Quelle ({water}), "
             f"Quellen benutzt {summary['sources_used']}/{summary['frames']}, "
-            f"Pendel max {summary['pendel_max']} (Grenze {summary['pendel_max_allowed']}), "
+            f"Pendel max {summary['pendel_max']} Schritte (Grenze {summary['pendel_max_allowed']}), "
             f"nicht im Budget: {len(summary['over_budget'])}, fehlende Quellen: {summary['missing']}")
 
 

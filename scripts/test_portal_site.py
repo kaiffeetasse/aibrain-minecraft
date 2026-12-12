@@ -197,7 +197,7 @@ class Cycles(unittest.TestCase):
         self.assertTrue(all(tuple(u) in {tuple(s["source"]) for s in srcs} for u in used))
         self.assertEqual({tuple(c["water"]) for c in cyc}, {ps.WATER_SOURCE})
         self.assertTrue(all(c["pour"]["cell"] == c["frame"] for c in cyc))
-        self.assertLessEqual(max(c["pendel"] for c in cyc), ps.PENDEL_MAX)
+        self.assertLessEqual(max(c["pendel"] for c in cyc), ps.PENDEL_MAX_WALK)
         self.assertEqual(plan["cycle_summary"]["missing"], 0)
 
     def test_too_few_sources_stay_open_instead_of_filling_twice(self):
@@ -262,6 +262,31 @@ class Cycles(unittest.TestCase):
         self.assertEqual(plan["cycles"][0]["status"], "kein Weg")
         self.assertEqual(plan["cycles"][0]["pendel"], None)
         self.assertEqual(plan["cycle_summary"]["missing"], 13, "eine Quelle fuer 14 Rahmenzellen")
+        self.assertIn(plan["cycles"][0]["frame"], plan["cycle_summary"]["over_budget"])
+
+    def test_walk_budget_and_reach_are_two_different_things(self):
+        """F-090: der Laufweg wird in Schritten gemessen, nicht in Arm-Reichweite (4,4)."""
+        # eine Quelle 13 Schritte weg: mit Arm-Reichweite 4,4 waere sie "zu weit",
+        # als Laufweg im Stollen ist sie im Budget (PENDEL_MAX_WALK).
+        far = {"source": [self.STAND[0] + 13, -56, self.STAND[2]],
+               "lid": [self.STAND[0] + 13, -55, self.STAND[2]],
+               "stand": [self.STAND[0] + 13, -54, self.STAND[2]]}
+        walk = {(x, -54, self.STAND[2]) for x in range(self.STAND[0], self.STAND[0] + 14)}
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=[far], walk_cells=walk)
+        cyc = plan["cycles"][0]
+        self.assertEqual(cyc["pendel"], 13)
+        self.assertGreater(cyc["pendel"], ps.PENDEL_MAX, "13 Schritte sind ueber der Arm-Reichweite")
+        self.assertEqual(cyc["status"], "ok", "als Laufweg ist 13 im Budget")
+        self.assertEqual(plan["cycle_summary"]["pendel_max_allowed"], ps.PENDEL_MAX_WALK)
+        self.assertEqual(plan["cycle_summary"]["reach_max_allowed"], ps.PENDEL_MAX)
+
+    def test_walk_over_the_budget_is_named_as_walk_not_as_reach(self):
+        far = {"source": [self.STAND[0] + ps.PENDEL_MAX_WALK + 2, -56, self.STAND[2]],
+               "lid": [self.STAND[0] + ps.PENDEL_MAX_WALK + 2, -55, self.STAND[2]],
+               "stand": [self.STAND[0] + ps.PENDEL_MAX_WALK + 2, -54, self.STAND[2]]}
+        walk = {(x, -54, self.STAND[2]) for x in range(self.STAND[0], self.STAND[0] + 20)}
+        plan = ps.pour_plan("x", PLANE, -493, -54, sources=[far], walk_cells=walk)
+        self.assertIn("Laufweg", plan["cycles"][0]["status"])
         self.assertIn(plan["cycles"][0]["frame"], plan["cycle_summary"]["over_budget"])
 
 

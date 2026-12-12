@@ -82,7 +82,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       portable trägt). Schlägt die zweite Probe fehl, gilt `--water-mode pond` (14 Wege) und F-090 braucht neue Quellen.
       Quelle: Nachtbau 12.12. 20:16.
 
-- [ ] **F-090** (P1) **Der Guss-Plan (14 Rahmenzellen, Stand `642/−54/−492`) enthält keine Füll- und Eimer-Rechnung: kein Schritt sagt, aus welcher Lavaquelle gefüllt wird, und mit 1 `bucket` + 1 `water_bucket` muss er 14× pendeln — F-056 rechnet noch mit „10 Eimern".**
+- [x] **F-090** (P1) **Der Guss-Plan (14 Rahmenzellen, Stand `642/−54/−492`) enthält keine Füll- und Eimer-Rechnung: kein Schritt sagt, aus welcher Lavaquelle gefüllt wird, und mit 1 `bucket` + 1 `water_bucket` muss er 14× pendeln — F-056 rechnet noch mit „10 Eimern".**
       Befund 12.12. 19:31 (Plan-JSON + Code, kein Client — F-048): `state/portal-pour-plan-2026-12-12.json` trägt die
       Schlüssel `['carve','depth','open_after','plane','plug','sealed','stand','steps','y0','z0']` — **kein** Feld für
       Füllquelle, Eimer oder Wasser; `steps` = 14 Zellen mit `stand` + `reach` (2,24…4,04), `carve` = 60 Zellen.
@@ -112,6 +112,35 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Budget begründet anheben (laute Entscheidung) oder mehr nahe Quellen verifizieren. Testsuite `Ran 25 tests … OK`,
       `ruff` sauber. **Kein Block gesetzt** (Client fehlt, F-048); der Guss bleibt F-088.
       Quelle: Nachtbau 12.12. 20:08.
+      **Erledigt 12.12. 20:18 — das „Pendelbudget 4,4" war die Arm-Reichweite, nicht der Laufweg: als Schrittzahl im Stollen gemessen hält der Plan 14/14, Exit 0.**
+      `PENDEL_MAX = 4.4` stammt aus F-047 (`inReachFrom`: Augen 1,62 + 4,4 Blöcke) und wurde in `cycles_plan` gegen
+      `walk_steps()` verglichen — **das ist eine Einheiten-Verwechslung**: `walk_steps` zählt BFS-Schritte auf y−54
+      (Deckel→Guss-Stand), die Reichweite gilt für den **Guss** (Arm). Die 7 „Ausreißer" mit Pendel 5…13 waren also
+      nicht zu weit zu laufen, sondern nur weiter als ein Arm reicht.
+      **Fix:** zwei getrennte Grenzen — `PENDEL_MAX = 4.4` prüft jetzt `step["reach"]` (Guss), neu `PENDEL_MAX_WALK = 16`
+      prüft den Laufweg in Schritten. Zahl begründet aus der Zeit: 4,3 Blöcke/s im Stollen, 14 Zellen × 2 × 16 Schritte
+      = 448 Schritte ≈ 105 s + ~14 × 10 s Füllen/Gießen ⇒ < 5 min, passt in einen 20-min-Lauf. Der Status nennt jetzt
+      **welche** Grenze verletzt ist („zu weit (Laufweg 18 Schritte > 16)" / „zu weit (Reichweite 4,52 > 4.4)"),
+      die Summenzeile sagt „Schritte", und das JSON trägt `pendel_max_allowed` (Laufweg) **und** `reach_max_allowed`.
+      **Belege (echte Läufe 12.12. 20:17):** `python3 scripts/portal_site.py --plan --sources state/lava-pour-plan-14-2026-12-12.json`
+      → **„14 Füllungen, 14 Güsse, Wasser portable: 1 Weg(e) nach oben zur Quelle (672/62/−493), Quellen benutzt 14/14,
+      Pendel max 13 Schritte (Grenze 16), nicht im Budget: 0, fehlende Quellen: 0", Exit 0** (vorher Exit 1 mit 7 Ausreißern);
+      alle 14 Zykluszeilen `ok`, Deckel `geschlossen` (Profil liest dort Fels, nicht Luft). Tests: `test_portal_site`
+      **Ran 28 … OK** (neu `test_walk_budget_and_reach_are_two_different_things`: 13 Schritte > 4,4 und trotzdem `ok`;
+      `test_walk_over_the_budget_is_named_as_walk_not_as_reach`), volle Suite **Ran 294 … OK**, `ruff --select F` sauber.
+      **Ehrlich:** kein Block gesetzt (Client fehlt, F-048); das ist die **Plan**-Seite. Der Guss selbst bleibt
+      **F-088** (Sichtlinie/Testzelle) und die Wasserportabilität **F-092** (beides nur im Spiel belegbar). F-056
+      („10 Eimer") ist mit den 14 verifizierten Quellen ohnehin überholt.
+      Quelle: Nachtbau 12.12. 20:18.
+
+- [ ] **F-093** (P2) **Die Reservierung der Lavaquellen im Guss-Zyklus hängt an der Objekt-Identität (`u is s`) — eine neu geladene Quellenliste mit gleichen Koordinaten würde als „andere Quelle" gelten und dieselbe Zelle doppelt verbrauchen.**
+      Befund 12.12. 20:18 (Code-Lesen, Client aus): `portal_site.cycles_plan` prüft `if any(u is s for u in used)`; das
+      trägt nur, solange `pool` und `used` aus **einem** `load_sources()`-Aufruf stammen. Ein Aufrufer, der die Quellen
+      zweimal lädt (z. B. Profil + Quellen-Datei) oder `dict`s kopiert, bekommt Duplikate **ohne Fehlermeldung** —
+      Klassenverwandt mit F-077 (Abnahme gegen eine frisch gemessene statt der geplanten Liste).
+      **Auftrag:** auf Koordinaten prüfen (`tuple(s["source"]) in used_cells`), Test mit zwei gleichwertigen Listen.
+      **Beweis (offen):** Unit-Test, der zwei getrennt geladene Quellenlisten mischt und `sources_used == 14` behält.
+      Quelle: Nachtbau 12.12. 20:18.
 
 - [x] **F-089** (P2) **Die Testsuite war seit der F-088-Geometrie auf `main` rot: `test_standzelle_liegt_im_gang` prüfte die alte 1-tiefe Nische samt Pfropfen bei `x640` — der 18:34-Lauf hatte nur zwei Testdateien gefahren und „grün" behauptet.**
       Befund 12.12. 18:47 (echter Lauf): `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 286 tests …

@@ -2332,3 +2332,6 @@ Der Guss-Plan schrieb „1 Wasserquelle, wird wiederverwendet" und trug als einz
 
 ## 2026-12-12 · Wasser im Plan ist eine Stückzahl, kein Adjektiv
 Ein Eimer Wasser, der **in** eine Lavazelle gegossen wird, ist verbraucht (1 Zelle = 1 Weg zur Quelle); nur fließendes Wasser auf einer Lavazelle lässt die Quelle stehen und trägt mehrere Zellen. Regel: die Wasserseite je Modus als Zahl in den Plan schreiben (`water_plan`: `mode`, `trips_up`, `height`) und die Höhendifferenz aus den Koordinaten rechnen (hier y62→y−54 = **116**, nicht „~85") — „wird wiederverwendet" ohne Modus ist eine Behauptung.
+
+## 2026-12-12 · Reichweite ist keine Strecke, Strecke ist keine Reichweite
+`PENDEL_MAX = 4.4` (Arm-Reichweite aus F-047) wurde gegen `walk_steps()` (BFS-Schritte im Stollen) verglichen — 7 von 14 Guss-Zellen galten damit als „zu weit zu laufen", obwohl 13 Schritte ein normaler Gang sind (F-090). Regel: je Grenze die **Einheit** in den Namen schreiben (`PENDEL_MAX_WALK` = Schritte, `PENDEL_MAX` = Blöcke Arm) und im Status nennen, welche Grenze verletzt ist; ein Budget, das man anhebt, wird mit Zeit gerechnet (Schritte ÷ Gebgeschwindigkeit), nicht mit einem neuen Gefühlswert.

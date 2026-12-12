@@ -2828,3 +2828,30 @@ wenn das Wasser nicht in die Lavazelle selbst läuft (sonst verbraucht, F-045/F-
 **Ehrlich:** kein Block gesetzt, kein Bau-/Review-Häkchen (Client fehlt). **Offen:** F-048/F-053 (Token, Mensch), F-092 + F-088
 (Guss-Test im Spiel), F-090 (Pendelbudget 7/14), F-063/F-064 (Bett + Weg, 13 Brücken), F-057 (20 statt 24 Weizen),
 F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.
+
+## 20:15–20:18 — Nachtbau-Lauf: F-090 geschlossen (Reichweite ≠ Laufweg), F-093 neu; Client weiter aus, frischer Login-Code
+
+**Client (F-048, P0):** `systemctl show aibrain-client.service` → **failed/failed**, `/state` + `/inventory` :18799 **Exit 7**;
+`mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; RCON `list` → 0 Spieler, `difficulty` → Peaceful.
+Also reine Plan-/Werkzeugarbeit, kein Block gesetzt.
+
+**Mensch-Aktion (eine Minute):** `https://www.microsoft.com/link` → Code **TG4L3Q6Z**
+(User-Unit `mclogin-night20.service`, PID 1810415, gestartet 20:18:35, gültig bis ≈20:33, pollt alle ~5 s;
+überlebt das Ende dieses Laufs — Journal `journalctl --user -u mclogin-night20`, Status `systemctl --user is-active mclogin-night20`). Nach der Bestätigung schreibt `ms_login.py` die Account-Datei atomar →
+`aibrain-client-account.path` startet den Dienst selbst (kein sudo). Abgelaufen? Derselbe Befehl erzeugt einen neuen Code.
+
+**F-090 (P1) erledigt — das „Pendelbudget 4,4" war die Arm-Reichweite, nicht der Laufweg:**
+`PENDEL_MAX = 4.4` (F-047) wurde gegen `walk_steps()` (BFS-Schritte Deckel→Guss-Stand) geprüft; 13 Schritte im Stollen sind
+kein weiter Weg, sondern nur weiter als ein Arm reicht. Fix: zwei Grenzen — `PENDEL_MAX` prüft jetzt `step["reach"]`,
+neu `PENDEL_MAX_WALK = 16` prüft den Laufweg (Zeit-Rechnung: 14 × 2 × 16 Schritte ≈ 105 s, + Füllen/Gießen < 5 min).
+Status nennt die verletzte Einheit, JSON trägt `pendel_max_allowed` + `reach_max_allowed`.
+Echter Lauf `portal_site.py --plan --sources state/lava-pour-plan-14-2026-12-12.json` → **Exit 0**, „14 Füllungen, 14 Güsse,
+Wasser portable: 1 Weg nach oben (672/62/−493), Quellen 14/14, Pendel max 13 Schritte (Grenze 16), nicht im Budget: 0".
+Tests `test_portal_site` **Ran 28 … OK** (2 neue), volle Suite **Ran 294 … OK**, `ruff --select F` sauber.
+
+**F-093 (P2) neu:** `cycles_plan` reserviert Quellen über Objekt-Identität (`u is s`) — zwei getrennt geladene Listen könnten
+dieselbe Zelle doppelt verbrauchen, ohne Meldung (Klasse F-077). Auftrag + Beweis im Register.
+
+**Ehrlich:** kein Block gesetzt, keine BAUORDNUNG/`task_review`-Abnahme (Client fehlt) — die Abnahme braucht ein Gebäude,
+und gebaut wurde nichts. **Offen:** F-048/F-053 (Token, Mensch), F-092 + F-088 (Guss/Wasserportabilität nur im Spiel),
+F-063/F-064 (Bett + Weg, 13 Brücken), F-093, F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.
