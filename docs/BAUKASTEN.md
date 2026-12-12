@@ -135,6 +135,9 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `python3 scripts/task_review.py --box 674 63 -494 680 67 -488 --rcon --time-budget 470` → 637 Zellen, 0 unbekannt, 13 y-Ebenen,
       **Bau 10× ok, 1× `FEHL Einrichtung vorhanden … fehlt: Bett`**, Umgebung **„keine schwebenden Baublöcke"**, **„kein Möbel draußen"**, **Exit 1**.
       ⇒ Haus ist bis auf das Bett abgenommen; der Punkt bleibt offen, weil das Bett fehlt (Wolle-Route F-064, Client F-048).
+      **12.12. 17:57 — zweiter Voll-Review mit flacherem y-Fenster (F-086):** `task_review.py --box 674 63 -494 680 67 -488 --rcon --y-above 3 --time-budget 400`
+      → **490 Zellen 7×10×7** (10 Ebenen y61…70, 0 unbekannt) statt 637/13 Ebenen, Ergebnis identisch: **Bau 10× ok, 1× `fehlt: Bett`**,
+      Umgebung „keine schwebenden Baublöcke" / „kein Möbel draußen", Kopfzeile „Umkreis 0, nur Hauskörper". Reale Rate dabei **1,21 s/Zelle** (F-087).
       **12.12. 06:45 per RCON nachgezählt (Haus-Innenraum 100 Zellen, `block_probe.py --box 675 63 -493 679 66 -489`):**
       `crafting_table` `675/64/−493`, `wall_torch` `676/64/−493`, `chest` `677/64/−493` (**leer**, `data get block` → `Items: []`),
       `furnace` `679/64/−492`, `torch` `679/64/−490`; Boden y63 = 25× `cobblestone`, 20 Zellen y64 Luft.

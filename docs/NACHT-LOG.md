@@ -2594,3 +2594,21 @@ und durchgereichte Fortschrittszeilen („… y=63 gelesen").
 **Neu offen:** **F-086** (P2) — bei pad 0 prüft der Review keinen Umkreis neben dem Haus, und die 13 y-Ebenen sind der
 Kostentreiber (Vorschlag `--y-above/--y-below`). F-063 (Bett), F-064 (Bett-Weg/13 Brücken), F-058/F-056/F-051/F-052
 (Abstieg/Guss/Portal) unverändert offen.
+
+## 17:45–17:59 — Client weiter aus (25 h), F-086 erledigt: y-Fenster des Reviews ist jetzt eine Stellschraube
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show` → **failed**/Exit 3/`NRestarts=0`;
+`/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful ⇒ **kein Bauen** (F-048, Mensch: `ms_login.py`).
+
+**F-086 erledigt (P2).** `scripts/task_review.py` hat jetzt `--y-below/--y-above` (Default 2/6 = altes Fenster, `y_window()`
+klemmt Negatives und deckelt absurdes auf 32 Ebenen **mit Hinweis**), JSON `y_below/y_above/y_levels`, und bei `pad == 0`
+sagt der Bericht **„Umkreis 0 — nur Hauskörper, kein Umkreis geprüft (y-Fenster N Ebenen, Budget M Zellen)"** plus konkreten
+Vorschlag (`--y-above …`, `--time-budget …`). Belege (echte Läufe, Client aus): Haus `--y-above 3 --time-budget 400` →
+**490 Zellen 7×10×7 statt 637/13 Ebenen**, 10 Ebenen y61…70 „0 unbekannt", **Bau 10× ok + `fehlt: Bett`**, Umgebung ok
+→ **Exit 1** (deckungsgleich mit dem 637er-Lauf); Wächter `--time-budget 300` → **Exit 4, keine Zelle gelesen**;
+1-Zellen-Box `--max-cells 12` → **Exit 1** (Exit-Pfad belegt, weil der große Lauf durch `| tail` lief). Tests
+`Ran 13 tests … OK`, `check.sh --quick` → `[check] OK`.
+
+**Neu offen: F-087** (P1) — die reale Rate war **1,21 s/Zelle** statt 0,72 (9 m 52 s für 490 Zellen); die Budget-Rechnung
+braucht eine Stichprobe je Lauf statt eines festen Faktors. **Unverändert offen:** F-048 (Client/Token), F-053 (ms_login),
+F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen), F-058/F-056/F-051/F-052 (Abstieg/Guss/Portal).

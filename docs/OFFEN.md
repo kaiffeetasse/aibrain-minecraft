@@ -74,13 +74,41 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** Werkzeug + Review belegt, **kein Block gesetzt** — der rote Punkt (Bett) ist F-063 und braucht den Client (F-048).
       Neue Grenze als **F-086** notiert (Umkreis 0 bei pad 0). Quelle: Nachtbau 12.12. 17:31.
 
-- [ ] **F-086** (P2) **Seit F-085 liest der Haus-Review bei pad 0 nur die Box + 2 Ebenen darunter / 6 darüber — der „Umkreis 0"-Lauf prüft keine schwebenden Blöcke *neben* dem Haus, und die 13 y-Ebenen sind der Kostentreiber (637 Zellen für ein 245-Zellen-Haus).**
+- [ ] **F-087** (P1) **Die gemessene RCON-Rate ist keine Konstante: derselbe Lesepfad brauchte im Haus-Review 1,21 s/Zelle statt 0,72 — die Zeitschätzung schützt nur nach oben, nicht nach unten (Lauf 10 min statt 6).**
+      Befund 12.12. 17:47–17:57 (echter Lauf, Client aus):
+      `time python3 scripts/task_review.py --box 674 63 -494 680 67 -488 --rcon --y-above 3 --time-budget 400`
+      → **490 Zellen (7×10×7), Laufzeit 9 m 52 s = 1,21 s/Zelle** (Schätzung sagte 353 s). Die Prüfung selbst
+      war vollständig (10 Ebenen y61…70, 0 unbekannt, Bau 10× ok + `fehlt: Bett`, Umgebung ok), aber die
+      Budget-Rechnung `Zellen × 0.72` hätte bei einem 600-s-Limit erneut ins Kommando-Limit laufen können.
+      **Zusatzbefund (Werkzeug):** der Beweislauf wurde durch `| tail -40` gemessen, damit war der Exit-Code weg;
+      Exit 1/4 sind nur an zwei kleinen Nachläufen belegt (s. F-086).
+      **Auftrag:** `task_review` misst vor dem Raster eine Stichprobe (≤10 Zellen, `block_probe`) und rechnet mit
+      der **gemessenen** Rate; parallel dazu `COST_SECONDS` als konservativen Default auf 1,2 setzen.
+      **Beweis:** Lauf mit `--time-budget N` bricht ab oder passt, wenn die Stichprobe 1,2 s/Zelle zeigt.
+      Quelle: Nachtbau 12.12. 17:57.
+
+- [x] **F-086** (P2) **Seit F-085 liest der Haus-Review bei pad 0 nur die Box + 2 Ebenen darunter / 6 darüber — der „Umkreis 0"-Lauf prüft keine schwebenden Blöcke *neben* dem Haus, und die 13 y-Ebenen sind der Kostentreiber (637 Zellen für ein 245-Zellen-Haus).**
       Befund 12.12. 17:31 (echter Lauf): `task_review.py --box 674 63 -494 680 67 -488 --rcon --time-budget 470` meldet
       „Hinweis: Umkreis auf 0 reduziert (Budget 652 Zellen)" und liest `7×13×7 = 637` Zellen (13 Ebenen y61…y73).
       Für das Haus wären ~11 Ebenen (2 unter, 3 über dem Dach) ausreichend; die restlichen 2 Ebenen oben kosten ~110 s.
       **Auftrag:** `--y-above/--y-below` (Default 6/2) als Stellschraube, damit ein pad-0-Lauf genug Umkreis behalten kann,
       und im Bericht klar sagen, wenn `pad == 0` („nur Hauskörper, kein Umkreis").
       **Beweis:** Lauf mit `--y-above 3` liest ≤ 11 Ebenen und hält den gewünschten Umkreis. Quelle: Nachtbau 12.12. 17:31.
+      **Erledigt 12.12. 17:57 — `--y-above/--y-below` (Default 6/2 = altes Fenster) sind drin, und der pad-0-Bericht sagt jetzt „nur Hauskörper".**
+      Neu in `scripts/task_review.py`: `y_window(y1, y2, below, above)` (negatives wird geklemmt, absurdes auf 32 Ebenen gedeckelt **mit Hinweis**),
+      CLI `--y-below`/`--y-above`, JSON `y_below`/`y_above`/`y_levels`; bei `pad == 0` und gewünschtem Radius kommt
+      „Hinweis: Umkreis 0 — nur Hauskörper, kein Umkreis geprüft (y-Fenster N Ebenen, Budget M Zellen)" plus der konkrete
+      Vorschlag (`--y-above …`, `--time-budget …`), und die Kopfzeile trägt „nur Hauskörper, N y-Ebenen".
+      **Belege (echte Läufe, Client aus):** (1) Haus `--y-above 3 --time-budget 400` → **490 Zellen 7×10×7 (statt 637 / 13 Ebenen)**,
+      10 Ebenen y61…70 alle „0 unbekannt", Bau **10× ok + `FEHL Einrichtung vorhanden … fehlt: Bett`**, Umgebung **„keine schwebenden Baublöcke"**,
+      **„kein Möbel draußen"**, „Ergebnis: Mängel offen" (= Exit 1) — deckungsgleich mit dem 637-Zellen-Lauf, **147 Zellen gespart**.
+      (2) Budget-Wächter: derselbe Aufruf mit `--time-budget 300` → „490 Zellen ≈ 353 s, Zeitbudget 300 s … Review NICHT durchgeführt",
+      **Exit 4, keine Zelle gelesen**. (3) Exit-Pfad: 1-Zellen-Box `--max-cells 12` → 6 Zellen, „Umkreis 0, nur Hauskörper, 6 y-Ebenen", **Exit 1**.
+      **Tests:** `python3 -m unittest discover -s scripts -p 'test_task_review.py'` → **Ran 13 tests … OK** (neu `YWindowTest`: Defaults = altes Fenster,
+      10 Ebenen sparen 147 Zellen, flacheres y-Fenster kauft bei 600 s Umkreis 1 (810 Zellen), negative Werte geklemmt, Cap 32 gemeldet);
+      `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** Fenster + Bericht sind belegt, **kein Block gesetzt** (Client fehlt, F-048); der rote Punkt bleibt das Bett (F-063).
+      Nebenbei gemessen: die reale Rate war **1,21 s/Zelle** — als **F-087** (P1) notiert. Quelle: Nachtbau 12.12. 17:57.
 
 - [x] **F-084** (P2) **Das Zellen-Budget von `task_review.py --rcon` war nur eine Meldung: lag der Baukörper allein über dem Budget, lief der Lauf mit Umkreis 0 und mehr Zellen als erlaubt weiter und behauptete trotzdem „Budget 600".**
       Befund 12.12. 16:16 (echter Lauf, Client aus): `python3 scripts/task_review.py --box 674 63 -494 680 67 -488 --rcon`
@@ -911,6 +939,9 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Stand 12.12. 17:15 — unverändert P0, 24 h ohne Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
       `systemctl show` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful.
       Kein Bauen; der Lauf hat das Pflicht-Review repariert und den Haus-Review vollständig durchgeführt (F-085, F-086). Quelle: Nachtbau 12.12. 17:31.
+      **Stand 12.12. 17:45 — unverändert P0, 25 h ohne Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` Exit 7; RCON `list` → 0 Spieler, `difficulty` → Peaceful.
+      Kein Bauen; der Lauf hat das y-Fenster des Reviews repariert (F-086) und die Rate-Drift gemessen (F-087). Quelle: Nachtbau 12.12. 17:57.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte

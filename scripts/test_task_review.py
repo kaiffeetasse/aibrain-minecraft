@@ -58,6 +58,42 @@ class PlanRasterTest(unittest.TestCase):
         self.assertTrue(int(420 / task_review.COST_SECONDS) < 637)
 
 
+class YWindowTest(unittest.TestCase):
+    """F-086: die y-Ebenen sind der Kostentreiber, also eine Stellschraube."""
+
+    def test_defaults_reproduce_the_old_window(self):
+        # alt: ry = y1-2, ry2 = min(y1+14, y2+6) → Haus 63…67 ⇒ 61…73
+        self.assertEqual(task_review.y_window(63, 67), (61, 73, False))
+
+    def test_smaller_above_saves_levels(self):
+        ry, ry2, clipped = task_review.y_window(63, 67, below=2, above=3)
+        self.assertEqual((ry, ry2, ry2 - ry + 1), (61, 70, 10))
+        self.assertFalse(clipped)
+        # 7×10×7 = 490 Zellen bei pad 0, also 147 weniger als 637 (≈106 s)
+        self.assertEqual(7 * 10 * 7, 490)
+
+    def test_smaller_y_window_can_buy_a_radius(self):
+        # Die eigentliche Beschwerde aus F-086: mit 10 Ebenen passt Umkreis 1
+        # ins 600-s-Budget (810 Zellen), mit 13 Ebenen nicht (1053).
+        budget = int(600 / task_review.COST_SECONDS)  # 833 Zellen
+        ry, ry2, _ = task_review.y_window(63, 67, below=2, above=3)
+        pad_old, _, _, _, cells_old, _ = task_review.plan_raster(
+            674, -494, 680, -488, 61, 73, 10, budget)
+        pad_new, _, _, _, cells_new, _ = task_review.plan_raster(
+            674, -494, 680, -488, ry, ry2, 10, budget)
+        self.assertEqual(pad_old, 0)
+        self.assertEqual((pad_new, cells_new), (1, 9 * 9 * 10))
+        self.assertLessEqual(cells_new, budget)
+
+    def test_negative_flags_are_clamped(self):
+        self.assertEqual(task_review.y_window(63, 67, below=-5, above=-1), (63, 67, False))
+
+    def test_absurd_above_is_capped_and_reported(self):
+        ry, ry2, clipped = task_review.y_window(63, 67, above=100)
+        self.assertTrue(clipped)
+        self.assertEqual(ry2 - ry + 1, 32)
+
+
 class BoxViewTest(unittest.TestCase):
     """Ein Raster, beide Prüfungen: der Bau-Ausschnitt kommt aus dem Umgebungs-Raster."""
 

@@ -2310,3 +2310,6 @@ Regel: fehlt ein Endpunkt, den Ausschnitt zellweise über `block_probe.identify`
 
 ## 2026-12-12 · Zwei Prüfungen auf einem Ausschnitt: erst ein Raster lesen, dann beide darauf fahren
 `task_review` las die Bauabnahme als Unterprozess (245 Zellen) **und** das Umgebungs-Raster (637) — doppelte Kosten, und der Lauf passte in kein Zeitfenster (F-085). Regel: wenn zwei Prüfungen dieselben Zellen brauchen, wird **einmal** gelesen und der Ausschnitt (`box_view`) weitergegeben; das Werkzeug muss laut sagen, wenn Raster und Box nicht deckungsgleich sind, statt still ein zweites Mal zu lesen.
+
+## 2026-12-12 · Eine gemessene Rate ist keine Konstante — und ein Beweislauf läuft nie durch eine Pipe
+Derselbe RCON-Lesepfad brauchte 12.12. erst 0,65–0,72 s/Zelle, im Haus-Review drei Stunden später 1,21 s/Zelle (490 Zellen = 9 m 52 s statt geschätzter 353 s, F-087): `Zellen × fester Faktor` ist als Budget-Rechnung wertlos, die Rate muss **je Lauf** an ≤10 Zellen gemessen werden (Default konservativ 1,2 s). Zweite Regel: den Exit-Code eines Beleg-Laufs nie hinter `| tail` verstecken — Ausgabe in eine Datei, `echo "EXIT=$?"` danach, sonst ist „Exit 1" nur eine Behauptung (der Haus-Lauf 17:47 musste mit zwei kleinen Läufen nachbelegt werden).

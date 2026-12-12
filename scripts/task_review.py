@@ -199,6 +199,24 @@ def _print_only_build(box_args: list[int], structure: dict, offen_path: str) -> 
     print("Ergebnis:", "bestanden (nur Bau)" if structure["ok"] else "Mängel offen (nur Bau)")
 
 
+def y_window(y1: int, y2: int, below: int = 2, above: int = 6,
+             max_levels: int = 32) -> tuple[int, int, bool]:
+    """y-Fenster des Umgebungs-Rasters: `below` Ebenen unter, `above` über der Box.
+
+    Defaults (2/6) ergeben für das Haus exakt das alte Fenster y61…73. Sie sind
+    die Stellschraube gegen den Kostentreiber: die y-Ebenen machen bei pad 0 den
+    Unterschied zwischen „nur Hauskörper" und einem echten Umkreis (F-086).
+    Gibt (ry, ry2, clipped) zurück; `clipped` meldet, wenn `max_levels` greift.
+    """
+    below = max(0, below)
+    above = max(0, above)
+    ry, ry2 = y1 - below, y2 + above
+    clipped = (ry2 - ry + 1) > max_levels
+    if clipped:
+        ry2 = ry + max_levels - 1
+    return ry, ry2, clipped
+
+
 def plan_raster(x1: int, z1: int, x2: int, z2: int, ry: int, ry2: int,
                 radius: int, budget: int | None) -> tuple[int, int, int, int, int, bool]:
     """Umkreis so wählen, dass das Umgebungs-Raster ins Zellen-Budget passt.
@@ -259,6 +277,11 @@ def main() -> int:
                              "(Default: aus --time-budget / %.2f s je Zelle)" % COST_SECONDS)
     parser.add_argument("--time-budget", type=int, default=420,
                         help="Sekunden, die der RCON-Lauf höchstens dauern darf (Default: %(default)s)")
+    parser.add_argument("--y-below", type=int, default=2,
+                        help="y-Ebenen unter der Box im Umgebungs-Raster (Default: %(default)s)")
+    parser.add_argument("--y-above", type=int, default=6,
+                        help="y-Ebenen über der Box im Umgebungs-Raster (Default: %(default)s); "
+                             "kleiner = mehr Umkreis im selben Budget (F-086)")
     parser.add_argument("--only-build", action="store_true",
                         help="nur die Bauabnahme der Box (schnell), ohne Umgebungs-Raster")
     parser.add_argument("--offen", default=os.path.join(HERE, "..", "docs", "OFFEN.md"))
@@ -294,7 +317,10 @@ def main() -> int:
               _print_only_build([x1, y1, z1, x2, y2, z2], structure, args.offen))
         return 0 if structure["ok"] else 1
 
-    ry, ry2 = y1 - 2, min(y1 + 14, y2 + 6)
+    ry, ry2, y_clipped = y_window(y1, y2, args.y_below, args.y_above)
+    if y_clipped:
+        print(f"Hinweis: y-Fenster auf {ry2 - ry + 1} Ebenen gedeckelt (--y-below {args.y_below}, "
+              f"--y-above {args.y_above}) — weiter oben liegende Blöcke sind NICHT geprüft.", file=sys.stderr)
     wanted = max(0, min(args.radius, 16))
     pad, rw, rh, rd, cells, over_budget = plan_raster(
         x1, z1, x2, z2, ry, ry2, args.radius, max_cells if conn else None)
@@ -305,6 +331,13 @@ def main() -> int:
     elif pad < wanted:
         print(f"Hinweis: Umkreis auf {pad} reduziert (RCON, Budget {max_cells} Zellen) — "
               f"weiter weg liegende Blöcke sind NICHT geprüft.", file=sys.stderr)
+    if conn and pad == 0 and wanted > 0:
+        # F-086: „Umkreis 0" muss klar als „nur Hauskörper" lesbar sein, sonst
+        # liest sich der Bericht wie ein vollständiger Umgebungs-Check.
+        print(f"Hinweis: Umkreis 0 — nur Hauskörper, kein Umkreis geprüft "
+              f"(y-Fenster {ry2 - ry + 1} Ebenen, Budget {max_cells} Zellen). "
+              f"Mehr Umkreis: --y-above {max(0, args.y_above - 3)}/--y-below {args.y_below} "
+              f"oder --time-budget {args.time_budget + 120}.", file=sys.stderr)
     if conn:
         need = cells * COST_SECONDS
         print(f"RCON-Raster {rw}×{rh}×{rd} = {cells} Zellen ≈ {need:.0f} s "
@@ -342,10 +375,13 @@ def main() -> int:
             "furniture_outside": outdoor_furniture,
             "unknown": unknown, "radius_used": pad, "radius_wanted": wanted,
             "cells": cells, "budget_exceeded": over_budget,
+            "y_below": args.y_below, "y_above": args.y_above, "y_levels": ry2 - ry + 1,
             "open_findings": findings,
         }, ensure_ascii=False, indent=2))
     else:
         print(f"Task-Review {x1}/{y1}/{z1} … {x2}/{y2}/{z2} (Umkreis {pad}"
+              f"{', nur Hauskörper' if pad == 0 and wanted > 0 else ''}"
+              f", {ry2 - ry + 1} y-Ebenen"
               f"{', Budget überschritten' if over_budget else ''})")
         print("  Bau:")
         for result in structure["results"]:
