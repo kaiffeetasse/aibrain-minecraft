@@ -40,6 +40,52 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-083** (P1) **Die Pflicht-Review am Ende jeder Aufgabe war ohne Client unmöglich (`task_review.py` las Bau *und* Umgebung nur über `/box`) — jetzt liest `--rcon` beides über RCON, mit Zellen-Budget und ehrlicher Umkreis-Reduktion.**
+      Befund 12.12. 15:47 (echter Lauf, Client aus): `python3 scripts/task_review.py --box …` endet mit
+      **exit 3** („Review NICHT durchgeführt") — dieselbe Klasse wie F-055/F-073, nur eine Stufe später: die
+      Bauabnahme kann seit F-073 über RCON abnehmen, das **Pflicht-Review** des Job-Prompts nicht, also war
+      „Review → beheben → erneut" in jedem client-losen Lauf strukturell unerfüllbar.
+      **Fix 12.12. 15:50:** `--rcon` (+ `--host/--port/--password`, `--max-cells`, Default **600**) gibt
+      `--rcon` an `bauabnahme.py` weiter und liest das Umgebungs-Raster über `bauabnahme.load_rcon`
+      (`block_probe`-Kaskade); unbekannte Zellen werden **nie als Luft** gezählt — sie stehen als `unknown`
+      im JSON, in der Textausgabe als `?`-Zeile und beenden den Lauf mit **exit 2**.
+      **Kosten ehrlich gemessen (12.12., RCON über Tailnet):** 216 Zellen Luft = **72 s** ⇒ **0,33 s je Zelle**;
+      das Umgebungs-Raster eines 7×5×7-Hauses ist bei Umkreis 10 **9.477 Zellen ≈ 52 min**. Deshalb sinkt der
+      Umkreis bei `--rcon` automatisch, bis das Budget passt, und der Lauf sagt es laut:
+      „Hinweis: Umkreis auf N reduziert … weiter weg liegende Blöcke sind NICHT geprüft."
+      **Belege (echter Lauf 12.12. 15:57–16:00, Client aus, RCON):**
+      `python3 scripts/task_review.py --box 677 64 -493 677 64 -493 --rcon --max-cells 450` → 3 m 16 s,
+      `RCON-Raster 7×9×7 = 441 Zellen`, Bauabnahme **aus RCON** (Wände/Decke/Möbel geprüft), Umgebung
+      **„ok keine schwebenden Baublöcke"**, und die Möbel-Prüfung greift: **`FEHL 675/64/-493 crafting_table
+      steht draußen`**, **`FEHL 679/64/-492 furnace steht draußen`** (bei dieser 1-Zellen-Box sind sie
+      erwartungsgemäß „außerhalb"), plus Querverweis auf die offenen `docs/OFFEN.md`-Einträge in diesem Bereich.
+      Der Sichtvergleich gegen F-073 ist stimmig: die Einrichtung steht am dokumentierten Ort.
+      **Grenze des Belegs:** das war eine **1-Zellen-Box** (Werkzeug-/Plumbing-Beweis, die Bauabnahme meldet
+      dort folgerichtig fehlende Fenster/Tür/Licht). Das **Haus selbst** (245 + ~600 Zellen ≈ 5–8 min) ist
+      in diesem Lauf **nicht** reviewt: der erste Versuch mit Default-Radius (2.197 Zellen) lief in das
+      560-s-Kommandolimit. Nächster Lauf: `task_review.py --box 674 63 -494 680 67 -488 --rcon` in einem
+      eigenen Zeitfenster, Ergebnis in F-063/F-014 nachtragen.
+      **Tests:** `test_rcon` **3 OK**, `test_bauabnahme` **3 OK**, `test_block_probe` **10 OK**,
+      `./scripts/check.sh --quick` → `[check] OK`. **Ehrlich:** Werkzeug repariert, **kein Block gesetzt**.
+      Quelle: Nachtbau 12.12. 16:00.
+
+- [x] **F-082** (P1) **`block_probe.py`/`bauabnahme.py` lasen die RCON-Zugangsdaten erst in `rcon.main()` — jeder dokumentierte CLI-Aufruf lief deshalb gegen `127.0.0.1` und starb mit „Connection refused", obwohl die Secrets in Ordnung sind (F-081-Klasse, eine Ebene tiefer).**
+      Befund 12.12. 15:46 (echter Lauf, ohne exportierte Env):
+      `python3 scripts/block_probe.py --box 674 63 -494 676 65 -492` → `ConnectionRefusedError: [Errno 111]`,
+      Traceback bis `Session(args.host, …)`; `--host` kommt aus `rcon.env(...)`, aber `load_secrets()` wurde nur
+      in `rcon.main()` aufgerufen ⇒ `env()` sah nur die Fallbacks `127.0.0.1`/`aibrain-test`. F-081 hatte genau
+      diesen Fehler für `scripts/rcon.py` gefixt, aber **nicht an der Wurzel**: jedes Skript, das `rcon.env`
+      als argparse-Default benutzt, war weiter blind.
+      **Fix 12.12. 15:47:** `load_secrets()` läuft jetzt **beim Import** von `rcon.py` (idempotent, `os.environ`
+      gewinnt weiter, fehlende Datei = kein Fehler); der Aufruf in `main()` bleibt.
+      **Belege (echte Läufe):** derselbe Aufruf ohne Env → `--at 677,64,-488 679,64,-492` →
+      **`jungle_door`** und **`furnace`**, `uncertain: false`, `errors: []`, 3,3 s;
+      `test_rcon` **Ran 3 tests … OK** (füllt fehlende Namen, Env gewinnt, fehlende Datei kein Fehler),
+      `test_block_probe` **Ran 10 tests … OK**, `test_bauabnahme` **Ran 3 tests … OK**,
+      `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** nur Zugangs-Fallback repariert, kein Block gesetzt; Client weiter aus (F-048).
+      Quelle: Nachtbau 12.12. 15:47.
+
 - [x] **F-081** (P2) **`scripts/rcon.py` lud das Secrets-File nicht selbst — jeder Aufruf ohne exportierte Env-Variablen lief gegen `127.0.0.1` mit Passwort `aibrain-test` und meldete „authentication failed", obwohl Server und Secrets in Ordnung waren.**
       Befund 12.12. 15:31 (echter Lauf): `python3 scripts/rcon.py "list"` → `RCON error: RCON authentication failed`,
       obwohl `~/.secrets/aibrain-mc.env` `AIBRAIN_MC_RCON_HOST=100.72.111.97` enthält; alle anderen Skripte
@@ -797,6 +843,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `difficulty` → Peaceful, Haus unverändert (`677/64/−488 jungle_door` *Test passed*); Offline-Inventar
       (`playerdata.py`) identisch zu 01:52 (78 `cobblestone`, 6 `stick`, `wooden_pickaxe` Schaden 57).
       Der Lauf hat den RCON-CLI-Zugang repariert (F-081). Quelle: Nachtbau 12.12. 15:40.
+      **Stand 12.12. 16:00 — unverändert P0, 23 h ohne Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` leer; RCON `list` → 0 Spieler
+      (direkt über das Secrets-File, ohne Tunnel). Kein Bauen; der Lauf hat die zwei Werkzeug-Blindstellen
+      geschlossen, über die jeder client-lose Lauf stolperte: Secrets beim Import (F-082) und Review über RCON (F-083).
+      Quelle: Nachtbau 12.12. 16:00.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte

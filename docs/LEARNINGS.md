@@ -3,6 +3,24 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-12 · Ein Secrets-Fix in `main()` erreicht die Skripte nicht, die `env()` als Default nutzen
+
+- **Erkenntnis:** `rcon.load_secrets()` lief nur in `rcon.main()`; `block_probe.py`/`bauabnahme.py` setzen ihre
+  argparse-Defaults aber über `rcon.env(...)` **beim Import** — sie lasen also weiter `127.0.0.1`/`aibrain-test` und
+  starben mit „Connection refused", obwohl F-081 `scripts/rcon.py` längst repariert hatte (F-082).
+- **Regel:** Konfigurations-Defaults gehören **beim Import** geladen (`load_secrets()` am Modulende, idempotent), nicht
+  im `main()` des einen CLI — sonst ist jeder Fix nur so weit gut wie der Aufrufer. Nach jedem Secrets-Fix **alle**
+  Skripte mit `--host`-Default prüfen, nicht nur das, in dem der Fehler auffiel.
+
+## 2026-12-12 · Ein Review ist kein Ersatz für den Mod, sondern eine zweite Quelle — mit Preis
+
+- **Erkenntnis:** `task_review.py` las Bau und Umgebung nur über `/box`, war also ohne Client strukturell unmöglich
+  (exit 3), während `bauabnahme.py --rcon` seit F-073 lief (F-083). Der RCON-Weg kostet gemessen **0,33 s je Zelle**
+  (216 Luftzellen = 72 s) — ein Umkreis von 10 Blöcken um ein 7×5×7-Haus sind **9.477 Zellen ≈ 52 min**.
+- **Regel:** RCON-Ersatzpfade nur mit **Zellen-Budget** bauen und die Reduktion **laut** ausgeben („Umkreis auf N
+  reduziert … NICHT geprüft"); ein `--rcon`-Lauf ohne Budget ist ein Timeout, kein Review. Kosten immer erst an
+  einer kleinen Box messen, bevor der große Aufruf gestartet wird.
+
 ## 2026-12-12 · Ein Haus-Eingang ist ein Raster auf der Gehebene, keine Wegpunkt-Frage
 
 - **Erkenntnis:** der Bett-Zulauf endete bei `572/15` — das ist die **Bettzelle innen**; die Tür stand bei `575/77–78/16`

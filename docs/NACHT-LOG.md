@@ -2528,3 +2528,27 @@ F-025 damit korrigiert (Env-Teil wirklich erledigt; offen bleibt nur die nicht r
 
 **Ehrlich offen:** F-048 (Mensch: `python3 scripts/ms_login.py`, Device-Code), F-056/F-051/F-052 (Abstieg/Guss),
 F-064 (Weg zum Dorf nicht gegangen), F-063 (Bett), F-058 (Werkzeug), F-053. Nichts gebaut, kein Block gesetzt.
+
+## 12.12. 15:45–16:05 — Lauf 15:45: ohne Client (F-048 P0), zwei Werkzeug-Blindstellen geschlossen (F-082/F-083)
+
+**Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show` → `failed`/Exit 3/`NRestarts=0`;
+`/state` + `/inventory` leer (Exit 7); RCON `list` → 0 Spieler ⇒ **23 h ohne Client**, kein Bauen, keine Häkchen.
+
+**F-082 (neu, erledigt) — Secrets wurden zu spät geladen:** `python3 scripts/block_probe.py --box …` starb mit
+`ConnectionRefusedError` gegen `127.0.0.1`. Ursache: `rcon.load_secrets()` lief nur in `rcon.main()`, die Skripte setzen
+ihre Defaults aber über `rcon.env()` beim Import. Fix: `load_secrets()` am Modulende. Beleg: derselbe Aufruf ohne Env
+liest **`jungle_door`** (`677/64/−488`) und **`furnace`** (`679/64/−492`), `uncertain: false`, 3,3 s.
+
+**F-083 (neu, erledigt) — Pflicht-Review war ohne Client unmöglich:** `task_review.py` las Bau **und** Umgebung nur über
+`/box` (Exit 3). Neu `--rcon` (gibt an `bauabnahme.py` weiter, Umgebungs-Raster über `bauabnahme.load_rcon`), unbekannte
+Zellen → `?` + Exit 2 statt „Luft", plus **Zellen-Budget** (`--max-cells`, Default 600) mit lauter Umkreis-Reduktion.
+Kosten echt gemessen: **0,33 s je Zelle** (216 Luftzellen = 72 s) ⇒ Umkreis 10 ums Haus wären 9.477 Zellen ≈ 52 min.
+Beleg-Lauf: `--box 677 64 -493 677 64 -493 --rcon --max-cells 450` → 3 m 16 s, **441 Zellen**, Bauabnahme aus RCON,
+„ok keine schwebenden Baublöcke", Möbel-Prüfung greift (`crafting_table` / `furnace` als „draußen" bei 1-Zellen-Box).
+Tests: `test_rcon` 3 OK, `test_bauabnahme` 3 OK, `test_block_probe` 10 OK, `check.sh --quick` → `[check] OK`.
+
+**Ehrlich offen:** das **Haus-Review selbst** ist nicht gelaufen — der erste Versuch mit Default-Radius (2.197 Zellen)
+lief in das 560-s-Limit; es braucht ein eigenes Zeitfenster (`task_review.py --box 674 63 -494 680 67 -488 --rcon`,
+~5–8 min). F-048 (Mensch: `python3 scripts/ms_login.py`), F-064 (Weg nicht gegangen, 13 Brücken nicht gesetzt),
+F-063 (Bett), F-058 (Holzspitzhacke Schaden 57), F-056/F-051/F-052 (Abstieg/Guss/Portal), F-053. Nichts gebaut,
+kein Block gesetzt.

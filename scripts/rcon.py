@@ -109,6 +109,13 @@ def env(*names: str, default: str = "") -> str:
     return default
 
 
+# Beim Import laden, nicht erst in main(): Skripte wie block_probe.py und
+# bauabnahme.py setzen ihre argparse-Defaults über `env()` — ohne diesen Aufruf
+# lasen sie die hartkodierten Fallbacks 127.0.0.1/`aibrain-test` und jeder
+# dokumentierte CLI-Aufruf scheiterte mit „Connection refused\" (F-082).
+load_secrets()
+
+
 def main() -> int:
     load_secrets()
     parser = argparse.ArgumentParser()

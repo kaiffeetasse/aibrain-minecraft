@@ -110,8 +110,25 @@ def furniture_outside(grid: Grid, box_args: list[int]) -> list[str]:
     return outside[:8]
 
 
-def run_structure(box_args: list[int]) -> dict:
+def load_environment(x0: int, y0: int, z0: int, w: int, h: int, d: int,
+                     conn: dict | None, url: str = DEFAULT_URL) -> tuple[dict, list[list[int]]]:
+    """Umgebungs-Raster lesen — über den Mod oder (Client aus) über RCON.
+
+    RCON ist langsam (gemessen 12.12.: ~0,33 s je Zelle), deshalb liest der Aufrufer mit
+    Budget; hier wird nur gelesen und die unbekannten Zellen zurückgegeben.
+    """
+    if conn:
+        import bauabnahme as ba  # gleicher Ordner, nutzt block_probe
+        data = ba.load_rcon(x0, y0, z0, w, h, d, conn["host"], conn["port"], conn["password"])
+        return data, data.get("unknown", [])
+    return box(url, x0, y0, z0, w, h, d), []
+
+
+def run_structure(box_args: list[int], conn: dict | None = None) -> dict:
     cmd = [sys.executable, os.path.join(HERE, "bauabnahme.py"), "--box", *map(str, box_args), "--json"]
+    if conn:
+        cmd.append("--rcon")
+        cmd += ["--host", conn["host"], "--port", str(conn["port"]), "--password", conn["password"]]
     result = subprocess.run(cmd, capture_output=True, text=True)
     try:
         return json.loads(result.stdout)
@@ -149,6 +166,13 @@ def main() -> int:
                         metavar=("X1", "Y1", "Z1", "X2", "Y2", "Z2"))
     parser.add_argument("--radius", type=int, default=10, help="Umkreis um die Box (Default 10)")
     parser.add_argument("--url", default=DEFAULT_URL)
+    parser.add_argument("--rcon", action="store_true",
+                        help="Bau + Umgebung über RCON lesen statt über den Mod (Client aus, langsam)")
+    parser.add_argument("--host", default=None, help="RCON-Host für --rcon")
+    parser.add_argument("--port", type=int, default=None, help="RCON-Port für --rcon")
+    parser.add_argument("--password", default=None, help="RCON-Passwort für --rcon")
+    parser.add_argument("--max-cells", type=int, default=600,
+                        help="Zellen-Budget für das Umgebungs-Raster bei --rcon (Default: %(default)s)")
     parser.add_argument("--offen", default=os.path.join(HERE, "..", "docs", "OFFEN.md"))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -158,25 +182,50 @@ def main() -> int:
     y1, y2 = min(y1, y2), max(y1, y2)
     z1, z2 = min(z1, z2), max(z1, z2)
 
-    structure = run_structure([x1, y1, z1, x2, y2, z2])
+    conn = None
+    if args.rcon:
+        import rcon  # Secrets sind beim Import geladen (F-082)
+        conn = {
+            "host": args.host or rcon.env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST", default="127.0.0.1"),
+            "port": args.port or int(rcon.env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT", default="25575")),
+            "password": args.password or rcon.env("AIBRAIN_MC_RCON_PASSWORD", "AIBRAIN_RCON_PASSWORD",
+                                                  default="aibrain-test"),
+        }
 
-    pad = max(0, min(args.radius, 16))
-    rx, rz = x1 - pad, z1 - pad
-    rw, rd = min(MAX_CELLS, (x2 - x1 + 1) + 2 * pad), min(MAX_CELLS, (z2 - z1 + 1) + 2 * pad)
+    structure = run_structure([x1, y1, z1, x2, y2, z2], conn)
+
     ry, ry2 = y1 - 2, min(y1 + 14, y2 + 6)
-    grid = Grid(box(args.url, rx, ry, rz, rw, ry2 - ry + 1, rd))
+    wanted = max(0, min(args.radius, 16))
+    pad, rw, rd = wanted, 0, 0
+    for candidate in range(wanted, -1, -1):
+        pad = candidate
+        rw = min(MAX_CELLS, (x2 - x1 + 1) + 2 * pad)
+        rd = min(MAX_CELLS, (z2 - z1 + 1) + 2 * pad)
+        if not conn or rw * rd * (ry2 - ry + 1) <= args.max_cells:
+            break
+    if pad < wanted:
+        print(f"Hinweis: Umkreis auf {pad} reduziert (RCON, Budget {args.max_cells} Zellen) — "
+              f"weiter weg liegende Blöcke sind NICHT geprüft.")
+    rx, rz = x1 - pad, z1 - pad
+    cells = rw * rd * (ry2 - ry + 1)
+    if conn:
+        print(f"RCON-Raster {rw}×{ry2 - ry + 1}×{rd} = {cells} Zellen ≈ {cells * 0.33 / 60:.0f} min …",
+              file=sys.stderr)
+    data, unknown = load_environment(rx, ry, rz, rw, ry2 - ry + 1, rd, conn, args.url)
+    grid = Grid(data)
 
     environment = review_environment(grid)
     outdoor_furniture = furniture_outside(grid, [x1, y1, z1, x2, y2, z2])
     findings = open_findings(args.offen, [x1, y1, z1, x2, y2, z2])
 
-    ok = structure["ok"] and not environment and not outdoor_furniture
+    ok = structure["ok"] and not environment and not outdoor_furniture and not unknown
 
     if args.json:
         print(json.dumps({
             "box": [x1, y1, z1, x2, y2, z2], "ok": ok,
             "structure": structure["results"], "environment": environment,
             "furniture_outside": outdoor_furniture,
+            "unknown": unknown, "radius_used": pad,
             "open_findings": findings,
         }, ensure_ascii=False, indent=2))
     else:
@@ -187,6 +236,9 @@ def main() -> int:
             for offender in result["offenders"]:
                 print(f"         → {offender}")
         print("  Umgebung:")
+        if unknown:
+            print(f"    ?    {len(unknown)} Zelle(n) nicht benennbar — Review unvollständig: "
+                  + ", ".join(f"{x}/{y}/{z}" for x, y, z in unknown[:6]))
         if environment:
             for item in environment:
                 print(f"    FEHL {item}")
@@ -201,7 +253,9 @@ def main() -> int:
             print("  Offene Punkte in diesem Bereich (docs/OFFEN.md):")
             for item in findings:
                 print(f"    - {item}")
-        print("Ergebnis:", "bestanden" if ok else "Mängel offen")
+        print("Ergebnis:", "bestanden" if ok else ("nicht bewertbar (unbekannte Blöcke)" if unknown else "Mängel offen"))
+    if unknown:
+        return 2
     return 0 if ok else 1
 
 
