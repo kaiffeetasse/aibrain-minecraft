@@ -2613,7 +2613,7 @@ Vorschlag (`--y-above …`, `--time-budget …`). Belege (echte Läufe, Client a
 braucht eine Stichprobe je Lauf statt eines festen Faktors. **Unverändert offen:** F-048 (Client/Token), F-053 (ms_login),
 F-063/F-064 (Bett + Weg/13 Brücken), F-057 (20 statt 24 Weizen), F-058/F-056/F-051/F-052 (Abstieg/Guss/Portal).
 
-## 18:01–18:15 — Client weiter aus (25 h), F-087 erledigt: Review-Rate wird je Lauf gemessen statt geschätzt
+## 18:01–18:04 — Client weiter aus (25 h), F-087 erledigt: Review-Rate wird je Lauf gemessen statt geschätzt
 
 **Client:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`; `systemctl show` → **failed**/Exit 3/`NRestarts=0`;
 `/state` + `/inventory` keine Antwort; RCON `list` → 0 Spieler, `difficulty` → Peaceful ⇒ **kein Bauen** (F-048, Mensch: `ms_login.py`).

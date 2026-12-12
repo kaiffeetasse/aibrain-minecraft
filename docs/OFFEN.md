@@ -86,7 +86,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       der **gemessenen** Rate; parallel dazu `COST_SECONDS` als konservativen Default auf 1,2 setzen.
       **Beweis:** Lauf mit `--time-budget N` bricht ab oder passt, wenn die Stichprobe 1,2 s/Zelle zeigt.
       Quelle: Nachtbau 12.12. 17:57.
-      **Erledigt 12.12. 18:12 — `task_review --rcon` misst die Rate jetzt vor jedem Raster an einer echten Stichprobe; `COST_SECONDS` ist mit **1,2** nur noch der konservative Default.**
+      **Erledigt 12.12. 18:04 — `task_review --rcon` misst die Rate jetzt vor jedem Raster an einer echten Stichprobe; `COST_SECONDS` ist mit **1,2** nur noch der konservative Default.**
       Neu in `scripts/task_review.py`: `sample_positions()` (bis zu 6 Zellen aus der Box, bei kleinen Boxen Ringzellen daneben), `sample_rate()`
       (Sekunden je Zelle, testbar über injizierte Uhr), `measure_rate()` (eine `block_probe.Session`, **identischer Lesepfad** `identify` wie das Raster,
       erster Befehl als Aufwärmen **nicht** mitgemessen), `clamp_rate()` (0,2–3,0 s/Zelle, damit ein Ausreißer keine Fantasie-Budgets erzeugt),
@@ -107,7 +107,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** nur Werkzeug + Belege, **kein Block gesetzt** (Client aus, F-048). Die Stichprobe ist eine Schätzung: Luftzellen sind billig,
       Möbelzellen (Tag-Kaskade) teuer — die Eckzellen fallen eher teuer aus, das ist die sichere Richtung, kann aber Läufe ablehnen, die gepasst hätten.
       Der Haus-Review selbst bleibt bei 490 Zellen ≈ 7–10 min und damit außerhalb des 420-s-Kommandolimits (F-085-Grenze bleibt).
-      Quelle: Nachtbau 12.12. 18:12.
+      Quelle: Nachtbau 12.12. 18:04.
 
 - [x] **F-086** (P2) **Seit F-085 liest der Haus-Review bei pad 0 nur die Box + 2 Ebenen darunter / 6 darüber — der „Umkreis 0"-Lauf prüft keine schwebenden Blöcke *neben* dem Haus, und die 13 y-Ebenen sind der Kostentreiber (637 Zellen für ein 245-Zellen-Haus).**
       Befund 12.12. 17:31 (echter Lauf): `task_review.py --box 674 63 -494 680 67 -488 --rcon --time-budget 470` meldet
