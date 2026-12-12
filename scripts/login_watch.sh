@@ -3,7 +3,7 @@
 # des 15-Minuten-Fensters selbst einen neuen Code aus, der jeweils gültige steht in
 # state/login-code.json. Zweiter Aufruf startet keinen zweiten Watcher.
 #
-#   scripts/login_watch.sh [Stunden]     # Default 12 h
+#   scripts/login_watch.sh              # startet/zeigt den Wächter (Laufzeit 12 h, in der Unit)
 #
 # Beweis: systemctl --user is-active mclogin-watch + die Code-Zeile im Journal.
 set -uo pipefail
@@ -20,14 +20,27 @@ print(f"{data['user_code']} · {data['verification_uri']} · gültig bis "
 PY
 }
 
+# F-097: dauerhafte Datei-Unit (~/.config/systemd/user/mclogin-watch.service,
+# enabled, Restart=always) statt `systemd-run` — eine transiente Unit überlebte
+# weder Absturz noch Reboot noch ein Aufräumen von /run/user. Die Unit liegt im
+# Repo (scripts/systemd/) und wird hier installiert, falls sie fehlt — das passiert
+# VOR der „läuft schon"-Abkürzung, sonst bleibt eine laufende, aber dateilose
+# (transiente) Unit für immer un-installiert.
+UNIT_DIR="$HOME/.config/systemd/user"
+if [ ! -f "$UNIT_DIR/mclogin-watch.service" ]; then
+  mkdir -p "$UNIT_DIR"
+  cp "$PWD/scripts/systemd/mclogin-watch.service" "$UNIT_DIR/" || exit 1
+  systemctl --user daemon-reload || exit 1
+  systemctl --user enable mclogin-watch.service || exit 1
+  echo "login_watch: Unit installiert + enabled ($UNIT_DIR/mclogin-watch.service)"
+fi
+
 if systemctl --user is-active --quiet mclogin-watch.service; then
   echo "login_watch: läuft schon — Code $(show_code)"
   exit 0
 fi
 
-systemd-run --user --collect --unit=mclogin-watch \
-  --working-directory="$PWD" --setenv=PYTHONUNBUFFERED=1 \
-  "$HOME/.local/venvs/mclogin/bin/python" "$PWD/scripts/ms_login.py" --watch --hours "${1:-12}" || exit 1
+systemctl --user start mclogin-watch.service || exit 1
 
 sleep 3
 if systemctl --user is-active --quiet mclogin-watch.service; then

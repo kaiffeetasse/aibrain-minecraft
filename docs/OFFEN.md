@@ -40,6 +40,30 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-097** (P0) **Der Device-Code-Wächter aus F-048 war nur eine *transiente* Unit (`systemd-run`, `Restart=no`, Datei in `/run/user/1000/systemd/transient/`): ein Absturz, ein Reboot oder ein Aufräumen von `/run/user` beendete die Code-Rotation still — dann läge am Morgen ein abgelaufener Code in `state/login-code.json`, und der Mensch hätte nichts zu bestätigen.**
+      Befund 12.12. 22:17 (live, Client aus — F-048): `systemctl --user show -p FragmentPath -p Restart mclogin-watch`
+      → **`FragmentPath=/run/user/1000/systemd/transient/mclogin-watch.service`, `Restart=no`** (gestartet per
+      `systemd-run --user --collect` in `scripts/login_watch.sh`); `loginctl show-user kai -p Linger` → `Linger=yes`
+      (der User-Manager überlebt, die Unit nicht).
+      **Gegenprobe der Nachbarglieder (kein Fehler dort):** ein atomarer Rename auf `~/.secrets/aibrain-account.json`
+      (wie `ms_login.write_account`: `.tmp` + `os.replace`, Inhalt byte-gleich, md5 vorher/nachher `003515a8…`) **löst
+      `aibrain-client-account.path` (PathModified) aus** — Journal 22:16:35 „Starting aibrain-client-account.service",
+      `account_watch.sh` verweigerte den Start korrekt („Token weiterhin ungültig … 401; refresh_token: NEIN").
+      **Fix 22:17:** dauerhafte Datei-Unit **`scripts/systemd/mclogin-watch.service`** (im Repo) mit `Restart=always`,
+      `RestartSec=30`, `WantedBy=default.target`; `scripts/login_watch.sh` installiert sie nach `~/.config/systemd/user/`,
+      wenn sie fehlt (**vor** der „läuft schon"-Abkürzung — der erste Anlauf hatte sie dahinter, damit blieb eine laufende
+      Unit dauerhaft dateilos), `enable` + `start`, und startet keinen zweiten Wächter.
+      **Belege (echte Läufe 22:17–22:18):** `systemctl --user enable --now mclogin-watch.service` → Symlink in
+      `~/.config/systemd/user/default.target.wants/`, `is-enabled` = **enabled**, `FragmentPath` = **`/home/kai/.config/systemd/user/mclogin-watch.service`**,
+      `Restart=always`; **Überlebensprobe:** `systemctl --user kill -s KILL mclogin-watch` → 30 s später
+      „**Scheduled restart job, restart counter is at 1**", neuer MainPID `2017200`, `NRestarts=1`, und **neuer Code
+      `BB488NMU`** (gültig bis 22:32:42) in `state/login-code.json`; `./scripts/login_watch.sh` → „Unit installiert + enabled …
+      läuft schon — Code BB488NMU … gültig bis 22:32:42", **Exit 0** (auch nach temporärem Entfernen der Unit-Datei).
+      Volle Tests **Ran 329 tests … OK**, `ruff check --select F scripts/` → All checks passed.
+      **Ehrlich:** der Login selbst bleibt Menschenarbeit (Bestätigung auf microsoft.com/link), und **kein Block gesetzt**
+      (Client fehlt, F-048) — belegt ist nur, dass die Rotation einen Absturz und einen Reboot-Verlust jetzt übersteht.
+      Quelle: Nachtbau 12.12. 22:18.
+
 - [ ] **F-096** (P1) **Der 242-Zellen-Grabplan aus F-095 hatte keinen Ausführer: `portal_access.py` rechnet die Zellen, aber kein Skript hat sie gestellt, gemint und per RCON belegt — der nächste Client-Lauf hätte 239 Zellen von Hand graben müssen, ohne Fortsetzung nach Ablauf der Zeit.**
       Befund 12.12. 21:32 (Code-Vergleich, Client aus — F-048): `portal_access.plan()` liefert `order`/`supports`,
       `lava_stairs.py` ist auf die alte Treppe `686/66 → 651/31` fest verdrahtet, ein generischer Grab-Lauf existiert nicht

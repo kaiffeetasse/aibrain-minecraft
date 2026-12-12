@@ -3017,3 +3017,31 @@ Code auf https://www.microsoft.com/link eingeben. Danach schreibt `ms_login.py` 
 
 **Offen:** F-048 (Mensch), F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test), F-064/F-063 (Bett: 13 Brücken + Weg),
 F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
+
+## 22:15–22:30 — Nachtbau-Lauf: P0 F-048 hängt am Menschen, aber der Wächter überlebt jetzt einen Reboot (F-097)
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → leer (Exit 7, kein Prozess); `systemctl show aibrain-client.service`
+→ **failed / Exit 3**; `mc_token.py --check` → **ABGELAUFEN (401); refresh_token: NEIN**. Kein Client ⇒ **kein Block gesetzt**,
+keine `bauabnahme`/`task_review` (kein Gebäude im Zugriff), kein Häkchen in BAUKASTEN. Kein P1-Befund war clientfrei lösbar
+(F-096/F-095/F-094/F-092/F-088 brauchen alle den Client).
+
+**Geprüft und *nicht* defekt (ehrlich, damit es niemand erneut sucht):** die Startkette nach dem Login hält. Ein atomarer
+Rename auf `~/.secrets/aibrain-account.json` (byte-gleich, wie `ms_login.write_account`: `.tmp` + `os.replace`) **löst
+`aibrain-client-account.path` aus** (22:16:35 „Starting aibrain-client-account.service"), und `account_watch.sh` startet
+den Client **nicht** mit ungültigem Token („Token weiterhin ungültig … 401"). Backup der Datei vorher:
+`~/.hermes/cache/scratch/account-backup-*.json`.
+
+**F-097 (P0, behoben) — der Code-Wächter war transient:** `systemctl --user show mclogin-watch` → `FragmentPath=/run/user/1000/systemd/transient/mclogin-watch.service`,
+**`Restart=no`**; ein Absturz, ein Reboot (Auto-Updates nachts!) oder ein `/run`-Aufräumen hätte die Rotation still beendet.
+Neu: **`scripts/systemd/mclogin-watch.service`** (im Repo, `Restart=always`, `RestartSec=30`, `WantedBy=default.target`) +
+`scripts/login_watch.sh` installiert/enabled sie (Prüfung **vor** der „läuft schon"-Abkürzung) und startet keinen zweiten Wächter.
+**Belege:** `is-enabled` = enabled, `FragmentPath` = `~/.config/systemd/user/mclogin-watch.service`; **KILL-Probe** →
+„restart counter is at 1", neuer PID, **neuer Code `BB488NMU` (bis 22:32:42)** in `state/login-code.json`; `login_watch.sh` Exit 0
+(auch nach Entfernen der Unit-Datei). Tests **Ran 329 … OK**, `ruff --select F` sauber.
+
+**Mensch-Aktion (eine Minute, jederzeit):** `state/login-code.json` lesen (oder `scripts/login_watch.sh` zeigt den aktuellen Code)
+→ Code auf https://www.microsoft.com/link eingeben. Danach schreibt `ms_login.py` die Account-Datei, `aibrain-client-account.path`
+startet `aibrain-client.service` selbst — diese Kette ist oben frisch belegt.
+
+**Offen:** F-048 (Mensch), F-096/F-095 (Graben + Guss im Spiel), F-092/F-088 (Guss-Test), F-064/F-063 (Bett: 13 Brücken + Weg),
+F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
