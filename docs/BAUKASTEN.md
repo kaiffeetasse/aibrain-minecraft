@@ -147,6 +147,11 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       **349/1.464 Fußzellen Wasser**; Basis-Insel 76 Zellen, Dorf-Verbund 977, Lücke scheinbar 1 Zelle bei
       x600…632 / z−392…−376. Bei Schritt 2 ist der Anmarsch dorthin **nicht** trocken (13 nasse Punkte z−460…−402,
       `--route` Exit 1) ⇒ Weg noch nicht belegt, Bett bleibt offen (F-063/F-064).
+      **12.12. 12:00 — Schritt 1 sagt: das Band ist durchgehend, es braucht eine Brücke (F-064):** Maske Schritt 2
+      (x560…700 / z−480…−340, 5.041 Zellen) **1.896 Wasser**; BFS ab Basis → 942 Zellen, **max z −406**. Schritt-1-Maske
+      (x590…660 / z−416…−380, 2.627 Zellen) **1.441 Wasser**, BFS ab `606/−408` → **max z −405**, z−404 fast durchgehend
+      Wasser ⇒ die „1 Rasterzelle Lücke" der 8er-Maske ist ein Rasterartefakt. Brücke in `cobblestone` (78 im Inventar),
+      Kandidat x624; danach Route mit `route_mask.py --route … --route-step 1 --forceload` belegen.
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
       `execute if block <tür> minecraft:oak_door`
