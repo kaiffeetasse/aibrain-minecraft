@@ -255,6 +255,20 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       sondern in den Tiefenseen bei y−57…−55. Der Rahmen ist also gießbar — nach einem Abstieg ~120 Blöcke
       unter die Basis (F-051). Zensus-Rohdaten: `state/lava-census-2026-12-11.json`. Quelle: Nachtbau 11.12. 22:36.
 
+- [ ] **F-057** (P2) **Beet ist real 20 Weizen statt 24 — vier Zellen des dokumentierten 5×5-Felds tragen keine Pflanze, drei davon sind nie Farmland gewesen.**
+      Befund 12.12. 01:55 (RCON-Raster x673…681 / z−482…−476, y62…65, je Zelle `execute if block <zelle> <typ>` ohne `run`):
+      Beetfläche ist unregelmäßig — `farmland` auf y63 nur x675…678 (z−481), x675…679 (z−480), x675/676/678/679 (z−479),
+      x675…677 (z−478), x675/677/678 (z−477); Wasser `677/63/−479` ist `water[level=0]` (*Test passed*).
+      **Kein Weizen** in `676/64/−477`, `678/64/−478`, `679/64/−478` — dort ist y64 `minecraft:air` und y63 `minecraft:grass_block`
+      (RCON *Test passed*), also war die Zelle nie Farmland; `679/64/−481` ist `minecraft:vine` (Ranke im Pflanzenraum).
+      Damit stehen **20** Weizen, nicht 24 — der 11.12.-Beleg „24 von 24 auf x675…679 / z−481…−477" (BAUKASTEN §3) ist für diese
+      vier Zellen nicht reproduzierbar.
+      **Ehrlich:** Ursache nicht gemessen (Ranke = Weltgeneration, Gras = Feldzuschnitt zu groß angenommen); kein Pflanzenverlust
+      belegt, die 20 Pflanzen stehen. **Auftrag:** beim nächsten Client-Lauf Ranke an `679/64/−481` per `/mine` entfernen,
+      Feldkante auf die echte Farmlandfläche korrigieren und die 3 Graszellen eggen+bepflanzen (Hacke) oder als Beet-Kante dokumentieren.
+      **Beweis:** `execute if block <zelle> 64 <z> minecraft:wheat` → 20× *Test passed*, 4× *Test failed*; Raster oben.
+      Quelle: Nachtbau 12.12. 01:55.
+
 - [ ] **F-051** (P1) **Die Tiefenseen mit ≥10 Lavaquellen sind vollständig von Stein umschlossen — ohne gegrabenen Zugang gibt es keinen Standplatz, also keinen Guss.**
       Befund 11.12. 22:36 (RCON): `lava_sources.py` meldet für Pool `638…642 / y−58…−57 / z−494…−490`
       (34/34 Quellen) **`stand: null`** — keiner der vier Nachbarn einer Quelle auf gleicher Höhe ist Luft.

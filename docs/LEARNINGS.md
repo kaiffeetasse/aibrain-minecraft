@@ -2049,3 +2049,9 @@ neben dem See (Nische 4×5×1 in massivem Fels, Rücken 1 Block fest), ist jede 
 es braucht kein zweites Eisen. Regel: vor jedem Guss mit `scripts/portal_site.py --probe` prüfen, dass
 Rahmen, Innenraum, Rücken (Plane−1), Front (Plane+1) und Sohle **fest** sind und im Fenster kein Fluid
 liegt — Exit 0 ist der Standortbeweis, nicht die Optik der Wand.
+
+## 2026-12-12 · „N von N"-Belege sind nur so gut wie ihre Zellenliste
+Ein Beet-Beweis „24 von 24 Weizen" prüfte eine vom Skript erzeugte Zellenliste, nicht das Feld: 11 Stunden später
+sind es real 20 Weizen, drei Zellen sind Luft über `grass_block` (nie Farmland), eine trägt eine Ranke. Regel: vor
+jedem „x von y"-Häkchen ein Raster über den *tatsächlichen* Baubereich legen (x/z-Bereich ±1 Zelle) und die
+Soll-Zellen aus dem Raster ableiten, nicht aus der Pflanzliste.

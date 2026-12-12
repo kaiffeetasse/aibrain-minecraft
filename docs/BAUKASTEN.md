@@ -199,6 +199,10 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `678/64/−478` gestellt, dann gepflanzt. 0 Samen übrig. Serverchat „Das Beet ist voll:
       24 von 24 Zellen mit Weizen bepflanzt …" (`ok:true`).
 - Beweis: `execute if block <mitte> minecraft:water`; 3× `execute if block … minecraft:wheat`
+  **Nachtrag 12.12. 01:55 (RCON): real stehen 20 Weizen, nicht 24** — `676/64/−477`, `678/64/−478`,
+  `679/64/−478` sind Luft über `grass_block` (nie Farmland), `679/64/−481` ist eine `vine`. Wasser
+  `677/63/−479` weiter `water[level=0]`. Details/F-Zeile: F-057 in `docs/OFFEN.md`; keine Pflanze
+  verloren, der Feldzuschnitt war zu groß angenommen.
 
 ## 4. Nether-Portal (10 Obsidian + Feuerzeug)
 Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette blockiert, also erlaubt):

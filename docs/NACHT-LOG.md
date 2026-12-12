@@ -1880,6 +1880,30 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link eingeben
   — `aibrain-client-account.path` startet den Dienst danach selbst.
 
+## 01:40–02:05 — kein Client (F-048 P0); Welt-Audit per RCON: Haus intakt (0 Löcher), Beet real 20/24 Weizen (F-057 neu)
+- **Gate:** `LOCK OK host=htpc pid=4164819` (Task-PID 4164820), allein im Repo; `git pull --rebase` → „Already up to date."
+- **Live-Lage, ehrlich (echte Läufe 01:31):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl -m 5 :18799/state` → **000**;
+  RCON `list` → **0 Spieler**, `difficulty` → Peaceful. ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`,
+  keine `bauabnahme`/`task_review`, **kein Häkchen** an BAUKASTEN-Punkten.
+- **Deploy-Stand geprüft:** `connector/client/mods/aibrain-connector-0.1.0.jar` (11.12. 21:18) ist **neuer** als jede Quelldatei
+  (`find … -newer` leer) — der nächste Client-Start läuft also mit F-008 (Schwimmen), F-041 (OwnBlockStore) und F-045/F-046 (Eimer).
+- **Welt-Audit (echter RCON-Lauf, ~150 `execute if block` ohne `run`, 35 s):**
+  **Haus dicht, 0 Löcher** — Wandring 64 Zellen y64–66: 52× `jungle_planks` + 2× `jungle_door` (Tür), die 12 „anderen" sind
+  die dokumentierten Flicken/Fenster (`glass` ×4: 676/65/−488, 674/65/−490, 677/65/−494, 680/65/−490; `mangrove_planks` ×3:
+  680/64–65/−493, 680/64/−490; `diorite` ×3: 676/64/−488, 680/64–65/−491; `cobblestone` 679/64–65/−494) — **kein `air`**.
+  Dach y67: **49/49** `jungle_planks`. Boden y63: 20 geprüfte Zellen alle `cobblestone`. Möbel: `furnace 679/64/−492`,
+  `chest 677/64/−493`, `crafting_table 675/64/−493` je *Test passed*. Bett fehlt weiter (F-014).
+- **Portal-Standort unverändert:** Nische x639 / y−54…−50 / z−493…−490 — **14/14 Rahmenzellen fest, 6/6 Innenzellen fest**
+  (`execute if block … minecraft:air` je *Test failed*), also frei von Hohlräumen/Fluid wie am 01:32 vermessen.
+- **Neuer Befund F-057 (P2): Beet ist 20 Weizen, nicht 24.** Raster x673…681 / z−482…−476 y62…65: kein Weizen in
+  `676/64/−477`, `678/64/−478`, `679/64/−478` (y64 `air`, y63 `grass_block`) und `679/64/−481` (`vine`); Wasser
+  `677/63/−479` = `water[level=0]` *Test passed*. Kein Pflanzenverlust belegt — der Feldzuschnitt war zu groß angenommen;
+  der alte „24 von 24"-Beleg ist für diese 4 Zellen nicht reproduzierbar. In OFFEN.md eingetragen, BAUKASTEN §3 ergänzt.
+- **Offen bleibt:** F-048 (P0, Mensch), F-057 (neu, P2), F-056/F-050/F-051/F-052/F-045/F-046/F-047 (Portal-Kette), F-017/F-016, F-014.
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link eingeben —
+  `aibrain-client-account.path` startet den Dienst danach selbst (Token + Welt sind die einzigen Blocker).
+
 ## 01:15–01:40 — kein Client (F-048 P0); Portal-Standort im Stollen vermessen (F-056)
 - **Gate:** `LOCK OK host=htpc pid=4142394` (Task-PID 4142395), allein im Repo; `git pull --rebase` → „Already up to date."
 - **Live-Lage, ehrlich (echte Läufe 01:16):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
