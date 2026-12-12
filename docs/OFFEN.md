@@ -268,6 +268,36 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Feldkante auf die echte Farmlandfläche korrigieren und die 3 Graszellen eggen+bepflanzen (Hacke) oder als Beet-Kante dokumentieren.
       **Beweis:** `execute if block <zelle> 64 <z> minecraft:wheat` → 20× *Test passed*, 4× *Test failed*; Raster oben.
       Quelle: Nachtbau 12.12. 01:55.
+      **Nachtrag 12.12. 02:00 (Inventar offline gelesen):** es sind **0 `wheat_seeds`** im Inventar (Slots 0–35, `playerdata.py`)
+      — die drei Graszellen lassen sich also nicht einfach nachpflanzen, vorher müssen 3 Samen aus `short_grass` geholt werden
+      (Rate ≈1/8, siehe §3/09:55).
+
+- [ ] **F-058** (P1) **Das einzige Werkzeug für den 85-Block-Abstieg ist praktisch verbraucht: `wooden_pickaxe` mit Schaden 57 von 59 — der Client-Lauf würde nach 2 Blöcken ohne Hacke dastehen. Und es gibt kein Eisen (0), aber 78 Cobblestone + 6 Sticks.**
+      Befund 12.12. 01:52 (Offline-Inventar aus dem Server-Save, `scripts/playerdata.py`, neues Werkzeug + 5 Unit-Tests):
+      Datei `world/players/data/e406b8b1-8dfa-4ef9-8fac-ef69ffcfde5b.dat` (UUID `SuperAnii` aus `usercache.json`,
+      mtime 11.12. 19:21 = letzte Verbindung) auf pils (`docker exec aibrain-mc cat …`, nur lesend).
+      **Konsistenzbeweis:** die Datei-Position ist `652.70/32.00/-492.50` — exakt die Position, die am 11.12. 19:30
+      in F-045 dokumentiert wurde; Health 20, Food 20, SelectedSlot 0. Es ist also der richtige Spieler/Stand.
+      **Bestand (Summe je Item, 23 Slots, 217 Items):** 78 `cobblestone`, 55 `dirt`, 34 `mud`, 15 `diorite`, 6 `stick`,
+      4 `gravel`, 4 `oak_sapling`, 3 `cocoa_beans`, 3 `stone`, 2 `granite`, 2 `moss_carpet` und je 1
+      `bucket`, `crafting_table`, `flint`, `flint_and_steel`, `jungle_planks`, `mangrove_roots`, `muddy_mangrove_roots`,
+      `torch`, `wooden_hoe` (Schaden 14), `wooden_pickaxe` (**Schaden 57**), `wooden_sword`.
+      **Nicht vorhanden: `iron_ingot` 0, `raw_iron` 0, `coal` 0, `water_bucket` 0, `stone_pickaxe` 0, `wheat_seeds` 0.**
+      **Folgen (gemessen, nicht geschätzt):**
+      (a) Die Holzspitzhacke hat **2 Nutzungen** übrig (59 − 57) — der geplante Abstieg `650/30` → y−54 (85 Blöcke) plus
+      50 Grabblöcke im Stollen ist damit unmöglich; BAUKASTEN §4 muss vor dem ersten `/mine` ein neues Werkzeug setzen.
+      (b) **Lösung ohne Eisen:** `stone_pickaxe` = 3 `cobblestone` + 2 `stick` (Mod-Rezept belegt,
+      `ConnectorClient.java:1007`, Slots 0/1/2 Cobblestone, 4/7 Stick) — Material ist 78×/6× da, und eine
+      `crafting_table` liegt in Slot 29 **im Inventar** (Tisch in der Welt: `675/64/-493` *Test passed*, `673/62/-488`
+      dagegen **weg**, *Test failed*). Der Client kann sich also selbst helfen: Tisch setzen → `/use` → `/craft`.
+      (c) F-056 ist damit entschieden: 0 Eisen ⇒ der 30-Eisen-Weg (10 Eimer) ist **tot**; der Nischen-Guss mit
+      **einem** Eimer bleibt der einzige Weg. Der Eimer ist **leer** (`bucket`), Wasser zum Füllen steht bereit
+      (`672/62/-493 water[level=0]` → *Test passed*, 01:58).
+      (d) F-033/F-041 (Diorite-Flicken) sind mit 15 `diorite` + 1 `jungle_planks` nicht in Holz zu ersetzen — Holz fehlt.
+      **Auftrag:** erster Schritt des nächsten Client-Laufs ist `stone_pickaxe` craften (nicht graben); danach Abstieg wie
+      in F-052 00:22/00:38 vermessen. **Beweis:** RCON `data get entity SuperAnii Inventory` zeigt
+      `stone_pickaxe: 1` **und** `wooden_pickaxe` unverändert — erst dann Häkchen.
+      Quelle: Nachtbau 12.12. 01:58.
 
 - [ ] **F-051** (P1) **Die Tiefenseen mit ≥10 Lavaquellen sind vollständig von Stein umschlossen — ohne gegrabenen Zugang gibt es keinen Standplatz, also keinen Guss.**
       Befund 11.12. 22:36 (RCON): `lava_sources.py` meldet für Pool `638…642 / y−58…−57 / z−494…−490`

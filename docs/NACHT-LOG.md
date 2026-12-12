@@ -1924,3 +1924,37 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Offen bleibt:** F-048 (P0, Mensch), F-056/F-050/F-051/F-052/F-045/F-046/F-047 (Portal-Kette), F-017/F-016 (Betriebsruhe), F-014 (Bett).
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link —
   `aibrain-client-account.path` startet den Dienst danach selbst.
+
+## 01:45–02:05 — kein Client (F-048 P0); Inventar erstmals offline aus dem Server-Save gelesen (F-058)
+- **Gate:** `LOCK OK host=htpc pid=4188617` (Task-PID 4188618), allein im Repo; `git pull --rebase` → „Already up to date."
+- **Live-Lage, ehrlich (echte Läufe 01:46):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl -m 5 :18799/state` → leer (kein Prozess);
+  RCON `list` → **0 Spieler**, `difficulty` → Peaceful, `execute if block 677 64 -488 minecraft:jungle_door` → *Test passed*.
+  ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`; keine `bauabnahme`/`task_review`, **kein Häkchen** an BAUKASTEN-Punkten.
+- **Stolperstein notiert:** der erste RCON-Aufruf scheiterte mit `RCON authentication failed`, weil das Secrets-Env in
+  dieser Shell nicht gesetzt war (Default-Passwort) — mit `set -a; . ~/.secrets/aibrain-mc.env; set +a` sofort grün.
+  Als Regel in LEARNINGS ergänzt.
+- **Statt Leerlauf: die offene Frage aus F-056 („Eisen-Vorrat unlesbar") beantwortet** — neues Werkzeug
+  `scripts/playerdata.py` (liest gzip-NBT aus `world/players/data/<uuid>.dat`, nur lesend; Positions-/Health-/Slot-/
+  Schaden-Ausgabe, `--json`; 5 Unit-Tests grün, `check.sh --quick` → `[check] OK`). Datei vom Server geholt per
+  `ssh pils 'docker exec aibrain-mc cat /data/world/players/data/e406b8b1-…dat'` (UUID `SuperAnii` aus `usercache.json`,
+  mtime 11.12. 19:21 = letzte Verbindung).
+- **Konsistenzbeweis:** Datei-Position `652.70/32.00/-492.50` = exakt die am 19:30 (F-045) dokumentierte Position,
+  Health 20, Food 20. Es ist also der richtige Spieler/Stand.
+- **Bestand (23 Slots, 217 Items):** 78 `cobblestone`, 55 `dirt`, 34 `mud`, 15 `diorite`, 6 `stick`, 4 `gravel`,
+  4 `oak_sapling`, 3 `cocoa_beans`, 3 `stone`, 2 `granite`, 2 `moss_carpet`; je 1 `bucket`, `crafting_table`, `flint`,
+  `flint_and_steel`, `jungle_planks`, `mangrove_roots`, `muddy_mangrove_roots`, `torch`, `wooden_hoe` (14),
+  **`wooden_pickaxe` (57 von 59)**, `wooden_sword`. **0** `iron_ingot`, `raw_iron`, `coal`, `water_bucket`,
+  `stone_pickaxe`, `wheat_seeds`.
+- **Neuer Befund F-058 (P1):** die Holzspitzhacke hat **2 Nutzungen** übrig — der geplante 85-Block-Abstieg zum
+  Tiefensee wäre nach 2 Blöcken vorbei. Ersatz ist **ohne Eisen** machbar: `stone_pickaxe` = 3 `cobblestone` + 2 `stick`
+  (Mod-Rezept `ConnectorClient.java:1007`), Material 78×/6× vorhanden, `crafting_table` liegt in Slot 29 im Inventar
+  (Tisch in der Welt: `675/64/-493` *passed*, `673/62/-488` **weg**). Erster Schritt des Client-Laufs ist deshalb
+  **craften, nicht graben**. In OFFEN.md + BAUKASTEN §4 eingetragen.
+- **F-056 entschieden:** 0 Eisen ⇒ der 30-Eisen-Weg (10 Eimer) ist tot; der Nischen-Guss mit **einem** Eimer bleibt der
+  einzige Weg. Eimer ist leer, Wasser zum Füllen steht (`672/62/-493 water[level=0]` → *Test passed*, 01:58).
+- **F-057 ergänzt:** 0 `wheat_seeds` im Inventar — die 3 Graszellen brauchen erst neue Samen aus `short_grass`.
+- **Ehrlich offen:** F-048 (P0, Mensch), F-058 (neu), F-057, F-056/F-050/F-051/F-052/F-045/F-046/F-047 (Portal-Kette),
+  F-017/F-016 (Betriebsruhe), F-014 (Bett). Kein Baufortschritt in diesem Lauf — der Client fehlt.
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link —
+  `aibrain-client-account.path` startet den Dienst selbst; danach **zuerst** Steinspitzhacke craften (F-058).

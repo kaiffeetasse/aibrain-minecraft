@@ -2055,3 +2055,16 @@ Ein Beet-Beweis „24 von 24 Weizen" prüfte eine vom Skript erzeugte Zellenlist
 sind es real 20 Weizen, drei Zellen sind Luft über `grass_block` (nie Farmland), eine trägt eine Ranke. Regel: vor
 jedem „x von y"-Häkchen ein Raster über den *tatsächlichen* Baubereich legen (x/z-Bereich ±1 Zelle) und die
 Soll-Zellen aus dem Raster ableiten, nicht aus der Pflanzliste.
+
+## 2026-12-12 · Ohne Client ist das Server-Save die Inventar-Wahrheit — nicht `data get entity`
+RCON `data get entity SuperAnii Inventory` → „No entity was found", solange der Spieler offline ist; das heißt
+**nichts** über den Bestand. Der Server schreibt das Inventar beim Verlassen nach
+`world/players/data/<uuid>.dat` (gzip-NBT, UUID aus `usercache.json`), erreichbar über
+`ssh pils 'docker exec aibrain-mc cat /data/world/players/data/<uuid>.dat'`. Regel: offline zuerst
+`python3 scripts/playerdata.py --file <dat>` (Position + Slots + Schaden), und die Datei gegen eine bekannte
+Position aus dem Log prüfen (Treffer = es ist der richtige Spieler/Stand); Werkzeug-**Schaden** mitlesen, denn
+„Werkzeug vorhanden" ≠ „Werkzeug benutzbar".
+Zweite Regel: `scripts/rcon.py` liest die Zugangsdaten **nur aus der Umgebung** — ohne
+`set -a; . ~/.secrets/aibrain-mc.env; set +a` kommt `RCON authentication failed` (Default-Passwort), obwohl die
+Route offen ist; das sieht wie ein Netzproblem aus, ist aber ein Env-Problem.
+

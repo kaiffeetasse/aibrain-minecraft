@@ -206,6 +206,10 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
 
 ## 4. Nether-Portal (10 Obsidian + Feuerzeug)
 Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette blockiert, also erlaubt):
+
+> **Vor dem ersten `/mine` (F-058, 12.12. 01:58):** das einzige Werkzeug ist `wooden_pickaxe` mit **Schaden 57/59**,
+> also 2 Nutzungen. Material für Ersatz liegt bereit (78 `cobblestone`, 6 `stick`, `crafting_table` im Inventar):
+> erst `tisch setzen → /use → /craft?item=minecraft:stone_pickaxe`, RCON `Inventory` prüfen — dann graben.
 - [x] Eisen finden, 3+ Eisen + Kohle
       **08:07 belegt:** Treppenschacht + Tunnel von der Oberfläche `663/64/-476` bis `663/57/-483`
       (7 Stufen) und weiter südlich bis `663/57/-491`, alles per `/mine` (2–3 hoch), RCON-Gegenprobe
