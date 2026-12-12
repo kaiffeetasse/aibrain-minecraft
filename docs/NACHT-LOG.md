@@ -3071,7 +3071,7 @@ F-057, F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.
 
 **Client (F-048, P0):** `/state` + `/inventory` :18799 → **Exit 7** (kein Prozess), `aibrain-client.service` **failed / Exit 3**,
 `mc_token.py --check` → **ABGELAUFEN (401); refresh_token: NEIN**. Code-Wächter `mclogin-watch` **active** (F-097), Code
-`BBLXUFVC` (bis ~22:47) — **kein Block gesetzt**, keine Bauabnahme/Review, kein Häkchen in BAUKASTEN.
+`BBLXUFVC` (bis ~22:47); Rotation live weiter belegt: 22:47:56 **neuer Code `9S42ZXBG`, `attempt: 3`** (der Wächter aus F-097 arbeitet, ein abgelaufener Code liegt also nie länger als 15 min in der Datei) — **kein Block gesetzt**, keine Bauabnahme/Review, kein Häkchen in BAUKASTEN.
 
 **F-099 (P1, Fix + Trockenlauf, Live-Beweis offen):** `portal_dig --execute` bricht bei zu wenig Werkzeug mit Exit 5 ab
 („erst 2× stone_pickaxe craften", F-098) — aber nichts hat sie gecraftet; der Morgenlauf wäre dort stehengeblieben. Neu
