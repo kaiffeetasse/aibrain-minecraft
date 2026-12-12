@@ -40,6 +40,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-084** (P2) **Das Zellen-Budget von `task_review.py --rcon` war nur eine Meldung: lag der Baukörper allein über dem Budget, lief der Lauf mit Umkreis 0 und mehr Zellen als erlaubt weiter und behauptete trotzdem „Budget 600".**
+      Befund 12.12. 16:16 (echter Lauf, Client aus): `python3 scripts/task_review.py --box 674 63 -494 680 67 -488 --rcon`
+      (Budget-Default 600) → Zeile „Hinweis: Umkreis auf 0 reduziert (RCON, Budget 600 Zellen)", direkt danach
+      `RCON-Raster 7×13×7 = 637 Zellen` — die 600 waren also überschritten, die Meldung sagte das Gegenteil.
+      Ursache: `for candidate in range(wanted, -1, -1)` endet bei 0 und liest dann trotzdem; ein `pad < 0` gibt es nicht,
+      der Überlauf wurde nirgends genannt (Klasse von F-083: Budget ohne Deckung, eine Ebene tiefer).
+      **Fix 12.12. 16:26:** neu `plan_raster(...)` → `(pad, w, h, d, cells, over_budget)`; passt der Baukörper allein nicht,
+      kommt statt des Reduktions-Hinweises „**Budget überschritten:** der Baukörper allein ist N Zellen groß (Budget M) —
+      kleiner als Umkreis 0 geht nicht, es wird trotzdem gelesen. Wer das Budget halten will, setzt `--max-cells N` oder
+      verkleinert die Box." Das JSON trägt jetzt `cells`, `budget_exceeded`, `radius_wanted`; die Kopfzeile markiert
+      „Budget überschritten". Zeitschätzung von 0,33 auf **0,5 s/Zelle** korrigiert (gemessen 0,33 / 0,44 / 0,49 in drei Läufen).
+      **Belege:** `python3 -m unittest test_task_review -v` → **Ran 5 tests … OK** (637 > 600 wird gemeldet statt behauptet;
+      pad 2 bei Budget 2000; Mod-Pfad behält Radius 10; Cap 16; `pad` nie negativ); echter Lauf
+      `--box 677 64 -493 677 64 -493 --rcon --max-cells 50` → „Umkreis auf 0 reduziert (Budget 50)", `1×9×1 = 9 Zellen`,
+      JSON `"cells": 9, "budget_exceeded": false, "radius_used": 0, "radius_wanted": 10`, **Exit 1** (1-Zellen-Box,
+      erwartungsgemäß Mängel); `./scripts/check.sh --quick` → `[check] OK`.
+      **Ehrlich:** nur Werkzeug + Test, **kein Block gesetzt**. Quelle: Nachtbau 12.12. 16:28.
+
 - [x] **F-083** (P1) **Die Pflicht-Review am Ende jeder Aufgabe war ohne Client unmöglich (`task_review.py` las Bau *und* Umgebung nur über `/box`) — jetzt liest `--rcon` beides über RCON, mit Zellen-Budget und ehrlicher Umkreis-Reduktion.**
       Befund 12.12. 15:47 (echter Lauf, Client aus): `python3 scripts/task_review.py --box …` endet mit
       **exit 3** („Review NICHT durchgeführt") — dieselbe Klasse wie F-055/F-073, nur eine Stufe später: die

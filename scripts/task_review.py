@@ -34,6 +34,11 @@ BUILT = ("planks", "cobblestone", "stone_bricks", "glass", "glass_pane", "bricks
 FURNITURE = ("crafting_table", "chest", "trapped_chest", "barrel", "furnace",
              "blast_furnace", "smoker", "anvil", "bookshelf")
 MAX_CELLS = 48
+# Gemessen 12.12. über RCON/Tailnet: 0,33 s je Luftzelle (F-083), 0,44 s im
+# Haus-Raster, 0,49 s im Voll-Review (637 + 245 Zellen in 7 m 12 s) — Schätzung
+# nimmt den oberen Wert, damit die Zeitangabe nicht zu optimistisch ist (F-084).
+COST_SECONDS = 0.5
+
 
 
 def box(url: str, x0: int, y0: int, z0: int, w: int, h: int, d: int) -> dict:
@@ -138,6 +143,28 @@ def run_structure(box_args: list[int], conn: dict | None = None) -> dict:
         ]}
 
 
+def plan_raster(x1: int, z1: int, x2: int, z2: int, ry: int, ry2: int,
+                radius: int, budget: int | None) -> tuple[int, int, int, int, int, bool]:
+    """Umkreis so wählen, dass das Umgebungs-Raster ins Zellen-Budget passt.
+
+    Gibt (pad, w, h, d, cells, over_budget) zurück. Passt der Baukörper allein
+    schon nicht ins Budget, gibt es kein pad < 0 — dann wird pad=0 genommen und
+    over_budget=True gemeldet, damit der Bericht die Zahl nennt, statt ein
+    Budget zu behaupten, das nicht gehalten wird (F-084). budget=None ist der
+    Mod-Pfad ohne Zellenkosten (dort gilt immer der gewünschte Radius).
+    """
+    wanted = max(0, min(radius, 16))
+    h = ry2 - ry + 1
+    for candidate in range(wanted, -1, -1):
+        w = min(MAX_CELLS, (x2 - x1 + 1) + 2 * candidate)
+        d = min(MAX_CELLS, (z2 - z1 + 1) + 2 * candidate)
+        if budget is None or w * d * h <= budget:
+            return candidate, w, h, d, w * d * h, False
+    w = min(MAX_CELLS, x2 - x1 + 1)
+    d = min(MAX_CELLS, z2 - z1 + 1)
+    return 0, w, h, d, w * d * h, True
+
+
 def open_findings(path: str, box_args: list[int]) -> list[str]:
     """Offene Einträge aus docs/OFFEN.md, deren Koordinaten im geprüften Bereich liegen."""
     if not os.path.exists(path):
@@ -196,22 +223,20 @@ def main() -> int:
 
     ry, ry2 = y1 - 2, min(y1 + 14, y2 + 6)
     wanted = max(0, min(args.radius, 16))
-    pad, rw, rd = wanted, 0, 0
-    for candidate in range(wanted, -1, -1):
-        pad = candidate
-        rw = min(MAX_CELLS, (x2 - x1 + 1) + 2 * pad)
-        rd = min(MAX_CELLS, (z2 - z1 + 1) + 2 * pad)
-        if not conn or rw * rd * (ry2 - ry + 1) <= args.max_cells:
-            break
-    if pad < wanted:
+    pad, rw, rh, rd, cells, over_budget = plan_raster(
+        x1, z1, x2, z2, ry, ry2, args.radius, args.max_cells if conn else None)
+    if over_budget:
+        print(f"Budget überschritten: der Baukörper allein ist {cells} Zellen groß (Budget {args.max_cells}) — "
+              f"kleiner als Umkreis 0 geht nicht, es wird trotzdem gelesen. Wer das Budget halten will, "
+              f"setzt --max-cells {cells} oder verkleinert die Box.", file=sys.stderr)
+    elif pad < wanted:
         print(f"Hinweis: Umkreis auf {pad} reduziert (RCON, Budget {args.max_cells} Zellen) — "
-              f"weiter weg liegende Blöcke sind NICHT geprüft.")
+              f"weiter weg liegende Blöcke sind NICHT geprüft.", file=sys.stderr)
     rx, rz = x1 - pad, z1 - pad
-    cells = rw * rd * (ry2 - ry + 1)
     if conn:
-        print(f"RCON-Raster {rw}×{ry2 - ry + 1}×{rd} = {cells} Zellen ≈ {cells * 0.33 / 60:.0f} min …",
+        print(f"RCON-Raster {rw}×{rh}×{rd} = {cells} Zellen ≈ {cells * COST_SECONDS / 60:.0f} min …",
               file=sys.stderr)
-    data, unknown = load_environment(rx, ry, rz, rw, ry2 - ry + 1, rd, conn, args.url)
+    data, unknown = load_environment(rx, ry, rz, rw, rh, rd, conn, args.url)
     grid = Grid(data)
 
     environment = review_environment(grid)
@@ -225,11 +250,13 @@ def main() -> int:
             "box": [x1, y1, z1, x2, y2, z2], "ok": ok,
             "structure": structure["results"], "environment": environment,
             "furniture_outside": outdoor_furniture,
-            "unknown": unknown, "radius_used": pad,
+            "unknown": unknown, "radius_used": pad, "radius_wanted": wanted,
+            "cells": cells, "budget_exceeded": over_budget,
             "open_findings": findings,
         }, ensure_ascii=False, indent=2))
     else:
-        print(f"Task-Review {x1}/{y1}/{z1} … {x2}/{y2}/{z2} (Umkreis {pad})")
+        print(f"Task-Review {x1}/{y1}/{z1} … {x2}/{y2}/{z2} (Umkreis {pad}"
+              f"{', Budget überschritten' if over_budget else ''})")
         print("  Bau:")
         for result in structure["results"]:
             print(f"    {'ok  ' if result['ok'] else 'FEHL'} {result['rule']}: {result['detail']}")
