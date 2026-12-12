@@ -40,7 +40,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-074** (P1) **Das Bett im Dorf ist jetzt namentlich belegt (`572/77/15` + `573/77/15`) — aber es steht 11 Blöcke über dem Routenende: die gemessene Route endet bei `576/0` auf Geh-Level y65, das Dorf hat dort Boden bei y71/72 und Boden im Haus `acacia_planks` y76.**
+- [x] **F-074** (P1) **Das Bett im Dorf ist jetzt namentlich belegt (`572/77/15` + `573/77/15`) — aber es steht 11 Blöcke über dem Routenende: die gemessene Route endet bei `576/0` auf Geh-Level y65, das Dorf hat dort Boden bei y71/72 und Boden im Haus `acacia_planks` y76.**
       Befund 12.12. 14:20–14:30 (RCON, Client aus — F-048; neues Werkzeug `scripts/bed_hunt.py`, nur lesend):
       Grob-Raster mit dem Block-Tag `#minecraft:beds` über x552…596 / y75…80 / z−56…24 (Schritt 2, 2.829 Befehle,
       `--forceload`, danach `forceload query` → „No force loaded chunks") → **0 Treffer**; Feinscan auf der
@@ -64,6 +64,37 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Auftrag:** letzte Etappe (576/0 → 572/15, ~15 Blöcke, +11 Höhe) mit einem Werkzeug messen, das Krone von Boden
       trennt (Vorschlag: `#minecraft:leaves`/`#minecraft:logs` als passierbar, Boden erst ab 2 festen Blöcken untereinander),
       danach Stufenplan; erst dann ist der Bett-Ausflug (F-063/F-064) planbar. Quelle: Nachtbau 12.12. 14:30.
+      **Erledigt 12.12. 14:44 — die letzte Etappe ist gemessen, und sie braucht keine Stufen: 4-Blöcke-Wände stehen nur auf der geraden Linie, ein Umweg über x=568 steigt in 29 Punkten stufenlos von Level 72 auf 77 (Exit 0).**
+      Werkzeug: `route_ground.py --canopy` (neu) zählt `#minecraft:leaves`/`#minecraft:logs` als durchlässig, damit ein
+      Dschungeldach nicht als Boden gelesen wird (`surface_detail()` liefert die Zahl der durchfallenen Kronenblöcke mit).
+      **1. Gerade Linie (echter Lauf, `--route 576,0;574,8;572,15 --step 1 --foot 62 --up 14 --canopy --forceload`):**
+      **16 Punkte, alle `stufe2`, Krone 0 Zellen, 2 Kanten > 1 Block → Exit 1.** Pegel je Punkt:
+      `72 72 | 76 | 77 77 77 77 | 76 | 72 73 | 77 77 77 77 77` ⇒ bei `576/1→576/2` **+4** und bei `573/10→573/11` **+4**
+      (Rohdaten `state/route-ground-village-canopy-2026-12-12.json`). Die Kante ist keine Baumkrone: `canopy=0` in allen
+      Zellen, d. h. dort steht massiver Boden/Hang, das `--up 14` liest also wirklich Gelände.
+      **2. Der Anmarsch hat dieselbe Klasse:** `576,-20 → 576,0` (21 Punkte) → `576/−20→−19` **+5**, `576/−9→−8` **−5**
+      (`state/route-ground-village-approach-canopy-2026-12-12.json`). Nord-Süd-Linien über z0…16 an acht x-Positionen
+      gemessen: `x566`, `x568`, `x588` = **0 Kanten > 1**; `x570` +2, `x572` +4, `x580` +3, `x584` +2, `x592` +3.
+      **3. Weg statt Treppe (echte Läufe, Exit 0):** `576,0 → 568,0 → 568,16 → 572,15` = **29 Punkte, 0 Löcher,
+      0 Kanten > 1, Krone 0** (Pegel `72×8, 73×7, 74 74, 75, 76, 77…` = natürliche Rampe)
+      `state/route-ground-village-detour-x568-2026-12-12.json`; Ost-Variante `576,0 → 588,0 → 588,16 → 572,15`
+      = **45 Punkte, 0 Löcher, 0 Kanten > 1, Exit 0** (`…detour-x588…json`). Damit ist **kein Block** zu setzen und
+      keine Treppe zu graben — der Westumweg ist 9 Blöcke länger als die Luftlinie, aber begehbar.
+      **Bett-Gegenprobe 14:45:** `execute if block 572 77 15 #minecraft:beds` → *Test passed*, dito `573 77 15`;
+      `572/71/0` = `grass_block` (Level 72) ⇒ Bett liegt auf dem Plateau (Level 77), Routenende passt jetzt.
+      **Ehrlich offen:** der Weg ist **nicht gegangen** (Client fehlt, F-048); das Haus am Bett hat einen Eingang, der
+      mit `route_ground` nicht prüfbar ist (Tür/Decke) — beim ersten Client-Lauf prüfen. F-063/F-064 bleiben offen.
+      Quelle: Nachtbau 12.12. 14:44.
+
+- [x] **F-076** (P2) **`test_high_relief_needs_the_up_window` war seit dem F-075-Fix rot — der Offen-Eintrag behauptete „`test_route_ground` OK", gefahren wurde der Test nie.**
+      Befund 12.12. 14:40 (echter Lauf, `git stash` + `python3 -m unittest discover -s scripts -p 'test_route_ground.py'`
+      auf dem HEAD-Stand `d871ca6`): **`Ran 12 tests … FAILED (failures=1)`**, `AssertionError: 68 != 69`.
+      Ursache: der Test setzte `world({(10,10): 68})`, erwartete aber Geh-Level **69**; `world()` baut die Blöcke
+      `N−3…N−1`, d. h. `N` **ist** das Level (alle anderen Tests lesen das so: `63 → ("ok", 63)`).
+      **Fix 14:41:** Testwert auf `world({(10,10): 69})` (Bodenblock y68 = Level 69, wie im Kommentar gemeint), Hinweis
+      im Test auf die Semantik; **`Ran 14 tests … OK`**, `./scripts/check.sh --quick` → `[check] OK`.
+      **Lehre:** ein grüner Satz über Tests ist nur mit der Zeile `Ran N tests … OK` belegbar (LEARNINGS 12.12.).
+      Quelle: Nachtbau 12.12. 14:41.
 
 - [x] **F-075** (P1) **`route_ground.py` maß nur ein 5-Block-Fenster um die Gehebene — bei Relief > 2 Blöcken meldet es Boden *im* Hügel und „Exit 0", obwohl dort eine 4-Block-Stufe steht.**
       Befund 12.12. 14:26 (F-074): `surface()` lief starr von `foot+2` nach `foot−2`; am Dorfrand (Boden y71/72,

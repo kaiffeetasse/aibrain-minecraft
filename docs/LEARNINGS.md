@@ -13,6 +13,18 @@ Der Stunden-Cronjob ergänzt diese Datei.
   allerdings **Baumkronen** als Boden (Blätter sind nicht `#minecraft:replaceable`) — Kronen-Kanten sind eine
   Obergrenze, kein belegtes Profil.
 
+## 2026-12-12 · Ein Dschungeldach ist kein Boden — und ein „Test OK"-Satz ohne `Ran N tests` ist kein Beleg
+
+- **Erkenntnis:** mit `route_ground.py --up 14` las `surface()` das Blätterdach als Geh-Level (F-074); neu zählt
+  `--canopy` `#minecraft:leaves`/`#minecraft:logs` als durchlässig und meldet, über wie vielen Zellen eine Krone
+  durchfallen wurde. Am Dorfrand war `canopy=0` in allen 16 Punkten ⇒ die +4-Kanten dort sind echter Hang, keine Krone.
+- **Regel:** Relief-Messungen immer mit `--canopy` (Kronen sind Hindernis, nicht Boden) und die Kronenzahl im Bericht
+  nennen — `0` beweist „das ist Gelände", `>0` heißt „Boden unter dem Dach gemessen". Zusätzlich: ein Satz wie
+  „Tests OK" zählt nur mit der Zeile `Ran N tests … OK`; am 12.12. war `test_high_relief_needs_the_up_window` seit dem
+  F-075-Fix rot, während der Offen-Eintrag „OK" behauptete (F-076 — Testwert 68 statt 69, `world()`-Semantik).
+- **Zusatz (Weg statt Treppe):** eine 4-Blöcke-Wand auf der Luftlinie heißt nicht „Treppe graben" — erst Nord-Süd-Linien
+  an mehreren x messen (`x566/x568/x588` = 0 Kanten), dann ist der Umweg der billigere Weg (29 statt 16 Punkte, 0 Blöcke).
+
 ## 2026-12-12 · Möbel im Dorf findet man nicht mit `locate`, sondern mit dem Block-Tag
 
 - **Erkenntnis:** `locate structure` nennt nur die Struktur, `locate biome` sagt nichts über Blöcke,

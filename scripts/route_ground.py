@@ -38,6 +38,48 @@ from block_probe import Session, probe  # noqa: E402
 from route_mask import env, parse_waypoints, unloaded_chunks, walk_points  # noqa: E402
 
 PASSABLE = "#minecraft:replaceable"
+# Baumkronen sind **kein** Boden: mit einem großen Messfenster (``--up``) liest
+# `surface()` sonst das Blätterdach als Geh-Level (F-074). ``--canopy`` lässt
+# Laub und Stämme als Hindernis *über* dem Boden durchfallen.
+CANOPY = ("#minecraft:leaves", "#minecraft:logs")
+
+
+def surface_detail(session: Session, x: int, z: int, foot: int, up: int = 2,
+                   canopy: bool = False) -> tuple[str, int | None, int]:
+    """Wie :func:`surface`, liefert zusätzlich die Zahl der Kronenblöcke.
+
+    Mit ``canopy=True`` zählen ``#minecraft:leaves``/``#minecraft:logs`` als
+    durchlässig (der Bot kann sie abbauen, sie tragen ihn nicht). Das ist die
+    einzige ehrliche Art, unter einem Dschungeldach den echten Boden zu lesen.
+    """
+    skipped = 0
+    for y in range(foot + up, foot - 3, -1):
+        wet, err = probe(session, x, y, z, "minecraft:water")
+        if err:
+            raise SystemExit(f"RCON-Fehler bei {x}/{y}/{z}: {err}")
+        if wet:
+            return "wasser", foot + 1, skipped
+        free, err = probe(session, x, y, z, PASSABLE)
+        if err:
+            raise SystemExit(f"RCON-Fehler bei {x}/{y}/{z}: {err}")
+        if not free and canopy:
+            for tag in CANOPY:
+                hit, err = probe(session, x, y, z, tag)
+                if err:
+                    raise SystemExit(f"RCON-Fehler bei {x}/{y}/{z}: {err}")
+                if hit:
+                    free = True
+                    skipped += 1
+                    break
+        if not free:                      # fester Block = Boden dieser Säule
+            # ``foot`` ist die Boden-Ebene (Block-y), nicht der Fußpunkt des Spielers:
+            # ein Block auf y62 trägt den Bot auf y63. Ein Wasserblock auf y62 wird
+            # von einer Brückenzelle ersetzt — dieselbe Oberkante.
+            level = y + 1
+            delta = level - (foot + 1)
+            kind = {0: "ok", 1: "treppe"}.get(delta, "stufe2" if delta > 1 else "tief")
+            return kind, level, skipped
+    return "loch", None, skipped          # zwei Blöcke tief nichts Festes
 
 
 def surface(session: Session, x: int, z: int, foot: int, up: int = 2) -> tuple[str, int | None]:
@@ -48,27 +90,12 @@ def surface(session: Session, x: int, z: int, foot: int, up: int = 2) -> tuple[s
     einen Block *im* Hügel als „Boden" und meldet „Exit 0", obwohl dort eine
     4-Block-Stufe steht. Wege mit Relief > 2 Blöcken brauchen ``--up``.
     """
-    for y in range(foot + up, foot - 3, -1):
-        wet, err = probe(session, x, y, z, "minecraft:water")
-        if err:
-            raise SystemExit(f"RCON-Fehler bei {x}/{y}/{z}: {err}")
-        if wet:
-            return "wasser", foot + 1
-        free, err = probe(session, x, y, z, PASSABLE)
-        if err:
-            raise SystemExit(f"RCON-Fehler bei {x}/{y}/{z}: {err}")
-        if not free:                      # fester Block = Boden dieser Säule
-            # ``foot`` ist die Boden-Ebene (Block-y), nicht der Fußpunkt des Spielers:
-            # ein Block auf y62 trägt den Bot auf y63. Ein Wasserblock auf y62 wird
-            # von einer Brückenzelle ersetzt — dieselbe Oberkante.
-            level = y + 1
-            delta = level - (foot + 1)
-            kind = {0: "ok", 1: "treppe"}.get(delta, "stufe2" if delta > 1 else "tief")
-            return kind, level
-    return "loch", None                   # zwei Blöcke tief nichts Festes
+    kind, level, _ = surface_detail(session, x, z, foot, up)
+    return kind, level
 
 
-def check(session: Session, pts: list[tuple[int, int]], foot: int, up: int = 2) -> dict:
+def check(session: Session, pts: list[tuple[int, int]], foot: int, up: int = 2,
+          canopy: bool = False) -> dict:
     dots = walk_points(pts, 1.0)
     gone = unloaded_chunks(session, [p[0] for p in dots], [p[1] for p in dots])
     if gone:
@@ -78,10 +105,14 @@ def check(session: Session, pts: list[tuple[int, int]], foot: int, up: int = 2) 
 
     cells = []
     counts: dict[str, int] = {}
+    canopy_cells = 0
     for x, z in dots:
-        kind, level = surface(session, x, z, foot, up)
+        kind, level, skipped = surface_detail(session, x, z, foot, up, canopy)
         counts[kind] = counts.get(kind, 0) + 1
-        cells.append({"x": x, "z": z, "kind": kind, "level": level, "foot": foot})
+        if skipped:
+            canopy_cells += 1
+        cells.append({"x": x, "z": z, "kind": kind, "level": level, "foot": foot,
+                      "canopy": skipped})
 
     # Absolute Höhe ist kein Mangel — nur ein Loch (nichts Festes) und ein
     # relativer Sprung > 1 blockieren den Bot.
@@ -96,7 +127,8 @@ def check(session: Session, pts: list[tuple[int, int]], foot: int, up: int = 2) 
             steps.append({"from": [a["x"], a["z"]], "to": [b["x"], b["z"]],
                           "delta": delta})
     print(f"{len(dots)} Punkte, Gehebene y{foot}: " +
-          ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+          ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) +
+          (f", Krone über {canopy_cells} Zelle(n) durchfallen" if canopy else ""))
     if holes:
         print(f"MÄNGEL: {len(holes)} Zelle(n) ohne begehbaren Boden:")
         for c in holes[:20]:
@@ -107,6 +139,7 @@ def check(session: Session, pts: list[tuple[int, int]], foot: int, up: int = 2) 
         for s in steps[:20]:
             print(f"  {s['from']} -> {s['to']}: {s['delta']:+d} Blöcke")
     return {"dots": len(dots), "foot": foot, "counts": counts, "unloaded": 0,
+            "canopy_cells": canopy_cells,
             "holes": holes, "steps": steps, "cells": cells}
 
 
@@ -120,6 +153,8 @@ def main() -> int:
     ap.add_argument("--foot", type=int, default=62, help="Gehebene (Standard 62)")
     ap.add_argument("--up", type=int, default=2,
                     help="Fensterhöhe über der Gehebene (Standard 2; für Wege mit Relief > 2 nötig)")
+    ap.add_argument("--canopy", action="store_true",
+                    help="Laub/Stämme als durchlässig zählen (Boden unter Baumkronen, F-074)")
     ap.add_argument("--forceload", action="store_true",
                     help="Fenster für die Dauer der Messung laden")
     ap.add_argument("--json")
@@ -145,7 +180,7 @@ def main() -> int:
                       max(p[0] for p in pts) + pad, max(p[1] for p in pts) + pad)
             print(session.cmd(f"forceload add {window[0]} {window[1]} "
                               f"{window[2]} {window[3]}").strip())
-        data = check(session, pts, args.foot, args.up)
+        data = check(session, pts, args.foot, args.up, args.canopy)
         if args.json:
             with open(args.json, "w", encoding="utf-8") as fh:
                 json.dump(data, fh, indent=1)

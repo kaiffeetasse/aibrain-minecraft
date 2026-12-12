@@ -1,0 +1,164 @@
+{
+ "dots": 16,
+ "foot": 62,
+ "counts": {
+  "stufe2": 16
+ },
+ "unloaded": 0,
+ "canopy_cells": 0,
+ "holes": [],
+ "steps": [
+  {
+   "from": [
+    576,
+    1
+   ],
+   "to": [
+    576,
+    2
+   ],
+   "delta": 4
+  },
+  {
+   "from": [
+    573,
+    10
+   ],
+   "to": [
+    573,
+    11
+   ],
+   "delta": 4
+  }
+ ],
+ "cells": [
+  {
+   "x": 576,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 576,
+   "z": 1,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 576,
+   "z": 2,
+   "kind": "stufe2",
+   "level": 76,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 575,
+   "z": 3,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 575,
+   "z": 4,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 575,
+   "z": 5,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 574,
+   "z": 6,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 574,
+   "z": 7,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 574,
+   "z": 8,
+   "kind": "stufe2",
+   "level": 76,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 574,
+   "z": 9,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 573,
+   "z": 10,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 573,
+   "z": 11,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 573,
+   "z": 12,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 573,
+   "z": 13,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 572,
+   "z": 14,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 572,
+   "z": 15,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  }
+ ]
+}

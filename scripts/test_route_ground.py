@@ -15,11 +15,12 @@ import route_ground  # noqa: E402
 class FakeSession:
     """Eine Zelle ist entweder Luft, ersetzbar, Wasser oder fester Boden."""
 
-    def __init__(self, solid=(), free=(), wet=(), loaded=True):
+    def __init__(self, solid=(), free=(), wet=(), loaded=True, canopy=()):
         self.solid = set(solid)
         self.free = set(free)
         self.wet = set(wet)
         self.loaded = loaded
+        self.canopy = set(canopy)
         self.commands = []
 
     def cmd(self, command: str) -> str:
@@ -37,22 +38,24 @@ class FakeSession:
         if block == "minecraft:water":
             return hit if (x, y, z) in self.wet else ""
         if block == "#minecraft:replaceable":
-            if (x, y, z) in self.solid or (x, y, z) in self.wet:
+            if (x, y, z) in self.solid or (x, y, z) in self.wet or (x, y, z) in self.canopy:
                 return ""
             return hit
+        if block in ("#minecraft:leaves", "#minecraft:logs"):
+            return hit if (x, y, z) in self.canopy else ""
         return ""
 
     def close(self):
         pass
 
 
-def world(heights: dict[tuple[int, int], int], wet=()) -> FakeSession:
+def world(heights: dict[tuple[int, int], int], wet=(), canopy=()) -> FakeSession:
     """``heights`` = Oberkante je Säule; alles darunter ist fest."""
     solid = set()
     for (x, z), top in heights.items():
         for y in range(top - 3, top):
             solid.add((x, y, z))
-    return FakeSession(solid=solid, wet=set(wet))
+    return FakeSession(solid=solid, wet=set(wet), canopy=set(canopy))
 
 
 class SurfaceTest(unittest.TestCase):
@@ -84,6 +87,21 @@ class SurfaceTest(unittest.TestCase):
     def test_water_cell_counts_as_bridge_level(self):
         session = world({(10, 10): 61}, wet={(10, 62, 10)})
         self.assertEqual(route_ground.surface(session, 10, 10, 62), ("wasser", 63))
+
+    def test_canopy_is_not_ground(self):
+        # Dschungeldach y68…70 über echtem Boden y62 (Oberkante 63), Messfenster --up 8.
+        leaves = {(10, 68, 10), (10, 69, 10), (10, 70, 10)}
+        session = world({(10, 10): 63}, canopy=leaves)
+        # Ohne --canopy liest das Dach als „Boden" → Phantom-Stufe 71.
+        self.assertEqual(route_ground.surface(session, 10, 10, 62, up=8), ("stufe2", 71))
+        kind, level, skipped = route_ground.surface_detail(session, 10, 10, 62, up=8, canopy=True)
+        self.assertEqual((kind, level), ("ok", 63))
+        self.assertEqual(skipped, 3)
+
+    def test_trunk_cell_is_not_ground_either(self):
+        session = world({(10, 10): 63}, canopy={(10, 70, 10)})   # Stamm über dem Boden
+        self.assertEqual(route_ground.surface_detail(session, 10, 10, 62, up=8, canopy=True),
+                         ("ok", 63, 1))
 
 
 class CheckTest(unittest.TestCase):
@@ -123,9 +141,12 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(data["unloaded"], 1)
 
     def test_high_relief_needs_the_up_window(self):
-        # F-075: Boden bei y68 (= Geh-Level 69) liegt 6 Blöcke über der Gehebene.
-        # Das Standardfenster (foot+2) sieht ihn nicht und meldet „loch" bzw. Boden im Hügel.
-        session = world({(10, 10): 68})
+        # F-075: Bodenblock y68 (= Geh-Level 69) liegt 6 Blöcke über der Gehebene.
+        # Das Standardfenster (foot+2) sieht ihn nicht und meldet „loch".
+        # Achtung: ``world({..: N})`` baut die Blöcke N−3…N−1, d. h. N **ist** das
+        # Geh-Level. Der alte Testwert 68 erwartete Level 69 — er war seit dem
+        # F-075-Fix rot (12.12. 14:40 gemessen, LEARNINGS).
+        session = world({(10, 10): 69})
         kind, level = route_ground.surface(session, 10, 10, 62)
         self.assertEqual((kind, level), ("loch", None))
         kind, level = route_ground.surface(session, 10, 10, 62, 8)

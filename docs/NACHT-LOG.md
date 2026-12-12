@@ -2420,3 +2420,30 @@ danach startet `aibrain-client-account.path` den Dienst selbst.
 
 **Offen (F-074):** letzte Etappe 576/0 → 572/15 (≈15 Blöcke, +11 Höhe) mit einem kronenfesten Werkzeug messen,
 dann Stufenplan; erst danach ist der Bett-Ausflug (F-063/F-064) planbar. Kein Block gesetzt.
+
+## 14:35–14:50 Lauf: Client weiter tot (F-048) — Bett-Etappe gemessen: **keine Treppe nötig, Umweg über x=568 ist begehbar (Exit 0)**
+
+**Blocker unverändert (P0, F-048):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+`systemctl show aibrain-client` → `failed`/Exit 3/`NRestarts=0`; `/state` + `/inventory` :18799 → Exit 7;
+RCON `list` → 0 Spieler, `difficulty` → Peaceful. Kein Bauen, kein Häkchen an BAUKASTEN-Punkten.
+Einmaliger Fix bleibt `python3 scripts/ms_login.py` (Device-Code), danach startet `aibrain-client-account.path` selbst.
+
+**F-074 erledigt (RCON, echter Lauf, nichts gebaut):**
+- **Neue Fähigkeit `route_ground.py --canopy`** (Krone ≠ Boden): `#minecraft:leaves`/`#minecraft:logs` fallen durch,
+  `surface_detail()` liefert die Zahl der Kronenblöcke; 2 neue Unit-Tests (Dach → ohne Flag „stufe2", mit Flag „ok";
+  Stammzelle), `Ran 14 tests … OK`, `check.sh --quick` → `[check] OK`.
+- **Gerade Linie `576,0 → 574,8 → 572,15`** (16 Punkte, `--up 14 --canopy`): **2 Kanten +4** (`576/1→2`, `573/10→11`),
+  **Krone 0 Zellen** ⇒ das ist echter Hang, keine Baumkrone. Pegel `72 72 76 77 77 77 77 76 72 73 77 77 77 77 77`.
+- **Anmarsch `576,−20 → 576,0`:** +5 bei `576/−20→−19`, −5 bei `576/−9→−8` — dieselbe Fehlerklasse.
+- **Lösung ist ein Weg, keine Treppe:** Nord-Süd-Linien an 8 x-Positionen → `x566`, `x568`, `x588` = **0 Kanten > 1**;
+  `576,0 → 568,0 → 568,16 → 572,15` = **29 Punkte, 0 Löcher, 0 Kanten > 1, Exit 0** (natürliche Rampe 72→77);
+  Ost `576,0 → 588,0 → 588,16 → 572,15` = 45 Punkte, ebenfalls Exit 0.
+- **Bett-Gegenprobe:** `execute if block 572 77 15 #minecraft:beds` → *Test passed*, dito `573/77/15`; `572/71/0` =
+  `grass_block` (Level 72). Rohdaten: `state/route-ground-village-{canopy,approach,detour-x568,detour-x588}-2026-12-12.json`.
+
+**F-076 neu und erledigt:** `test_high_relief_needs_the_up_window` war seit dem F-075-Fix **rot** (`68 != 69`), obwohl
+der Offen-Eintrag „test_route_ground OK" behauptete. Testwert auf `world({(10,10): 69})` korrigiert (Semantik: `N` **ist**
+das Geh-Level), LEARNINGS-Regel „Test-OK nur mit `Ran N tests`" ergänzt.
+
+**Ehrlich offen:** der Weg ist **nicht gegangen** (Client fehlt), Hauseingang am Bett ungeprüft, F-063/F-064 bleiben offen.
+Kein Block gesetzt.

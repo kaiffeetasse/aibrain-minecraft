@@ -1,0 +1,245 @@
+{
+ "dots": 29,
+ "foot": 62,
+ "counts": {
+  "stufe2": 29
+ },
+ "unloaded": 0,
+ "canopy_cells": 0,
+ "holes": [],
+ "steps": [],
+ "cells": [
+  {
+   "x": 576,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 575,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 574,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 573,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 572,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 72,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 571,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 570,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 569,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 0,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 1,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 2,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 3,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 4,
+   "kind": "stufe2",
+   "level": 73,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 5,
+   "kind": "stufe2",
+   "level": 74,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 6,
+   "kind": "stufe2",
+   "level": 74,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 7,
+   "kind": "stufe2",
+   "level": 75,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 8,
+   "kind": "stufe2",
+   "level": 76,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 9,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 10,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 11,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 12,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 13,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 14,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 15,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 568,
+   "z": 16,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 569,
+   "z": 16,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 570,
+   "z": 16,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 571,
+   "z": 15,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  },
+  {
+   "x": 572,
+   "z": 15,
+   "kind": "stufe2",
+   "level": 77,
+   "foot": 62,
+   "canopy": 0
+  }
+ ]
+}

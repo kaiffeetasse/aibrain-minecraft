@@ -186,6 +186,14 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       Die 725-Punkte-Route endet bei `576/0` mit **level 65**, am selben Punkt ist y74…78 aber Luft — Boden y71/72
       ⇒ das Dorf liegt **7–11 Blöcke höher** als das Routenende, und die letzte Etappe (576/0 → 572/15) hat
       +5/−5/+4/+4-Kanten (`route_ground.py --up 14`, Exit 1). Der Weg ist also **nicht** bis zum Bett gemessen.
+      **12.12. 14:44 FERTIG gemessen (F-074) — die letzte Etappe braucht keine Treppe, nur einen Umweg:**
+      mit dem neuen `route_ground.py --canopy` (Krone ≠ Boden) ist die gerade Linie `576,0 → 574,8 → 572,15`
+      **2× +4** (`576/1→2`, `573/10→11`, Krone in 0 Zellen = echter Hang), aber Nord-Süd-Linien an acht x-Positionen
+      zeigen `x566`, `x568`, `x588` mit **0 Kanten > 1**. Begehbarer Weg (echte Läufe, Exit 0, nichts gebaut):
+      **`576,0 → 568,0 → 568,16 → 572,15` = 29 Punkte, 0 Löcher, 0 Kanten > 1** (Pegel 72 → 73 → 74 → 75 → 76 → 77,
+      natürliche Rampe), Ost-Variante über `588` = 45 Punkte, ebenfalls Exit 0. Bett-Gegenprobe 14:45:
+      `execute if block 572 77 15 #minecraft:beds` → *Test passed*. **Offen bleibt nur das Gehen selbst** (Client fehlt,
+      F-048) und der Hauseingang am Bett (per `route_ground` nicht prüfbar).
 
 - Beweis: `execute if block <x> <y> <z> minecraft:jungle_planks` an 4 Ecken → passed (Haus ist
       Dschungelholz, Eichenholz ist hier nicht in Reichweite; Tür bleibt `minecraft:oak_door`, craftbar);
