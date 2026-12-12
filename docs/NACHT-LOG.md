@@ -2874,3 +2874,29 @@ Tests `test_portal_site` **Ran 31 … OK** (3 neue), volle Suite **Ran 297 … O
 **Ehrlich:** kein Block gesetzt, keine BAUORDNUNG/`task_review`-Abnahme (ohne Client nichts gebaut — die Abnahme braucht ein Gebäude).
 **Offen:** F-048/F-053 (Token, Mensch), **F-092 + F-088** (Guss/Wasserportabilität nur im Spiel belegbar), F-063/F-064 (Bett + Weg,
 13 Brücken), F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-046, F-014/F-009/F-010.
+
+## 20:45–20:52 — Nachtbau-Lauf: Client weiter aus (Token), frischer Login-Code YWXCNJ42; 14/14 Gussquellen erneut belegt
+
+**Client (F-048, P0):** `/state` + `/inventory` :18799 → **Exit 7**; `systemctl show aibrain-client.service` →
+**ActiveState=failed, SubState=failed, NRestarts=0**; `mc_token.py --check` → **ABGELAUFEN: access_token wird abgelehnt (401);
+refresh_token: NEIN**; RCON `list` → „0 of a max of 10 players", `difficulty` → **Peaceful**. Kein Client ⇒ **kein Block gesetzt**.
+
+**Mensch-Aktion (eine Minute, Code läuft noch):** `https://www.microsoft.com/link` → Code **YWXCNJ42**
+(transiente Unit **`mclogin-night2045`**, PID 1858418, gestartet 20:49:41, gültig bis ≈21:04, pollt alle ~5 s;
+überlebt das Ende dieses Laufs: `journalctl --user -u mclogin-night2045`, `systemctl --user is-active mclogin-night2045`).
+Der vorige Helfer `mclogin-night20` ist um 20:33:38 mit „Device-Code abgelaufen" ausgelaufen — der Code **TG4L3Q6Z** ist tot.
+Nach Bestätigung schreibt `ms_login.py` die Account-Datei atomar, `aibrain-client-account.path` startet den Dienst selbst (kein sudo).
+
+**Gussquellen erneut nachgemessen (RCON, echter Lauf 20:50):** `python3 scripts/pour_plan.py --verify --need 14` →
+**14/14 Quelle `lava[level=0]` ok, 14/14 Deckel (y−55) fest, „Abweichungen: 0", Exit 0** (u. a. `644/−56/−490`,
+`652/−56/−490`, `643/−56/−490`, `639/−56/−493`, `639/−56/−495`, `640/−56/−496`, `642/−56/−490`). D. h. der F-090-Plan
+steht unverändert gegen die Welt; er wartet nur auf den Client (F-088/F-092 sind reine Spiel-Tests).
+
+**Stand der Mod-Seite (gelesen, nicht neu gebaut):** die F-045/F-046-Fixes sind **im Quelltext und im deployten Jar**
+(`connector/mod/src/.../ConnectorClient.java` `bucketClick`/`pourFace`/`bucketVerdict`, Commit `461e413`; Jar
+`connector/client/mods/aibrain-connector-0.1.0.jar` vom 11.12. 21:18 = Build-Artefakt 21:17). Offen bleibt dort
+**nur der Live-Beleg** (F-048), nicht die Fähigkeit.
+
+**Ehrlich:** kein Block gesetzt, keine BAUORDNUNG/`task_review`-Abnahme (ohne Client nichts gebaut), kein Häkchen gesetzt.
+**Offen:** F-048/F-053 (Token, Mensch — Code oben), **F-092 + F-088** (Guss/Wasserportabilität nur im Spiel belegbar),
+F-064 (Bett-Weg, 13 Brücken), F-063, F-057 (20 statt 24 Weizen), F-056/F-051/F-052, F-045/F-047, F-014/F-009/F-010.

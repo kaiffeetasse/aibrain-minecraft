@@ -81,6 +81,8 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       → *Test passed* **und** `execute if block <wasserzelle> minecraft:water[level=0]` → *Test passed* (Quelle steht noch =
       portable trägt). Schlägt die zweite Probe fehl, gilt `--water-mode pond` (14 Wege) und F-090 braucht neue Quellen.
       Quelle: Nachtbau 12.12. 20:16.
+      **20:50 — Vorbedingung frisch belegt:** `pour_plan.py --verify --need 14` → 14/14 Quelle `lava[level=0]`, 14/14 Deckel fest,
+      Abweichungen 0, Exit 0. Der Test wartet nur auf den Client (F-048); Code `YWXCNJ42` bis ≈21:04.
 
 - [x] **F-090** (P1) **Der Guss-Plan (14 Rahmenzellen, Stand `642/−54/−492`) enthält keine Füll- und Eimer-Rechnung: kein Schritt sagt, aus welcher Lavaquelle gefüllt wird, und mit 1 `bucket` + 1 `water_bucket` muss er 14× pendeln — F-056 rechnet noch mit „10 Eimern".**
       Befund 12.12. 19:31 (Plan-JSON + Code, kein Client — F-048): `state/portal-pour-plan-2026-12-12.json` trägt die
@@ -1197,6 +1199,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Mensch-Aktion (eine Minute):** microsoft.com/link → `CQ7G6LYL` → bestätigen; ist der Code abgelaufen, genügt derselbe Befehl.
       Statt Bauen ist der Guss-Plan gegen seinen eigenen Code geprüft und die Lücke als **F-090** (P1) eingetragen.
       Quelle: Nachtbau 12.12. 19:32.
+      **20:49 — frisches Code-Fenster, unverändert kein Client:** `/state` Exit 7, Dienst `failed/failed`, `NRestarts=0`,
+      `mc_token.py --check` → „ABGELAUFEN … 401; refresh_token: NEIN"; neuer Wartehelfer **`mclogin-night2045`**
+      (PID 1858418, 20:49:41), **Code `YWXCNJ42`**, gültig bis ≈**21:04** (`journalctl --user -u mclogin-night2045`).
+      Die Codes `JPYW4XFA`, `CQ7G6LYL`, `TG4L3Q6Z` sind abgelaufen. Quelle: Nachtbau 12.12. 20:49.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
