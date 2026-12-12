@@ -2078,3 +2078,10 @@ Route offen ist; das sieht wie ein Netzproblem aus, ist aber ein Env-Problem.
 (`650/29/-493`, Schachtfuß) und eine echte Höhle (`650/9/-493`) liegen — das Werkzeug war blind und lieferte
 lauter `solid`. Regel: jedes Flächen-/Raster-Profil einmal gegen eine **bekannt offene** Zelle prüfen (muss `air`
 melden); meldet es dort `solid`, ist der ganze Lauf ungültig. Ersatz mit Positivkontrolle: `scripts/portal_access.py`.
+
+## 2026-12-12 · Route versetzen statt Auflagen flicken — und „Luft im Plan" muss rot sein
+Ein Höhlenbefund im Grabweg ist keine Materialfrage: sieben Varianten desselben Schachts (±1/±2/±3 in x, ±1 in z)
+per RCON geprüft, sechs sind rot, eine (dx−2) hat 0 offene Auflagen — 7 Zellen-Listen kosten 2 Minuten, Cobblestone-Flicken
+kosten Graben + Material + Risiko. Regel: bevor Auflagen geschlossen werden, Nachbarvarianten derselben Route durchmessen.
+Zweite Regel: die Prüfung darf „schon offen" nicht mit „Loch" verwechseln — Luftzellen unterhalb des Startpunkts sind
+ROT (Exit 1), nur die Startebenen gelten als offen; sonst rutscht genau der Höhlenbefund durch eine grüne Meldung.

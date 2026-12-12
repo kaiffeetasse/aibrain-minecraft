@@ -50,5 +50,13 @@ class PlanTest(unittest.TestCase):
         self.assertEqual({tuple(c) for c in p["order"]} & {tuple(s) for s in p["supports"]}, set())
 
 
+class AirTest(unittest.TestCase):
+    def test_foot_air_is_expected_deep_air_is_a_hole(self):
+        expected, unexpected = pa.split_air([[648, 29, -493], [648, 30, -493], [650, 9, -493],
+                                             [649, -22, -494]])
+        self.assertEqual(len(expected), 2)
+        self.assertEqual([c[1] for c in unexpected], [9, -22])
+
+
 if __name__ == "__main__":
     unittest.main()

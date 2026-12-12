@@ -31,9 +31,15 @@ sys.path.insert(0, HERE)
 SHAFT_Y_TOP, SHAFT_Y_BOTTOM = 29, -54
 # 2x2-Spirale: je Stufe 1 Block tiefer, eine Spalte weiter im Quadrat. Ein 1-Block-
 # Zickzack in einer Spalte frisst die Auflage der Stufe 2 tiefer (Test 05:2x) — hier
-# liegt die naechste Stufe in einer *anderen* Spalte, die Auflage bleibt unberuehrt
-# (nur 1 Stufe je y, Quadrat x649..650 / z-493..-494, alles im gemessenen 3x3-Fenster).
-SHAFT_QUAD: tuple[tuple[int, int], ...] = ((650, -493), (650, -494), (649, -494), (649, -493))
+# liegt die naechste Stufe in einer *anderen* Spalte, die Auflage bleibt unberuehrt.
+#
+# F-059 (12.12. 05:30): das Quadrat x649..650 / z-493..-494 ist NICHT grabbar — 6
+# Auflagen sind Luft (Hoelle bei y9, Kammer y-16..-24). Zwei Bloecke weiter westen
+# (x647..648) ist der Abstieg gemessen sauber: 12.12. 05:40 je Variante 204 Zellen
+# per RCON geprueft, 0 Fluid, 0 offene Auflagen; die 3 Luftzellen sind der schon
+# offene Schachtfuss (648/29..30/-493, 648/29/-494), Auflage 648/28/-493 fest.
+# Uebergang alt -> neu ist offen: 648/649 auf y29/y30 sind Luft, Boden y28 fest.
+SHAFT_QUAD: tuple[tuple[int, int], ...] = ((648, -493), (648, -494), (647, -494), (647, -493))
 CORRIDOR_Z = -492
 CORRIDOR_Y: tuple[int, int] = (-54, -53)
 CORRIDOR_X: tuple[int, int] = (649, 640)
@@ -49,7 +55,6 @@ def shaft_cells() -> list[tuple[int, int, int]]:
         x, z = SHAFT_QUAD[level % 4]
         cells.append((x, y, z))
         cells.append((x, y + 1, z))
-        level += 1
     return cells
 
 
@@ -97,6 +102,19 @@ def classify(session, cell) -> str:
 
 
 NEIGHBOURS = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+
+
+def split_air(air_cells) -> tuple[list, list]:
+    """Trennt 'schon offen' (bestehender Schachtfuss) von 'Loch im Plan'.
+
+    Nur die obersten beiden Ebenen duerfen offen sein — dort steht der Bot heute
+    (`650/30/-493` war Luft, F-052) und der Anschluss zum bestehenden Schacht liegt.
+    Jede Luftzelle tiefer ist eine Hoehle, in der die Spirale keinen Boden hat (F-059).
+    """
+    expected, unexpected = [], []
+    for cell in air_cells:
+        (expected if cell[1] >= SHAFT_Y_TOP - 1 else unexpected).append(cell)
+    return expected, unexpected
 
 
 def probe(p: dict, host: str, port: int, password: str, neighbours: bool = False) -> dict:
@@ -180,8 +198,15 @@ def main() -> int:
     if not ok:
         print("ROT: Plan so nicht graben — Fluid/Auflage pruefen.")
         return 1
-    if res["air"]:
-        print(f"HINWEIS: {len(res['air'])} Zellen sind schon Luft (kein Grabaufwand).")
+    expected, unexpected = split_air(res["air"])
+    if unexpected:
+        print(f"ROT: {len(unexpected)} Grabzellen sind Luft, obwohl sie Fels sein muessten "
+              f"(Hoehle im Schacht) — Spirale versetzen oder Auflagen schliessen:")
+        for cell in unexpected[:8]:
+            print("  LOCH:", cell)
+        return 1
+    if expected:
+        print(f"HINWEIS: {len(expected)} Zellen sind schon offen (bestehender Schachtfuss y>={SHAFT_Y_TOP - 1}).")
     print("GRUEN: alle Grabzellen fest, Auflagen tragen, kein Fluid am Weg.")
     return 0
 

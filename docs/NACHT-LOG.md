@@ -2005,3 +2005,25 @@ erst diese Alternative prüfen. Kein Häkchen an BAUKASTEN-Punkten, F-050 bleibt
 - **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py`, Code auf https://www.microsoft.com/link —
   `aibrain-client-account.path` startet den Dienst selbst; danach: Steinpicke craften → `portal_access.py --probe` grün
   machen (Höhlenzellen) → 208 Zellen graben → Nische gießen.
+
+## 05:30–05:55 — kein Client (F-048 P0); Abstieg umgeroutet: Spirale x647…648 ist grün (F-059 erledigt)
+- **Gate:** `LOCK OK host=htpc pid=338866` (Task-PID 338868), allein im Repo; `git pull --rebase` → „Already up to date."
+- **Live-Lage, ehrlich (echte Läufe 05:31):** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+  `systemctl show aibrain-client` → `failed` / `ExecMainStatus=3` / `NRestarts=0`; `curl :18799/state` + `/inventory`
+  → keine Antwort; RCON `list` → **0 Spieler**. ⇒ kein `/goto`, `/mine`, `/place`, `/bucket/*`, keine `bauabnahme`,
+  **kein Häkchen** an BAUKASTEN-Punkten.
+- **F-059 gefixt, ohne einen Block zu setzen:** der 17-Luft-Befund aus dem 05:15-Lauf ist eine Höhlenfrage, keine
+  Materialfrage. Sieben Spiralschacht-Varianten (dx ±1/±2/±3, dz ±1) je per RCON geprüft (forceload, danach
+  `forceload query` leer): offene Auflagen **10 / 6 / 7 / 2 / 4 / 9 / 0** — nur **dx−2** ist sauber.
+- **Neuer Plan:** Quadrat **x647…648 / z−493…−494** statt x649…650; Gang (x→640 auf z−492, y−54/−53) und Nische
+  (x639, y−54…−50, z−493…−490) unverändert. `portal_access.py --plan --probe --neighbors` →
+  **208 Grabzellen, 98 Auflagen, 205/208 fest, 3 Luft (offener Schachtfuß 648/29..30), 0 Fluid, 0 offene Auflagen,
+  0 Fluid-Nachbarn, Exit 0**. Anschluss vom alten Fuß `650/30/-493` ist offen (x648/649 y29/y30 Luft, Boden y28 fest).
+- **Werkzeug gehärtet:** `split_air()` macht Luft **unter** dem Schachtfuß (y < 28) zu **ROT/Exit 1** — vorher war
+  jede Luftzelle nur ein Hinweis, der 17-Luft-Befund wäre durch eine grüne Meldung gerutscht. 5 Unit-Tests grün
+  (neu: `test_foot_air_is_expected_deep_air_is_a_hole`), `ruff --select F` sauber, `./scripts/check.sh --quick` → OK.
+- **Ehrlich offen:** Schacht **nicht gegraben** (Client fehlt), Grabaufwand 208 Zellen; F-048 (P0, Mensch), F-058
+  (Steinpicke vor dem ersten Hieb), F-057, F-056/F-050/F-051/F-052, F-045/F-046/F-047, F-017/F-016, F-014.
+- **Was den Morgen freimacht:** einmal `python3 scripts/ms_login.py` (Code auf https://www.microsoft.com/link) —
+  `aibrain-client-account.path` startet den Dienst selbst; danach: Steinpicke craften → `portal_access.py --probe`
+  (Exit 0) → 208 Zellen spiralförmig graben → Gang → Standtasche → Nische gießen.

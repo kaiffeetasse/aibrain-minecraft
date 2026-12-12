@@ -40,7 +40,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-059** (P1) **Der Abstieg zum Portal-Guss ist nicht durchgehend Fels: 17 von 208 Plan-Zellen sind schon Luft, 6 Auflagen fehlen — der Beleg „783/783 fest" (00:22) ist widerlegt, das Profil-Werkzeug war blind.**
+- [x] **F-059** (P1) **Der Abstieg zum Portal-Guss ist nicht durchgehend Fels: 17 von 208 Plan-Zellen sind schon Luft, 6 Auflagen fehlen — der Beleg „783/783 fest" (00:22) ist widerlegt, das Profil-Werkzeug war blind.**
       Befund 12.12. 05:30 (RCON, echte Läufe, neues Werkzeug `scripts/portal_access.py --probe`, 4 Unit-Tests):
       der Anmarsch (Schacht 2×2-Spirale x649…650 / z−493…−494 von y29 bis y−54, Gang x649→640 auf z−492,
       Nische x639 / y−54…−50 / z−493…−490) hat **208 Grabzellen** und **98 Auflagen**; geprüft: **191 fest, 17 Luft,
@@ -58,6 +58,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       oder Auflagen mit `cobblestone` schließen; die 105–110-Blöcke-Schätzung aus F-056 ist auf **208 Grabzellen** korrigiert.
       **Beweis für „erledigt":** `python3 scripts/portal_access.py --probe` → „208/208 fest, 0 Auflagen offen, 0 Fluid" (Exit 0).
       Quelle: Nachtbau 12.12. 05:30.
+      **Erledigt 12.12. 05:50 — Spirale zwei Blöcke nach Westen versetzt statt Auflagen zu flicken; der neue Abstieg ist grün gemessen.**
+      Sieben Varianten am selben Schacht (Quad x je ±1/±2/±3 und z ±1) je per RCON geprüft (echte Läufe 05:40–05:42,
+      forceload + `forceload query` → „No force loaded chunks"): offene Auflagen je Variante
+      **dx+1: 10 · dx+2: 6 · dx+3: 7 · dx−1: 2 · dz+1: 4 · dz−1: 9 · dx−2: 0** — nur `dx−2` ist frei von Höhlen.
+      Neues Quadrat **x647…648 / z−493…−494** (statt x649…650), Gang und Nische unverändert.
+      **Beweis 05:50 (echter Lauf):** `python3 scripts/portal_access.py --plan --probe --neighbors` →
+      Schacht 168 + Gang 20 + Nische 20 = **208 Grabzellen, 98 Auflagen**; RCON **205/208 fest, 3 Luft, 0 Auflagen offen,
+      0 Fluid-Nachbarn**, forceload danach leer, **Exit 0**. Die 3 Luftzellen sind der schon offene Schachtfuß
+      (`648/29/-493`, `648/30/-493`, `648/29/-494`; Auflage `648/28/-493` = fest) — der Anschluss vom alten Fuß
+      (`650/30/-493`) dorthin ist offen (x648/649 auf y29/y30 = Luft, Boden y28 fest, RCON je Zelle geprüft).
+      **Werkzeug gehärtet, damit die Prüfung nicht wieder blind zusieht:** `split_air()` trennt „schon offen
+      (y ≥ 28)" von „Loch im Plan (y < 28)" — Luft *unterhalb* des Schachtfusses ist jetzt **ROT/Exit 1**
+      (vorher war jede Luftzelle nur ein Hinweis, d. h. der 17-Luft-Befund wäre durchgerutscht);
+      5 Unit-Tests grün (`test_portal_access.py`, neu `test_foot_air_is_expected_deep_air_is_a_hole`),
+      4 Tests grün `ruff --select F` sauber, `./scripts/check.sh --quick` → `[OK]`.
+      **Ehrlich:** der Schacht ist **nicht gegraben** (Client seit 11.12. 19:22 offline, F-048) — grün heißt
+      „so graben ist sicher", nicht „fertig". Grabaufwand unverändert **208 Zellen** (F-056: ~105–110 war zu klein).
+      Quelle: Nachtbau 12.12. 05:50.
 
 - [ ] **F-048** (P0) **Der Client kommt seit 19:22 nicht mehr auf den Server — der Microsoft-Access-Token ist abgelaufen (kein Mod-Fehler).**
       Befund 11.12. 19:22–19:29 (journald + Serverlog pils + Auth-Probe): nach dem Deploy
@@ -158,6 +176,10 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `systemctl show` → `failed`/`3`/`0`; `/state` keine Antwort; RCON `list` → 0 Spieler. Kein Client ⇒ kein Bauen.
       Der Lauf hat stattdessen den Gussplan (F-056) nachgemessen und dort eine echte Lücke gefunden (Standzelle = Fels).
       Quelle: Nachtbau 12.12. 05:00.
+      **Stand 12.12. 05:35 — unverändert P0:** `mc_token.py --check` → `ABGELAUFEN … 401; refresh_token: NEIN`;
+      `systemctl show` → `failed`/`3`/`0`; `/state` + `/inventory` keine Antwort; RCON `list` → 0 Spieler,
+      `difficulty` → Peaceful. Kein Client ⇒ kein Bauen; der Lauf hat stattdessen den Abstieg umgeroutet (F-059).
+      Quelle: Nachtbau 12.12. 05:35.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
