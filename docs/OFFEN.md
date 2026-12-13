@@ -40,7 +40,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-126** (P1) **Das Bett steht im Haus (RCON-belegt) — aber `bauabnahme.py` und `block_probe.py` lesen an derselben Zelle drei verschiedene Blöcke: `orange_bed`, `podzol`/`unbekannt`, `#minecraft:planks`. Damit ist die Einrichtungs-Abnahme rot, obwohl der Block da ist; die gleichzeitig gemeldeten Wand-/Dach-Schäden sind ungeprüft und können derselbe Lesefehler sein.**
+- [x] **F-126** (P1) **Das Bett steht im Haus (RCON-belegt) — aber `bauabnahme.py` und `block_probe.py` lesen an derselben Zelle drei verschiedene Blöcke: `orange_bed`, `podzol`/`unbekannt`, `#minecraft:planks`. Damit ist die Einrichtungs-Abnahme rot, obwohl der Block da ist; die gleichzeitig gemeldeten Wand-/Dach-Schäden sind ungeprüft und können derselbe Lesefehler sein.**
+      **ERLEDIGT 13.12. 12:2x — Ursache war nicht der Block, sondern der RCON-Kanal: zwei gleichzeitige Verbindungen bekommen die Antworten der
+      jeweils anderen. Belege (echte Welt, RCON `100.72.111.97:25575`):**
+      (1) **Zwei Clients, ein Prädikat:** Prozess A hämmerte eine *wahre* Zelle (`execute if block 677 64 -491 minecraft:orange_bed run time query gametime`),
+      Prozess B fragte 120-mal *falsche* Zellen (`677 64 -490` bzw. `677 63 -491 obsidian`) → **21 von 120 falschen Prädikaten antworteten
+      „The game time is …"** (`/home/kai/.hermes/cache/scratch/rcon_ab.py`, 143 wahre Treffer in A).
+      (2) **Ein Client, 200 Befehle abwechselnd wahr/falsch mit eindeutiger Request-ID:** **0 Abweichungen** (`rcon_id.py`) ⇒ seriell ist der Kanal
+      sauber, nur parallel nicht ⇒ genau die Bedingung, unter der `identify()` „gold_block"/„coarse_dirt"/„podzol" an einer Bettzelle las.
+      (3) **Betten fehlten in der Tag-Kaskade:** Bettzellen fielen bis `EXPLICIT` (dort nur `white_bed`/`red_bed`) und wurden „unbekannt".
+      **Fix:** (a) `rcon.console_lock()` — `flock` auf `state/rcon.lock`, benutzt von `rcon.run()` **und** `block_probe.Session` (Lebensdauer der Sitzung);
+      (b) `#minecraft:beds` + 16 Bettfarben in `block_probe.TAG_CASCADE`; (c) `bauabnahme.name_unknown()` (Teilfix der zweiten Sitzung) bleibt als Netz.
+      **Beweis (Läufe 13.12. 12:20–12:34):** `block_probe.py --at 677,64,-491 677,64,-492 …` **während** ein zweiter Prozess RCON hämmerte
+      → `orange_bed/beds`, `orange_bed/beds`, sonst `air`/`cobblestone`, 0 uncertain; `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon`
+      → **alle 11 Regeln ok, „Ergebnis: bestanden", Exit 0** (0 unbekannt, Möbel alle frei, „fehlt: nichts");
+      `task_review.py --box 674 63 -494 680 67 -488 --rcon --y-above 3 --time-budget 400` → **„Ergebnis: bestanden", Exit 0**;
+      Suite `python3 -m unittest discover -p 'test_*.py'` in `scripts/` → **Ran 355 tests, OK**.
+      Der Rest-Befund (Skripte mit eigenem Socket umgehen den Lock) steht als **F-128**.
       Befund 13.12. 12:02–12:04 (echter Lauf, echte Welt: Client `:18799`, RCON `100.72.111.97:25575`, Bot im Haus `677.5/64/-489.1`):
       `/hotbar?item=minecraft:orange_bed&slot=0` → `{"ok":true,"slot":0,"moved":true,"from":14}`, RCON `SelectedItem` = **`orange_bed`**;
       `/place?x=677&y=64&z=-491` → **`{"ok":true,"detail":"placed 677,64,-491"}`**;
@@ -67,6 +83,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       wieder als Gate benutzen.
       **Ehrlich:** in diesem Lauf **kein** Fix an den Werkzeugen, kein Block außer dem Bett gesetzt; die Wand-/Dach-Meldungen sind
       **nicht** nachgeprüft (offen, ob Schaden oder Lesefehler). Quelle: Nachtbau 13.12. 12:07.
+
+- [ ] **F-128** (P1) **`console_lock` schützt nur Skripte, die `rcon.run()`/`block_probe.Session` benutzen — vier Skripte öffnen ihren RCON-Socket selbst und können die Antworten der anderen wieder vertauschen (Klasse F-126).**
+      Befund 13.12. 12:2x (Code-Lesen nach dem Lock-Fix): `grep -rn "create_connection" scripts/*.py` → `protocol_probe.py:147`,
+      `house_site.py:51`, `surface_probe.py:26`, `mc_protocol_matrix.py:67` bauen Host/Port/Passwort selbst und rufen `_pack(1, 3, …)` direkt;
+      `lab.py` ist gedeckt (benutzt `rcon.run`). Solange eines davon parallel zu einer Abnahme läuft, sind Reads wieder unzuverlässig.
+      **Auftrag:** in den vier Dateien `with rcon.console_lock():` um den Verbindungsblock (oder auf `rcon.run` umstellen) + je ein Test,
+      der beweist, dass der Lock gehalten wird; danach `grep -rn "_pack(1, 3" scripts/*.py` → nur `rcon.py`/`block_probe.py`.
+      Quelle: Nachtbau 13.12. 12:2x.
 
 - [ ] **F-127** (P1) **`scratch/village_walk.py` meldet „Route durch", während der Bot 82 Blöcke vor dem Ziel steht — der Erfolgstest je Wegpunkt ist `path == 0` plus Detail-Präfix, nicht die Distanz zum Ziel (Klasse F-027).**
       Befund 13.12. 11:50:10 (echter Lauf, echte Welt `:18799`, Ziel Dorf `576/0`): Log `724/725 576,0 erreicht` und **`Route durch`**, Exit 0;

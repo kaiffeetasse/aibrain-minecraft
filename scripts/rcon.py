@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import socket
 import struct
 import sys
+import threading
+import time
 
 
 def _pack(request_id: int, packet_type: int, payload: str) -> bytes:
@@ -68,18 +71,70 @@ def _log_command(command: str) -> None:
 
 def run(host: str, port: int, password: str, command: str, timeout: float = 10.0) -> str:
     _log_command(command)
-    with socket.create_connection((host, port), timeout=timeout) as sock:
-        sock.settimeout(timeout)
-        sock.sendall(_pack(1, 3, password))
-        request_id, packet_type, _ = _recv(sock)
-        if request_id == -1:
-            raise PermissionError("RCON authentication failed")
-        sock.sendall(_pack(2, 2, command))
-        _, _, payload = _recv(sock)
-        return payload
+    with console_lock():  # F-126: nie zwei RCON-Clients gleichzeitig
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            sock.settimeout(timeout)
+            sock.sendall(_pack(1, 3, password))
+            request_id, packet_type, _ = _recv(sock)
+            if request_id == -1:
+                raise PermissionError("RCON authentication failed")
+            sock.sendall(_pack(2, 2, command))
+            _, _, payload = _recv(sock)
+            return payload
 
 
 SECRETS = os.path.expanduser("~/.secrets/aibrain-mc.env")
+
+# F-126: zwei gleichzeitige RCON-Verbindungen bekommen Antworten der jeweils
+# anderen Verbindung (gemessen 13.12. 12:20: 21 von 120 falschen Prädikaten
+# antworteten „The game time is …"). Deshalb serialisiert dieser Lock **alle**
+# RCON-Sitzungen eines Rechners über `state/rcon.lock` — ein falsches
+# `execute if block` ist schlimmer als eine Minute Wartezeit.
+LOCK_PATH = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                          "..", "state", "rcon.lock"))
+_guard = threading.RLock()
+_held = 0
+_handle = None
+
+
+@contextlib.contextmanager
+def console_lock(timeout: float | None = None):
+    """Prozess- und prozessübergreifend exklusiver RCON-Zugriff (F-126)."""
+    global _held, _handle
+    if timeout is None:
+        timeout = float(env("AIBRAIN_RCON_LOCK_TIMEOUT", default="900") or 900)
+    with _guard:
+        if _held == 0:
+            os.makedirs(os.path.dirname(LOCK_PATH), exist_ok=True)
+            handle = open(LOCK_PATH, "a+")
+            import fcntl
+
+            deadline = time.monotonic() + timeout
+            while True:
+                try:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() > deadline:
+                        handle.close()
+                        raise TimeoutError(f"RCON-Lock {LOCK_PATH} nach {timeout:.0f}s belegt")
+                    time.sleep(0.2)
+            _handle = handle
+        _held += 1
+    try:
+        yield
+    finally:
+        with _guard:
+            _held -= 1
+            if _held == 0 and _handle is not None:
+                import fcntl
+
+                try:
+                    fcntl.flock(_handle.fileno(), fcntl.LOCK_UN)
+                finally:
+                    _handle.close()
+                    _handle = None
+
 
 # F-110: der Dev-Server liest sein Passwort aus dem Repo-`.env`
 # (`AIBRAIN_RCON_PASSWORD`), das Secrets-File gehört zur echten Welt. Wer nur den

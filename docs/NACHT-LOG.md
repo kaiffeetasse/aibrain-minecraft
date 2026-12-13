@@ -3645,3 +3645,20 @@ Zusatzbefund **F-127**: `village_walk.py` meldete „Route durch", als der Bot n
 (Erfolgstest = `path == 0`, nicht Distanz). Der Rueckweg war echt (Endposition geprueft).
 Ehrlich: Bett steht und ist RCON-belegt, aber BAUKASTEN-Punkt bleibt **offen**, weil die Abnahme rot ist und die
 Wand-/Dach-Meldungen nicht nachgeprueft sind. Kein `/give`/`/setblock`/`/fill`.
+
+## 12:15–12:35 Lauf: F-126 gelöst — nicht der Block, der RCON-Kanal log; Haus jetzt grün abgenommen
+Der oberste offene P1 war F-126 (Abnahme liest an derselben Zelle `orange_bed`/`podzol`/`unbekannt`). Ursache gemessen, nicht geraten:
+**(1) Zwei gleichzeitige RCON-Clients bekommen die Antworten der jeweils anderen.** Prozess A hämmerte eine **wahre** Zelle
+(`execute if block 677 64 -491 minecraft:orange_bed run time query gametime`), Prozess B fragte 120-mal **falsche** Zellen
+(`677 64 -490`, `677 63 -491 obsidian`) → **21 von 120 falschen Prädikaten antworteten „The game time is …"** (`scratch/rcon_ab.py`).
+**(2) Ein Client, 200 Befehle abwechselnd wahr/falsch mit eindeutiger Request-ID → 0 Abweichungen** ⇒ seriell ist der Kanal sauber.
+Genau das erklärt „gold_block"/„coarse_dirt"/„podzol" an einer Bettzelle: `identify()` bekam die Antwort der Nachbarzelle.
+**(3) Betten fehlten zusätzlich in der Tag-Kaskade** (`EXPLICIT` kannte nur `white_bed`/`red_bed`) ⇒ Bettzelle = „unbekannt".
+**Fix:** `rcon.console_lock()` (flock auf `state/rcon.lock`, in `.gitignore`) wird von `rcon.run()` **und** `block_probe.Session` gehalten
+(Lebensdauer der Sitzung, nicht pro Befehl); `#minecraft:beds` + 16 Bettfarben in `block_probe.TAG_CASCADE`.
+**Belege:** `block_probe.py --at 677,64,-491 677,64,-492 …` **während** ein zweiter Prozess RCON hämmerte → `orange_bed/beds` ×2, sonst `air`/`cobblestone`,
+0 uncertain; `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` → **11/11 Regeln ok, „Ergebnis: bestanden", Exit 0** (0 unbekannt, „fehlt: nichts");
+`task_review.py … --rcon --y-above 3 --time-budget 400` → **„Ergebnis: bestanden", Exit 0**; Suite **Ran 355 tests, OK**.
+Damit ist der BAUKASTEN-Punkt „Einrichtung komplett" abgehakt (Bett `677/64/-491`+`-492`, RCON *Test passed*).
+**Ehrlich offen:** **F-128** — `protocol_probe.py`, `house_site.py`, `surface_probe.py`, `mc_protocol_matrix.py` öffnen ihren Socket selbst und
+umgehen den Lock (dieselbe Fehlerklasse); **F-127** (village_walk-Erfolgstest) unberührt; kein Block gesetzt, kein `/give`/`/setblock`/`/fill`.

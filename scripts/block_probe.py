@@ -54,6 +54,12 @@ TAG_CASCADE: tuple[tuple[str, tuple[str, ...]], ...] = (
               "lime_wool", "pink_wool", "gray_wool", "light_gray_wool", "cyan_wool",
               "purple_wool", "blue_wool", "brown_wool", "green_wool", "red_wool",
               "black_wool")),
+    # F-126: Betten fehlten in der Kaskade — `677/64/-491` las als „unbekannt",
+    # obwohl RCON dort `orange_bed` belegte. Tag zuerst, Mitglieder als Namen.
+    ("beds", tuple(f"{color}_bed" for color in ("white", "orange", "magenta", "light_blue",
+                                               "yellow", "lime", "pink", "gray", "light_gray",
+                                               "cyan", "purple", "blue", "brown", "green",
+                                               "red", "black"))),
     ("impermeable", ("glass", "glass_pane", "tinted_glass")),
     ("stairs", ("cobblestone_stairs", "stone_stairs", "oak_stairs", "jungle_stairs")),
     ("slabs", ("cobblestone_slab", "stone_slab", "oak_slab", "jungle_slab")),
@@ -96,12 +102,20 @@ class Session:
     """One RCON connection, reused: 300 commands over 300 connections is slow."""
 
     def __init__(self, host: str, port: int, password: str, timeout: float = 10.0) -> None:
-        self.sock = socket.create_connection((host, port), timeout=timeout)
-        self.sock.settimeout(timeout)
-        self.sock.sendall(rcon._pack(1, 3, password))
-        request_id, _, _ = rcon._recv(self.sock)
-        if request_id == -1:
-            raise PermissionError("RCON authentication failed")
+        # F-126: erst den RCON-Lock holen — zwei gleichzeitige Verbindungen haben
+        # sich gegenseitig die Antworten untergeschoben (falsche `execute if block`).
+        self._lock = rcon.console_lock()
+        self._lock.__enter__()
+        try:
+            self.sock = socket.create_connection((host, port), timeout=timeout)
+            self.sock.settimeout(timeout)
+            self.sock.sendall(rcon._pack(1, 3, password))
+            request_id, _, _ = rcon._recv(self.sock)
+            if request_id == -1:
+                raise PermissionError("RCON authentication failed")
+        except BaseException:
+            self._lock.__exit__(None, None, None)
+            raise
 
     def cmd(self, command: str) -> str:
         self.sock.sendall(rcon._pack(2, 2, command))
@@ -109,7 +123,10 @@ class Session:
         return payload
 
     def close(self) -> None:
-        self.sock.close()
+        try:
+            self.sock.close()
+        finally:
+            self._lock.__exit__(None, None, None)
 
 
 def score(session: Session, command: str) -> int:

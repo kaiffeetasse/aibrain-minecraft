@@ -57,6 +57,8 @@ testserver/*.jar
 state/*.log
 # legacy pid lock (replaced by testserver*/aibrain-lab.lock, OPS-6 step 2)
 state/lab.lock
+# F-126: flock-Datei der RCON-Serialisierung (Laufzeit, kein Inhalt)
+state/rcon.lock
 state/*.out
 
 # headless connector runtime (client jar, libraries, assets) - rebuilt by scripts/connector_spike.py

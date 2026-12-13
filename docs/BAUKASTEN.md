@@ -147,7 +147,14 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       `/hotbar?item=minecraft:stone_pickaxe` + RCON-Gegencheck von `SelectedItem` kam sofort Kohle.
       → **Regel: vor jedem `/mine` per RCON prüfen, was der Server als Hand-Item sieht.**
       Mod-Fähigkeit ergänzt (Jar 07:02): Rezept `minecraft:torch` (Slot 0 Kohle/Holzkohle, Slot 3 Stick).
-- [ ] Einrichtung komplett: Truhe, Werkbank, Ofen, Bett (alle frei auf y64, nie in der Bodenebene)
+- [x] Einrichtung komplett: Truhe, Werkbank, Ofen, Bett (alle frei auf y64, nie in der Bodenebene)
+      **13.12. 12:22 ABGENOMMEN (RCON, echtes Haus):** `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` → **„Ergebnis: bestanden", Exit 0**
+      (alle 11 Regeln ok: Boden dicht/cobblestone, Wände dicht, Fenster je Seite, Innenraum ohne Fremdblöcke, Decke 0 Löcher, 2 Lichtquellen,
+      Tür 2 hoch, **Möbel nicht im Boden 0**, **„Einrichtung vorhanden … fehlt: nichts"**, Möbel erreichbar, 0 unbekannt);
+      `task_review.py --box 674 63 -494 680 67 -488 --rcon --y-above 3 --time-budget 400` → **„Ergebnis: bestanden", Exit 0**.
+      Bett (`orange_bed`) liegt auf `677/64/-491` + `-492` (RCON `execute if block … minecraft:orange_bed` → *Test passed*).
+      **Warum vorher rot:** nicht die Welt, sondern der RCON-Kanal — zwei gleichzeitige Verbindungen bekamen die Antworten der anderen (F-126);
+      seither serialisiert `rcon.console_lock()` (flock auf `state/rcon.lock`) jeden RCON-Zugriff, und `block_probe` kennt `#minecraft:beds`.
       **13.12. 12:02 — Bett steht jetzt (aus dem Dorf geholt), Abnahme trotzdem rot:** `orange_bed` bei `575/72/4` gemint
       (RCON `execute if block 575 72 4 minecraft:air` *Test passed*), im Haus per `/place` auf **`677/64/-491`**
       (`execute if block 677 64 -491` + `-492` `minecraft:orange_bed` → **beide *Test passed***, Nachbarzellen *failed*).
