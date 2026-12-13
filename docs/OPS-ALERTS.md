@@ -89,3 +89,10 @@
 - Lock-Klasse erneut: `state/cron.lock` hielt `pid 3463254 track=core` (Start 11:00:50), `kill -0 3463254` → `No such process`, `cron_lock.py status` trotzdem `stale:false` — die PID-Prüfung fehlt weiter, `acquire --track watchdog` scheiterte daran mit Exit 3. Nach TTL-Ablauf 11:10:15 `{"locked": false}`; kein Release nötig gewesen.
 - Register: **48 offen / 77 erledigt** (06:30: 49/73 → 4 abgehakt); 27 offene Einträge mit jüngstem Datum 11.12. (48 h) plus F-005 ohne Datum. Prozessfehler, unverändert.
 - Grün: `/`=200, `/api/defaults` 200 `"gameHost":"mc.kai.gg"`, Protokoll 778 `accepted` (1/4), HEAD `a81a8e3` (06:50, F-122), `git status` leer.
+
+## 2026-12-13 12:05 — Protokoll-Prüfung blind, Lock hält toten PID
+
+- `python3 scripts/mc_protocol_matrix.py --host mc.kai.gg` → **`0/4 Protokolle akzeptiert`**: 778/26.4 `rejected: multiplayer.disconnect.not_whitelisted`, 777/774/769 `incompatible (with 26.4)`. Ursache ist der Prüfer, nicht der Server: Zeile 73 verbindet als `MatrixProbe`, `docker/mc-data/server.properties` hat `white-list=true` (Z. 75) + `enforce-whitelist=true` (Z. 19), `whitelist.json` kennt nur AIBrain/headlessbot/SuperAnii. Der 06:50-Beleg „778 accepted" ist damit nicht mehr reproduzierbar; Nachweis: RCON `list` → `1 of a max of 10 players online: SuperAnii`, `aibrain-client.service` `active`.
+- Lock-Klasse erneut: `cron_lock.py status` → `{"locked":true,"stale":false,"pid":3566860,"track":"core","age_s":929}`, aber `kill -0 3566860` → **No such process** (alte PID fehlt weiter in der Prüfung). Release manuell, danach `acquire --track watchdog` ok.
+- Register: **43 offen / 83 erledigt**; 33 offene Einträge mit jüngster Quelle >24 h (älteste 48 h, 11.12. 11:50) plus F-005/F-020 ohne Datum. Prozessfehler, unverändert.
+- Grün: `/`=200, `/api/defaults` 200 `"gameHost":"mc.kai.gg"`, alle AIBrain-Cronjobs `last_status=ok` (Kern/Produkt/Research weiter `enabled=false`), `git status` nur `state/motion-2026-12-13.jsonl`.
