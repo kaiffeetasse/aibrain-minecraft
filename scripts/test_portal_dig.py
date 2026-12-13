@@ -61,6 +61,12 @@ class StandTest(unittest.TestCase):
         cell = (649, -54, -492)
         self.assertEqual(portal_dig.stand_for(cell, {(647, -53, -493)}), (647, -53, -493))
 
+    def test_drift_reserve_038(self):
+        # F-138: (0,12,2) liegt 3,70 weg — mit 0,4 Reserve (4,0) noch erlaubt, mit 0,8 (3,6)
+        # nicht mehr: wait_arrive akzeptiert bis 0,8 daneben, live stand der Bot 4,77 weg.
+        self.assertEqual(portal_dig.stand_for((0, 10, 0), {(1, 10, 2)}), (1, 10, 2))   # 2,50
+        self.assertIsNone(portal_dig.stand_for((0, 10, 0), {(0, 12, 2)}))             # 3,70
+
 
 class DamageTest(unittest.TestCase):
     def test_damage_wird_gelesen(self):

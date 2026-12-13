@@ -76,9 +76,16 @@ def preflight(session) -> list[dict]:
     fx, fy, fz = FRAME
     sx, sy, sz = STAND
     checks = [
-        {"name": "Rahmenzelle ist Fels (noch nicht gegossen)",
-         "ok": not probe(f"execute if block {fx} {fy} {fz} #minecraft:replaceable"),
-         "hint": "Zelle ist bereits Luft/ersetzbar — Graben nicht abgeschlossen?"},
+        # F-142: der Grabplan (portal_dig) macht diese Zelle ABSICHTLICH zu Luft — genau
+        # dorthin wird die Lava gegossen (Quelle mit festem Boden darunter). Die alte
+        # Pruefung verlangte „Fels" und konnte deshalb nie gruen werden, sobald E1s
+        # Schacht fertig war. Geprueft wird jetzt: Zelle offen + Boden darunter fest.
+        {"name": "Rahmenzelle ist offen (ausgehoben)",
+         "ok": probe(f"execute if block {fx} {fy} {fz} #minecraft:replaceable"),
+         "hint": "Zelle noch Fels — portal_dig ist nicht fertig"},
+        {"name": "Rahmenzelle hat festen Boden",
+         "ok": probe(f"execute if block {fx} {fy - 1} {fz} #minecraft:base_stone_overworld"),
+         "hint": "Lava wuerde nach unten wegfliessen"},
         {"name": "Rahmenzelle ist fluidfrei",
          "ok": not probe(f"execute if block {fx} {fy} {fz} minecraft:lava")
          and not probe(f"execute if block {fx} {fy} {fz} minecraft:water"),

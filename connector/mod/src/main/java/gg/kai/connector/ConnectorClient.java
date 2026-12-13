@@ -62,6 +62,14 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final long PLACE_WAIT_MS = 5000L;
 	/** /bucket answers only after the server had time to send the new fluid state (F-045/F-046). */
 	private static final long BUCKET_WAIT_MS = 600L;
+	/**
+	 * Eye-to-block-centre distance at which /mine starts breaking instead of walking closer.
+	 * F-137: was 3.5, so a cell 3.6 blocks away (diagonal in the 2-wide stair shaft) made the bot
+	 * walk *to the solid block itself*, the planner ended 2.9 blocks away ("stopped short") and the
+	 * pending mine was cancelled without ever breaking. Vanilla reach is 4.5; 4.3 keeps a margin.
+	 */
+	private static final double MINE_REACH = 4.3;
+
 	/** Held item, expected fluid and click result of the running bucket action. */
 	private static String bucketHand = "";
 	private static String bucketExpect = "";
@@ -2247,7 +2255,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		// Mining: walk into reach first, then keep breaking until the block is gone.
 		if (mineTarget != null) {
 			double distance = Math.sqrt(player.getEyePosition().distanceToSqr(Vec3.atCenterOf(mineTarget)));
-			if (distance > 3.5 && goal == null && path == null) {
+			if (distance > MINE_REACH && goal == null && path == null) {
 				pendingMine = mineTarget;
 				mineTarget = null;
 				goal = pendingMine;
@@ -2255,7 +2263,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				lastDetail = "walking into reach of " + goal;
 				return;
 			}
-			if (distance <= 3.5) {
+			if (distance <= MINE_REACH) {
 				if (client.level.getBlockState(mineTarget).isAir()) {
 					if (!mineSeenSolid) {
 						lastDetail = "failed: no block at " + coords(mineTarget);
@@ -2463,8 +2471,18 @@ public final class ConnectorClient implements ClientModInitializer {
 				} else {
 					lastDetail = String.format("stopped short of %s at %.2f,%.2f,%.2f", coords(goal),
 						player.getX(), player.getY(), player.getZ());
+					// F-137: the goal *is* the block to break, so the planner can never stand on it.
+					// Ending 2-3 blocks away is fine as long as the block is inside reach — mine it
+					// instead of dropping the pending mine (that dropped every diagonal cell).
+					boolean mineInReach = pendingMine != null && Math.sqrt(player.getEyePosition()
+						.distanceToSqr(Vec3.atCenterOf(pendingMine))) <= MINE_REACH;
 					// No follow-up action from a place that is not the goal.
-					pendingMine = null;
+					if (mineInReach) {
+						mineTarget = pendingMine;
+						lastDetail += ", block in reach - mining from here";
+					} else {
+						pendingMine = null;
+					}
 					pendingPlace = null;
 				}
 				goal = null;

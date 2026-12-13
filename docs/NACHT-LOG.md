@@ -3863,3 +3863,41 @@ der Block blieb fest (mehrfach probiert, auch nach Freigraben von `648/-54/-493`
 kein Portal angezündet; kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken. Der F-136-Fix ist **nicht live gelaufen**
 (Tool-Engpass ist weg: 161 Hiebe für 74 Zellen). Nächster Schritt: `portal_dig.py --execute --budget 300` und dann
 der Obsidian-Guss (F-043/F-050/F-051). Laufzeit ~34 min (über dem 25-min-Limit, Ursache: Desync-Diagnose am Block).
+
+## 15:49–17:25 Lauf: E1-Schacht komplett (242/242 Luft) — vier Mod-/Skript-Fehler gefunden und gefixt
+
+**Warum dieser Punkt:** E1 hing bei 74 offenen Planzellen; erster Block `649/-54/-492`.
+
+**F-137 (Mod, der eigentliche Blocker):** `/mine` lief bei Augenabstand **> 3,5** erst „in Reichweite" —
+und zwar mit `goal = <der abzubauende Block selbst>`. Ein solider Block ist nie erreichbar, der Planer
+endete 2,9 Blöcke daneben, `stopped short` setzte `pendingMine = null` ⇒ **jede diagonale Zelle blieb fest**,
+`/mine` antwortete trotzdem `ok:true`. **Fix:** `MINE_REACH = 4.3` (statt 3.5, Vanilla-Reach 4.5) und im
+`stopped short`-Zweig bleibt ein `pendingMine` innerhalb `MINE_REACH` als `mineTarget` stehen
+(„block in reach - mining from here"). **Beleg live:** `/mine 649 -54 -492` → State `mined 649,-54,-492`,
+RCON `execute if block 649 -54 -492 minecraft:air` *Test passed*, Pickel-Schaden 107 → 108 (1 Hieb).
+Jar md5 `9ebf63b8544ffbf72c1554f8a6d88333`, `./gradlew -p connector/mod build` BUILD SUCCESSFUL,
+Deploy per `safe_restart.sh` (vor/nach Position `647.30/-53.00/-493.45`).
+
+**F-138 (Skript):** `stand_for()` Reserve 0,4 gegen `wait_arrive`-Toleranz 0,8 (x/z) bzw. 1,1 (y) —
+live war die echte Distanz **4,77** statt ≤ 4,0 und der Lauf brach bei `643/-54/-492` ab.
+**Fix:** Reserve 0,8 (`REACH - 0.8`), y-Toleranz 1,1 → 0,6; Unit-Test `test_drift_reserve_038`.
+**F-139 (Skript):** `/move` blieb bei `644/-54/-492` „stuck at (647.30,-52.00,-493.30) no progress",
+`/goto` erreichte dieselbe Zelle in 20 s ⇒ `mine_cell` fässt bei `wait_arrive`-Timeout einmal mit
+`/goto` nach, statt den Lauf abzubrechen. **F-141 (Skript):** nach dem Hand-Wechsel war `SelectedItem`
+noch leer („Found no elements matching SelectedItem"), obwohl 2 Holzpickel im Inventar lagen ⇒
+`/hotbar` wird jetzt bis 5× nachgefasst (0,4 s). **F-142 (Skript):** `pour_test.preflight` verlangte
+„Rahmenzelle ist Fels", der Grabplan hebt sie aber absichtlich aus — die Prüfung konnte nach fertigem
+Schacht **nie** grün werden; jetzt „Rahmenzelle ist offen" + neu „Rahmenzelle hat festen Boden".
+
+**Belege (echte Welt, `:18799`, RCON `100.72.111.97:25575`):**
+`portal_dig.py --execute` in drei Läufen `16/24/32` Zellen, `state/portal-dig.json` 163 → **236**, danach
+`--dry-run` → **„242 Luft, 0 fest, 0 Fluid … Zu graben: 0 Zellen"**. Stichproben (RCON `minecraft:air`,
+je *Test passed*): `649/-54/-492`, `640/-54/-493`, `640/-50/-490`, `641/-53/-493`, `642/-54/-492`, `650/30/-493`.
+`pour_test.py --dry-run` → **6/6 Prüfungen ok** (Rahmenzelle offen, Boden Fels, fluidfrei, Standzelle
+begehbar, Füllquelle `641/-56/-493` = `lava[level=0]`). Serverchat gesendet. Unit-Tests
+`test_portal_dig test_tool_prep test_pour_test` → **53 OK**.
+
+**Ehrlich offen:** kein Obsidian, keine Rahmenzelle, kein Portal angezündet. Der Guss braucht **Wasser**:
+Eimer ist leer, nächster Wasserspender ist der Teich `672/62/-493` (~60 Blöcke höher) — Schritt 1 des
+nächsten Laufs. Kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken. Laufzeit ~96 min (massiv über dem
+25-min-Limit; Ursache: vier Fehlerklassen hintereinander, jede erst live sichtbar).

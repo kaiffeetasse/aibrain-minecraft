@@ -85,16 +85,18 @@ def dist(a, b) -> float:
     return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
 
-def stand_for(cell: Step, air: set[Step], reach: float = REACH - 0.4) -> Step | None:
+def stand_for(cell: Step, air: set[Step], reach: float = REACH - 0.8) -> Step | None:
     """Naechste schon offene Zelle, aus der man `cell` erreicht (Auge -> Blockmitte).
 
     Kandidaten: gleiche Ebene zuerst, dann eine/two Ebenen hoeher (im Schacht steht der
     Bot in der Stufe ueber der Zelle), dann Nachbarn auf gleicher Hoehe. Reine Rechnung —
     ob dort wirklich Boden ist, entscheidet der Aufrufer per `/move` + RCON.
 
-    F-134: 0,4 Bloecke Sicherheitsabstand — die Rechnung nimmt an, dass der Bot exakt
-    auf der Blockmitte steht; live stand er 4,41 statt 4,0 Bloecke weg und `/mine`
-    verweigerte (Grenze 4,4).
+    F-134: Abstand — die Rechnung nimmt an, dass der Bot exakt auf der Blockmitte steht.
+    F-138 (live 643/-54/-492): 0,4 Bloecke Reserve reichten nicht, weil `wait_arrive` bis
+    0,8 in x/z und 1,1 in y akzeptiert; die echte Distanz war 4,77 statt <= 4,0 und der
+    Lauf brach mitten im Schacht ab. Reserve jetzt 0,8 (Drift x/z); die y-Toleranz faengt
+    der Nachcheck in `mine_cell` ab, der mit klarer Meldung abbricht statt zu luegen.
     """
     x, y, z = cell
     cands: list[Step] = []
@@ -139,7 +141,7 @@ def wait_arrive(call, session, stand: Step, timeout: float = 60.0,
         if pos is None:
             return None
         if (abs(pos[0] - (stand[0] + 0.5)) <= 0.8 and abs(pos[2] - (stand[2] + 0.5)) <= 0.8
-                and abs(pos[1] - stand[1]) <= 1.1):
+                and abs(pos[1] - stand[1]) <= 0.6):
             return pos
         if time.time() >= deadline:
             return "timeout"
@@ -173,8 +175,14 @@ def mine_cell(call, session, cell: Step, air: set[Step], tool: str,
             return {"ok": False, "reason": f"/move: {moved.get('detail', moved)}", "damage": None}
         arrival = wait_arrive(call, session, stand, timeout=ARRIVE_TIMEOUT)
         if arrival == "timeout":
-            return {"ok": False, "reason": f"/move lief nicht an: nicht an Standzelle {stand} "
-                                          f"angekommen (60 s) — F-134", "damage": None, "stand": stand}
+            # F-139 (live 644/-54/-492): /move blieb „stuck at (647.30,-52.00,-493.30) no progress",
+            # waehrend /goto dieselbe Zelle in 20 s erreichte (dort laeuft der A*-Planer).
+            # Also einmal mit /goto nachfassen, statt den Lauf am Schachtboden abzubrechen.
+            call("/goto", x=stand[0], y=stand[1], z=stand[2])
+            arrival = wait_arrive(call, session, stand, timeout=ARRIVE_TIMEOUT)
+        if arrival == "timeout":
+            return {"ok": False, "reason": f"/move und /goto kamen nicht an Standzelle {stand} "
+                                          f"(je 60 s) — F-139", "damage": None, "stand": stand}
     wanted = [t for t in (tools or PICKAXES) if t in USE_LIMIT or t.replace("minecraft:", "") in USE_LIMIT]
     wanted = [t if t.startswith("minecraft:") else f"minecraft:{t}" for t in wanted]
     if tool not in wanted:
@@ -185,7 +193,14 @@ def mine_cell(call, session, cell: Step, air: set[Step], tool: str,
     if got is None:
         for cand in wanted:
             call("/hotbar", item=cand, slot=0)
-            hand = session.command("data get entity SuperAnii SelectedItem")
+            # F-141: der Hand-Wechsel ist asynchron — direkt nach /hotbar war SelectedItem
+            # noch leer („Found no elements matching SelectedItem") und der Lauf brach ab,
+            # obwohl 2 Holzpickel im Inventar lagen. Deshalb kurz nachfassen.
+            for _ in range(5):
+                hand = session.command("data get entity SuperAnii SelectedItem")
+                if cand.replace("minecraft:", "") in hand:
+                    break
+                time.sleep(0.4)
             if cand.replace("minecraft:", "") in hand:
                 dmg = damage_of(hand)
                 break

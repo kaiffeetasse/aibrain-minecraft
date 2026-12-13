@@ -26,16 +26,19 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 5. **Nether-Navigation**: Lava als tödlich behandeln (schon geblockt), Brücken bauen.
 6. **End-Navigation**: Inseln, Void = Abbruch, keine Sprünge ins Leere.
 
-## Stand E1 (13.12. 15:55)
-- Feuerzeug steht: `flint_and_steel: 1` im Inventar (RCON 14:23, 15:52 erneut gelesen).
-- Portal-Schacht: `portal_dig.py` hat **163 von 242** Planzellen gegraben; RCON-Plan-Probe meldet
-  **168 Luft / 74 fest / 0 Fluid** (Start des Laufs: 98 Luft). Bot steht auf `647.30/-53.00/-493.45`,
-  Schacht damit bei y-53; Ziel-Standzelle `642/-54/-492` noch 74 Zellen weg.
-- Werkzeug: 2× `stone_pickaxe` (Schaden 107/112) + 2× `wooden_pickaxe` (Schaden 0/0) = **161 Hiebe**
-  für 74 Zellen — kein Engpass mehr (der Cobble-Craft läuft wieder, F-132 nicht reproduzierbar).
-- Offen: 74 Zellen; erster Block ist `649/-54/-492` (Standzelle fehlte, F-136 gefixt, noch nicht live gelaufen).
-- Danach Obsidian-Rahmen. Obsidian ist **nicht abbaubar** (nur Diamant/Netherit) und im 48er-Radius nicht
-  vorhanden — der Rahmen muss gegossen werden (F-043/F-050/F-051: Quellen-Zensus, Guss-Mechanik F-045/F-046 belegt).
+## Stand E1 (13.12. 17:25)
+- **Grabarbeiten fertig:** `portal_dig.py --dry-run` meldet **242 Luft / 0 fest / 0 Fluid** über alle
+  Planzellen (Schacht + Gang + Nische); `state/portal-dig.json` führt **236** erledigte Zellen
+  (6 Zellen waren früher schon Luft, ohne Protokoll). `pour_test.py --dry-run` → **6/6 Vorbedingungen ok**
+  (Rahmenzelle `640/-54/-493` offen, Boden darunter Fels, fluidfrei, Standzelle `642/-54/-492` begehbar,
+  Füllquelle `641/-56/-493` = `lava[level=0]`).
+- Feuerzeug steht: `flint_and_steel: 1` im Inventar.
+- Werkzeug: 2× `wooden_pickaxe` (frisch) übrig; beide `stone_pickaxe` im Graben verbraucht.
+- **Offen (E1-Rest):** Obsidian-Guss. 14 Rahmenzellen gießen (Testzelle `640/-54/-493`), dafür
+  **Wasser fehlt**: Eimer ist leer, der nächste Wasserspender ist der Teich `672/62/-493`
+  (~60 Blöcke höher). Danach Rahmen 4×5 komplett + Feuerzeug.
+- Rahmen muss gegossen werden — Obsidian ist hier nicht abbaubar (nur Diamant/Netherit) und im
+  48er-Radius nicht vorhanden (F-043/F-050/F-051).
 
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)

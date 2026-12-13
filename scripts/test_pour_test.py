@@ -38,25 +38,32 @@ class PreflightTest(unittest.TestCase):
             self.seen.append(cmd)
             return "Test passed" if any(p in cmd for p in self.passed) else "Test failed"
 
-    def test_alle_vier_vorbedingungen_ok(self):
-        f = self.Fake(["#minecraft:base_stone_overworld", "minecraft:air"])
+    def test_alle_fuenf_vorbedingungen_ok(self):
+        f = self.Fake(["#minecraft:replaceable", "#minecraft:base_stone_overworld", "minecraft:air"])
         checks = pour_test.preflight(f)
-        self.assertEqual(len(checks), 4)
-        self.assertTrue(all(c["ok"] for c in checks))
+        self.assertEqual(len(checks), 5)
+        self.assertTrue(all(c["ok"] for c in checks), [c["name"] for c in checks if not c["ok"]])
 
     def test_standzelle_in_fels_wird_gemeldet(self):
-        f = self.Fake(["#minecraft:base_stone_overworld"])   # air fehlt -> noch Fels
+        f = self.Fake(["#minecraft:replaceable", "#minecraft:base_stone_overworld"])
         checks = pour_test.preflight(f)
         failed = [c["name"] for c in checks if not c["ok"]]
         self.assertEqual(failed, ["Standzelle ausgehöhlt (Fuß + Kopf Luft)"])
 
     def test_gegossene_zelle_ist_keine_vorbedingung_mehr(self):
+        # F-142: offene Rahmenzelle ist jetzt Vorbedingung (Grabplan hebt sie aus), die
+        # alte Fels-Forderung konnte nach fertigem portal_dig nie gruen werden.
         f = self.Fake(["#minecraft:replaceable", "minecraft:lava", "minecraft:water",
                        "#minecraft:base_stone_overworld", "minecraft:air"])
         checks = pour_test.preflight(f)
         failed = [c["name"] for c in checks if not c["ok"]]
-        self.assertIn("Rahmenzelle ist Fels (noch nicht gegossen)", failed)
-        self.assertIn("Rahmenzelle ist fluidfrei", failed)
+        self.assertEqual(failed, ["Rahmenzelle ist fluidfrei"])
+
+    def test_rahmenzelle_in_fels_wird_gemeldet(self):
+        f = self.Fake(["#minecraft:base_stone_overworld", "minecraft:air"])
+        checks = pour_test.preflight(f)
+        failed = [c["name"] for c in checks if not c["ok"]]
+        self.assertEqual(failed, ["Rahmenzelle ist offen (ausgehoben)"])
 
 
 class RunLiveTest(unittest.TestCase):
