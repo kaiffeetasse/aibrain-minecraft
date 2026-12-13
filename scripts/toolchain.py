@@ -175,13 +175,23 @@ def count_planks() -> int:
     return sum(count(plank) for plank in PLANK_BLOCKS)
 
 
+def open_table(spot, tries: int = 6) -> bool:
+    """Öffnet den Tisch per `/use` und wartet, bis das Crafting-Menü wirklich offen ist (F-117)."""
+    for _ in range(tries):
+        call("/use", x=spot[0], y=spot[1], z=spot[2])
+        time.sleep(0.5)
+        if (call("/state") or {}).get("screen") == "CraftingScreen":
+            return True
+    print("[table] CraftingScreen kam nicht — /craft wuerde 'crafting_table_noetig' sagen", flush=True)
+    return False
+
+
 def ensure_table() -> tuple[int, int, int] | None:
     """Craftet einen Tisch und stellt ihn neben den Spieler — nutzt zuerst einen Tisch in der Nähe."""
     nearby = call("/scan", block="minecraft:crafting_table", radius=8, limit=1)
     if nearby.get("pos"):
         spot = nearby["pos"][0]
-        call("/use", x=spot[0], y=spot[1], z=spot[2])
-        time.sleep(0.8)
+        open_table(spot)
         print(f"[table] nutze vorhandenen Tisch bei {spot[0]},{spot[1]},{spot[2]}", flush=True)
         return spot[0], spot[1], spot[2]
     if count("minecraft:crafting_table") == 0 and not craft("minecraft:crafting_table"):
@@ -204,6 +214,7 @@ def ensure_table() -> tuple[int, int, int] | None:
         nearby = call("/scan", block="minecraft:crafting_table", radius=4, limit=1)
         if nearby.get("pos"):
             spot = nearby["pos"][0]
+            open_table(spot)  # F-117: platzieren ist nicht oeffnen — /craft braucht das Menue
             print(f"[table] steht bei {spot[0]},{spot[1]},{spot[2]}"
                   f" (place ok={placed.get('ok')} target={target})", flush=True)
             return spot[0], spot[1], spot[2]

@@ -3493,3 +3493,29 @@ Negative Pfade: `stone_pickaxe` → `crafting_table_noetig`, `flint_and_steel` �
 Abbruch mit Zutaten im Grid ist derzeit nicht auslösbar). F-099 (Steinpickel) ist damit **wieder erreichbar**: 37 `cobblestone`,
 2 `stick`, 6 `dark_oak_planks` liegen im Inventar, aber der Tisch im Schacht fehlt noch. F-113/F-112/F-048 bleiben offen.
 **Kein Block in der echten Welt gesetzt.**
+
+---
+
+## 13.12. 06:00–06:05 · Werkzeugkette geschlossen: zwei Steinpickel real gecraftet (F-099 zu, F-115 zu, F-116/F-117 neu+fix)
+
+**Ist-Zustand 06:01 (beide Zeugen):** Prod-Client `aibrain-client.service` = **failed** (Access-Token abgelaufen, kein refresh_token — F-048, Mensch nötig).
+Dev-Stack: `aibrain-mc` (26.4, peaceful) healthy, RCON `127.0.0.1:25576` → „0 of a max of 20"; Dev-Client per
+`launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii --port 18800` gestartet → `/state` `inGame:true`,
+`pos [-33.50, 41.00, -31.50]` (Schachtgrund F-111), RCON `list` → „**1 of a max of 20 players online: SuperAnii**".
+
+**F-115 abgehakt (06:02):** `env -u AIBRAIN_MC_RCON_PASSWORD python3 scripts/tool_prep.py --dry-run --host 127.0.0.1`
+→ 242 Zellen, „0× stone_pickaxe = 0 Hiebe", „Craftbar: 2× (cobblestone 6, stick 4)", **Exit 0**; RCON-Gegenprobe
+`data get entity SuperAnii Inventory` → `cobblestone 37, stick 14, dark_oak_planks 6` (deckt das Rezept).
+
+**F-099 abgehakt (06:01–06:03):** `tool_prep.py --execute --host 127.0.0.1 --port 18800` hat zuerst einen Fehler gezeigt (F-117):
+Tisch gecraftet (`0 -> 1`) und gesetzt (`-34,41,-31`, `/place ok=True`), dann **`crafting_table_noetig`** — `ensure_table()` öffnete ihn nie.
+Zweiter Fund derselben Klasse: nach dem ersten Stück war das Menü wieder zu (der Mod schließt es nach jedem Craft), `tool_prep` meldete das
+als „Desync (F-015)". Fix: neu `toolchain.open_table()` (`/use` + warten auf `screen == CraftingScreen`), vor **jedem** Stück aufgerufen;
+zusätzlich setzt `tool_prep` jetzt `toolchain.set_port(--port)` (F-116: es hing am Default 18799, dem toten Prod-Client).
+**Endergebnis:** `1/1: stone_pickaxe 1 → 2 (ok)`, „FERTIG: 2 Stueck = 262 Hiebe fuer 242 Zellen (reicht)", **Exit 0**;
+RCON: **2× `stone_pickaxe`** (Slots 7 + 34), `cobblestone 37→31`, `stick 14→10`, `dark_oak_planks 6→2`, `/menu` `grid:[]`, `carried:null` — nichts versickert.
+Tests **Ran 353 … OK**, `ruff check --select F,E9 scripts/` sauber.
+
+**Ehrlich offen:** kein Grabblock gesetzt; `portal_dig.py --execute` (F-088/F-095-Kette) ist nicht gelaufen. **F-113** (Ausstieg aus dem Schacht)
+ist jetzt erst möglich (vorher kein Pickel) und bleibt offen — Treppe bauen, kein `tp` über die eigene Grube. F-112 (vergrabene `/job`-Ziele),
+F-104, F-092/F-088/F-095/F-096/F-098 bleiben unverändert offen. Dev-Client läuft zum Lauf-Ende noch (Port 18800), ist aber ein Hintergrundprozess dieses Laufs — bleibt er nicht, ist er beim nächsten Lauf in ~60 s neu gestartet. Prod-Welt unberührt.

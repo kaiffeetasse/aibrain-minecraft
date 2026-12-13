@@ -3,6 +3,16 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-13 · Ein platzierter Tisch ist kein offener Tisch — und ein geschlossenes Menü sieht wie ein Desync aus
+
+- **Erkenntnis:** `ensure_table()` setzte den `crafting_table` per `/place` (Antwort ok, RCON bestätigte den Block) und kehrte zurück —
+  `/craft` antwortete danach `crafting_table_noetig`, weil der Mod ein **offenes** `CraftingMenu` verlangt (`/state.screen` war `""`, `/menu` = `InventoryMenu`).
+  Nach dem `/use`-Fix lief das erste Stück, das zweite scheiterte mit **demselben** Detail: `/craft` schließt das Menü nach jedem Stück
+  (F-114), und `tool_prep` meldete das als „Desync (F-015)" — es war kein Desync, sondern ein zu spät geöffnetes Menü (F-117).
+- **Regel:** Vor jedem `/craft` prüfen/erzwingen, dass `screen == "CraftingScreen"` (`toolchain.open_table`), **nach jedem Stück erneut öffnen**;
+  „Inventar zählt nicht hoch" erst dann als Desync führen, wenn das Menü nachweislich offen war (`/menu` + `/state.screen`).
+  Und ein Skript, das `/place` benutzt, darf dessen `ok` nie als „fertig" lesen — die Position/der Zustand kommt aus `/scan` bzw. `/state`.
+
 ## 2026-12-13 · Ein Schacht ist keine Säule: die 0,6-Box steht an Blockgrenzen auf bis zu vier Zellen
 
 - **Erkenntnis:** `block_pos()` (= `floor`) nennt **eine** Säule; der Bot stand bei `x −33,51 / z −31,05` mit seiner Box aber auf zwei

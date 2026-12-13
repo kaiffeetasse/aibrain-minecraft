@@ -64,7 +64,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Negative Pfade mit neuer Semantik: `GET /craft?item=minecraft:stone_pickaxe` → **`{"ok":false,"detail":"crafting_table_noetig"}`**, `GET /craft?item=minecraft:flint_and_steel` → **`{"ok":false,"detail":"fehlt: iron_ingot"}`** (kein `ok:true` mehr ohne Ergebnis).
       **Ehrlich offen:** der `busy`-Zweig und die `craftRecover`-Klicks sind **nicht** live erzwungen worden — der HTTP-Server serialisiert die Craft-Anfragen, und ein Abbruch mit Zutaten im Grid ist derzeit nicht auslösbar (die Fehlerkombination von 05:44 ist durch (3) strukturell ausgeschlossen). Zu prüfen bleibt beides beim nächsten echten Fehlversuch; die Klick-Reihenfolge (Cursor zuerst, dann Grid per QUICK_MOVE) ist nur Code. **Kein Block in der echten Welt gesetzt.** Quelle: Nachtbau 13.12. 05:52.
 
-- [ ] **F-115** (P1) **`tool_prep.py` war der vierte Verbraucher derselben F-110-Klasse: es baute das RCON-Ziel aus drei `env()`-Aufrufen statt über `rcon.target()` — ein Dev-Lauf (`AIBRAIN_RCON_HOST=127.0.0.1`) bekam Port 25575 + Prod-Passwort und starb an „RCON authentication failed".**
+- [x] **F-115** (P1) **`tool_prep.py` war der vierte Verbraucher derselben F-110-Klasse: es baute das RCON-Ziel aus drei `env()`-Aufrufen statt über `rcon.target()` — ein Dev-Lauf (`AIBRAIN_RCON_HOST=127.0.0.1`) bekam Port 25575 + Prod-Passwort und starb an „RCON authentication failed".**
       Befund 13.12. 05:47 (Code-Lesen): `tool_prep._rcon_session()` rief `rcon.run(rcon.env("AIBRAIN_MC_RCON_HOST"), int(rcon.env("AIBRAIN_MC_RCON_PORT")), rcon.env("AIBRAIN_MC_RCON_PASSWORD"), cmd)`;
       `load_secrets()` füllt beim Import `AIBRAIN_MC_RCON_PORT=25575`, also war ein gesetzter Legacy-Port chancenlos (genau F-101/F-110, eine Ebene tiefer).
       **Fix 05:48:** `_rcon_session(host=None)` löst das Ziel über **`rcon.target(host)`** auf, neues CLI-Argument `--host`.
@@ -72,6 +72,33 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       („Zellen aus Plan + Fortschritt: 242", „Werkzeug: 0× minecraft:stone_pickaxe = 0 Hiebe", „Material reicht nicht für 2× …: stick: 2/4 (2 fehlen)", **Exit 5** — vorher kam an dieser Stelle `authentication failed`);
       `test_tool_prep` **Ran 10 tests … OK** (neu `test_session_runs_the_command_on_the_resolved_target`). **Ehrlich:** Werkzeug-Fix, kein Block gesetzt.
       Quelle: Nachtbau 13.12. 05:48.
+      **Erledigt 13.12. 06:02 (Gegenprobe ohne Passwort-Env, echter Dev-Stack `127.0.0.1:25576`):**
+      `env -u AIBRAIN_MC_RCON_PASSWORD python3 scripts/tool_prep.py --dry-run --host 127.0.0.1` → „Zellen aus Plan + Fortschritt: 242",
+      „Werkzeug: 0× minecraft:stone_pickaxe = 0 Hiebe fuer 242 Zellen", „Craftbar: 2× minecraft:stone_pickaxe (Material: cobblestone 6, stick 4)", **Exit 0**;
+      RCON-Gegenprobe `data get entity SuperAnii Inventory` (gleicher Host) → `cobblestone: 37, stick: 14, …` = dieselbe Quelle, die das Skript las
+      (37 ≥ 6, 14 ≥ 4 ⇒ die „Craftbar"-Zeile ist gedeckt). Ohne `--host` liest es weiter den Prod-Zweig (dort kein Spieler ⇒ Exit 3, ehrlich getrennt).
+      Quelle: Nachtbau 13.12. 06:02.
+
+- [x] **F-116** (P1) **`tool_prep.py --execute` hatte einen fünften Verbraucher derselben F-103-Klasse: `--port 18800` galt nur für `connector_cli.call(/state)`, `toolchain.ensure_table()/craft()` hingen am Modul-Default `BASE = 18799` — ein Dev-Craft wäre gegen den (toten) Prod-Client gelaufen und hätte „kein Tisch" gemeldet.**
+      Befund 13.12. 06:02 (Code-Lesen): `grep -n "BASE" scripts/toolchain.py` → `BASE = f"http://127.0.0.1:{os.environ.get('AIBRAIN_PORT','18799')}"`, `tool_prep` importiert `toolchain` ohne `set_port`;
+      Prod-Client auf :18799 ist `failed` (Login abgelaufen, F-048) — der Lauf hätte also gar keinen Client gefunden.
+      **Fix 06:02:** in `tool_prep.main()` vor `ensure_table()`: `toolchain.set_port(args.port)`.
+      **Beleg (echter Lauf 06:03, `--host 127.0.0.1 --port 18800`):** `[craft] minecraft:crafting_table: 0 -> 1`, `[table] steht bei -34,41,-31`, zwei Steinpickel, Exit 0 —
+      dieselben Aufrufe liefen also über :18800 (RCON-Inventar bestätigt Tisch-Platzierung `-34 41 -31`).
+      **Ehrlich:** der Fehlpfad („gegen 18799") ist nicht erzwungen worden, weil der Prod-Client schon down war; belegt ist nur, dass der Lauf jetzt über den richtigen Port geht.
+      Quelle: Nachtbau 13.12. 06:04.
+
+- [x] **F-117** (P1) **Ein platzierter Tisch ist kein offener Tisch, und `/craft` schließt das Menü nach jedem Stück: `ensure_table()` setzte den Tisch (`/place` ok) und kehrte zurück, ohne `/use` — `/craft` antwortete `crafting_table_noetig`; im zweiten Durchlauf wurde derselbe Fehler als „Desync (F-015)" fehlgedeutet.**
+      Befund 13.12. 06:02–06:03 (echte Läufe, Dev-Stack `:18800` / RCON `:25576`):
+      (1) `tool_prep.py --execute --host 127.0.0.1 --port 18800` → `[craft] crafting_table: 0 -> 1`, `[table] steht bei -34,41,-31 (place ok=True …)`,
+      dann **`[craft] minecraft:stone_pickaxe: crafting_table_noetig`** ⇒ `1/2: 0 → 0 (FEHL)`, Exit 6; `/state.screen` = `""`, `/menu` = `InventoryMenu` (kein Crafting-Menü offen).
+      (2) nach dem `/use`-Fix im ersten Stück: `1/2: 0 → 1 (ok)`, **`2/2: 1 → 1 (FEHL)` mit demselben `crafting_table_noetig`** — das Menü war nach dem Craft wieder zu, die Meldung „Desync" war falsch.
+      **Fix 06:03:** neu `toolchain.open_table(spot)` (`/use` + bis 3 s auf `screen == "CraftingScreen"` warten, sonst laute Zeile); `ensure_table()` ruft es für **beide** Zweige
+      (vorhandener und frisch gesetzter Tisch), `tool_prep` ruft es vor **jedem** Stück.
+      **Beleg (echter Lauf 06:03):** `[table] nutze vorhandenen Tisch bei -34,41,-31` → `1/1: stone_pickaxe 1 → 2 (ok)` → `FERTIG: 2 Stueck = 262 Hiebe … (reicht)`, **Exit 0**;
+      RCON-Inventar danach: **2× `stone_pickaxe`** (Slots 7 + 34). Suite **Ran 353 tests … OK**, `ruff check --select F,E9 scripts/` sauber (nach Entfernen eines überflüssigen f-Strings).
+      **Ehrlich:** Werkzeugpfad, kein Block gesetzt; ob der `open_table`-Wartepfad auch bei einem *nicht* erreichbaren Tisch sauber abbricht, ist nur Code (der Fall trat nicht auf).
+      Quelle: Nachtbau 13.12. 06:04.
 
 - [x] **F-109** (P0, Dev-Testbett) **Der Dev-Server lief auf `difficulty normal`: Zombies und Skelette haben den Bot in 3 h viermal getötet — jedes Mal Inventar weg. Der Holzpickel aus dem 01:00-Lauf war beim 01:45-Lauf nicht mehr da (`/inventory` = `{}`), `/job` brach mit „Leben zu niedrig" ab, und `/scan`-Fundstellen nützten nichts, weil der Bot vorher starb.**
       Befund 13.12. 01:47 (echte Läufe): Serverlog `docker logs aibrain-mc --since 3h` → **`[00:05:24] SuperAnii was slain by Zombie`,
@@ -133,6 +160,11 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Nach `tp` auf den Absturzpunkt (`-33.5 41 -31.5`, dort steht Granit bei y40) war das Inventar **wieder vollständig** (gleiche Stückzahlen: 37 `cobblestone`,
       14 `diorite`, 3 `dark_oak_log`, …) — d. h. die Drops lagen am Landeplatz und wurden eingesammelt. **Offen:** Treppe/Leiter im Schacht als echter Ausstieg
       (Klasse F-004) und eine Prüfregel für Infrastruktur-`tp`s. Quelle: Nachtbau 13.12. 05:31.
+      **13.12. 06:04 — Vorbedingung jetzt da, Ausstieg noch nicht gebaut:** der Lauf hat dem Bot am Schachtgrund (`-33.5/41/−31.5`) zwei
+      `stone_pickaxe` und einen Tisch bei `-34/41/-31` verschafft (RCON-Inventar belegt) — vorher war **kein** Pickel im Inventar, ein
+      Treppen-Ausstieg also nicht möglich. Der nächste Lauf kann die Treppe (2 hohe Stufen, je Zelle `SelectedItem` per RCON prüfen) bauen;
+      `tp` bleibt verboten (Regel in LEARNINGS vom 13.12.).
+
 
 - [ ] **F-112** (P2) **`/job` verwirft weiterhin jeden voll vergrabenen Block: die Regel `isExposed()` lässt nur Ziele mit freier Nachbarzelle durch, also findet der Job im Fels nichts — der Schacht (F-111) umgeht das, ersetzt es aber nicht.**
       Befund 13.12. 05:20 (echter Lauf, Dev-Stack): `/scan?block=minecraft:stone&radius=10` → **`count:2322`**, aber nur **eine** Position (`-34,68,-32`),
@@ -367,7 +399,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       gilt die LEARNINGS-Regel: Dev-Stack nur mit **Host + Port + Passwort** ansprechen. Client gestoppt.
       Quelle: Nachtbau 12.12. 23:47.
 
-- [ ] **F-099** (P1) **`portal_dig --execute` verlangt N× `stone_pickaxe` und bricht sonst mit Exit 5 ab (F-098) — aber kein Skript hat sie gecraftet: der Morgenlauf wäre an genau dieser Zeile stehengeblieben. Und `tool_plan` zählte einen Inventar-Eintrag `count: 2` als *ein* Stück.**
+- [x] **F-099** (P1) **`portal_dig --execute` verlangt N× `stone_pickaxe` und bricht sonst mit Exit 5 ab (F-098) — aber kein Skript hat sie gecraftet: der Morgenlauf wäre an genau dieser Zeile stehengeblieben. Und `tool_plan` zählte einen Inventar-Eintrag `count: 2` als *ein* Stück.**
       Befund 12.12. 22:52 (Code + Test, Client aus — F-048): `grep -n "stone_pickaxe" scripts/*.py` → nur `portal_dig` (Rechnung)
       und `toolchain` (nur Holz-Stufe); `tool_plan` rechnete `limit − damage` je **Eintrag** ohne `count`, ein Stack aus 2 Pickeln
       ergab damit **131 statt 262** Hiebe — im Test aufgefallen (`Ran 9`, 1 rot), nicht live, weil kein Client.
@@ -401,6 +433,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       RCON-Inventar **`wooden_pickaxe: 1`** (+2 `stick`, 3 `birch_planks`). Damit laufen 2×2- **und** 3×3-Rezepte über echte
       Container-Klicks. **Weiter offen an F-099:** `tool_prep.py --execute` selbst (Steinpickel-Bedarf) ist nicht gelaufen —
       dafür fehlt Stein in der Dev-Welt (Holzpickel steht jetzt, Schacht/Graben wäre der nächste Schritt).
+      **Erledigt 13.12. 06:01–06:03 — `tool_prep.py --execute` ist live gelaufen und hat die zwei Steinpickel gecraftet.**
+      Stand vorher (RCON `data get entity SuperAnii Inventory`, Dev-Stack `:25576`, Bot `-33.5/41/−31.5` im F-111-Schacht):
+      `cobblestone: 37, stick: 14, dark_oak_planks: 6, diorite: 14, …`, **kein Pickel, kein Tisch im Inventar**.
+      `python3 scripts/tool_prep.py --execute --host 127.0.0.1 --port 18800` →
+      `[craft] minecraft:crafting_table: 0 -> 1`, `[table] steht bei -34,41,-31`, dann **`1/2: stone_pickaxe 0 → 1 (ok)`** und
+      (nach dem F-117-Fix) **`1/1: stone_pickaxe 1 → 2 (ok)`**, **`FERTIG: 2 Stueck = 262 Hiebe fuer 242 Zellen (reicht)`, Exit 0**.
+      **RCON-Gegenprobe danach:** `[{count:1, Slot:7b, id:"minecraft:stone_pickaxe"}, {count:1, Slot:34b, id:"minecraft:stone_pickaxe"}]`,
+      `cobblestone 37→31`, `stick 14→10`, `dark_oak_planks 6→2` (Tisch = 4 Planks) ⇒ Material exakt verbucht, nichts versickert (`/menu` danach `grid:[]`, `carried:null`).
+      Zwei echte Blocker dabei gefunden und gefixt: **F-116** (`toolchain` blieb am Default 18799) und **F-117** (platzierter Tisch ≠ offener Tisch; Menü nach jedem Stück zu).
+      **Ehrlich:** Werkzeug-Ziel damit erreicht; **kein Grabblock gesetzt**, `portal_dig.py --execute` ist noch nicht gelaufen (F-088/F-095-Kette bleibt).
+      Quelle: Nachtbau 13.12. 06:04.
+
 
 - [ ] **F-098** (P1) **Der Grab-Ausführer `portal_dig.py` kannte keinen Werkzeug-Vorrat: er stoppte erst, *nachdem* der Pickel bei Schaden ≥120 angekommen war — für die 239 Zellen braucht es aber ≥262 Hiebe (2 frische Steinpickel), sonst steht der Bot mitten im Schacht ohne Hacke (F-058).**
       Befund 12.12. 22:31 (Code-Lesen, Client aus — F-048): `mine_cell` prüft vor jedem `/mine` das Hand-Item,

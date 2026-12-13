@@ -193,6 +193,10 @@ def main() -> int:
     import connector_cli
     import toolchain
 
+    # F-116: toolchain haengt an seinem Modul-Default 18799 — ohne diese Zeile
+    # liefe ensure_table()/craft() trotz --port 18800 gegen den falschen Client.
+    toolchain.set_port(args.port)
+
     st = connector_cli.call(args.port, "/state")
     if not st.get("inGame"):
         print(f"ABBRUCH: Client nicht im Spiel (`/state` = {st.get('detail', st)}) — F-048")
@@ -205,6 +209,8 @@ def main() -> int:
         return 3
     made = 0
     for piece in range(1, plan["craft"] + 1):
+        # F-117: /craft schliesst das Menue nach jedem Stueck — vor dem naechsten wieder oeffnen.
+        toolchain.open_table(table)
         ok = toolchain.craft(args.tool, 1)
         items = read_items(session) or []
         now = count_tool(items, args.tool)
