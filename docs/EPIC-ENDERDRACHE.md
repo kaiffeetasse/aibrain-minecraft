@@ -77,6 +77,29 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   Lava `640/-54/-493` + Flutungszellen zu Obsidian; 1–2 weitere Erze → 1 Barren + Flint → `flint_and_steel`;
   dann 9 Rahmenzellen, anzünden. Kein `/give`/`/setblock`/`/fill` benutzt.
 
+## Stand E1 (13.12. 17:50) — Todesfalle entschärft, erster Obsidian-Block steht (RCON)
+- **Lava im Gussraum neutralisiert:** Wasser (Eimer vom Teich `672/62/-493`) auf die Zelle **über** der
+  Lavaquelle `640/-54/-493` gegossen → Wasser lief in die Quelle. RCON:
+  `execute if block 640 -54 -493 minecraft:obsidian` → **Test passed** (Block 1 von 10, Süd-Ecke).
+  Die drei fließenden Lavazellen wurden dabei zu **Cobblestone** (`641/-54/-493`, `640/-54/-492`,
+  `641/-54/-492`, je RCON *passed*) — die F-144-Todesfalle ist damit entschärft, kein Lava mehr im Raum.
+- **Ehrlich:** `642/-54/-492` war nach dem Fluten kein Obsidian (fließende Lava ⇒ Cobble); der Rahmen
+  braucht dort einen echten Guss. Die Zelle ist inzwischen wieder `air` (Cobble per `/mine` entfernt).
+- **Neue Befunde (OFFEN):** **F-150** — nach jedem `/bucket/*` startet der Mod einen alten Laufweg neu
+  (`walking … to 640.5/-53/-492.5`), der Bot lief aus der Standzelle in die Rahmenzelle; `/stop` hilft
+  nur bis zur nächsten Bucket-Aktion. **F-151** — eine Wasserquelle flutet den ganzen Aufstellraum, und
+  Wasser **vor** Lava macht die Rahmenzelle ungießbar ⇒ Reihenfolge Lava → Wasser, Quelle danach wieder
+  aufnehmen. F-145 (Bucket antwortet `timeout`, Aktion geht durch) erneut live bestätigt.
+- **Stand Rahmen (RCON, 17:50):** `640/-54/-493` obsidian; `640/-54/-492…-490` = **Wasser** (Flutung,
+  Quelle steht noch im Raum und muss aufgenommen werden); alle übrigen Rahmenzellen `air`.
+- **Nächster Lauf (Reihenfolge):** (1) Wasserquellen im Aufstellraum per `/bucket/fill` aufnehmen, Raum
+  trockenlegen; (2) Lava-Nachschub steht bereit: Schacht `643/-55/-491` ist offen über der Quelle
+  `643/-56/-491` (RCON `lava[level=0]` *passed*); der alte Schacht `642/-56/-492` ist durch den Guss
+  **Obsidian** (versiegelt, nicht mehr nutzbar); (3) 10 Güsse einzeln, Bot außerhalb, nach jedem Guss
+  `/stop` + RCON-Prüfung; (4) Feuerzeug: **kein Eisen, kein Flint** im Inventar — Erze im alten Tunnel
+  `x634…645 / y-60…-50 / z-492…-466` per Raster **0 Treffer**; nächste belegte Erze `622/-54/-501` und
+  `648/-56/-501` (Erreichbarkeit offen), Flint aus 16 `gravel` (platzieren/abbauen).
+
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)
 2. E2–E3: Nether, Festung, Blaze, Endermen

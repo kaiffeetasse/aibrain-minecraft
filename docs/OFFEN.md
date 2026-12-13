@@ -3712,3 +3712,23 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       für `air`), `/mine` antwortete dort `failed: no block`. Ebenso meldete `blk()` nach dem Gravel-Abbau
       weiter `gravel` (RCON `air`). Konsequenz: Kandidatenlisten sind ok, Erfolg nur per
       `execute if block … minecraft:air` auf dem Server zählen.
+
+- [ ] **F-150** (P1) **Nach jeder Bucket-Aktion startet der Mod einen alten Laufweg neu — der Bot läuft
+      während des Gusses aus der Standzelle weg (Richtung `640.5/-53/-492.5`).**
+      Beleg 13.12. 17:41–17:48 (`:18799`): `/state.detail` springt nach `/bucket/empty` von `stopped` auf
+      `walking 34.8 blocks to (640.5, -53.0, -492.5)` bzw. `arrived at (641.5,-53.0,-492.5)`; der Bot stand
+      danach in der Rahmenzelle `640/-54/-491` (RCON-Position `640.87/-53.79/-490.68`) statt auf der
+      Standzelle. `/stop` hilft nur bis zur nächsten Bucket-Aktion, `/job/status` ist idle (also kein Job).
+      Folge: Güsse aus der Standzelle sind nicht reproduzierbar, und der Bot kann in die eigene Lava/ins
+      Wasser laufen (F-144-Klasse). Fix offen: `bucketUse()` muss den Pfadzustand leeren bzw. darf keinen
+      `/move`-Rest auslösen. **Bis dahin:** nach jedem Bucket-Call `/stop` + `/state`-Position prüfen.
+
+- [ ] **F-151** (P1) **Wasser aus einem Eimer flutet den ganzen Aufstellraum; ein Guss braucht zwingend
+      „Quelle wieder aufnehmen" (`/bucket/fill`), sonst steht die Rahmenzelle unter Wasser und Lava lässt
+      sich dort nicht mehr eingießen.**
+      Beleg 13.12. 17:40–17:50: eine Quelle bei `644/-54/-492` füllte `642…644/-54/-492` + `642/-55/-492`
+      (RCON `minecraft:water` je Zelle). Nach Aufnehmen der Quelle (`/bucket/fill` → `water_bucket`) fällt
+      das Wasser wieder ab (`air` *passed*). Zweiter Beleg: Wasser bei `640/-53/-492` lief sofort in die
+      leere Rahmenzelle `640/-54/-492` (danach `minecraft:water` dort) ⇒ **Reihenfolge ist Pflicht:
+      Lava zuerst, Wasser danach.**
+      Quelle: Kern-Lauf 13.12. 17:40.

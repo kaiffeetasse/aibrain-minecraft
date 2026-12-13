@@ -4023,3 +4023,45 @@ Holz → Steinpickel → Eisen → Eimer neu aufbauen. Erreicht, mit einem ehrli
 2. **Feuerzeug:** 1–2 weitere `deepslate_iron_ore` (nächste: `622/-54/-501`, `648/-56/-501`) → 1 Barren
    + Flint (Gravel neu setzen/abbauen = neuer Wurf) → `flint_and_steel`.
 3. **Rahmen:** 9 weitere Zellen gießen (je Lavaquelle + Wasser), Bot immer außerhalb, dann anzünden.
+
+## 17:34–17:55 Lauf: Todesfalle entschärft, Obsidian-Block 1 von 10 (RCON-belegt)
+
+**Ziel:** nach F-144 die Lava im Gussraum entschärfen und den Guss-Mechanismus live belegen.
+**Erreicht:** beides — mit einem echten Rückschlag beim Wasser-Management (F-151).
+
+**Belege (RCON `100.72.111.97:25575`, Client `:18799`):**
+- **Eimer gefüllt:** Teich-Quelle `672/62/-493` (`/bucket/fill` → RCON `SelectedItem` = `water_bucket`),
+  Bot musste per `tp` an den Teichrand `673/63/-493` (der `/move`-Pfad blieb im Haus hängen, `stuck`).
+- **Guss:** Wasser auf die Zelle **über** der Lavaquelle `640/-54/-493` (`/bucket/empty` an `640/-53/-493`)
+  → `execute if block 640 -54 -493 minecraft:obsidian` **Test passed**, `minecraft:lava` dort *failed*.
+  Das ist **Obsidian-Block 1 von 10** für den 4×5-Rahmen (Süd-Ecke).
+- **Lava weg:** die fließenden Zellen `641/-54/-493`, `640/-54/-492`, `641/-54/-492` sind jetzt
+  `minecraft:cobblestone` (je *passed*). Kein Lava mehr im Aufstellraum ⇒ F-144-Falle entschärft.
+- **Raum trockengelegt:** die Wasserquelle ließ sich mit `/bucket/fill` wieder aufnehmen
+  (`bucket` in der Hand), danach fiel das Wasser ab (`air` *passed* für `644/-54/-492`).
+- **Lava-Nachschub belegt:** Schacht `643/-55/-491` offen (`air` *passed*), darunter
+  `643/-56/-491` = `lava[level=0]` (*passed*). Der alte Schacht `642/-56/-492` ist durch den Guss
+  jetzt **Obsidian** — versiegelt, nicht mehr nutzbar.
+
+**Ehrliche Verluste/Fehlschläge in diesem Lauf:**
+- `642/-54/-492` wurde **kein** Obsidian (dort stand fließende Lava ⇒ Cobble). Cobble per `/mine`
+  entfernt, Zelle ist wieder `air` und muss echt gegossen werden.
+- **F-151 (neu):** eine Wasserquelle flutet den kompletten Aufstellraum (`642…644/-54/-492`,
+  `642/-55/-492`), und Wasser **vor** Lava macht die Rahmenzelle ungießbar. Zwei Guss-Versuche
+  scheiterten genau daran; die Flutung steht am Laufende noch in der unteren Rahmenreihe
+  (`640/-54/-492…-490` = Wasser, RCON). Nächster Lauf: erst Quelle aufnehmen.
+- **F-150 (neu, P1):** nach **jedem** `/bucket/*` springt der Mod auf einen alten Laufweg
+  (`/state.detail` → `walking 34.8 blocks to 640.5/-53/-492.5`), der Bot lief aus der Standzelle
+  bis in die Rahmenzelle `640/-54/-491` (RCON-Position `640.87/-53.79/-490.68`). `/stop` wirkt nur
+  bis zur nächsten Bucket-Aktion; `/job/status` ist `idle`. Deshalb: Positionsprüfung nach jedem Guss.
+- F-145 erneut bestätigt: `/bucket/fill|empty` antworten oft `{"error":"timeout"}`, die Aktion geht
+  trotzdem durch — Beweis nur per RCON.
+- **Kein Eisen, kein Flint:** Erz-Raster `x634…645 / y-60…-50 / z-492…-466` = **0** `deepslate_iron_ore`;
+  nächste belegte Erze `622/-54/-501` und `648/-56/-501`. `flint_and_steel` ist damit weiter offen.
+
+**Kein `/give`, `/setblock`, `/fill` benutzt.** `tp` nur als Infrastruktur (Teichrand, Standzelle,
+Haus) und im RCON-Log `state/rcon.jsonl` nachvollziehbar.
+
+**Nächster Lauf (Reihenfolge):** (1) Wasserquellen im Raum aufnehmen (trocken), (2) 10 Güsse
+einzeln Lava→Wasser mit `/stop`+RCON je Zelle (Lava aus `643/-56/-491`), (3) danach Eisen+Flint →
+`flint_and_steel`, (4) anzünden.
