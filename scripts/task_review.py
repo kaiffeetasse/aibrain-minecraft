@@ -383,12 +383,9 @@ def main() -> int:
     conn = None
     if args.rcon:
         import rcon  # Secrets sind beim Import geladen (F-082)
-        conn = {
-            "host": args.host or rcon.env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST", default="127.0.0.1"),
-            "port": args.port or int(rcon.env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT", default="25575")),
-            "password": args.password or rcon.env("AIBRAIN_MC_RCON_PASSWORD", "AIBRAIN_RCON_PASSWORD",
-                                                  default="aibrain-test"),
-        }
+        # F-110: Host 127.0.0.1 ⇒ Dev-Port/-Passwort aus dem Repo-`.env`.
+        host, port, password = rcon.target(args.host, args.port, args.password)
+        conn = {"host": host, "port": port, "password": password}
     max_cells = args.max_cells
     # F-087: die Rate ist je Lauf verschieden (0,65 / 0,72 / 1,21 s/Zelle) — vor
     # dem Raster an wenigen echten Zellen messen und mit DIESER Rate rechnen.

@@ -264,13 +264,13 @@ def main() -> int:
                         help="identify every cell in this box")
     parser.add_argument("--height", type=int, default=24)
     parser.add_argument("--radius", type=int, default=1)
-    parser.add_argument("--host", default=rcon.env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST",
-                                                   default="127.0.0.1"))
-    parser.add_argument("--port", type=int, default=int(rcon.env("AIBRAIN_MC_RCON_PORT",
-                                                                 "AIBRAIN_RCON_PORT", default="25575")))
-    parser.add_argument("--password", default=rcon.env("AIBRAIN_MC_RCON_PASSWORD",
-                                                       "AIBRAIN_RCON_PASSWORD", default="aibrain-test"))
+    parser.add_argument("--host", default=None)
+    parser.add_argument("--port", type=int, default=None)
+    parser.add_argument("--password", default=None)
     args = parser.parse_args()
+
+    # F-110: Host 127.0.0.1 ⇒ Dev-Port/-Passwort aus dem Repo-`.env`.
+    args.host, args.port, args.password = rcon.target(args.host, args.port, args.password)
 
     session = Session(args.host, args.port, args.password)
     session.cmd(f"scoreboard objectives add {OBJECTIVE} dummy")

@@ -2400,3 +2400,6 @@ Zweiter, echter Fund dabei: `/place` prüfte das Hand-Item erst im Tick, **nach*
 
 ## 2026-12-13 · `/job` findet keinen Stein, den `/scan` tausendfach sieht
 `/scan?block=minecraft:stone` zählte 36528 Blöcke, `/job?block=minecraft:stone` antwortete „kein minecraft:stone in 10 Bloecken\"; die Zielauswahl verwirft jeden Block ohne **Standplatz** (in der Felswand steht über dem Stein Stein) (F-111). Regel: bei „nicht gefunden\" von `/job` immer `/scan` gegenprüfen — findet `/scan` den Block, ist es die Standplatz-Regel, nicht die Welt.
+
+## 2026-12-13 · Zugangsdaten werden am Ziel aufgelöst, nie am Aufrufer
+Zwei Secrets-Files (Prod `~/.secrets/aibrain-mc.env`, Dev Repo-`.env`) und Defaults aus `env()` bedeuteten: wer nur `--host 127.0.0.1` setzt, schickt das Prod-Passwort an den Dev-Server (F-110). Regel: ein einziges `rcon.target(host, port, password)` löst das Ziel auf (lokal ⇒ Repo-`.env`, sonst Secrets; explizit gewinnt immer) und alle Skripte benutzen es — pro Skript eigene `env()`-Defaults sind die Falle.

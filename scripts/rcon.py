@@ -81,6 +81,57 @@ def run(host: str, port: int, password: str, command: str, timeout: float = 10.0
 
 SECRETS = os.path.expanduser("~/.secrets/aibrain-mc.env")
 
+# F-110: der Dev-Server liest sein Passwort aus dem Repo-`.env`
+# (`AIBRAIN_RCON_PASSWORD`), das Secrets-File gehört zur echten Welt. Wer nur den
+# Host auf 127.0.0.1 setzt, schickte bisher das Prod-Passwort an den Dev-Stack
+# („RCON authentication failed", sieht wie „Server down" aus).
+REPO_ENV = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env"))
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _read_env_file(path: str) -> dict[str, str]:
+    values: dict[str, str] = {}
+    if not os.path.exists(path):
+        return values
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def dev_credentials(path: str = REPO_ENV) -> dict[str, str]:
+    """Port/Passwort des lokalen Dev-Servers aus dem Repo-`.env` (F-110)."""
+    values = _read_env_file(path)
+    out: dict[str, str] = {}
+    port = os.environ.get("AIBRAIN_RCON_PORT") or values.get("AIBRAIN_RCON_PORT")
+    password = os.environ.get("AIBRAIN_RCON_PASSWORD") or values.get("AIBRAIN_RCON_PASSWORD")
+    if port:
+        out["port"] = port
+    if password:
+        out["password"] = password
+    return out
+
+
+def target(host: str | None = None, port: int | None = None, password: str | None = None,
+           dev_path: str = REPO_ENV) -> tuple[str, int, str]:
+    """Ein RCON-Ziel: lokaler Host ⇒ Dev-`.env`, sonst Secrets-File (F-110).
+
+    Explizit übergebene Werte gewinnen immer; die Auflösung hängt nur am Host,
+    damit das Prod-Ziel nie versehentlich das Dev-Passwort bekommt.
+    """
+    resolved_host = host or env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST", default="127.0.0.1")
+    dev = dev_credentials(dev_path) if resolved_host in LOCAL_HOSTS else {}
+    resolved_port = port or int(dev.get("port") or env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT",
+                                                      default="25575"))
+    resolved_password = password or dev.get("password") or env("AIBRAIN_MC_RCON_PASSWORD",
+                                                               "AIBRAIN_RCON_PASSWORD",
+                                                               default="aibrain-test")
+    return resolved_host, resolved_port, resolved_password
+
 # Namen, die aus dem Secrets-File stammen (nicht aus dem echten Prozess-Env).
 # F-101: `env()` fragte den Secrets-Namen zuerst, dadurch wurde ein explizit
 # gesetztes `AIBRAIN_RCON_PORT=25576` still verworfen und der Aufruf ging an den
@@ -139,14 +190,16 @@ def main() -> int:
     load_secrets()
     parser = argparse.ArgumentParser()
     parser.add_argument("command")
-    parser.add_argument("--host", default=env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST", default="127.0.0.1"))
-    parser.add_argument("--port", type=int, default=int(env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT", default="25575")))
-    parser.add_argument("--password", default=env("AIBRAIN_MC_RCON_PASSWORD", "AIBRAIN_RCON_PASSWORD", default="aibrain-test"))
+    parser.add_argument("--host", default=None)
+    parser.add_argument("--port", type=int, default=None)
+    parser.add_argument("--password", default=None)
     args = parser.parse_args()
+    # F-110: Host 127.0.0.1 ⇒ Port/Passwort aus dem Repo-`.env`, nicht aus den Prod-Secrets.
+    host, port, password = target(args.host, args.port, args.password)
     try:
-        print(run(args.host, args.port, args.password, args.command))
+        print(run(host, port, password, args.command))
     except Exception as exc:  # noqa: BLE001 - CLI should print a clean error
-        print(f"RCON error ({args.host}:{args.port}): {exc}", file=sys.stderr)
+        print(f"RCON error ({host}:{port}): {exc}", file=sys.stderr)
         return 1
     return 0
 

@@ -64,5 +64,48 @@ class LoadSecretsTest(unittest.TestCase):
             os.environ.pop("AIBRAIN_RCON_HOST", None)
 
 
+class TargetTest(unittest.TestCase):
+    """F-110: lokaler Host ⇒ Dev-`.env`, echter Host ⇒ Prod-Secrets."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.NamedTemporaryFile("w", suffix=".env", delete=False)
+        self.tmp.write("AIBRAIN_RCON_PORT=25576\nAIBRAIN_RCON_PASSWORD=devpass\n")
+        self.tmp.close()
+        self.keys = ["AIBRAIN_RCON_PORT", "AIBRAIN_RCON_PASSWORD"]
+        self.saved = {key: os.environ.pop(key, None) for key in self.keys}
+
+    def tearDown(self) -> None:
+        os.unlink(self.tmp.name)
+        for key, value in self.saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def test_local_host_reads_the_repo_env(self) -> None:
+        _host, port, password = rcon.target("127.0.0.1", None, None, dev_path=self.tmp.name)
+        self.assertEqual(port, 25576)
+        self.assertEqual(password, "devpass")
+
+    def test_prod_host_never_gets_the_dev_password(self) -> None:
+        _host, port, password = rcon.target("100.72.111.97", None, None, dev_path=self.tmp.name)
+        self.assertEqual(port, int(rcon.env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT", default="25575")))
+        self.assertEqual(password, rcon.env("AIBRAIN_MC_RCON_PASSWORD", "AIBRAIN_RCON_PASSWORD",
+                                            default="aibrain-test"))
+        self.assertNotEqual(password, "devpass")
+
+    def test_explicit_values_win_on_a_local_host(self) -> None:
+        _host, port, password = rcon.target("127.0.0.1", 25599, "handgesetzt", dev_path=self.tmp.name)
+        self.assertEqual((port, password), (25599, "handgesetzt"))
+
+    def test_process_env_beats_the_repo_env(self) -> None:
+        os.environ["AIBRAIN_RCON_PASSWORD"] = "ausprozess"
+        try:
+            _host, _port, password = rcon.target("localhost", None, None, dev_path=self.tmp.name)
+            self.assertEqual(password, "ausprozess")
+        finally:
+            os.environ.pop("AIBRAIN_RCON_PASSWORD", None)
+
+
 if __name__ == "__main__":
     unittest.main()

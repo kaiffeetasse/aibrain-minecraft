@@ -53,12 +53,24 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** die vier Tode haben den Fortschritt des 01:00-Laufs (Holzpickel, Tisch bei −17/72/−13) **endgültig gelöscht** — Verlust,
       nicht reparierbar; neu aufgebaut ist bisher nur die Holzstufe. Produktionswelt unberührt (F-048). Quelle: Nachtbau 13.12. 01:53.
 
-- [ ] **F-110** (P1) **`scripts/rcon.py` nimmt als Passwort-Default das Secrets-File `~/.secrets/aibrain-mc.env` (`AIBRAIN_MC_RCON_PASSWORD`, Produktion) — der Dev-Server liest `AIBRAIN_RCON_PASSWORD` aus dem Repo-`.env`. Jedes Dev-RCON-Kommando scheitert damit mit `RCON authentication failed`, was wie „Server down" aussieht; zusätzlich war der laufende Container noch mit einem älteren Passwort gestartet (md5 `ae815ddc…` ≠ `.env` `1bbb0c83…`).**
+- [x] **F-110** (P1) **`scripts/rcon.py` nimmt als Passwort-Default das Secrets-File `~/.secrets/aibrain-mc.env` (`AIBRAIN_MC_RCON_PASSWORD`, Produktion) — der Dev-Server liest `AIBRAIN_RCON_PASSWORD` aus dem Repo-`.env`. Jedes Dev-RCON-Kommando scheitert damit mit `RCON authentication failed`, was wie „Server down" aussieht; zusätzlich war der laufende Container noch mit einem älteren Passwort gestartet (md5 `ae815ddc…` ≠ `.env` `1bbb0c83…`).**
       Befund 13.12. 01:48–01:51: `python3 scripts/rcon.py --host 127.0.0.1 --port 25576 "difficulty"` → **`RCON error: RCON authentication failed`**
       (dreimal, auch nach `env -u AIBRAIN_MC_*`), obwohl `RCON running on 0.0.0.0:25575` im Log stand.
       **Workaround (belegt):** `--password "$AIBRAIN_RCON_PASSWORD"` aus dem Repo-`.env` → **`The difficulty is Peaceful`**, `list` → „1 of a max of 20 … SuperAnii".
       Nach dem Recreate ist das Container-Passwort = `.env` (md5 gleich), der Default-Pfad bleibt aber falsch. **Offen:** `rcon.py` soll bei `127.0.0.1`/Dev-Port
       das Repo-`.env` lesen oder ein `--dev`-Flag bekommen; bis dahin jedes Dev-Kommando mit `--password`. Quelle: Nachtbau 13.12. 01:51.
+      **Erledigt 13.12. 05:15 — die Auflösung hängt jetzt am Host, nicht am Aufrufer:** neu `rcon.target(host, port, password)`
+      (lokal `127.0.0.1`/`localhost`/`::1` ⇒ Port+Passwort aus dem **Repo-`.env`** via `dev_credentials()`, sonst Secrets-File;
+      explizit übergebene Werte gewinnen immer). `rcon.py` selbst, `block_probe.py`, `bauabnahme.py` und `task_review.py`
+      holen ihr Ziel nur noch über `target()` — die drei Verbraucher hatten denselben Fehler (Fehlerklasse, nicht Einzelfall).
+      **Belege (echte Läufe 13.12. 05:14, Dev-Stack `127.0.0.1:25576`):** `python3 scripts/rcon.py --host 127.0.0.1 "list"`
+      → **„There are 1 of a max of 20 players online: SuperAnii", Exit 0** (vorher `RCON authentication failed`);
+      **Prod-Gegenprobe ohne Argumente:** `python3 scripts/rcon.py "list"` → „There are 0 of a max of 10 players online"
+      (= echter Server, **kein** Dev-Passwort-Leck); `block_probe.py --host 127.0.0.1 --at -33,71,-31` → `dirt`, `uncertain:false`;
+      `bauabnahme.py --box -34 71 -32 -33 72 -31 --rcon --host 127.0.0.1` → liest 2×2×2 über RCON, **ohne `--password`**.
+      Tests `test_rcon` **Ran 9 … OK** (4 neu: lokal liest Repo-`.env`, Prod bekommt nie das Dev-Passwort, explizit gewinnt,
+      Prozess-Env schlägt Datei), volle Suite **Ran 352 … OK**, `ruff check --select F,E9 scripts/` sauber.
+      **Ehrlich:** nur Werkzeug; kein Block gesetzt, die echte Welt bleibt F-048. Quelle: Nachtbau 13.12. 05:15.
 
 - [ ] **F-111** (P1) **Unter Tage gibt es keinen Weg zum Stein: `/job?block=minecraft:stone` antwortet „kein minecraft:stone in 10 Bloecken", obwohl `/scan` 36528 Stein im 48er-Radius zählt — die Zielauswahl verwirft jeden Steinblock ohne Standplatz (in einer Felswand ist über dem Stein Stein). `toolchain.dig_shaft` blieb nach 1 Block auf `y 72 -> 72` stehen (unter den Füßen Luft, Bot fällt nicht).**
       Befund 13.12. 01:52 (echte Läufe, Dev-Stack): Spieler `-33.51/72/−31`, `/scan?block=minecraft:stone&radius=48` → **`count:36528, y:[64,80]`,

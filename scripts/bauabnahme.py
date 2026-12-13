@@ -303,10 +303,8 @@ def main() -> int:
 
     if args.rcon:
         import rcon  # lokal, nur im RCON-Pfad
-        host = args.host or rcon.env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST", default="127.0.0.1")
-        port = args.port or int(rcon.env("AIBRAIN_MC_RCON_PORT", "AIBRAIN_RCON_PORT", default="25575"))
-        password = args.password or rcon.env("AIBRAIN_MC_RCON_PASSWORD", "AIBRAIN_RCON_PASSWORD",
-                                             default="aibrain-test")
+        # F-110: `target()` nimmt für 127.0.0.1 das Repo-`.env` (Dev), sonst die Secrets.
+        host, port, password = rcon.target(args.host, args.port, args.password)
         data = load_rcon(x1, y1, z1, x2 - x1 + 1, y2 - y1 + 1, z2 - z1 + 1,
                          host, port, password)
     else:

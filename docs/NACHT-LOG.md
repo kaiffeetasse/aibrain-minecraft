@@ -3398,3 +3398,22 @@ antwortet `RCON authentication failed` (Workaround `--password` aus Repo-`.env`,
 **Ehrlich:** Die vier Tode haben den Fortschritt des 01:00-Laufs **gelöscht** (Holzpickel, Tisch bei −17/72/−13) — nicht rekonstruierbar.
 Neu steht nur die Holzstufe + ein Tisch bei −33/72/−32. Kein Stein, kein `cobblestone`, kein Steinpickel; F-099s letzter offener Teil bleibt offen.
 Die **echte** Welt ist unberührt (F-048 hängt am Menschen). Client und Dev-Container laufen weiter.
+
+## 13.12. 05:00–05:20 — F-110 zu: Dev-RCON nimmt jetzt das Repo-`.env`, Prod bleibt bei den Secrets
+
+**Ist-Zustand:** Produktions-Client `aibrain-client.service` **failed** (F-048, Microsoft-Token = Mensch), `:18799` → `000`.
+Dev-Stack lief: `aibrain-mc` healthy, Client `:18800` → `inGame:true`, `pos:[-33.51,72,-31.05]`, `health 20`,
+`detail:"chat: Ich habe 0 Stein abgebaut."` (Welt noch ohne Stein/Werkzeug, F-111).
+
+**Fix:** `scripts/rcon.py` hat jetzt `dev_credentials()` + `target(host, port, password)` — lokale Hosts
+(`127.0.0.1`/`localhost`/`::1`) bekommen Port+Passwort aus dem **Repo-`.env`**, alle anderen die Secrets;
+explizite Argumente gewinnen. `rcon.py`, `block_probe.py`, `bauabnahme.py`, `task_review.py` holen ihr Ziel nur noch über `target()`.
+
+**Belege (echte Läufe 05:14):** `rcon.py --host 127.0.0.1 "list"` → **„There are 1 of a max of 20 players online: SuperAnii", Exit 0**
+(vorher `RCON authentication failed`); Prod-Gegenprobe `rcon.py "list"` → „0 of a max of 10" (echter Server, kein Dev-Passwort-Leck);
+`block_probe.py --host 127.0.0.1 --at -33,71,-31` → `dirt`; `bauabnahme.py --box -34 71 -32 -33 72 -31 --rcon --host 127.0.0.1`
+liest 2×2×2 ohne `--password`. Tests **Ran 352 … OK**, `ruff --select F,E9` sauber.
+
+**Offen:** F-111 (unter Tage kein Weg zum Stein ⇒ kein `cobblestone` ⇒ kein Steinpickel; `tool_prep` unerreichbar),
+F-104 (Jar nur im Dev), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss), F-063/F-064 (Bett), F-048 (Mensch).
+**Kein Block gesetzt** in diesem Lauf; die echte Welt ist unberührt.
