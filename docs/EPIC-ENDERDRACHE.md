@@ -274,4 +274,26 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   sparen, F-163); (2) Eisen **nicht** über den gefluteten Korridor: West-Route `z−501` ist bei
   `x635…638` Lavasee (**F-166**) ⇒ Umweg über `z−499`/`z−503` vermessen oder Cluster
   `656/-59/-512`+`657/-60/-512`+`656/-59/-513` von y−60 aus mit Decken-Check; (3) 4 Barren →
-  `bucket` + `flint_and_steel`; (4) 13 Güsse; (5) anzünden.
+  `bucket` + `flint_and_steel`;  (4) 13 Güsse; (5) anzünden.
+
+## Stand E1 (13.12. 21:55) — **Wurzel gefunden: der Weltspawn lag auf dem Dach** (F-167, behoben)
+- **Der eigentliche Zeitfresser der letzten Läufe:** der Bot stand bei jedem Lauf auf dem
+  **Hausdach** `676/68/-493` (RCON: `676 67 -493 air` *Test failed* = Dach solide, `676 68 -493 air`
+  *passed*). Von dort gibt es keinen Pfad nach unten ⇒ **`/goto` antwortete für jedes Ziel
+  `no path`** (auch für 14 Blöcke Entfernung), `/job` skippte **32/32** Holzziele
+  („kein Pfad zu 710,65,-449"), `toolchain.py --pickaxe` meldete nur „kein Holz gefunden".
+- **Fix (Admin-Infrastruktur, erlaubt):** `setworldspawn 679 64 -486` + `tp SuperAnii 679.5 64 -486.5`.
+  **Beleg:** danach lief derselbe Bot `/goto 704/64/-478` → **`703.3/63/-477.5`** (24 Blöcke,
+  normaler Pfad). Bewegung ist zurück.
+- **Holz (RCON):** 1 `oak_log` im Inventar (Slot 0) aus dem Stamm `705/66…69/-480`;
+  `/job` dort: `targets:7, mined:1, skipped:4` („kein Standplatz an 705,69,-480").
+  `/mine 705/66/-480` → `ok:true`, Block blieb (**F-169**). Für eine Holzspitzhacke fehlen
+  **2 Stämme** (F-162: 2 Stämme pro Werkzeugsatz).
+- **Rahmen unverändert 1/14 obsidian** (`640/-54/-493` *passed*). Inventar sonst leer,
+  Eisen 0, Flint 0, Eimer 0, Leben 20, kein Tod.
+- **Nächster Lauf:** (1) `toolchain.ensure_wood` fixen (**F-168**: bei `mined==0` zum Stammfuß
+  `705/62…63/-480` laufen und mit `/job radius=8` erneut hauen) → 2 Stämme → Holz-/Steinpickel;
+  (2) Eisen: West-Route `z−499`/`z−503` um den Lavasee `x635…638/z−501` (F-166) **oder** Cluster
+  `656/-59/-512` + `657/-60/-512` + `656/-59/-513` von y−60 mit Decken-Check (F-165-Fix);
+  (3) 4 Barren → `bucket` + `flint_and_steel`, Flint aus Kies `670…675/64/-483…-484`;
+  (4) 13 Güsse (Wasserdepot `643/-55/-492`, Standkante West), (5) anzünden.

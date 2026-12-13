@@ -4275,3 +4275,24 @@ bestätigt) ist blockiert; Umweg über `z−499`/`z−503` offen zu vermessen.
 **Rahmen unverändert 1/14 obsidian.** Kein `/give`, `/setblock`, `/fill`, kein `tp` in diesem Lauf.
 **Nächster Lauf:** Werkzeugkette neu → Eisen über Umweg-Route oder Cluster `656/-59/-512` →
 4 Barren → `bucket` + `flint_and_steel` → 13 Güsse → anzünden.
+
+## 21:14–21:55 Lauf: Ursache der „no path"-Läufe gefunden — Weltspawn lag auf dem Dach (F-167)
+
+**Ziel:** E1 — Werkzeugkette neu, danach Eisen.
+**Wurzel (P0, behoben):** `/state` zeigte den Bot bei **jedem** Start auf `676.50/68.00/-493.50`
+(„Weltspawn = Basis"). RCON: `676 67 -493 air` → *Test failed* (Dach solide), `676 68 -493 air`
+→ *passed* ⇒ der Bot stand auf dem **Hausdach** und fand keinen Weg hinunter.
+Folgen, alle gemessen: `/goto` → `no path` selbst auf 14 Blöcke (`690/68/-493`);
+`/job?block=minecraft:oak_log&count=3&radius=48` → `targets:32`, Status `skipped:32`,
+`„kein Pfad zu 710,65,-449"`; `toolchain.py --pickaxe` → nur `[pickaxe] kein Holz gefunden`
+(ohne eine einzige Etappe).
+**Fix (Admin-Infrastruktur, erlaubt):** `setworldspawn 679 64 -486` + `tp SuperAnii 679.5 64 -486.5`.
+**Beleg:** `/goto 704/64/-478` → Bot lief **679.5/63/-486.5 → 703.3/63/-477.5** (24 Blöcke).
+**Holz:** `oak_log: 1` im Inventar (RCON Slot 0) aus dem Stamm `705/66…69/-480`
+(`/job` dort `targets:7, mined:1, skipped:4`). `/mine 705/66/-480` → `ok:true`, Block blieb
+(**F-169**, Klasse F-146). **Neuer Befund F-168:** `ensure_wood()` läuft nie zu einem Baum,
+weil ein Kronen-Treffer (y≥68) `find_block()` schon truthy macht.
+**Rahmen unverändert 1/14 obsidian** (`640/-54/-493` *passed*). Kein Tod, Leben 20,
+kein `/give`/`/setblock`/`/fill`; `setworldspawn` + `tp` als Infrastruktur.
+**Nächster Lauf:** `ensure_wood`-Fix (F-168) → 2 Stämme → Pickel → Eisen (F-166-Umweg oder
+Cluster `656/-59/-512`) → 4 Barren → `bucket` + `flint_and_steel` → 13 Güsse → anzünden.

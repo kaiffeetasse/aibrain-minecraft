@@ -3895,3 +3895,28 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       `x623…634` und `x639…647` sind fest mit festen Seiten. Damit ist die gerade West-Route zum Erz
       `621/-54/-502` + `622/-54/-501` (beide *passed*) **blockiert**; sie braucht einen Umweg über
       `z−499`/`z−503` (noch nicht vermessen). Quelle: Kern-Lauf 21:00.
+- [x] **F-167** (P0, 13.12. 21:45, **BEHOBEN**) **Der Weltspawn lag auf dem Hausdach (y68) — nach
+      jedem Respawn stand der Bot dort fest und `/goto` antwortete für JEDES Ziel `no path`.**
+      Beweis vorher: `/state` → `pos [676.50,68.00,-493.50], onGround true`; RCON
+      `execute if block 676 67 -493 minecraft:air` → *Test failed* (Dach solide), `676 68 -493 air`
+      → *passed* (Bot steht auf dem Dach); `/goto?x=690&y=68&z=-493` (14 Blöcke!) →
+      `no path to BlockPos{x=690, y=68, z=-493}`; `/job?block=minecraft:oak_log&count=3&radius=48`
+      → `{"ok":true,"targets":32}`, Status `skipped:32, „kein Pfad zu 710,65,-449"`, `mined:0`.
+      **Fix (Admin-Infrastruktur, erlaubt):** `setworldspawn 679 64 -486` + `tp SuperAnii 679.5 64 -486.5`.
+      Beweis danach: `/goto?x=704&y=64&z=-478` → Bot lief von `679.5/63/-486.5` nach
+      **`703.3/63/-477.5`** (24 Blöcke, ganz normaler Pfad). **Lehre:** ein Respawn-/Spawn-Punkt
+      ist eine Zelle, die begehbar sein MUSS (Boden fest, 2 Luft darüber, Weg nach draußen) —
+      sonst ist jeder folgende Lauf blind. Quelle: Kern-Lauf 21:45.
+- [ ] **F-168** (P1, 13.12. 21:50) **`toolchain.ensure_wood()` läuft nie zu einem Baum: ein
+      `/scan`-Treffer in der Krone (y≥68) genügt, damit `find_block()` truthy ist und `seek_wood()`
+      übersprungen wird; `/job` skippt dann alle Ziele und das Skript meldet nur „kein Holz gefunden".**
+      Beweis: `python3 scripts/toolchain.py --pickaxe` → `[pickaxe] kein Holz gefunden` ohne eine
+      einzige Etappen-/Job-Ausgabe; `/scan?block=minecraft:oak_log&radius=48` → erster Treffer
+      `683/69/-501` (Krone), `jungle_log` 710 Treffer, `yRange 60..76`, `pos` nur y≥68;
+      `/job?block=minecraft:oak_log&count=3&radius=48` → `targets:32`, `skipped:32`.
+      Fix-Vorschlag: nach `mine_block()` `mined==0` prüfen → dann `seek_wood()`/Lauf zum
+      **Stammfuß** (niedrigstes y der Treffer) und dort erneut `/job radius=8`. Quelle: Kern-Lauf 21:50.
+- [ ] **F-169** (P2, 13.12. 21:52) **`/mine` auf `705/66/-480` antwortete `{"ok":true}`, der Block
+      blieb stehen** (`/scan` danach unverändert 4 `oak_log` in `705/66…69/-480`) — Distanz ~4,8,
+      Blick diagonal nach oben. Klasse F-146 (ok ohne Wirkung); vor jedem `/mine` Abstand und
+      Sichtlinie prüfen, Erfolg nur per `/scan`/RCON. Quelle: Kern-Lauf 21:52.
