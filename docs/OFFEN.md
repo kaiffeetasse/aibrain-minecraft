@@ -40,6 +40,27 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-114** (P0) **`/craft` verschluckt ganze Zutaten-Stapel und meldet trotzdem `ok:true`: zwei Crafts hintereinander haben `3 dark_oak_log` + `3 birch_planks` aus dem Inventar entfernt, ohne ein einziges Ergebnis — `craft/status` sagt danach `made:0, detail:"kein Ergebnis (Zutaten oder Tisch fehlen)"`, und weder im Inventar noch als Item auf dem Boden ist etwas davon.**
+      Befund 13.12. 05:38–05:44 (echter Lauf, Dev-Stack: Client `127.0.0.1:18800`, RCON `127.0.0.1:25576`, Bot `-33.5/41/−31.5` im Schacht):
+      Inventar vorher (RCON **und** `/inventory`, identisch): `leaf_litter 2, arrow 2, dark_oak_log 3, dirt 5, cobblestone 37, diorite 14, stick 2, birch_planks 3, granite 2`.
+      Dann `GET /craft?item=minecraft:dark_oak_planks` → **`{"ok":true,"placed":1}`**, `GET /craft?item=minecraft:stick` → **`{"ok":true,"placed":2}`** (2×2, kein Tisch nötig).
+      Inventar danach (RCON): `leaf_litter 2, arrow 2, dirt 5, cobblestone 37, diorite 14, stick 2, granite 2` — **alle 3 `dark_oak_log` und alle 3 `birch_planks` weg, 0 `dark_oak_planks`, `stick` unverändert 2**.
+      `GET /craft/status` → **`{"active":false,"item":"minecraft:stick","wanted":1,"made":0,"detail":"kein Ergebnis (Zutaten oder Tisch fehlen)"}`**;
+      RCON `execute if entity @e[type=minecraft:item,distance=..8]` → **Test failed** (keine Drops am Boden); `data get entity SuperAnii ArmorItems` → „Found no elements" (nicht in Rüstungsslots).
+      **Verdacht (nicht belegt, weil kein Endpoint):** die Stapel liegen in der serverseitigen **2×2-Crafting-Grid** (`TransientCraftingContainer`) oder auf dem **Carried-Stack** (`AbstractContainerMenu.setCarried`) — beides steht **nicht** in `data get entity … Inventory`. Danach gilt: ein Client-Restart/Relogin des Bots würde sie endgültig löschen, deshalb wurde in diesem Lauf **kein** Restart gemacht.
+      Code-Spur: `queueCraft()` plant `PICKUP(ganzer Stack) → Rechtsklick je Gridzelle → PICKUP zurück`; `tickCraft()` nimmt das Ergebnis per `QUICK_MOVE` und ruft bei „kein Ergebnis" `endCraft()` → `closeMenuIfOpen()`, das bei `openMenuId == 0 && screen == null` **sofort zurückkehrt** — es gibt keinen Pfad, der Grid oder Cursor leert.
+      **Auftrag:** (1) neuer Read-Endpoint `/menu` (Grid-Inhalte Slots 1..9 + Carried-Stack), damit der Befund messbar ist statt vermutet; (2) bei Abbruch Grid per `QUICK_MOVE` zurückholen **und** den Carried-Stack in einen leeren Inventar-Slot parken; (3) `/craft` darf nur `ok:true` liefern, wenn `/craft/status` `made>0` zeigt — `placed` ist nur „Klicks eingereiht", kein Erfolg.
+      **Ehrlich:** der Verlust ist in diesem Lauf durch meine beiden Craft-Aufrufe entstanden; die Zutaten sind ohne Mod-Fix nicht zurückzuholen. Ohne Planks ist jetzt auch kein `crafting_table` möglich ⇒ **F-099 hängt an F-114**. Quelle: Nachtbau 13.12. 05:45.
+
+- [ ] **F-115** (P1) **`tool_prep.py` war der vierte Verbraucher derselben F-110-Klasse: es baute das RCON-Ziel aus drei `env()`-Aufrufen statt über `rcon.target()` — ein Dev-Lauf (`AIBRAIN_RCON_HOST=127.0.0.1`) bekam Port 25575 + Prod-Passwort und starb an „RCON authentication failed".**
+      Befund 13.12. 05:47 (Code-Lesen): `tool_prep._rcon_session()` rief `rcon.run(rcon.env("AIBRAIN_MC_RCON_HOST"), int(rcon.env("AIBRAIN_MC_RCON_PORT")), rcon.env("AIBRAIN_MC_RCON_PASSWORD"), cmd)`;
+      `load_secrets()` füllt beim Import `AIBRAIN_MC_RCON_PORT=25575`, also war ein gesetzter Legacy-Port chancenlos (genau F-101/F-110, eine Ebene tiefer).
+      **Fix 05:48:** `_rcon_session(host=None)` löst das Ziel über **`rcon.target(host)`** auf, neues CLI-Argument `--host`.
+      **Belege (echte Läufe 05:48):** `python3 scripts/tool_prep.py --dry-run --host 127.0.0.1` → liest das Dev-Inventar ohne Passwort-Env
+      („Zellen aus Plan + Fortschritt: 242", „Werkzeug: 0× minecraft:stone_pickaxe = 0 Hiebe", „Material reicht nicht für 2× …: stick: 2/4 (2 fehlen)", **Exit 5** — vorher kam an dieser Stelle `authentication failed`);
+      `test_tool_prep` **Ran 10 tests … OK** (neu `test_session_runs_the_command_on_the_resolved_target`). **Ehrlich:** Werkzeug-Fix, kein Block gesetzt.
+      Quelle: Nachtbau 13.12. 05:48.
+
 - [x] **F-109** (P0, Dev-Testbett) **Der Dev-Server lief auf `difficulty normal`: Zombies und Skelette haben den Bot in 3 h viermal getötet — jedes Mal Inventar weg. Der Holzpickel aus dem 01:00-Lauf war beim 01:45-Lauf nicht mehr da (`/inventory` = `{}`), `/job` brach mit „Leben zu niedrig" ab, und `/scan`-Fundstellen nützten nichts, weil der Bot vorher starb.**
       Befund 13.12. 01:47 (echte Läufe): Serverlog `docker logs aibrain-mc --since 3h` → **`[00:05:24] SuperAnii was slain by Zombie`,
       [00:44:05] … by Zombie, [00:47:01] … was shot by Skeleton, [00:47:26] … slain by Zombie**; `/state` = `pos:[4.50,82.00,4.50], detail:"respawned"`,

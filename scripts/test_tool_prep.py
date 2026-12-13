@@ -90,5 +90,23 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(tool_prep.count_tool(items, "minecraft:stone_pickaxe"), 3)
 
 
+class TargetTest(unittest.TestCase):
+    """F-110-Klasse: das RCON-Ziel wird aufgeloest, nicht aus drei `env()`-Aufrufen gebaut."""
+
+    def test_session_runs_the_command_on_the_resolved_target(self):
+        import rcon
+        from unittest import mock
+
+        def fake_target(*_a, **_k):
+            return ("127.0.0.1", 25576, "devpw")
+
+        with mock.patch.object(rcon, "target", fake_target), \
+                mock.patch.object(rcon, "run", side_effect=lambda *a: f"ran {a}") as run:
+            session = tool_prep._rcon_session("127.0.0.1")
+            out = session.command("list")
+        self.assertEqual(out, "ran ('127.0.0.1', 25576, 'devpw', 'list')")
+        self.assertTrue(run.called)
+
+
 if __name__ == "__main__":
     unittest.main()

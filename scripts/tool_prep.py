@@ -93,14 +93,20 @@ def remaining_cells(dig_progress: dict, order: list) -> int:
 
 
 # ---------------------------------------------------------------- echter Lauf
-def _rcon_session():
+def _rcon_session(host: str | None = None):
+    """RCON-Ziel ueber `rcon.target` aufloesen — nie drei `env()`-Aufrufe (F-110-Klasse).
+
+    Mit `env()` direkt bekam ein Dev-Lauf (`AIBRAIN_RCON_HOST=127.0.0.1`) das
+    Prod-Passwort aus `~/.secrets` und starb an „RCON authentication failed" —
+    derselbe Fehler, den F-110 fuer `block_probe`/`bauabnahme`/`task_review`
+    behoben hat; `tool_prep` war dabei uebersehen worden.
+    """
     import rcon
 
+    target_host, target_port, target_password = rcon.target(host or None)
+
     class _Session:
-        command = staticmethod(
-            lambda cmd: rcon.run(rcon.env("AIBRAIN_MC_RCON_HOST"),
-                                 int(rcon.env("AIBRAIN_MC_RCON_PORT")),
-                                 rcon.env("AIBRAIN_MC_RCON_PASSWORD"), cmd))
+        command = staticmethod(lambda cmd: rcon.run(target_host, target_port, target_password, cmd))
         close = staticmethod(lambda: None)
 
     return _Session()
@@ -127,6 +133,7 @@ def main() -> int:
                     help="noch zu grabende Zellen (Default: aus portal-access-Plan + Fortschritt)")
     ap.add_argument("--tool", default="minecraft:stone_pickaxe")
     ap.add_argument("--port", type=int, default=18799)
+    ap.add_argument("--host", default="", help="RCON-Host (leer = rcon.target-Default, F-110)")
     ap.add_argument("--json", default="")
     args = ap.parse_args()
     if not (args.dry_run or args.execute):
@@ -141,7 +148,7 @@ def main() -> int:
         cells = remaining_cells(portal_dig.load_progress(portal_dig.PROGRESS), order)
         print(f"Zellen aus Plan + Fortschritt: {cells} (Obergrenze, Luft zaehlt mit)")
 
-    session = _rcon_session()
+    session = _rcon_session(args.host)
     items = read_items(session)
     if items is None:
         plan = prep_plan(cells, [], args.tool)

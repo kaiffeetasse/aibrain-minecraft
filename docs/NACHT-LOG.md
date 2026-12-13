@@ -3445,3 +3445,26 @@ Inventar einen Moment leer; erst der `tp` auf den Absturzpunkt sammelte die Drop
 selbst verwirft vergrabene Ziele weiter (**F-112**, neu) — Stein erreichbar ist er jetzt über den Schacht.
 **Kein Block in der echten Welt gesetzt**, die echte Welt ist unberührt (F-048). Client und Dev-Container laufen weiter,
 Bot steht am Schachtboden `-33.5/41/−31.5`.
+
+## 13.12. 05:30–05:55 — F-114 (P0) gefunden: `/craft` schluckt ganze Stapel — und `tool_prep` hing an der F-110-Klasse
+
+**Ist-Zustand:** Produktions-Client `aibrain-client.service` **failed** (F-048, Microsoft-Token = Mensch), `:18799` → leer.
+Dev-Stack lief (Client `:18800` `inGame:true`, RCON `:25576`), Bot `-33.5/41/−31.5` am Schachtboden, Inventar `37 cobblestone`,
+`14 diorite`, `3 dark_oak_log`, `3 birch_planks`, `2 stick`, `2 granite`, **kein Pickel** (Holzpickel im 05:22-Schacht zerbrochen).
+
+**Was ich vorhatte:** F-099 live belegen (`tool_prep.py --execute`, 2× `stone_pickaxe` aus 6 `cobblestone` + 4 `stick`) — das
+Material lag seit F-111 im Inventar. Dafür erst Planks/Sticks craften.
+
+**Was passierte (der eigentliche Befund, F-114):** `GET /craft?item=minecraft:dark_oak_planks` → `{"ok":true,"placed":1}`,
+`GET /craft?item=minecraft:stick` → `{"ok":true,"placed":2}`. Danach Inventar (RCON): **`3 dark_oak_log` und `3 birch_planks` weg,
+0 `dark_oak_planks`, `stick` unverändert 2**; `/craft/status` → `made:0, detail:"kein Ergebnis (Zutaten oder Tisch fehlen)"`;
+`execute if entity @e[type=minecraft:item,distance=..8]` → **Test failed** (keine Drops); `ArmorItems` → nichts.
+Verdacht: serverseitiges 2×2-Grid bzw. Carried-Stack (beides nicht in `data get entity … Inventory`) ⇒ **kein Client-Restart**
+gemacht, sonst wären die Stapel endgültig weg. Ohne Planks ist auch kein Tisch möglich ⇒ F-099 hängt jetzt an F-114.
+
+**Nebenbei gefixt (F-115):** `tool_prep.py` baute sein RCON-Ziel aus drei `env()`-Aufrufen (vierter Verbraucher der F-110-Klasse,
+von F-110 übersehen). Jetzt `rcon.target(host)` + `--host`; Beleg `tool_prep.py --dry-run --host 127.0.0.1` liest das Dev-Inventar
+ohne Passwort-Env („242 Zellen", „stick: 2/4 fehlen", Exit 5), `test_tool_prep` **Ran 10 … OK**.
+
+**Offen/neu:** F-114 (P0, Craft-Verlust), F-115 (P1, Fix drin), F-099 (braucht F-114), F-113 (Schacht ohne Ausstieg), F-112 (`/job` vergraben), F-048 (Mensch).
+**Kein Block in der echten Welt gesetzt.** Die echte Welt ist unberührt; der Dev-Bot steht weiter im Schacht.
