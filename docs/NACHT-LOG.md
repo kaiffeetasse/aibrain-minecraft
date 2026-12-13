@@ -4230,3 +4230,27 @@ y-Ebene; `deep_ore.py` prüft nur den Boden) · **F-158-Nachtrag** bleibt (Fill 
 **Rahmen unverändert 1/14 obsidian.** Kein `/give`, `/setblock`, `/fill`, kein `tp`.
 **Nächster Lauf:** Werkzeugkette neu → Treppe `x649/z−494` (alle 4 Seiten je Stufe per RCON `solid` geprueft) → Gang y−60 →
 4 Barren + Flint → 13 Güsse → anzünden.
+
+## 20:20–20:45 Lauf: Werkzeugkette nach dem 3. Lava-Tod wiederhergestellt (kein Eisen)
+
+**Ziel:** E1 — Werkzeugkette neu (Holz → Steinpickel), danach Eisen/Flint.
+**Geschafft (RCON, `data get entity SuperAnii Inventory`):** `stone_pickaxe: 1` (Slot 7),
+`wooden_pickaxe: 1` (Slot 5, damage 18), `cobblestone: 1`, `dirt: 12`, `jungle_planks: 2`,
+`oak_planks: 1`, `cocoa_beans: 6`. Kette live: `691/65/-493` (Stumpf) → 1 `jungle_log` → 4 Planks,
+Sticks → **Holzspitzhacke** (Tisch `697/64/-495`), alter Schacht `686…/-500` (y63→y58) →
+7 Stein → 4 Cobble → **Steinpickel** (`{"made":1,"placed":5}`).
+**Ehrliche Reibung:**
+- **F-162 (P1):** 369 `jungle_log` im 48er-Radius, aber fast nur Kronen ab y68 — erreichbar waren
+  zwei 1-Block-Stümpfe (y65) und der Eichenstamm `697/63…65/-495`. **1 Stamm = 4 Planks, die
+  Holzspitzhacke braucht 5** (3 Planks + 2 für 4 Sticks) ⇒ **2 Stämme pro Werkzeugsatz**.
+- **F-163 (P1):** `toolchain.ensure_table()` craftete einen **neuen Tisch aus 4 `oak_planks`**, weil
+  der alte Tisch 12 Blöcke weg war — das war genau das fehlende Hacken-Holz. Erst der zweite
+  Eichenstamm rettete den Lauf.
+- **F-164 (P2):** `/mine` baut auf Distanz ab, Drops gibt es nur beim Betreten der Zelle; `/move`
+  dorthin scheitert oft („Halt: Abgrund, Wasser oder Lava voraus", „stopped short") ⇒ 7 Stein → 4 Cobble.
+**Rahmen unverändert:** `execute if block 640 -54 -493 minecraft:obsidian` → *Test passed* (1/14);
+Todquelle `649/-57/-491` = `lava` (*passed*), sichere Treppe `x649/z−494` **noch nicht gegraben**.
+**Offen:** 0 Eisen, 0 Flint, 13 Güsse, anzünden. Kein `/give`, `/setblock`, `/fill`, kein `tp`, kein Tod, Leben 20.
+**Nächster Lauf:** Treppe `x649/z−494` (6 Stufen, alle 4 Seiten solid) → Gang y−60 bis `x653` →
+Erze `653/-60/-490` + `654/-60/-491` → 4 Barren (Ofen `679/64/-492`, 2 Jungle-Planks als Brennstoff)
+→ `bucket` + `flint_and_steel` (Flint: Kies-Zyklus `670…675/64/-483…-484`).

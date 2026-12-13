@@ -226,3 +226,27 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   1 Block Abstand zur Lava); (3) 4 Barren (Bucket 3 + Feuerzeug 1), Flint aus Kies-Zyklus;
   (4) 13 Güsse mit Standkante West, Wasser-Depot `643/-55/-492`; (5) anzünden.
 - **Kein `/give`, `/setblock`, `/fill`, kein `tp` in diesem Lauf.**
+- **Wichtig für den naechsten Lauf:** Werkzeugkette ist **wieder da** (siehe naechster Abschnitt).
+
+## Stand E1 (13.12. 20:37) — Werkzeugkette nach dem 3. Tod wiederhergestellt (RCON-Inventar)
+- **Neu im Inventar (RCON, `data get entity SuperAnii Inventory`):** `stone_pickaxe: 1` (Slot 7),
+  `wooden_pickaxe: 1` (Slot 5, damage 18), `cobblestone: 1`, `dirt: 12`, `jungle_planks: 2`,
+  `oak_planks: 1`, `cocoa_beans: 6`. Kein Eisen, kein Flint, kein Eimer, kein Feuerzeug.
+- **Holz war der Engpass (F-162):** im 48er-Radius stehen **369 `jungle_log`**, aber fast alle als
+  Kronen ab y68 (unerreichbar); erreichbar waren nur zwei 1-Block-Stümpfe auf y65
+  (`691/65/-493`, `687/65/-493`) und der Eichenstamm `697/63…65/-495`. **1 Stamm = 4 Planks,
+  eine Holzspitzhacke braucht aber 5** (3 Planks + 2 Planks→4 Sticks) ⇒ pro Werkzeugsatz **2 Stämme**.
+- **F-163 (P1, echt):** `toolchain.ensure_table()` hat, weil der vorhandene Tisch 12 Blöcke weg war,
+  **einen neuen Tisch aus 4 `oak_planks` gecraftet** — genau das Holz, das für die Hacke fehlte.
+  Danach erst der zweite Eichenstamm hat die Hacke möglich gemacht.
+- **Stein:** über den alten Schacht `686…-500` (y63→y58) wieder erreichbar; 7 Stein abgebaut,
+  **nur 4 Cobble eingesammelt** (F-164: Drops nur beim Betreten der Zelle, `/move` dorthin scheitert
+  oft mit „Halt: Abgrund…"). Steinpickel am Tisch `697/64/-495` gecraftet (`{\"made\":1,\"placed\":5}`).
+- **Rahmen unverändert:** `execute if block 640 -54 -493 minecraft:obsidian` → **Test passed** (1/14);
+  die Todquelle `649/-57/-491` steht weiter (`lava` → *passed*), die Treppe `x649 / z−494` ist **noch
+  nicht** gegraben.
+- **Ehrlich offen:** 0 Eisen, 0 Flint, 13 Güsse, anzünden. Nächster Lauf: sichere Treppe
+  `x649/z−494` (6 Stufen y−55…−60, alle 4 Seiten solid) → Gang y−60 nach Osten bis `x653` →
+  Erze `653/-60/-490` + `654/-60/-491` → 4 Barren (Ofen `679/64/-492`, Brennstoff: 2 Jungle-Planks)
+  → `bucket` + `flint_and_steel` (Flint aus Kies-Zyklus `670…675/64/-483…-484`).
+- **Kein `/give`, `/setblock`, `/fill`, kein `tp` in diesem Lauf.** Kein Tod, Leben 20.

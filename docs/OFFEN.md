@@ -3857,3 +3857,25 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **Zusatz:** `deep_ore.py` prüft nur `kind(x, y-1, z)` auf Fluid — Seitenprüfung fehlt im Skript
       (Fix offen, gleiche Klasse wie F-160).
       Quelle: Kern-Lauf 19:55–20:20.
+- [ ] **F-162** (P1, 13.12. 20:30) **Holz-Vorrat an der Basis: 369 `jungle_log` im Radius, aber fast nur
+      unerreichbare Kronen.** `/scan?block=minecraft:jungle_log&radius=48&limit=32&y0=60&y1=75` →
+      `count 647`; niedrigste Treffer nur zwei 1-Block-Stümpfe `691/65/-493` + `687/65/-493` (Boden y64)
+      und der Eichenstamm `697/63…65/-495`. Die Kronen-Säule `686/68…70/-498` hat **keinen** Stellplatz
+      (`685/69` + `685/70` sind `jungle_leaves`, RCON). **Budget-Regel:** 1 Stamm = 4 Planks, eine
+      Holzspitzhacke braucht **5** (3 Planks + 2 Planks→4 Sticks) ⇒ **2 Stämme pro Werkzeugsatz**.
+      Beweis: `data get entity SuperAnii Inventory` nach dem Craft → `wooden_pickaxe: 1`.
+      Quelle: Kern-Lauf 20:20–20:45.
+- [ ] **F-163** (P1, 13.12. 20:29) **`toolchain.ensure_table()` craftet einen neuen Tisch, statt den
+      vorhandenen zu suchen — kostet 4 Planks (hier das ganze Eichenholz).** Live: Tisch stand bei
+      `688/66/-489`, Bot bei `688.5/67/-489.8`; `ensure_table()` meldete „nutze vorhandenen Tisch bei
+      688,66,-489", platzierte aber später einen **neuen** Tisch `697/64/-495` und verbrauchte dafür
+      `4 oak_planks` (`[craft] minecraft:crafting_table: 0 -> 1`). Danach `wooden_pickaxe` → „fehlt: planks".
+      **Fix-Vorschlag:** vor dem Craft `/scan?block=minecraft:crafting_table&radius=24` und den nächsten
+      Tisch per `/goto` anlaufen; Craft nur, wenn keiner erreichbar ist.
+      Quelle: Kern-Lauf 20:20–20:45.
+- [ ] **F-164** (P2, 13.12. 20:35) **Drops gehen verloren, wenn `/move` in die abgebaute Zelle scheitert.**
+      Von 7 abgebauten `stone` (RCON alle `air`) kamen nur **4** `cobblestone` ins Inventar; `/move` in
+      die Zellen meldete „Halt: Abgrund, Wasser oder Lava voraus" bzw. „stopped short of …" — der
+      Hazard-Check wertet die frische 1-Block-Mulde als Abgrund. Workaround: Zelle über `/goto` zwei
+      Blöcke dahinter anlaufen (Pfad läuft durch den Drop) oder von der Nachbarzelle aus abbauen.
+      Quelle: Kern-Lauf 20:20–20:45.
