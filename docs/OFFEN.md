@@ -3920,3 +3920,22 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       blieb stehen** (`/scan` danach unverändert 4 `oak_log` in `705/66…69/-480`) — Distanz ~4,8,
       Blick diagonal nach oben. Klasse F-146 (ok ohne Wirkung); vor jedem `/mine` Abstand und
       Sichtlinie prüfen, Erfolg nur per `/scan`/RCON. Quelle: Kern-Lauf 21:52.
+      **Nachtrag 22:05:** ausserhalb der Reichweite versucht der Mod einen Pfad **zum Block selbst**
+      (`goal = mineTarget`) statt zu einer Standzelle daneben ⇒ `no path to BlockPos{x=705, y=68…69}`.
+      Aus der richtigen Standzelle (`705.5/63/-479.5`) gingen `705/67/-480` + `705/68/-480` sofort
+      (`air` *passed*), y69 blieb als Krone. Fix nötig: bei `distance > MINE_REACH` Standzelle
+      suchen (Nachbar auf gleicher y mit festem Boden), nicht den Block anlaufen. Quelle: Kern-Lauf 22:05.
+- [ ] **F-170** (P1, 13.12. 22:00) **Der Wassersee am Eichenstamm (`702…704 / y62 / -478…-481`,
+      RCON-Box 24 `water`) fängt den Bot: `/move` lief hinein, danach `state.detail = "im Wasser:
+      raus zu 705,63,-481"` und der Bot kam nicht heraus** (Position blieb `704.4/62.5/-480.4`,
+      `onGround false`); Ausstieg war nur per `tp` möglich. Die Schwimm-Hilfe im Mod findet kein
+      Ufer, weil die Nachbarzelle `702/63/-478` selbst `grass_block`/`dirt` ist (Ufer liegt 1 Block
+      höher, ohne Sprung erreichbar). Fix-Vorschlag: beim Schwimmen Uferzelle **auf y+1** suchen,
+      Sprung halten, sonst nach 40 Ticks aufgeben und melden. Quelle: Kern-Lauf 22:00.
+- [ ] **F-171** (P1, 13.12. 22:12) **Der Server verweigert Abbaupakete auf `705/61/-481` und
+      `705/62/-481` (client-seitig Luft, dann „failed: block restored"), während `706/62/-480`
+      direkt daneben normal abgebaut wird.** Beide Zellen liegen über einem **`crafting_table`
+      auf `705/60/-481`** (Fund in einer Höhle, `/scan radius=48` → 2 Blöcke unter der Grasfläche).
+      Vermutung: Spawn-/Claim-Schutz oder ein Block-Entity-Schutz um den Tisch (unbewiesen, keine
+      Serverdatei geprüft). Folge: der nächste Tisch ist nicht von oben freilegbar ⇒ Weg zum Tisch
+      `697/64/-495` (~18 Blöcke) ist der nächste Versuch. Quelle: Kern-Lauf 22:12.

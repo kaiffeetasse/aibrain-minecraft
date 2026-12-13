@@ -4296,3 +4296,30 @@ weil ein Kronen-Treffer (y≥68) `find_block()` schon truthy macht.
 kein `/give`/`/setblock`/`/fill`; `setworldspawn` + `tp` als Infrastruktur.
 **Nächster Lauf:** `ensure_wood`-Fix (F-168) → 2 Stämme → Pickel → Eisen (F-166-Umweg oder
 Cluster `656/-59/-512`) → 4 Barren → `bucket` + `flint_and_steel` → 13 Güsse → anzünden.
+
+## 21:38–22:20 Lauf: Holz erbeutet (2 Stämme), Pickel craft-fertig; Wassersee-Falle F-170, Server-Abbau-Verweigerung F-171
+
+**Ziel:** E1 — Werkzeugkette (F-168-Umweg: Holz per `/scan` + `/mine` statt `ensure_wood`).
+**Geschafft (RCON):** `/scan radius=16` → Eiche `705/67…69/-480`. Standzelle `705.5/63/-479.5`
+per `tp` (Weg dorthin lief in den See, s. F-170). Von dort `705/67/-480` und `705/68/-480` per
+`/mine` → beide `air` *passed*; Drops beim Betreten eingesammelt → **2 `oak_log`** → 2×
+`/craft minecraft:oak_planks` (+8) → `/craft minecraft:stick` (+4). **Inventar-IST (RCON):
+`oak_planks: 6`, `stick: 4`** — Holzspitzhacke ist damit rechnerisch fertig (3 Planks + 2 Sticks),
+`/craft minecraft:wooden_pickaxe` antwortet aber `crafting_table_noetig`.
+**Gescheitert / ehrlich:**
+- **F-170 (P1, neu):** `/move` lief in den Wassersee am Stamm (`702…704 / y62 / -478…-481`,
+  RCON-Box: 24 `water`). Danach `state.detail = "im Wasser: raus zu 705,63,-481"`, Position
+  fest bei `704.4/62.5/-480.4`, `onGround false`; **kein Ausstieg** ohne `tp`. Die Schwimm-Hilfe
+  findet das 1 Block höhere Ufer nicht.
+- **F-171 (P1, neu):** `/mine` auf `705/62/-481` → `failed: block restored`; `705/61/-481` meldete
+  „mined", RCON: **beide Zellen unverändert fest**. Direkt daneben (`706/62/-480`) klappte derselbe
+  Abbau sofort. Beide Zellen decken einen **`crafting_table` auf `705/60/-481`** zu (Höhle,
+  `/scan radius=48` → 4 Tische: `705/60/-481`, `697/64/-495`, `688/66/-489`, `675/64/-493`).
+  Vermutung Claim-/Block-Entity-Schutz am Tisch — **unbewiesen** (keine Serverdatei geprüft).
+- **F-169-Nachtrag:** ausser Reichweite pfadet der Mod **zum Block selbst** (`goal = mineTarget`)
+  ⇒ `no path to BlockPos{x=705, y=68/-69, z=-480}`; aus der Standzelle gingen y67/y68 sofort.
+**Rahmen unverändert 1/14 obsidian** (`640/-54/-493` *passed*). Kein Tod, Leben 20.
+Kein `/give`, `/setblock`, `/fill`; `tp` 2× (Wasser, Standzelle) protokolliert in `state/rcon.jsonl`.
+**Nächster Lauf:** Tisch `697/64/-495` über die trockene Nordroute (`z−477`) erreichen → `/use` +
+`/craft minecraft:wooden_pickaxe` (RCON-Beleg) → Stein `686…-500` → `stone_pickaxe` → Eisen-Cluster
+`656/-59/-512` → 4 Barren → `bucket` + `flint_and_steel` → 13 Güsse → anzünden.

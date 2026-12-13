@@ -154,6 +154,31 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 - **Kein `/give`, `/setblock`, `/fill`.** Kein `tp` in diesem Lauf (Anreise per `/goto`, 64 s,
   Leben 20, Inventar vollständig).
 
+## Stand E1 (13.12. 22:20) — Holz zurück (2 Stämme → 6 Planks + 4 Sticks), Wassersee-Falle F-170
+- **Inventar (RCON, `data get entity SuperAnii Inventory`):** `oak_planks: 6` (Slot 8), `stick: 4`
+  (Slot 7), sonst leer. Damit ist der **Pickel craft-fertig** (3 Planks + 2 Sticks) — es fehlt nur
+  ein offener Tisch (`/craft minecraft:wooden_pickaxe` → `{"ok":false,"detail":"crafting_table_noetig"}`).
+- **Holz ehrlich erbeutet:** `/scan radius=16` → Eiche `705/67…69/-480`; Standzelle musste per `tp`
+  gesetzt werden (Weg war blockiert, s. F-170). Von `705.5/63/-479.5` aus: `705/67/-480` und
+  `705/68/-480` per `/mine` → RCON beide `air` *passed*, Drops eingesammelt → 2 `oak_log`
+  → 2× `/craft minecraft:oak_planks` (je „Inventar +4") → `/craft minecraft:stick` (+4).
+  `705/69/-480` (Krone) blieb, `/mine` darauf → `no path to BlockPos{x=705, y=69, z=-480}` (F-169-Nachtrag).
+- **F-170 (P1, neu):** der Wassersee am Stamm (`702…704 / y62 / -478…-481`, RCON-Box: 24 `water`)
+  fing den Bot — `/move` lief hinein, Ausstieg nur per `tp` (Schwimm-Hilfe findet das 1 Block höhere
+  Ufer nicht).
+- **F-171 (P1, neu):** Abbaupakete auf `705/61…62/-481` werden **serverseitig verworfen**
+  („failed: block restored"), direkt daneben (`706/62/-480`) baut derselbe Mod normal ab. Genau diese
+  zwei Zellen decken einen **`crafting_table` auf `705/60/-481`** zu (Höhle) ⇒ dieser Tisch ist von
+  oben nicht freizulegen; nächster Tisch `697/64/-495` (~18 Blöcke, über den See herum).
+- **Rahmen unverändert 1/14 obsidian** (`640/-54/-493` *passed*). Kein Tod, Leben 20,
+  Eisen 0, Flint 0, Eimer 0, Feuerzeug 0. Kein `/give`/`/setblock`/`/fill`; `tp` 2× als
+  Infrastruktur (aus dem Wasser, zur Standzelle).
+- **Nächster Lauf:** (1) Tisch `697/64/-495` per trockener Route (`z−477` → `x697`) erreichen
+  (`/move` Schritt für Schritt, Wasser meiden) → `/use` + `/craft minecraft:wooden_pickaxe` ⇒
+  Beleg RCON; (2) Stein (Schacht `686…-500`) → `stone_pickaxe`; (3) Eisen-Cluster `656/-59/-512`-Gruppe
+  (Decken-Check F-165) → 4 Barren → `bucket` + `flint_and_steel`; (4) 13 Güsse (Wasserdepot
+  `643/-55/-492`, Standkante West), (5) anzünden.
+
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)
 2. E2–E3: Nether, Festung, Blaze, Endermen
