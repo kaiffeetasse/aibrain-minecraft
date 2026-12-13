@@ -3468,3 +3468,28 @@ ohne Passwort-Env („242 Zellen", „stick: 2/4 fehlen", Exit 5), `test_tool_pr
 
 **Offen/neu:** F-114 (P0, Craft-Verlust), F-115 (P1, Fix drin), F-099 (braucht F-114), F-113 (Schacht ohne Ausstieg), F-112 (`/job` vergraben), F-048 (Mensch).
 **Kein Block in der echten Welt gesetzt.** Die echte Welt ist unberührt; der Dev-Bot steht weiter im Schacht.
+
+## 13.12. 05:45–05:55 — F-114 (P0) gefixt: `/craft` liefert `ok` nur mit Ergebnis, Menü wird erst nach dem Aufräumen geschlossen
+
+**Ist-Zustand:** Produktions-Client `aibrain-client.service` weiter `failed` (F-048, Microsoft-Token = Mensch), `:18799` leer.
+Dev-Stack lief (Client `:18800`, RCON `127.0.0.1:25576`), Bot `-33.5/41/−31.5` am Schachtboden.
+
+**Mod-Fix (Jar 05:48, `BUILD SUCCESSFUL`, md5 `989a7d5a…`, deployt nach `connector/client/mods/`, Dev-Client neu gestartet):**
+(1) neuer Read **`GET /menu`** (Grid Slots 1…9 / 1…4 + `carried`, Menu-ID/Klasse);
+(2) `endCraft()` räumt **vor** dem Schließen auf — Carried-Stack per PICKUP in leeren Inventar-Slot, Grid per QUICK_MOVE zurück,
+neue `craftRecover`-Phase im Tick, zusätzlich `GET /menu?action=recover`;
+(3) `/craft` wartet auf den Tick-Lauf (HTTP-Thread, 30 s Limit) und liefert **`ok` nur bei `made>0`** plus `made/wanted/placed`;
+ein zweiter `/craft` während eines laufenden wird mit `craft laeuft noch` abgewiesen statt dessen Klicks zu löschen.
+
+**Echte Belege (13.12. 05:49–05:50):** der bei 05:44 verlorene Stapel ist **zurück** — RCON `dark_oak_log: 3`, `birch_planks: 3`
+(der Server gibt Grid/Cursor beim Verlassen des Clients zurück; „unwiederbringlich" war falsch).
+`GET /craft?item=minecraft:dark_oak_planks` → `{"ok":true,"made":1,"wanted":1,"placed":1,"active":false,…}`;
+zwei **gleichzeitige** Crafts (`xargs -P2`: `stick 2` + `dark_oak_planks 1`) → `made:2/placed:4` und `made:1/placed:1`,
+RCON danach `stick 6→14`, `dark_oak_planks 6`, `dark_oak_log 3→0` — **nichts verschwunden**, `/menu` `grid:[]`, `carried:null`.
+Negative Pfade: `stone_pickaxe` → `crafting_table_noetig`, `flint_and_steel` → `fehlt: iron_ingot` (beide `ok:false`).
+`/menu?action=recover` auf leerem Menü → `{"ok":true,"clicks":0,"detail":"nichts zu raeumen"}`.
+
+**Ehrlich offen:** `busy`-Zweig und `craftRecover`-Klicks sind nicht live erzwungen (HTTP serialisiert die Craft-Anfragen; ein
+Abbruch mit Zutaten im Grid ist derzeit nicht auslösbar). F-099 (Steinpickel) ist damit **wieder erreichbar**: 37 `cobblestone`,
+2 `stick`, 6 `dark_oak_planks` liegen im Inventar, aber der Tisch im Schacht fehlt noch. F-113/F-112/F-048 bleiben offen.
+**Kein Block in der echten Welt gesetzt.**

@@ -174,12 +174,14 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static volatile String lastBlock;
 	// --- Crafting (recipe book free, deterministic click queue) ---
 	private static final java.util.Deque<int[]> craftClicks = new java.util.ArrayDeque<>(); // {slot, button, input}
-	private static boolean craftActive;
-	private static String craftItem = "";
-	private static int craftWanted;
-	private static int craftMade;
+	private static volatile boolean craftActive;
+	private static volatile boolean craftRecover;   // F-114: Grid/Cursor werden noch aufgeraeumt
+	private static volatile int craftPlaced;        // nur "Klicks eingereiht", kein Erfolg
+	private static volatile String craftItem = "";
+	private static volatile int craftWanted;
+	private static volatile int craftMade;
 	private static int craftWait;
-	private static String craftDetail = "";
+	private static volatile String craftDetail = "";
 	// --- Ofen (Container-Klicks auf AbstractFurnaceMenu: 0 Einsatz, 1 Brennstoff, 2 Ergebnis) ---
 	private static final java.util.Deque<int[]> smeltClicks = new java.util.ArrayDeque<>(); // {slot, button, input}
 	private static int openMenuId;            // F-039: serverseitig offenes Container-Menue
@@ -437,10 +439,39 @@ public final class ConnectorClient implements ClientModInitializer {
 				int count = Math.max(1, Math.min(64, (int) num(q, "count")));
 				final String id = item;
 				final int want = count;
-				respond(exchange, onClientThread(() -> startCraft(id, want)));
+				String started = onClientThread(() -> startCraft(id, want));
+				if (started.contains("\"ok\":false")) {
+					respond(exchange, started);
+					return;
+				}
+				// F-114: ok:true erst, wenn wirklich etwas gefertigt wurde. "placed" ist nur
+				// die Zahl der eingereihten Klicks; die Wahrheit steht in craftMade/craftDetail
+				// (dieselben Werte wie /craft/status). Waehrend des Wartens laeuft der Tick
+				// auf dem Client-Thread weiter — hier schlaeft nur der HTTP-Thread.
+				long deadline = System.currentTimeMillis() + 30000;
+				while (craftActive && System.currentTimeMillis() < deadline) {
+					sleepQuietly(100);
+				}
+				String detail = craftDetail + (craftActive ? " (Zeitlimit, laeuft noch)" : "");
+				respond(exchange, "{\"ok\":" + (craftMade > 0) + ",\"made\":" + craftMade
+					+ ",\"wanted\":" + craftWanted + ",\"placed\":" + craftPlaced
+					+ ",\"active\":" + craftActive + ",\"detail\":\"" + detail.replace("\"", "'") + "\"}");
 			});
 
 			server.createContext("/craft/status", exchange -> respond(exchange, craftStatus()));
+
+			// F-114: lesbarer Blick in das offene Menue — Grid (Slots 1..9 bzw. 1..4) und
+			// Carried-Stack stehen in keinem `data get entity … Inventory`, waren damit
+			// unsichtbar und ein Verlust nicht messbar. `?action=recover` raeumt beides
+			// per Container-Klicks zurueck ins Inventar.
+			server.createContext("/menu", exchange -> {
+				String action = query(exchange).getOrDefault("action", "");
+				if (action.equals("recover")) {
+					respond(exchange, onClientThread(ConnectorClient::recoverCraftMenu));
+					return;
+				}
+				respond(exchange, onClientThread(ConnectorClient::menuReport));
+			});
 
 		// Ofen: /use auf den Ofen, dann Einsatz (raw_iron) + Brennstoff (Kohle) per
 		// Container-Klick einlegen und das Ergebnis (iron_ingot) abholen.
@@ -1429,7 +1460,14 @@ public final class ConnectorClient implements ClientModInitializer {
 	}
 
 	private static String startCraft(String item, int count) {
+		if (craftActive) {
+			// F-114: ein zweiter Craft waehrend eines laufenden hat die Ruecklege-Klicks
+			// des ersten verworfen — die Zutaten blieben auf dem Cursor/im Grid liegen.
+			return "{\"ok\":false,\"detail\":\"craft laeuft noch (" + craftItem + ")\",\"busy\":true}";
+		}
 		craftMade = 0;
+		craftPlaced = 0;
+		craftRecover = false;
 		String result = queueCraft(item, count);
 		if (result.contains("\"ok\":false")) {
 			// F-039: auch ein abgelehnter Craft darf kein Menue offen lassen (sonst stirbt der naechste SWAP).
@@ -1439,8 +1477,81 @@ public final class ConnectorClient implements ClientModInitializer {
 	}
 
 	private static String craftStatus() {
-		return "{\"active\":" + craftActive + ",\"item\":\"" + craftItem + "\",\"wanted\":" + craftWanted
-			+ ",\"made\":" + craftMade + ",\"detail\":\"" + craftDetail.replace("\"", "'") + "\"}";
+		return "{\"active\":" + craftActive + ",\"recovering\":" + craftRecover + ",\"item\":\"" + craftItem
+			+ "\",\"wanted\":" + craftWanted + ",\"made\":" + craftMade + ",\"placed\":" + craftPlaced
+			+ ",\"detail\":\"" + craftDetail.replace("\"", "'") + "\"}";
+	}
+
+	/** F-114: was im offenen Menue liegt — Grid und Carried-Stack sieht kein Inventory-Read. */
+	private static String menuReport() {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		AbstractContainerMenu menu = player.containerMenu;
+		if (menu == null) return "{\"ok\":false,\"detail\":\"kein Menue\"}";
+		int gridEnd = menu instanceof CraftingMenu ? 9 : 4;
+		StringBuilder grid = new StringBuilder("[");
+		for (int slot = 1; slot <= gridEnd && slot < menu.slots.size(); slot++) {
+			ItemStack stack = menu.getSlot(slot).getItem();
+			if (stack.isEmpty()) continue;
+			if (grid.length() > 1) grid.append(',');
+			grid.append("{\"slot\":").append(slot)
+				.append(",\"item\":\"").append(itemId(stack))
+				.append("\",\"count\":").append(stack.getCount()).append('}');
+		}
+		grid.append(']');
+		ItemStack carried = menu.getCarried();
+		String carriedJson = carried.isEmpty() ? "null"
+			: "{\"item\":\"" + itemId(carried) + "\",\"count\":" + carried.getCount() + "}";
+		return "{\"ok\":true,\"menuId\":" + menu.containerId + ",\"menu\":\"" + menu.getClass().getSimpleName()
+			+ "\",\"screen\":\"" + (client.gui.screen() == null ? "" : client.gui.screen().getClass().getSimpleName())
+			+ "\",\"grid\":" + grid + ",\"carried\":" + carriedJson + "}";
+	}
+
+	/**
+	 * F-114: Grid und Cursor leeren, ohne einen Block zu setzen. Carried-Stack zuerst in
+	 * einen leeren Inventar-Slot parken, dann jede Grid-Zelle per QUICK_MOVE zurueckholen.
+	 */
+	private static boolean planCraftRecovery(LocalPlayer player) {
+		craftClicks.clear();
+		AbstractContainerMenu menu = player.containerMenu;
+		if (menu == null) return false;
+		boolean any = false;
+		if (!menu.getCarried().isEmpty()) {
+			for (int i = 0; i < menu.slots.size(); i++) {
+				Slot slot = menu.slots.get(i);
+				if (slot.container != player.getInventory()) continue;
+				if (!slot.getItem().isEmpty()) continue;
+				craftClicks.add(new int[]{i, 0, 0});   // PICKUP links legt den Cursor-Stapel ab
+				any = true;
+				break;
+			}
+		}
+		int gridEnd = menu instanceof CraftingMenu ? 9 : 4;
+		for (int slot = 1; slot <= gridEnd && slot < menu.slots.size(); slot++) {
+			if (menu.getSlot(slot).getItem().isEmpty()) continue;
+			craftClicks.add(new int[]{slot, 0, 1});  // QUICK_MOVE zurueck ins Inventar
+			any = true;
+		}
+		return any;
+	}
+
+	/** F-114: Aufraeumen als eigener Endpunkt (auch nach einem alten Verlust nutzbar). */
+	private static String recoverCraftMenu() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		if (craftActive) return "{\"ok\":false,\"detail\":\"craft laeuft noch\"}";
+		if (player.containerMenu == null) return "{\"ok\":false,\"detail\":\"kein Menue offen\"}";
+		if (!planCraftRecovery(player)) {
+			closeMenuIfOpen();
+			return "{\"ok\":true,\"clicks\":0,\"detail\":\"nichts zu raeumen\"}";
+		}
+		int clicks = craftClicks.size();
+		craftActive = true;
+		craftRecover = true;
+		craftWait = 0;
+		craftDetail = "raeume Grid/Cursor auf";
+		return "{\"ok\":true,\"clicks\":" + clicks + "}";
 	}
 
 	/** Queue the clicks for one craft; returns how many ingredients were found. */
@@ -1502,6 +1613,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		craftItem = item;
 		craftWanted = count;
+		craftPlaced += placed;
 		craftWait = 0;
 		craftActive = true;
 		craftDetail = "lege Zutaten ein";
@@ -1512,7 +1624,10 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static void tickCraft(Minecraft client, LocalPlayer player) {
 		if (!craftActive) return;
 		if (player.containerMenu == null) {
-			endCraft(player, "kein Menue offen");
+			craftActive = false;
+			craftRecover = false;
+			craftDetail = craftDetail + " (kein Menue offen)";
+			closeMenuIfOpen();
 			return;
 		}
 		if (!craftClicks.isEmpty()) {
@@ -1523,6 +1638,15 @@ public final class ConnectorClient implements ClientModInitializer {
 			return;
 		}
 		if (craftWait-- > 0) return;
+
+		// F-114: das Menue ist leer (Grid + Cursor) — jetzt erst schliessen.
+		if (craftRecover) {
+			craftActive = false;
+			craftRecover = false;
+			closeMenuIfOpen();
+			craftDetail = craftDetail + " (Grid/Cursor geraeumt)";
+			return;
+		}
 
 		// All ingredients are in: take the result (shift-click moves it to the inventory).
 		ItemStack result = player.containerMenu.getSlot(0).getItem();
@@ -1698,8 +1822,18 @@ public final class ConnectorClient implements ClientModInitializer {
 
 	/** Same for crafting: close the table when the job is done. */
 	private static void endCraft(LocalPlayer player, String detail) {
-		craftActive = false;
 		craftDetail = detail;
+		craftRecover = false;
+		// F-114: erst Grid und Cursor leeren, dann schliessen. Vorher wurde sofort
+		// geschlossen — lagen dort Zutaten (Abbruch, zweiter Craft), waren sie weg.
+		if (player != null && planCraftRecovery(player)) {
+			craftActive = true;
+			craftRecover = true;
+			craftWait = 0;
+			craftDetail = detail + " — raeume Grid/Cursor auf";
+			return;
+		}
+		craftActive = false;
 		closeMenuIfOpen();
 	}
 
