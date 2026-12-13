@@ -3767,3 +3767,17 @@ zweite Zutat folgt — Planks/Stick-Rezepte (eine Zutat bzw. kleine Stacks) lauf
 **Nächster Schritt:** Mid-Craft **`/menu`** (nicht Inventar) mitschreiben: steht `cobblestone` in `grid[]`, welcher `carried`-Stack bleibt?
 **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`, Material unverändert; der zweite Steinpickel fehlt weiter,
 `portal_dig --execute` bleibt blockiert. LEARNINGS-Regel ergänzt (Mid-Craft-Messung). Suite nicht erneut gefahren (keine Code-Änderung).
+
+## 14:01–14:20 Lauf: F-132 — Hypothese widerlegt, Messweg repariert (kein Fix)
+Oberster offener P1 = F-132 (jeder Craft mit `cobblestone` scheitert). **Ergebnis: kein Fix, aber die bisherige Arbeitshypothese ist tot und der Messweg steht.**
+**Mod-Änderung (Jar md5 `faa1652cbc1c02a45ea7de6a9ec54da8`, `./gradlew -p connector/mod build` BUILD SUCCESSFUL, Restart 14:02 via `safe_restart.sh`):**
+der Tick schreibt nach jedem Klick Grid+Cursor in einen Ringpuffer, `/craft/status` liefert ihn als `trace[]`. Grund: der Connector-HTTP-Server ist einspännig,
+`/menu` lief während `/craft` in den Timeout (drei Läufe lang keine Mid-Craft-Sicht).
+**Belege (echte Welt, `:18799` / RCON `100.72.111.97:25575`):** (1) `trace` zeigt das korrekte Muster `grid [1:cobblestone,2:cobblestone,3:cobblestone,5:stick,8:stick]`, `carried=-`;
+(2) **parallele RCON-Zählung während des Crafts: `cobblestone` 134 → 131 (0,9/1,4/1,9 s), danach 134** ⇒ der Server **nimmt** die Cobble-Klicks an und gibt sie beim Aufräumen zurück.
+⇒ Die 13:47-Hypothese („PICKUP-Kette verliert die Cobble-Rechtsklicks") ist **widerlegt**: die Zutaten liegen serverseitig im Grid, trotzdem bleibt der Ergebnis-Slot leer
+(18× `queue empty` mit vollem Grid, dann F-131-Timeout, `stone_pickaxe 1 -> 1`).
+**Ausgeschlossen:** Quell-Slot (13:47), fehlende Klicks, Datapack (`ls /data/datapacks` leer, Serverlog ohne `recipe`-Fehler), Identität/Inventar-Sync (Client 134 = RCON 134).
+**Nächster Schritt:** Ergebnis-Slot (Menü-Slot 0) in `gridSnapshot` mitloggen + serverseitigen Tisch-Menüpunkt gegenprüfen; Verdacht ist ein **Client-Rezept-Lookup, der Cobble-Rezepte nicht kennt**.
+**Ehrlich:** zweiter Steinpickel fehlt weiter, `portal_dig --execute` bleibt blockiert; kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (134 cobblestone).
+LEARNINGS-Regel ergänzt (Tick-Protokoll statt zweitem HTTP-Aufruf). Quell-Skripte der Messung liegen unter `~/.hermes/cache/scratch/` (cobble_probe.py).
