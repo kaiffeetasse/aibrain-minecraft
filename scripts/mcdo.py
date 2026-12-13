@@ -88,6 +88,30 @@ def wait_idle(timeout: float = 180) -> None:
         time.sleep(1)
 
 
+# ------------------------------------------------------- Entscheider-Anbindung
+def state_summary(limit: int = 12) -> dict:
+    """Kompakter Zustand fuer das Decision-Modell (klein halten = wenig Tokens)."""
+    p = pos()
+    inv = {k.split(":")[-1]: v for k, v in items().items() if v}
+    top = dict(sorted(inv.items(), key=lambda kv: -kv[1])[:limit])
+    st = state()
+    return {"pos": [round(v, 1) for v in p], "hp": st.get("health"), "dim": st.get("dimension"),
+            "below": block(int(p[0]), int(p[1]) - 1, int(p[2])).get("id"), "inv": top}
+
+
+def ask_decider(options: list[str], model: str = "perplexity/pplx-decider-v1.3:free") -> tuple[str, dict]:
+    """Ein Entscheid, gecacht. Faellt ohne Key/Modell auf die erste Option zurueck."""
+    try:
+        import decide as decide_mod  # lokal, damit mcdo ohne Netz/Key lauffaehig bleibt
+    except Exception as error:  # noqa: BLE001
+        return options[0], {"fallback": f"import: {error}"}
+    try:
+        action = decide_mod.decide(state_summary(), options, model)
+        return action if action in options else options[0], {"model": model, "action": action}
+    except Exception as error:  # noqa: BLE001
+        return options[0], {"fallback": str(error)[:120]}
+
+
 # ------------------------------------------------------------------- Aktionen
 def a_job(args: dict) -> dict:
     started = call("/job", block=args["block"], count=int(args.get("count", 1)),
@@ -297,6 +321,18 @@ def run_step(step: dict, dry: bool) -> bool:
         journal({"step": name, "result": "dry", "do": step.get("do")})
         return True
 
+    # Mehrdeutiger Schritt: das Decision-Modell waehlt zwischen benannten Optionen.
+    if "decide" in step and "do" not in step:
+        spec = step["decide"]
+        options = list(spec.get("options") or {})
+        if not options:
+            journal({"step": name, "result": "decide-empty"})
+            return False
+        choice, meta = ask_decider(options, spec.get("model", "perplexity/pplx-decider-v1.3:free"))
+        journal({"step": name, "result": "decided", "choice": choice, **meta})
+        chosen = spec["options"][choice]
+        step = {**step, **chosen}
+
     action = ACTIONS.get(step["do"])
     if action is None:
         journal({"step": name, "result": "unknown-action", "do": step.get("do")})
@@ -317,6 +353,16 @@ def run_step(step: dict, dry: bool) -> bool:
         if ok:
             return True
         time.sleep(1.5)
+
+    # Rettungs-Entscheid: das Modell waehlt aus den erlaubten Auswegen.
+    rescue = step.get("on_fail")
+    if rescue:
+        options = list(rescue.get("options") or {})
+        if options:
+            choice, meta = ask_decider(options, rescue.get("model", "perplexity/pplx-decider-v1.3:free"))
+            journal({"step": name, "result": "rescue", "choice": choice, **meta})
+            sub = rescue["options"][choice]
+            return run_step({"id": f"{name}:{choice}", **sub}, dry)
     return False
 
 
