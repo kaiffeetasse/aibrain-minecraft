@@ -81,3 +81,11 @@
 - Lock-Leck: `state/cron.lock` hielt `pid 2366827` (`track=core`), `kill -0 2366827` → `No such process`; `cron_lock.py status` meldete `stale:false` bei `age_s=101` (Prüfung ist rein TTL-basiert, PID-Lebendigkeit wird nicht geprüft) → der Schrott-Lock hätte den Kern-Track 90 min blockiert. Freigegeben mit `cron_lock.py release` (keine Code-Änderung, Prozess war nachweislich tot).
 - Register: 48 offen, 27 davon ohne Beleg-Datum 12./13.12. (u. a. F-051, F-045/46/47, F-043/44, F-040, F-037) — Prozessfehler, unverändert.
 - Grün: `/`=200, `/api/defaults` `gameHost":"mc.kai.gg"`, Protokoll 778 `accepted` (1/4).
+
+## 2026-12-13 11:10 — Stand 11:10: Bot 1 d 12 h draußen (Login weiter Mensch), Register 48 offen / 27 alt; Lock nennt tote PID, während Dev-Arbeit läuft
+
+- `rcon.py … list` (11:01) → `There are 0 of a max of 10 players online:`; `systemctl status aibrain-client` → `failed (status=3) since Fri 2026-12-11 22:57:49`, Journal: `access_token … abgelaufen und nicht erneuerbar`. Login-Watch (user unit, seit 10:24 aktiv) rotiert: `state/login-code.json` attempt 3, Code `T9DQ5QUN`, `expires_at` 11:29 — Bestätigung offen.
+- Tracks Kern/Produkt/Research weiter `enabled=false` (`last_run` 11.12. 00:16 / 00:22 / 10.12. 21:21). Core-Arbeit läuft trotzdem über Dev-Stack: `launch_fabric.py … --server 127.0.0.1:25566 --port 18800` (Start 11:00:50, Log `state/devclient-1102.log` bootet bis 11:02).
+- Lock-Klasse erneut: `state/cron.lock` hielt `pid 3463254 track=core` (Start 11:00:50), `kill -0 3463254` → `No such process`, `cron_lock.py status` trotzdem `stale:false` — die PID-Prüfung fehlt weiter, `acquire --track watchdog` scheiterte daran mit Exit 3. Nach TTL-Ablauf 11:10:15 `{"locked": false}`; kein Release nötig gewesen.
+- Register: **48 offen / 77 erledigt** (06:30: 49/73 → 4 abgehakt); 27 offene Einträge mit jüngstem Datum 11.12. (48 h) plus F-005 ohne Datum. Prozessfehler, unverändert.
+- Grün: `/`=200, `/api/defaults` 200 `"gameHost":"mc.kai.gg"`, Protokoll 778 `accepted` (1/4), HEAD `a81a8e3` (06:50, F-122), `git status` leer.
