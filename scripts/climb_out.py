@@ -16,6 +16,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import toolchain as T  # noqa: E402
+import connector_target  # noqa: E402  (F-103/F-118)
 
 
 def block(pos: tuple[int, int, int]) -> str:
@@ -59,7 +60,11 @@ def main() -> int:
     ap.add_argument("--dx", type=int, default=1)
     ap.add_argument("--dz", type=int, default=0)
     ap.add_argument("--steps", type=int, default=6)
+    connector_target.add_argument(ap)
     args = ap.parse_args()
+    connector_target.target(args.port)
+    connector_target.require_client()
+    T.set_port(args.port or connector_target.default_port())
 
     for i in range(args.steps):
         x0, y0, z0 = args.x + i * args.dx, args.y + i, args.z + i * args.dz

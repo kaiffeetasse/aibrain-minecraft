@@ -3534,3 +3534,24 @@ Portal: Standzelle `642/−54/−492` = `deepslate` (Aufstellraum nicht gegraben
 Füllquelle `641/−56/−493` = `lava`; y28-Quelle `650/28/−493` inzwischen `obsidian` (F-046-Test).
 
 **Nächster Schritt:** Mensch bestätigt Device-Code → Client kommt zurück; dann Bett-Route (F-063/F-064) bzw. Portal-Grabplan (F-095). Kein Block gesetzt, echte Welt unberührt.
+
+## 13.12. 06:15–06:35 · Schacht-Ausstieg real gebaut: 24 Stufen y41→y64, Höhle stoppt bei y65 (F-113 teilweise, F-118 zu)
+
+**Ist-Zustand 06:15:** Prod-Client `aibrain-client.service` weiter **failed** (Exit 3, Token 401, kein `refresh_token` — F-048, Mensch nötig;
+`mc_token.py --check` erneut: „ABGELAUFEN … refresh_token: NEIN"). Dev-Stack lief (`aibrain-mc` healthy, RCON `127.0.0.1:25576`), Dev-Client per
+`launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii --port 18800` gestartet → `/state` `inGame:true, pos [-33.50,41,-31.50]`,
+RCON-Inventar **2× `stone_pickaxe`**, `SelectedItem` = `stone_pickaxe`.
+
+**F-118 (neu, P1) gefunden und gefixt:** `climb_out.py` hatte kein `--port` (F-103-Klasse, letzter Verbraucher) — der erste Lauf las alle Blöcke als `?`
+und meldete `STILL SOLID`, weil `toolchain.BASE` auf den toten 18799 zeigte. Fix: `connector_target` + `require_client()` + `T.set_port()`.
+Gegenprobe `grep -ln "import toolchain" scripts/*.py | xargs grep -L set_port` → **leer** (kein Verbraucher mehr ohne Ziel).
+
+**F-113 (P2) — Treppe gebaut, Ausstieg noch 7 Blöcke entfernt:** `climb_out.py --x -34 --y 41 --z -32 --dx -1 --dz 0 --steps 30 --port 18800`
+carvt **24 Stufen** (Log `state/climb-0618.log`), RCON-Stichprobe `air` → *Test passed* für `-35/42/−32`, `-45/52/−32`, `-55/62/−32`.
+**Begehbarkeit beide Richtungen:** `/goto -34/41/-31` vom Kopf → `arrived at BlockPos{x=-34, y=41, z=-31}`; `/goto -56/65/-31` vom Grund →
+`-55.72/64.00/−31.50`, `stopped short of -56,65,-31`. Ab y65 ist der Fels westlich x−56 offen (Höhle), die nächste Stufe hätte keinen Auflageblock
+⇒ das Skript stoppt statt den Bot fallen zu lassen. health 20, kein Tod, **kein `tp`**.
+
+**F-119 (neu, P2):** Register hat doppelte IDs (`F-116`/`F-117` je zweimal) — Umnummerierung offen.
+
+Tests: `scripts/check.sh --quick` → `[check] OK`. Echte Welt unberührt; offen bleiben F-048 (Mensch/Device-Code), F-113-Rest, F-112, F-104-Prod-Gegenprobe.

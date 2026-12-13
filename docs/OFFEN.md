@@ -51,6 +51,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Beweis:** `execute if block 675 64 -492 minecraft:wall_torch` → *Test failed*; `execute if block 676 64 -493 minecraft:wall_torch` → *Test passed*; `execute if block 679 64 -490 minecraft:torch` → *Test passed*.
       Quelle: Morgenbericht 13.12. 06:05.
 
+- [x] **F-118** (P1) **`climb_out.py` war der letzte Schreiber ohne Ziel-Flag: ohne `--port` gingen `/block` und `/mine` an den toten Prod-Port 18799 — der Lauf meldete `(?) -> STILL SOLID`, obwohl die Zelle Stein war.**
+      Befund 13.12. 06:19 (echter Lauf, Dev-Client `:18800` lief): `python3 scripts/climb_out.py --x -34 --y 41 --z -32 --dx -1 --steps 30`
+      → erster Schritt `mine (-35, 42, -32) (?) -> STILL SOLID`, Exit 1; Ursache `toolchain.BASE = http://127.0.0.1:18799` (Prod-Client down, F-048),
+      `climb_out` importierte `toolchain` ohne `set_port` (F-103-Klasse, letzter Verbraucher).
+      **Fix 06:20:** `connector_target.add_argument(ap)` + `target(args.port)` + `require_client()` + `T.set_port(args.port or default_port())`.
+      **Beleg:** derselbe Befehl mit `--port 18800` → `mine (-35, 42, -32) (minecraft:stone) -> air`, 24 Stufen bis y64 (Log `state/climb-0618.log`, Exit 0 an der Höhle). Quelle: Nachtbau 13.12. 06:24.
+
+- [ ] **F-119** (P2) **Das Befundregister hat doppelte IDs — `F-116` und `F-117` stehen je zweimal, „F-116" ist nicht mehr eindeutig adressierbar.**
+      Befund 13.12. 06:15 (Register-Lesen): `F-116` P2 (dritte Fackel, Zeile 43) **und** `F-116` P1 (tool_prep-Port, Zeile 105);
+      `F-117` P2 (verworfen, Zeile 54) **und** `F-117` P1 (Tisch öffnen, Zeile 114).
+      **Auftrag:** die beiden älteren P2-Einträge auf freie IDs umnummerieren (F-120/F-121) und Verweise in NACHT-LOG/BAUKASTEN mitziehen; nichts löschen.
+      **Beweis:** `grep -c '^- \[.\] \*\*F-116\*\*' docs/OFFEN.md` → heute 2, Ziel 1. Quelle: Nachtbau 13.12. 06:24.
+
 - [x] **F-117** (P2) **verworfen (13.12. 06:07) — der Verdacht „Code-Nachschub endet 10:17, weil der Watch ein loser Prozess ist" war falsch: es IST eine systemd-User-Unit mit `Restart=always`.**
       Erste Messung 13.12. 06:04 (Morgenbericht) sah nur `ps` (PID 2017200, `ms_login.py --watch --hours 12`, Start 12.12. 22:17)
       und `systemctl list-unit-files | grep -iE "login|account"` — dort fehlte `mclogin-watch`, weil ich nach `login`/`account` und nicht nach `mclogin` gefiltert habe.
@@ -186,7 +199,15 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **13.12. 06:04 — Vorbedingung jetzt da, Ausstieg noch nicht gebaut:** der Lauf hat dem Bot am Schachtgrund (`-33.5/41/−31.5`) zwei
       `stone_pickaxe` und einen Tisch bei `-34/41/-31` verschafft (RCON-Inventar belegt) — vorher war **kein** Pickel im Inventar, ein
       Treppen-Ausstieg also nicht möglich. Der nächste Lauf kann die Treppe (2 hohe Stufen, je Zelle `SelectedItem` per RCON prüfen) bauen;
-      `tp` bleibt verboten (Regel in LEARNINGS vom 13.12.).
+      **13.12. 06:18–06:24 — Ausstieg real gebaut (24 Stufen y41→y64), bei y65 endet der Fels in einer Höhle — bleibt offen:**
+      `python3 scripts/climb_out.py --x -34 --y 41 --z -32 --dx -1 --dz 0 --steps 30 --port 18800` hat 24 Stufen gecarvt (je 2 Zellen,
+      Log `state/climb-0618.log`); RCON-Stichproben `execute if block <x> <y> <z> air` → *Test passed* für `-35/42/−32`, `-45/52/−32`, `-55/62/−32`.
+      **Begehbarkeit in beide Richtungen belegt (echte Läufe):** `/goto -34/41/-31` vom Treppenkopf → `detail:"arrived at BlockPos{x=-34, y=41, z=-31}"` (ganze Treppe hinunter),
+      danach `/goto -56/65/-31` vom Grund → Position `-55.72/64.00/−31.50`, `detail:"stopped short of -56,65,-31"` (bis y64 hinauf).
+      **Warum nicht bis zur Oberfläche:** ab y65 ist der Fels westlich von x−56 offen (Raster y64…70: y65 `z−32` ist x−61…−56 Luft, fest erst x−55/−54),
+      die nächste Stufe hätte keinen Auflageblock ⇒ `climb_out.py` stoppt mit `FAILED`, statt den Bot in die Höhle fallen zu lassen. health 20, kein Tod, **kein `tp`**.
+      **Rest:** letzte 7 Blöcke nach Osten (+x, dort fest) oder Brücke über die Höhle; Dev-Stack (`:25566`, RCON `:25576`), echte Welt unberührt (F-048).
+      Quelle: Nachtbau 13.12. 06:24.
 
 
 - [ ] **F-112** (P2) **`/job` verwirft weiterhin jeden voll vergrabenen Block: die Regel `isExposed()` lässt nur Ziele mit freier Nachbarzelle durch, also findet der Job im Fels nichts — der Schacht (F-111) umgeht das, ersetzt es aber nicht.**
