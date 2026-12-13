@@ -4323,3 +4323,19 @@ Kein `/give`, `/setblock`, `/fill`; `tp` 2× (Wasser, Standzelle) protokolliert 
 **Nächster Lauf:** Tisch `697/64/-495` über die trockene Nordroute (`z−477`) erreichen → `/use` +
 `/craft minecraft:wooden_pickaxe` (RCON-Beleg) → Stein `686…-500` → `stone_pickaxe` → Eisen-Cluster
 `656/-59/-512` → 4 Barren → `bucket` + `flint_and_steel` → 13 Güsse → anzünden.
+
+## 22:02–22:27 Lauf: Holz- und Steinspitzhacke gecraftet (RCON); Eisen-Phase freigeschaltet
+**Ziel:** E1 — Werkzeugkette nach dem 4. Tod (letzter Lauf liess 6 Planks + 4 Sticks liegen).
+**Geschafft (RCON):** Tisch `697/64/-495` per `/goto` über die Nordroute erreicht (18 Blöcke, kein
+Wasser) → `/use` → `CraftingScreen` → `/craft minecraft:wooden_pickaxe` (`made:1, placed:5`).
+Dann Schacht `682/-486` von y64 auf y60 (4 Zellen je `air` *passed*) → Pickel per `/hotbar` in die Hand
+(RCON `SelectedItem`) → 9 Stein abgebaut → 3 `cobblestone` → `/craft minecraft:stone_pickaxe`
+(`made:1`). **RCON: Slot 7 `minecraft:stone_pickaxe: 1`.** Serverchat „Steinspitzhacke fertig".
+**Ehrlich:** nur 3 von 9 Drops eingesammelt (F-164-Klasse, Drops nur beim Betreten der Zelle); die
+ersten 5 Hübe ohne Pickel in der Hand (Dirt) gaben **keinen** Cobble (F-058). 10 `/mine` meldeten
+`ok:true` ohne Wirkung, weil der Bot noch lief (neu **F-173**); ein alter `/goto`-Job lief nach `tp`
+weiter und musste mit zweitem `/stop` beendet werden (neu **F-172**). `tp` 2× (aus dem See, zur Basis).
+**Stand:** Rahmen **1/14 obsidian** (`640/-54/-493` *passed*), Eisen 0, Flint 0, Eimer 0, Feuerzeug 0,
+Leben 20, kein Tod, kein `/give`/`/setblock`/`/fill`.
+**Nächster Lauf:** Erze `656/-59/-512`-Gruppe mit Steinpickel + Decken-Check (F-165) → 4 Barren →
+`bucket` + `flint_and_steel` → Flint (Kies) → 13 Güsse → anzünden.

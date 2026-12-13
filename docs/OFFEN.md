@@ -3939,3 +3939,14 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Vermutung: Spawn-/Claim-Schutz oder ein Block-Entity-Schutz um den Tisch (unbewiesen, keine
       Serverdatei geprüft). Folge: der nächste Tisch ist nicht von oben freilegbar ⇒ Weg zum Tisch
       `697/64/-495` (~18 Blöcke) ist der nächste Versuch. Quelle: Kern-Lauf 22:12.
+- [ ] **F-172** (P1, 13.12. 22:27) **Ein alter `/goto`-Job läuft nach `tp` und `/stop` weiter.**
+      Live: nach `tp SuperAnii 679.5 64 -486.5` stand `state.detail` sofort wieder auf
+      `walking 13.1 blocks to (695.5, 63, -487.5)`, der Bot lief weg; erst ein **zweites** `/stop`
+      nach dem `tp` beruhigte ihn (`detail: stopped`, Position stabil). Klasse: jeder Admin-`tp`
+      kann von einem Rest-Job überschrieben werden ⇒ Tooling muss nach `tp` immer `/stop` + `/state`
+      prüfen. Quelle: Kern-Lauf 22:27.
+- [ ] **F-173** (P2, 13.12. 22:27) **`/mine` antwortet `{"ok":true}` ohne Wirkung, solange der Bot
+      noch läuft.** Live: 10 `/mine`-Aufrufe (Treppenstufen `694/64…60/-479…-483`) meldeten alle
+      `ok:true`, RCON fand danach **keine** der Zellen als `air` (Bot war am Laufen/Pfaden). Aus dem
+      Stand heraus funktionierte derselbe Aufruf sofort. Konsequenz für Skripte: nach `/mine` immer
+      `state.path == 0` abwarten und die Zelle per RCON prüfen, `ok` ist kein Beweis. Quelle: Kern-Lauf 22:27.

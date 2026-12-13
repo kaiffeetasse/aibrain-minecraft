@@ -322,3 +322,25 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   `656/-59/-512` + `657/-60/-512` + `656/-59/-513` von y−60 mit Decken-Check (F-165-Fix);
   (3) 4 Barren → `bucket` + `flint_and_steel`, Flint aus Kies `670…675/64/-483…-484`;
   (4) 13 Güsse (Wasserdepot `643/-55/-492`, Standkante West), (5) anzünden.
+
+## Stand E1 (13.12. 22:27) — Holzspitzhacke + **Steinspitzhacke** gecraftet (RCON), Eisen jetzt möglich
+- **Werkzeugkette wieder komplett:** am Tisch `697/64/-495` (Route über `/goto 697/64/-494`, 18 Blöcke,
+  ohne Wasser) erst `/craft minecraft:wooden_pickaxe` (`{"ok":true,"made":1,"placed":5}`), dann
+  Schacht `682/-486` von y64 auf y60 abgeteuft (4 Zellen RCON `air`), mit **Holzpickel in der Hand**
+  (`/hotbar` → RCON `SelectedItem` = `wooden_pickaxe`) Stein abgebaut → **3 `cobblestone`** →
+  `/craft minecraft:stone_pickaxe` (`{"ok":true,"made":1,"placed":5}`).
+  **RCON-Beleg:** `data get entity SuperAnii Inventory` → Slot 7 `minecraft:stone_pickaxe: 1`.
+- **Ehrlich (F-164 bestätigt):** 9 Steinblöcke abgebaut, nur **3** Cobble eingesammelt — Drops kommen
+  nur beim Betreten der Zelle; 1 Zelle blieb zunächst ganz ohne Drop, weil **Dirt in der Hand** lag
+  (Klasse F-058; erst nach `/hotbar` kam der Pickel in die Hand).
+- **Neue Befunde:** **F-172** (alter `/goto`-Job läuft nach `tp` weiter, erst zweites `/stop` half) und
+  **F-173** (`/mine` → `ok:true` ohne Wirkung, solange der Bot läuft) — beide in `docs/OFFEN.md`.
+- **Verbraucht/Stand:** `oak_planks: 3`, `stick: 0`, `cobblestone: 1`, `dirt: 25`, `firefly_bush: 1`,
+  `wooden_pickaxe` (damage 21) + `stone_pickaxe`. **Eisen 0, Flint 0, Eimer 0, Feuerzeug 0.**
+- **Rahmen unverändert 1/14 obsidian** (`640/-54/-493` *passed*). Leben 20, kein Tod.
+  Kein `/give`/`/setblock`/`/fill`; `tp` 2× als Infrastruktur (aus dem See, zur Basis).
+- **Nächster Lauf:** mit dem **Steinpickel** in der Hand (RCON `SelectedItem` prüfen!) die Erz-Cluster
+  `656/-59/-512` / `657/-60/-512` / `656/-59/-513` (Decken-Check F-165, y−60-Horizont) oder
+  `653/-60/-490`/`654/-60/-491` abbauen → 4 Barren (Ofen `679/64/-492`, Brennstoff: 3 Oak-Planks)
+  → `bucket` (3) + `flint_and_steel` (1) → Flint aus dem Kies-Zyklus `670…675/64/-483…-484`
+  → 13 Güsse (Wasserdepot `643/-55/-492`, Standkante West) → anzünden.
