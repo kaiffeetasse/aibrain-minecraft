@@ -3981,3 +3981,45 @@ E1 ist unverändert offen (Rahmenzelle hält Lava, Aufstellraum geflutet, Wasser
 (5) 2 Eimer statt 1 (unendliche Wasserquelle im Gussraum) + Feuerzeug.
 **Neu gerechnet:** ein Rahmen braucht **10** Obsidian, nicht 14 — die vier Ecken sind optional.
 Laufzeit ~27 min (über Limit, aber ohne Todesfall und ohne Materialverlust).
+
+## 17:04–17:26 Lauf: Werkzeugkette steht wieder — Steinpickel, 3 Eisen, Eimer
+
+**Ziel dieses Laufs:** nach F-144 (Tod in der eigenen Lava, Totalverlust) die Kette
+Holz → Steinpickel → Eisen → Eimer neu aufbauen. Erreicht, mit einem ehrlichen Verlust unterwegs.
+
+**Belege (RCON `100.72.111.97:25575`, Client `:18799`):**
+- **1 Stamm:** `execute if block 671 67 -487 minecraft:jungle_log` war *passed*, nach `/mine` → `air` *passed*,
+  Drop aufgehoben (`jungle_log: 1`). Die anderen Kronenstämme (`670/67/-487`, `671/67/-488`) waren serverseitig
+  schon Luft — der Client-`/scan` (340 Treffer) ist hier **stale** (F-149).
+- **3 Cobblestone:** Schacht `686/-500` per `tp` betreten (Infrastruktur), vier Steinzellen y56 abgebaut
+  (`687/56/-500`, `685/56/-500`, `686/56/-499`, `686/56/-500` — je RCON `air` *passed*); Drops erst beim
+  Hinstellen aufgehoben: Inventar `cobblestone 1 → 3` (RCON).
+- **Steinspitzhacke:** am Haus-Tisch `675/64/-493` `jungle_planks` 1 Stamm → 4, `stick` 4, dann
+  `stone_pickaxe` → RCON Slot 7 `stone_pickaxe: 1`, `cobblestone 3 → 0`, `stick 4 → 2`.
+- **Eisen:** Tunnel `x639 / z-485…-474` (y-54/-53) und `x639 / z-471…-467` (y-58/-57) plus Weststich zu `x637`
+  — jede Zelle vor/nach per RCON geprüft (alle `air` *passed*). Erze: `639/-58/-474` (Drop aufgehoben,
+  `raw_iron: 1`), `640/-58/-473` und `640/-59/-473` (`raw_iron: 3`).
+- **Schmelzen:** `/smelt x679 y64 z-492 count=3` + 2 `mangrove_roots` → Status `3 iron_ingot geschmolzen`,
+  RCON `iron_ingot: 3`.
+- **Eimer:** `/craft minecraft:bucket` am Tisch → RCON `bucket: 1`, `iron_ingot: 0`.
+
+**Ehrliche Verluste in diesem Lauf:**
+- **4 `deepslate_iron_ore` ohne Drop** (`637/636 / -54 / -487/-486`): der Server hatte die **Holzspitzhacke**
+  in der Hand (RCON `SelectedItem`, `damage` 40 → 58), Steinpickel lag nur im Inventar-Slot 7. Holz hackt
+  Deepslate, droppt aber **kein** Roh-eisen. Erst nach `/hotbar?item=minecraft:stone_pickaxe&slot=0`
+  (RCON `SelectedItem` = `stone_pickaxe`) kamen Drops.
+- **2 `raw_iron`-Drops liegen geblieben** (`636/-59/-467`, `636/-60/-467`): Erz mit der Steinpickel abgebaut,
+  aber der Bot kam nicht in die Zellen — `/goto` meldete `stuck … no progress`, nach dem Abbau der
+  Standfläche stand er laut Server auf Luft (F-148). Raus per `tp` (Infrastruktur).
+
+**Stand Inventar (RCON, Ende):** `wooden_pickaxe` (58), 2 `torch`, 16 `gravel`, 5 `mangrove_roots`,
+2 `moss_carpet`, 2 `yellow_terracotta`, `wooden_sword`, `stone_pickaxe` (55), 2 `jungle_planks`,
+1 `dirt`, 6 `tuff`, 49 `cobbled_deepslate`, **`bucket: 1`**, 2 `stick`.
+
+**Nächster Lauf (E1-Rest, Reihenfolge):**
+1. **Wasser:** Eimer am Teich `672/62/-493` füllen (`/bucket/fill`), Bot **außerhalb** des Gussraums,
+    Wasser auf die Lava `640/-54/-493` und auf die gefluteten Nachbarn (`641/-54/-493`, `640/-54/-492`,
+   `642/-54/-492`) → Obsidian, Todesfalle entschärft.
+2. **Feuerzeug:** 1–2 weitere `deepslate_iron_ore` (nächste: `622/-54/-501`, `648/-56/-501`) → 1 Barren
+   + Flint (Gravel neu setzen/abbauen = neuer Wurf) → `flint_and_steel`.
+3. **Rahmen:** 9 weitere Zellen gießen (je Lavaquelle + Wasser), Bot immer außerhalb, dann anzünden.

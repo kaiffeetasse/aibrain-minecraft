@@ -3693,3 +3693,22 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       bis y63 abgetragen (`680/63/-487` = air). 152 `jungle_log`-Treffer im 24er-Radius sind Kronenreste
       (Nachbarn `vine`/`air`, `walkable:false`, kein Boden). Holz nur von einem stehenden Baum mit
       Boden-Stellplatz am Fuß.
+      **Entschärft 13.12. 17:08:** Holz ging **ohne** Stellplatz — von der Grundzelle `671/63/-487`
+      (Luft, Gras darunter) liegt der unterste Kronenstamm `671/67/-487` 3,16 Blöcke entfernt (Reichweite
+      4,3) und ist frei anvisierbar: `/mine` → RCON `air` *passed*, Drop aufgehoben (`jungle_log: 1`).
+      Der Skript-Fix (Stellplatzsuche) bleibt offen, ist aber für Holz **nicht** mehr blockierend.
+
+- [ ] **F-148** (P1) **Bot bleibt „onGround" auf Luft stehen; `/goto` findet keinen Pfad (`stuck … no progress`).**
+      Beleg 13.12. 17:19 (`:18799`, RCON): nach `/mine 637 -59 -467` (Standfläche weg) meldet `/state`
+      `pos [637.80,-58.00,-466.52]`, `onGround:true`, darunter RCON `air`; jedes `/goto` antwortet
+      `stuck at … (no progress to node 637,-59,-467)`, auch für Ziele 1 Block tiefer/weiter.
+      Folge: die zwei `raw_iron`-Drops aus `636/-59/-467` + `636/-60/-467` lagen unerreichbar (verloren).
+      Ausstieg nur per `tp`. Fix offen: bei „Boden unter den Füßen = air" Position korrigieren (Fall zulassen)
+      statt Pfad zu suchen. Ergänzt **F-135** (dort: `arrived` bei Ziel auf anderer Höhe).
+
+- [ ] **F-149** (P2) **Client-`/scan` und `/block` sind nach Abbauten stale — nur RCON ist Wahrheit.**
+      Beleg 13.12. 17:06–17:10: `/scan block=minecraft:jungle_log radius=32` meldete 340 Treffer
+      (6 Säulen), davon waren `670/67/-487` und `671/67/-488` serverseitig längst `air` (RCON *passed*
+      für `air`), `/mine` antwortete dort `failed: no block`. Ebenso meldete `blk()` nach dem Gravel-Abbau
+      weiter `gravel` (RCON `air`). Konsequenz: Kandidatenlisten sind ok, Erfolg nur per
+      `execute if block … minecraft:air` auf dem Server zählen.

@@ -66,6 +66,17 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   `deepslate_iron_ore` (48 im 32er-Radius, erste `637/-54/-487`) → 2 Eimer + Feuerzeug → Wasser →
   10 Lava-Schichten à 1 Zelle, Bot außerhalb.
 
+## Stand E1 (13.12. 17:26) — Werkzeugkette steht wieder: Steinpickel + Eimer (RCON belegt)
+- **Wieder da (nach F-144):** `stone_pickaxe` (RCON Slot 7), 3 `raw_iron` → `iron_ingot: 3` → **`bucket: 1`**
+  (Rezept am Haus-Tisch `675/64/-493`, `iron_ingot: 0` danach). 1 `jungle_log` gab 4 Planks + 4 Sticks.
+- **Ehrliche Verluste:** 4 `deepslate_iron_ore` ohne Drop (Server hielt die **Holzspitzhacke**, Deepslate
+  droppt damit nichts); 2 `raw_iron`-Drops blieben in `636/-59/-467` + `636/-60/-467` liegen, weil der Bot
+  nicht in die Zellen kam (**F-148**), Rauskommen per `tp`.
+- **Neu:** Tunnel `x639 z-485…-467` (y-54…-57) + Weststich bis `x637`, jede Zelle per RCON `air` geprüft.
+- **Offen (E1-Rest):** Wasser in den Gussraum (Eimer füllen am Teich `672/62/-493`, Bot **außerhalb**) →
+  Lava `640/-54/-493` + Flutungszellen zu Obsidian; 1–2 weitere Erze → 1 Barren + Flint → `flint_and_steel`;
+  dann 9 Rahmenzellen, anzünden. Kein `/give`/`/setblock`/`/fill` benutzt.
+
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)
 2. E2–E3: Nether, Festung, Blaze, Endermen
