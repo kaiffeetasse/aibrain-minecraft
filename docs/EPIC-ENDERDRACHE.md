@@ -66,7 +66,7 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   `deepslate_iron_ore` (48 im 32er-Radius, erste `637/-54/-487`) → 2 Eimer + Feuerzeug → Wasser →
   10 Lava-Schichten à 1 Zelle, Bot außerhalb.
 
-## Stand E1 (13.12. 17:26) — Werkzeugkette steht wieder: Steinpickel + Eimer (RCON belegt)
+## Stand E1 (13.12. 17:19) — Werkzeugkette steht wieder: Steinpickel + Eimer (RCON belegt)
 - **Wieder da (nach F-144):** `stone_pickaxe` (RCON Slot 7), 3 `raw_iron` → `iron_ingot: 3` → **`bucket: 1`**
   (Rezept am Haus-Tisch `675/64/-493`, `iron_ingot: 0` danach). 1 `jungle_log` gab 4 Planks + 4 Sticks.
 - **Ehrliche Verluste:** 4 `deepslate_iron_ore` ohne Drop (Server hielt die **Holzspitzhacke**, Deepslate

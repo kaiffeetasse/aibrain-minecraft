@@ -3982,7 +3982,7 @@ E1 ist unverändert offen (Rahmenzelle hält Lava, Aufstellraum geflutet, Wasser
 **Neu gerechnet:** ein Rahmen braucht **10** Obsidian, nicht 14 — die vier Ecken sind optional.
 Laufzeit ~27 min (über Limit, aber ohne Todesfall und ohne Materialverlust).
 
-## 17:04–17:26 Lauf: Werkzeugkette steht wieder — Steinpickel, 3 Eisen, Eimer
+## 17:04–17:19 Lauf: Werkzeugkette steht wieder — Steinpickel, 3 Eisen, Eimer
 
 **Ziel dieses Laufs:** nach F-144 (Tod in der eigenen Lava, Totalverlust) die Kette
 Holz → Steinpickel → Eisen → Eimer neu aufbauen. Erreicht, mit einem ehrlichen Verlust unterwegs.
