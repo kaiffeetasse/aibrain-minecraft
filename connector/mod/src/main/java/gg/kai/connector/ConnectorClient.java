@@ -15,11 +15,12 @@ import java.util.concurrent.Executors;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
-import net.minecraft.network.chat.Component;
+
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +32,7 @@ import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -166,6 +168,9 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final java.util.List<BlockPos> jobMinedSpots = new java.util.ArrayList<>();
 
 	private static HttpServer server;
+	// Chat-Eingang: der Client hoert zu (vorher gab es nur /chat zum Senden).
+	private static final java.util.ArrayDeque<String[]> CHAT_INBOX = new java.util.ArrayDeque<>();
+	private static long chatSeq;
 	private static KeyMapping keyForward;
 	private static KeyMapping keyJump;
 	private static KeyMapping keyShift;
@@ -245,6 +250,10 @@ public final class ConnectorClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		startServer();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> tick(client));
+		ClientReceiveMessageEvents.CHAT.register((message, signed, sender, bound, instant) -> {
+			if (sender == null) return;
+			rememberChat(sender.name(), message.getString());
+		});
 		maybeAutoConnect();
 	}
 
@@ -540,6 +549,13 @@ public final class ConnectorClient implements ClientModInitializer {
 
 			server.createContext("/job/status", exchange -> respond(exchange, jobStatus()));
 			server.createContext("/job/stop", exchange -> respond(exchange, stopJob("gestoppt")));
+
+			server.createContext("/chat/inbox", exchange -> {
+				Map<String, String> q = query(exchange);
+				long since = 0;
+				try { since = Long.parseLong(q.getOrDefault("since", "0")); } catch (NumberFormatException ignored) { }
+				respond(exchange, chatInbox(since));
+			});
 
 			server.createContext("/chat", exchange -> {
 				String text = query(exchange).getOrDefault("text", "");
@@ -3103,6 +3119,37 @@ public final class ConnectorClient implements ClientModInitializer {
 			+ ",\"player\":{\"x\":" + String.format("%.2f", p.x) + ",\"y\":" + String.format("%.2f", p.y)
 			+ ",\"z\":" + String.format("%.2f", p.z) + ",\"yaw\":" + String.format("%.1f", c.player.getYRot()) + "}"
 			+ ",\"dimension\":\"" + level.dimension().identifier() + "\"}";
+	}
+
+	/** Ringpuffer der letzten Chat-Zeilen (max. 100). */
+	private static void rememberChat(String from, String text) {
+		synchronized (CHAT_INBOX) {
+			CHAT_INBOX.addLast(new String[]{String.valueOf(++chatSeq), from, text,
+				String.valueOf(System.currentTimeMillis() / 1000)});
+			while (CHAT_INBOX.size() > 100) CHAT_INBOX.removeFirst();
+		}
+	}
+
+	private static String chatInbox(long since) {
+		StringBuilder sb = new StringBuilder("{\"ok\":true,\"next\":" + chatSeq + ",\"messages\":[");
+		boolean first = true;
+		synchronized (CHAT_INBOX) {
+			for (String[] entry : CHAT_INBOX) {
+				if (Long.parseLong(entry[0]) <= since) continue;
+				if (!first) sb.append(',');
+				first = false;
+				sb.append("{\"id\":").append(entry[0])
+					.append(",\"from\":\"").append(jsonEscape(entry[1])).append("\"")
+					.append(",\"text\":\"").append(jsonEscape(entry[2])).append("\"")
+					.append(",\"t\":").append(entry[3]).append('}');
+			}
+		}
+		sb.append("]}");
+		return sb.toString();
+	}
+
+	private static String jsonEscape(String value) {
+		return value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ");
 	}
 
 	private static String state() {
