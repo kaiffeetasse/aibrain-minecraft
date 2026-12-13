@@ -246,6 +246,54 @@ def t_deposit(item: str, count: int = 64, x: int | None = None, y: int | None = 
     return {"ok": False, "detail": "Kiste reagiert nicht"}
 
 
+HOME = (677, 64, -491)
+
+
+def resolve_target(target) -> tuple[float, float, float] | None:
+    """Generisches Ziel: "x,y,z" | Spielername | "home"."""
+    text = str(target or "").strip()
+    if text.lower() in ("home", "haus", "house"):
+        return float(HOME[0]), float(HOME[1]), float(HOME[2])
+    if "," in text:
+        parts = [p.strip() for p in text.split(",")]
+        if len(parts) >= 3 and all(p.lstrip("-").isdigit() for p in parts[:3]):
+            return float(parts[0]), float(parts[1]), float(parts[2])
+    other = call("/player", name=text)
+    if other.get("ok"):
+        spot = other["pos"]
+        return spot[0], spot[1], spot[2]
+    return None
+
+
+def t_move_to(target: str) -> dict:
+    """Ein Tool fuer alle Ziele: Koordinaten, Spieler oder 'home'."""
+    spot = resolve_target(target)
+    if spot is None:
+        return {"ok": False, "detail": f"Ziel nicht gefunden: {target}"}
+    ok = approach(int(spot[0]), int(spot[1]), int(spot[2]), tolerance=3.0, timeout=150)
+    here = pos()
+    return {"ok": ok, "at": [round(v, 1) for v in here], "target": [round(v, 1) for v in spot]}
+
+
+def t_inventory_move(item: str, to: str = "hotbar", count: int | None = None,
+                     x: int | None = None, y: int | None = None, z: int | None = None) -> dict:
+    """Ein Tool fuer Inventarbewegungen: hotbar | chest | drop."""
+    to = (to or "hotbar").lower()
+    if to in ("hotbar", "hand"):
+        return call("/hotbar", item=resolve(item))
+    if to in ("chest", "kiste", "container"):
+        if x is None:
+            chests = call("/scan", block="minecraft:chest", radius=32, limit=1)
+            spot = (chests.get("pos") or [None])[0]
+            if not spot:
+                return {"ok": False, "detail": "keine Kiste in der Nähe"}
+            x, y, z = spot
+        if not approach(x, y if y is not None else int(pos()[1]), z):
+            return {"ok": False, "detail": "komme nicht an die Kiste"}
+        return call("/deposit", item=resolve(item), count=count or inv().get(resolve(item), 0), x=x, y=y, z=z)
+    return {"ok": False, "detail": f"Ziel {to} nicht gebaut"}
+
+
 def t_run_plan(plan: str) -> dict:
     """Deterministischen Plan aus plans/*.json ausfuehren (fuer lange Ketten)."""
     import subprocess
@@ -260,7 +308,7 @@ HANDLERS = {
     "mine": t_mine, "mine_block_at": t_mine_block_at, "place": t_place, "craft": t_craft,
     "use_block": t_use, "equip": t_hold, "attack": t_attack, "say": t_chat,
     "stop": t_stop, "wait": t_wait, "door": t_door, "eat": t_eat, "run_plan": t_run_plan,
-    "deposit": t_deposit,
+    "deposit": t_deposit, "move_to": t_move_to, "inventory_move": t_inventory_move,
 }
 
 # ------------------------------------------------------------- Tool-Definitionen
@@ -298,6 +346,12 @@ TOOLS = [
     _tool("stop", "Aktuelle Bewegung/Aufgabe stoppen.", {}, []),
     _tool("wait", "Kurz warten.", {"seconds": {"type": "number"}}, []),
     _tool("door", "Tür öffnen oder schließen.", {"mode": {"type": "string", "enum": ["open", "close"]}}, []),
+    _tool("move_to", "Zu Koordinaten, Spieler oder 'home' laufen (ein Tool fuer alle Ziele).",
+          {"target": {"type": "string", "description": "x,y,z oder Spielername oder home"}}, ["target"]),
+    _tool("inventory_move", "Item bewegen: in Hotbar, in eine Kiste oder auf den Boden.",
+          {"item": {"type": "string"}, "to": {"type": "string", "enum": ["hotbar", "chest", "drop"]},
+           "count": {"type": "integer"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}},
+          ["item"]),
     _tool("run_plan", "Vorgefertigten deterministischen Plan ausführen (z.B. plans/e1a_flint_iron.json).",
           {"plan": {"type": "string"}}, ["plan"]),
     _tool("deposit", "Items in eine Kiste legen (nächste Kiste oder x/y/z).",
