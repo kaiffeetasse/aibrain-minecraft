@@ -17,6 +17,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 BASE = os.environ.get("CONNECTOR_URL", "http://127.0.0.1:18799")
 STATE = "/tmp/chat_responder_state.json"
@@ -170,6 +171,88 @@ def run_come(text: str, sender: str) -> None:
     call("/chat", text="Bin da." if ok else "Ich komme nicht durch — hier ist der Weg blockiert.")
 
 
+LLM_ACTIONS = {
+    "mine": "Blöcke abbauen: args {material, count}",
+    "come": "Zu einem Spieler oder zum Haus laufen: args {target: 'player'|'haus'}",
+    "door": "Tür öffnen/schließen: args {mode: 'open'|'close'}",
+    "say": "Etwas in den Chat sagen: args {text}",
+    "stop": "Aktuelle Aktion stoppen: keine args",
+    "status": "Status berichten: keine args",
+    "none": "Nichts tun, nur antworten: args {text}",
+}
+
+
+def llm_decide(text: str, sender: str) -> dict:
+    """Unbekannter Admin-Text -> LLM waehlt eine erlaubte Aktion (JSON, klein)."""
+    key = None
+    for line in open("/home/kai/.hermes/.env"):
+        if line.startswith("DEEPSEEK_API_KEY="):
+            key = line.split("=", 1)[1].strip()
+            break
+    if not key:
+        return {"action": "none", "args": {"text": "Ich habe keinen Modellschlüssel."}}
+    state = call("/state")
+    inv = {k.split(":")[-1]: v for k, v in call("/inventory").get("items", {}).items() if v}
+    system = ("Du steuerst einen Minecraft-Spieler. Antworte NUR mit JSON "
+              '{"action":"<name>","args":{...},"say":"<kurzer Satz>"}. '
+              "Erlaubte Aktionen: " + "; ".join(f"{k}: {v}" for k, v in LLM_ACTIONS.items()))
+    user = (f"Spieler {sender} sagt: {text!r}\n"
+            f"Zustand: pos={[round(v) for v in state.get('pos', [0, 0, 0])]}, hp={state.get('health')}, "
+            f"inventar={dict(sorted(inv.items(), key=lambda kv: -kv[1])[:8])}")
+    body = {"model": "deepseek-chat", "temperature": 0, "max_tokens": 150,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    request = urllib.request.Request("https://api.deepseek.com/chat/completions",
+                                     data=json.dumps(body).encode(),
+                                     headers={"Authorization": f"Bearer {key}",
+                                              "Content-Type": "application/json"})
+    try:
+        data = json.load(urllib.request.urlopen(request, timeout=25))
+        raw = (data["choices"][0]["message"].get("content") or "").strip()
+        start, end = raw.index("{"), raw.rindex("}") + 1
+        plan = json.loads(raw[start:end])
+        if plan.get("action") not in LLM_ACTIONS:
+            return {"action": "none", "args": {"text": "Das kann ich noch nicht."}, "raw": raw[:120]}
+        return plan
+    except Exception as error:  # noqa: BLE001
+        return {"action": "none", "args": {"text": "Ich habe dich nicht verstanden."}, "error": str(error)[:100]}
+
+
+def log_missing_tool(text: str, sender: str, plan: dict) -> None:
+    """Unbekannte Wünsche sammeln, damit daraus ein echtes Tool gebaut wird."""
+    path = Path(__file__).resolve().parent.parent / "docs" / "CHAT-TOOLS-BACKLOG.md"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(f"- [{time.strftime('%Y-%m-%d %H:%M')}] {sender}: {text!r} "
+                         f"-> LLM: {plan.get('action')} / {str(plan.get('args'))[:80]}\n")
+    except OSError:
+        pass
+
+
+def execute_plan(text: str, sender: str, plan: dict) -> None:
+    action = plan.get("action", "none")
+    args = plan.get("args") or {}
+    if action == "say":
+        call("/chat", text=str(args.get("text") or plan.get("say") or "")[:220])
+        return
+    # Kein Vorab-Satz: die Aktionen (come/door/mine/...) melden ihr Ergebnis selbst,
+    # sonst kommen zwei Nachrichten hintereinander.
+    if action == "mine":
+        material = str(args.get("material", "")).lower()
+        count = int(args.get("count", 1) or 1)
+        run_task(f"hole {count} {material}", sender)
+    elif action == "come":
+        run_come("komm her" if str(args.get("target", "player")) == "player" else "komm ins haus", sender)
+    elif action == "door":
+        use_door("schließ" if str(args.get("mode", "close")) == "close" else "öffne")
+    elif action == "say":
+        call("/chat", text=str(args.get("text", ""))[:220])
+    elif action == "stop":
+        call("/stop")
+    elif action == "status":
+        call("/chat", text=status_text())
+
+
 def run_task(text: str, sender: str) -> None:
     """Deterministischer Auftrag aus dem Chat: kein LLM, feste Muster."""
     low = text.lower()
@@ -215,7 +298,7 @@ def run_task(text: str, sender: str) -> None:
                 return
         call("/chat", text=f"Nur {best}/{count} {material}: hier ist kaum erreichbares Gelände.")
 
-    if re.search(r"(tür|tuer|door)", low):
+    if re.match(r"\s*(schließ|schliess|oeffne|öffne|mach)\b.*(tür|tuer|door)|\s*(tür|tuer)\s*(zu|auf)?\s*$", low):
         use_door(text)
         return
 
@@ -247,8 +330,10 @@ def handle(entry: dict) -> None:
     # Freigabe: Admin-Spieler duerfen Auftraege geben (nur sie). Alles, was wie
     # ein Befehl aussieht, laeuft in einem Thread, damit der Poll weiterlaeuft.
     is_admin = sender.lower() in ADMINS
-    command = re.match(r"\s*(hole|mine|grab|sammle|sag|stopp|stop|halt|komm|folge|her|schlie|oeffn|öffn|mach|zu)\b", low)
-    door = re.search(r"(tür|tuer|door)", low)
+    command = re.match(r"\s*(hole|mine|grab|sammle|sag|stopp|stop|halt|komm|folge|her)\b", low)
+    # Tür nur, wenn die Nachricht mit einer Tür-Handlung beginnt ("schließ die tür"),
+    # nicht bei "stell dich neben die tür".
+    door = re.match(r"\s*(schließ|schliess|oeffne|öffne|mach)\b.*(tür|tuer|door)|\s*(tür|tuer)\s*(zu|auf)?\s*$", low)
     if is_admin and (command or door):
         print(f"[task] {sender}: {text[:60]!r}", flush=True)
         threading.Thread(target=run_task, args=(text, sender), daemon=True).start()
@@ -257,8 +342,14 @@ def handle(entry: dict) -> None:
     question = "?" in text or any(w in low for w in ("warum", "wieso", "was ", "wie ", "wo ", "wer ", "wann "))
     intent = classify(text)
     if sender.lower() in ADMINS and intent == "unknown" and not question:
-        # Admin schreibt etwas Unbekanntes: nicht schweigen, sondern sagen, was geht.
-        call("/chat", text="Das habe ich nicht verstanden. Ich kann: 'hole N holz|stein|sand', 'komm her', 'schließ die tür', 'sag ...', 'stopp'.")
+        # Admin-Text NIE verwerfen: an das LLM geben, das eine erlaubte Aktion waehlt.
+        plan = llm_decide(text, sender)
+        print(f"[llm] {sender}: {text[:40]!r} -> {plan.get('action')}", flush=True)
+        if plan.get("action") == "none":
+            log_missing_tool(text, sender, plan)
+            call("/chat", text=str((plan.get("args") or {}).get("text") or "Das kann ich noch nicht."))
+            return
+        execute_plan(text, sender, plan)
         return
     # Auf Ansprache ODER jede Frage antworten - Schweigen wirkt wie "kaputt".
     if not addressed and not question and intent in ("unknown",):
