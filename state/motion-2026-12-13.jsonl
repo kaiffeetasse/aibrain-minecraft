@@ -432,3 +432,25 @@
 {"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:52.696"}
 {"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:53.201"}
 {"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:53.703"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:54.205"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:54.712"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:55.213"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:55.715"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:56.219"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:56.721"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:57.223"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:57.725"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:58.233"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:58.735"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:59.236"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:48:59.738"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:00.240"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:00.742"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:01.244"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:01.745"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:02.247"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:02.749"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:03.251"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:03.753"}
+{"type": "move", "x": -16.54, "y": 73.0, "z": -11.47, "yaw": -177.8, "path": 0, "detail": "closed menu CraftingMenu", "ts": "2026-12-13T00:49:04.254"}
+{"type": "lost", "error": "[Errno 104] Connection reset by peer", "ts": "2026-12-13T00:49:05.139"}
