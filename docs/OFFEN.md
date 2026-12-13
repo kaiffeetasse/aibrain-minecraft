@@ -3879,3 +3879,19 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Hazard-Check wertet die frische 1-Block-Mulde als Abgrund. Workaround: Zelle über `/goto` zwei
       Blöcke dahinter anlaufen (Pfad läuft durch den Drop) oder von der Nachbarzelle aus abbauen.
       Quelle: Kern-Lauf 20:20–20:45.
+- [ ] **F-165** (P0, 13.12. 20:55) **Kopf-Zelle über einer Lavaquelle: `deep_ore.py` prüft nur die Seiten
+      der Laufzelle (F-161-Fix), nicht die Zelle über der Kopfzelle.** Live: Korridor y−60 bis
+      `653/-60/-491`; dort wurde die Kopfzelle `653/-59/-491` abgebaut, darüber stand **Lava**
+      (`653/-58/-491` → *passed*, beide Zellen davor `lava`). Die Lava lief in den Korridor und
+      westlich bis `652/-60/-494`, wo der Bot stand → **vierter Lava-Tod** (Serverchat 20:55:20,
+      `LastDeathLocation [652,-60,-494]`, Inventar `[]`). Fix: vor dem Abbau der Kopfzelle
+      `kind(x, y+2, z)` prüfen (und `y+2`-Nachbarn); bei Fluid Kopfzelle **stehen lassen** und
+      Korridor eine Ebene tiefer/anders legen. Beleg jetzt: `execute if block 652 -60 -494 minecraft:lava`
+      → *passed*; `653 -60 -493`, `653 -60 -492` ebenfalls `lava`.
+      **Verlust:** Steinpickel, Holzpickel, 1 Cobble, 12 Dirt, 2 Jungle-Planks, 1 Oak-Plank, 6 Kakao,
+      Drop des Erzes `653/-60/-490` (Zelle ist `air`, *passed*). Quelle: Kern-Lauf 20:49–21:05.
+- [ ] **F-166** (P1, 13.12. 21:00) **Korridor-Ebene y−54 auf `z−501` ist ab `x635` ein Lavasee.**
+      RCON-Maske `x623…647 / z−501 / y−54`: Luft über Lava in `635…638` (Boden dort `lava`),
+      `x623…634` und `x639…647` sind fest mit festen Seiten. Damit ist die gerade West-Route zum Erz
+      `621/-54/-502` + `622/-54/-501` (beide *passed*) **blockiert**; sie braucht einen Umweg über
+      `z−499`/`z−503` (noch nicht vermessen). Quelle: Kern-Lauf 21:00.

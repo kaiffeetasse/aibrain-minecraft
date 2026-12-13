@@ -153,6 +153,15 @@ def main() -> int:
         if height >= 2:
             up = kind(x, y + 1, z)
             if up == "solid" and not is_block(x, y + 1, z, "dirt") and not is_block(x, y + 1, z, "grass_block"):
+                # F-165: die Kopfzelle ist der Deckel ueber der Laufzelle. Steht darueber (y+2,
+                # inkl. Seiten) eine Lava-/Wasserquelle, laeuft sie nach dem Abbau sofort in den
+                # Korridor und toetet den Bot, der eine Zelle weiter steht. Deckel dann stehen lassen.
+                deckel = [(x, y + 2, z), (x + 1, y + 2, z), (x - 1, y + 2, z),
+                          (x, y + 2, z + 1), (x, y + 2, z - 1)]
+                nass = [(c, w) for c in deckel for w in (kind(*c),) if w in ("water", "lava")]
+                if nass:
+                    print(f"ABBRUCH Kopf-Fluid ueber {x}/{y+1}/{z} -> {nass}")
+                    return 2
                 print(f"  kopf {x}/{y+1}/{z} ->", mine(x, y + 1, z))
         px, py, pz = pos()
         if abs(px - x) > 2.2 or abs(pz - z) > 2.2:

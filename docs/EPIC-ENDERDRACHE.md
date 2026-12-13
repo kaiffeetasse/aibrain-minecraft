@@ -250,3 +250,28 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   Erze `653/-60/-490` + `654/-60/-491` → 4 Barren (Ofen `679/64/-492`, Brennstoff: 2 Jungle-Planks)
   → `bucket` + `flint_and_steel` (Flint aus Kies-Zyklus `670…675/64/-483…-484`).
 - **Kein `/give`, `/setblock`, `/fill`, kein `tp` in diesem Lauf.** Kein Tod, Leben 20.
+
+## Stand E1 (13.12. 21:05) — Treppe + Korridor y−60 gegraben; 4. Lava-Tod am Kopf-Deckel (F-165, Fix drin)
+- **Grabarbeit real (RCON):** sichere Treppe `x649 / z−494` von **y−54 bis y−60** (7 Zellen, alle
+  `air` *passed*), Korridor `650…653 / y−60 / z−494` (alle `air`, vorher alle 4 Seiten `solid`),
+  Nordstich `653 / y−60 / z−493…−491` (*passed*). Route war **vorher** komplett vermessen,
+  inkl. der Erze (je feste Decke auf y−59, Lava erst ab y−58).
+- **Erz `653/-60/-490` abgebaut (RCON `air` *passed*)** — der Drop ging beim Tod verloren.
+  `654/-60/-491` steht noch (`deepslate_iron_ore` *passed*), ist aber nur über den jetzt
+  gefluteten Korridor erreichbar.
+- **Vierter Lava-Tod (20:55:20, ehrlich):** Ursache ist eine Lücke im F-161-Fix — `deep_ore.py`
+  prüft Seiten und Boden der **Laufzelle**, aber nicht die Zelle **über der Kopfzelle**. Die
+  Kopfzelle `653/-59/-491` wurde abgebaut, darüber stand Lava (`653/-58/-491` *passed*) → Lava
+  lief in den Korridor bis `652/-60/-494`, dort stand der Bot. `LastDeathLocation [652,-60,-494]`,
+  Inventar `[]`. **Verlust:** Stein-/Holzpickel, 1 Cobble, 12 Dirt, 2 Jungle-/1 Oak-Planks, 6 Kakao.
+- **Fix (Code, syntaktisch + live geprüft):** `deep_ore.py` prüft vor dem Kopf-Abbau `y+2` **und
+  dessen 4 Seiten** auf Wasser/Lava und bricht mit `ABBRUCH Kopf-Fluid` ab. Prädikat live gegen die
+  echte Decke getestet: `deckel um (653,-59,-491) -> lava, lava`. Noch **kein** voller Lauf mit Fix.
+- **Stand jetzt:** Korridor-Ende geflutet (`652/-60/-494`, `653/-60/-493`, `653/-60/-492` = `lava`);
+  Rahmen unverändert **1/14 obsidian** (`640/-54/-493` *passed*); Inventar leer, Bot am Spawn
+  `676.5/68/-493.5`, Leben 20.
+- **Nächster Lauf:** (1) Werkzeugkette neu (2 Stämme pro Satz, F-162 beachten; `ensure_table()`-Holz
+  sparen, F-163); (2) Eisen **nicht** über den gefluteten Korridor: West-Route `z−501` ist bei
+  `x635…638` Lavasee (**F-166**) ⇒ Umweg über `z−499`/`z−503` vermessen oder Cluster
+  `656/-59/-512`+`657/-60/-512`+`656/-59/-513` von y−60 aus mit Decken-Check; (3) 4 Barren →
+  `bucket` + `flint_and_steel`; (4) 13 Güsse; (5) anzünden.

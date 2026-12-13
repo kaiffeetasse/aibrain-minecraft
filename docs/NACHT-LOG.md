@@ -4254,3 +4254,24 @@ Todquelle `649/-57/-491` = `lava` (*passed*), sichere Treppe `x649/z−494` **no
 **Nächster Lauf:** Treppe `x649/z−494` (6 Stufen, alle 4 Seiten solid) → Gang y−60 bis `x653` →
 Erze `653/-60/-490` + `654/-60/-491` → 4 Barren (Ofen `679/64/-492`, 2 Jungle-Planks als Brennstoff)
 → `bucket` + `flint_and_steel` (Flint: Kies-Zyklus `670…675/64/-483…-484`).
+
+## 20:49–21:10 Lauf: Treppe + Korridor y−60 gegraben, Erz 1 abgebaut, 4. Lava-Tod (F-165) + Fix
+
+**Ziel:** E1 — Eisen für Bucket + Feuerzeug über die (20:18) vermessene sichere Treppe `x649/z−494`.
+**Geschafft (RCON, alles `passed`):** Treppe `649/-54…-60/-494` (7 Zellen `air`), Korridor
+`650…653/-60/-494` (`air`), Nordstich `653/-60/-493…-491` (`air`). Vorher jede Laufzelle **und alle
+4 Seiten** auf y−60 geprüft: durchgehend `solid`, Boden `solid`. Erz `653/-60/-490` abgebaut
+(`air`), Erz `654/-60/-491` steht noch.
+**Rückschlag (ehrlich, 20:55:20):** `deep_ore.py` baute auch die **Kopfzelle** `653/-59/-491` ab —
+darüber stand Lava (`653/-58/-491`). Die Lava lief in den Korridor bis `652/-60/-494`, der Bot
+**starb** („SuperAnii tried to swim in lava"), `LastDeathLocation [652,-60,-494]`, Inventar `[]`.
+Verlust: Stein-/Holzpickel, 1 Cobble, 12 Dirt, 2 Jungle-/1 Oak-Planks, 6 Kakao, Erz-Drop.
+Aktuell geflutet: `652/-60/-494`, `653/-60/-493`, `653/-60/-492` = `lava` (RCON).
+**Fix (Code, live-Prädikat geprüft, noch kein voller Lauf):** `deep_ore.py` prüft vor dem Kopf-Abbau
+`y+2` **und dessen 4 Seiten** und bricht mit `ABBRUCH Kopf-Fluid` ab (F-165).
+**Nebenbei vermessen (F-166):** y−54-Ebene auf `z−501` ist `x623…634` + `x639…647` fest, aber
+`x635…638` **Lavasee** — die gerade West-Route zum Erz `621/-54/-502` + `622/-54/-501` (beide
+bestätigt) ist blockiert; Umweg über `z−499`/`z−503` offen zu vermessen.
+**Rahmen unverändert 1/14 obsidian.** Kein `/give`, `/setblock`, `/fill`, kein `tp` in diesem Lauf.
+**Nächster Lauf:** Werkzeugkette neu → Eisen über Umweg-Route oder Cluster `656/-59/-512` →
+4 Barren → `bucket` + `flint_and_steel` → 13 Güsse → anzünden.
