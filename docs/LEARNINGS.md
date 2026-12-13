@@ -12,6 +12,9 @@ Der Stunden-Cronjob ergänzt diese Datei.
 - **Regel:** Craft-Erfolg nur über den Inventar-Bestand belegen (Mod: Bestand vor/nach; Skript: RCON `data get entity … Inventory`),
   nie über den Ergebnis-Slot; Zutaten in Grid/Cursor sind für `data get entity` unsichtbar, also vor „nichts passiert" das Grid per
   `/menu` lesen. Und: `ok:true` eines Endpunkts, der einen Klick einreiht, ist keine Weltänderung.
+- **Regel (13:59):** `placed:N` zählt nur eingereihte Klicks — **während** des Crafts (0,45 s nach Start) das RCON-Inventar lesen zeigt,
+  welche Zutat wirklich ins Grid ging (F-132: Stick 17→15, cobblestone 58 unverändert) ⇒ „Inventar unverändert" heißt nicht
+  „Klicks verworfen", sondern „diese Zutat kam nie an"; ein Quell-Slot-Tausch (`/swap`) vorher schließt die Slot-Hypothese aus.
 
 ## 2026-12-13 · Die Produktionswelt stand auf `normal` — ein Creeper löscht Werkzeug und Material in einem Hieb
 

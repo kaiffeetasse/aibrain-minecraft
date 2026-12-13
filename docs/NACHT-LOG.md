@@ -3743,3 +3743,27 @@ Dabei fiel **F-132 (P1, neu)** auf: **jeder** Craft mit `cobblestone` scheitert 
 Der zweite Steinpickel fehlt also weiter (jetzt F-132, mit Auftrag: Grid per `/menu` mitschreiben, anderer Cobble-Quellslot, Server-Log prüfen).
 Suite **Ran 375 tests … OK**, `ruff check --select F,E9 scripts/` sauber; LEARNINGS-Regel ergänzt („Ergebnis-Slot ist Client-Behauptung, Inventar ist die Wahrheit").
 **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (`cobblestone 58+61+15`, `stick 17`, `stone_pickaxe 1`).
+
+## 13.12. 13:45–14:02 — F-132 eingekreist, kein Fix (Zeitbudget)
+
+**Ziel des Laufs:** oberster offener P0/P1 = F-132 (jeder Craft mit `cobblestone` wird serverseitig verworfen), damit der
+zweite Steinpickel für `portal_dig` entsteht. **Ergebnis: Hypothese reduziert, Punkt bleibt offen, kein Fix.**
+
+**Ist-Zustand (`:18799`, RCON `100.72.111.97:25575`, 13:46):** `inGame:true`, Bot `676.48/64/-492.25` im Haus, health 20,
+`difficulty` Peaceful, Inventar `cobblestone 58(Slot 8)+61(14)+15(31)`, `stick 17(7)`, `stone_pickaxe 1(35)`,
+`crafting_table 1`, `bucket 1`, `flint_and_steel 1`, `wooden_pickaxe 3`.
+
+**Drei echte Läufe (Tisch `675/64/-493`):**
+1. Reproduktion: `CraftingScreen` offen (`menuId 7`) → `/craft?item=minecraft:stone_pickaxe` → **`ok:false, made:0, placed:5`,
+   „Server hat den Craft nicht verbucht (stone_pickaxe 1 -> 1)"**, RCON unverändert.
+2. **Quell-Slot ausgeschlossen:** `/swap?from=8&to=20` (`ok:true`, RCON `8b = 3 stone`, `20b = 58 cobblestone`) → derselbe Craft scheitert identisch.
+3. **Mid-Craft-Messung (RCON 0,45 s nach Start):** `Slot 7b = 15 stick` (**2 Sticks im Grid/Cursor**), `Slot 20b = 58 cobblestone` (**nie angefasst**);
+   nach dem Craft wieder 17 Sticks, Cobble 58, Ergebnis leer. ⇒ Von den 5 eingereihten Klicks wirken nur die 2 Stick-Klicks.
+   `/menu` ist ~0,5 s nach dem Start schon wieder `InventoryMenu`; `docker logs aibrain-mc --since 25m` zeigt **keine** verworfenen Klicks
+   (Vanilla loggt sie nicht) und keinen Tod.
+
+**Arbeitshypothese (nicht belegt):** die PICKUP-Kette der **ersten** Zutat mit `count > 1` verliert ihre Rechtsklicks, wenn danach eine
+zweite Zutat folgt — Planks/Stick-Rezepte (eine Zutat bzw. kleine Stacks) laufen im selben Menü durch.
+**Nächster Schritt:** Mid-Craft **`/menu`** (nicht Inventar) mitschreiben: steht `cobblestone` in `grid[]`, welcher `carried`-Stack bleibt?
+**Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`, Material unverändert; der zweite Steinpickel fehlt weiter,
+`portal_dig --execute` bleibt blockiert. LEARNINGS-Regel ergänzt (Mid-Craft-Messung). Suite nicht erneut gefahren (keine Code-Änderung).
