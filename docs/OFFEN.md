@@ -3847,8 +3847,10 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **gleicher y-Ebene** neben der Zelle fließt beim Abbau sofort hinein; der Bot steht genau darüber.
       **Regel (neu):** jede Treppen-/Gangzelle braucht **eine feste Wand (≥1 Block) zu jeder Lavaquelle
       auf gleicher y-Ebene** — also alle 4 Seitenachbarn je Stufe prüfen, nicht nur „Boden frei".
-      **Bessere Route (schon vermessen, RCON 19:57):** Treppe auf **`x 649 / z −493`** (dort ist
-      `z −492` durchgehend fest, Lava erst 2 Blöcke östlich), dann Gang auf **`y −60`** nach Osten
+      **Bessere Route (nachgemessen, RCON 20:18):** Treppe auf **`x 649 / z −494`** — dort sind alle
+      Stufen y−55…y−60 `solid`, Boden `solid` und **alle 4 Seitenachbarn `solid`** (`z −493` scheidet
+      aus: der eigene Lavaguss hat `649/-57..-58/-492` geflutet, damit ist −493 auf y−57/−58 Seitenfluid),
+      dann Gang auf **`y −60`** nach Osten
       (`x 650…653 / z −493`, die ganze y−60-Ebene im Messfenster ist **fest, 0 Lava**) und bei
       `x 653` nach Norden (`z −492`, `−491` fest) zu den Erzen `653/-60/-490` + `654/-60/-491`
       (beide RCON `deepslate_iron_ore` *passed*).

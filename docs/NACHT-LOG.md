@@ -4228,5 +4228,5 @@ keine Drops. Damit ist die um 19:52 wiederhergestellte Werkzeugkette erneut verl
 **Neue Befunde:** **F-161** (P0, Treppenzelle braucht feste Wand zu jeder Lavaquelle auf gleicher
 y-Ebene; `deep_ore.py` prüft nur den Boden) · **F-158-Nachtrag** bleibt (Fill nur von senkrecht oben).
 **Rahmen unverändert 1/14 obsidian.** Kein `/give`, `/setblock`, `/fill`, kein `tp`.
-**Nächster Lauf:** Werkzeugkette neu → Treppe `x649/z−493` (Sicherheitsabstand zur Lava) → Gang y−60 →
+**Nächster Lauf:** Werkzeugkette neu → Treppe `x649/z−494` (alle 4 Seiten je Stufe per RCON `solid` geprueft) → Gang y−60 →
 4 Barren + Flint → 13 Güsse → anzünden.

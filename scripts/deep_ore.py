@@ -141,6 +141,13 @@ def main() -> int:
         if here in ("water", "lava"):
             print(f"ABBRUCH Zelle Fluid {x}/{y}/{z}")
             return 2
+        # F-161: eine Lavaquelle auf GLEICHER y-Ebene neben der Zelle laeuft beim Abbau
+        # sofort in die frische Zelle - der Bot steht eine Zelle darueber und stirbt.
+        sides = [(x + 1, y, z), (x - 1, y, z), (x, y, z + 1), (x, y, z - 1)]
+        fluessig = [c for c in sides if kind(*c) in ("water", "lava")]
+        if fluessig:
+            print(f"ABBRUCH Seitenfluid {x}/{y}/{z} -> {fluessig}")
+            return 2
         if here == "solid":
             print(f"haue {x}/{y}/{z} ->", mine(x, y, z))
         if height >= 2:

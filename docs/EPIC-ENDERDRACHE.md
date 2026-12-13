@@ -213,9 +213,11 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 - **RCON-Masken (neu, echte Messung, 1.156 + 400 Proben):**
   - y−60-Ebene im Fenster `x 646…655 / z −493…−488` ist **durchgehend fest, 0 Lava** ⇒ sicherer Gang-Horizont.
   - Lava sitzt bei y−57…−59 in `x 649…655 / z −491…−489` (Tasche über dem Erz-Cluster, F-156 bestätigt).
-  - **Sichere Treppe:** `x 649 / z −493`, von y−55 bis y−60 (die Zelle `z −492` ist dort auf allen
-    Stufen fest, Lava erst 2 Blöcke östlich). Dann Gang y−60 nach Osten bis `x 653`, dort nach Norden
-    (`z −492`, `−491` fest) zu den Erzen.
+  - **Sichere Treppe (nachgemessen, 20:18):** **`x 649 / z −494`**, y−55…y−60 — jede Stufe `solid`,
+    Boden `solid` und **alle 4 Seitenachbarn `solid`** (RCON `kind()` je Zelle). Die frühere Idee
+    `z −493` ist **verworfen**: der eigene Lavaguss hat `649/-57..-58/-492` geflutet, damit ist `z −493`
+    auf y−57/−58 selbst Seitenfluid (F-161). Dann Gang auf y−60 nach Osten bis `x 653`, dort nach
+    Norden (`z −493`, `−492`, `−491` fest) zu den Erzen.
 - **Erze bestätigt (RCON `deepslate_iron_ore` *passed*):** `653/-60/-490`, `654/-60/-491`,
   `656/-59/-512`, `657/-60/-512`, `656/-59/-513`, `622/-54/-501` (der alte `648/-56/-501` ist abgebaut).
 - **Stand Rahmen:** unverändert **1/14 obsidian** (`640/-54/-493` *passed*). Kein Portal.
