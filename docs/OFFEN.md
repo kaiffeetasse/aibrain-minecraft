@@ -68,7 +68,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** Werkzeug-Fix, kein Block gesetzt; die `--execute`-Zweige beider Skripte bleiben ungetestet (F-096/F-092).
       Quelle: Nachtbau 13.12. 06:36.
 
-- [ ] **F-122** (P1) **Der `/job`-Fortschritt zählt das Block-Item statt den Drop: `/job?block=minecraft:stone` hat in 40 s drei Zellen abgebaut (RCON je `air` *Test passed*) und meldete weiter `mined:0, have:0, baseline:0` — ein Steine-Job wird so nie fertig und gräbt blind weiter (Stein droppt `cobblestone`, nicht `minecraft:stone`).**
+- [x] **F-122** (P1) **Der `/job`-Fortschritt zählt das Block-Item statt den Drop: `/job?block=minecraft:stone` hat in 40 s drei Zellen abgebaut (RCON je `air` *Test passed*) und meldete weiter `mined:0, have:0, baseline:0` — ein Steine-Job wird so nie fertig und gräbt blind weiter (Stein droppt `cobblestone`, nicht `minecraft:stone`).**
       Befund 13.12. 06:53–06:56 (echter Lauf, Dev-Stack Client `:18800`, RCON `127.0.0.1:25576`, Bot per `tp` auf `-33.5/41/-31.5` im F-111-Schacht):
       `GET /job?block=minecraft:stone&count=3&radius=6` → **`{"ok":true,"targets":86}`** (die F-112-These „findet im Fels nichts" trifft für die *offenen* Schachtwände nicht zu — 86 Ziele);
       Status 15 s später `state:"mine", target:[-38,45,-33], mined:0, have:0, baseline:0`; RCON `execute if block -34 42 -33 minecraft:air` → *Test passed*,
@@ -80,6 +80,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       RCON `data get entity SuperAnii SelectedItem` → **„Found no elements matching SelectedItem"** (Server-Hand leer) ⇒ die Zellen brechen serverseitig **ohne** Werkzeug in der Hand und droppen nichts (Klasse F-106/07:12).
       Nächster Lauf: nach Client-Neustart Hotbar per `/hotbar?item=minecraft:stone_pickaxe&slot=0` setzen, `SelectedItem` per RCON gegenprüfen, dann Job erneut messen.
       Quelle: Nachtbau 13.12. 07:05.
+      **Erledigt 13.12. 11:02–11:10 — der Zähler läuft; der Fehlschlag war die leere Server-Hand, nicht die Formel.**
+      Dev-Client 11:02 neu gestartet (`/state` `inGame:true`, pos `-34.70/42/-32.48` im F-111-Schacht), Inventar hatte 2 `stone_pickaxe` (Slots 33/34),
+      `SelectedItem` = **„Found no elements"**. `/hotbar?item=minecraft:stone_pickaxe&slot=0` → `{"ok":true,"slot":0,"moved":true,"from":33}`;
+      RCON-Gegenprobe **`data get entity SuperAnii SelectedItem` → `{count: 1, id: "minecraft:stone_pickaxe"}`**, Slot 0 belegt.
+      **Drei echte Job-Läufe (Dev-Stack `:18800` / RCON `:25576`, `date` 11:03/11:05/11:07):**
+      (1) `count=3` → `targets:113` → Status **`state:"done", mined:3, have:133, baseline:130`** (Cobblestone 130 → 133, RCON gezählt);
+      (2) `count=3` → **`mined:3, have:136`** (133 → 136); (3) `count=8` (1-s-Poll, Ziele mitgeschrieben) → **`mined:8, have:144`** (136 → 144).
+      **RCON-Belege der Abbaustellen** (`execute if block <x> <y> <z> minecraft:air`): `-35 44 -35`, `-37 44 -34`, `-36 46 -33`,
+      `-37 43 -33`, `-37 45 -34`, `-37 46 -34` → **6× „Test passed"**; Pickel-Schaden 0 → 3 → weiter, kein Zerbrechen.
+      ⇒ `mined`/`have` folgen exakt den abgebauten Zellen (`cobblestone` = Drop von `stone`), Status endet in `done` statt endlos weiterzugraben.
+      **Ehrlich:** alles im Dev-Stack, die echte Welt hat diesen Schacht nicht (F-048 blockiert sie); der erste Beleg ohne Hotbar-Setzen
+      (06:53) bleibt als Fehlerfall dokumentiert. Quelle: Nachtbau 13.12. 11:10.
 
 - [ ] **F-116** (P2) **Die dritte Fackel im Haus fehlt: der Innenraum hat nur 2 Lichtquellen statt 3 — und die „Ostwand-Fackel" ist eine stehende Fackel, keine Wandfackel wie dokumentiert.**
       Befund 13.12. 06:05 (Morgenbericht, RCON ohne Client, echte Welt `100.72.111.97:25575`):
