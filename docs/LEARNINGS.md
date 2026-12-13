@@ -3,6 +3,15 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-13 · Die Produktionswelt stand auf `normal` — ein Creeper löscht Werkzeug und Material in einem Hieb
+
+- **Erkenntnis:** `difficulty` auf `mc.kai.gg` war **Normal** (der Peaceful-Fix vom 13.12. 01:49 galt nur dem *Dev*-Compose).
+  Serverchat 11:28:56 „SuperAnii was blown up by Creeper", `keep_inventory=false` ⇒ Inventar `[]`, der komplette Werkzeugsatz der
+  11:22-Sitzung weg. Danach hat der Bot mit bloßen Händen `jungle_log` geminet (Job `6/6 done`, ohne Pickel droppt Holz immerhin).
+- **Regel:** Vor jedem Bau-Lauf auf der Produktionswelt `difficulty` per RCON lesen; ist es nicht `Peaceful`, sofort setzen
+  (`difficulty peaceful` = Infrastruktur, erlaubt). Nach einem Tod **immer** `data get entity … Inventory` prüfen, bevor ein
+  Bauplan weiterläuft — leer heißt Werkzeugkette neu, nicht „weiterbauen".
+
 ## 2026-12-13 · Ein platzierter Tisch ist kein offener Tisch — und ein geschlossenes Menü sieht wie ein Desync aus
 
 - **Erkenntnis:** `ensure_table()` setzte den `crafting_table` per `/place` (Antwort ok, RCON bestätigte den Block) und kehrte zurück —

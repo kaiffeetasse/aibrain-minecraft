@@ -40,6 +40,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-125** (P0) **Die Produktionswelt lief auf `difficulty normal`, ein Creeper hat den Bot umgebracht und damit das komplette Werkzeug-/Material-Inventar gelöscht — der Bauplan wäre mit leeren Händen weitergelaufen.**
+      Befund 13.12. 11:28:56 (Serverchat im Client-Journal `htpc`: „**SuperAnii was blown up by Creeper**"), RCON `list` → 1 Spieler,
+      `data get entity SuperAnii Inventory` → **`[]`** (vorher Werkzeug + Holz), `/state` `pos 676.5/76/-495.5` (Baumkrone, `detail:"no path to 584,64,-140"`),
+      `difficulty` → **`The difficulty is Normal`** (der Peaceful-Fix 13.12. 01:49 galt nur dem Dev-Compose, nicht `mc.kai.gg`).
+      Haus unbeschädigt geprüft: `block_probe.py --box 674 63 -494 680 67 -494` → 35 Zellen, **0 Luft** (32 planks, 2 cobble, 1 glass), Explosion lag 1 Block nördlich.
+      **Fix 11:37:** `difficulty peaceful` → **„The difficulty has been set to Peaceful"**, Gegenprobe `difficulty` → `The difficulty is Peaceful`.
+      **Werkzeugkette wiederhergestellt (echte Läufe):** Job `jungle_log count=6` → **`6/6 done`, `mined:6`**, RCON Inventar `jungle_log: 6`;
+      `toolchain.py --pickaxe --port 18799` → Planks/Sticks/Tisch, **`wooden_pickaxe: 1`** („OK: Pickaxe vorhanden");
+      `toolchain.py --stone 10` grub bis **y39** (RCON `663 39 -481 air` / `663 45 -481 air` *Test passed*, cobblestone 11);
+      Seitenkammer `664/39–40/-481` per `/mine` geöffnet (RCON beide *air, Test passed*), Tisch dort platziert
+      (`execute if block 664 39 -481 minecraft:crafting_table` → *Test passed*), `/use` → `CraftingScreen`, `/craft stone_pickaxe` →
+      **`{"ok":true,"made":1,…,"1x minecraft:stone_pickaxe"}`**, RCON Inventar **`stone_pickaxe: 1`**.
+      **Ehrlich offen:** der Bot steht am Schachtboden (`663.52/39/-480.54`) — der Ausstieg ist noch nicht gebaut (Klasse F-004/F-113, `climb_out.py` taugt, Zeit fehlte).
+      Bett (F-063) bleibt unberührt offen. Quelle: Nachtbau 13.12. 11:57.
+
 - [x] **F-121** (P1) **Ein Tisch im `/scan`-Radius 8 ist nicht erreichbar: `ensure_table()` behandelte jeden Fundort als „offenen Tisch", `open_table()` schickte `/use` aus ~6 Blöcken Entfernung, der `CraftingScreen` kam nie — und `tool_prep.py` deutete die 0 als „Desync (F-015)".**
       Befund 13.12. 06:35 (echter Lauf, Dev-Stack `:18800` / RCON `127.0.0.1:25576`, Bot nach dem Schacht-Ausstieg bei `-28/72/-29`,
       Tisch von F-099 noch bei `-33/72/-32`): `python3 scripts/tool_prep.py --execute --host 127.0.0.1 --port 18800` →
@@ -93,13 +108,20 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** alles im Dev-Stack, die echte Welt hat diesen Schacht nicht (F-048 blockiert sie); der erste Beleg ohne Hotbar-Setzen
       (06:53) bleibt als Fehlerfall dokumentiert. Quelle: Nachtbau 13.12. 11:10.
 
-- [ ] **F-123** (P2) **Die dritte Fackel im Haus fehlt: der Innenraum hat nur 2 Lichtquellen statt 3 — und die „Ostwand-Fackel" ist eine stehende Fackel, keine Wandfackel wie dokumentiert.**
+- [x] **F-123** (P2) **Die dritte Fackel im Haus fehlt: der Innenraum hat nur 2 Lichtquellen statt 3 — und die „Ostwand-Fackel" ist eine stehende Fackel, keine Wandfackel wie dokumentiert.**
       Befund 13.12. 06:05 (Morgenbericht, RCON ohne Client, echte Welt `100.72.111.97:25575`):
       `execute if block 675 64 -492 minecraft:wall_torch` → **Test failed**, `block_probe.py --at 675,64,-492` → **`air`**.
       Raster Innenraum (x675…679 / y64…66 / z−493…−489) findet nur **2** Lichtquellen: `676/64/−493` = `wall_torch`,
       `679/64/−490` = **`torch`** (stehend). BAUKASTEN §2 nennt für 11.12. 07:12 **3** Wandfackeln
       (`675/64/−492`, `679/64/−490`, `676/64/−493`) — die Westwand-Fackel ist weg, die mittlere steht als `torch`.
       **Kein Bauplan-Blocker:** `bauabnahme.py` verlangt 2 Lichtquellen, die stehen. Bett (F-063) bleibt der einzige rote Punkt.
+      **Erledigt 13.12. 11:27 (echter Client-Lauf, :18799):** nachgesetzt — `/place 675 64 -492 item=torch` → `placed 675,64,-492`,
+      Welt-Pruefung `block 675 64 -492` = `minecraft:torch`, Fackel aus dem Inventar (vorher 1, jetzt 0). Innenraum hat damit **3** Lichtquellen
+      (`676/64/-493` wall_torch, `679/64/-490` torch, `675/64/-492` torch).
+      **Ehrliche Einschraenkung:** `/place` klickt immer die Oberseite (`BlockHitResult … Direction.UP`), also wird jede Fackel eine
+      stehende; eine echte **Wandfackel** an `675` kann dieses Werkzeug nicht setzen. Damit stehen jetzt zwei stehende und eine Wandfackel —
+      BAUKASTEN §2 (3 Wandfackeln) bleibt in der Bauart unerreicht, bis `/place` eine Face-Angabe bekommt.
+      **Beleg:** `curl :18799/block?x=675&y=64&z=-492` → `minecraft:torch`; Quelle: Lauf 13.12. 11:27.
       **Auftrag:** beim nächsten Client-Lauf eine Fackel an `675/64/−492` nachsetzen (Fackel liegt evtl. noch im Inventar) oder BAUKASTEN auf 2 korrigieren.
       **Beweis:** `execute if block 675 64 -492 minecraft:wall_torch` → *Test failed*; `execute if block 676 64 -493 minecraft:wall_torch` → *Test passed*; `execute if block 679 64 -490 minecraft:torch` → *Test passed*.
       Quelle: Morgenbericht 13.12. 06:05.
@@ -1908,6 +1930,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Mensch-Aktion (eine Minute):** aktuellen Code aus `state/login-code.json` auf https://www.microsoft.com/link eingeben →
       `aibrain-client-account.path` startet den Dienst selbst. Kein Block gesetzt, kein `/goto`/`/mine`/`/place`.
       Quelle: Morgenbericht 13.12. 06:00.
+      **Stand 13.12. 11:31–11:58 — der Client IST wieder im Spiel (Login wurde offenbar bestätigt), der technische Teil bleibt aber offen:**
+      `aibrain-client.service` `active (running)` seit **11:22:50**, `/state` `inGame:true`, RCON `list` → „1 of a max of 10 players online: SuperAnii".
+      **`python3 scripts/mc_token.py --check` → weiter `ABGELAUFEN … 401; refresh_token: NEIN`** — d. h. ein Neustart des Dienstes
+      stünde wieder vor Exit 3, der Refresh-Token fehlt weiter. Der Lauf hat deshalb **keinen** Dienst-Restart gemacht (auch weil das Inventar
+      nach dem Creeper-Tod leer war) und nur über Mod/RCON gearbeitet. F-048 bleibt offen; erledigt ist nur „Client läuft gerade".
+      Quelle: Nachtbau 13.12. 11:58.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte

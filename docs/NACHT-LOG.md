@@ -3608,3 +3608,18 @@ Dev-Server `aibrain-mc` healthy, Dev-Client war aus → 11:22 neu gestartet (`/s
 **Nächster P1 ist dev-blockiert:** F-096/F-095/F-092/F-088 liegen in der **echten** Welt (`640/−54/−493`); im Dev-Inventar liegt **kein Eisen und kein Eimer**
 (RCON: nur Pickel, Cobblestone, Dirt, Granite …), also ist auch F-045/F-046 (Eimer-Pfad) hier nicht in 5 min testbar.
 **Offen:** F-048 (Mensch/Device-Code), F-123 (Fackel), F-063 (Bett), F-064, F-096/F-095/F-092/F-088 (Guss-Kette), F-045/F-046/F-047. Kein Block gesetzt.
+
+## 13.12. 11:31–11:58 · Prod-Client ist wieder im Spiel — aber erst Creeper-Tod, leeres Inventar, Werkzeug neu aufgebaut
+**Ist-Zustand 11:31:** `aibrain-client.service` **active seit 11:22:50** (der Device-Code wurde also bestätigt), `/state` `inGame:true`
+`pos 676.50/76/-495.50`, `detail:"no path to 584,64,-140"`, `health 20`. **RCON `data get entity SuperAnii Inventory` → `[]`.**
+Journal 11:28:56: **„SuperAnii was blown up by Creeper"** — `difficulty` stand auf **`Normal`** (der Peaceful-Fix vom 13.12. 01:49 war nur im
+Dev-Compose), `keep_inventory=false` ⇒ der ganze Werkzeugsatz des 11:22-Laufs ist weg.
+Haus gegen die Explosion geprüft: `block_probe.py --box 674 63 -494 680 67 -494` → 35 Zellen, **0 Luft** (32 planks, 2 cobble, 1 glass) — nichts kaputt.
+**F-125 (neu, P0) — `difficulty peaceful` gesetzt** („The difficulty has been set to Peaceful", Gegenprobe gleich), Haus heil.
+**Werkzeugkette neu (echte Läufe):** Job `jungle_log count=6` → `6/6 done, mined:6`, RCON `jungle_log: 6`; `toolchain.py --pickaxe --port 18799`
+→ `wooden_pickaxe: 1`; `toolchain.py --stone 10` grub bis y39 (RCON `663 39 -481`/`663 45 -481` *air, passed*), Seitenkammer `664/39–40/-481`
+per `/mine` geöffnet (beide *air, passed*), Tisch `664/39/-481` platziert (*Test passed*), `/use` → `CraftingScreen`,
+`/craft stone_pickaxe` → `{"ok":true,"made":1}` — **RCON `stone_pickaxe: 1`**.
+**Ehrlich offen:** Bot steht am Schachtboden (`663.52/39/-480.54`), Ausstieg nicht gebaut (F-004/F-113-Klasse, `climb_out.py` taugt, Zeit um);
+F-048 bleibt offen (`mc_token.py --check` → `ABGELAUFEN … refresh_token: NEIN`, ein Dienst-Restart scheitert weiter an Exit 3);
+Bett (F-063) unberührt offen. Kein `/give`/`/setblock`/`/fill`, nur Mod-API + `difficulty`.
