@@ -4210,3 +4210,23 @@ Standposition muss **an der Westkante** der Zelle liegen (z. B. `642.3`) oder de
 unverändert **1/14 obsidian**. `tp` 2× als Infrastruktur (Base, nach dem Tod), protokolliert in
 `state/rcon.jsonl`. **Kein `/give`, `/setblock`, `/fill`.**
 **Neue Befunde:** F-160 (P0, gefixt+belegt) · F-158-Nachtrag (Fill-Geometrie: Standkante).
+
+## 19:55–20:20 Lauf: Erz-Route komplett vermessen — dritter Lava-Tod (F-161), kein Fortschritt am Rahmen
+
+**Ziel:** E1 — Eisen für Bucket + Feuerzeug (Cluster `653/-60/-490`).
+**Erreicht:** Bot per `/goto` in den Gussraum (64 s, Leben 20, Inventar vollständig). Vor dem Graben
+zwei **RCON-Masken** gemessen (1.156 + 400 Proben, 68 ms/Zelle): y−60 ist im Fenster `x646…655 / z−493…−488`
+**durchgehend fest und lavafrei**, die Lava sitzt bei y−57…−59 in `x649…655 / z−491…−489`. Erze per RCON
+bestätigt: `653/-60/-490`, `654/-60/-491`, `656/-59/-512`, `657/-60/-512`, `656/-59/-513`, `622/-54/-501`.
+**Gescheitert (ehrlich, 20:01:08):** `deep_ore.py` baute die Treppe bei `x649/z−492` — nach zwei Stufen
+(`649/-55/-492`, `649/-56/-492` air) lag die dritte Stufe **direkt neben einer Lavaquelle auf gleicher
+Höhe** (`649/-57/-491` lava). Die Quelle lief in die neue Zelle, der Bot fiel hinein und **starb**
+(Serverchat „SuperAnii tried to swim in lava"). `LastDeathLocation` = `[649,-58,-492]`; jetzt
+`649/-57/-492` + `649/-58/-492` = `lava`, `649/-59/-492` = `deepslate` (RCON). **Komplettes Inventar weg**
+(Stein-/Holzpickel, 16 Cobble, 7 Oak-Planks, 3 Jungle-Logs, 4 Dirt, 6 Granite, 2 Diorite, 2 Gravel),
+keine Drops. Damit ist die um 19:52 wiederhergestellte Werkzeugkette erneut verloren.
+**Neue Befunde:** **F-161** (P0, Treppenzelle braucht feste Wand zu jeder Lavaquelle auf gleicher
+y-Ebene; `deep_ore.py` prüft nur den Boden) · **F-158-Nachtrag** bleibt (Fill nur von senkrecht oben).
+**Rahmen unverändert 1/14 obsidian.** Kein `/give`, `/setblock`, `/fill`, kein `tp`.
+**Nächster Lauf:** Werkzeugkette neu → Treppe `x649/z−493` (Sicherheitsabstand zur Lava) → Gang y−60 →
+4 Barren + Flint → 13 Güsse → anzünden.

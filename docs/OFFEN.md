@@ -3830,3 +3830,28 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **Offen (gleiche Klasse):** `/goto`/A*-Pfad und `/bucket`-Aktionen sind unabhängig davon zu
       prüfen (F-150 bleibt: nach Bucket-Aktionen läuft ein alter Weg neu an).
       Quelle: Kern-Lauf 19:30–19:55.
+
+- [ ] **F-161** (P0, 13.12. 20:01) **Treppen-Abbau direkt neben einer Lavaquelle: die Quelle läuft in die
+      frische Zelle, der Bot fällt hinein — dritte Inventar-Wipe des Tages.**
+      **Befund (belegt):** `scripts/deep_ore.py --start 649,-54,-492 --stairs 649,-55/-56/-57/-58/-59/-60/-492`
+      hat `649/-55/-492` und `649/-56/-492` abgebaut (RCON beide `air` *passed*). Beim Abbau der dritten
+      Stufe `649/-57/-492` stand **direkt östlich auf gleicher Höhe eine Lavaquelle** (`649/-57/-491` =
+      `lava`, vorher per RCON-Maske gemessen). Die Quelle lief sofort in die neue Zelle (RCON jetzt
+      `649/-57/-492` **lava**, `649/-58/-492` **lava**, `649/-59/-492` `deepslate`), der Bot stand eine
+      Zelle darüber und **starb um 20:01:08** (Serverchat „SuperAnii tried to swim in lava",
+      `data get entity SuperAnii LastDeathLocation` = **`[649, -58, -492]`**, `Inventory` → `[]`).
+      Verlust: `stone_pickaxe`, `wooden_pickaxe`, 16 `cobblestone`, 7 `oak_planks`, 3 `jungle_log`,
+      4 `dirt`, 6 `granite`, 2 `diorite`, 2 `gravel` — keine Drops (Lava).
+      **Ursache:** die Vorab-Maske (RCON, 19:57) hat die **Seitenachbarn** der Treppenzelle nur als
+      „fest" geführt und die Lava 1 Block östlich als harmlos gewertet. Falsch: eine Lavaquelle auf
+      **gleicher y-Ebene** neben der Zelle fließt beim Abbau sofort hinein; der Bot steht genau darüber.
+      **Regel (neu):** jede Treppen-/Gangzelle braucht **eine feste Wand (≥1 Block) zu jeder Lavaquelle
+      auf gleicher y-Ebene** — also alle 4 Seitenachbarn je Stufe prüfen, nicht nur „Boden frei".
+      **Bessere Route (schon vermessen, RCON 19:57):** Treppe auf **`x 649 / z −493`** (dort ist
+      `z −492` durchgehend fest, Lava erst 2 Blöcke östlich), dann Gang auf **`y −60`** nach Osten
+      (`x 650…653 / z −493`, die ganze y−60-Ebene im Messfenster ist **fest, 0 Lava**) und bei
+      `x 653` nach Norden (`z −492`, `−491` fest) zu den Erzen `653/-60/-490` + `654/-60/-491`
+      (beide RCON `deepslate_iron_ore` *passed*).
+      **Zusatz:** `deep_ore.py` prüft nur `kind(x, y-1, z)` auf Fluid — Seitenprüfung fehlt im Skript
+      (Fix offen, gleiche Klasse wie F-160).
+      Quelle: Kern-Lauf 19:55–20:20.

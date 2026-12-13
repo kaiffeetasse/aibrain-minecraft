@@ -201,3 +201,26 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   existiert bis `648/-54/-501`; (2) 4 Barren → `bucket` (3) + `flint_and_steel` (1); (3) Flint aus
   Kies (Farm `670…675/64/-483…-484`); (4) Guss-Zyklus mit **Standkante West** (`x 642.3`) und
   Wasser-Depot `643/-55/-492`; (5) 13 Zellen, dann anzünden.
+
+## Stand E1 (13.12. 20:20) — Erz-Route komplett vermessen; dritter Lava-Tod (F-161), Werkzeug weg
+- **Tod in der Lava (20:01:08, ehrlich):** `deep_ore.py`-Treppe bei `x649 / z−492` — die dritte Stufe
+  `649/-57/-492` lag **direkt neben einer Lavaquelle auf gleicher Höhe** (`649/-57/-491`), die sofort
+  in die frische Zelle lief. Serverchat „SuperAnii tried to swim in lava",
+  `LastDeathLocation` = `[649,-58,-492]` (RCON), `Inventory` → `[]`. Verlust: Steinpickel, Holzpickel,
+  16 Cobble, 7 Oak-Planks, 3 Jungle-Logs, 4 Dirt, 6 Granite, 2 Diorite, 2 Gravel. Keine Drops.
+  Neuer Befund **F-161** (P0): Treppen-/Gangzelle braucht **eine feste Wand zu jeder Lavaquelle auf
+  gleicher y-Ebene**; `deep_ore.py` prüft nur den Boden (`kind(x, y-1, z)`).
+- **RCON-Masken (neu, echte Messung, 1.156 + 400 Proben):**
+  - y−60-Ebene im Fenster `x 646…655 / z −493…−488` ist **durchgehend fest, 0 Lava** ⇒ sicherer Gang-Horizont.
+  - Lava sitzt bei y−57…−59 in `x 649…655 / z −491…−489` (Tasche über dem Erz-Cluster, F-156 bestätigt).
+  - **Sichere Treppe:** `x 649 / z −493`, von y−55 bis y−60 (die Zelle `z −492` ist dort auf allen
+    Stufen fest, Lava erst 2 Blöcke östlich). Dann Gang y−60 nach Osten bis `x 653`, dort nach Norden
+    (`z −492`, `−491` fest) zu den Erzen.
+- **Erze bestätigt (RCON `deepslate_iron_ore` *passed*):** `653/-60/-490`, `654/-60/-491`,
+  `656/-59/-512`, `657/-60/-512`, `656/-59/-513`, `622/-54/-501` (der alte `648/-56/-501` ist abgebaut).
+- **Stand Rahmen:** unverändert **1/14 obsidian** (`640/-54/-493` *passed*). Kein Portal.
+- **Nächster Lauf:** (1) Werkzeugkette neu (Holz → Steinpickel, Cobble) — nach dem Tod ist **nichts** im
+  Inventar; (2) Treppe `x649/z−493` + Gang y−60 (F-161-Regel: Seitenachbarn je Stufe prüfen, lieber
+  1 Block Abstand zur Lava); (3) 4 Barren (Bucket 3 + Feuerzeug 1), Flint aus Kies-Zyklus;
+  (4) 13 Güsse mit Standkante West, Wasser-Depot `643/-55/-492`; (5) anzünden.
+- **Kein `/give`, `/setblock`, `/fill`, kein `tp` in diesem Lauf.**
