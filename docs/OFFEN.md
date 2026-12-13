@@ -40,6 +40,29 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-116** (P2) **Die dritte Fackel im Haus fehlt: der Innenraum hat nur 2 Lichtquellen statt 3 — und die „Ostwand-Fackel" ist eine stehende Fackel, keine Wandfackel wie dokumentiert.**
+      Befund 13.12. 06:05 (Morgenbericht, RCON ohne Client, echte Welt `100.72.111.97:25575`):
+      `execute if block 675 64 -492 minecraft:wall_torch` → **Test failed**, `block_probe.py --at 675,64,-492` → **`air`**.
+      Raster Innenraum (x675…679 / y64…66 / z−493…−489) findet nur **2** Lichtquellen: `676/64/−493` = `wall_torch`,
+      `679/64/−490` = **`torch`** (stehend). BAUKASTEN §2 nennt für 11.12. 07:12 **3** Wandfackeln
+      (`675/64/−492`, `679/64/−490`, `676/64/−493`) — die Westwand-Fackel ist weg, die mittlere steht als `torch`.
+      **Kein Bauplan-Blocker:** `bauabnahme.py` verlangt 2 Lichtquellen, die stehen. Bett (F-063) bleibt der einzige rote Punkt.
+      **Auftrag:** beim nächsten Client-Lauf eine Fackel an `675/64/−492` nachsetzen (Fackel liegt evtl. noch im Inventar) oder BAUKASTEN auf 2 korrigieren.
+      **Beweis:** `execute if block 675 64 -492 minecraft:wall_torch` → *Test failed*; `execute if block 676 64 -493 minecraft:wall_torch` → *Test passed*; `execute if block 679 64 -490 minecraft:torch` → *Test passed*.
+      Quelle: Morgenbericht 13.12. 06:05.
+
+- [x] **F-117** (P2) **verworfen (13.12. 06:07) — der Verdacht „Code-Nachschub endet 10:17, weil der Watch ein loser Prozess ist" war falsch: es IST eine systemd-User-Unit mit `Restart=always`.**
+      Erste Messung 13.12. 06:04 (Morgenbericht) sah nur `ps` (PID 2017200, `ms_login.py --watch --hours 12`, Start 12.12. 22:17)
+      und `systemctl list-unit-files | grep -iE "login|account"` — dort fehlte `mclogin-watch`, weil ich nach `login`/`account` und nicht nach `mclogin` gefiltert habe.
+      **Gegenbeweis 13.12. 06:07:** `systemctl --user status mclogin-watch` → **active (running)** seit 12.12. 22:17,
+      `systemctl --user is-enabled` → **enabled**, `show … -p Restart -p NRestarts` → `Restart=always`, `NRestarts=1`;
+      Unit-Datei `~/.config/systemd/user/mclogin-watch.service` (F-097: Restart=always, RestartSec=30 statt transienter `systemd-run`-Unit).
+      Die Rotation läuft live: `[31] Code EVF8DXW3 verfallen — neuer Code`, `[32] Code 7JURXKNY · gültig bis 06:21:39`.
+      ⇒ Das `--hours 12` ist durch den Unit-Restart abgedeckt, **kein Befund**. **Lehre:** bei „läuft nur als Prozess" zuerst
+      `systemctl --user list-units` prüfen, nicht nur `list-unit-files` mit einem zu engen Filter — und `ps` zeigt den Kindprozess einer Unit.
+      **Beweis:** `systemctl --user show mclogin-watch -p Restart -p NRestarts -p ActiveEnterTimestamp`; `systemctl --user is-enabled mclogin-watch`.
+      Quelle: Morgenbericht 13.12. 06:04 (Behauptung) / 06:07 (widerlegt).
+
 - [x] **F-114** (P0) **`/craft` verschluckt ganze Zutaten-Stapel und meldet trotzdem `ok:true`: zwei Crafts hintereinander haben `3 dark_oak_log` + `3 birch_planks` aus dem Inventar entfernt, ohne ein einziges Ergebnis — `craft/status` sagt danach `made:0, detail:"kein Ergebnis (Zutaten oder Tisch fehlen)"`, und weder im Inventar noch als Item auf dem Boden ist etwas davon.**
       Befund 13.12. 05:38–05:44 (echter Lauf, Dev-Stack: Client `127.0.0.1:18800`, RCON `127.0.0.1:25576`, Bot `-33.5/41/−31.5` im Schacht):
       Inventar vorher (RCON **und** `/inventory`, identisch): `leaf_litter 2, arrow 2, dark_oak_log 3, dirt 5, cobblestone 37, diorite 14, stick 2, birch_planks 3, granite 2`.
@@ -467,6 +490,13 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** der Inventar-Lesepfad (`data get entity SuperAnii Inventory` mit Spieler online) ist **nicht** live
       gelaufen — Client aus (F-048), nur Fakes; belegt ist die Rechnung und der Offline-Zweig. Kein Block gesetzt.
       Quelle: Nachtbau 12.12. 22:33.
+      **Gegenmessung 13.12. 06:05 (Morgenbericht, RCON ohne Client) — unverändert: Standzelle Fels, kein Obsidian, kein Portal.**
+      `block_probe.py --at` (echte Welt `100.72.111.97:25575`): `642/−54/−492` = **`deepslate`**, `642/−55/−492` und `642/−53/−492` = **`deepslate`**
+      (also Fuß *und* Kopf der Standzelle Fels, der 60-Zellen-Aufstellraum ist weiter nicht gegraben); Rahmenzelle `640/−54/−493` = **`deepslate`**;
+      Füllquelle **`641/−56/−493` = `lava`** (der Tiefen-Vorrat ist da). Raster x637…643 / y−56…−51 / z−495…−489: **0 `obsidian`**;
+      Raster x672…684 / y62…68 / z−496…−484: **0 `nether_portal`**. Die y28-Quelle `650/28/−493` ist jetzt **`obsidian`**
+      (verbraucht durch den F-046-Test 11.12. 19:38) ⇒ für den Rahmen zählt nur der tiefe See. Kein Block gesetzt.
+      Quelle: Morgenbericht 13.12. 06:05.
 
 - [x] **F-097** (P0) **Der Device-Code-Wächter aus F-048 war nur eine *transiente* Unit (`systemd-run`, `Restart=no`, Datei in `/run/user/1000/systemd/transient/`): ein Absturz, ein Reboot oder ein Aufräumen von `/run/user` beendete die Code-Rotation still — dann läge am Morgen ein abgelaufener Code in `state/login-code.json`, und der Mensch hätte nichts zu bestätigen.**
       Befund 12.12. 22:17 (live, Client aus — F-048): `systemctl --user show -p FragmentPath -p Restart mclogin-watch`
@@ -1753,7 +1783,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Mensch-Aktion (eine Minute):** aktuellen Code aus `state/login-code.json` (oder `scripts/login_watch.sh`) auf
       https://www.microsoft.com/link eingeben — danach startet `aibrain-client-account.path` den Dienst selbst.
       Quelle: Nachtbau 12.12. 23:05.
-
+      **Stand 13.12. 06:00 (Morgenbericht) — 31 h ohne Client, unverändert P0, die echte Welt ist unberührt:**
+      `systemctl is-active aibrain-client` → **failed** (`Active: failed … since Fri 2026-12-11 22:57:49`, `ExecMainStatus=3`,
+      Journal: „access_token … abgelaufen und nicht erneuerbar … kein refresh_token“); `curl -s :18799/state` und `/inventory` → **leer**
+      (kein Listener, `ss -lntp` ohne 18799/18800); `mc_token.py --check` → **ABGELAUFEN … 401; refresh_token: NEIN**.
+      RCON Prod (`100.72.111.97:25575`): `list` → **0 Spieler**, `execute if entity SuperAnii` → *Test failed* (Bot nicht online),
+      `difficulty` → Peaceful. Die Code-Rotation hält: `mclogin-watch` **active** (seit 12.12. 22:17, `NRestarts=1`, `enabled`, `Restart=always`),
+      `state/login-code.json` `attempt: 31` → 06:06 verfallen, **06:06:39 neuer Code `7JURXKNY`, gültig bis 06:21:39**.
+      **Mensch-Aktion (eine Minute):** aktuellen Code aus `state/login-code.json` auf https://www.microsoft.com/link eingeben →
+      `aibrain-client-account.path` startet den Dienst selbst. Kein Block gesetzt, kein `/goto`/`/mine`/`/place`.
+      Quelle: Morgenbericht 13.12. 06:00.
 
 - [ ] **F-053** (P1) **`ms_login.py` startete den Device-Code gar nicht — falsche Authority für den öffentlichen Xbox-Client; der Morgen-Fix des Menschen wäre sofort gescheitert.**
       Befund 11.12. 23:31 (echte HTTP-Proben): `scripts/ms_login.py` nutzte
@@ -1910,6 +1949,12 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       alle vier `minecraft:grass_block`); `wheat` y64 genau **20× passed, 4× failed** (dieselben vier Zellen);
       Wasser `677/63/−479` `water` *Test passed*. Nichts geerntet, nichts nachgewachsen ⇒ Beet seit 01:55 unverändert.
       Quelle: Morgenbericht 12.12. 06:06.
+      **Gegenmessung 13.12. 06:04 (Morgenbericht, RCON ohne Client) — unverändert 20/24, gleiche vier Zellen, keine neue Ursache:**
+      Vollraster x675…679 / z−481…−477, y64: `minecraft:wheat` **20× *Test passed*, 4× *Test failed*** —
+      fehlend genau `676/64/−477`, `678/64/−478`, `679/64/−478` (**`air`**) und `679/64/−481` (**`vine`**, darunter `679/63/−481` = `grass_block`);
+      Farmland y63 **20/24** (dieselben vier Zellen `grass_block`), Wasser `677/63/−479` `water[level=0]` *Test passed*.
+      Nichts geerntet, nichts gewachsen (kein Client seit 11.12. 22:57, F-048). Befund bleibt offen: P2, blockiert den Bauplan nicht.
+      Quelle: Morgenbericht 13.12. 06:04.
 
 - [ ] **F-058** (P1) **Das einzige Werkzeug für den 85-Block-Abstieg ist praktisch verbraucht: `wooden_pickaxe` mit Schaden 57 von 59 — der Client-Lauf würde nach 2 Blöcken ohne Hacke dastehen. Und es gibt kein Eisen (0), aber 78 Cobblestone + 6 Sticks.**
       Befund 12.12. 01:52 (Offline-Inventar aus dem Server-Save, `scripts/playerdata.py`, neues Werkzeug + 5 Unit-Tests):

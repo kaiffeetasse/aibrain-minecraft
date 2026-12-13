@@ -3519,3 +3519,18 @@ Tests **Ran 353 … OK**, `ruff check --select F,E9 scripts/` sauber.
 **Ehrlich offen:** kein Grabblock gesetzt; `portal_dig.py --execute` (F-088/F-095-Kette) ist nicht gelaufen. **F-113** (Ausstieg aus dem Schacht)
 ist jetzt erst möglich (vorher kein Pickel) und bleibt offen — Treppe bauen, kein `tp` über die eigene Grube. F-112 (vergrabene `/job`-Ziele),
 F-104, F-092/F-088/F-095/F-096/F-098 bleiben unverändert offen. Dev-Client läuft zum Lauf-Ende noch (Port 18800), ist aber ein Hintergrundprozess dieses Laufs — bleibt er nicht, ist er beim nächsten Lauf in ~60 s neu gestartet. Prod-Welt unberührt.
+
+## 13.12. 06:00–06:10 — Morgenbericht: echte Welt per RCON nachgemessen (nur gelesen, nichts gesetzt)
+
+**Client:** `aibrain-client.service` **failed** seit 11.12. 22:57:49 (Exit 3, MS-Token ohne `refresh_token`), `:18799` **kein Listener**
+— `/state` und `/inventory` leer, RCON `list` → 0 Spieler, `execute if entity SuperAnii` → *Test failed*, `difficulty` Peaceful (F-048, P0).
+Code-Rotation läuft (`mclogin-watch` enabled, `Restart=always`, neu `7JURXKNY` bis 06:21:39) — der Verdacht „nur loser Prozess" (F-117) war falsch.
+
+**Nachweise (RCON `100.72.111.97:25575`, Raster statt Stichprobe):** Dach y67 **49/49 `jungle_planks`**, Fundament-Ring y63 **24/24**,
+Wände y64–66 **72 Zellen, 0 Luft** (58 Planks, 4 Glas, 3 Diorite, 3 Mangrove, 2 Cobblestone, 2 Tür), Boden y63 **25/25 Cobblestone**,
+Möbel: Tisch `675/64/−493`, Truhe `677/64/−493`, Ofen `679/64/−492`; Lichtquellen **2** (`676/64/−493` wall_torch, `679/64/−490` torch) — die dritte Fackel `675/64/−492` ist Luft (neu **F-116**, P2); **kein Bett** (F-063 unverändert).
+Farm: Farmland 20/24, Wasser `677/63/−479` `water[level=0]`, Weizen **20/24** (F-057 unverändert).
+Portal: Standzelle `642/−54/−492` = `deepslate` (Aufstellraum nicht gegraben), **0 Obsidian / 0 `nether_portal`** im Umfeld,
+Füllquelle `641/−56/−493` = `lava`; y28-Quelle `650/28/−493` inzwischen `obsidian` (F-046-Test).
+
+**Nächster Schritt:** Mensch bestätigt Device-Code → Client kommt zurück; dann Bett-Route (F-063/F-064) bzw. Portal-Grabplan (F-095). Kein Block gesetzt, echte Welt unberührt.
