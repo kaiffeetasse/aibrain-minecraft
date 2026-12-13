@@ -51,7 +51,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Vor dem Client-Neustart 13:25 lief derselbe Steinpickel-Craft noch durch (`cobblestone 137→134`, F-131).
       **Auftrag:** (a) Grid während des Crafts per `/menu` mitschreiben (kommt Cobble in den Zellen an, was steht im Cursor?); (b) Gegenprobe mit anderem Cobble-Quellslot (`/hotbar`-Tausch) und mit `cobbled_deepslate`; (c) Server-Log (`docker logs aibrain-mc`, SSH `pils`) auf verworfene Container-Klicks prüfen; erst dann Fix.
       **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert. Quelle: Nachtbau 13.12. 13:35.
-      **Nachtrag 13.12. 13:48–13:59 (drei echte Läufe, Client `:18799`, RCON `100.72.111.97:25575`) — nicht der Quell-Slot, und die Cobble-Klicks kommen gar nicht ins Grid:**
+      **Nachtrag 13.12. 13:45–13:47 (drei echte Läufe, Client `:18799`, RCON `100.72.111.97:25575`) — nicht der Quell-Slot, und die Cobble-Klicks kommen gar nicht ins Grid:**
       (1) Vorher/nachher identisch reproduziert: Tisch `675/64/-493` offen (`menuId` 7, `CraftingScreen`, `grid:[]`, `carried:null`) →
       `/craft?item=minecraft:stone_pickaxe` → **`ok:false, made:0, placed:5, "Server hat den Craft nicht verbucht (stone_pickaxe 1 -> 1)"`**, RCON danach 1 `stone_pickaxe`.
       (2) **Quell-Slot ist es nicht:** `/swap?from=8&to=20` (`ok:true`, RCON-Gegenprobe `Slot 8b = 3 stone`, `Slot 20b = 58 cobblestone`) ⇒ derselbe Craft scheitert genauso.
@@ -60,7 +60,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `placed:5` ist also 5 eingereihte Klicks, von denen nur 2 (Stick) wirken. `/menu` ist ~0,5 s nach dem Start schon wieder `InventoryMenu`; Vanilla loggt verworfene Klicks nicht (`docker logs aibrain-mc` 25 min: nur RCON/Login-Zeilen).
       **Neue Arbeitshypothese (nicht belegt):** die PICKUP-Kette für die **erste** Zutat mit `count > 1` verliert ihre Rechtsklicks, wenn danach eine zweite Zutat kommt —
       Auftrag bleibt derselbe, jetzt aber mit Mid-Craft-`/menu` (nicht RCON-Inventar) als Beleg: kommt `cobblestone` in `grid[]` an, welcher `carried`-Stack bleibt stehen?
-      Zeitbudget des Laufs endete hier; **kein Fix**. RCON-Inventar unverändert (`cobblestone 58/61/15`, `stone_pickaxe 1`). Quelle: Nachtbau 13.12. 13:59.
+      Zeitbudget des Laufs endete hier; **kein Fix**. RCON-Inventar unverändert (`cobblestone 58/61/15`, `stone_pickaxe 1`). Quelle: Nachtbau 13.12. 13:47.
 
 - [x] **F-131** (P1) **`/craft` meldet `ok:true, made:1`, ohne dass ein Stück entsteht: `onClientThread` gibt bei Timeout `{"error":"timeout"}` zurück (kein `ok:false`), und der Endpunkt antwortete dann mit dem Status des *vorigen* Crafts. Auch nach dem Reset-Fix bleibt ein zweiter Pfad: ein Craft mit offenem `CraftingMenu` zählt client-seitig `made:1`, während Zutaten und Inventar unverändert sind (Server sieht nichts).**
       Befund 13.12. 13:21–13:28 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, Identität `2e744f06…`):

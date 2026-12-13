@@ -3744,12 +3744,12 @@ Der zweite Steinpickel fehlt also weiter (jetzt F-132, mit Auftrag: Grid per `/m
 Suite **Ran 375 tests … OK**, `ruff check --select F,E9 scripts/` sauber; LEARNINGS-Regel ergänzt („Ergebnis-Slot ist Client-Behauptung, Inventar ist die Wahrheit").
 **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (`cobblestone 58+61+15`, `stick 17`, `stone_pickaxe 1`).
 
-## 13.12. 13:45–14:02 — F-132 eingekreist, kein Fix (Zeitbudget)
+## 13.12. 13:45–13:47 — F-132 eingekreist, kein Fix (Zeitbudget)
 
 **Ziel des Laufs:** oberster offener P0/P1 = F-132 (jeder Craft mit `cobblestone` wird serverseitig verworfen), damit der
 zweite Steinpickel für `portal_dig` entsteht. **Ergebnis: Hypothese reduziert, Punkt bleibt offen, kein Fix.**
 
-**Ist-Zustand (`:18799`, RCON `100.72.111.97:25575`, 13:46):** `inGame:true`, Bot `676.48/64/-492.25` im Haus, health 20,
+**Ist-Zustand (`:18799`, RCON `100.72.111.97:25575`, 13:45–13:46):** `inGame:true`, Bot `676.48/64/-492.25` im Haus, health 20,
 `difficulty` Peaceful, Inventar `cobblestone 58(Slot 8)+61(14)+15(31)`, `stick 17(7)`, `stone_pickaxe 1(35)`,
 `crafting_table 1`, `bucket 1`, `flint_and_steel 1`, `wooden_pickaxe 3`.
 
