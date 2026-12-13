@@ -52,7 +52,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Seitenkammer `664/39–40/-481` per `/mine` geöffnet (RCON beide *air, Test passed*), Tisch dort platziert
       (`execute if block 664 39 -481 minecraft:crafting_table` → *Test passed*), `/use` → `CraftingScreen`, `/craft stone_pickaxe` →
       **`{"ok":true,"made":1,…,"1x minecraft:stone_pickaxe"}`**, RCON Inventar **`stone_pickaxe: 1`**.
-      **Ehrlich offen:** der Bot steht am Schachtboden (`663.52/39/-480.54`) — der Ausstieg ist noch nicht gebaut (Klasse F-004/F-113, `climb_out.py` taugt, Zeit fehlte).
+      **Ausstieg gebaut (12:08–12:20, ohne `tp`):** `climb_out.py --dx -1` hat 11 Stufen `663/39 → 654/49` gecarvt (1 Fehlversuch `652/50 STILL SOLID`, einzeln nachgemine), danach hat der Bot den Rest selbst nach oben gefunden — Endstand **`600.91/64.00/-472.51`, `onGround:true`, health 20**, Inventar `59 cobblestone`, `stone_pickaxe` (damage 52). Standort ist 72 Blöcke westlich der Basis, Rückweg offen.
       Bett (F-063) bleibt unberührt offen. Quelle: Nachtbau 13.12. 11:57.
 
 - [x] **F-121** (P1) **Ein Tisch im `/scan`-Radius 8 ist nicht erreichbar: `ensure_table()` behandelte jeden Fundort als „offenen Tisch", `open_table()` schickte `/use` aus ~6 Blöcken Entfernung, der `CraftingScreen` kam nie — und `tool_prep.py` deutete die 0 als „Desync (F-015)".**

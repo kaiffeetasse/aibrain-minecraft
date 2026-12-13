@@ -3623,3 +3623,7 @@ per `/mine` geöffnet (beide *air, passed*), Tisch `664/39/-481` platziert (*Tes
 **Ehrlich offen:** Bot steht am Schachtboden (`663.52/39/-480.54`), Ausstieg nicht gebaut (F-004/F-113-Klasse, `climb_out.py` taugt, Zeit um);
 F-048 bleibt offen (`mc_token.py --check` → `ABGELAUFEN … refresh_token: NEIN`, ein Dienst-Restart scheitert weiter an Exit 3);
 Bett (F-063) unberührt offen. Kein `/give`/`/setblock`/`/fill`, nur Mod-API + `difficulty`.
+**Nachtrag 12:08–12:20 — Ausstieg doch noch gebaut:** `climb_out.py --dx -1 --steps 25` (Schacht bei `663/-481`, die +x-Richtung war durch den platzierten Tisch blockiert) hat 11 Stufen `663/39 → 654/49` gegraben;
+ein `STILL SOLID` bei `652/50/-481` war ein zu früher Check (Zelle war danach `stone`, einzeln nachgemine). Danach lief ein Rest-`/goto` des Jobs und hat den Bot bis **`600.91/64.00/-472.51`** gebracht
+(`detail:"arrived"`, `onGround:true`, health 20) — 72 Blöcke westlich der Basis, Inventar `59 cobblestone` + `stone_pickaxe` (dmg 52) + 2 Holzpickel. Kein `tp`, kein `/give`.
+Offen für den nächsten Lauf: Bot zurück zur Basis (`672/70/-480`), Bett (F-063) und F-048 (Token/refresh).
