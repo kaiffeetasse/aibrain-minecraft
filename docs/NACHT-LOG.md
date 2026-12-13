@@ -3597,3 +3597,14 @@ Echte Welt unverändert: Client `aibrain-client.service` = `failed` (F-048, Toke
 Mod-Fix (`isExposed() || hitFrom()`, 5×3×5 Suchraum ≤3,5 Blöcke), Build **BUILD SUCCESSFUL**, Jar `74143385…` deployt, Dev-Client 11:20 neu.
 **Belege:** dieselbe Abfrage `job?block=stone&count=1&radius=4` → vorher **115** Ziele, mit neuem Jar **252** (danach 260); Läufe `1/1`, `6/6`, `4/4` alle `done` mit **`skipped:0`**, `have` 146 → 152 → 157; RCON `air` an 4 Zielzellen *Test passed*.
 **Ehrlich:** eine Zelle mit allen sechs festen Nachbarn nicht einzeln nachgewiesen (Schacht ist nach 20 Abbaustellen porös). Zeitbudget war überschritten (Lauf 11:00–11:31), deshalb hier Ende; Dev-Client läuft weiter, echte Welt unberührt (F-048).
+
+## 13.12. 11:15–11:33 · Register aufgeräumt: F-104 und F-119 zu, nächste P1 (Guss-Kette) braucht Eisen
+**Ist-Zustand 11:16:** Prod-Client `aibrain-client.service` weiter **failed** (Exit 3, Token abgelaufen, kein `refresh_token` — F-048; `mclogin-watch` active).
+Dev-Server `aibrain-mc` healthy, Dev-Client war aus → 11:22 neu gestartet (`/state` `inGame:true`, pos `-34.07/43/-34.43`, `SelectedItem` = `stone_pickaxe`).
+**F-104 FERTIG (echter Lauf):** `curl /scan?block=minecraft:stone&radius=8` → **gültiges JSON** `count:3075, y:[35,51], yRange:"35..51"`, `json.loads` ok,
+`toolchain.find_block` → **`('minecraft:stone', [-35,43,-36])`** (vorher `None`). Ehrlich: Dev-Stack, dieselbe Jar-Datei; Prod-Gegenprobe gehört zu F-048.
+**F-119 FERTIG:** doppelte IDs aufgelöst (Fackel = **F-123**, verworfen-Watch = **F-124**), Verweise in BAUKASTEN/NACHT-LOG mitgezogen, P1-Einträge behalten F-116/F-117;
+`grep -c '^- \[.\] \*\*F-116\*\*'` → 1, `… F-117 …` → 1 (vorher je 2). LEARNINGS-Regel zu ungültigem Endpoint-JSON ergänzt.
+**Nächster P1 ist dev-blockiert:** F-096/F-095/F-092/F-088 liegen in der **echten** Welt (`640/−54/−493`); im Dev-Inventar liegt **kein Eisen und kein Eimer**
+(RCON: nur Pickel, Cobblestone, Dirt, Granite …), also ist auch F-045/F-046 (Eimer-Pfad) hier nicht in 5 min testbar.
+**Offen:** F-048 (Mensch/Device-Code), F-123 (Fackel), F-063 (Bett), F-064, F-096/F-095/F-092/F-088 (Guss-Kette), F-045/F-046/F-047. Kein Block gesetzt.
