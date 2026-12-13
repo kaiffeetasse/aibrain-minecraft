@@ -100,6 +100,23 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   `x634…645 / y-60…-50 / z-492…-466` per Raster **0 Treffer**; nächste belegte Erze `622/-54/-501` und
   `648/-56/-501` (Erreichbarkeit offen), Flint aus 16 `gravel` (platzieren/abbauen).
 
+## Stand E1 (13.12. 18:40) — Raum trocken; Wasser versiegelt die Lava-Ebene (F-152/F-153)
+- **Trockengelegt (RCON):** Quelle `642/-54/-492` und die Flutung `642/-55/-492` sind weg (`air`), die
+  untere Rahmenreihe `640/-54/-492…-490` ist wieder `air`. **Stand: 1 von 14 Zellen obsidian**
+  (`640/-54/-493`), 19 air. Bot heil zu Hause, Leben 20, kein Verlust.
+- **F-152 (P1):** Wasser im Aufstellraum läuft durch den offenen Schacht `643/-55/-491` in die
+  Lava-Ebene und **versiegelt Quellen** — live: `643/-56/-491` `lava[level=0]` → `obsidian`. Kein
+  Wasser-Depot im Gussraum; Quelle nach jedem Guss sofort wieder aufnehmen.
+- **F-153 (P1):** `/bucket/fill` zielt die **Blockmitte** an (kein Raycast) ⇒ Vanilla trifft den
+  festen Block über der Lava. Aus der Diagonale nicht füllbar; Schacht muss senkrecht über der
+  Quelle offen sein und die Standzelle **daneben** liegen. `/mine` auf `643/-54/-491` meldete
+  `ok:true` und baute nichts ab (F-146-Klasse, Bot stand im Wasser).
+- **Gussplan (neu): Kaskade von unten nach oben.** Bodenreihe y−54 (Boden `deepslate`/`tuff`, RCON)
+  zuerst, jede Zelle ist Auflage für die darüber; Deckel-Mitte `640/-50/-492`/`-491` braucht einen
+  temporären Cobblestone in `640/-51/-492`/`-491`.
+- **Weiter offen:** 13 Güsse, Lava-Erreichbarkeit (F-153), Eisen+Flint → `flint_and_steel`
+  (Erz-Raster leer; nächste `622/-54/-501`, `648/-56/-501`), anzünden.
+
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)
 2. E2–E3: Nether, Festung, Blaze, Endermen

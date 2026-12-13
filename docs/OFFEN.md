@@ -3732,3 +3732,27 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       leere Rahmenzelle `640/-54/-492` (danach `minecraft:water` dort) ⇒ **Reihenfolge ist Pflicht:
       Lava zuerst, Wasser danach.**
       Quelle: Kern-Lauf 13.12. 17:40.
+
+- [ ] **F-152** (P1) **Wasser im Aufstellraum läuft durch den offenen Schacht in die Lava-Ebene und
+      versiegelt dort Quellen.**
+      Beleg 13.12. 18:20–18:32: ein Wasser-Depot bei `642/-54/-492` (Quelle) lief über
+      `642/-55/-492` (`water[level=8]`) in den Schacht `643/-55/-491` und verwandelte die
+      Lavaquelle `643/-56/-491` in **`obsidian`** (`execute if block 643 -56 -491 minecraft:lava[level=0]`
+      → *Test failed*, `… minecraft:obsidian` → *Test passed*). Vorher war dieselbe Zelle der
+      dokumentierte Lava-Nachschub (17:50). Restquellen: `642/-56/-491`, `644/-56/-491` (je
+      `lava[level=0]`, *passed*).
+      Folge: Wasser **nie** als Depot im Gussraum parken — nur eine Wassermenge im Spiel halten,
+      Quelle nach jedem Guss sofort per `/bucket/fill` wieder aufnehmen.
+      Quelle: Kern-Lauf 13.12. 18:02–18:40.
+
+- [ ] **F-153** (P1) **`/bucket/fill` ist aus der Diagonale nicht möglich: der Mod zielt die Blockmitte
+      an (kein Raycast), Vanilla trifft den festen Block darüber.**
+      Beleg 13.12. 18:22–18:30: `/bucket/fill x=643 y=-56 z=-491` vom Stand `642/-54/-492`
+      (Abstand 2,5 Blöcke, in Reichweite) → `{"error":"timeout"}`, Server-Hand bleibt `bucket`,
+      Zelle unverändert. `643/-55/-491` war `air`, aber `643/-54/-491` = `deepslate`; `/mine` dort
+      antwortete `ok:true` und baute **nichts** ab (RCON `air`-Probe *failed*, F-146-Klasse); der
+      Bot stand im Wasser (`onGround:false`, `/state.detail = mining …`), erst `/stop` half.
+      Fix/Vorgehen: Schacht **senkrecht** über der Lavaquelle öffnen (`642/-55/-491` ist `deepslate`,
+      Schacht über `642/-56/-491` fehlt) und von einer **seitlichen** Standzelle mit freier Sicht
+      nach unten füllen. Nicht von der Kante über der Lava stehen (F-144).
+      Quelle: Kern-Lauf 13.12. 18:02–18:40.

@@ -4065,3 +4065,52 @@ Haus) und im RCON-Log `state/rcon.jsonl` nachvollziehbar.
 **Nächster Lauf (Reihenfolge):** (1) Wasserquellen im Raum aufnehmen (trocken), (2) 10 Güsse
 einzeln Lava→Wasser mit `/stop`+RCON je Zelle (Lava aus `643/-56/-491`), (3) danach Eisen+Flint →
 `flint_and_steel`, (4) anzünden.
+
+## 18:02–18:40 Lauf: Aufstellraum trockengelegt — aber Wasser erreicht die Lava-Ebene (F-152/F-153)
+
+**Ziel:** nach dem 17:50-Stand die Flutung im Aufstellraum aufnehmen und den Guss neu starten.
+**Erreicht:** Raum ist **trocken** (RCON), Bot heil zu Hause. **Kein** neuer Rahmen-Obsidian — der
+Guss scheiterte an der Lava-Erreichbarkeit, und ein Wasser-Depot im Raum hat die Haupt-Lavaquelle
+versiegelt (ehrlich).
+
+**Belege (RCON `100.72.111.97:25575`, Client `:18799`):**
+- **Flutung aufgenommen:** Quelle `642/-54/-492` per `/bucket/fill` entfernt (Antwort `timeout` = F-145,
+  Hand danach `water_bucket`), danach RCON `execute if block 642 -54 -492 minecraft:air` *passed* und
+  `642/-55/-492 air` *passed* (vorher `water[level=8]`). Auch die untere Rahmenreihe
+  `640/-54/-492…-490` ist jetzt **air** (vorher Wasser level 2–4). **Stand Rahmen: 1 von 14 Zellen
+  obsidian** (`640/-54/-493`), 19 Zellen air.
+- **F-152 (neu, P1) — Wasser-Depot im Aufstellraum ist verboten:** Wasser, das im Raum steht, läuft
+  durch den offenen Schacht `643/-55/-491` in die **Lava-Ebene** darunter und verwandelt Quellen:
+  live belegt `643/-56/-491` von `lava[level=0]` → **`obsidian`**. Damit ist die alte Lava-Nachschub-
+  quelle (17:50-Plan) **versiegelt**. Rest im Umfeld: `642/-56/-491` = `lava[level=0]` (passed),
+  `644/-56/-491` = `lava[level=0]`. Konsequenz: nur **eine** Wassermenge im Spiel halten, Quelle nach
+  jedem Guss sofort wieder aufnehmen, **nie** als Depot im Gussraum parken.
+- **F-153 (neu, P1) — Lava ist mit dem Eimer nicht erreichbar, solange der Schacht zu ist:**
+  `/bucket/fill` zielt auf die **Blockmitte** (kein Raycast im Mod) — Vanilla strahlt vom Auge auf
+  dieses Zentrum und trifft den **festen Block darüber**. Belegt: Füllversuch aus `642/-54/-492`
+  (Diagonale nach unten, 2,5 Blöcke) auf `643/-56/-491` → Mod `{"error":"timeout"}`, Hand bleibt
+  `bucket`, RCON-Zelle unverändert. Der Schacht `643/-55/-491` war offen (air), aber
+  `643/-54/-491` = `deepslate`; `/mine` dort meldet `ok:true` und **baut nicht ab** (RCON danach
+  `air`-Probe *failed*, F-146-Klasse) — der Bot stand im Wasser und „mining" blieb stehen
+  (`/state detail = mining BlockPos{x=643, y=-54, z=-491}`), bis `/stop` kam.
+- **Bot-Sicherheit:** in der Flutung stand der Bot auf `onGround:false` (schwimmend, y−52,5), Leben
+  durchgehend **20**, kein Tod, kein Materialverlust. Per `/stop` + `tp` (Infrastruktur) zurück
+  ans Haus `675/64/-491`; Inventar unverändert bis auf `bucket` → **`water_bucket`** (1), RCON.
+- **Kein `/give`, `/setblock`, `/fill` benutzt.** `tp` zweimal als Infrastruktur.
+
+**Nächster Lauf (Reihenfolge, korrigiert):**
+1. **Guss-Reihenfolge von unten nach oben** (Kaskade): Bodenreihe y−54 hat überall festen Boden
+   (`deepslate`/`tuff`, RCON), also zuerst `640/-54/-492`, `-491`, `-490` gießen; jede fertige
+   Zelle ist danach die Auflage für die Zelle darüber (Seitensäulen `z-493`/`z-490` y−53…−51,
+   Deckel y−50). 14 Zellen mit Ecken, 13 offen.
+2. **Deckel-Mitte `640/-50/-492`+`-491` braucht eine Auflage** (darunter liegt das Portal-Innere,
+   Luft): temporären Cobblestone in `640/-51/-492`/`-491` setzen, gießen, Auflage wieder abbauen.
+3. **Wasser-Logistik ohne Depot:** `water_bucket` in der Hand behalten → Lava füllen geht nur mit
+   leerem Eimer ⇒ Reihenfolge: Wasser auf die fertige Lavazelle gießen → **Quelle sofort wieder
+   aufnehmen** (`/bucket/fill`) → Wasser an einer harmlosen Stelle oberirdisch ablassen (z. B. in
+   die Beet-Mitte `677/63/-479`, dort steht schon eine Quelle) → Eimer ist leer → Lava holen.
+4. **Lava-Erreichbarkeit zuerst lösen** (F-153): Schacht über `642/-56/-491` **senkrecht** öffnen
+   (`642/-55/-491` ist `deepslate`) und von einer **seitlichen** Standzelle mit Sicht nach unten
+   füllen — nicht aus der Diagonale, nicht von der Kante über der Lava stehen.
+5. Danach `flint_and_steel` (Eisen fehlt weiter: Raster x634…645/y−60…−50/z−492…−466 = 0 Treffer;
+   nächste Erze `622/-54/-501`, `648/-56/-501`), dann anzünden.
