@@ -118,6 +118,18 @@ def task_walk_house() -> tuple[bool, str]:
     return dist <= 5, f"Abstand zum Haus {dist:.1f} ({r.get('detail', '')})"
 
 
+def task_build_wall() -> tuple[bool, str]:
+    here = tb.pos()
+    base = (int(here[0]) + 3, int(here[1]), int(here[2]) + 3)
+    r = tb.t_build_structure("wall", base[0], base[1], base[2])
+    return bool(r.get("ok")), f"{r.get('placed')}/{r.get('planned')} Blöcke"
+
+
+def task_tunnel() -> tuple[bool, str]:
+    r = tb.t_dig_tunnel("north", 2)
+    return bool(r.get("ok")), f"{r.get('blocks')} Blöcke gegraben"
+
+
 TASKS = [
     ("info", "Zustand und Inventar lesen", task_info),
     ("mine_sand", "3 Sand abbauen", task_mine_sand),
@@ -130,6 +142,8 @@ TASKS = [
     ("bread", "2 Brot backen", task_bread),
     ("deposit", "Brot in die Kiste legen", task_deposit),
     ("walk_house", "Zum Haus laufen", task_walk_house),
+    ("build_wall", "3x2-Wand bauen", task_build_wall),
+    ("tunnel", "2 Blöcke Stollen graben", task_tunnel),
 ]
 
 

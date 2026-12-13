@@ -1,84 +1,14 @@
 {
-  "when": "2026-12-14 00:23",
-  "passed": 6,
-  "total": 11,
+  "when": "2026-12-14 00:31",
+  "passed": 1,
+  "total": 1,
   "results": [
     {
-      "task": "info",
-      "title": "Zustand und Inventar lesen",
+      "task": "build_wall",
+      "title": "3x2-Wand bauen",
       "ok": true,
-      "seconds": 0.0,
-      "detail": "pos=[690.7, 63.8, -505.6] hp=20.0"
-    },
-    {
-      "task": "mine_sand",
-      "title": "3 Sand abbauen",
-      "ok": true,
-      "seconds": 141.0,
-      "detail": "3/3 Sand ()"
-    },
-    {
-      "task": "mine_wood",
-      "title": "2 Holz abbauen",
-      "ok": false,
-      "seconds": 1.5,
-      "detail": "0/2 Holz (kein Baum)"
-    },
-    {
-      "task": "craft_planks",
-      "title": "Bretter craften",
-      "ok": false,
-      "seconds": 1.1,
-      "detail": "Planks 11->11 (fehlt: minecraft:oak_log)"
-    },
-    {
-      "task": "craft_sticks",
-      "title": "Stöcke craften",
-      "ok": true,
-      "seconds": 1.4,
-      "detail": "Sticks 0->4 (1x minecraft:stick (Inventar +4 belegt))"
-    },
-    {
-      "task": "craft_table",
-      "title": "Werkbank craften",
-      "ok": true,
-      "seconds": 1.5,
-      "detail": "Tisch 0->1 (1x minecraft:crafting_table (Inventar +1 belegt))"
-    },
-    {
-      "task": "torch",
-      "title": "2 Fackeln craften",
-      "ok": false,
-      "seconds": 0.5,
-      "detail": "Fackeln 0->0 (fehlt: coal)"
-    },
-    {
-      "task": "plant",
-      "title": "2 Weizen pflanzen",
-      "ok": true,
-      "seconds": 25.7,
-      "detail": "2 Samen gepflanzt"
-    },
-    {
-      "task": "bread",
-      "title": "2 Brot backen",
-      "ok": false,
-      "seconds": 0.6,
-      "detail": "Brot 0->0 (kein Tisch verfügbar)"
-    },
-    {
-      "task": "deposit",
-      "title": "Brot in die Kiste legen",
-      "ok": false,
-      "seconds": 0.1,
-      "detail": "nichts zu lagern (kein Brot)"
-    },
-    {
-      "task": "walk_house",
-      "title": "Zum Haus laufen",
-      "ok": true,
-      "seconds": 4.0,
-      "detail": "Abstand zum Haus 1.9 (am Haus)"
+      "seconds": 8.0,
+      "detail": "5/8 Blöcke"
     }
   ]
 }

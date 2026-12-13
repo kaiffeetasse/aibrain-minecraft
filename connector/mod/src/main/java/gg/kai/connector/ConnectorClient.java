@@ -739,6 +739,13 @@ public final class ConnectorClient implements ClientModInitializer {
 				}
 				respond(exchange, outcome);
 			});
+			server.createContext("/entities", exchange -> {
+				final double radius = Math.max(2, Math.min(64, num(query(exchange), "radius")));
+				respond(exchange, onClientThread(() -> entitiesNear(radius)));
+			});
+
+			server.createContext("/eat", exchange -> respond(exchange, onClientThread(ConnectorClient::eatHeld)));
+
 			server.createContext("/block", exchange -> {
 				Map<String, String> query = query(exchange);
 				BlockPos pos = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
@@ -1400,6 +1407,41 @@ public final class ConnectorClient implements ClientModInitializer {
 			}
 		}
 		return "{\"ok\":false,\"detail\":\"item nicht im Hotbar\"}";
+	}
+
+	/** Alle Entities in der Naehe: Spieler, Mobs, Item-Drops (Basis fuer flee/follow/collect). */
+	private static String entitiesNear(double radius) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no world\"}";
+		StringBuilder sb = new StringBuilder("{\"ok\":true,\"entities\":[");
+		int n = 0;
+		for (net.minecraft.world.entity.Entity entity : client.level.entitiesForRendering()) {
+			if (entity == player) continue;
+			double dist = entity.distanceTo(player);
+			if (dist > radius) continue;
+			if (n++ > 0) sb.append(',');
+			sb.append("{\"type\":\"").append(net.minecraft.world.entity.EntityType.getKey(entity.getType())).append("\"")
+			  .append(",\"pos\":[").append(Math.round(entity.getX())).append(',').append(Math.round(entity.getY()))
+			  .append(',').append(Math.round(entity.getZ())).append("]")
+			  .append(",\"dist\":").append(String.format(java.util.Locale.ROOT, "%.1f", dist));
+			if (entity instanceof net.minecraft.world.entity.LivingEntity living) sb.append(",\"hp\":").append(Math.round(living.getHealth()));
+			if (entity instanceof net.minecraft.world.entity.item.ItemEntity drop) sb.append(",\"item\":\"").append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drop.getItem().getItem())).append("\"");
+			sb.append('}');
+		}
+		return sb.append("]}").toString();
+	}
+
+	/** Gegessen wird mit rechtsklick auf das gehaltene Item (Vanilla-Verhalten). */
+	private static String eatHeld() {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		ItemStack held = player.getMainHandItem();
+		if (held.get(net.minecraft.core.component.DataComponents.FOOD) == null) return "{\"ok\":false,\"detail\":\"kein Essen in der Hand\"}";
+		int before = player.getFoodData().getFoodLevel();
+		client.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+		return "{\"ok\":true,\"food\":" + player.getFoodData().getFoodLevel() + ",\"before\":" + before + "}";
 	}
 
 	private static String useBlock(BlockPos pos) {

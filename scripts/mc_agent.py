@@ -49,9 +49,9 @@ def key() -> str | None:
     return None
 
 
-def ask(messages: list[dict]) -> dict:
+def ask(messages: list[dict], tools: list[dict] | None = None) -> dict:
     body = {"model": MODEL, "temperature": 0, "max_tokens": 400,
-            "tools": toolbox.TOOLS, "tool_choice": "auto", "messages": messages}
+            "tools": tools or toolbox.TOOLS, "tool_choice": "auto", "messages": messages}
     request = urllib.request.Request("https://api.deepseek.com/chat/completions",
                                      data=json.dumps(body).encode(),
                                      headers={"Authorization": f"Bearer {key()}",
@@ -64,7 +64,9 @@ def run(text: str, sender: str = "Spieler", allowed: set[str] | None = None) -> 
     """Ein Agentenlauf. Gibt die Antwort fuer den Chat zurueck."""
     global LAST_SAID
     LAST_SAID = False
-    tools = [t for t in toolbox.TOOLS if allowed is None or t["function"]["name"] in allowed]
+    role = toolbox.pick_role(text)
+    base = toolbox.tools_for(role) if allowed is None else toolbox.TOOLS
+    tools = [t for t in base if allowed is None or t["function"]["name"] in allowed]
     history = HISTORY.setdefault(sender, [])
     messages = [
         {"role": "system", "content": SYSTEM},

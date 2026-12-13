@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 import urllib.parse
 import urllib.request
 
@@ -294,6 +295,180 @@ def t_inventory_move(item: str, to: str = "hotbar", count: int | None = None,
     return {"ok": False, "detail": f"Ziel {to} nicht gebaut"}
 
 
+# ------------------------------------------------- Perception & Entitaeten
+def t_inspect_block(x: int, y: int, z: int) -> dict:
+    data = call("/block", x=x, y=y, z=z)
+    return {"ok": "id" in data or "block" in data, **data}
+
+
+def t_scan_entities(radius: int = 16) -> dict:
+    return call("/entities", radius=radius)
+
+
+def t_follow_entity(name: str, distance: float = 3) -> dict:
+    end = time.time() + 60
+    while time.time() < end:
+        found = [e for e in call("/entities", radius=32).get("entities", [])
+                 if name.lower() in e.get("type", "").lower() or name.lower() in e.get("item", "")]
+        if not found:
+            return {"ok": False, "detail": f"{name} nicht in Sicht"}
+        target = found[0]
+        if target["dist"] <= distance + 1:
+            return {"ok": True, "dist": target["dist"]}
+        approach(target["pos"][0], target["pos"][1], target["pos"][2], tolerance=distance, timeout=30)
+    return {"ok": False, "detail": "nicht herangekommen"}
+
+
+def t_collect_drops(radius: int = 12) -> dict:
+    drops = [e for e in call("/entities", radius=radius).get("entities", []) if e.get("item")]
+    picked = 0
+    for drop in drops[:8]:
+        x, y, z = drop["pos"]
+        if approach(x, y, z, tolerance=1.5, timeout=20):
+            picked += 1
+    return {"ok": picked > 0, "collected": picked, "seen": len(drops)}
+
+
+def t_flee(distance: int = 12) -> dict:
+    threat = [e for e in call("/entities", radius=16).get("entities", [])
+              if any(k in e.get("type", "") for k in ("zombie", "skeleton", "spider", "creeper", "witch", "husk", "drowned"))]
+    below = call("/block", x=int(pos()[0]), y=int(pos()[1]) - 1, z=int(pos()[2]))
+    if not threat and "lava" not in str(below) and "water" not in str(below):
+        return {"ok": True, "detail": "keine Gefahr in der Nähe"}
+    here = pos()
+    if threat:
+        t = threat[0]["pos"]
+        dx, dz = here[0] - t[0], here[2] - t[2]
+    else:
+        dx, dz = 1.0, 1.0
+    dist = (dx * dx + dz * dz) ** 0.5 or 1.0
+    goal = (here[0] + dx / dist * distance, here[2] + dz / dist * distance)
+    ok = approach(goal[0], here[1], goal[1], tolerance=2, timeout=40)
+    return {"ok": ok, "detail": f"geflohen vor {threat[0]['type'] if threat else 'Gelände'}",
+            "at": [round(v, 1) for v in pos()]}
+
+
+# ------------------------------------------------- Bauen
+BLUEPRINTS = {
+    "shelter": [(dx, dy, dz) for dy in range(2) for dx in range(3) for dz in range(3) if not (dx == dz == 1 and dy == 0)],
+    "wall": [(dx, dy, 0) for dy in range(2) for dx in range(4)],
+    "bridge": [(dx, 0, 0) for dx in range(6)],
+}
+
+
+BUILD_MATERIALS = ("minecraft:cobblestone", "minecraft:dirt", "minecraft:mud", "minecraft:stone",
+                   "minecraft:diorite", "minecraft:sandstone", "minecraft:gravel", "minecraft:oak_planks",
+                   "minecraft:jungle_planks", "minecraft:sand")
+
+
+def best_building_block() -> str | None:
+    stock = inv()
+    ranked = sorted(((stock.get(block, 0), block) for block in BUILD_MATERIALS), reverse=True)
+    return ranked[0][1] if ranked and ranked[0][0] > 0 else None
+
+
+def t_build_structure(blueprint: str, x: int, y: int, z: int, item: str | None = None) -> dict:
+    pattern = BLUEPRINTS.get(blueprint)
+    if not pattern:
+        return {"ok": False, "detail": f"kein Blueprint {blueprint}"}
+    item = resolve(item) if item else best_building_block()
+    if not item:
+        return {"ok": False, "detail": "kein Baumaterial im Inventar"}
+    call("/hotbar", item=resolve(item))
+    placed = 0
+    for dx, dy, dz in pattern:
+        if t_place(x + dx, y + dy, z + dz, item).get("ok"):
+            placed += 1
+    return {"ok": placed >= len(pattern) * 0.6, "placed": placed, "planned": len(pattern)}
+
+
+def t_dig_tunnel(direction: str = "north", length: int = 4) -> dict:
+    steps = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
+    if direction not in steps:
+        return {"ok": False, "detail": "Richtung north/south/east/west"}
+    dx, dz = steps[direction]
+    dug = 0
+    for _ in range(length):
+        here = pos()
+        for y in (int(here[1]), int(here[1]) + 1):
+            if call("/mine", x=int(here[0]) + dx, y=y, z=int(here[2]) + dz).get("ok"):
+                dug += 1
+        call("/move", x=int(here[0]) + dx, y=int(here[1]), z=int(here[2]) + dz)
+        time.sleep(0.6)
+    return {"ok": dug >= length, "blocks": dug, "length": length}
+
+
+def t_explore(direction: str = "north", distance: int = 64) -> dict:
+    steps = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
+    if direction not in steps:
+        return {"ok": False, "detail": "Richtung north/south/east/west"}
+    dx, dz = steps[direction]
+    start = pos()
+    goal = (start[0] + dx * distance, start[1], start[2] + dz * distance)
+    ok = approach(goal[0], goal[1], goal[2], tolerance=4, timeout=180)
+    return {"ok": ok, "from": [round(v, 1) for v in start], "at": [round(v, 1) for v in pos()]}
+
+
+# ------------------------------------------------- Ofen / Kiste / Essen
+def t_smelt(item: str, fuel: str = "coal", count: int = 1) -> dict:
+    started = call("/smelt", item=resolve(item), fuel=resolve(fuel), count=count)
+    if not started.get("ok"):
+        return started
+    end = time.time() + 240
+    while time.time() < end:
+        status = call("/smelt/status")
+        if not status.get("active"):
+            return {"ok": status.get("made", 0) >= count, **status}
+        time.sleep(3)
+    return {"ok": False, "detail": "Ofen zu langsam"}
+
+
+def t_manage_chest(action: str = "deposit", items: dict | None = None) -> dict:
+    action = (action or "deposit").lower()
+    if action in ("deposit", "einlagern"):
+        result = {}
+        for item, amount in (items or {}).items():
+            result = t_inventory_move(item, to="chest", count=amount)
+            if not result.get("ok"):
+                return result
+        return {"ok": True, **result}
+    return {"ok": False, "detail": "withdraw noch nicht gebaut"}
+
+
+def t_consume(item: str = "") -> dict:
+    if item:
+        call("/hotbar", item=resolve(item))
+        call("/hold", item=resolve(item))
+    return call("/eat")
+
+
+# ------------------------------------------------- Wegpunkte
+WAYPOINTS = Path(__file__).resolve().parent.parent / "docs" / "waypoints.json"
+
+
+def _load_waypoints() -> dict:
+    try:
+        return json.loads(WAYPOINTS.read_text())
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def t_waypoint(action: str, name: str = "", x: int | None = None, y: int | None = None, z: int | None = None) -> dict:
+    points = _load_waypoints()
+    if action == "save":
+        here = pos() if x is None else [x, y, z]
+        points[name or "punkt"] = [round(v, 1) for v in here]
+        WAYPOINTS.parent.mkdir(exist_ok=True)
+        WAYPOINTS.write_text(json.dumps(points, indent=1))
+        return {"ok": True, "saved": {name: points[name or "punkt"]}}
+    if action == "recall":
+        spot = points.get(name)
+        return {"ok": spot is not None, "waypoint": name, "pos": spot}
+    if action == "list":
+        return {"ok": True, "waypoints": list(points.keys())}
+    return {"ok": False, "detail": "action save/recall/list"}
+
+
 def t_run_plan(plan: str) -> dict:
     """Deterministischen Plan aus plans/*.json ausfuehren (fuer lange Ketten)."""
     import subprocess
@@ -309,6 +484,10 @@ HANDLERS = {
     "use_block": t_use, "equip": t_hold, "attack": t_attack, "say": t_chat,
     "stop": t_stop, "wait": t_wait, "door": t_door, "eat": t_eat, "run_plan": t_run_plan,
     "deposit": t_deposit, "move_to": t_move_to, "inventory_move": t_inventory_move,
+    "inspect_block": t_inspect_block, "scan_entities": t_scan_entities, "follow": t_follow_entity,
+    "collect_drops": t_collect_drops, "flee": t_flee, "build_structure": t_build_structure,
+    "dig_tunnel": t_dig_tunnel, "explore": t_explore, "smelt": t_smelt,
+    "manage_chest": t_manage_chest, "consume": t_consume, "waypoint": t_waypoint,
 }
 
 # ------------------------------------------------------------- Tool-Definitionen
@@ -352,12 +531,62 @@ TOOLS = [
           {"item": {"type": "string"}, "to": {"type": "string", "enum": ["hotbar", "chest", "drop"]},
            "count": {"type": "integer"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}},
           ["item"]),
+    _tool("inspect_block", "Block an exakter Position prüfen.", {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["x", "y", "z"]),
+    _tool("scan_entities", "Spieler/Mobs/Drops in der Nähe.", {"radius": {"type": "integer"}}, []),
+    _tool("follow", "Einem Spieler oder Mob folgen.", {"name": {"type": "string"}, "distance": {"type": "number"}}, ["name"]),
+    _tool("collect_drops", "Herumliegende Items einsammeln.", {"radius": {"type": "integer"}}, []),
+    _tool("flee", "Vor Gefahr weglaufen.", {"distance": {"type": "integer"}}, []),
+    _tool("build_structure", "Blueprint bauen (shelter/wall/bridge).", {"blueprint": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}, "item": {"type": "string"}}, ["blueprint", "x", "y", "z"]),
+    _tool("dig_tunnel", "Stollen graben.", {"direction": {"type": "string"}, "length": {"type": "integer"}}, []),
+    _tool("explore", "In eine Richtung erkunden.", {"direction": {"type": "string"}, "distance": {"type": "integer"}}, []),
+    _tool("smelt", "Im Ofen schmelzen.", {"item": {"type": "string"}, "fuel": {"type": "string"}, "count": {"type": "integer"}}, ["item"]),
+    _tool("manage_chest", "Kiste befüllen/leeren.", {"action": {"type": "string"}, "items": {"type": "object"}}, []),
+    _tool("consume", "Essen/Trinken.", {"item": {"type": "string"}}, []),
+    _tool("waypoint", "Ort speichern/abrufen.", {"action": {"type": "string"}, "name": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["action"]),
     _tool("run_plan", "Vorgefertigten deterministischen Plan ausführen (z.B. plans/e1a_flint_iron.json).",
           {"plan": {"type": "string"}}, ["plan"]),
     _tool("deposit", "Items in eine Kiste legen (nächste Kiste oder x/y/z).",
           {"item": {"type": "string"}, "count": {"type": "integer"},
            "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["item"]),
 ]
+
+
+_unique = {}
+for _entry in TOOLS:
+    _unique[_entry["function"]["name"]] = _entry
+TOOLS = list(_unique.values())
+
+# Rollen statt 34 Tools im Prompt (ab ~15-20 sinkt die Treffsicherheit kleiner Modelle).
+ROLES = {
+    "miner": ["state", "inventory", "scan", "inspect_block", "move_to", "mine", "mine_at",
+              "craft", "equip", "collect_drops", "inventory_move", "say", "wait"],
+    "builder": ["state", "inventory", "scan", "inspect_block", "move_to", "place", "use",
+                "craft", "build_structure", "dig_tunnel", "inventory_move", "say"],
+    "guard": ["state", "scan_entities", "attack", "flee", "consume", "move_to", "say", "wait"],
+    "farmer": ["state", "inventory", "scan", "move_to", "use", "craft", "consume", "inventory_move", "say"],
+    "explorer": ["state", "scan", "scan_entities", "move_to", "explore", "follow", "waypoint",
+                 "collect_drops", "say", "flee"],
+}
+ROLE_WORDS = {
+    "miner": ("bau ab", "hole", "mine", "grab", "sammle", "erz", "stein", "sand", "holz"),
+    "builder": ("baue", "haus", "wand", "brücke", "bruecke", "platz", "setz", "turm"),
+    "guard": ("kämpf", "kaempf", "verteidig", "töte", "toete", "weglauf", "flieh"),
+    "farmer": ("pflanz", "ernt", "feld", "weizen", "samen", "back", "brot", "kiste"),
+    "explorer": ("erkund", "finde", "suche", "lauf", "geh", "folge", "dorf"),
+}
+
+
+def pick_role(task: str) -> str:
+    text = (task or "").lower()
+    for role, words in ROLE_WORDS.items():
+        if any(word in text for word in words):
+            return role
+    return "miner"
+
+
+def tools_for(role: str) -> list:
+    names = set(ROLES.get(role, [])) | {"say", "state"}
+    return [entry for entry in TOOLS if entry["function"]["name"] in names]
 
 
 def execute(name: str, args: dict) -> dict:
