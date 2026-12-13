@@ -3662,3 +3662,17 @@ Genau das erklärt „gold_block"/„coarse_dirt"/„podzol" an einer Bettzelle:
 Damit ist der BAUKASTEN-Punkt „Einrichtung komplett" abgehakt (Bett `677/64/-491`+`-492`, RCON *Test passed*).
 **Ehrlich offen:** **F-128** — `protocol_probe.py`, `house_site.py`, `surface_probe.py`, `mc_protocol_matrix.py` öffnen ihren Socket selbst und
 umgehen den Lock (dieselbe Fehlerklasse); **F-127** (village_walk-Erfolgstest) unberührt; kein Block gesetzt, kein `/give`/`/setblock`/`/fill`.
+
+## 12:46–12:48 Lauf: F-128 geschlossen — zwei der „vier RCON-Skripte" sind gar keine
+Oberster offener P1 war F-128 (Skripte mit eigenem RCON-Socket umgehen `console_lock`). Erst nachgemessen, dann gefixt:
+`grep -n "25575\|rcon\|RCON"` in `protocol_probe.py` und `mc_protocol_matrix.py` → **0 Treffer**, beide sprechen das
+**Minecraft-Status/Login-Protokoll** (25565). Echte Fälle: `surface_probe.py` und `house_site.py`.
+**Fix:** neu `rcon.session()` (Batch-Sitzung, hält `console_lock` für ihre Lebensdauer, Ziel über `rcon.target()`, Befehle mit
+eigenen Request-IDs + `rcon.jsonl`); `surface_probe.py` nutzt sie statt eigenem Socket; `house_site.rcon_send()` delegiert an
+`rcon.target()` + `rcon.run()`.
+**Belege (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`):** `surface_probe.py 671 681 -494 -484 66 61` → 11×7-Raster,
+Exit 0 (Haus y66, Innen y63, Truhe `677/64/-493` erkannt); **während** des Laufs `flock -n state/rcon.lock` → **„LOCK BELEGT"**
+und `rcon.py "list"` antwortete erst nach **9,56 s** („1 of a max of 10 … SuperAnii") ⇒ zweiter Verbraucher wartet.
+`house_site.rcon_send([...])` → `['… SuperAnii', 'Test passed']` (Bett `677/64/-491`). `grep "_pack(1, 3"` → nur `rcon.py` +
+`block_probe.py`. Neuer Test `test_rcon_single_channel.py` (6), Suite **Ran 361 tests, OK**, ruff sauber.
+**Ehrlich:** kein Block gesetzt; F-127 (village_walk-Erfolgstest) bleibt offen und ist der nächste P1. Kein `/give`/`/setblock`/`/fill`.

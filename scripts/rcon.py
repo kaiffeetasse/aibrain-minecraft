@@ -83,6 +83,43 @@ def run(host: str, port: int, password: str, command: str, timeout: float = 10.0
             return payload
 
 
+class _Session:
+    """Mehrere Befehle über eine offene Verbindung — nur innerhalb von `session()`."""
+
+    def __init__(self, sock: socket.socket) -> None:
+        self._sock = sock
+        self._rid = 2
+
+    def run(self, command: str) -> str:
+        _log_command(command)
+        rid = self._rid
+        self._rid += 1
+        self._sock.sendall(_pack(rid, 2, command))
+        _, _, payload = _recv(self._sock)
+        return payload
+
+
+@contextlib.contextmanager
+def session(host: str | None = None, port: int | None = None, password: str | None = None,
+            timeout: float = 20.0):
+    """Offene RCON-Sitzung für Batch-Leser (F-128).
+
+    Batch-Sonden (z. B. `surface_probe.py`) brauchen eine Verbindung für viele
+    Befehle; sie dürfen sie nicht am Lock vorbei aufbauen, sonst tauschen zwei
+    Prozesse wieder Antworten (F-126). Der Lock wird für die **Lebensdauer der
+    Sitzung** gehalten, wie in `block_probe.Session`.
+    """
+    resolved_host, resolved_port, resolved_password = target(host, port, password)
+    with console_lock():
+        with socket.create_connection((resolved_host, resolved_port), timeout=timeout) as sock:
+            sock.settimeout(timeout)
+            sock.sendall(_pack(1, 3, resolved_password))
+            request_id, _, _ = _recv(sock)
+            if request_id == -1:
+                raise PermissionError("RCON authentication failed")
+            yield _Session(sock)
+
+
 SECRETS = os.path.expanduser("~/.secrets/aibrain-mc.env")
 
 # F-126: zwei gleichzeitige RCON-Verbindungen bekommen Antworten der jeweils

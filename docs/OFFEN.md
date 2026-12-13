@@ -84,13 +84,32 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** in diesem Lauf **kein** Fix an den Werkzeugen, kein Block außer dem Bett gesetzt; die Wand-/Dach-Meldungen sind
       **nicht** nachgeprüft (offen, ob Schaden oder Lesefehler). Quelle: Nachtbau 13.12. 12:07.
 
-- [ ] **F-128** (P1) **`console_lock` schützt nur Skripte, die `rcon.run()`/`block_probe.Session` benutzen — vier Skripte öffnen ihren RCON-Socket selbst und können die Antworten der anderen wieder vertauschen (Klasse F-126).**
+- [x] **F-128** (P1) **`console_lock` schützt nur Skripte, die `rcon.run()`/`block_probe.Session` benutzen — vier Skripte öffnen ihren RCON-Socket selbst und können die Antworten der anderen wieder vertauschen (Klasse F-126).**
       Befund 13.12. 12:2x (Code-Lesen nach dem Lock-Fix): `grep -rn "create_connection" scripts/*.py` → `protocol_probe.py:147`,
       `house_site.py:51`, `surface_probe.py:26`, `mc_protocol_matrix.py:67` bauen Host/Port/Passwort selbst und rufen `_pack(1, 3, …)` direkt;
       `lab.py` ist gedeckt (benutzt `rcon.run`). Solange eines davon parallel zu einer Abnahme läuft, sind Reads wieder unzuverlässig.
       **Auftrag:** in den vier Dateien `with rcon.console_lock():` um den Verbindungsblock (oder auf `rcon.run` umstellen) + je ein Test,
       der beweist, dass der Lock gehalten wird; danach `grep -rn "_pack(1, 3" scripts/*.py` → nur `rcon.py`/`block_probe.py`.
-      Quelle: Nachtbau 13.12. 12:2x.
+      **ERLEDIGT 13.12. 12:46–12:48 — zwei der vier Dateien sind keine RCON-Clients; die zwei echten sind umgestellt, der Rest ist statisch geschützt.**
+      **Korrektur am Befund (gemessen, `grep -n "25575\|rcon\|RCON"` → 0 Treffer):** `protocol_probe.py` und `mc_protocol_matrix.py` sprechen
+      das **Minecraft-Status/Login-Protokoll** (Game-Port 25565), nicht RCON — sie können keine RCON-Antworten vertauschen. Sie bleiben
+      unverändert (ein `console_lock` dort wäre eine falsche Serialisierung); der Test hält diese Ausnahme ausdrücklich fest.
+      **Fix:** (a) neu `rcon.session(host=None, port=None, password=None)` — offene Batch-Sitzung, die `console_lock()` für die
+      **Lebensdauer** hält, Ziel über `rcon.target()` (also auch `--host 127.0.0.1` mit Repo-`.env`), Befehle über `session.run()` mit
+      eigenen Request-IDs und `rcon.jsonl`-Log; (b) `surface_probe.py` baut keinen eigenen Socket mehr, sondern `with rcon.session(args.host)`;
+      (c) `house_site.rcon_send()` delegiert an `rcon.target()` + `rcon.run()` (vorher eigener Socket + Port 25575 aus dem Prozess-Env, F-102-Klasse).
+      **Beweise (echte Welt, RCON `100.72.111.97:25575`, Client `:18799`):**
+      (1) `python3 scripts/surface_probe.py 671 681 -494 -484 66 61` → 11×7-Säulen-Raster gelesen, **Exit 0**, Haus oben y66,
+      Innen y63, Truhe `677/64/-493` als Block-Entity erkannt; **während** des Laufs `flock -n state/rcon.lock` → **„LOCK BELEGT"**
+      und `python3 scripts/rcon.py "list"` → **„There are 1 of a max of 10 players online: SuperAnii"** nach **9,56 s Wartezeit**
+      ⇒ der zweite Verbraucher wartet, statt sich einzumischen (genau das Gegenteil von F-126).
+      (2) `house_site.rcon_send(["list","execute if block 677 64 -491 minecraft:orange_bed"])` → **`['… 1 of a max of 10 … SuperAnii', 'Test passed']`** (Bett weiter da).
+      (3) `grep -rn "_pack(1, 3" scripts/*.py` → nur **`rcon.py`** (2×) + **`block_probe.py`** (unter Lock) + der Testmarker; `surface_probe.py`/`house_site.py` enthalten keinen Handshake mehr.
+      (4) neu `scripts/test_rcon_single_channel.py` (6 Tests: Sitzung hält Lock von `lock_enter` bis `close`/`lock_exit`, falsches Passwort
+      gibt den Lock frei, `house_site` routet über `rcon.run`, statische Regel „nur erlaubte Dateien öffnen einen Socket", Protokoll-Sonden ≠ RCON);
+      volle Suite **Ran 361 tests … OK**, `ruff check --select F,E9 scripts/` sauber.
+      **Ehrlich:** kein Block gesetzt; `surface_probe` lief nur lesend, `house_site` nutzt `rcon_send` in `main()` weiterhin nicht (toter Pfad, jetzt korrekt).
+      Quelle: Nachtbau 13.12. 12:48.
 
 - [ ] **F-127** (P1) **`scratch/village_walk.py` meldet „Route durch", während der Bot 82 Blöcke vor dem Ziel steht — der Erfolgstest je Wegpunkt ist `path == 0` plus Detail-Präfix, nicht die Distanz zum Ziel (Klasse F-027).**
       Befund 13.12. 11:50:10 (echter Lauf, echte Welt `:18799`, Ziel Dorf `576/0`): Log `724/725 576,0 erreicht` und **`Route durch`**, Exit 0;

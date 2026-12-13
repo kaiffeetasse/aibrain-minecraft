@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import json
 import os
-import socket
-import struct
 import sys
 import time
 import urllib.parse
@@ -16,6 +14,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import connector_target  # noqa: E402  (F-103)
+import rcon  # noqa: E402  (F-128: RCON nur über rcon.run/target)
 BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 
 
@@ -37,38 +36,13 @@ def state():
 
 
 def rcon_send(commands: list[str]) -> list[str]:
-    host = os.environ.get("AIBRAIN_RCON_HOST", "100.72.111.97")
-    port = int(os.environ.get("AIBRAIN_RCON_PORT", "25575"))
-    password = os.environ.get("AIBRAIN_RCON_PASSWORD", "")
-    if not password:
-        env = os.path.expanduser("~/.secrets/aibrain-mc.env")
-        if os.path.exists(env):
-            for line in open(env):
-                line = line.strip()
-                if line.startswith(("AIBRAIN_RCON_PASSWORD=", "AIBRAIN_MC_RCON_PASSWORD=")):
-                    password = line.split("=", 1)[1].strip().strip('"')
-    out = []
-    with socket.create_connection((host, port), timeout=10) as sock:
-        sock.settimeout(10)
+    """Batch per RCON — über `rcon.run()`, damit der console_lock hält (F-128).
 
-        def recv():
-            raw = sock.recv(4)
-            (length,) = struct.unpack("<i", raw)
-            data = b""
-            while len(data) < length:
-                data += sock.recv(length - len(data))
-            return data[8:-2].decode("utf-8", "replace")
-
-        def pack(rid, typ, payload):
-            body = struct.pack("<ii", rid, typ) + payload.encode() + b"\x00\x00"
-            return struct.pack("<i", len(body)) + body
-
-        sock.sendall(pack(1, 3, password))
-        recv()
-        for i, cmd in enumerate(commands, start=2):
-            sock.sendall(pack(i, 2, cmd))
-            out.append(recv())
-    return out
+    Vorher baute diese Funktion ihren eigenen Socket und las Host/Port/Passwort
+    aus dem Prozess-Env — an `rcon.target()` und damit am Lock vorbei.
+    """
+    host, port, password = rcon.target(rcon.env("AIBRAIN_MC_RCON_HOST", "AIBRAIN_RCON_HOST") or None)
+    return [rcon.run(host, port, password, command) for command in commands]
 
 
 # Nur wirklich durchquerbare Bloecke gelten als "frei". Blaetter, Staemme und
