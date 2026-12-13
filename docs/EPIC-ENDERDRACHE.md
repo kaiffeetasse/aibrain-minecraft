@@ -26,7 +26,7 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 5. **Nether-Navigation**: Lava als tödlich behandeln (schon geblockt), Brücken bauen.
 6. **End-Navigation**: Inseln, Void = Abbruch, keine Sprünge ins Leere.
 
-## Stand E1 (13.12. 16:30)
+## Stand E1 (13.12. 17:10)
 - **Erster echter Guss steht:** Rahmenzelle `640/-54/-493` hält seit 16:26 eine **Lavaquelle**
   (RCON `execute if block 640 -54 -493 minecraft:lava[level=0]` → *Test passed*). Dafür war ein Mod-Fix
   nötig (**F-143**: `pourFace` zielte exakt auf die Blockgrenze → Clip-MISS; jetzt 0,02 in den Auflageblock).
@@ -50,6 +50,21 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   (~60 Blöcke höher). Danach Rahmen 4×5 komplett + Feuerzeug.
 - Rahmen muss gegossen werden — Obsidian ist hier nicht abbaubar (nur Diamant/Netherit) und im
   48er-Radius nicht vorhanden (F-043/F-050/F-051).
+
+## Stand E1 (13.12. 17:10) — Werkzeugkette ist der Blocker, nicht der Guss
+- **Gussraum (RCON):** `640/-54/-493` hält weiter die **Lavaquelle**; fließende Lava `641/-54/-493`,
+  `640/-54/-492`. Lavapocket `641/-56/-492` **verbraucht**. 32er-Radius: **301 Lava**, **0 Wasser**.
+- **Nach F-144 fehlt die ganze Kette:** keine Steinspitzhacke (nur Holzpickel, 26 Hübe), kein Eisen,
+  kein Eimer, kein Feuerzeug, kein Flint.
+- **F-146 (neu, P1):** `/mine` meldet `ok:true`, baut aber nichts ab, wenn das Ziel 5–6 Blöcke entfernt
+  liegt (9 Zellen belegt, RCON `air`-Probe *Test failed*). Einziger echter Treffer war 1 Cobblestone.
+- **F-147 (neu, P2):** die Stämme an der Basis sind bis y63 Luft — die 152 `jungle_log`-Treffer sind
+  Kronenreste ohne Stellplatz. Holz muss von einem stehenden Baum kommen.
+- **Korrigiert:** ein 4×5-Rahmen braucht **10** Obsidian (Ecken optional), nicht 14; dazu **2** Eimer
+  (unendliche Wasserquelle im Gussraum) + 1 Feuerzeug ⇒ **7 Eisen**.
+- **Nächste Reihenfolge:** stehender Baum → 3 Cobblestone in Reichweite → Steinpickel → 3×
+  `deepslate_iron_ore` (48 im 32er-Radius, erste `637/-54/-487`) → 2 Eimer + Feuerzeug → Wasser →
+  10 Lava-Schichten à 1 Zelle, Bot außerhalb.
 
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)

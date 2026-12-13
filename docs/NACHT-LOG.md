@@ -3944,3 +3944,40 @@ Wasser fehlt komplett (Eimer verloren), Feuerzeug verloren (Flint + Eisenbarren 
 Rest-Lava entschärfen, (3) Eimer (3 Eisen) + Feuerzeug (Flint + 1 Barren) neu bauen, dann (4) die restlichen
 13 Rahmenzellen — **eine nach der anderen**, Bot außerhalb. Kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken.
 Laufzeit ~25 min.
+
+## 16:43–17:10 Lauf: Werkzeugkette neu starten — `/mine` lügt bei Reichweite (F-146)
+
+**Warum dieser Punkt:** nach F-144 (Tod in der eigenen Lava) fehlt alles außer einer Holzspitzhacke
+(Damage 33, 26 Hübe) — ohne Steinpickel kein Eisen, ohne Eisen kein Eimer, ohne Eimer kein Wasser.
+E1 hängt damit an der Werkzeugkette, nicht am Guss selbst.
+
+**Ist-Zustand des Gussraums (RCON, echte Welt):** `640/-54/-493` = `lava[level=0]` (*Test passed*),
+fließende Lava `641/-54/-493` und `640/-54/-492`; das Lavapocket `641/-56/-492` ist **verbraucht**
+(*Test failed*). In 32 Blöcken: **301 Lavazellen**, **0 Wasserzellen** — Lava ist reichlich da, Wasser
+bleibt der Flaschenhals. Also ist die Reihenfolge: Werkzeug → Eisen → Eimer/Wasser → Rahmen.
+
+**Was in diesem Lauf lief:** `tp` zur Basis (Infrastruktur, Rückweg aus dem tiefen Schacht), dann Holz
+und Cobblestone sammeln für eine Steinspitzhacke, Tisch `675/64/-493` ist offen und benutzbar.
+
+**F-146 (P1, Mod-Antwort):** `/mine` antwortet `{"ok":true}`, **obwohl der Zielblock unerreichbar ist und
+nicht abgebaut wird.** Belegt: 5 Steinzellen (`677/59/-491`, `677/59/-492`, `676/59/-491`, `677/59/-490`,
+`676/59/-492`) und 4 Stammzellen (`680/69/-487`, `671/68/-488`, `671/67/-487`, `680/70/-487`) je
+`ok:true` → RCON `execute if block … minecraft:air` danach **Test failed** (Block steht noch). Der Bot
+stand jeweils 5–6 Blöcke entfernt (Reichweite 4,3). Konsequenz: `/mine`-Erfolg ist **kein** Beleg —
+jede Zelle muss per `/block`/RCON gegengeprüft werden (die bestehenden Skripte tun das, neue müssen es auch).
+Nur **1** Cobblestone kam an (eine Zelle lag in Reichweite) — der Rest der Antworten war falsch.
+
+**F-147 (P2, Skript):** die Stellplatz-Suche für freistehende Krone-Stämme scheitert: Nachbarzellen sind
+`vine`/`air` (`passable:true`, aber `walkable:false`) **ohne** Boden darunter, also wird kein Stellplatz
+akzeptiert. Zusätzlich sind die Stämme an der Basis schon bis y63 auf Luft abgetragen
+(`680/63/-487` = air, darunter `grass_block`), d. h. die 152 `jungle_log`-Treffer im 24er-Radius sind
+**schwebende Kronenreste**. Holz muss von einem noch stehenden Baum kommen (Stellplatz am Fuß, Boden prüfen).
+
+**Ehrlich offen:** kein Holz, keine 3 Cobblestone, **keine Steinspitzhacke**, kein Eisen, kein Eimer —
+E1 ist unverändert offen (Rahmenzelle hält Lava, Aufstellraum geflutet, Wasser fehlt). Nächster Lauf:
+(1) stehenden Baum mit Boden-Stellplatz suchen (nicht die Kronenreste), (2) 3 Stein in Reichweite
+(eine Ebene unter dem Bot graben, nicht 5 Blöcke weg), (3) Steinpickel, (4) 3× `deepslate_iron_ore`
+(48 Treffer im 32er-Radius um `640/-54/-489`, erste Zelle `637/-54/-487`) mit RCON-Gegenprobe,
+(5) 2 Eimer statt 1 (unendliche Wasserquelle im Gussraum) + Feuerzeug.
+**Neu gerechnet:** ein Rahmen braucht **10** Obsidian, nicht 14 — die vier Ecken sind optional.
+Laufzeit ~27 min (über Limit, aber ohne Todesfall und ohne Materialverlust).

@@ -3680,3 +3680,16 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
 - [x] **F-100** (P0) **Beet war unbepflanzt** (22 Zellen leer, `wheat_seeds: 0`).
       Erledigt 11.12. 10:04 · `451df6a` — 22 Samen aus Kurzgras, Beet 24/24 bepflanzt (RCON-belegt).
       Quelle: Morgenbericht 11.12. → vom Nachtbau noch am selben Vormittag geschlossen.
+
+- [ ] **F-146** (P1) **`/mine` antwortet `ok:true`, baut aber nichts ab, wenn das Ziel außer Reichweite liegt.**
+      Beleg 13.12. 17:05 (echte Welt, `:18799`, RCON `100.72.111.97:25575`): 9 Zellen je `{"ok":true}` —
+      4 Stämme (`680/69/-487`, `671/68/-488`, `671/67/-487`, `680/70/-487`, Abstand 5–6 Blöcke) und
+      5 Stein (`677/59/-491`, `677/59/-492`, `676/59/-491`, `677/59/-490`, `676/59/-492`, dy=5) —
+      danach `execute if block … minecraft:air` für alle geprüften Zellen **Test failed** (Block steht).
+      Nur 1 Cobblestone kam an. **Regel:** `/mine`-Erfolg ist kein Beleg; `/block`/RCON-Gegenprobe je Zelle.
+      Fix offen: Mod soll Reichweite vorher prüfen und `ok:false` + Detail liefern.
+
+- [ ] **F-147** (P2) **Holz-Stellplatzsuche scheitert an schwebenden Kronen;** Stämme an der Basis sind
+      bis y63 abgetragen (`680/63/-487` = air). 152 `jungle_log`-Treffer im 24er-Radius sind Kronenreste
+      (Nachbarn `vine`/`air`, `walkable:false`, kein Boden). Holz nur von einem stehenden Baum mit
+      Boden-Stellplatz am Fuß.
