@@ -40,7 +40,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-135** (P1) **`/move` meldet „arrived at (647.0, 19.0, -494.0)" (`/state.detail`, `path=0`), während die Server-Position bei `647.30/23.00/-493.05` steht — der Schacht ist ab y20 nicht mehr weiter zu erreichen.**
+- [x] **F-135** (P1) **ERLEDIGT 13.12. 15:05–15:15 (Jar `ebc09bea…`, Deploy per `safe_restart.sh` im Idle, Position vor/nach `647.30/19.00/-493.45`).**
+      **Ursache (Code, nicht geraten):** `steerWalk()` — der Pfad hinter `/move` — maß nur die **horizontale** Distanz (`< 1.2`) und setzte dann
+      `arrived at <Ziel>`; die Y-Differenz kam im Code nicht vor. Ein Ziel 4 Blöcke tiefer im Schacht galt damit als „angekommen", während
+      der Bot oben stand. Zusätzlich kann gerade Steuerung keine Treppe/Absatz absteigen — der A*-Pfad schon (F-038, `MAX_DROP=4`).
+      **Fix:** ist die Horizontale < 1,2 und die Höhe > 1,2 entfernt, übergibt `steerWalk` das Ziel an den Planer (`goal = BlockPos`, `path = null`,
+      Detail „Ziel auf anderer Hoehe … Pfad statt gerade") statt „arrived" zu melden. Gleiche Ebene ⇒ unverändertes Verhalten (der `/place`-Seitenschritt bleibt).
+      **Belege (echte Welt, `:18799`, RCON `100.72.111.97:25575`):** vor dem Fix `curl /goto 647 19 -494` vom Fleck aus → nach 6 s `[648.45,20,-493.70]`,
+      nach 14 s `arrived`, `pos [647.30,19.00,-493.45]` (der A*-Weg existiert also). Nach dem Fix `portal_dig.py --execute --budget 200` → **76 Zellen**
+      (vorher 16), Fortschritt `state/portal-dig.json` **16 → 92** Zellen (RCON zählt 98 Luft); zweiter Lauf `--budget 150` stoppte ehrlich am Werkzeugbudget.
+      Luft-Gegenprobe per RCON an sechs tiefen Zellen (`647/-5/-493`, `647/-9/-493`, `648/-11/-494`, `647/-13/-494`, `648/-18/-493`, `648/-19/-493`) → je *Test passed*.
+      **Ehrlich offen:** 144 Planzellen (Schaft bis `642/-54/-492`) fehlen; Werkzeug reicht laut `portal_dig` für **137** Hiebe — 1 Holzspitzhacke
+      (1 Stamm → 4 Planks + 2 Sticks) fehlt. Kein Obsidian, keine Rahmenzelle, kein Portal in diesem Lauf.
       Befund 13.12. 14:41 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`): nach 16 gegrabenen Zellen endet Lauf 6 mit
       `/move lief nicht an: nicht an Standzelle (647, 19, -494) angekommen (60 s)`; `/state` zeigt danach
       `pos=[647.30,23.00,-493.05], path=0, detail="arrived at (647.0, 19.0, -494.0)"` — Client-Ankunft und Server-Position sind **4 Blöcke** auseinander (Klasse F-004/F-016: Client-Behauptung ≠ Server-Wahrheit).

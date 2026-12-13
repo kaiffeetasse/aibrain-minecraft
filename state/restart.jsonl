@@ -60,3 +60,5 @@
 {"type": "restart_done", "after": "pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T14:04:08.495"}
 {"type": "restart", "reason": "F-133: blindes QUICK_MOVE auf Ergebnis-Slot + res im trace", "before": "inGame=True path=0 detail=closed menu CraftingMenu pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T14:16:58.079"}
 {"type": "restart_done", "after": "pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T14:17:23.275"}
+{"type": "restart", "reason": "F-135 /move eskaliert auf A* wenn Ziel auf anderer Hoehe", "before": "inGame=True path=0 detail=arrived at BlockPos{x=647, y=19, z=-494} pos=[647.3, 19.0, -493.45]", "ts": "2026-12-13T15:02:09.425"}
+{"type": "restart_done", "after": "pos=[647.3, 19.0, -493.45]", "ts": "2026-12-13T15:02:32.434"}

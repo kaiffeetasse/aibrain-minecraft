@@ -3811,3 +3811,25 @@ kein `/move` wenn schon in Reichweite, `stand_for` mit 0,4 Blöcken Sicherheitsa
 **Neu offen F-135 (P1):** `/move` meldet `arrived at (647.0, 19.0, -494.0)` (`path=0`), Server-Position ist aber `647.30/23.00/-493.05` — 4 Blöcke auseinander;
 ab y20 kommt der Schacht so nicht weiter. 226 Planzellen bleiben offen.
 **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; kein Portal-Obsidian, keine Rahmenzelle. Werkzeug-Budget ist kein Blocker mehr — der Mod-Pfad ist es.
+
+## 15:00–15:18 — F-135 gefixt: `/move` nimmt jetzt den Pfad, wenn das Ziel auf anderer Höhe liegt — Schacht y30 → y-19 (76 Zellen)
+
+**Warum dieser Punkt:** erster offener P1 war F-135; ohne ihn kommt der E1-Portal-Schacht (`642/-54/-492`) ab y20 nicht weiter.
+
+**Ursache (im Code gefunden, nicht geraten):** `ConnectorClient.steerWalk()` — der Pfad hinter `/move` — maß nur die **horizontale**
+Distanz und setzte bei `< 1.2` `arrived at <Ziel>`; die Y-Differenz kam im Code überhaupt nicht vor. Deshalb galt die Standzelle
+`647/19/-494` als „erreicht", während der Bot auf y23 stand. Gegenprobe vor dem Fix: `curl /goto 647 19 -494` lief echt hinunter
+(`[648.45,20,-493.70]`, nach 14 s `[647.30,19.00,-493.45]`, `arrived`) ⇒ der A*-Weg existiert, nur `/move` nutzte ihn nicht.
+
+**Fix (Jar md5 `ebc09beadae92b21eeced7387a859baa`, `./gradlew -p connector/mod build` ok, Deploy per `safe_restart.sh` im Idle,
+Position vor/nach `647.30/19.00/-493.45`):** Horizontale < 1,2 **und** Höhe > 1,2 ⇒ Ziel wird an den Planer übergeben
+(`goal = BlockPos`, `path = null`, Detail „Ziel auf anderer Hoehe … Pfad statt gerade") statt „arrived"; gleiche Ebene unverändert
+(der `/place`-Seitenschritt bleibt wie er war).
+
+**Belege (echte Welt, `:18799`, RCON `100.72.111.97:25575`):** `portal_dig.py --execute --budget 200` → **76 Zellen in 200 s**
+(vorher 16 in 120 s), `state/portal-dig.json` **16 → 92** Zellen; RCON „98 Luft, 144 fest, 0 Fluid". Luftprobe an sechs tiefen Zellen
+(`647/-5/-493`, `647/-9/-493`, `648/-11/-494`, `647/-13/-494`, `648/-18/-493`, `648/-19/-493`) → je *Test passed*. Serverchat gesendet.
+
+**Ehrlich offen:** 144 Planzellen bis `642/-54/-492` fehlen. Der zweite Lauf (`--budget 150`) brach korrekt ab: Werkzeug reicht für
+**137** Hiebe (2× Holz je 59 + Stein mit 19 Rest). Nächster Schritt: 1 Stamm → Holzspitzhacke (59 Hiebe; Planks/Sticks fehlen, Sticks 21 da).
+Kein Obsidian, keine Rahmenzelle, kein Portal; kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken. Laufzeit ~20 min.

@@ -2841,7 +2841,20 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		Vec3 delta = walkTarget.subtract(player.position());
 		double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
-		if (horizontal < 1.2) {
+		double vertical = Math.abs(delta.y);
+		if (horizontal < 1.2 && vertical > 1.2) {
+			// F-135: /move lief geradeaus und meldete "arrived", sobald nur die
+			// Horizontale stimmte — live stand der Bot 4 Bloecke ueber der
+			// Standzelle im Schacht (14:41) und der Schacht kam nicht weiter.
+			// Ziel auf anderer Ebene: der A*-Pfad kann Treppen/Absaetze, gerade
+			// Steuerung nicht. Also an den Planer uebergeben statt zu luegen.
+			releaseKeys(client);
+			BlockPos asGoal = BlockPos.containing(walkTarget.x, walkTarget.y, walkTarget.z);
+			walkTarget = null;
+			goal = asGoal;
+			path = null;
+			lastDetail = "move: Ziel auf anderer Hoehe (" + coords(asGoal) + ") — Pfad statt gerade";
+		} else if (horizontal < 1.2) {
 			releaseKeys(client);
 			lastDetail = "arrived at " + walkTarget;
 			walkTarget = null;
