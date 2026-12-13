@@ -142,18 +142,30 @@ def damage_of(hand: str) -> int | None:
 
 
 # Nutzungen je Werkzeug (Vanilla): Holz 59, Stein 131, Eisen 250.
-USE_LIMIT = {"wooden_pickaxe": 59, "stone_pickaxe": 131, "iron_pickaxe": 250}
+USE_LIMIT = {"wooden_pickaxe": 59, "stone_pickaxe": 131, "iron_pickaxe": 250,
+             "diamond_pickaxe": 1561}
+# F-133: Hiebe werden ueber ALLE Pickelklassen summiert (LEARNINGS 2026-12-13).
+# Reihenfolge = Hand-Wahl im Graben (beste zuerst), Budget nimmt alle.
+PICKAXES = ("minecraft:iron_pickaxe", "minecraft:diamond_pickaxe",
+            "minecraft:stone_pickaxe", "minecraft:wooden_pickaxe")
 
 INVENTORY_NONE = ("No entity was found", "That entity cannot be found", "Unknown or incomplete")
 
 
-def tool_plan(cells: int, items: list[dict], tool: str = "minecraft:stone_pickaxe") -> dict:
-    """Reicht das Werkzeug im Inventar fuer ``cells`` Zellen? (F-098)
+def tool_plan(cells: int, items: list[dict], tool: str = "minecraft:stone_pickaxe",
+              tools: list[str] | None = None) -> dict:
+    """Reicht das Werkzeug im Inventar fuer ``cells`` Zellen? (F-098, F-133)
 
     ``items`` ist ``nbt_inventory.parse_items(...)``. Gezaehlt werden **Hiebe**,
     nicht Stuecke: ein Steinpickel mit Schaden 120 hat noch 11. Das verhindert,
     dass ein Lauf mitten im Schacht ohne Hacke dasteht (F-058) — der Abbruch
     ist vorher eine Zahl, keine Ueberraschung.
+
+    F-133: gezaehlt werden **alle** Pickelklassen im Inventar (``tools``,
+    Default ``PICKAXES``), nicht nur die zum Craften vorgesehene Klasse —
+    zwei frische Holzpickel decken zusammen so viel wie ein Steinpickel und
+    sind damit Werkzeug, kein Fehlbestand. ``craft`` bezieht sich weiter auf
+    ``tool`` (die Klasse, die ``tool_prep`` herstellt).
     """
     name = tool.replace("minecraft:", "")
     limit = USE_LIMIT.get(name)
@@ -162,14 +174,35 @@ def tool_plan(cells: int, items: list[dict], tool: str = "minecraft:stone_pickax
         return {"tool": name, "needed": cells, "remaining": None, "enough": True,
                 "limit": None, "pieces": len(stock), "craft": 0,
                 "note": f"kein Nutzungs-Limit fuer {name} bekannt — Rechnung aus"}
-    remaining = sum(int(i.get("count") or 1) * max(0, limit - int(i.get("damage") or 0))
-                    for i in stock)
+    counted = list(tools or PICKAXES)
+    if tool not in counted:
+        counted.insert(0, tool)
+    breakdown: list[dict] = []
+    remaining = 0
+    for t in sorted(counted, key=lambda t: USE_LIMIT.get(t.replace("minecraft:", ""), 10 ** 6)):
+        lim = USE_LIMIT.get(t.replace("minecraft:", ""))
+        if lim is None:
+            continue
+        pieces = sum(int(i.get("count") or 1) for i in items if i.get("id") == t)
+        if not pieces:
+            continue
+        hits = sum(int(i.get("count") or 1) * max(0, lim - int(i.get("damage") or 0))
+                   for i in items if i.get("id") == t)
+        remaining += hits
+        breakdown.append({"tool": t.replace("minecraft:", ""), "pieces": pieces, "hits": hits})
     gap = max(0, cells - remaining)
     craft = -(-gap // limit) if gap else 0
     return {"tool": name, "needed": cells, "remaining": remaining,
             "enough": remaining >= cells, "limit": limit,
             "pieces": sum(int(i.get("count") or 1) for i in stock),
-            "craft": craft, "note": ""}
+            "total_pieces": sum(b["pieces"] for b in breakdown),
+            "breakdown": breakdown, "craft": craft, "note": ""}
+
+
+def tool_note(plan: dict) -> str:
+    """Einzeiler fuer Logs: „2× wooden_pickaxe (118) + 1× stone_pickaxe (131)\"."""
+    parts = [f"{b['pieces']}× {b['tool']} ({b['hits']})" for b in plan.get("breakdown") or []]
+    return " + ".join(parts) if parts else f"kein Pickel (0)"
 
 
 def inventory_items(raw: str) -> list[dict] | None:
