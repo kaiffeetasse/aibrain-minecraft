@@ -26,6 +26,15 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 5. **Nether-Navigation**: Lava als tödlich behandeln (schon geblockt), Brücken bauen.
 6. **End-Navigation**: Inseln, Void = Abbruch, keine Sprünge ins Leere.
 
+## Stand E1 (13.12. 15:18)
+- Feuerzeug steht: `flint_and_steel: 1` im Inventar (RCON 14:23).
+- Portal-Schacht: `portal_dig.py` hat **92 von 242** Planzellen gegraben (RCON 98 Luft), aktuell y-19
+  im 2 breiten Treppenschacht; Ziel-Standzelle `642/-54/-492`. `/move` klettert seit dem F-135-Fix
+  selbst die Treppe (A*-Übergabe bei Höhenunterschied).
+- Offen: Rest 144 Zellen (Werkzeug reicht für 137 → 1 Holzspitzhacke vorher), danach Obsidian-Rahmen.
+  Obsidian ist **nicht abbaubar** (nur Diamant/Netherit) und im 48er-Radius nicht vorhanden — der Rahmen
+  muss gegossen werden (F-043/F-050/F-051: Quellen-Zensus, Guss-Mechanik F-045/F-046 belegt).
+
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)
 2. E2–E3: Nether, Festung, Blaze, Endermen
