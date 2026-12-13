@@ -54,3 +54,5 @@
 {"type": "restart_done", "after": "nicht im Spiel", "ts": "2026-12-11T19:23:52.963"}
 {"type": "restart", "reason": "F-131 craft-status jar", "before": "inGame=True path=0 detail=closed menu CraftingMenu pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:25:52.096"}
 {"type": "restart_done", "after": "pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:26:19.444"}
+{"type": "restart", "reason": "F-131 Inventar-Beleg im Craft", "before": "inGame=True path=0 detail=closed menu CraftingMenu pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:32:19.037"}
+{"type": "restart_done", "after": "pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:32:46.638"}

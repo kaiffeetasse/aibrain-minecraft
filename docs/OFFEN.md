@@ -40,7 +40,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-131** (P1) **`/craft` meldet `ok:true, made:1`, ohne dass ein Stück entsteht: `onClientThread` gibt bei Timeout `{"error":"timeout"}` zurück (kein `ok:false`), und der Endpunkt antwortete dann mit dem Status des *vorigen* Crafts. Auch nach dem Reset-Fix bleibt ein zweiter Pfad: ein Craft mit offenem `CraftingMenu` zählt client-seitig `made:1`, während Zutaten und Inventar unverändert sind (Server sieht nichts).**
+- [ ] **F-132** (P1) **Jeder Craft mit `cobblestone` wird serverseitig verworfen: der Client füllt Grid und Ergebnis-Slot und zählt die Klicks, das Server-Inventar bleibt aber unverändert — der zweite Steinpickel ist so nicht herstellbar.**
+      Befund 13.12. 13:33–13:35 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, Tisch `675/64/-493` offen, `menuId` 1/2/3, `CraftingScreen`):
+      **negativ** (je `/use` + `/craft`, 3 echte Läufe): `stone_pickaxe count=1` → `placed:5`, `furnace count=1` → `placed:8`,
+      `stone_sword count=1` → `placed:3`, jedes Mal Antwort **`{"ok":false,…,"detail":"Server hat den Craft nicht verbucht — Inventar unveraendert (…), nichts gefertigt — raeume Grid/Cursor auf (Grid/Cursor geraeumt)"}`**;
+      RCON danach unverändert (`cobblestone 58+61+15`, `stick 19→17` nur durch den Holzpickel, `stone_pickaxe 1`, kein `furnace`/`stone_sword`).
+      **positiv im selben Menü:** `mangrove_planks` (1 `mangrove_log`) → **`{"ok":true,"made":1,"detail":"1x minecraft:mangrove_planks (Inventar +4 belegt)"}`**, RCON `mangrove_planks 4`;
+      `wooden_pickaxe` (3 Planks + 2 Sticks) → **`{"ok":true,"made":1,"detail":"1x minecraft:wooden_pickaxe (Inventar +1 belegt)"}`**, RCON `wooden_pickaxe` 3 (Planks 4→2, Stick 19→17).
+      ⇒ Klick-/Grid-Kette und 3×3 funktionieren; nur Rezepte mit **`cobblestone` als Zutat** scheitern. Erster Cobble-Quellslot ist `8` (58 Stück, Hotbar 0).
+      Vor dem Client-Neustart 13:25 lief derselbe Steinpickel-Craft noch durch (`cobblestone 137→134`, F-131).
+      **Auftrag:** (a) Grid während des Crafts per `/menu` mitschreiben (kommt Cobble in den Zellen an, was steht im Cursor?); (b) Gegenprobe mit anderem Cobble-Quellslot (`/hotbar`-Tausch) und mit `cobbled_deepslate`; (c) Server-Log (`docker logs aibrain-mc`, SSH `pils`) auf verworfene Container-Klicks prüfen; erst dann Fix.
+      **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert. Quelle: Nachtbau 13.12. 13:35.
+
+- [x] **F-131** (P1) **`/craft` meldet `ok:true, made:1`, ohne dass ein Stück entsteht: `onClientThread` gibt bei Timeout `{"error":"timeout"}` zurück (kein `ok:false`), und der Endpunkt antwortete dann mit dem Status des *vorigen* Crafts. Auch nach dem Reset-Fix bleibt ein zweiter Pfad: ein Craft mit offenem `CraftingMenu` zählt client-seitig `made:1`, während Zutaten und Inventar unverändert sind (Server sieht nichts).**
       Befund 13.12. 13:21–13:28 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, Identität `2e744f06…`):
       (1) `tool_prep.py --execute` craftet **1** Steinpickel (`stone_pickaxe 0 → 1 ok`), dann `2/2: FALSCHES ERGEBNIS, 1x etwas anderes gecraftet` → Abbruch;
       RCON danach **1** `stone_pickaxe`, `cobblestone 137 → 134`, `stick 21 → 19` ⇒ der zweite Craft hat **nichts** verbraucht und nichts erzeugt.
@@ -56,6 +68,20 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       oder der Mod liest nach `QUICK_MOVE` den Ergebnis-Slot erneut und meldet `ok:false`, wenn der Server den Klick verworfen hat; dazu ein Testfall „Menu offen, Server verwirft".
       **Ehrlich:** ein Steinpickel von zwei ist entstanden (Material 137→134), der zweite fehlt; kein Block gesetzt, kein `/give`/`/setblock`/`/fill`.
       Quelle: Nachtbau 13.12. 13:28.
+      **ERLEDIGT 13.12. 13:31–13:36 — `/craft` liefert `ok:true` nur noch bei belegtem Inventar-Zuwachs; der Fehlerfall ist live reproduziert und wird jetzt ehrlich gemeldet.**
+      **Fix (Mod, `ConnectorClient.java`):** neu `craftInventoryCount()` (Summe des Ergebnis-Items im Spieler-Inventar, Planks-Familie wie F-007);
+      der Bestand wird vor dem Craft gemerkt (`craftBaseline`). Nach dem `QUICK_MOVE` auf das Ergebnis zählt der Tick **nicht mehr** sofort
+      `craftMade++`, sondern wartet auf den Server-Sync (`craftPendingTake`, ~0,5 s + 2 Nachfass-Runden) und erhöht nur, wenn der Bestand steigt;
+      sonst `endCraft(… "Server hat den Craft nicht verbucht — Inventar unveraendert (<id> a -> b), nichts gefertigt")` ⇒ Antwort `ok:false`.
+      **Jar** `connector/mod/build/libs/aibrain-connector-0.1.0.jar` md5 **`4dbbaf9a83ead00ed0cfbb42e2f7a421`** = `connector/client/mods/`,
+      Restart über `safe_restart.sh` (Bot im Leerlauf, `path=0`).
+      **Belege (echte Welt, `:18799` / RCON `100.72.111.97:25575`, 13:33–13:35):** der F-131-Fall (Tisch `675/64/-493` offen, `menuId` 1/2/3, `CraftingScreen`) →
+      **`{"ok":false,"made":0,"placed":5,"detail":"Server hat den Craft nicht verbucht — Inventar unveraendert (minecraft:stone_pickaxe 1 -> 1), nichts gefertigt — raeume Grid/Cursor auf (Grid/Cursor geraeumt)"}`**
+      (vorher `ok:true, made:1`); **Positivkontrollen** `mangrove_planks` → **`ok:true, made:1, "Inventar +4 belegt"`** (RCON 4 Planks, Log weg)
+      und `wooden_pickaxe` → **`ok:true, made:1, "Inventar +1 belegt"`** (RCON 3 Holzpickel, Planks 4→2, Stick 19→17).
+      `./gradlew -p connector/mod build` **BUILD SUCCESSFUL**; volle Suite **Ran 375 tests … OK**, `ruff check --select F,E9 scripts/` sauber.
+      **Ehrlich:** der zweite Steinpickel fehlt weiterhin — nicht wegen der Meldung, sondern weil der Server Cobblestone-Rezepte verwirft
+      (jetzt **F-132**, mit denselben Messungen). Kein Block gesetzt, kein `/give`/`/setblock`/`/fill`.
 
 - [x] **F-130** (P0) **Der Peaceful-Fix aus F-125 war nur zur Laufzeit: `server.properties` stand weiter auf `difficulty=normal` — jeder Server-Neustart hätte die Welt wieder auf normal gestellt und den nächsten Creeper das Inventar kosten können.**
       Befund 13.12. 13:18 (Lesen im Container): `docker exec aibrain-mc grep ^difficulty /data/server.properties` → **`difficulty=normal`**,

@@ -3725,3 +3725,21 @@ Material dafür ist jetzt vollständig(er): Eimer + Feuerzeug liegen im Inventar
 Beleg: `/craft` ohne Tisch → `{"ok":false,"detail":"crafting_table_noetig"}`. **Offen bleibt:** mit offenem `CraftingMenu` meldet `/craft` `made:1`, während Server-Inventar
 und Drops unverändert sind (Client-Behauptung) → F-131 bleibt P1. Nebenbei `safe_restart.sh` um `closed*` erweitert (der Mod lässt nach `/use` „closed menu CraftingMenu" stehen,
 das galt fälschlich als „beschäftigt"). Zwei Steinpickel waren geplant, einer steht (RCON) — `portal_dig` braucht weiter einen zweiten.
+
+## 13:30–13:40 Lauf: F-131 geschlossen — `/craft` belegt den Erfolg jetzt am Inventar; neuer P1 F-132 (Cobblestone-Rezepte)
+Oberster offener P1 war F-131 (`/craft` meldet `made:1`, Server bucht nichts). Mod-Fix in `ConnectorClient.java`:
+neu `craftInventoryCount()` (Summe des Ergebnis-Items im Inventar, Planks-Familie wie F-007), Bestand **vor** dem Craft gemerkt,
+und nach dem `QUICK_MOVE` zählt der Tick erst, wenn der Bestand steigt (`craftPendingTake`, ~0,5 s + 2 Nachfass-Runden);
+sonst `ok:false, "Server hat den Craft nicht verbucht — Inventar unveraendert (<id> a -> b)"`.
+Jar md5 **`4dbbaf9a83ead00ed0cfbb42e2f7a421`** nach `connector/client/mods/`, `./gradlew -p connector/mod build` **BUILD SUCCESSFUL**,
+Restart über `safe_restart.sh` (Leerlauf, `path=0`).
+**Belege (echte Welt, `:18799` / RCON `100.72.111.97:25575`, 13:33–13:35):** der Fehlerfall ist live reproduziert — Tisch `675/64/-493`
+offen (`CraftingScreen`, `menuId` 1/2/3), `stone_pickaxe count=1` → **`{"ok":false,"made":0,"placed":5,"detail":"Server hat den Craft nicht verbucht —
+Inventar unveraendert (minecraft:stone_pickaxe 1 -> 1), nichts gefertigt — raeume Grid/Cursor auf (Grid/Cursor geraeumt)"}`** (vorher `ok:true, made:1`);
+**Positivkontrollen** `mangrove_planks` → **`ok:true, made:1, "Inventar +4 belegt"`** (RCON 4 Planks, `mangrove_log` weg) und
+`wooden_pickaxe` → **`ok:true, made:1, "Inventar +1 belegt"`** (RCON 3 Holzpickel, Planks 4→2, Stick 19→17).
+Dabei fiel **F-132 (P1, neu)** auf: **jeder** Craft mit `cobblestone` scheitert (`stone_sword placed:3`, `furnace placed:8`, `stone_pickaxe placed:5`)
+— Client-Ergebnis-Slot gefüllt, RCON-Inventar unverändert, Grid wird zurückgeräumt; Planks/Stick-Rezepte laufen im **selben** Menü durch.
+Der zweite Steinpickel fehlt also weiter (jetzt F-132, mit Auftrag: Grid per `/menu` mitschreiben, anderer Cobble-Quellslot, Server-Log prüfen).
+Suite **Ran 375 tests … OK**, `ruff check --select F,E9 scripts/` sauber; LEARNINGS-Regel ergänzt („Ergebnis-Slot ist Client-Behauptung, Inventar ist die Wahrheit").
+**Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (`cobblestone 58+61+15`, `stick 17`, `stone_pickaxe 1`).

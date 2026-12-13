@@ -182,6 +182,14 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static volatile int craftMade;
 	private static int craftWait;
 	private static volatile String craftDetail = "";
+	// F-131: craftMade war eine Client-Behauptung ("Ergebnis-Slot war nicht leer"),
+	// der Server konnte den Klick verworfen haben. Jetzt zaehlt nur, was im
+	// (server-synchronisierten) Inventar wirklich ankommt.
+	private static int craftBaseline;            // Bestand des Ergebnis-Items vor dem Craft
+	private static volatile String craftVerifyId = "";  // tatsaechlich entnommene ID
+	private static boolean craftPendingTake;     // QUICK_MOVE raus, Bestaetigung steht aus
+	private static int craftTakeWait;
+	private static int craftTakeRetry;
 	// --- Ofen (Container-Klicks auf AbstractFurnaceMenu: 0 Einsatz, 1 Brennstoff, 2 Ergebnis) ---
 	private static final java.util.Deque<int[]> smeltClicks = new java.util.ArrayDeque<>(); // {slot, button, input}
 	private static int openMenuId;            // F-039: serverseitig offenes Container-Menue
@@ -1509,6 +1517,12 @@ public final class ConnectorClient implements ClientModInitializer {
 		craftMade = 0;
 		craftPlaced = 0;
 		craftRecover = false;
+		craftPendingTake = false;
+		craftTakeWait = 0;
+		craftTakeRetry = 0;
+		craftVerifyId = item;
+		// F-131: Bestand vor dem Craft — nur ein Zuwachs hier gilt spaeter als Erfolg.
+		craftBaseline = craftInventoryCount(Minecraft.getInstance().player, item, item.endsWith(":planks"));
 		String result = queueCraft(item, count);
 		if (result.contains("\"ok\":false")) {
 			// F-039: auch ein abgelehnter Craft darf kein Menue offen lassen (sonst stirbt der naechste SWAP).
@@ -1661,6 +1675,20 @@ public final class ConnectorClient implements ClientModInitializer {
 		return "{\"ok\":true,\"placed\":" + placed + "}";
 	}
 
+	/** F-131: Bestand eines Items im Spieler-Inventar (server-synchronisiert) — die Wahrheit statt craftMade. */
+	private static int craftInventoryCount(LocalPlayer player, String id, boolean planksFamily) {
+		if (player == null) return 0;
+		int total = 0;
+		var inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			ItemStack stack = inventory.getItem(i);
+			if (stack.isEmpty()) continue;
+			String got = itemId(stack);
+			if (got.equals(id) || (planksFamily && got.endsWith("_planks"))) total += stack.getCount();
+		}
+		return total;
+	}
+
 	/** Execute one queued click per tick, then take the result. */
 	private static void tickCraft(Minecraft client, LocalPlayer player) {
 		if (!craftActive) return;
@@ -1679,6 +1707,43 @@ public final class ConnectorClient implements ClientModInitializer {
 			return;
 		}
 		if (craftWait-- > 0) return;
+
+		// F-131: die Entnahme ist erst bestaetigt, wenn der Bestand im Inventar steigt.
+		// Der Client rechnet den Ergebnis-Slot selbst; ein serverseitig verworfener
+		// QUICK_MOVE sah bisher wie ein Erfolg aus.
+		if (craftPendingTake) {
+			if (craftTakeWait-- > 0) return;
+			craftPendingTake = false;
+			boolean family = craftItem.endsWith(":planks");
+			String verify = craftVerifyId.isEmpty() ? craftItem : craftVerifyId;
+			int now = craftInventoryCount(player, verify, family);
+			if (now > craftBaseline + craftMade) {
+				craftMade++;
+				craftTakeRetry = 0;
+				craftDetail = craftMade + "/" + craftWanted + " gefertigt (Inventar +" + (now - craftBaseline) + " belegt)";
+				if (craftMade >= craftWanted) {
+					endCraft(player, craftMade + "x " + craftItem + " (Inventar +" + (now - craftBaseline) + " belegt)");
+					return;
+				}
+				String more = queueCraft(craftItem, craftWanted - craftMade);
+				if (more.contains("\"ok\":false")) {
+					endCraft(player, more);
+					return;
+				}
+				craftWait = 4;
+				return;
+			}
+			if (craftTakeRetry < 2) {
+				// Server-Sync kann einen Tick spaeter kommen — zweimal nachfassen.
+				craftTakeRetry++;
+				craftPendingTake = true;
+				craftTakeWait = 10;
+				return;
+			}
+			endCraft(player, "Server hat den Craft nicht verbucht — Inventar unveraendert (" + verify
+				+ " " + craftBaseline + " -> " + now + "), nichts gefertigt");
+			return;
+		}
 
 		// F-114: das Menue ist leer (Grid + Cursor) — jetzt erst schliessen.
 		if (craftRecover) {
@@ -1699,18 +1764,16 @@ public final class ConnectorClient implements ClientModInitializer {
 				endCraft(player, "falsches Ergebnis " + got + " statt " + craftItem + " — nicht entnommen");
 				return;
 			}
-			client.gameMode.handleContainerInput(player.containerMenu.containerId, 0, 0, ContainerInput.QUICK_MOVE, player);
-			craftMade++;
-			craftWait = 4;
-			craftDetail = craftMade + "/" + craftWanted + " gefertigt";
-			if (craftMade >= craftWanted) {
-				endCraft(player, craftMade + "x " + craftItem);
-			} else {
-				String more = queueCraft(craftItem, craftWanted - craftMade);
-				if (more.contains("\"ok\":false")) {
-					endCraft(player, more);
-				}
+			if (craftMade == 0) {
+				// F-131: Bestand der tatsaechlich gelieferten ID (Holzarten-Familie, F-007).
+				craftVerifyId = got;
+				craftBaseline = craftInventoryCount(player, got, genericPlanks);
 			}
+			client.gameMode.handleContainerInput(player.containerMenu.containerId, 0, 0, ContainerInput.QUICK_MOVE, player);
+			craftPendingTake = true;
+			craftTakeWait = 10;   // ~0,5 s auf den Server-Sync warten
+			craftWait = 4;
+			craftDetail = "entnehme " + got;
 			return;
 		}
 		// Nothing in the result slot: the server has not caught up, or ingredients are missing.
@@ -1865,6 +1928,9 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static void endCraft(LocalPlayer player, String detail) {
 		craftDetail = detail;
 		craftRecover = false;
+		craftPendingTake = false;
+		craftTakeWait = 0;
+		craftTakeRetry = 0;
 		// F-114: erst Grid und Cursor leeren, dann schliessen. Vorher wurde sofort
 		// geschlossen — lagen dort Zutaten (Abbruch, zweiter Craft), waren sie weg.
 		if (player != null && planCraftRecovery(player)) {

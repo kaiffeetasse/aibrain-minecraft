@@ -339,8 +339,11 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > `crafting_table 1`, 137 `cobblestone`, 21 `stick` (RCON-Inventar, Identität `2e744f06…`, siehe `state/identity.json`).
 > Es fehlt nur noch das Graben/Gießen selbst: `tool_prep.py --execute` (Steinpickel) → `portal_dig.py --execute` →
 > `pour_test.py --dry-run` → `--execute`. Kein Obsidian im Raster (Morgenbericht 06:05), kein Portal.
-> **Stand 13:26:** `tool_prep.py --execute` hat **1** von 2 Steinpickeln gecraftet (`0 → 1 ok`), der zweite scheitert an **F-131**
-> (Client meldet Erfolg, Server bucht nichts). Vor `portal_dig --execute` fehlt also **ein** Steinpickel oder ein F-131-Fix.
+> **Stand 13:36:** **F-131 ist erledigt** (Jar md5 `4dbbaf9a…`): `/craft` meldet `ok:true` nur noch bei belegtem Inventar-Zuwachs und
+> der Fehlerfall ist live reproduziert (`stone_pickaxe` → `ok:false, "Server hat den Craft nicht verbucht"`); Kontrollen
+> `mangrove_planks` +4 und `wooden_pickaxe` +1 liefen mit `"Inventar +N belegt"` durch. Damit steht weiter **1** von 2 Steinpickeln:
+> der zweite scheitert an **F-132** (Server verwirft jeden Craft mit `cobblestone`; Planks/Stick-Rezepte gehen). Vor `portal_dig --execute` fehlt also
+> ein Steinpickel oder der F-132-Fix.
 
 > **Vor dem ersten `/mine` (F-058, 12.12. 01:58):** das einzige Werkzeug ist `wooden_pickaxe` mit **Schaden 57/59**,
 > also 2 Nutzungen. Material für Ersatz liegt bereit (78 `cobblestone`, 6 `stick`, `crafting_table` im Inventar):

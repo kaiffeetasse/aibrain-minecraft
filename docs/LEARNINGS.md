@@ -3,6 +3,16 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-13 · Der Ergebnis-Slot ist eine Client-Behauptung, das Inventar ist die Wahrheit
+
+- **Erkenntnis:** `/craft stone_pickaxe` bei offenem `CraftingScreen` füllte client-seitig Grid und Ergebnis-Slot (`made:1`), während
+  RCON-Inventar und Drops unverändert blieben (F-131). Mit Bestandsprüfung meldet derselbe Aufruf `ok:false, "Server hat den Craft
+  nicht verbucht — Inventar unveraendert"`, während `mangrove_planks` (+4) und `wooden_pickaxe` (+1) im selben Menü `ok:true,
+  "Inventar +N belegt"` liefern. Rezepte mit `cobblestone` scheitern weiterhin komplett (F-132), Planks/Stick-Rezepte nicht.
+- **Regel:** Craft-Erfolg nur über den Inventar-Bestand belegen (Mod: Bestand vor/nach; Skript: RCON `data get entity … Inventory`),
+  nie über den Ergebnis-Slot; Zutaten in Grid/Cursor sind für `data get entity` unsichtbar, also vor „nichts passiert" das Grid per
+  `/menu` lesen. Und: `ok:true` eines Endpunkts, der einen Klick einreiht, ist keine Weltänderung.
+
 ## 2026-12-13 · Die Produktionswelt stand auf `normal` — ein Creeper löscht Werkzeug und Material in einem Hieb
 
 - **Erkenntnis:** `difficulty` auf `mc.kai.gg` war **Normal** (der Peaceful-Fix vom 13.12. 01:49 galt nur dem *Dev*-Compose).
