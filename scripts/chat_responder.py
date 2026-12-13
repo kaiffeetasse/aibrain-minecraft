@@ -13,6 +13,7 @@ import os
 import re
 import signal
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -20,6 +21,11 @@ import urllib.request
 BASE = os.environ.get("CONNECTOR_URL", "http://127.0.0.1:18799")
 STATE = "/tmp/chat_responder_state.json"
 NAME = os.environ.get("BOT_NAME", "SuperAnii").lower()
+# Nur diese Spieler duerfen per Chat Auftraege geben (Komma-Liste).
+ADMINS = {n.strip().lower() for n in os.environ.get("CHAT_ADMINS", "karottenbunker").split(",") if n.strip()}
+MATERIALS = {"sand": "minecraft:sand", "stein": "minecraft:stone", "stone": "minecraft:stone",
+             "holz": "minecraft:oak_log", "log": "minecraft:oak_log", "erde": "minecraft:dirt",
+             "dirt": "minecraft:dirt", "kies": "minecraft:gravel", "gravel": "minecraft:gravel"}
 RUN = True
 
 
@@ -109,6 +115,64 @@ REPLIES = {
 }
 
 
+def run_task(text: str, sender: str) -> None:
+    """Deterministischer Auftrag aus dem Chat: kein LLM, feste Muster."""
+    low = text.lower()
+    match = re.search(r"\b(?:hole|mine|grab|sammle)\s+(\d+)\s+([a-zäöü]+)", low)
+    if match:
+        count, material = int(match.group(1)), match.group(2)
+        candidates = []
+        block = MATERIALS.get(material)
+        if material in ("holz", "log", "wood"):
+            # Nach Menge sortieren: die Holzart mit den meisten Zielen zuerst.
+            scored = []
+            for candidate in ("minecraft:oak_log", "minecraft:jungle_log", "minecraft:birch_log",
+                              "minecraft:spruce_log", "minecraft:acacia_log", "minecraft:dark_oak_log"):
+                found = call("/scan", block=candidate, radius=32, limit=1)
+                if found.get("pos"):
+                    scored.append((int(found.get("count") or 0), candidate))
+            candidates = [c for _, c in sorted(scored, reverse=True)]
+        elif block:
+            candidates.append(block)
+        if not candidates:
+            call("/chat", text=f"{material} kenne ich noch nicht.")
+            return
+
+        call("/chat", text=f"Okay {sender}, ich hole {count} {material}.")
+        best = 0
+        for block in candidates:
+            start = call("/inventory").get("items", {}).get(block, 0)
+            started = call("/job", block=block, count=count, radius=32)
+            if not started.get("ok"):
+                continue
+            end = time.time() + 120
+            while time.time() < end:
+                status = call("/job/status")
+                if not status.get("active"):
+                    break
+                time.sleep(2)
+            if status.get("active"):
+                call("/stop")
+            gained = call("/inventory").get("items", {}).get(block, 0) - start
+            best = max(best, gained)
+            if gained >= count:
+                call("/chat", text=f"Fertig: {gained}/{count} {material}.")
+                return
+        call("/chat", text=f"Nur {best}/{count} {material}: hier ist kaum erreichbares Gelände.")
+
+    match = re.match(r"^sag\s+(.+)$", text, re.IGNORECASE)
+    if match:
+        call("/chat", text=match.group(1)[:220])
+        return
+
+    if low.strip() in ("stopp", "stop", "halt"):
+        call("/stop")
+        call("/chat", text="Gestoppt.")
+        return
+
+    call("/chat", text="Das kann ich noch nicht. Ich kann: 'hole N sand|stein|holz|kies', 'sag ...', 'stopp', 'status'.")
+
+
 def handle(entry: dict) -> None:
     sender = str(entry.get("from", ""))
     if not sender or sender.lower() == NAME:
@@ -117,6 +181,11 @@ def handle(entry: dict) -> None:
     if not text:
         return
     low = text.lower()
+    # Freigabe: Admin-Spieler duerfen Auftraege geben (nur sie).
+    if sender.lower() in ADMINS and re.search(r"^\s*(hole|mine|grab|sammle|sag|stopp|stop|halt)\b", low):
+        print(f"[task] {sender}: {text[:60]!r}", flush=True)
+        threading.Thread(target=run_task, args=(text, sender), daemon=True).start()
+        return
     addressed = NAME in low
     question = "?" in text or any(w in low for w in ("warum", "wieso", "was ", "wie ", "wo ", "wer ", "wann "))
     intent = classify(text)

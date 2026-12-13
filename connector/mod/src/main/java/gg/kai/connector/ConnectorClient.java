@@ -796,7 +796,13 @@ public final class ConnectorClient implements ClientModInitializer {
 				// A trunk is chopped from its base — the block whose neighbour has a real
 				// standing spot. Mid-trunk logs at foot level hang 8+ blocks up the stem and
 				// are unreachable (F-105: 158 targets in a birch forest, all skipped).
-				if (!trunkBase(client, pos) && standSpot(terrain, pos) == null) continue;
+				// Dschungel: ringsum Blaetter, kein Standplatz. Erreichbar ist ein Stamm,
+				// wenn IRGENDEINE Seite frei ist und er auf Spielerhoehe liegt.
+				int feetY = player.blockPosition().getY();
+				boolean sideFree = terrain.passable(pos.north()) || terrain.passable(pos.south())
+					|| terrain.passable(pos.east()) || terrain.passable(pos.west()) || terrain.passable(pos.above());
+				boolean reachableHeight = pos.getY() >= feetY - 1 && pos.getY() <= feetY + 3;
+				if (standSpot(terrain, pos) == null && !(sideFree && reachableHeight)) continue;
 			} else {
 				// A block buried on all sides cannot be reached without digging a tunnel;
 				// a real player takes the exposed ones first (in a shaft: the walls).
@@ -1040,6 +1046,10 @@ public final class ConnectorClient implements ClientModInitializer {
 			jobTicks = 0;
 			jobPathFails = 0;
 			jobTarget = pickNextTarget(client, player);
+			if (jobSkipped > 15 && jobMined == 0) {
+				finishJob(false, "Gelaende ungeeignet: 15 Ziele ohne Abbau");
+				return;
+			}
 			if (jobTarget == null) {
 				jobEnding = true;
 				if (!jobMinedSpots.isEmpty()) {
