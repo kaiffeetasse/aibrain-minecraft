@@ -2391,3 +2391,12 @@ Zweiter, echter Fund dabei: `/place` prüfte das Hand-Item erst im Tick, **nach*
 
 ## 2026-12-13 · Ein Werkzeug ohne Ziel-Flag misst den falschen Server — und ohne Gate läuft es blind weiter
 `BASE = "http://127.0.0.1:18799"` war in 17 Bau-Skripten fest verdrahtet; ein Dev-Lauf auf `:18800` fragte still die Produktion (oder einen toten Port) und meldete „kein Holz gefunden" bei 883 Stämmen (F-103). Regel: jedes Skript, das die Mod-API anspricht, baut seine URL aus **einem** Ziel (`--port` → `AIBRAIN_PORT` → Default, `scripts/connector_target.py`) und ruft **vor** der ersten Aktion `require_client()` auf — ohne `inGame` **Exit 3** mit Port und Fehlerdetail, statt mit `pos=[0,64,0]` weiterzurechnen.
+
+## 2026-12-13 · Ein aufgeräumtes Inventar ist kein Skriptfehler — erst den Serverlog fragen
+`toolchain --pickaxe` meldete „kein Holz gefunden\", `/inventory` war `{}` und `/job` brach mit „Leben zu niedrig\" ab; der Serverlog hatte die Antwort: `SuperAnii was slain by Zombie` (4× in 3 h), weil der Dev-Server auf `DIFFICULTY: normal` lief — jeder Tod löschte den Fortschritt (F-109). Regel: bei „Inventar leer / Werkzeug weg / Job bricht ohne Fehler ab\" **zuerst** `docker logs aibrain-mc | grep -i "slain\|died"` und `difficulty` per RCON prüfen, bevor Skripte angefasst werden — und ein Dev-Testbett wird beim Start auf `peaceful` gesetzt, sonst ist jede mehrstündige Kette wertlos.
+
+## 2026-12-13 · RCON-Passwörter: Prod-Secrets sind kein Dev-Default
+`scripts/rcon.py` zieht `AIBRAIN_MC_RCON_PASSWORD` aus `~/.secrets/aibrain-mc.env` (Produktion), der Dev-Container liest `AIBRAIN_RCON_PASSWORD` aus dem Repo-`.env`; jedes Dev-Kommando antwortete `RCON authentication failed`, was wie ein toter Server aussieht (F-110). Regel: „authentication failed\" ≠ „Server down\" — Port per `docker port`, Passwort per `--password` aus dem Ziel-`.env` prüfen und erst dann den Dienst untersuchen.
+
+## 2026-12-13 · `/job` findet keinen Stein, den `/scan` tausendfach sieht
+`/scan?block=minecraft:stone` zählte 36528 Blöcke, `/job?block=minecraft:stone` antwortete „kein minecraft:stone in 10 Bloecken\"; die Zielauswahl verwirft jeden Block ohne **Standplatz** (in der Felswand steht über dem Stein Stein) (F-111). Regel: bei „nicht gefunden\" von `/job` immer `/scan` gegenprüfen — findet `/scan` den Block, ist es die Standplatz-Regel, nicht die Welt.

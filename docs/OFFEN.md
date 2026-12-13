@@ -40,6 +40,34 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-109** (P0, Dev-Testbett) **Der Dev-Server lief auf `difficulty normal`: Zombies und Skelette haben den Bot in 3 h viermal getötet — jedes Mal Inventar weg. Der Holzpickel aus dem 01:00-Lauf war beim 01:45-Lauf nicht mehr da (`/inventory` = `{}`), `/job` brach mit „Leben zu niedrig" ab, und `/scan`-Fundstellen nützten nichts, weil der Bot vorher starb.**
+      Befund 13.12. 01:47 (echte Läufe): Serverlog `docker logs aibrain-mc --since 3h` → **`[00:05:24] SuperAnii was slain by Zombie`,
+      [00:44:05] … by Zombie, [00:47:01] … was shot by Skeleton, [00:47:26] … slain by Zombie**; `/state` = `pos:[4.50,82.00,4.50], detail:"respawned"`,
+      `/inventory` = `{}`, `/job/status` = `state:"failed", mined:1, have:0, detail:"abgebrochen: Leben zu niedrig", lastError:"kein Standplatz an -22,73,-37"`.
+      Ursache: `docker-compose.yml` setzte `DIFFICULTY: normal` (Regel des Nachtbaus: peaceful).
+      **Fix 01:49:** `DIFFICULTY: peaceful` im Compose-File, `docker compose up -d mc` (Recreate, Welt bleibt in `docker/mc-data`), 51 s bis `RCON running`.
+      **Belege (echte Läufe 01:50–01:53):** RCON `difficulty` → **`The difficulty is Peaceful`**; `execute if entity @e[type=minecraft:zombie]` →
+      **Test failed**, `@e[type=minecraft:skeleton]` → **Test failed** (alle feindlichen Mobs despawned, vorher 4 Kills); danach lief die
+      Werkzeugkette wieder: `toolchain.py --stone 3 --port 18800` → 4× Planks, Sticks, **`wooden_pickaxe 0 → 1`**, Tisch real gesetzt
+      (`execute if block -33 72 -32 minecraft:crafting_table` → **Test passed**), RCON-Inventar **`wooden_pickaxe` (damage 1)**.
+      **Ehrlich:** die vier Tode haben den Fortschritt des 01:00-Laufs (Holzpickel, Tisch bei −17/72/−13) **endgültig gelöscht** — Verlust,
+      nicht reparierbar; neu aufgebaut ist bisher nur die Holzstufe. Produktionswelt unberührt (F-048). Quelle: Nachtbau 13.12. 01:53.
+
+- [ ] **F-110** (P1) **`scripts/rcon.py` nimmt als Passwort-Default das Secrets-File `~/.secrets/aibrain-mc.env` (`AIBRAIN_MC_RCON_PASSWORD`, Produktion) — der Dev-Server liest `AIBRAIN_RCON_PASSWORD` aus dem Repo-`.env`. Jedes Dev-RCON-Kommando scheitert damit mit `RCON authentication failed`, was wie „Server down" aussieht; zusätzlich war der laufende Container noch mit einem älteren Passwort gestartet (md5 `ae815ddc…` ≠ `.env` `1bbb0c83…`).**
+      Befund 13.12. 01:48–01:51: `python3 scripts/rcon.py --host 127.0.0.1 --port 25576 "difficulty"` → **`RCON error: RCON authentication failed`**
+      (dreimal, auch nach `env -u AIBRAIN_MC_*`), obwohl `RCON running on 0.0.0.0:25575` im Log stand.
+      **Workaround (belegt):** `--password "$AIBRAIN_RCON_PASSWORD"` aus dem Repo-`.env` → **`The difficulty is Peaceful`**, `list` → „1 of a max of 20 … SuperAnii".
+      Nach dem Recreate ist das Container-Passwort = `.env` (md5 gleich), der Default-Pfad bleibt aber falsch. **Offen:** `rcon.py` soll bei `127.0.0.1`/Dev-Port
+      das Repo-`.env` lesen oder ein `--dev`-Flag bekommen; bis dahin jedes Dev-Kommando mit `--password`. Quelle: Nachtbau 13.12. 01:51.
+
+- [ ] **F-111** (P1) **Unter Tage gibt es keinen Weg zum Stein: `/job?block=minecraft:stone` antwortet „kein minecraft:stone in 10 Bloecken", obwohl `/scan` 36528 Stein im 48er-Radius zählt — die Zielauswahl verwirft jeden Steinblock ohne Standplatz (in einer Felswand ist über dem Stein Stein). `toolchain.dig_shaft` blieb nach 1 Block auf `y 72 -> 72` stehen (unter den Füßen Luft, Bot fällt nicht).**
+      Befund 13.12. 01:52 (echte Läufe, Dev-Stack): Spieler `-33.51/72/−31`, `/scan?block=minecraft:stone&radius=48` → **`count:36528, y:[64,80]`,
+      pos:[[-34,68,-32],…]**; RCON `execute if block -34 68 -32 minecraft:stone` → **Test passed** (4 Blöcke unter dem Spieler);
+      `GET /job?block=minecraft:stone&count=3&radius=10` → **`{"ok":false,"detail":"kein minecraft:stone in 10 Bloecken"}`**,
+      `/job/status` `skipped:2, lastError:"kein Standplatz an -32,74,-30"`; `toolchain --stone 3` → **`[shaft] 1 Blöcke tief, y 72 -> 72`, `Stein: 0 -> 0`**.
+      Folge: `tool_prep.py --execute` (3 `cobblestone` für einen Steinpickel, F-099) ist weiterhin nicht live erreichbar. **Offen:** Graben als eigene Fähigkeit
+      (Schacht/Labyrinth mit Standplatz-Suche *unter* Tage oder `/mine` in Reichweite ohne Standplatz-Zwang). Quelle: Nachtbau 13.12. 01:53.
+
 - [x] **F-108** (P1) **`/place` setzte eine Zelle tiefer, wenn unter dem Ziel eine Lücke war: der Fallback in `supportHit()` visierte die *ersetzbare* Zelle unter dem Ziel an — Vanilla ersetzt die Klickzelle selbst, also landete der Block in y−1 (Antwort `ok:false`, Block trotzdem in der Welt).**
       Befund 13.12. 01:34 (vor dem Fix, echter Lauf, Dev-Stack, Client `:18800`, RCON `:25576`, Spieler `-33.3/75.0/−16.4`,
       Hand `birch_planks`): Ziel `-37/75/−16` (y74 = `air`, y73 = `grass_block`) →

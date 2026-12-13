@@ -32,7 +32,7 @@ services:
       ENABLE_RCON: "TRUE"
       RCON_PASSWORD: ${AIBRAIN_RCON_PASSWORD:?set AIBRAIN_RCON_PASSWORD in .env}
       MODE: survival
-      DIFFICULTY: normal
+      DIFFICULTY: peaceful   # F-109: normal = Zombies/Skelette toeten den Bot, Inventar weg
       MOTD: AIBrain dev server
       SPAWN_PROTECTION: "0"
       # passed through to the mod (AIBrainConfig reads these)

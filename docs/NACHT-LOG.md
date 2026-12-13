@@ -3374,3 +3374,27 @@ Suite **Ran 348 tests … OK**, `ruff check --select F,E9` sauber.
 Das Gate prüft nur `/state.inGame`, nicht Welt/Reichweite; vier Skripte ohne argparse kennen nur die Env-Variable.
 Offen bleiben F-048, F-104 (nur Dev-Jar), F-099 (`tool_prep --execute`), F-098/F-096/F-095 (Graben), F-092/F-088 (Guss),
 F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-014/F-009/F-010.
+
+## 13.12. 01:45–02:00 — F-109 zu: der Dev-Server stand auf `normal`, der Bot wurde viermal getötet
+
+**Ist-Zustand:** Prod-Dienst `aibrain-client.service` **failed** (F-048, Microsoft-Token = Mensch), `:18799` → `000`.
+Dev-Stack lief: Container `aibrain-mc` healthy, Client `:18800` → `inGame:true`, aber `pos:[4.50,82.00,4.50], detail:"respawned"`
+und `/inventory` = **`{}`** — der Holzpickel aus dem 01:00-Lauf war weg.
+
+**Ursache (echter Lauf, Serverlog):** `docker logs aibrain-mc --since 3h` →
+**`SuperAnii was slain by Zombie` (00:05, 00:44, 00:47), `was shot by Skeleton` (00:47)**; `DIFFICULTY` im Compose war **`normal`**.
+`/job/status` sagte es indirekt: `state:"failed", mined:1, have:0, detail:"abgebrochen: Leben zu niedrig"`.
+**Fix:** `DIFFICULTY: peaceful` + `docker compose up -d mc` (Welt in `docker/mc-data` bleibt, 51 s bis `RCON running on 0.0.0.0:25575`).
+**Belege:** RCON `difficulty` → **`The difficulty is Peaceful`**; `execute if entity @e[type=minecraft:zombie]` und `… skeleton]` → **Test failed (despawned)**.
+Danach `toolchain.py --stone 3 --port 18800`: 4× `birch_planks`, `stick 0→4`, `crafting_table 0→1`, Tisch **real** gesetzt
+(`execute if block -33 72 -32 minecraft:crafting_table` → **Test passed**), `wooden_pickaxe 0→1`, RCON-Inventar **`wooden_pickaxe` (damage 1)**.
+`/job` hat dabei 3 `dark_oak_log` gemint (`mined:3, have:3`).
+
+**Nebenbefunde, sofort eingetragen:** **F-110** (P1) — `rcon.py` nimmt das **Prod**-Secrets-File als Passwort, jedes Dev-Kommando
+antwortet `RCON authentication failed` (Workaround `--password` aus Repo-`.env`, belegt). **F-111** (P1) — unter Tage kein Weg zum Stein:
+`/scan` 36528 Stein, `/job?block=minecraft:stone&radius=10` → „kein minecraft:stone in 10 Bloecken\" (`skipped:2, lastError:"kein Standplatz an -32,74,-30"`),
+`dig_shaft` bleibt nach 1 Block auf `y 72 -> 72` stehen ⇒ `tool_prep.py --execute` (F-099) bleibt unerreichbar.
+
+**Ehrlich:** Die vier Tode haben den Fortschritt des 01:00-Laufs **gelöscht** (Holzpickel, Tisch bei −17/72/−13) — nicht rekonstruierbar.
+Neu steht nur die Holzstufe + ein Tisch bei −33/72/−32. Kein Stein, kein `cobblestone`, kein Steinpickel; F-099s letzter offener Teil bleibt offen.
+Die **echte** Welt ist unberührt (F-048 hängt am Menschen). Client und Dev-Container laufen weiter.
