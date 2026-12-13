@@ -1,0 +1,179 @@
+{
+ "total": 242,
+ "air": 0,
+ "todo": 242,
+ "fluids": [],
+ "support_violations": [],
+ "tool_plan": {
+  "tool": "stone_pickaxe",
+  "needed": 242,
+  "remaining": 193,
+  "enough": false,
+  "limit": 131,
+  "pieces": 2,
+  "craft": 1,
+  "note": ""
+ },
+ "first": [
+  {
+   "cell": [
+    648,
+    29,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    30,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    28,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    29,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    647,
+    27,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    647,
+    28,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    647,
+    26,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    647,
+    27,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    25,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    26,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    24,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    25,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    647,
+    23,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    647,
+    24,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    647,
+    22,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    647,
+    23,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    21,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    22,
+    -493
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    20,
+    -494
+   ],
+   "stand": null
+  },
+  {
+   "cell": [
+    648,
+    21,
+    -494
+   ],
+   "stand": null
+  }
+ ]
+}

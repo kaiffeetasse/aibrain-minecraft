@@ -175,13 +175,49 @@ def count_planks() -> int:
     return sum(count(plank) for plank in PLANK_BLOCKS)
 
 
+def near_enough(spot, limit: float = 3.4) -> bool:
+    """Steht der Spieler nah genug, um den Tisch zu benutzen? (F-121)"""
+    pos = (state() or {}).get("pos") or [0.0, 64.0, 0.0]
+    dx = pos[0] - (spot[0] + 0.5)
+    dy = pos[1] - float(spot[1])
+    dz = pos[2] - (spot[2] + 0.5)
+    return (dx * dx + dy * dy + dz * dz) ** 0.5 <= limit
+
+
+def approach(spot, budget: float = 20.0) -> bool:
+    """Läuft an eine Zelle neben `spot` heran (F-121).
+
+    `/scan` (Radius 8) findet Tische, die ausserhalb der Arm-Reichweite liegen;
+    `/use` tut dann nichts und `/craft` antwortet `crafting_table_noetig`.
+    `/goto`-`ok` heisst nur "Ziel gesetzt" — deshalb wird die Position geprueft.
+    """
+    if near_enough(spot):
+        return True
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        cell = [spot[0] + dx, spot[1], spot[2] + dz]
+        call("/goto", x=cell[0], y=cell[1], z=cell[2])
+        deadline = time.time() + budget
+        while time.time() < deadline:
+            time.sleep(0.6)
+            st = state() or {}
+            if st.get("path") in (0, None) and near_enough(spot):
+                return True
+            if st.get("detail", "").startswith(("no path", "stopped short")):
+                break
+    return near_enough(spot)
+
+
 def open_table(spot, tries: int = 6) -> bool:
     """Öffnet den Tisch per `/use` und wartet, bis das Crafting-Menü wirklich offen ist (F-117)."""
+    if not approach(spot):
+        print(f"[table] komme nicht an den Tisch {spot} heran — /use waere zu weit weg", flush=True)
     for _ in range(tries):
         call("/use", x=spot[0], y=spot[1], z=spot[2])
         time.sleep(0.5)
         if (call("/state") or {}).get("screen") == "CraftingScreen":
             return True
+        if not approach(spot):
+            break
     print("[table] CraftingScreen kam nicht — /craft wuerde 'crafting_table_noetig' sagen", flush=True)
     return False
 

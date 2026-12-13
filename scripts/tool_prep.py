@@ -217,7 +217,11 @@ def main() -> int:
         print(f"  {piece}/{plan['craft']}: {args.tool} {before} → {now} "
               f"({'ok' if ok and now > before else 'FEHL'})")
         if now <= before:
-            print("ABBRUCH: Craft gemeldet, Inventar zaehlt nicht hoch (Desync, F-015).")
+            # F-121: nicht jede Null ist ein Desync — wenn der Craft schon mit
+            # `crafting_table_noetig`/`fehlt: …` abgelehnt wurde, ist das die Ursache.
+            detail = (toolchain.call("/craft/status") or {}).get("detail", "?")
+            print(f"ABBRUCH: kein Stueck entstanden (craft-status: {detail}) — bei "
+                  "'crafting_table_noetig' ist der Tisch nicht offen (F-121), sonst Desync (F-015).")
             return 6
         before = now
         made += 1

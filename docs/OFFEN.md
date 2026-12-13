@@ -40,6 +40,34 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-121** (P1) **Ein Tisch im `/scan`-Radius 8 ist nicht erreichbar: `ensure_table()` behandelte jeden Fundort als „offenen Tisch", `open_table()` schickte `/use` aus ~6 Blöcken Entfernung, der `CraftingScreen` kam nie — und `tool_prep.py` deutete die 0 als „Desync (F-015)".**
+      Befund 13.12. 06:35 (echter Lauf, Dev-Stack `:18800` / RCON `127.0.0.1:25576`, Bot nach dem Schacht-Ausstieg bei `-28/72/-29`,
+      Tisch von F-099 noch bei `-33/72/-32`): `python3 scripts/tool_prep.py --execute --host 127.0.0.1 --port 18800` →
+      `[table] nutze vorhandenen Tisch bei -33,72,-32` → **2× `[table] CraftingScreen kam nicht`** → `[craft] minecraft:stone_pickaxe: crafting_table_noetig`
+      → `1/1: 2 → 2 (FEHL)` → **„ABBRUCH: Craft gemeldet, Inventar zaehlt nicht hoch (Desync, F-015)"**. Die Reichweite war das Problem (Arm ~4,2 Blöcke,
+      Fundradius 8), nicht der Server: der Fehlschlag wurde als Desync *fehldiagnostiziert*.
+      **Fix 06:35:** `toolchain.near_enough(spot, 3.4)` + `toolchain.approach(spot)` (läuft eine Zelle neben den Tisch, prüft die Position, weil
+      `/goto`-`ok` nur „Ziel gesetzt" heißt); `open_table()` ruft `approach()` vor dem ersten `/use` und nach jedem Fehlversuch. `tool_prep.py` nennt jetzt
+      den echten Grund (`/craft/status`-`detail`) statt pauschal „Desync".
+      **Belege (echter Lauf 13.12. 06:35, derselbe Befehl):** `[table] nutze vorhandenen Tisch bei -33,72,-32` (ohne Warnzeile = Anlauf ok) →
+      `[craft] minecraft:stone_pickaxe: **2 -> 3**` → `1/1: 2 → 3 (ok)` → **„FERTIG: 1× stone_pickaxe gecraftet, 3 Stueck = 290 Hiebe fuer 242 Zellen (reicht)"**;
+      RCON `data get entity SuperAnii Inventory` → **3× `stone_pickaxe`** (Slots 7/34 + neu), `cobblestone` 105 → 102. Suite **Ran 355 tests … OK**, `ruff check --select F,E9 scripts/` sauber.
+      **Ehrlich:** Dev-Welt (`:25566`), echte Welt unberührt (F-048); der `approach`-Fehlpfad (Tisch wirklich unerreichbar) ist nur Code, er trat nicht auf.
+      Quelle: Nachtbau 13.12. 06:35.
+
+- [x] **F-120** (P1) **`portal_dig.py` und `pour_test.py` waren die letzten zwei Verbraucher der F-110/F-115-Klasse: sie bauten ihr RCON-Ziel aus drei `env()`-Aufrufen — ein `--host` gab es nicht, ein Dev-Lauf wäre mit Port 25575 + Prod-Passwort in „RCON authentication failed" gelaufen.**
+      Befund 13.12. 06:33 (Code-Lesen, dann echter Lauf): `grep -rn "rcon.env(" scripts/*.py` → genau diese zwei Dateien; der Versuch
+      `python3 scripts/portal_dig.py --dry-run --host 127.0.0.1` scheiterte an **`error: unrecognized arguments: --host`**, der eingebaute
+      `_run()` las `rcon.env("AIBRAIN_MC_RCON_HOST")`/`…PORT`/`…PASSWORD` (also Port 25575 aus dem Secrets-File, obwohl der Dev-Server 25576 nutzt).
+      **Fix 06:34:** neu `_rcon_session(host)` in beiden Skripten (Ziel **einmal** über `rcon.target(host)`), neues Argument `--host`, je ein Test
+      `test_session_runs_the_command_on_the_resolved_target`.
+      **Belege (echte Läufe 13.12. 06:36, Dev-Stack):** `python3 scripts/portal_dig.py --dry-run --host 127.0.0.1` → „Plan: 242 Grabzellen …,
+      RCON: 0 Luft, 242 fest, 0 Fluid", **„Werkzeug: 2× stone_pickaxe = 193 Hiebe fuer 242 Zellen — reicht NICHT, 1 Ersatz vorher craften (F-058)"**
+      (d. h. das Inventar wurde wirklich gelesen), Exit 0 in **0,86 s**; `grep -rn "rcon.env(" scripts/*.py` → **nur noch `test_rcon.py`** (Testsubjekt),
+      kein Produktions-Verbraucher; `test_portal_dig` Ran 27 OK, `test_pour_test` Ran 11 OK, volle Suite **Ran 355 … OK**, `ruff check --select F,E9` sauber.
+      **Ehrlich:** Werkzeug-Fix, kein Block gesetzt; die `--execute`-Zweige beider Skripte bleiben ungetestet (F-096/F-092).
+      Quelle: Nachtbau 13.12. 06:36.
+
 - [ ] **F-116** (P2) **Die dritte Fackel im Haus fehlt: der Innenraum hat nur 2 Lichtquellen statt 3 — und die „Ostwand-Fackel" ist eine stehende Fackel, keine Wandfackel wie dokumentiert.**
       Befund 13.12. 06:05 (Morgenbericht, RCON ohne Client, echte Welt `100.72.111.97:25575`):
       `execute if block 675 64 -492 minecraft:wall_torch` → **Test failed**, `block_probe.py --at 675,64,-492` → **`air`**.
@@ -189,7 +217,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       aus dem 30-Block-Schacht fehlt weiterhin (F-113); (c) der `/job`-Pfad selbst verwirft vergrabene Ziele noch (F-112) — erreichbar ist Stein jetzt über den Schacht.
       Quelle: Nachtbau 13.12. 05:35.
 
-- [ ] **F-113** (P2) **Ein Schacht hat keinen Ausstieg, und ein `tp` „nach oben" in die eigene Säule ist ein Sturz: der Bot fiel 31 Blöcke, starb, das Inventar war einen Moment leer und kam erst durch den tp auf den Absturzpunkt zurück.**
+- [x] **F-113** (P2) **Ein Schacht hat keinen Ausstieg, und ein `tp` „nach oben" in die eigene Säule ist ein Sturz: der Bot fiel 31 Blöcke, starb, das Inventar war einen Moment leer und kam erst durch den tp auf den Absturzpunkt zurück.**
       Befund 13.12. 05:25 (echter Lauf, Dev-Stack): nach dem Schacht (`-33.5/41/−31.5`) sollte `tp SuperAnii -33.5 72 -31.5` zur Oberfläche bringen — die Zelle liegt
       aber genau über der offenen Säule. Serverlog: **„Player SuperAnii standing on air - force-sending blocks below"**, **„SuperAnii fell from a high place"**;
       `/state` danach `detail:"respawned"`, `pos:[-5.5,77,5.5]`, RCON-Inventar **`[]`**; `gamerule keep_inventory` → **false** (Items wurden also gedroppt).
@@ -208,6 +236,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       die nächste Stufe hätte keinen Auflageblock ⇒ `climb_out.py` stoppt mit `FAILED`, statt den Bot in die Höhle fallen zu lassen. health 20, kein Tod, **kein `tp`**.
       **Rest:** letzte 7 Blöcke nach Osten (+x, dort fest) oder Brücke über die Höhle; Dev-Stack (`:25566`, RCON `:25576`), echte Welt unberührt (F-048).
       Quelle: Nachtbau 13.12. 06:24.
+      **13.12. 06:32–06:34 — Ausstieg FERTIG und in beide Richtungen begangen (kein `tp`):**
+      6 Stufen `-55/64 → -49/70` + 3 Stufen `-49/70 → -45/73` (`scripts/climb_out.py --dx 1 --steps 6|3 --port 18800`), Bot steht danach
+      bei `-44.65/73.00/-30.09`, `onGround:true`, **health 20**, offener Himmel darüber.
+      **RCON-Belege:** `execute if block -49 70 -31 minecraft:air` → *Test passed*, `-45 74 -30 air` → *passed*, `-45 85 -30 air` → *passed*,
+      `-45 72 -30 air` → **Test failed** (Auflage vorhanden, keine schwebende Treppe).
+      **Begehbarkeit beide Richtungen (echte Läufe):** `/goto -34/41/-31` von der Oberfläche → `pos [-33.30,41.00,-31.50]`, `detail:"arrived at BlockPos{x=-34, y=41, z=-31}"`, health 20;
+      danach `/goto -45/73/-30` vom Schachtgrund → `pos [-44.51,73.00,-29.91]`, `onGround:true`, `detail:"arrived at BlockPos{x=-45, y=73, z=-30}"`.
+      ⇒ **32 Blöcke Ausstieg aus dem F-111-Schacht, ohne Admin-`tp`, ohne Fallschaden.** Nebenbei 105 `cobblestone` im Inventar (Drops aufgesammelt).
+      Ehrlich: Dev-Welt; die echte Welt hat diesen Schacht nicht (dort F-048/F-113 bleibt als *Klasse* erledigt, als Welt-Ort nicht nötig).
+      Quelle: Nachtbau 13.12. 06:34.
 
 
 - [ ] **F-112** (P2) **`/job` verwirft weiterhin jeden voll vergrabenen Block: die Regel `isExposed()` lässt nur Ziele mit freier Nachbarzelle durch, also findet der Job im Fels nichts — der Schacht (F-111) umgeht das, ersetzt es aber nicht.**
@@ -490,7 +528,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Quelle: Nachtbau 13.12. 06:04.
 
 
-- [ ] **F-098** (P1) **Der Grab-Ausführer `portal_dig.py` kannte keinen Werkzeug-Vorrat: er stoppte erst, *nachdem* der Pickel bei Schaden ≥120 angekommen war — für die 239 Zellen braucht es aber ≥262 Hiebe (2 frische Steinpickel), sonst steht der Bot mitten im Schacht ohne Hacke (F-058).**
+- [x] **F-098** (P1) **Der Grab-Ausführer `portal_dig.py` kannte keinen Werkzeug-Vorrat: er stoppte erst, *nachdem* der Pickel bei Schaden ≥120 angekommen war — für die 239 Zellen braucht es aber ≥262 Hiebe (2 frische Steinpickel), sonst steht der Bot mitten im Schacht ohne Hacke (F-058).**
       Befund 12.12. 22:31 (Code-Lesen, Client aus — F-048): `mine_cell` prüft vor jedem `/mine` das Hand-Item,
       die Lauf-Schleife bricht erst bei `damage >= args.max_switch_damage` (Default 120) ab; **vor** dem ersten
       Hieb rechnete niemand Hiebe gegen Zellen. Mit 131 Nutzungen je `stone_pickaxe` sind 239 Zellen
@@ -518,6 +556,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Raster x672…684 / y62…68 / z−496…−484: **0 `nether_portal`**. Die y28-Quelle `650/28/−493` ist jetzt **`obsidian`**
       (verbraucht durch den F-046-Test 11.12. 19:38) ⇒ für den Rahmen zählt nur der tiefe See. Kein Block gesetzt.
       Quelle: Morgenbericht 13.12. 06:05.
+      **13.12. 06:36 — der letzte offene Teil (Inventar-Lesepfad live) ist belegt:** `python3 scripts/portal_dig.py --dry-run --host 127.0.0.1`
+      (Dev-Stack `:25576`, Spieler online) liest das echte Inventar per `data get entity SuperAnii Inventory` und rechnet
+      **„Werkzeug: 2× stone_pickaxe = 193 Hiebe fuer 242 Zellen — reicht NICHT, 1 Ersatz vorher craften (F-058)"**, Exit 0 in 0,86 s
+      (`state/portal-dig-preflight-2026-12-13-0636.json`). Damit sind `count` **und** `damage` je Eintrag live gelesen (vorher nur Fakes);
+      der Offline-Zweig (`items is None`) bleibt der dokumentierte Fall „Spieler nicht auf dem Server".
+      Nach dem Ersatz-Craft (F-121) steht das Werkzeug: `tool_prep.py --execute --host 127.0.0.1 --port 18800` → **3× `stone_pickaxe` = 290 Hiebe ≥ 242 Zellen**.
+      **Ehrlich:** Werkzeug-/Messpfad; `portal_dig.py --execute` selbst ist weiterhin nicht gelaufen (F-096), kein Grabblock gesetzt.
+      Quelle: Nachtbau 13.12. 06:36.
 
 - [x] **F-097** (P0) **Der Device-Code-Wächter aus F-048 war nur eine *transiente* Unit (`systemd-run`, `Restart=no`, Datei in `/run/user/1000/systemd/transient/`): ein Absturz, ein Reboot oder ein Aufräumen von `/run/user` beendete die Code-Rotation still — dann läge am Morgen ein abgelaufener Code in `state/login-code.json`, und der Mensch hätte nichts zu bestätigen.**
       Befund 12.12. 22:17 (live, Client aus — F-048): `systemctl --user show -p FragmentPath -p Restart mclogin-watch`

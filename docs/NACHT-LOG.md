@@ -3555,3 +3555,27 @@ carvt **24 Stufen** (Log `state/climb-0618.log`), RCON-Stichprobe `air` → *Tes
 **F-119 (neu, P2):** Register hat doppelte IDs (`F-116`/`F-117` je zweimal) — Umnummerierung offen.
 
 Tests: `scripts/check.sh --quick` → `[check] OK`. Echte Welt unberührt; offen bleiben F-048 (Mensch/Device-Code), F-113-Rest, F-112, F-104-Prod-Gegenprobe.
+
+## 13.12. 06:30–06:40 · Schacht-Ausstieg fertig, Tisch-Anlauf gefixt, Werkzeug für den Portal-Grabplan komplett
+
+**Ist-Zustand 06:31:** Prod-Client `aibrain-client.service` weiter **failed** (Exit 3, Token abgelaufen, kein `refresh_token` — F-048, Mensch/Device-Code nötig;
+`mclogin-watch` läuft `active`, Code rotiert, zuletzt `GAGTJJ9U`). Dev-Stack `aibrain-mc` healthy; der Dev-Client des 06:16-Laufs lief noch
+(`/state` `inGame:true, pos [-55.80,64,-31.50]`, RCON `127.0.0.1:25576` „1 of a max of 20 … SuperAnii") — dieselbe Position, an der F-113 gestern abbrach.
+
+**F-113 (P2) Ausstieg aus dem F-111-Schacht: FERTIG, kein `tp`.** `climb_out.py --dx 1 --steps 6` (y64→70) + `--steps 3` (y70→73);
+Bot steht bei **-44.65/73/-30**, `onGround:true`, health 20, Himmel darüber (`-45 85 -30 air` *passed*, `-45 72 -30 air` *failed* = Auflage).
+Begehbarkeit beide Richtungen: `/goto -34/41/-31` von oben → `arrived`, `pos [-33.30,41,-31.50]`; zurück `/goto -45/73/-30` → `arrived`, `onGround:true`. Health 20 durchweg.
+
+**F-120 (neu, P1) + F-121 (neu, P1):** zwei echte Fehler in der Werkzeug-Kette gefunden und live belegt gefixt.
+(a) `portal_dig.py`/`pour_test.py` holten ihr RCON-Ziel aus drei `env()`-Aufrufen (F-110/F-115-Klasse, letzte Verbraucher) — jetzt `_rcon_session(host)` über `rcon.target()`, `--host` neu;
+`grep -rn "rcon.env(" scripts/*.py` → nur noch `test_rcon.py`.
+(b) `ensure_table()` nahm einen Tisch aus dem 8er-`/scan` als „offen", `/use` lief aus ~6 Blöcken ins Leere, `tool_prep` nannte das „Desync";
+jetzt `near_enough`/`approach` (anlaufen + Position prüfen) und der echte `/craft/status`-Grund in der Abbruchzeile.
+
+**Belege (echte Läufe):** `portal_dig.py --dry-run --host 127.0.0.1` → 242 Zellen, „RCON: 0 Luft, 242 fest, 0 Fluid",
+„**Werkzeug: 2× stone_pickaxe = 193 Hiebe … reicht NICHT**", Exit 0 (0,86 s, `state/portal-dig-preflight-2026-12-13-0636.json`) ⇒ **F-098 letzter offener Punkt (Inventar live lesen) ist belegt**;
+danach `tool_prep.py --execute --host 127.0.0.1 --port 18800` → `[craft] stone_pickaxe: 2 -> 3`, „**FERTIG: 1× … 3 Stueck = 290 Hiebe fuer 242 Zellen (reicht)**", Exit 0,
+RCON-Inventar **3× `stone_pickaxe`**, `cobblestone` 105→102. Suite **Ran 355 … OK**, `ruff check --select F,E9 scripts/` sauber.
+
+**Offen (unverändert):** F-048/F-063 (Bett) brauchen den Menschen (Device-Code), F-096 (`portal_dig --execute` im Spiel), F-088/F-092/F-095 (Guss-Kette, echte Welt),
+F-098-Executor, F-112 (`/job` vergrabene Ziele), F-104 (Prod-Gegenprobe), F-116 (dritte Fackel), F-119 (doppelte IDs). Echte Welt unberührt, kein Block dort gesetzt.

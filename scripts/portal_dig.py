@@ -233,6 +233,24 @@ def save_progress(path: str, data: dict) -> None:
     os.replace(tmp, path)
 
 
+def _rcon_session(host: str | None = None):
+    """RCON-Ziel EINMAL ueber `rcon.target` aufloesen (F-120, Klasse F-110/F-115).
+
+    Vorher baute dieser Aufrufer das Ziel aus drei `env()`-Aufrufen; ein
+    Dev-Lauf (`--host 127.0.0.1`) bekam damit Port 25575 + Prod-Passwort und
+    starb an "RCON authentication failed".
+    """
+    import rcon
+
+    target_host, target_port, target_password = rcon.target(host or None)
+
+    class _Session:
+        command = staticmethod(lambda cmd: rcon.run(target_host, target_port, target_password, cmd))
+        close = staticmethod(lambda: None)
+
+    return _Session()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Grabplan Portal-Portal abarbeiten (F-095)")
     ap.add_argument("--dry-run", action="store_true", help="nur RCON: Ist-Zustand + Reihenfolge")
@@ -241,6 +259,7 @@ def main() -> int:
     ap.add_argument("--budget", type=int, default=420, help="Sekunden fuer --execute (Default 420)")
     ap.add_argument("--max-switch-damage", type=int, default=120,
                     help="ab diesem Schaden stoppen (Ersatz-Werkzeug noetig)")
+    ap.add_argument("--host", default="", help="RCON-Host (leer = rcon.target-Default, F-110)")
     ap.add_argument("--port", type=int, default=18799)
     ap.add_argument("--json", default="")
     args = ap.parse_args()
@@ -248,21 +267,12 @@ def main() -> int:
         ap.error("--dry-run oder --execute")
 
     import portal_access
-    import rcon
 
     plan = portal_access.plan()
     order = load_order(plan)
     viol = support_violations(order, plan["supports"])
 
-    def _run(cmd: str) -> str:
-        return rcon.run(rcon.env("AIBRAIN_MC_RCON_HOST"), int(rcon.env("AIBRAIN_MC_RCON_PORT")),
-                        rcon.env("AIBRAIN_MC_RCON_PASSWORD"), cmd)
-
-    class _Session:
-        command = staticmethod(_run)
-        close = staticmethod(lambda: None)
-
-    session = _Session()
+    session = _rcon_session(args.host)
     prog = load_progress(PROGRESS)
     try:
         print(f"Plan: {len(order)} Grabzellen, {plan['support_count']} Auflagen, "

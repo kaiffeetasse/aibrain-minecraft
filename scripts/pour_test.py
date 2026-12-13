@@ -95,29 +95,34 @@ def preflight(session) -> list[dict]:
     return checks
 
 
+def _rcon_session(host: str | None = None):
+    """RCON-Ziel EINMAL ueber `rcon.target` aufloesen (F-120, Klasse F-110/F-115)."""
+    import rcon
+
+    target_host, target_port, target_password = rcon.target(host or None)
+
+    class _Session:
+        command = staticmethod(lambda cmd: rcon.run(target_host, target_port, target_password, cmd))
+        close = staticmethod(lambda: None)
+
+    return _Session()
+
+
 def main() -> int:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description="Ein-Zellen-Guss testen (F-092/F-095)")
     ap.add_argument("--dry-run", action="store_true", help="nur RCON-Prüfungen (kein Client)")
     ap.add_argument("--execute", action="store_true", help="echter Lauf über die Mod-API")
     ap.add_argument("--source", default="", help="Füllquelle x,y,z (Default: nächste der 14)")
+    ap.add_argument("--host", default="", help="RCON-Host (leer = rcon.target-Default, F-110)")
     ap.add_argument("--port", type=int, default=18799)
     ap.add_argument("--json", default="")
     args = ap.parse_args()
     if not (args.dry_run or args.execute):
         ap.error("--dry-run oder --execute")
 
-    import rcon
     import portal_site
 
-    def _run(command: str) -> str:
-        return rcon.run(rcon.env("AIBRAIN_MC_RCON_HOST"), int(rcon.env("AIBRAIN_MC_RCON_PORT")),
-                        rcon.env("AIBRAIN_MC_RCON_PASSWORD"), command)
-
-    class _Session:
-        command = staticmethod(_run)
-        close = staticmethod(lambda: None)
-
-    session = _Session()
+    session = _rcon_session(args.host)
     src = tuple(int(v) for v in args.source.split(",")) if args.source else None
     if src is None:
         pool = sorted(portal_site.load_sources("state/lava-pour-plan-14-2026-12-12.json"),

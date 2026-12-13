@@ -103,3 +103,19 @@ class RunLiveTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RconSessionTest(unittest.TestCase):
+    def test_session_runs_the_command_on_the_resolved_target(self):
+        """F-120: das Ziel kommt aus rcon.target, nicht aus drei env()-Aufrufen."""
+        import rcon
+        from unittest import mock
+
+        def fake_target(*_a, **_k):
+            return ("127.0.0.1", 25576, "devpw")
+
+        with mock.patch.object(rcon, "target", fake_target), \
+                mock.patch.object(rcon, "run", side_effect=lambda *a: f"ran {a}"):
+            session = pour_test._rcon_session("127.0.0.1")
+            out = session.command("list")
+        self.assertEqual(out, "ran ('127.0.0.1', 25576, 'devpw', 'list')")
