@@ -116,6 +116,8 @@ REPLIES = {
 
 
 HOUSE = (677, 66, -491)  # Tuermitte des Hauses, aus BAUKASTEN
+DOORS = ("minecraft:jungle_door", "minecraft:oak_door", "minecraft:spruce_door",
+         "minecraft:birch_door", "minecraft:acacia_door", "minecraft:dark_oak_door")
 
 
 def walk_to(target: tuple[int, int, int], timeout: float = 90) -> bool:
@@ -136,6 +138,19 @@ def walk_to(target: tuple[int, int, int], timeout: float = 90) -> bool:
             call("/move", x=int(here[0] + dx / dist * leg), y=int(here[1]), z=int(here[2] + dz / dist * leg))
             time.sleep(2)
     return False
+
+
+def use_door(text: str) -> None:
+    """Tuer oeffnen/schliessen: naechste Tuer suchen und rechtsklicken."""
+    for door in DOORS:
+        found = call("/scan", block=door, radius=12, limit=1)
+        pos = (found.get("pos") or [None])[0]
+        if pos:
+            used = call("/use", x=pos[0], y=pos[1], z=pos[2])
+            verb = "geschlossen" if any(w in text.lower() for w in ("schließ", "zu", "close")) else "geöffnet"
+            call("/chat", text=(f"Tür {verb}." if used.get("ok") else "Ich komme nicht an die Tür heran."))
+            return
+    call("/chat", text="Ich sehe hier keine Tür in der Nähe.")
 
 
 def run_come(text: str, sender: str) -> None:
@@ -200,6 +215,10 @@ def run_task(text: str, sender: str) -> None:
                 return
         call("/chat", text=f"Nur {best}/{count} {material}: hier ist kaum erreichbares Gelände.")
 
+    if re.search(r"(tür|tuer|door)", low):
+        use_door(text)
+        return
+
     if re.search(r"\b(komm|folge|her)\b", low):
         run_come(text, sender)
         return
@@ -225,14 +244,22 @@ def handle(entry: dict) -> None:
     if not text:
         return
     low = text.lower()
-    # Freigabe: Admin-Spieler duerfen Auftraege geben (nur sie).
-    if sender.lower() in ADMINS and re.search(r"^\s*(hole|mine|grab|sammle|sag|stopp|stop|halt)\b", low):
+    # Freigabe: Admin-Spieler duerfen Auftraege geben (nur sie). Alles, was wie
+    # ein Befehl aussieht, laeuft in einem Thread, damit der Poll weiterlaeuft.
+    is_admin = sender.lower() in ADMINS
+    command = re.match(r"\s*(hole|mine|grab|sammle|sag|stopp|stop|halt|komm|folge|her|schlie|oeffn|öffn|mach|zu)\b", low)
+    door = re.search(r"(tür|tuer|door)", low)
+    if is_admin and (command or door):
         print(f"[task] {sender}: {text[:60]!r}", flush=True)
         threading.Thread(target=run_task, args=(text, sender), daemon=True).start()
         return
     addressed = NAME in low
     question = "?" in text or any(w in low for w in ("warum", "wieso", "was ", "wie ", "wo ", "wer ", "wann "))
     intent = classify(text)
+    if sender.lower() in ADMINS and intent == "unknown" and not question:
+        # Admin schreibt etwas Unbekanntes: nicht schweigen, sondern sagen, was geht.
+        call("/chat", text="Das habe ich nicht verstanden. Ich kann: 'hole N holz|stein|sand', 'komm her', 'schließ die tür', 'sag ...', 'stopp'.")
+        return
     # Auf Ansprache ODER jede Frage antworten - Schweigen wirkt wie "kaputt".
     if not addressed and not question and intent in ("unknown",):
         return
