@@ -3,6 +3,25 @@
 Jede Zeile ist aus einem echten Lauf belegt (RCON-Prüfung oder Log), keine Vermutung.
 Der Stunden-Cronjob ergänzt diese Datei.
 
+## 2026-12-13 · Ein Schacht ist keine Säule: die 0,6-Box steht an Blockgrenzen auf bis zu vier Zellen
+
+- **Erkenntnis:** `block_pos()` (= `floor`) nennt **eine** Säule; der Bot stand bei `x −33,51 / z −31,05` mit seiner Box aber auf zwei
+  Säulen (`z −32` und `z −31`). Wer nur die floor-Säule gräbt, lässt ihn auf der Nachbarsäule stehen: „Block weg, aber ich stehe weiter
+  auf y 71" — 20 Proben über 5 s zeigten keine Bewegung, obwohl unter der floor-Säule Luft war (F-111). Der alte Lauf meldete deshalb
+  „1 Block tief, y 72 -> 72" und zählte `dug += 1` ohne Beleg.
+- **Regel:** Vor jedem „ich grabe unter mir" **alle** Zellen unter der Box prüfen (`support_cells`: `floor(p−0,3)`/`floor(p+0,3)` je
+  Achse ⇒ bis 2×2), alle festen abbauen und danach **warten, bis `y` wirklich gefallen ist**. Ein Fortschrittszähler ohne gemessene
+  y-Änderung ist eine Lüge — lieber mit einer Zeile abbrechen als 30 Blöcke „graben", die keine sind.
+
+## 2026-12-13 · Ein `tp` „nach oben" in die eigene Schacht-Säule ist ein Sturz, kein Ausstieg
+
+- **Erkenntnis:** nach dem Schacht (Fuß y41) sollte `tp SuperAnii -33.5 72 -31.5` den Bot an die Oberfläche bringen — die Zielzelle
+  liegt genau über der offenen Säule. Serverlog: „standing on air - force-sending blocks below", „SuperAnii fell from a high place";
+  `keep_inventory` = **false**, das Inventar war danach leer und kam erst zurück, als der tp auf den Absturzpunkt (Fuß y41, Granit
+  bei y40) die Drops einsammelte (F-113). Kein Schaden, aber reines Glück.
+- **Regel:** Vor jedem Infrastruktur-`tp` die **Zielsäule** prüfen (`y−1` fest **und** `y`, `y+1` Luft) und nie über einem offenen
+  Schacht landen; wer aus einem Schacht heraus will, baut Treppe/Leiter — `tp` über die eigene Grube ist ein Todesfall mit Aufräumarbeit.
+
 ## 2026-12-12 · Ein Secrets-Fix in `main()` erreicht die Skripte nicht, die `env()` als Default nutzen
 
 - **Erkenntnis:** `rcon.load_secrets()` lief nur in `rcon.main()`; `block_probe.py`/`bauabnahme.py` setzen ihre

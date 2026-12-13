@@ -3417,3 +3417,31 @@ liest 2×2×2 ohne `--password`. Tests **Ran 352 … OK**, `ruff --select F,E9` 
 **Offen:** F-111 (unter Tage kein Weg zum Stein ⇒ kein `cobblestone` ⇒ kein Steinpickel; `tool_prep` unerreichbar),
 F-104 (Jar nur im Dev), F-099/F-098/F-096/F-095 (Graben), F-092/F-088 (Guss), F-063/F-064 (Bett), F-048 (Mensch).
 **Kein Block gesetzt** in diesem Lauf; die echte Welt ist unberührt.
+
+## 13.12. 05:15–05:40 — F-111 zu: der Schacht gräbt jetzt wirklich (Blockgrenze statt Säule)
+
+**Ist-Zustand:** Produktions-Client `aibrain-client.service` **failed** (F-048, Microsoft-Token = Mensch), `:18799` → `000`.
+Dev-Stack lief: `aibrain-mc` healthy, Client `:18800` → `inGame:true`, `pos:[-33.51,72,-31.05]`, Inventar `wooden_pickaxe` (damage 1)
++ 3 `dark_oak_log` + 3 `birch_planks`, **0 `cobblestone`**.
+
+**Ursache F-111 (belegt):** der Bot steht bei `x −33,51 / z −31,05` mit seiner 0,6-Box auf **zwei** Säulen (`z −32` und `z −31`);
+`block_pos()` (= floor) nannte nur `−34/−32`. Der alte `dig_shaft` grub deshalb die Nachbarsäule, der Bot blieb auf der anderen stehen
+(„Block weg, aber ich stehe weiter auf y 71"), `dug += 1` zählte ohne Beleg, und der Haltepfad nutzte `/hold` — das sieht nur Hotbar 0..8,
+der Pickel lag in Slot 6.
+
+**Fix (`scripts/toolchain.py`, Commit unten):** `support_cells()` (bis 2×2 Zellen unter der Box, alle festen werden abgebaut),
+`equip_tool()` (`/hotbar` + RCON `SelectedItem`, nicht `/hold`), jede Zelle per `passable` belegt **und** auf die y-Änderung gewartet;
+sonst bricht der Lauf mit einer Zeile ab („ich falle nicht", „liess sich nicht brechen").
+
+**Belege (echter Lauf 05:22–05:25):** `AIBRAIN_RCON_HOST=127.0.0.1 python3 scripts/toolchain.py --stone 3 --port 18800`
+→ `[shaft] 30 Blöcke tief, y 71 -> 41`; RCON `execute if block -34 <y> -32 minecraft:air` → **Test passed für y 41/45/50/60/65/70**,
+Fußzelle `-34 40 -32 air` → **Test failed** (Granit darunter); RCON-Inventar danach **`cobblestone: 37`, `diorite: 14`, `granite: 2`**
+(vorher 0 Bruchstein) ⇒ das Material für den Steinpickel (F-099) liegt im Inventar.
+
+**Ehrlich:** (a) die Holzspitzhacke ist beim Graben **zerbrochen** — der Steinpickel ist der nächste Schritt, und dafür fehlt im Schacht
+noch ein freier Platz für den Tisch (die Nachbarzelle `-33/41/-31` ist Granit); (b) der **Ausstieg** aus dem 30-Block-Schacht fehlt
+(F-113) — der Versuch, per `tp` nach oben zu kommen, zielte in die offene Säule: Sturz aus 31 Blöcken, Tod, `keep_inventory=false`,
+Inventar einen Moment leer; erst der `tp` auf den Absturzpunkt sammelte die Drops wieder ein (gleiche Stückzahlen). (c) der `/job`-Pfad
+selbst verwirft vergrabene Ziele weiter (**F-112**, neu) — Stein erreichbar ist er jetzt über den Schacht.
+**Kein Block in der echten Welt gesetzt**, die echte Welt ist unberührt (F-048). Client und Dev-Container laufen weiter,
+Bot steht am Schachtboden `-33.5/41/−31.5`.

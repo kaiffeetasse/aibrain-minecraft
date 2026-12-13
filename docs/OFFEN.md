@@ -72,13 +72,40 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Prozess-Env schlägt Datei), volle Suite **Ran 352 … OK**, `ruff check --select F,E9 scripts/` sauber.
       **Ehrlich:** nur Werkzeug; kein Block gesetzt, die echte Welt bleibt F-048. Quelle: Nachtbau 13.12. 05:15.
 
-- [ ] **F-111** (P1) **Unter Tage gibt es keinen Weg zum Stein: `/job?block=minecraft:stone` antwortet „kein minecraft:stone in 10 Bloecken", obwohl `/scan` 36528 Stein im 48er-Radius zählt — die Zielauswahl verwirft jeden Steinblock ohne Standplatz (in einer Felswand ist über dem Stein Stein). `toolchain.dig_shaft` blieb nach 1 Block auf `y 72 -> 72` stehen (unter den Füßen Luft, Bot fällt nicht).**
+- [x] **F-111** (P1) **Unter Tage gibt es keinen Weg zum Stein: `/job?block=minecraft:stone` antwortet „kein minecraft:stone in 10 Bloecken", obwohl `/scan` 36528 Stein im 48er-Radius zählt — die Zielauswahl verwirft jeden Steinblock ohne Standplatz (in einer Felswand ist über dem Stein Stein). `toolchain.dig_shaft` blieb nach 1 Block auf `y 72 -> 72` stehen (unter den Füßen Luft, Bot fällt nicht).**
       Befund 13.12. 01:52 (echte Läufe, Dev-Stack): Spieler `-33.51/72/−31`, `/scan?block=minecraft:stone&radius=48` → **`count:36528, y:[64,80]`,
       pos:[[-34,68,-32],…]**; RCON `execute if block -34 68 -32 minecraft:stone` → **Test passed** (4 Blöcke unter dem Spieler);
       `GET /job?block=minecraft:stone&count=3&radius=10` → **`{"ok":false,"detail":"kein minecraft:stone in 10 Bloecken"}`**,
       `/job/status` `skipped:2, lastError:"kein Standplatz an -32,74,-30"`; `toolchain --stone 3` → **`[shaft] 1 Blöcke tief, y 72 -> 72`, `Stein: 0 -> 0`**.
       Folge: `tool_prep.py --execute` (3 `cobblestone` für einen Steinpickel, F-099) ist weiterhin nicht live erreichbar. **Offen:** Graben als eigene Fähigkeit
       (Schacht/Labyrinth mit Standplatz-Suche *unter* Tage oder `/mine` in Reichweite ohne Standplatz-Zwang). Quelle: Nachtbau 13.12. 01:53.
+      **Erledigt 13.12. 05:20–05:35 — die Ursache war eine Blockgrenze, nicht das Graben: der Bot steht mit seiner 0,6-Box auf bis zu vier Säulen,
+      `block_pos()` (= floor) nennt aber nur eine. Der alte `dig_shaft` grub deshalb die falsche Säule, `dug += 1` zählte ohne Beleg, und der Haltepfad
+      nutzte `/hold` (sieht nur Hotbar 0..8, Pickel lag in Slot 6).**
+      Fix in `scripts/toolchain.py`: neu `support_cells()` (floor(p−0,3)/floor(p+0,3) je Achse ⇒ bis 2×2 Zellen, alle festen werden abgebaut),
+      neu `equip_tool()` (`/hotbar` + RCON `SelectedItem`, nicht `/hold`), jede Zelle wird nach dem `/mine` per `passable` belegt **und** es wird gewartet,
+      bis `y` wirklich gefallen ist; sonst bricht der Lauf mit einer Zeile ab („ich falle nicht", „liess sich nicht brechen") statt blind weiterzuzählen.
+      **Belege (echter Lauf 05:22–05:25, Dev-Stack `127.0.0.1:18800`, RCON `:25576`):** `AIBRAIN_RCON_HOST=127.0.0.1 python3 scripts/toolchain.py --stone 3 --port 18800`
+      → `[shaft] 30 Blöcke tief, y 71 -> 41`, kein Abbruch; RCON `execute if block -34 <y> -32 minecraft:air` → **Test passed für y 41, 45, 50, 60, 65, 70**
+      (Säule durchgehend offen), Fußzelle `-34 40 -32 air` → **Test failed** (steht auf Granit); RCON-Inventar **`cobblestone: 37`, `diorite: 14`, `granite: 2`**
+      (vorher **0** Bruchstein) ⇒ das Material für den Steinpickel (F-099) liegt jetzt im Inventar.
+      **Ehrlich:** (a) die Holzspitzhacke ist beim Graben zerbrochen (Slot 6 fehlt im Inventar) — der Steinpickel ist damit der nächste Schritt; (b) der Ausstieg
+      aus dem 30-Block-Schacht fehlt weiterhin (F-113); (c) der `/job`-Pfad selbst verwirft vergrabene Ziele noch (F-112) — erreichbar ist Stein jetzt über den Schacht.
+      Quelle: Nachtbau 13.12. 05:35.
+
+- [ ] **F-113** (P2) **Ein Schacht hat keinen Ausstieg, und ein `tp` „nach oben" in die eigene Säule ist ein Sturz: der Bot fiel 31 Blöcke, starb, das Inventar war einen Moment leer und kam erst durch den tp auf den Absturzpunkt zurück.**
+      Befund 13.12. 05:25 (echter Lauf, Dev-Stack): nach dem Schacht (`-33.5/41/−31.5`) sollte `tp SuperAnii -33.5 72 -31.5` zur Oberfläche bringen — die Zelle liegt
+      aber genau über der offenen Säule. Serverlog: **„Player SuperAnii standing on air - force-sending blocks below"**, **„SuperAnii fell from a high place"**;
+      `/state` danach `detail:"respawned"`, `pos:[-5.5,77,5.5]`, RCON-Inventar **`[]`**; `gamerule keep_inventory` → **false** (Items wurden also gedroppt).
+      Nach `tp` auf den Absturzpunkt (`-33.5 41 -31.5`, dort steht Granit bei y40) war das Inventar **wieder vollständig** (gleiche Stückzahlen: 37 `cobblestone`,
+      14 `diorite`, 3 `dark_oak_log`, …) — d. h. die Drops lagen am Landeplatz und wurden eingesammelt. **Offen:** Treppe/Leiter im Schacht als echter Ausstieg
+      (Klasse F-004) und eine Prüfregel für Infrastruktur-`tp`s. Quelle: Nachtbau 13.12. 05:31.
+
+- [ ] **F-112** (P2) **`/job` verwirft weiterhin jeden voll vergrabenen Block: die Regel `isExposed()` lässt nur Ziele mit freier Nachbarzelle durch, also findet der Job im Fels nichts — der Schacht (F-111) umgeht das, ersetzt es aber nicht.**
+      Befund 13.12. 05:20 (echter Lauf, Dev-Stack): `/scan?block=minecraft:stone&radius=10` → **`count:2322`**, aber nur **eine** Position (`-34,68,-32`),
+      und genau diese ist rundum fest (`/block` je `passable:false`) ⇒ `/job?block=minecraft:stone&count=3&radius=10` → **`kein minecraft:stone in 10 Bloecken`**
+      (Zustand unverändert seit 01:52). **Auftrag:** vergrabene Ziele zulassen, wenn sie in Reichweite sind (`/mine` ohne Standplatz-Zwang), oder beim Job-Start
+      eine Standzelle aus der offenen Nachbarschaft suchen; Beleg = `/job` findet in einer Felswand ≥1 Ziel und `mined` steigt. Quelle: Nachtbau 13.12. 05:35.
 
 - [x] **F-108** (P1) **`/place` setzte eine Zelle tiefer, wenn unter dem Ziel eine Lücke war: der Fallback in `supportHit()` visierte die *ersetzbare* Zelle unter dem Ziel an — Vanilla ersetzt die Klickzelle selbst, also landete der Block in y−1 (Antwort `ok:false`, Block trotzdem in der Welt).**
       Befund 13.12. 01:34 (vor dem Fix, echter Lauf, Dev-Stack, Client `:18800`, RCON `:25576`, Spieler `-33.3/75.0/−16.4`,

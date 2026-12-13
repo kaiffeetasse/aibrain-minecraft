@@ -260,12 +260,61 @@ def dry_stand_near(radius: int = 10) -> list[int] | None:
     return best[1] if best else None
 
 
+def rcon_line(command: str) -> str:
+    """Eine RCON-Zeile (nur lesend) — was der Server als Hand-Item sieht.
+
+    Ziel kommt aus `rcon.target()`: `AIBRAIN_RCON_HOST=127.0.0.1` (Dev) holt Port und
+    Passwort aus dem Repo-`.env`, ohne Host gilt der Produktions-Secrets-Pfad (F-110).
+    """
+    import rcon
+    host, port, password = rcon.target(os.environ.get("AIBRAIN_RCON_HOST") or None)
+    try:
+        return rcon.run(host, port, password, command)
+    except OSError as error:
+        return f"RCON-Fehler: {error}"
+
+
+def equip_tool(item: str = "minecraft:wooden_pickaxe") -> bool:
+    """Werkzeug in die Hand: /hotbar (nicht /hold — das sieht nur Hotbar 0..8, F-106),
+    danach zählt nur, was der Server als Hand-Item sieht (LEARNINGS 12.12.)."""
+    call("/hotbar", item=item, slot=0)
+    time.sleep(0.4)
+    hand = rcon_line("data get entity SuperAnii SelectedItem")
+    if item in hand:
+        return True
+    if count("minecraft:stone_pickaxe"):
+        call("/hotbar", item="minecraft:stone_pickaxe", slot=0)
+        time.sleep(0.4)
+        hand = rcon_line("data get entity SuperAnii SelectedItem")
+        return "stone_pickaxe" in hand
+    print(f"[shaft] Werkzeug nicht in der Hand (Server sieht: {hand[:90]}) — Stopp", flush=True)
+    return False
+
+
+def support_cells(raw: list[float] | list[int]) -> list[tuple[int, int, int]]:
+    """Alle Zellen unter dem Spielerfuß, auf denen die 0,6 breite Box wirklich steht.
+
+    F-111: `block_pos()` (= floor) nennt **eine** Säule; an einer Blockgrenze steht der
+    Bot aber auf bis zu vier Zellen (Box x −33,81…−33,21, z −31,35…−30,75). Wer nur
+    die floor-Säule gräbt, lässt ihn auf der Nachbarsäule stehen — „Block weg, ich
+    stehe weiter auf y 71", und der Schacht kommt nie tiefer.
+    """
+    y = math.floor(raw[1]) - 1
+    xs = sorted({math.floor(raw[0] - 0.3), math.floor(raw[0] + 0.3)})
+    zs = sorted({math.floor(raw[2] - 0.3), math.floor(raw[2] + 0.3)})
+    return [(x, y, z) for x in xs for z in zs]
+
+
 def dig_shaft(depth: int = 30) -> int:
     """Senkrechter Schacht: Block unter den Füßen abbauen, ein Stück fallen, weiter.
 
     Stoppt bei Wasser/Lava unter *oder neben* dem Schacht. Beleg 01:27: ein Schacht
     auf trockenem Gras (672/-490) lief voll, weil eine Wasserader seitlich angrenzte —
     unter sich trocken reicht als Prüfung nicht.
+
+    F-111: jede Zelle wird belegt (`passable` nach dem Mine **und** y ist wirklich
+    gefallen). Vorher zählte der Lauf blind `dug += 1`, hielt den Pickel per `/hold`
+    (greift nicht in den Rucksack) und stand am Ende „1 Block tief, y 72 -> 72".
     """
     dug = 0
     call("/close")
@@ -279,32 +328,68 @@ def dig_shaft(depth: int = 30) -> int:
     else:
         print("[shaft] keine trockene Säule in Reichweite — Stopp", flush=True)
         return 0
+    if not equip_tool():
+        return 0
     start_y = block_pos()[1]
     for _ in range(depth):
+        raw = state().get("pos") or [0, 64, 0]
         pos = block_pos()
         if is_wet(pos) or is_wet([pos[0], pos[1] + 1, pos[2]]):
             print("[shaft] Wasser am Spieler — Stopp statt Ertrinken", flush=True)
             break
-        below = call("/block", x=pos[0], y=pos[1] - 1, z=pos[2])
-        if below.get("passable"):
-            time.sleep(0.5)
-            continue
-        if any(key in str(below.get("id", "")) for key in WET):
-            print("[shaft] Wasser/Lava unter mir — Stopp", flush=True)
-            break
-        sides = [call("/block", x=pos[0] + dx, y=pos[1] - 1, z=pos[2] + dz)
-                 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
-        if any(key in str(side.get("id", "")) for side in sides for key in WET):
-            print("[shaft] Wasser/Lava neben dem Schacht — Stopp (sonst läuft er voll)", flush=True)
-            break
-        call("/hold", item="minecraft:wooden_pickaxe")
-        call("/mine", x=pos[0], y=pos[1] - 1, z=pos[2])
-        for _ in range(30):
-            time.sleep(0.3)
-            if call("/block", x=pos[0], y=pos[1] - 1, z=pos[2]).get("passable"):
+        solid = [cell for cell in support_cells(raw)
+                 if not call("/block", x=cell[0], y=cell[1], z=cell[2]).get("passable")]
+        if not solid:
+            # Schon offen: der Bot muss fallen, sonst steht er auf der Kante (F-111).
+            fell = False
+            for _ in range(20):
+                time.sleep(0.25)
+                if block_pos()[1] < pos[1]:
+                    fell = True
+                    break
+            if not fell:
+                print(f"[shaft] unter mir ist Luft ({pos[0]},{pos[1] - 1},{pos[2]}), "
+                      f"ich falle nicht (y {block_pos()[1]}) — Stopp statt weiter ins Leere", flush=True)
                 break
+            continue
+        wet = False
+        for cell in solid:
+            for probe in ([cell] + [(cell[0] + dx, cell[1], cell[2] + dz)
+                                    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]):
+                if any(key in str(call("/block", x=probe[0], y=probe[1], z=probe[2]).get("id", ""))
+                       for key in WET):
+                    wet = True
+        if wet:
+            print("[shaft] Wasser/Lava unter oder neben dem Schacht — Stopp (sonst läuft er voll)",
+                  flush=True)
+            break
+        broke_all = True
+        for cell in solid:
+            call("/mine", x=cell[0], y=cell[1], z=cell[2])
+            broke = False
+            for _ in range(30):
+                time.sleep(0.3)
+                if call("/block", x=cell[0], y=cell[1], z=cell[2]).get("passable"):
+                    broke = True
+                    break
+            if not broke:
+                print(f"[shaft] {cell[0]},{cell[1]},{cell[2]} liess sich nicht brechen — Stopp",
+                      flush=True)
+                broke_all = False
+                break
+        if not broke_all:
+            break
         dug += 1
-        time.sleep(0.3)
+        fell = False
+        for _ in range(20):
+            time.sleep(0.25)
+            if block_pos()[1] < pos[1]:
+                fell = True
+                break
+        if not fell:
+            print(f"[shaft] Zellen weg, aber ich stehe weiter auf y {block_pos()[1]} — Stopp",
+                  flush=True)
+            break
     end_y = block_pos()[1]
     print(f"[shaft] {dug} Blöcke tief, y {start_y} -> {end_y}", flush=True)
     return dug
