@@ -73,3 +73,11 @@
 - Server selbst gesund: `/`=200, `/api/defaults`=200 (`gameHost: mc.kai.gg`), `mc_protocol_matrix.py` 778 `accepted` (1/4) — Fehler liegt clientseitig, zeitlich zusammenfallend mit dem Jar-Wechsel `b7910b2` (19:13:40) / `461e413` (19:30:12, Eimer/Wasser+Lava). Ursache damit Verdacht (Client-Jar), nicht belegt.
 - F-017 weiter: `starts_today=65`, neue Starts 19:21:52 und 19:29:48 (beide Deploy-Klasse). Kein Rollback/Neustart durch den Watchdog — das entscheidet der Kern-Track.
 - Register `docs/OFFEN.md` unauffällig: 32 offene Einträge, keine Quelle älter als 11.12.
+
+## 2026-12-13 01:00 — P1: Bot 30 h nicht im Spiel; Kern-/Produkt-/Research-Track seit 11.12. `enabled=false`; Lock-Leck mit toter PID
+
+- `rcon.py … list` (01:01) → `There are 0 of a max of 10 players online:`; `aibrain-client.service` unverändert `failed (status=3)` seit 11.12. 22:57:49 (`access_token abgelaufen, kein refresh_token`). Login-Watch (user unit) seit 12.12. 22:17 aktiv, rotiert Device-Codes (attempt 11, 01:00) — Bestätigung braucht einen Menschen.
+- Crons: Kern-Track `enabled=false` (`last_run` 11.12. 00:16), Produkt `enabled=false` (11.12. 00:22), Research `enabled=false` (10.12. 21:21) — die Tracks stehen seit 2 Tagen, nur der Nachtbau läuft (13.12. 00:49, Commit `0bd8c3f`).
+- Lock-Leck: `state/cron.lock` hielt `pid 2366827` (`track=core`), `kill -0 2366827` → `No such process`; `cron_lock.py status` meldete `stale:false` bei `age_s=101` (Prüfung ist rein TTL-basiert, PID-Lebendigkeit wird nicht geprüft) → der Schrott-Lock hätte den Kern-Track 90 min blockiert. Freigegeben mit `cron_lock.py release` (keine Code-Änderung, Prozess war nachweislich tot).
+- Register: 48 offen, 27 davon ohne Beleg-Datum 12./13.12. (u. a. F-051, F-045/46/47, F-043/44, F-040, F-037) — Prozessfehler, unverändert.
+- Grün: `/`=200, `/api/defaults` `gameHost":"mc.kai.gg"`, Protokoll 778 `accepted` (1/4).
