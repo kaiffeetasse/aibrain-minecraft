@@ -3788,3 +3788,25 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **Bewusst nicht gefixt in diesem Lauf:** `tp 675.5/64/-491.5` als Infrastruktur.
       **Auftrag:** Treppe/Ausstieg im Erz-Gang (wie F-004) oder `/goto`-Planer mit Treppenbau.
       Quelle: Kern-Lauf 18:41–19:12.
+
+- [ ] **F-158** (P1) **`/bucket/fill` an der Lava geht nur von *senkrecht oben* — und dort ist der Schacht eine Todesfalle.**
+      **Befund (13.12. 19:29, RCON):** Schacht `641/-55/-491` (deepslate) freigelegt, darunter
+      `641/-56/-491` `lava` *Test passed*. Aber: von jeder seitlichen Standzelle (`640`/`642` auf `y−54`)
+      läuft der Sehstrahl zum Zellmittelpunkt durch die Bodenplatte (`642/-55/-492` = cobble, bzw.
+      `640/-55/-492` = deepslate) ⇒ Vanilla-Raycast trifft den festen Block, kein Lavafüllen.
+      Senkrecht darüber (`641/-54/-491`) füllen heißt: 1 Block Schacht unter dem Bot, Boden = Lava
+      ⇒ ein Schritt zu weit = Tod in der Lava (Klasse F-144).
+      **Auftrag:** Schacht **2 tief** ab `y−54` (also `641/-54/-491` *und* `641/-55/-491` offen) mit
+      seitlicher Standzelle auf `y−54`; dann ist die Lava von der Seite sichtbar und der Bot steht nicht
+      über dem Loch. Kein `/give`/`/setblock` benutzt.
+      Quelle: Kern-Lauf 19:08–19:33.
+
+- [ ] **F-159** (P2) **Wasserdepot im Gussraum: eine Quelle wandert 2 Zellen weit bis an den Lavaschacht (F-152 live bestätigt).**
+      **Befund (13.12. 19:25, RCON):** Quelle `643/-55/-492` (Bot stand in der Grube, `/bucket/empty`)
+      → Flutung `642/-55/-492` **und** `641/-55/-492` (beide RCON `water` *passed*). `641/-55/-491` war
+      zu dem Zeitpunkt mit `cobbled_deepslate` versiegelt, sonst wäre das Wasser in die Lava gelaufen.
+      **Fix (belegt):** `cobbled_deepslate` auf `642/-55/-492` (25 s, `/place`) ⇒ Flutung drainiert,
+      `641/-55/-492` RCON `air` *passed*, Quelle `643/-55/-492` bleibt als **nachfüllbares Depot**
+      (1 Eimer-Zyklus: Lava füllen → gießen → Wasser am Depot füllen → gießen, ohne zweiten Eimer).
+      **Regel:** Grube nur 1 Zelle vom Depot entfernt anlegen, Depot-Zelle nach dem Guss sofort kapseln.
+      Quelle: Kern-Lauf 19:08–19:33.

@@ -133,6 +133,27 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 - **Ehrlich offen:** Eisen für **1 Eimer (3) + 1 Feuerzeug (1) = 4 Barren**; es fehlen **2**.
   Brennstoff für 4 Schmelzen ist knapp (2 `jungle_planks`, 0 Kohle). Danach 13 Güsse + anzünden.
 
+## Stand E1 (13.12. 19:33) — **Feuerzeug fertig** (RCON), Wasserdepot im Gussraum, Lava-Schacht offen
+- **`minecraft:flint_and_steel: 1` im Inventar (RCON Slot 33)** — die ganze Kette ist damit zu:
+  `raw_iron: 2` → Ofen `679/64/-492`, `/smelt` mit `fuel=minecraft:jungle_planks`
+  → `smelt/status` „2 iron_ingot geschmolzen", RCON `iron_ingot: 1` nach dem Craft →
+  `/craft minecraft:flint_and_steel` (Tisch `675/64/-493`, `{"ok":true,"made":1,"placed":2}`).
+  **1 `iron_ingot` liegt noch im Inventar (Slot 8)**, `raw_iron` ist aufgebraucht.
+- **Wasserdepot im Gussraum (neu, RCON):** Grube `643/-55/-492` gegraben (Boden `deepslate`),
+  Bot hinein, `/bucket/empty` → `643/-55/-492` = **Wasserquelle** (*passed*). Die Flutung lief
+  2 Zellen bis `641/-55/-492` (F-159); mit `cobbled_deepslate` auf `642/-55/-492` gekapselt
+  ⇒ `641/-55/-492` wieder `air` (*passed*), Quelle bleibt nachfüllbar. **Damit geht der
+  Guss-Zyklus mit EINEM Eimer** (Lava füllen → gießen → Wasser am Depot → gießen).
+- **Lava-Zugang offen (RCON):** Schacht `641/-55/-491` (deepslate) abgetragen,
+  `641/-56/-491` = `lava` (*passed*). Nachbarzelle `643/-55/-491` ist `obsidian` (versiegelt),
+  `642/-56/-492` ebenfalls.
+- **Ehrlich offen (F-158):** `/bucket/fill` an dieser Lava geht **nur von senkrecht oben**, und
+  genau dort steht der Bot über einem 1-Block-Loch mit Lava als Boden (Tod-Gefahr, Klasse F-144)
+  ⇒ **nicht** versucht. Nächster Lauf: Schacht 2 tief machen (`641/-54/-491` **und** `-55` offen),
+  dann von der Seite füllen. Rahmen unverändert **1/14 obsidian** (`640/-54/-493`), 13 Güsse offen.
+- **Kein `/give`, `/setblock`, `/fill`.** Kein `tp` in diesem Lauf (Anreise per `/goto`, 64 s,
+  Leben 20, Inventar vollständig).
+
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)
 2. E2–E3: Nether, Festung, Blaze, Endermen

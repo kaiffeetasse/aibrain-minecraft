@@ -4156,3 +4156,23 @@ Bot danach per `/stop`-freiem `goto` nicht heimgekommen (**F-157**, `no path to 
 
 **Neue Befunde:** F-156 (P1, Lava über Erz-Cluster) · F-157 (P2, kein Weg aus dem tiefen Gang,
 Klasse F-004). **Kein `/give`, `/setblock`, `/fill`.** `tp` 1× Infrastruktur.
+
+## 19:08–19:33 Lauf: **Feuerzeug steht** (RCON), Wasserdepot im Gussraum, Lava-Schacht offen
+
+**Ziel:** E1 — `flint_and_steel` und Guss vorbereiten.
+**Erreicht (alles per RCON belegt):**
+- **2 `raw_iron` → 2 `iron_ingot`** am Ofen `679/64/-492` (`/smelt`, `fuel=minecraft:jungle_planks`,
+  `/smelt/status`: „2 iron_ingot geschmolzen"), danach `/craft minecraft:flint_and_steel` am Tisch
+  `675/64/-493` → **`flint_and_steel: 1` im Inventar (Slot 33)**. Ein `iron_ingot` bleibt übrig;
+  `raw_iron` ist aufgebraucht. **Damit ist die Werkzeugkette aus F-144 endgültig wiederhergestellt.**
+- **Wasserdepot im Gussraum:** Grube `643/-55/-492` (Boden deepslate) gegraben, Bot hinein,
+  `/bucket/empty` → Wasserquelle (*passed*). Flutung lief bis `641/-55/-492`; nach `/place`
+  `cobbled_deepslate` auf `642/-55/-492` ist `641/-55/-492` wieder `air` (*passed*), die Quelle
+  bleibt als **nachfüllbares Depot**. Der Guss-Zyklus braucht damit **nur einen Eimer**.
+- **Lava offen:** Schacht `641/-55/-491` abgetragen → `641/-56/-491` `lava` (*passed*).
+**Gescheitert/ehrlich:** Lavafüllen **nicht** versucht — der Sehstrahl zur Lava geht nur von
+senkrecht oben, und dort steht der Bot über einem 1-Block-Loch mit Lava als Boden (**F-158**,
+Todesgefahr Klasse F-144). Rahmen unverändert **1/14 obsidian**, 13 Güsse offen.
+**Neue Befunde:** F-158 (P1, Fill-Geometrie = Todesfalle) · F-159 (P2, Wasserquelle wandert bis an
+den Lavaschacht; Fix gekapselt). Anreise per `/goto` (64 s), Leben 20, Inventar vollständig.
+**Kein `/give`, `/setblock`, `/fill`, kein `tp`.**
