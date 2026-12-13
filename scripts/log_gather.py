@@ -6,8 +6,12 @@ Stops as soon as N logs are actually gone (verified via /block), so it never
 burns the whole time budget on unreachable crowns.
 """
 import argparse, json, time, urllib.parse, urllib.request
+import os
+import sys
 
-BASE = "http://127.0.0.1:18799"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import connector_target  # noqa: E402  (F-103)
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 LOG = "minecraft:jungle_log"
 
 
@@ -26,9 +30,13 @@ def blk(x, y, z):
 
 def main():
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--count", type=int, default=2)
     ap.add_argument("--radius", type=int, default=10)
     a = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(a.port)
+    connector_target.require_client()
 
     st = call("/state")
     px, py, pz = st["pos"]

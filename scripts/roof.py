@@ -16,8 +16,12 @@ import json
 import time
 import urllib.parse
 import urllib.request
+import os
+import sys
 
-BASE = "http://127.0.0.1:18799"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import connector_target  # noqa: E402  (F-103)
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 X0, X1 = 674, 680
 Z0, Z1 = -494, -488
 Y = 67
@@ -122,8 +126,12 @@ def goto_and_wait(x: int, z: int) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(args.port)
+    connector_target.require_client()
 
     todo = [(x, z) for x, z in build_order() if block(x, Y, z) != PLANKS]
     print(f"[roof] {len(todo)} offene Zellen auf y{Y} (Reihenfolge Ring -> innen)")

@@ -4,8 +4,12 @@
 Only mod API: /block, /goto, /mine, /state. No RCON writes.
 """
 import json, time, urllib.parse, urllib.request
+import os
+import sys
 
-BASE = "http://127.0.0.1:18799"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import connector_target  # noqa: E402  (F-103)
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 LOG = "minecraft:jungle_log"
 
 def call(path, **p):

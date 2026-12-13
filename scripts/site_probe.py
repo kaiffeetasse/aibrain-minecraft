@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Probe the surface height and block ids for a square region (read only)."""
 import json
+import os
 import sys
 import urllib.request
 
 
+BASE = "http://127.0.0.1:" + str(os.environ.get("AIBRAIN_PORT", "18799"))  # F-103
+
+
 def block(x, y, z):
-    url = f"http://127.0.0.1:18799/block?x={x}&y={y}&z={z}"
+    url = f"{BASE}/block?x={x}&y={y}&z={z}"
     try:
         with urllib.request.urlopen(url, timeout=10) as r:
             return json.loads(r.read().decode())

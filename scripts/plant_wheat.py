@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import argparse, json, os, sys, time, urllib.request
 
-BASE = "http://127.0.0.1:18799"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import connector_target  # noqa: E402  (F-103)
 import rcon as rconlib  # noqa: E402
+
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 
 
 def api(path: str, **params) -> dict:
@@ -43,11 +45,15 @@ def is_wheat(x: int, y: int, z: int) -> bool:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--x", nargs=2, type=int, required=True)
     ap.add_argument("--z", nargs=2, type=int, required=True)
     ap.add_argument("--y", type=int, required=True)
     ap.add_argument("--water", default="", help="x,z of the water cell to skip")
     a = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(a.port)
+    connector_target.require_client()
     water = tuple(int(v) for v in a.water.split(",")) if a.water else None
 
     hot = api("/hotbar", item="minecraft:wheat_seeds", slot=0)

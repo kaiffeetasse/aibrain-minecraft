@@ -17,10 +17,12 @@ import os
 import sys
 import time
 
-BASE = "http://127.0.0.1:18799"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import connector_target  # noqa: E402  (F-103)
 from block_probe import Session  # noqa: E402
+
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 
 ENV = dict(line.split("=", 1) for line in open(os.path.expanduser("~/.secrets/aibrain-mc.env")).read().splitlines() if "=" in line)
 PROGRESS = os.path.join(HERE, "..", "state", "lava-stairs.json")
@@ -48,9 +50,13 @@ def plan() -> list[tuple[int, int, int]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--budget", type=float, default=420.0)
     ap.add_argument("--max-cells", type=int, default=0)
     a = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(a.port)
+    connector_target.require_client()
     started = time.time()
 
     cells = plan()

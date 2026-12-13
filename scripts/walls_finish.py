@@ -18,8 +18,12 @@ import json
 import time
 import urllib.parse
 import urllib.request
+import os
+import sys
 
-BASE = "http://127.0.0.1:18799"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import connector_target  # noqa: E402  (F-103)
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 RING_X = (674, 680)
 RING_Z = (-494, -488)
 DOOR = {(677, -488)}
@@ -104,9 +108,13 @@ def goto_and_wait(x: int, z: int, y: int = 63) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--levels", type=int, nargs="+", default=[64, 65, 66])
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(args.port)
+    connector_target.require_client()
 
     cells = ring_cells()
     todo: list[tuple[int, int, int, str]] = []   # x, y, z, ist-Zustand

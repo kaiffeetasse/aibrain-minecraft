@@ -109,7 +109,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Quelle: Nachtbau 13.12. 01:20.
 
 
-- [ ] **F-103** (P1) **`scripts/toolchain.py` hatte den Prod-Port fest verdrahtet (`BASE = http://127.0.0.1:18799`) und prüfte die Verbindung nicht: im Dev-Stack (`:18800`) lief es 280 s blind — `state()` gab `{}` zurück, der Bot „lief“ von `[0,64,0]` aus vier Etappen und meldete „kein Holz gefunden“, obwohl 883 `birch_log` zwei Blöcke entfernt standen.**
+- [x] **F-103** (P1) **`scripts/toolchain.py` hatte den Prod-Port fest verdrahtet (`BASE = http://127.0.0.1:18799`) und prüfte die Verbindung nicht: im Dev-Stack (`:18800`) lief es 280 s blind — `state()` gab `{}` zurück, der Bot „lief“ von `[0,64,0]` aus vier Etappen und meldete „kein Holz gefunden“, obwohl 883 `birch_log` zwei Blöcke entfernt standen.**
       Befund 13.12. 00:20–00:24 (echter Lauf, Dev-Client offline auf `:18800`): `python3 scripts/toolchain.py --pickaxe`
       → nur `[wood] Etappe 1/24 … 4/24`, Position `4.5/81/−3.5` unverändert, Inventar leer; `/state` auf `:18799`
       `Connection refused`, auf `:18800` `inGame:true`.
@@ -118,8 +118,31 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Belege (echte Läufe):** `python3 scripts/toolchain.py --pickaxe --port 18999` → „FEHLER: kein Mod auf
       http://127.0.0.1:18999 (detail='<urlopen error [Errno 111] Connection refused>') — Client laeuft? (F-103)“,
       **Exit 3**; mit `--port 18800` liefert `toolchain.find_block(LOG_BLOCKS)` → **`('minecraft:oak_log', [-28, 77, -21])`** (vorher `None`).
-      **Ehrlich:** nur `toolchain.py` hat jetzt `--port`; die übrigen Skripte mit festem 18799 (`farm.py`, `seed_hunt.py`,
-      `flint_hunt.py`, `foundation.py`, `roof.py`, …) sind **nicht** umgestellt. Quelle: Nachtbau 13.12. 00:25.
+      **Ehrlich:** nur `toolchain.py` hatte jetzt `--port`; die übrigen Skripte mit festem 18799 (`farm.py`, `seed_hunt.py`,
+      `flint_hunt.py`, `foundation.py`, `roof.py`, …) waren **nicht** umgestellt. Quelle: Nachtbau 13.12. 00:25.
+      **Erledigt 13.12. 01:35 — alle Bau-Skripte gehen jetzt über ein gemeinsames Ziel, und jedes prüft vor der Arbeit den Client.**
+      Neu **`scripts/connector_target.py`**: `base_url()` (Port aus `--port` → `AIBRAIN_PORT` → 18799), `add_argument(ap)`,
+      `target(port)` (setzt die Basis-URL, für `global BASE`) und **`require_client()`** — liest `/state` und beendet mit **Exit 3**
+      und einer Zeile, wenn dort kein Client im Spiel ist (das Gate, das F-103 verlangte).
+      Umgestellt (festes `BASE = "http://127.0.0.1:18799"` ersetzt, `--port` + Gate in `main()`):
+      `farm.py`, `seed_hunt.py`, `plant_wheat.py`, `flint_hunt.py`, `foundation.py`, `roof.py`, `walls.py`, `walls_finish.py`,
+      `floor.py`, `log_gather.py`, `iron_hunt.py`, `deep_ore.py`, `lava_stairs.py`; nur `AIBRAIN_PORT` (kein argparse):
+      `pad_sweep.py`, `house_site.py`, `log_probe.py`, `site_probe.py`.
+      **Belege (echte Läufe 13.12. 01:34–01:35):**
+      (1) Gate negativ: `python3 scripts/farm.py --port 18999 --x 675 679 --z -481 -477` →
+      **„FEHLER kein Client im Spiel auf http://127.0.0.1:18999 (detail=URLError: … Connection refused) — Client laeuft? (F-103)", Exit 3**;
+      `AIBRAIN_PORT=18998 python3 scripts/roof.py --dry-run` → dieselbe Zeile mit `:18998`, **Exit 3**;
+      `python3 scripts/foundation.py --port 18999` → **Exit 3**.
+      (2) Gate positiv (Dev-Client `:18800`, `inGame:true`, Spieler `-33.30/75/−16.38`, RCON `list` „1 of a max of 20 … SuperAnii"):
+      `python3 scripts/foundation.py --dry-run --port 18800` → **24 Ringzellen gelesen** (`ground=…void_air`), **Exit 0**;
+      `python3 scripts/roof.py --dry-run --port 18800` → **„49 offene Zellen auf y67"**, **Exit 0**;
+      `python3 scripts/plant_wheat.py --port 18800 --x 1 2 --z 1 2 --y 64` → lief bis zum Mod (`hotbar: item nicht im Inventar`,
+      `use … zu weit weg`) statt am Port zu scheitern, **kein Block gesetzt**.
+      (3) Suite: `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 348 tests … OK** (Exit 0);
+      `ruff check --select F,E9 scripts/` → **All checks passed**.
+      **Ehrlich:** das Gate ist eine `/state`-Abfrage, keine Reichweiten-/Weltprüfung — ein Client, der im Menü oder in einer
+      anderen Welt steht, kommt durch, wenn er `inGame` meldet; und die vier Skripte ohne argparse kennen nur die Env-Variable.
+      Kein Block in der echten Welt gesetzt (Client dort `failed`, F-048). Quelle: Nachtbau 13.12. 01:35.
 
 - [ ] **F-104** (P1) **`/scan` antwortete mit ungültigem JSON (`"y":73..89` ohne Anführungszeichen) — `json.loads` scheiterte bei jedem Python-Aufruf, `call()` verschluckte das als `{"ok":false,"detail":"Expecting ',' delimiter"}`, und jede Suche las „nicht gefunden“.**
       Befund 13.12. 00:26 (echter Lauf, Dev-Client): `curl …/scan?block=minecraft:birch_log&radius=48` →

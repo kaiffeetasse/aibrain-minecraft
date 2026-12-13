@@ -22,10 +22,12 @@ import sys
 import time
 import urllib.request
 
-BASE = "http://127.0.0.1:18799"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import connector_target  # noqa: E402  (F-103)
 import rcon as rconlib  # noqa: E402
+
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 
 FLUIDS = ("water", "lava")
 
@@ -141,12 +143,16 @@ def clear_cell(x: int, y: int, z: int, height: int = 3) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    connector_target.add_argument(parser)
     parser.add_argument("--x", type=int, default=663)
     parser.add_argument("--z", type=int, default=-476)
     parser.add_argument("--south", type=int, default=7)
     parser.add_argument("--tunnel", type=int, default=7)
     parser.add_argument("--target-y", type=int, default=57)
     args = parser.parse_args()
+    global BASE
+    BASE = connector_target.target(args.port)
+    connector_target.require_client()
 
     print("start pos", pos(), "health", state().get("health"))
     if not ensure_pickaxe():

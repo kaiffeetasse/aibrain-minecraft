@@ -15,8 +15,12 @@ import json
 import time
 import urllib.parse
 import urllib.request
+import os
+import sys
 
-BASE = "http://127.0.0.1:18799"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import connector_target  # noqa: E402  (F-103)
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 # Haus 7x7 auf dem Fundament-Ring y63: x 674..680 / z -494..-488
 RING_X = (674, 680)
 RING_Z = (-494, -488)
@@ -65,10 +69,14 @@ def ring_cells() -> list[tuple[int, int]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--levels", type=int, nargs="+", default=[64, 65, 66])
     ap.add_argument("--item", default="minecraft:jungle_planks")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(args.port)
+    connector_target.require_client()
 
     cells = ring_cells()
     skipped = {(x, z) for x, z in DOOR}

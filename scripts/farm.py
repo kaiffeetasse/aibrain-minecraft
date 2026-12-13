@@ -19,11 +19,13 @@ import sys
 import time
 import urllib.request
 
-BASE = "http://127.0.0.1:18799"
 PLANTS = ("vine", "short_grass", "fern", "tall_grass")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import connector_target  # noqa: E402  (F-103)
 import rcon as rconlib  # noqa: E402
+
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 
 
 def api(path: str, **params) -> dict:
@@ -75,11 +77,15 @@ def goto_and_wait(x: int, y: int, z: int, tries: int = 15) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    connector_target.add_argument(parser)
     parser.add_argument("--x", nargs=2, type=int, required=True)
     parser.add_argument("--z", nargs=2, type=int, required=True)
     parser.add_argument("--y", type=int, default=63)
     parser.add_argument("--tool", default="minecraft:wooden_hoe")
     args = parser.parse_args()
+    global BASE
+    BASE = connector_target.target(args.port)
+    connector_target.require_client()
     x0, x1 = args.x
     z0, z1 = args.z
     y = args.y

@@ -17,8 +17,12 @@ import math
 import time
 import urllib.parse
 import urllib.request
+import os
+import sys
 
-BASE = "http://127.0.0.1:18799"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import connector_target  # noqa: E402  (F-103)
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 # Innenraum des Hauses 674..680 / -494..-488, Boden y63
 X0, X1 = 675, 679
 Z0, Z1 = -493, -489
@@ -82,9 +86,13 @@ def step_aside(target: tuple[int, int, int], item: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--item", default="minecraft:jungle_planks")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(args.port)
+    connector_target.require_client()
 
     todo = cells()
     print(f"[floor] {len(todo)} Zellen y{Y}, Item {args.item}")

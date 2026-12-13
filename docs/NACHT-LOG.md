@@ -3348,3 +3348,29 @@ Kein Block in der echten Welt gesetzt, kein Baufortschritt dort. Offen bleiben: 
 F-099 (`tool_prep --execute`, braucht Stein im Dev-Stack), F-098/F-096/F-095 (Graben), F-092/F-088 (Guss), F-064/F-063 (Bett),
 F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-014/F-009/F-010.
 Client läuft weiter (Dev, `:18800`, PID aus diesem Lauf), Dev-Container läuft weiter.
+
+## 13.12. 01:30–01:36 — F-103 zu: alle Bau-Skripte haben ein Ziel-Flag und ein Client-Gate
+
+**Ist-Zustand:** `aibrain-client.service` (Prod) **failed** seit 11.12. 22:57 (F-048, Microsoft-Login = Mensch),
+`/state` :18799 tot. Dev-Container `aibrain-mc` healthy (RCON 25576), Dev-Client offline über `launch_fabric.py`
+(`--mc 26.4 --server 127.0.0.1:25566 --username SuperAnii --port 18800`) → `inGame:true`, Spieler `-33.30/75/−16.38`,
+RCON `list` „1 of a max of 20 … SuperAnii" (mit Host+Port+Repo-Passwort, nicht mit halbem Satz).
+
+**Erster offener P1-Befund war F-103:** `toolchain.py` hatte `--port`, die übrigen 17 Bau-Skripte hatten
+`BASE = "http://127.0.0.1:18799"` fest verdrahtet und kein Gate. Neu `scripts/connector_target.py`
+(`base_url`, `add_argument`, `target`, `require_client` → **Exit 3** ohne `inGame`); umgestellt:
+`farm`, `seed_hunt`, `plant_wheat`, `flint_hunt`, `foundation`, `roof`, `walls`, `walls_finish`, `floor`,
+`log_gather`, `iron_hunt`, `deep_ore`, `lava_stairs` (mit `--port` + Gate) sowie `pad_sweep`, `house_site`,
+`log_probe`, `site_probe` (nur `AIBRAIN_PORT`).
+
+**Belege (echte Läufe):** `farm.py --port 18999` / `foundation.py --port 18999` / `AIBRAIN_PORT=18998 roof.py --dry-run`
+→ je **Exit 3** mit „kein Client im Spiel auf http://127.0.0.1:<port> … (F-103)";
+`foundation.py --dry-run --port 18800` → **24 Ringzellen gelesen, Exit 0**;
+`roof.py --dry-run --port 18800` → „49 offene Zellen auf y67", **Exit 0**;
+`plant_wheat.py --port 18800 …` lief bis zum Mod (`hotbar: item nicht im Inventar`), **kein Block gesetzt**.
+Suite **Ran 348 tests … OK**, `ruff check --select F,E9` sauber.
+
+**Ehrlich:** alles gegen den **Dev-Stack** — Haus/Farm/Portal in der echten Welt sind unberührt (F-048).
+Das Gate prüft nur `/state.inGame`, nicht Welt/Reichweite; vier Skripte ohne argparse kennen nur die Env-Variable.
+Offen bleiben F-048, F-104 (nur Dev-Jar), F-099 (`tool_prep --execute`), F-098/F-096/F-095 (Graben), F-092/F-088 (Guss),
+F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-014/F-009/F-010.

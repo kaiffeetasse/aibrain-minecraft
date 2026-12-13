@@ -10,8 +10,12 @@ import json
 import time
 import urllib.parse
 import urllib.request
+import os
+import sys
 
-BASE = "http://127.0.0.1:18799"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import connector_target  # noqa: E402  (F-103)
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 PASSABLE = {"minecraft:air", "minecraft:cave_air", "minecraft:short_grass",
             "minecraft:fern", "minecraft:water", "minecraft:dead_bush"}
 

@@ -9,10 +9,11 @@ Usage: python3 -u scripts/flint_hunt.py --target 2 --minutes 6 --radius 32
 import argparse, json, os, sys, time, urllib.parse, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import connector_target  # noqa: E402  (F-103)
 import rcon
 from nbt_inventory import parse_inventory
 
-BASE = "http://127.0.0.1:18799"
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 GRAVEL = "minecraft:gravel"
 PLAYER = os.environ.get("AIBRAIN_MC_PLAYER", "SuperAnii")
 # Zellen, die als "oben offen" gelten. Wasser zaehlt bewusst NICHT dazu:
@@ -80,10 +81,14 @@ def wait_idle(limit=12.0):
 
 def main():
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--target", type=int, default=2)
     ap.add_argument("--minutes", type=float, default=6.0)
     ap.add_argument("--radius", type=int, default=32)
     a = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(a.port)
+    connector_target.require_client()
 
     deadline = time.time() + a.minutes * 60
     have = flint()

@@ -56,6 +56,9 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
   nichts (07:1x: 2× coal_ore verpufft, weil serverseitig Planks in der Hand lagen).
 - **Wichtig:** `/job` mit `block=minecraft:stone` scheitert („job failed: 0/10") auch direkt neben
   Stein; einzelne `/mine`-Aufrufe funktionieren. Job-Pfad prüfen.
+- **Wichtig (13.12. 01:35, F-103):** jedes Bau-Skript nimmt jetzt **`--port`** (Default `AIBRAIN_PORT`, sonst 18799)
+  und ruft vor der ersten Aktion `connector_target.require_client()` auf — ohne `inGame` **Exit 3** mit Port und Detail
+  („kein Client im Spiel auf http://127.0.0.1:18800"): Dev-Läufe also `--port 18800`, nicht mehr blind auf 18799.
 - Beweis: Inventar enthält `wooden_pickaxe` / `stone_pickaxe`; Serverchat „Fertig: …"
 
 ## 2. Haus (7×7, Holz, Tür, Dach)

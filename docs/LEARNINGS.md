@@ -2388,3 +2388,6 @@ Zweiter, echter Fund dabei: `/place` prüfte das Hand-Item erst im Tick, **nach*
 
 ## 2026-12-13 · Ein Platzier-Ziel braucht eine Auflage **direkt** darunter — sonst ersetzt Vanilla die Klickzelle
 `/place` setzt exakt, solange die Zelle unter dem Ziel fest ist; ist sie ersetzbar (Luft/Gras) und kein Nachbar fest, klickte `supportHit()` diese Zelle an, und `BlockPlaceContext` **ersetzt** eine ersetzbare Klickzelle ⇒ der Block landet in y−1, die Antwort sagt `ok:false` (F-108). Regel: ein Platzier-Befehl ist erst belegt, wenn **zwei** Zellen geprüft sind (Ziel *und* eine Ebene tiefer) — und bei schwebenden Zielen ohne Auflage ist `ok:false` + „nichts gesetzt" das richtige Verhalten, nicht ein stiller Versatz.
+
+## 2026-12-13 · Ein Werkzeug ohne Ziel-Flag misst den falschen Server — und ohne Gate läuft es blind weiter
+`BASE = "http://127.0.0.1:18799"` war in 17 Bau-Skripten fest verdrahtet; ein Dev-Lauf auf `:18800` fragte still die Produktion (oder einen toten Port) und meldete „kein Holz gefunden" bei 883 Stämmen (F-103). Regel: jedes Skript, das die Mod-API anspricht, baut seine URL aus **einem** Ziel (`--port` → `AIBRAIN_PORT` → Default, `scripts/connector_target.py`) und ruft **vor** der ersten Aktion `require_client()` auf — ohne `inGame` **Exit 3** mit Port und Fehlerdetail, statt mit `pos=[0,64,0]` weiterzurechnen.

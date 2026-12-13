@@ -21,10 +21,12 @@ import sys
 import time
 import urllib.request
 
-BASE = "http://127.0.0.1:18799"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import connector_target  # noqa: E402  (F-103)
 import rcon as rconlib  # noqa: E402
+
+BASE = connector_target.base_url()  # F-103: --port / AIBRAIN_PORT
 
 
 def api(path: str, **params) -> dict:
@@ -108,12 +110,16 @@ def ensure_pickaxe():
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    connector_target.add_argument(ap)
     ap.add_argument("--start", required=True, help="x,y,z Standpunkt an der Oberflaeche")
     ap.add_argument("--stairs", required=True, help="x,y,z;x,y,z;...")
     ap.add_argument("--tunnel", default="")
     ap.add_argument("--ores", required=True)
     ap.add_argument("--item", default="minecraft:raw_iron")
     a = ap.parse_args()
+    global BASE
+    BASE = connector_target.target(a.port)
+    connector_target.require_client()
 
     sx, sy, sz = (int(v) for v in a.start.split(","))
     stairs = [tuple(int(v) for v in c.split(",")) for c in a.stairs.split(";") if c]
