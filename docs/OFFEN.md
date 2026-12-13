@@ -3756,3 +3756,18 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Schacht über `642/-56/-491` fehlt) und von einer **seitlichen** Standzelle mit freier Sicht
       nach unten füllen. Nicht von der Kante über der Lava stehen (F-144).
       Quelle: Kern-Lauf 13.12. 18:02–18:40.
+
+- [ ] **F-154** (P1) **`/mine` meldet Erfolg ohne Wirkung, wenn kein Pickel in der Hand liegt.**
+      Live 13.12. 18:41: Hand = 10 `gravel` (RCON `SelectedItem`), Ziel `648/-55/-501` `deepslate`;
+      `/mine` → Antwort ohne `detail`, Block danach weiter `deepslate`
+      (`execute if block 648 -55 -501 minecraft:deepslate` → *Test passed*). Nach
+      `/hotbar?item=minecraft:stone_pickaxe&slot=0` + RCON-Gegencheck lief das Graben.
+      Gleiche Klasse wie F-058 — Mod sollte `ok:false, "kein passendes Werkzeug"` liefern.
+      Quelle: Kern-Lauf 18:21–18:45.
+- [ ] **F-155** (P2) **`/move` hebt den Bot beim Auto-Graben 2 Blöcke über die Zielebene und lässt ihn dort `stuck`.**
+      Live: `/move 648.5/-54/-500.5` aus `647.5/-54/-492.1` → `/state` `[648.45,-50.88,-493.70]`,
+      dann `[648.45,-52.00,-493.70]`, `detail: "stuck at …"`, Ziel nie erreicht; Zielzelle
+      Er stand wirklich in Luft — RCON `execute if block 648 -52 -494 minecraft:air` → *Test passed*,
+      Boden `648/-53/-494` fest (*Test failed* für air), d. h. der Pfad hatte ihn eine Etage höher
+      in eine Nische gesetzt. Reproduktion: `/move` zu einem Ziel hinter Fels.
+      Quelle: Kern-Lauf 18:21–18:45.

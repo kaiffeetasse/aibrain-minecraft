@@ -127,3 +127,20 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 - Ein Server (mc.kai.gg), ein Client (`aibrain-client.service`). Keine lokalen Server.
 - Kein Pixel-/GUI-Klicken; alles über die Mod-API.
 - Jede Phase: RCON-/Inventar-Beweis, Commit, Häkchen hier.
+
+## Stand E1 (13.12. 18:45) — Flint ist da (Kies-Farm), Eisen fehlt weiter
+- **Fortschritt:** `minecraft:flint: 1` im Inventar (RCON Slot 13) — aus **eigenem** Kies:
+  `scripts`-Lauf setzte 16 Kies auf flachem Gras (`670…675 / 64 / -483…-484`, Boden y63 fest),
+  baute ihn wieder ab und sammelte die Drops ein. Nach 2 Runden / 12 Abbaustellen kam 1 Flint
+  (Erwartung 10 %, also im Rahmen). Kies danach 16 → 10.
+- **Ehrlich offen:** kein Eisen. Der schnellste Weg war der Gang von der Guss-Standzelle
+  `642/-54/-492` zum Erz `648/-56/-501` (Client-`/scan`: 55 `deepslate_iron_ore` im 40er-Radius,
+  nächste Ader 2 Blöcke). Der Gang ist **nicht** fertig: nach 6 Blöcken +x blieb der Bot bei
+  `648/-52/-493.7` mit `stuck` hängen (`/move` stieg 2 Blöcke über die Korridorebene).
+- **Neue Befunde:** F-154 (`/mine` ohne Pickel in der Hand → Deepslate bleibt stehen, Antwort ohne
+  `detail`, Klasse F-058) und F-155 (`/move` klettert beim Auto-Graben 2 hoch und bleibt `stuck`).
+- **Rahmen unverändert:** 1 von 14 Zellen obsidian (`640/-54/-493`); 13 Güsse offen.
+- **Nächster Lauf:** (1) Erz-Gang mit **Steinpickel in der Hand** (RCON `SelectedItem` prüfen!)
+  bis `648/-56/-501`, Erz hauen, Drop abholen; (2) `tp` zum Ofen `679/64/-492`, `/smelt` mit
+  `fuel=minecraft:jungle_planks` (2 Planks im Inventar) → 1 `iron_ingot`; (3) `/craft
+  minecraft:flint_and_steel`; (4) dann die 13 Obsidian-Güsse.

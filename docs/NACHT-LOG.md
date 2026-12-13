@@ -4114,3 +4114,25 @@ versiegelt (ehrlich).
    füllen — nicht aus der Diagonale, nicht von der Kante über der Lava stehen.
 5. Danach `flint_and_steel` (Eisen fehlt weiter: Raster x634…645/y−60…−50/z−492…−466 = 0 Treffer;
    nächste Erze `622/-54/-501`, `648/-56/-501`), dann anzünden.
+
+## 18:21–18:45 Lauf: Flint über eigene Kies-Farm (RCON belegt), Eisen-Gang steckt fest
+
+**Ziel:** E1 weiterbringen (Obsidian/Guss + `flint_and_steel`).
+**Erreicht:** `minecraft:flint: 1` im Inventar (RCON Slot 13, `data get entity SuperAnii Inventory`).
+Kies-Farm: 16 Kies auf flachem Gras bei `670…675/64/-483…-484` gesetzt und wieder abgebaut,
+Drops aufgesammelt; nach 2 Runden / 12 Abbaustellen 1 Flint (10 %-Rate), Kies 16 → 10.
+Bot sicher zu Hause (`677.5/64/-491.5`, Leben 20), `tp` 3× als Infrastruktur (Haus-Exit hing,
+Standzelle, Rückweg).
+
+**Gescheitert (ehrlich):**
+- **Eisen:** Gang von `642/-54/-492` Richtung Erz `648/-56/-501` (Client-`/scan`: 55
+  `deepslate_iron_ore` im 40er-Radius, nächste Ader 2 Blöcke) nach 6 Blöcken +x abgebrochen —
+  Bot hing bei `648/-52/-493.7` `stuck`, `/move` hatte ihn 2 Blöcke über die Korridorebene
+  gehoben. Erste `/mine`-Versuche waren wirkungslos, weil **Kies in der Hand** lag (F-154).
+- **Kein Obsidian-Guss:** Rahmen unverändert 1/14 (`640/-54/-493` obsidian, übrige 13 air,
+  RCON-Raster über alle 14 Rahmenzellen). Kein Feuerzeug (Eisen fehlt).
+
+**Neue Befunde:** F-154 (P1, `/mine` ohne Pickel → Deepslate unverändert, `ok` ohne `detail`;
+Klasse F-058) · F-155 (P2, `/move` klettert beim Auto-Graben 2 hoch und bleibt `stuck`).
+
+**Kein `/give`, `/setblock`, `/fill`.** `tp` nur Infrastruktur (`state/rcon.jsonl`).
