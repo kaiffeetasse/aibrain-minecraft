@@ -3771,3 +3771,20 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Boden `648/-53/-494` fest (*Test failed* für air), d. h. der Pfad hatte ihn eine Etage höher
       in eine Nische gesetzt. Reproduktion: `/move` zu einem Ziel hinter Fels.
       Quelle: Kern-Lauf 18:21–18:45.
+
+- [ ] **F-156** (P1) **Über dem Erz-Cluster `653/-60/-490` + `654/-60/-491` steht Lava — von oben graben ist eine Todesfalle.**
+      **Befund (RCON 13.12. 19:05):** `execute if block 653 -57 -491 minecraft:lava`, `653 -58 -491`,
+      `653 -57 -490`, `653 -58 -490`, `654 -57/-58 -491`, `654 -57/-58 -490` → je *Test passed*;
+      die Erze selbst `653 -60 -490` + `654 -60 -491` `deepslate_iron_ore` (*Test passed*).
+      **Beweisbefehl:** `execute if block 653 -57 -491 minecraft:lava` (Test passed) und
+      `execute if block 648 -56 -501 minecraft:air` (Test passed, Erz abgebaut).
+      **Auftrag:** Erz nur von **unten** (Stand `y−61`, Erz über Kopf) oder seitlich abbauen, nie die
+      Lavatasche von oben öffnen; Alternative Cluster `656/-59/-512`, `657/-60/-512`, `656/-59/-513`.
+      Quelle: Kern-Lauf 18:41–19:12.
+- [ ] **F-157** (P2) **Aus dem tiefen Erz-Gang gibt es keinen Weg zurück (Klasse F-004).**
+      **Befund (13.12. 19:08):** `GET /goto?x=677&y=64&z=-491` von `652.15/-57/-500.5` →
+      `{"ok":true}` und danach `/state` `detail: "no path to BlockPos{x=677, y=64, z=-491}"`, `path: 0`;
+      der Bot blieb stehen. `goto` in den Schacht hinunter funktionierte (Abfallen), hoch nicht.
+      **Bewusst nicht gefixt in diesem Lauf:** `tp 675.5/64/-491.5` als Infrastruktur.
+      **Auftrag:** Treppe/Ausstieg im Erz-Gang (wie F-004) oder `/goto`-Planer mit Treppenbau.
+      Quelle: Kern-Lauf 18:41–19:12.

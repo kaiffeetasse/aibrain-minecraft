@@ -117,6 +117,22 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 - **Weiter offen:** 13 Güsse, Lava-Erreichbarkeit (F-153), Eisen+Flint → `flint_and_steel`
   (Erz-Raster leer; nächste `622/-54/-501`, `648/-56/-501`), anzünden.
 
+## Stand E1 (13.12. 19:10) — 2 von 4 Eisen da; Lava sitzt über dem zweiten Erz-Cluster
+- **Erz-Gang steht (RCON):** von der Schachtsohle `647/-53/-494` Korridor auf **y−53/−52** bis
+  `z−501` (16 Zellen, jede per `execute if block … air` belegt), dann Stufe auf `648/-54/-501`.
+  Erz `648/-56/-501` + `648/-57/-501` **abgebaut** (RCON beide `air`) und Drops eingesammelt →
+  **`raw_iron: 2`** im Inventar (RCON). Hand durchgehend `stone_pickaxe` (damage 59 → 87).
+- **Bot sicher:** nach dem Graben `goto 677/64/-491` → **`no path`** (neuer Befund **F-157**,
+  Tunnel hat keinen Ausstieg, Klasse F-004) ⇒ `tp 675.5/64/-491.5` als Infrastruktur; Leben 20,
+  kein Verlust. Kein `/give`/`/setblock`/`/fill`.
+- **Nächstes Erz-Cluster vermessen (Client-`/scan` bei y−57: 49 `deepslate_iron_ore`):**
+  `653/-60/-490` + `654/-60/-491` (2 Erz, Luftlinie 12) — **aber darüber steht Lava**:
+  `653/-57..-58/-490..-491` und `654/-57..-58/-490..-491` sind `minecraft:lava` (RCON). Direkt von
+  oben graben = Todesfalle (Klasse F-144). Neu **F-156**: von **unten/seitlich** (Stand y−61) oder
+  das Cluster `656/-59/-512` + `657/-60/-512` + `656/-59/-513` (3 Erz, Luftlinie ~15) nehmen.
+- **Ehrlich offen:** Eisen für **1 Eimer (3) + 1 Feuerzeug (1) = 4 Barren**; es fehlen **2**.
+  Brennstoff für 4 Schmelzen ist knapp (2 `jungle_planks`, 0 Kohle). Danach 13 Güsse + anzünden.
+
 ## Reihenfolge (der Nachtbau arbeitet von oben nach unten)
 1. E1 fertigstellen (Flint → Feuerzeug → Obsidian → Rahmen → anzünden)
 2. E2–E3: Nether, Festung, Blaze, Endermen

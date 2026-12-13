@@ -4136,3 +4136,23 @@ Standzelle, Rückweg).
 Klasse F-058) · F-155 (P2, `/move` klettert beim Auto-Graben 2 hoch und bleibt `stuck`).
 
 **Kein `/give`, `/setblock`, `/fill`.** `tp` nur Infrastruktur (`state/rcon.jsonl`).
+
+## 18:41–19:12 Lauf: Erz-Gang bis z−501 gegraben, 2 Eisen erbeutet (RCON)
+
+**Ziel:** E1 — Eisen für Eimer + Feuerzeug.
+**Erreicht:** Schacht-Abstieg per `/goto 647/-54/-494` (58 s, Leben 20), Korridor `y−53/−52` bis
+`z−501` (16 Zellen, einzeln per `minez` + RCON `air` geprüft), Stufe `648/-54/-501`, Erz
+`648/-56/-501` + `648/-57/-501` abgebaut (RCON beide `air`), Drops eingesammelt →
+**`raw_iron: 2`** (RCON), Hand durchgehend `stone_pickaxe` (SelectedItem, damage 59 → 87).
+Bot danach per `/stop`-freiem `goto` nicht heimgekommen (**F-157**, `no path to 677/64/-491`),
+`tp 675.5/64/-491.5` als Infrastruktur, Leben 20, Inventar vollständig.
+
+**Ehrlich offen:**
+- **Eisen 2/4** (Eimer 3 + Feuerzeug 1). Nächstes Cluster `653/-60/-490` + `654/-60/-491` liegt
+  **unter einer Lavatasche** (`653/654` `y−57..−58` `z−490..−491` = `lava`, RCON) → **F-156**:
+  von unten (y−61) oder Cluster `656/-59/-512`/`657/-60/-512`/`656/-59/-513`.
+- **Brennstoff knapp** für 4 Schmelzen: 2 `jungle_planks`, 0 Kohle, Ofen steht im Haus.
+- **Rahmen unverändert 1/14 obsidian**, 13 Güsse + Feuerzeug offen. Kein Portal.
+
+**Neue Befunde:** F-156 (P1, Lava über Erz-Cluster) · F-157 (P2, kein Weg aus dem tiefen Gang,
+Klasse F-004). **Kein `/give`, `/setblock`, `/fill`.** `tp` 1× Infrastruktur.
