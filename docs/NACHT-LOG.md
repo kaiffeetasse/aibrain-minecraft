@@ -3294,3 +3294,29 @@ F-048 (Mensch: `./scripts/login_watch.sh` → Code auf microsoft.com/link). Offe
 (F-106a), `tool_prep.py --execute` (F-099, braucht Stein im Dev-Stack), F-098/F-096/F-095 (Graben), F-092/F-088 (Guss),
 F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-103 (übrige Skripte mit festem 18799), F-014/F-009/F-010.
 Client läuft weiter (PID aus diesem Lauf), Dev-Container läuft weiter.
+
+## 13.12. 01:00–01:20 — F-107 (Hand-Prüfung vor dem Anlaufen) live belegt; der „`/place` setzt zu tief"-Fund ist widerlegt
+
+**Ist-Zustand:** `aibrain-client.service` **failed** (F-048, Microsoft-Login = Mensch), `/state` :18799 tot.
+Dev-Container `aibrain-mc` healthy (26.4, RCON 25576), Client offline neu gestartet (`launch_fabric.py --mc 26.4
+--server 127.0.0.1:25566 --username SuperAnii --port 18799`) → `/state` `inGame:true`, RCON `list` „1 of a max of 20 … SuperAnii".
+
+**Widerlegt (F-106a):** `/place` setzt **exakt**. Vier echte Läufe: `-18/73/-13` → `{"ok":true,"detail":"placed -18,73,-13"}`,
+RCON dort *Test passed* / `-18 72 -13` *Test failed*; `-18/74/-13` → `ok:true`, RCON *passed*; der Originalbefehl
+`-17/73/-13` (Zelle über dem Tisch) → `ok:true`, RCON `-17 73 -13 birch_planks` *Test passed*, Tisch `-17 72 -13` *passed*.
+Die y72-Tisch-Zelle war also ein y72-**Ziel**, kein Platzier-Versatz. Skript-Regel „Position per `/scan`" bleibt.
+
+**F-107 (P1, erledigt, Jar 01:03):** `/place` prüfte das Hand-Item erst im Tick, also nach dem Anlaufen.
+Mit `minecraft:stick` in der Hand (RCON `SelectedItem`) und Ziel `-17/78/-15` (in der Luft) lief der Bot einen
+**73-Knoten-Pfad** von `-16.54/73/−11.47` nach `-28.77/81/−6.30`, verlor **9,3 Herzen** (20 → 10.67) und starb beim
+folgenden `/move` (`detail:"respawned"`, Spawn `-1.50/84/8.50`). Fix: der Endpoint prüft `BlockItem` **vor** dem Ziel.
+**Belege (neues Jar):** derselbe Aufruf → **`{"ok":false,"detail":"in der Hand liegt kein Block (item.minecraft.stick)"}`**,
+`/state` unverändert (`-28.77/81/−6.30`, `path:0`, `health:10.7`), kein Schritt. **Positivkontrolle:** `/job birch_log`
+→ 3 Stämme (`mined:3, have:3`), `/craft birch_planks` → 4 Planks, `/place?x=-3&y=84&z=6` → `ok:true`,
+RCON `-3 84 6 birch_planks` **Test passed**, `-3 83 6 air` **Test passed** (Platzierung ohne Auflage, über Nachbarfläche).
+
+**Ehrlich:** alles im **Dev-Stack**; die echte Welt (Haus/Farm/Portal) ist unberührt, kein Block dort gesetzt — sie hängt an
+F-048 (Mensch: `./scripts/login_watch.sh` → Code auf microsoft.com/link). Der Bot steht nach dem Tod am Dev-Spawn;
+neu: **F-107**. Offen bleiben F-048, F-106b (Kaltstart Baum→Pickel), F-099 (`tool_prep --execute`), F-098/F-096/F-095,
+F-092/F-088, F-064/F-063, F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-103, F-014/F-009/F-010.
+Client läuft weiter (PID aus diesem Lauf), Dev-Container läuft weiter.

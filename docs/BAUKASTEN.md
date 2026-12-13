@@ -41,6 +41,12 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
   `/use` → `screen=CraftingScreen`; `/craft?item=minecraft:wooden_pickaxe` → `{"ok":true,"placed":5}`, RCON `wooden_pickaxe: 1`).
   `ensure_table()` holt den Tisch jetzt per `/hotbar` (nicht `/hold`, das sieht nur Hotbar 0..8) und nimmt die Position aus dem
   **`/scan`**, weil `/place` in dieser Welt eine Zelle zu tief setzt und dabei `ok:false` meldet — die Antwort ist kein Beweis.
+  **Korrektur 13.12. 01:15 (F-106/F-107):** der Platzier-Versatz war **nicht reproduzierbar** — `/place` traf in vier Läufen exakt die
+  angeforderte Zelle (`-18/73`, `-18/74`, Originalbefehl `-17/73`, RCON je *Test passed*, eine Zelle tiefer *Test failed*). Die
+  y72-Tisch-Zelle kam aus einem y72-**Ziel**. Echt war ein anderer Fehler am selben Endpoint: `/place` prüfte das Hand-Item erst
+  **nach** dem Anlaufen (Stick in der Hand → 73-Knoten-Pfad, 9,3 Herzen Fallschaden, Tod); jetzt antwortet der Endpoint vorher
+  `{"ok":false,"detail":"in der Hand liegt kein Block (…)"}`. Die `/scan`-Regel bleibt: Position nie aus der Antwort ableiten.
+
 - **Wichtig:** auch das **Hand-Item** kann client-/serverseitig auseinanderlaufen. Vor jedem `/mine`
   mit Werkzeugpflicht: RCON `data get entity SuperAnii SelectedItem` prüfen, sonst droppt der Block
   nichts (07:1x: 2× coal_ore verpufft, weil serverseitig Planks in der Hand lagen).

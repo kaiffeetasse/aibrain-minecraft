@@ -577,6 +577,25 @@ public final class ConnectorClient implements ClientModInitializer {
 						return;
 					}
 				}
+				// F-106b: the hand check used to run only inside the tick loop, i.e. AFTER the bot had
+				// walked to the target. With a non-block in hand it walked a 73-node path and took fall
+				// damage for a click that could never place anything (13.12. 01:07: health 20 -> 10.67).
+				String handProblem = onClientThread(() -> {
+					LocalPlayer player = client().player;
+					if (player == null) {
+						return "kein Spieler";
+					}
+					if (!(player.getMainHandItem().getItem() instanceof BlockItem)) {
+						return "in der Hand liegt kein Block ("
+							+ player.getMainHandItem().getItem().getDescriptionId() + ")";
+					}
+					return "";
+				});
+				if (!handProblem.isEmpty()) {
+					lastDetail = "failed to place at " + coords(target) + ": " + handProblem;
+					respond(exchange, "{\"ok\":false,\"detail\":\"" + handProblem.replace("\"", "'") + "\"}");
+					return;
+				}
 				lastDetail = "place at " + coords(target);
 				placeOutcome = null;
 				client.execute(() -> {
