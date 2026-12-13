@@ -86,7 +86,7 @@ def classify(text: str) -> str:
         return "why"
     if any(word in low for word in ("danke", "cool", "super", "nice")):
         return "thanks"
-    if re.search(r"\b(baue|bau|hole|mine|grab|sammle|geh|komm|mach|platziere)\b", low):
+    if re.search(r"\b(baue|bau|hole|mine|grab|sammle|geh|mach|platziere)\b", low):
         return "task"
     return "unknown"
 
@@ -113,6 +113,46 @@ REPLIES = {
                         "dort grabe ich keinen Schacht. Naechster Schritt ist trockener Boden. " + status_text()),
     "unknown": lambda who: "Verstanden. Für Details schreib 'status'.",
 }
+
+
+HOUSE = (677, 66, -491)  # Tuermitte des Hauses, aus BAUKASTEN
+
+
+def walk_to(target: tuple[int, int, int], timeout: float = 90) -> bool:
+    """Etappenweise hinlaufen: A*, sonst geradeaus. Kein LLM."""
+    end = time.time() + timeout
+    while time.time() < end:
+        here = call("/state").get("pos") or [0, 0, 0]
+        dx, dz = target[0] - here[0], target[2] - here[2]
+        dist = (dx * dx + dz * dz) ** 0.5
+        if dist <= 3:
+            return True
+        leg = min(16, dist)
+        call("/goto", x=int(here[0] + dx / dist * leg), y=int(here[1]), z=int(here[2] + dz / dist * leg))
+        moved_from = (here[0], here[2])
+        time.sleep(2)
+        after = call("/state").get("pos") or here
+        if abs(after[0] - moved_from[0]) < 1 and abs(after[2] - moved_from[1]) < 1:
+            call("/move", x=int(here[0] + dx / dist * leg), y=int(here[1]), z=int(here[2] + dz / dist * leg))
+            time.sleep(2)
+    return False
+
+
+def run_come(text: str, sender: str) -> None:
+    """'komm her' / 'folge mir' / 'komm ins haus' — hinlaufen und melden."""
+    low = text.lower()
+    if "haus" in low:
+        target = HOUSE
+        call("/chat", text="Ich komme zum Haus.")
+    else:
+        other = call("/player", name=sender)
+        if not other.get("ok"):
+            call("/chat", text=f"Ich sehe dich gerade nicht ({other.get('detail', 'unbekannt')}).")
+            return
+        target = tuple(int(v) for v in other["pos"])
+        call("/chat", text=f"Ich komme zu dir, {sender}.")
+    ok = walk_to(target[:3], timeout=120)
+    call("/chat", text="Bin da." if ok else "Ich komme nicht durch — hier ist der Weg blockiert.")
 
 
 def run_task(text: str, sender: str) -> None:
@@ -159,6 +199,10 @@ def run_task(text: str, sender: str) -> None:
                 call("/chat", text=f"Fertig: {gained}/{count} {material}.")
                 return
         call("/chat", text=f"Nur {best}/{count} {material}: hier ist kaum erreichbares Gelände.")
+
+    if re.search(r"\b(komm|folge|her)\b", low):
+        run_come(text, sender)
+        return
 
     match = re.match(r"^sag\s+(.+)$", text, re.IGNORECASE)
     if match:

@@ -550,6 +550,12 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/job/status", exchange -> respond(exchange, jobStatus()));
 			server.createContext("/job/stop", exchange -> respond(exchange, stopJob("gestoppt")));
 
+			server.createContext("/player", exchange -> {
+				Map<String, String> q = query(exchange);
+				String name = q.getOrDefault("name", "");
+				respond(exchange, onClientThread(() -> playerPos(name)));
+			});
+
 			server.createContext("/chat/inbox", exchange -> {
 				Map<String, String> q = query(exchange);
 				long since = 0;
@@ -3129,6 +3135,19 @@ public final class ConnectorClient implements ClientModInitializer {
 			+ ",\"player\":{\"x\":" + String.format("%.2f", p.x) + ",\"y\":" + String.format("%.2f", p.y)
 			+ ",\"z\":" + String.format("%.2f", p.z) + ",\"yaw\":" + String.format("%.1f", c.player.getYRot()) + "}"
 			+ ",\"dimension\":\"" + level.dimension().identifier() + "\"}";
+	}
+
+	/** Position eines anderen Spielers (fuer "komm her" / "folge mir"). */
+	private static String playerPos(String name) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null) return "{\"ok\":false,\"detail\":\"keine Welt\"}";
+		for (net.minecraft.client.player.AbstractClientPlayer other : client.level.players()) {
+			if (name.isEmpty() || other.getScoreboardName().equalsIgnoreCase(name)) {
+				return "{\"ok\":true,\"name\":\"" + jsonEscape(other.getScoreboardName()) + "\","
+					+ "\"pos\":[" + String.format("%.2f,%.2f,%.2f", other.getX(), other.getY(), other.getZ()) + "]}";
+			}
+		}
+		return "{\"ok\":false,\"detail\":\"Spieler nicht in Sicht\"}";
 	}
 
 	/** Ringpuffer der letzten Chat-Zeilen (max. 100). */
