@@ -61,6 +61,17 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Neue Arbeitshypothese (nicht belegt):** die PICKUP-Kette für die **erste** Zutat mit `count > 1` verliert ihre Rechtsklicks, wenn danach eine zweite Zutat kommt —
       Auftrag bleibt derselbe, jetzt aber mit Mid-Craft-`/menu` (nicht RCON-Inventar) als Beleg: kommt `cobblestone` in `grid[]` an, welcher `carried`-Stack bleibt stehen?
       Zeitbudget des Laufs endete hier; **kein Fix**. RCON-Inventar unverändert (`cobblestone 58/61/15`, `stone_pickaxe 1`). Quelle: Nachtbau 13.12. 13:47.
+      **Nachtrag 13.12. 14:05–14:15 — Hypothese „Cobble-Klicks kommen nicht an" ist WIDERLEGT; die Zutaten liegen serverseitig im Grid, das Ergebnis bleibt trotzdem leer.**
+      Neu im Mod (Jar md5 `faa1652cbc1c02a45ea7de6a9ec54da8`, Restart 14:02 über `safe_restart.sh`): der Tick schreibt nach jedem Klick
+      Grid+Cursor in einen Ringpuffer, `/craft/status` liefert ihn als `trace[]` — nötig, weil der HTTP-Server einspännig ist und `/menu` hinter einem laufenden `/craft` in den Timeout läuft.
+      **Beleg 14:07 (`:18799`, RCON `100.72.111.97:25575`, Tisch `675/64/-493`, `menuId` 1):** `trace` zeigt nacheinander
+      `s1 pickup`/`s2 place1` … bis `queue empty` mit **`grid [1:cobblestone,2:cobblestone,3:cobblestone,5:stick,8:stick]`, `carried=-`** — also das korrekte Spitzhacken-Muster.
+      **RCON-Zählung während desselben Crafts (`cobblestone` gesamt): 134 → 131 (t=0,9/1,4/1,9 s), danach 134** ⇒ der Server hat alle drei Cobble-Klicks **angenommen** und beim Aufräumen zurückgegeben.
+      Trotzdem: Client-Ergebnis-Slot leer (der Tick läuft 18× über `queue empty` mit vollem Grid und geht dann in den F-131-Timeout), `stone_pickaxe 1 -> 1`, Antwort `ok:false`.
+      **Ausgeschlossen:** Quell-Slot (13:47), fehlende Klicks, Datapack/Recipe-Override (`docker exec aibrain-mc ls /data/datapacks` → leer, Serverlog 200 Zeilen ohne `recipe`/`datapack`-Fehler).
+      **Nächster Schritt (eng):** den **Ergebnis-Slot (Menü-Slot 0)** mit in den `trace` nehmen (`gridSnapshot`) und parallel serverseitig prüfen, ob der echte Tisch-Menüpunkt derselbe ist —
+      die verbleibende Erklärung ist ein **Client-Rezept-Lookup, der `cobblestone`-Rezepte nicht kennt** (Client-Sync nach Restart 13:25), nicht der Server.
+      Quelle: Nachtbau 13.12. 14:15.
 
 - [x] **F-131** (P1) **`/craft` meldet `ok:true, made:1`, ohne dass ein Stück entsteht: `onClientThread` gibt bei Timeout `{"error":"timeout"}` zurück (kein `ok:false`), und der Endpunkt antwortete dann mit dem Status des *vorigen* Crafts. Auch nach dem Reset-Fix bleibt ein zweiter Pfad: ein Craft mit offenem `CraftingMenu` zählt client-seitig `made:1`, während Zutaten und Inventar unverändert sind (Server sieht nichts).**
       Befund 13.12. 13:21–13:28 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, Identität `2e744f06…`):

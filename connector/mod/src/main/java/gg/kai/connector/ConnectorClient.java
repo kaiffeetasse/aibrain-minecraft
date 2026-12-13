@@ -190,6 +190,10 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static boolean craftPendingTake;     // QUICK_MOVE raus, Bestaetigung steht aus
 	private static int craftTakeWait;
 	private static int craftTakeRetry;
+	// F-132: der HTTP-Server ist einspaennig, /menu blockiert hinter /craft — deshalb
+	// schreibt der Tick selbst nach jedem Klick mit, wie Grid und Cursor aussehen.
+	private static final java.util.ArrayDeque<String> craftTrace = new java.util.ArrayDeque<>();
+	private static final int CRAFT_TRACE_MAX = 24;
 	// --- Ofen (Container-Klicks auf AbstractFurnaceMenu: 0 Einsatz, 1 Brennstoff, 2 Ergebnis) ---
 	private static final java.util.Deque<int[]> smeltClicks = new java.util.ArrayDeque<>(); // {slot, button, input}
 	private static int openMenuId;            // F-039: serverseitig offenes Container-Menue
@@ -1521,6 +1525,9 @@ public final class ConnectorClient implements ClientModInitializer {
 		craftTakeWait = 0;
 		craftTakeRetry = 0;
 		craftVerifyId = item;
+		synchronized (craftTrace) {
+			craftTrace.clear();
+		}
 		// F-131: Bestand vor dem Craft — nur ein Zuwachs hier gilt spaeter als Erfolg.
 		craftBaseline = craftInventoryCount(Minecraft.getInstance().player, item, item.endsWith(":planks"));
 		String result = queueCraft(item, count);
@@ -1532,9 +1539,42 @@ public final class ConnectorClient implements ClientModInitializer {
 	}
 
 	private static String craftStatus() {
+		StringBuilder trace = new StringBuilder("[");
+		synchronized (craftTrace) {
+			for (String entry : craftTrace) {
+				if (trace.length() > 1) trace.append(',');
+				trace.append(entry);
+			}
+		}
+		trace.append(']');
 		return "{\"active\":" + craftActive + ",\"recovering\":" + craftRecover + ",\"item\":\"" + craftItem
 			+ "\",\"wanted\":" + craftWanted + ",\"made\":" + craftMade + ",\"placed\":" + craftPlaced
-			+ ",\"detail\":\"" + craftDetail.replace("\"", "'") + "\"}";
+			+ ",\"detail\":\"" + craftDetail.replace("\"", "'") + "\",\"trace\":" + trace + "}";
+	}
+
+	/** F-132: Grid + Cursor als eine Zeile — Beleg dafuer, welche Klicks der Server angenommen hat. */
+	private static String gridSnapshot(AbstractContainerMenu menu, String click) {
+		StringBuilder grid = new StringBuilder("[");
+		int gridEnd = menu instanceof CraftingMenu ? 9 : 4;
+		for (int slot = 1; slot <= gridEnd && slot < menu.slots.size(); slot++) {
+			ItemStack stack = menu.getSlot(slot).getItem();
+			if (stack.isEmpty()) continue;
+			if (grid.length() > 1) grid.append(',');
+			grid.append(slot).append(':').append(itemId(stack)).append('x').append(stack.getCount());
+		}
+		grid.append(']');
+		ItemStack carried = menu.getCarried();
+		return "{\"click\":\"" + click.replace("\"", "'") + "\",\"grid\":\"" + grid
+			+ "\",\"carried\":\"" + (carried.isEmpty() ? "-" : itemId(carried) + "x" + carried.getCount()) + "\"}";
+	}
+
+	private static void recordCraftTrace(AbstractContainerMenu menu, String click) {
+		if (menu == null) return;
+		String entry = gridSnapshot(menu, click);
+		synchronized (craftTrace) {
+			craftTrace.addLast(entry);
+			while (craftTrace.size() > CRAFT_TRACE_MAX) craftTrace.removeFirst();
+		}
 	}
 
 	/** F-114: was im offenen Menue liegt — Grid und Carried-Stack sieht kein Inventory-Read. */
@@ -1701,12 +1741,16 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		if (!craftClicks.isEmpty()) {
 			int[] click = craftClicks.poll();
+			// F-132: Zustand VOR diesem Klick = Antwort des Servers auf den vorigen (~2 Ticks alt).
+			String label = "s" + click[0] + (click[2] == 0 ? (click[1] == 0 ? " pickup" : " place1") : " quick");
+			recordCraftTrace(player.containerMenu, label);
 			client.gameMode.handleContainerInput(player.containerMenu.containerId, click[0], click[1],
 				click[2] == 0 ? ContainerInput.PICKUP : ContainerInput.QUICK_MOVE, player);
 			craftWait = 2;
 			return;
 		}
 		if (craftWait-- > 0) return;
+		recordCraftTrace(player.containerMenu, "queue empty");
 
 		// F-131: die Entnahme ist erst bestaetigt, wenn der Bestand im Inventar steigt.
 		// Der Client rechnet den Ergebnis-Slot selbst; ein serverseitig verworfener

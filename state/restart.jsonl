@@ -56,3 +56,5 @@
 {"type": "restart_done", "after": "pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:26:19.444"}
 {"type": "restart", "reason": "F-131 Inventar-Beleg im Craft", "before": "inGame=True path=0 detail=closed menu CraftingMenu pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:32:19.037"}
 {"type": "restart_done", "after": "pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:32:46.638"}
+{"type": "restart", "reason": "F-132 craft-Mitschnitt (Trace) deployt", "before": "inGame=True path=0 detail=closed menu CraftingMenu pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T14:03:41.370"}
+{"type": "restart_done", "after": "pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T14:04:08.495"}
