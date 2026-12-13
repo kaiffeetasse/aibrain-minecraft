@@ -40,6 +40,15 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-136** (P1) **GEFIXT 13.12. 15:55 (Skript-Fix + Unit-Test, noch nicht live gelaufen).**
+      **Befund:** `portal_dig.py --execute` stoppte bei `649/-54/-492` mit „Zelle ist laut RCON noch fest"; `/mine` antwortete `ok:true`,
+      `/state` dann `stopped short of 649,-54,-492 at 647.30,-53.00,-493.45`. **Ursache:** `stand_for()` kannte nur Kandidaten
+      (2,0)/(0,2)/±1-Diagonale — der Bot stand dx=−2, dy=+1, dz=−1 weg (Augenabstand 3,23 < 4,0), die Zelle galt als
+      „keine Standzelle". **Fix:** Kandidatenliste um (±2,±1)/(±1,±2) erweitert, Test `test_diagonal_zwei_bloecke_weg_ist_stand`;
+      `unittest test_portal_dig test_tool_prep` → 40 OK; `--dry-run` nennt die Standzellen wieder. Belege: RCON `:25575`, Client `:18799`.
+- [x] **F-132** (P1) **GEGENBELEG 13.12. 15:32:** `tool_prep.py --execute` craftete am selbst aufgestellten Tisch `647/-17/-493`
+      eine `stone_pickaxe` (1 → 2, RCON-Inventar `cobblestone` 192 → 189) — der am 14:15 notierte „Server verwirft Cobble-Crafts"
+      trat **nicht** auf. Kein Fix nötig, Beobachtung behalten (evtl. tisch-/zustandsabhängig).
 - [x] **F-135** (P1) **ERLEDIGT 13.12. 15:05–15:15 (Jar `ebc09bea…`, Deploy per `safe_restart.sh` im Idle, Position vor/nach `647.30/19.00/-493.45`).**
       **Ursache (Code, nicht geraten):** `steerWalk()` — der Pfad hinter `/move` — maß nur die **horizontale** Distanz (`< 1.2`) und setzte dann
       `arrived at <Ziel>`; die Y-Differenz kam im Code nicht vor. Ein Ziel 4 Blöcke tiefer im Schacht galt damit als „angekommen", während

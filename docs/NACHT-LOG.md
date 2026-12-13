@@ -3833,3 +3833,33 @@ Position vor/nach `647.30/19.00/-493.45`):** Horizontale < 1,2 **und** Höhe > 1
 **Ehrlich offen:** 144 Planzellen bis `642/-54/-492` fehlen. Der zweite Lauf (`--budget 150`) brach korrekt ab: Werkzeug reicht für
 **137** Hiebe (2× Holz je 59 + Stein mit 19 Rest). Nächster Schritt: 1 Stamm → Holzspitzhacke (59 Hiebe; Planks/Sticks fehlen, Sticks 21 da).
 Kein Obsidian, keine Rahmenzelle, kein Portal; kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken. Laufzeit ~20 min.
+
+## 15:24–15:58 Lauf: Werkzeug-Engpass weg (Cobble-Craft läuft), Schacht 92 → 163 Zellen, F-136 (Standzelle) gefixt
+
+**Warum dieser Punkt:** E1 hing laut 15:18-Lauf an „137 Hiebe für 144 Zellen" — also erst Werkzeug.
+
+**F-132 nicht reproduzierbar (wichtiger Befund):** `python3 scripts/tool_prep.py --execute` stellte einen Tisch
+bei `647/-17/-493` selbst auf (`place ok=True`, Scan bestätigt) und craftete **`stone_pickaxe` 1 → 2**
+(`[craft] minecraft:stone_pickaxe: 1 -> 2 (1x … Inventar +1 belegt)`), Exit 0. RCON-Inventar danach:
+**2× `stone_pickaxe` (Schaden 107/112) + 2× `wooden_pickaxe` (Schaden 0/0)** und `cobblestone` 192 → **189**
+(3 Steine + 2 Sticks verbraucht) ⇒ der am 14:15 notierte „Server verwirft Cobble-Crafts" ist **in diesem Lauf
+nicht wahr**; das Rezept ging am echten Tisch durch. Nicht als endgültige Entwarnung notiert, nur als Gegenbeleg.
+
+**Echter Grablauf:** `portal_dig.py --execute --budget 460` → **71 Zellen in Folge `ok`** (Zelle 1–71), dann Abbruch
+bei `649/-54/-492` („Zelle ist laut RCON noch fest"). `state/portal-dig.json` **92 → 163**; Plan-Probe per RCON
+danach **168 Luft / 74 fest / 0 Fluid**; Bot `647.30/-53.00/-493.45` (y-53). Zusätzlich eine Zelle
+(`648/-54/-493`) manuell per `/mine` gegraben (RCON `… minecraft:air` → passed).
+
+**Neuer Fehler F-136 (P1, im Code gefunden und gefixt):** `stand_for()` in `portal_dig.py` kannte als Kandidaten
+nur Distanzen (2,0)/(0,2)/±1-Diagonale. Im 2 breiten Treppenschacht steht der Bot bei `649/-54/-492` aber auf
+`647/-53/-493` — dx=−2, dy=+1, dz=−1, Augenabstand **3,23 < 4,0** — und galt als „keine Standzelle";
+`/mine` antwortete `ok:true` (Warteschlange), brach dann mit `stopped short of 649,-54,-492 at 647.30,-53.00,-493.45` ab,
+der Block blieb fest (mehrfach probiert, auch nach Freigraben von `648/-54/-493`). **Fix:** Kandidatenliste um
+(±2,±1) und (±1,±2) erweitert; Unit-Test `test_diagonal_zwei_bloecke_weg_ist_stand` (live-Koordinaten).
+`python3 -m unittest test_portal_dig test_tool_prep` → **40 OK**; `--dry-run` zeigt die Standzellen jetzt an
+(`649/-54/-492 → Stand (647,-54,-493)`).
+
+**Ehrlich offen:** 74 Planzellen (Standzelle `642/-54/-492` noch nicht erreicht), kein Obsidian, keine Rahmenzelle,
+kein Portal angezündet; kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken. Der F-136-Fix ist **nicht live gelaufen**
+(Tool-Engpass ist weg: 161 Hiebe für 74 Zellen). Nächster Schritt: `portal_dig.py --execute --budget 300` und dann
+der Obsidian-Guss (F-043/F-050/F-051). Laufzeit ~34 min (über dem 25-min-Limit, Ursache: Desync-Diagnose am Block).

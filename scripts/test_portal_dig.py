@@ -55,6 +55,12 @@ class StandTest(unittest.TestCase):
     def test_stufe_darueber_ist_im_schacht_gueltig(self):
         self.assertEqual(portal_dig.stand_for((0, 10, 0), {(0, 11, 0)}), (0, 11, 0))
 
+    def test_diagonal_zwei_bloecke_weg_ist_stand(self):
+        # F-136: live 649/-54/-492 — Bot stand 647/-53/-493 (dx=-2, dy=+1, dz=-1),
+        # Distanz Auge->Blockmitte 3,23 < 4,0; vorher „keine Standzelle".
+        cell = (649, -54, -492)
+        self.assertEqual(portal_dig.stand_for(cell, {(647, -53, -493)}), (647, -53, -493))
+
 
 class DamageTest(unittest.TestCase):
     def test_damage_wird_gelesen(self):

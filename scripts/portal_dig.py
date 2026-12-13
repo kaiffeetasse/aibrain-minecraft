@@ -100,7 +100,12 @@ def stand_for(cell: Step, air: set[Step], reach: float = REACH - 0.4) -> Step | 
     cands: list[Step] = []
     for dy in (0, 1, 2, -1):
         for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1),
-                       (1, 1), (1, -1), (-1, 1), (-1, -1), (2, 0), (-2, 0), (0, 2), (0, -2)):
+                       (1, 1), (1, -1), (-1, 1), (-1, -1), (2, 0), (-2, 0), (0, 2), (0, -2),
+                       # F-136: (2,1)/(1,2) fehlten — im 2 breiten Treppenschacht steht der Bot
+                       # diagonal zwei Bloecke weg (647/-53/-493 fuer 649/-54/-492) und galt
+                       # als „keine Standzelle", obwohl die Distanz 3,2 < 4,0 ist.
+                       (2, 1), (2, -1), (-2, 1), (-2, -1),
+                       (1, 2), (-1, 2), (1, -2), (-1, -2)):
             cands.append((x + dx, y + dy, z + dz))
     for c in cands:
         if c == cell or c not in air:
