@@ -93,7 +93,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** alles im Dev-Stack, die echte Welt hat diesen Schacht nicht (F-048 blockiert sie); der erste Beleg ohne Hotbar-Setzen
       (06:53) bleibt als Fehlerfall dokumentiert. Quelle: Nachtbau 13.12. 11:10.
 
-- [ ] **F-116** (P2) **Die dritte Fackel im Haus fehlt: der Innenraum hat nur 2 Lichtquellen statt 3 — und die „Ostwand-Fackel" ist eine stehende Fackel, keine Wandfackel wie dokumentiert.**
+- [ ] **F-123** (P2) **Die dritte Fackel im Haus fehlt: der Innenraum hat nur 2 Lichtquellen statt 3 — und die „Ostwand-Fackel" ist eine stehende Fackel, keine Wandfackel wie dokumentiert.**
       Befund 13.12. 06:05 (Morgenbericht, RCON ohne Client, echte Welt `100.72.111.97:25575`):
       `execute if block 675 64 -492 minecraft:wall_torch` → **Test failed**, `block_probe.py --at 675,64,-492` → **`air`**.
       Raster Innenraum (x675…679 / y64…66 / z−493…−489) findet nur **2** Lichtquellen: `676/64/−493` = `wall_torch`,
@@ -111,13 +111,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Fix 06:20:** `connector_target.add_argument(ap)` + `target(args.port)` + `require_client()` + `T.set_port(args.port or default_port())`.
       **Beleg:** derselbe Befehl mit `--port 18800` → `mine (-35, 42, -32) (minecraft:stone) -> air`, 24 Stufen bis y64 (Log `state/climb-0618.log`, Exit 0 an der Höhle). Quelle: Nachtbau 13.12. 06:24.
 
-- [ ] **F-119** (P2) **Das Befundregister hat doppelte IDs — `F-116` und `F-117` stehen je zweimal, „F-116" ist nicht mehr eindeutig adressierbar.**
+- [x] **F-119** (P2) **Das Befundregister hat doppelte IDs — `F-116` und `F-117` stehen je zweimal, „F-116" ist nicht mehr eindeutig adressierbar.**
       Befund 13.12. 06:15 (Register-Lesen): `F-116` P2 (dritte Fackel, Zeile 43) **und** `F-116` P1 (tool_prep-Port, Zeile 105);
       `F-117` P2 (verworfen, Zeile 54) **und** `F-117` P1 (Tisch öffnen, Zeile 114).
       **Auftrag:** die beiden älteren P2-Einträge auf freie IDs umnummerieren (F-120/F-121) und Verweise in NACHT-LOG/BAUKASTEN mitziehen; nichts löschen.
       **Beweis:** `grep -c '^- \[.\] \*\*F-116\*\*' docs/OFFEN.md` → heute 2, Ziel 1. Quelle: Nachtbau 13.12. 06:24.
+      **Erledigt 13.12. 11:26 — die beiden P2-Einträge sind umnummeriert: Fackel = **F-123**, verworfen-Watch = **F-124**;
+      Verweise in `BAUKASTEN.md` (Zeile „neu F-123, P2") und `NACHT-LOG.md` mitgezogen, die P1-Einträge behalten F-116/F-117
+      (Code-Kommentare in `toolchain.py`/`tool_prep.py` bleiben damit richtig). Nichts gelöscht.
+      **Beleg:** `grep -c '^- \[.\] \*\*F-116\*\*' docs/OFFEN.md` → **1**, `… F-117 …` → **1** (vorher je 2);
+      `grep -n 'F-123\|F-124' docs/OFFEN.md` → genau die zwei umbenannten Zeilen. Quelle: Nachtbau 13.12. 11:26.
 
-- [x] **F-117** (P2) **verworfen (13.12. 06:07) — der Verdacht „Code-Nachschub endet 10:17, weil der Watch ein loser Prozess ist" war falsch: es IST eine systemd-User-Unit mit `Restart=always`.**
+- [x] **F-124** (P2) **verworfen (13.12. 06:07) — der Verdacht „Code-Nachschub endet 10:17, weil der Watch ein loser Prozess ist" war falsch: es IST eine systemd-User-Unit mit `Restart=always`.**
       Erste Messung 13.12. 06:04 (Morgenbericht) sah nur `ps` (PID 2017200, `ms_login.py --watch --hours 12`, Start 12.12. 22:17)
       und `systemctl list-unit-files | grep -iE "login|account"` — dort fehlte `mclogin-watch`, weil ich nach `login`/`account` und nicht nach `mclogin` gefiltert habe.
       **Gegenbeweis 13.12. 06:07:** `systemctl --user status mclogin-watch` → **active (running)** seit 12.12. 22:17,
@@ -393,7 +398,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       anderen Welt steht, kommt durch, wenn er `inGame` meldet; und die vier Skripte ohne argparse kennen nur die Env-Variable.
       Kein Block in der echten Welt gesetzt (Client dort `failed`, F-048). Quelle: Nachtbau 13.12. 01:35.
 
-- [ ] **F-104** (P1) **`/scan` antwortete mit ungültigem JSON (`"y":73..89` ohne Anführungszeichen) — `json.loads` scheiterte bei jedem Python-Aufruf, `call()` verschluckte das als `{"ok":false,"detail":"Expecting ',' delimiter"}`, und jede Suche las „nicht gefunden“.**
+- [x] **F-104** (P1) **`/scan` antwortete mit ungültigem JSON (`"y":73..89` ohne Anführungszeichen) — `json.loads` scheiterte bei jedem Python-Aufruf, `call()` verschluckte das als `{"ok":false,"detail":"Expecting ',' delimiter"}`, und jede Suche las „nicht gefunden“.**
       Befund 13.12. 00:26 (echter Lauf, Dev-Client): `curl …/scan?block=minecraft:birch_log&radius=48` →
       `{"ok":true,…,"count":883,"y":73..89,…}`; `json.loads` darauf → **`Expecting ',' delimiter: line 1 column 60`**;
       `toolchain.find_block(LOG_BLOCKS)` → **None** bei 883 sichtbaren Stämmen. Ursache im Mod:
@@ -406,6 +411,14 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** das neue Jar lief nur im **Dev-Client**; der Produktions-Client ist down (F-048) und lädt es erst beim
       nächsten Start. Frühere „nichts gefunden“-Läufe (Holz, Samen, Kies) können dieselbe Ursache gehabt haben — nicht
       rückwirkend als Fehler verbucht, im nächsten Prod-Lauf gegenprüfen. Quelle: Nachtbau 13.12. 00:27.
+      **Erledigt 13.12. 11:23 — mit echtem Lauf gegengeprüft, `/scan` liefert wieder gültiges JSON und der Verbraucher findet Ziele.**
+      Dev-Client 11:22 neu gestartet (`/state` `inGame:true`, pos `-34.07/43/-34.43`, `SelectedItem` = `stone_pickaxe`), dann
+      `curl 'http://127.0.0.1:18800/scan?block=minecraft:stone&radius=8'` → **`{"ok":true,…,"count":3075,"y":[35,51],"yRange":"35..51","pos":[[-35,43,-36]]}`**;
+      `json.loads` darauf → **gültig** (`count 3075`, `y` als Liste, `yRange` als String), und der Konsument, der vorher `None` bekam,
+      `toolchain.find_block({'minecraft:stone'})` → **`('minecraft:stone', [-35, 43, -36])`** (vorher `None` bei 883 sichtbaren Stämmen).
+      **Ehrlich:** gemessen im Dev-Stack; der Prod-Client ist weiter `failed` (F-048), es ist aber dieselbe Jar-Datei
+      (`connector/client/mods/aibrain-connector-0.1.0.jar`) — die Prod-Gegenprobe bleibt Teil von F-048. Kein Block gesetzt.
+      Quelle: Nachtbau 13.12. 11:23.
 
 - [x] **F-105** (P2) **Der `/job`-Pfad läuft im Dev-Stack los, kommt aber nicht zum Hieb: 72 Ziele, `state:"walk"`, `mined:0` nach 70 s, Inventar leer.**
       Befund 13.12. 00:30–00:32 (echter Lauf, Dev-Welt, Spieler `4.5/81/−3.5`, 883 `birch_log` im 48er-Radius):

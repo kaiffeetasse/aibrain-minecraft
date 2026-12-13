@@ -3528,7 +3528,7 @@ Code-Rotation läuft (`mclogin-watch` enabled, `Restart=always`, neu `7JURXKNY` 
 
 **Nachweise (RCON `100.72.111.97:25575`, Raster statt Stichprobe):** Dach y67 **49/49 `jungle_planks`**, Fundament-Ring y63 **24/24**,
 Wände y64–66 **72 Zellen, 0 Luft** (58 Planks, 4 Glas, 3 Diorite, 3 Mangrove, 2 Cobblestone, 2 Tür), Boden y63 **25/25 Cobblestone**,
-Möbel: Tisch `675/64/−493`, Truhe `677/64/−493`, Ofen `679/64/−492`; Lichtquellen **2** (`676/64/−493` wall_torch, `679/64/−490` torch) — die dritte Fackel `675/64/−492` ist Luft (neu **F-116**, P2); **kein Bett** (F-063 unverändert).
+Möbel: Tisch `675/64/−493`, Truhe `677/64/−493`, Ofen `679/64/−492`; Lichtquellen **2** (`676/64/−493` wall_torch, `679/64/−490` torch) — die dritte Fackel `675/64/−492` ist Luft (neu **F-123**, P2); **kein Bett** (F-063 unverändert).
 Farm: Farmland 20/24, Wasser `677/63/−479` `water[level=0]`, Weizen **20/24** (F-057 unverändert).
 Portal: Standzelle `642/−54/−492` = `deepslate` (Aufstellraum nicht gegraben), **0 Obsidian / 0 `nether_portal`** im Umfeld,
 Füllquelle `641/−56/−493` = `lava`; y28-Quelle `650/28/−493` inzwischen `obsidian` (F-046-Test).
@@ -3578,7 +3578,7 @@ danach `tool_prep.py --execute --host 127.0.0.1 --port 18800` → `[craft] stone
 RCON-Inventar **3× `stone_pickaxe`**, `cobblestone` 105→102. Suite **Ran 355 … OK**, `ruff check --select F,E9 scripts/` sauber.
 
 **Offen (unverändert):** F-048/F-063 (Bett) brauchen den Menschen (Device-Code), F-096 (`portal_dig --execute` im Spiel), F-088/F-092/F-095 (Guss-Kette, echte Welt),
-F-098-Executor, F-112 (`/job` vergrabene Ziele), F-104 (Prod-Gegenprobe), F-116 (dritte Fackel), F-119 (doppelte IDs). Echte Welt unberührt, kein Block dort gesetzt.
+F-098-Executor, F-112 (`/job` vergrabene Ziele), F-104 (Prod-Gegenprobe), F-123 (dritte Fackel), F-119 (doppelte IDs). Echte Welt unberührt, kein Block dort gesetzt.
 
 ## 13.12. 06:45–07:05 — `/job`-Zähler (F-122) gefixt, Rest offen; echte Welt weiter durch F-048 blockiert
 **Befund (neu, P1):** `/job?block=minecraft:stone` im F-111-Schacht (Dev, Bot per `tp` auf `-33.5/41/-31.5`) findet **86 Ziele** (damit ist die F-112-These „im Fels findet der Job nichts" für offene Schachtwände widerlegt),
@@ -3586,12 +3586,12 @@ baut in 40 s drei Zellen ab (RCON `-34 42 -33`, `-38 45 -33`, `-37 44 -33` je *a
 **Fix:** Mod `jobDrop(blockId)` (stone→cobblestone, deepslate→cobbled_deepslate, grass_block→dirt) für Baseline/Tick/Status; `./gradlew -p connector/mod build` **BUILD SUCCESSFUL**, Jar md5 `6090deef…` in `connector/client/mods/`, Dev-Client 06:59 neu.
 **Beleg:** derselbe Job danach `targets:103`, Status **`baseline:130, have:130`** = RCON-Cobblestone 64+64+2 (vorher 0).
 **Ehrlich offen:** `mined` steigt noch nicht — RCON `SelectedItem` = „Found no elements" (Server-Hand leer) ⇒ Zellen brechen ohne Werkzeug und droppen nichts; nächster Schritt `/hotbar` + `SelectedItem`-Gegencheck, dann Job erneut.
-Echte Welt unverändert: Client `aibrain-client.service` = `failed` (F-048, Token 401, `refresh_token: NEIN`), `mclogin-watch` = active mit rotierenden Codes (06:36 `CGJED7Y5`, gültig bis 06:52) — Haus 49/49 Dach, 3. Fackel fehlt (F-116), Bett fehlt (F-063). Kein Block in der echten Welt gesetzt.
+Echte Welt unverändert: Client `aibrain-client.service` = `failed` (F-048, Token 401, `refresh_token: NEIN`), `mclogin-watch` = active mit rotierenden Codes (06:36 `CGJED7Y5`, gültig bis 06:52) — Haus 49/49 Dach, 3. Fackel fehlt (F-123), Bett fehlt (F-063). Kein Block in der echten Welt gesetzt.
 
 ## 13.12. 11:00–11:15 · F-122 erledigt: `/job` zählt jetzt richtig, sobald die Server-Hand stimmt
 **Ist-Zustand 11:01:** Prod-Client `aibrain-client.service` weiter **failed** (Exit 3, Token abgelaufen, kein `refresh_token` — F-048; `mclogin-watch` active, Code `T9DQ5QUN` bis 11:09). Dev-Server `aibrain-mc` healthy, Dev-Client war aus → 11:02 neu gestartet (`/state` `inGame:true`, pos `-34.70/42/-32.48` im F-111-Schacht).
 **F-122 (P1) FERTIG:** `SelectedItem` war „Found no elements" (leere Server-Hand). `/hotbar?item=minecraft:stone_pickaxe&slot=0` → `moved:true, from:33`, RCON-Gegenprobe `SelectedItem` = `{count:1, id:"minecraft:stone_pickaxe"}`. Danach drei Jobs: `mined:3/3/8`, `have` 130 → 133 → 136 → 144 (= Cobblestone 1:1 mitgezählt), Status endet `done`. RCON `execute if block … minecraft:air` → **6× Test passed** an den mitgeschriebenen Zielen `-35 44 -35`, `-37 44 -34`, `-36 46 -33`, `-37 43 -33`, `-37 45 -34`, `-37 46 -34`.
-**Offen (unverändert):** F-048 (Mensch/Device-Code), F-112 (`/job` nimmt nur exponierte Ziele), F-116 (dritte Fackel, echte Welt), F-119 (doppelte IDs), F-096/F-095/F-092/F-088 (Grab-/Guss-Kette echte Welt), F-104 (Prod-Gegenprobe). Dev-Client läuft weiter, echte Welt unberührt.
+**Offen (unverändert):** F-048 (Mensch/Device-Code), F-112 (`/job` nimmt nur exponierte Ziele), F-123 (dritte Fackel, echte Welt), F-119 (doppelte IDs), F-096/F-095/F-092/F-088 (Grab-/Guss-Kette echte Welt), F-104 (Prod-Gegenprobe). Dev-Client läuft weiter, echte Welt unberührt.
 
 ## 13.12. 11:20–11:31 · F-112 erledigt: `/job` nimmt vergrabene Ziele mit Standzelle in Reichweite
 Mod-Fix (`isExposed() || hitFrom()`, 5×3×5 Suchraum ≤3,5 Blöcke), Build **BUILD SUCCESSFUL**, Jar `74143385…` deployt, Dev-Client 11:20 neu.

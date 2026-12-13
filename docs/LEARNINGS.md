@@ -2456,3 +2456,6 @@ Nach dem Client-Neustart lief `/job?block=minecraft:stone` mit `SelectedItem` = 
 
 ## 2026-12-13 · „Vergraben" heißt nicht unerreichbar — die Standzelle entscheidet, nicht die Nachbarschaft
 `collectJobTargets` warf jeden Block ohne freien Nachbarn weg, obwohl ein Spieler 2 Blöcke tief in eine Wand hackt und dabei im Gang stehen bleibt (F-112). Regel: ein Ziel ist zulässig, wenn **irgendeine** freie Zelle mit Boden in Armreichweite (≤3,5 Blöcke) daran liegt — `isExposed()` bleibt der schnelle Positivfall, `hitFrom()` der Fallback; nach dem Fix muss `skipped` bei 0 bleiben, sonst fehlt der Standplatz-Pfad für die neuen Ziele.
+
+## 2026-12-13 · Ein Endpoint, dessen JSON nicht parst, meldet sich als „nicht gefunden" — nicht als Fehler
+`/scan` schrieb `"y":73..89` ohne Anführungszeichen; `json.loads` scheiterte, `call()` verschluckte die Exception als `detail`, und jede Suche las „nicht gefunden" (F-104). Regel: nach jedem Mod-Read einen `json.loads`-Probelauf in der Prüfzeile haben (`scan.json` + `json.loads` + der echte Verbraucher wie `find_block`), und Feldtypen stabil halten (`y` Liste, `yRange` String) — ein Feldtyp-Wechsel ist ein Vertragsbruch, kein Schönheitsfehler.

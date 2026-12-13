@@ -231,7 +231,7 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       Dach y67 **49/49 `jungle_planks`**; Fundament-Ring y63 **24/24**; Wände y64–66 **72 Zellen, 0 Luft**
       (58 `jungle_planks`, 4 `glass` = Fenster y65, 3 `diorite`, 3 `mangrove_planks`, 2 `cobblestone`, 2 `jungle_door`);
       Boden y63 innen **25/25 `cobblestone`**. Möbel: `crafting_table 675/64/−493`, `chest 677/64/−493` (leer), `furnace 679/64/−492`.
-      **Licht: nur 2** — `wall_torch 676/64/−493` und `torch 679/64/−490`; die dritte Fackel `675/64/−492` ist **Luft** (neu **F-116**, P2).
+      **Licht: nur 2** — `wall_torch 676/64/−493` und `torch 679/64/−490`; die dritte Fackel `675/64/−492` ist **Luft** (neu **F-123**, P2).
       **Bett: keins** (`#minecraft:beds` an vier Innenzellen → *Test failed*) ⇒ F-063 unverändert der einzige rote Punkt.
       Quelle: Morgenbericht 13.12. 06:02.
 
