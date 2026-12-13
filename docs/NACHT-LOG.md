@@ -3718,3 +3718,10 @@ Tests: `test_identity_check.py` (6), volle Suite **Ran 375 … OK**, `ruff check
 **Ehrlich:** die Steinpickel aus F-125 sind in **keiner** der beiden Dateien (die zwei Pickel sind Holz) — Verlust nicht rückholbar; gefixt ist die Klasse.
 Kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; F-048 (MS-Token, Mensch) bleibt offen. Damit ist der nächste offene P1 **F-096** (`portal_dig --execute` live) —
 Material dafür ist jetzt vollständig(er): Eimer + Feuerzeug liegen im Inventar, es fehlen die 10 Obsidian aus der Lava.
+**Nachtrag 13:24–13:30:** beim Aufbau der Werkzeugkette fiel **F-131** auf — `tool_prep.py --execute` craftet 1 Steinpickel (`0 → 1 ok`), der zweite endet mit
+„FALSCHES ERGEBNIS, 1x etwas anderes" **ohne** Materialverbrauch (`cobblestone 137→134`, `stick 21→19`, RCON); ein direkter `/craft` **ohne offenen Tisch** antwortete
+`ok:true, made:1, placed:5` mit dem Status des vorigen Crafts. Ursache im Mod: `/craft` prüfte nur `ok:false`, `onClientThread`-Timeout (`{"error":"timeout"}`) fiel durch.
+**Teilfix** (Jar md5 `507bcaf2ffeed769ff5600d4509ed48c`, Restart 13:25:52 via `safe_restart.sh`): Status vor dem Absetzen zurückgesetzt, alles außer `ok:true` = Fehlschlag;
+Beleg: `/craft` ohne Tisch → `{"ok":false,"detail":"crafting_table_noetig"}`. **Offen bleibt:** mit offenem `CraftingMenu` meldet `/craft` `made:1`, während Server-Inventar
+und Drops unverändert sind (Client-Behauptung) → F-131 bleibt P1. Nebenbei `safe_restart.sh` um `closed*` erweitert (der Mod lässt nach `/use` „closed menu CraftingMenu" stehen,
+das galt fälschlich als „beschäftigt"). Zwei Steinpickel waren geplant, einer steht (RCON) — `portal_dig` braucht weiter einen zweiten.

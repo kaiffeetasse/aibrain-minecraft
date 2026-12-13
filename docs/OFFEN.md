@@ -40,6 +40,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-131** (P1) **`/craft` meldet `ok:true, made:1`, ohne dass ein Stück entsteht: `onClientThread` gibt bei Timeout `{"error":"timeout"}` zurück (kein `ok:false`), und der Endpunkt antwortete dann mit dem Status des *vorigen* Crafts. Auch nach dem Reset-Fix bleibt ein zweiter Pfad: ein Craft mit offenem `CraftingMenu` zählt client-seitig `made:1`, während Zutaten und Inventar unverändert sind (Server sieht nichts).**
+      Befund 13.12. 13:21–13:28 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, Identität `2e744f06…`):
+      (1) `tool_prep.py --execute` craftet **1** Steinpickel (`stone_pickaxe 0 → 1 ok`), dann `2/2: FALSCHES ERGEBNIS, 1x etwas anderes gecraftet` → Abbruch;
+      RCON danach **1** `stone_pickaxe`, `cobblestone 137 → 134`, `stick 21 → 19` ⇒ der zweite Craft hat **nichts** verbraucht und nichts erzeugt.
+      (2) `curl '/craft?item=minecraft:stone_pickaxe&count=1'` **ohne offenen Tisch** → `{"ok":true,"made":1,"wanted":1,"placed":5,"detail":"1x minecraft:stone_pickaxe — raeume Grid/Cursor auf (Grid/Cursor geraeumt)"}`
+      = wörtlich der Status des vorigen Crafts; `/menu` `grid:[]`, `carried:null`, Inventar unverändert.
+      **Ursache (Code, `ConnectorClient.java`):** `/craft` prüfte nur `started.contains("\"ok\":false")` — ein Timeout (`{"error":"timeout"}`) fiel durch und der Handler lieferte `craftStatus()` des letzten Laufs.
+      **Teilfix 13.12. 13:24 (Jar md5 `507bcaf2ffeed769ff5600d4509ed48c`, `connector/client/mods/`, Restart 13:25:52 über `safe_restart.sh`):** Status wird **vor** dem Absetzen zurückgesetzt
+      (`craftMade=0, craftPlaced=0, craftItem/Wanted/Detail`), und alles außer einem ausdrücklichen `ok:true` ist Fehlschlag.
+      **Beleg (13:26):** `/craft` ohne Tisch → **`{"ok":false,"detail":"crafting_table_noetig"}`** (vorher der alte Erfolg).
+      **Weiter offen (13:27):** `/use` am Tisch `675/64/-493` (Antwort `{"ok":true,"menu":"InventoryMenu"}`, `/state.detail` danach `closed menu CraftingMenu`) →
+      `/craft` → **`ok:true, made:1, placed:5`**, aber RCON-Inventar **unverändert** (`stone_pickaxe 1`, `cobblestone 134`, `stick 19`), `execute if entity @e[type=minecraft:item,distance=..12]` → *Test failed* (nichts gedroppt).
+      ⇒ `craftMade` ist eine **Client-Behauptung**; der Server hat nichts verbucht. **Auftrag:** `/craft` darf erst `ok:true` liefern, wenn das **RCON-Inventar** (Server-Wahrheit) den Zuwachs zeigt —
+      oder der Mod liest nach `QUICK_MOVE` den Ergebnis-Slot erneut und meldet `ok:false`, wenn der Server den Klick verworfen hat; dazu ein Testfall „Menu offen, Server verwirft".
+      **Ehrlich:** ein Steinpickel von zwei ist entstanden (Material 137→134), der zweite fehlt; kein Block gesetzt, kein `/give`/`/setblock`/`/fill`.
+      Quelle: Nachtbau 13.12. 13:28.
+
 - [x] **F-130** (P0) **Der Peaceful-Fix aus F-125 war nur zur Laufzeit: `server.properties` stand weiter auf `difficulty=normal` — jeder Server-Neustart hätte die Welt wieder auf normal gestellt und den nächsten Creeper das Inventar kosten können.**
       Befund 13.12. 13:18 (Lesen im Container): `docker exec aibrain-mc grep ^difficulty /data/server.properties` → **`difficulty=normal`**,
       während RCON `difficulty` → **`The difficulty is Peaceful`** (nur im Speicher gesetzt, F-125 11:37). Der Container war 11:21 neu gestartet —

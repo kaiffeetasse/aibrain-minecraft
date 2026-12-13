@@ -439,8 +439,18 @@ public final class ConnectorClient implements ClientModInitializer {
 				int count = Math.max(1, Math.min(64, (int) num(q, "count")));
 				final String id = item;
 				final int want = count;
+				// F-131: Status VOR dem Absetzen zuruecksetzen. Der Client-Thread kann die
+				// Anfrage verfehlen (onClientThread-Timeout = {"error":"timeout"}, kein
+				// "ok":false) — dann lieferte dieser Endpunkt den Status des VORIGEN Crafts
+				// als frischen Erfolg (live: ok:true,made:1 ohne fertiges Stueck).
+				craftMade = 0;
+				craftPlaced = 0;
+				craftItem = id;
+				craftWanted = want;
+				craftDetail = "angefordert";
 				String started = onClientThread(() -> startCraft(id, want));
-				if (started.contains("\"ok\":false")) {
+				// Alles ausser einem ausdruecklichen ok:true ist ein Fehlschlag (Timeout, error-JSON).
+				if (!started.contains("\"ok\":true")) {
 					respond(exchange, started);
 					return;
 				}

@@ -63,7 +63,7 @@ while :; do
   # Der Mod setzt "idle" nur beim Join; nach jeder Aktion bleibt "stopped", "arrived …" oder
   # "no path to …" stehen. path=0 plus einer dieser Zustände heißt: kein Pfad, keine Aufgabe (F-030).
   case "$detail" in
-    stopped|arrived*|no\ path*)
+    stopped|arrived*|no\ path*|closed*)
       if [ "$path" = "0" ]; then
         echo "Bot im Leerlauf ($last) — Neustart erlaubt."
         break

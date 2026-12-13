@@ -52,3 +52,5 @@
 {"type": "restart_done", "after": "pos=[693.96, 65.0, -500.44]", "ts": "2026-12-11T18:17:35.816"}
 {"type": "restart", "reason": "F-045/F-046 bucket fix", "before": "inGame=True path=0 detail=arrived at (653.5, 33.0, -492.5) pos=[652.7, 32.0, -492.5]", "ts": "2026-12-11T19:21:51.644"}
 {"type": "restart_done", "after": "nicht im Spiel", "ts": "2026-12-11T19:23:52.963"}
+{"type": "restart", "reason": "F-131 craft-status jar", "before": "inGame=True path=0 detail=closed menu CraftingMenu pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:25:52.096"}
+{"type": "restart_done", "after": "pos=[676.48, 64.0, -492.25]", "ts": "2026-12-13T13:26:19.444"}
