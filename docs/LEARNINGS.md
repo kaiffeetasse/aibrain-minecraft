@@ -2511,3 +2511,6 @@ Die Hypothese „Client-Rezept-Lookup ohne Cobblestone" hielt drei Läufe; `grid
 
 ## 2026-12-13 · `/move` und `/mine` antworten, bevor die Welt es tut
 `/move` liefert `ok:true` und läuft dann als Pfad weiter (`/state.path > 0`), `/mine` liefert `ok:true` **vor** dem Blockabbau; beide wurden als Erfolg verbucht, während der Bot 30 Blöcke entfernt stand und nichts passierte. Regel: nach `/move` auf die RCON-Position warten (Toleranz ~0,8 Blöcke), vor `/mine` die echte Distanz prüfen (≤4,4) und nach `/mine` bis ~12 s auf `#minecraft:replaceable` pollen — Server-Position und Blockzustand sind die Wahrheit, die API-Antwort nicht.
+
+## 2026-12-13 · Ein Klickziel exakt auf der Blockgrenze trifft nichts — und eine Lavaquelle flutet die Standzelle
+Zwei Regeln aus dem ersten echten Portal-Guss (F-143/F-144): (1) Ein Raycast-Ziel **genau** auf der Würfelfläche (`center ± 0,5`) endet im Float-Grenzfall als MISS für jede Richtung — Blickziel 0,02 in den Auflageblock hinein (`±0,52`), dann ist `hit.pos == support` und `hit.dir == opposite` stabil. (2) Eine platzierte Lavaquelle fließt in **jede** offene Nachbarzelle, auch in die Zelle, in der der Bot steht: vor dem Guss den Bot ≥3 Blöcke aus dem Gussraum bringen (hinter eine Ecke), erst dann gießen — `keepInventory=false` macht daraus sonst einen Totalverlust (Feuerzeug, Eimer, 189 Cobblestone).

@@ -1467,7 +1467,10 @@ public final class ConnectorClient implements ClientModInitializer {
 				Direction.WEST, Direction.EAST, Direction.UP}) {
 			BlockPos support = pos.relative(d);
 			if (client.level.getBlockState(support).canBeReplaced()) continue;
-			Vec3 face = Vec3.atCenterOf(pos).add(d.getStepX() * 0.5, d.getStepY() * 0.5, d.getStepZ() * 0.5);
+			// F-143: Ziel 0,02 in den Auflageblock hinein statt exakt auf die Flaeche —
+			// der Clip endete sonst rechnerisch genau auf der Grenze (Float-Fehler) und
+			// lieferte für JEDE Richtung "MISS" (live: 4x "keine Flaeche fuer den Guss").
+			Vec3 face = Vec3.atCenterOf(pos).add(d.getStepX() * 0.52, d.getStepY() * 0.52, d.getStepZ() * 0.52);
 			if (eye.distanceToSqr(face) > 20.0) continue;
 			var hit = client.level.clip(new net.minecraft.world.level.ClipContext(eye, face,
 				net.minecraft.world.level.ClipContext.Block.OUTLINE,

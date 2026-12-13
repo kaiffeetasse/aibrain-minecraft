@@ -3632,6 +3632,28 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       `ABGELAUFEN … refresh_token: NEIN`); Häkchen erst mit RCON-Beleg.
       Quelle: Nachtbau 11.12. 21:10.
 
+- [ ] **F-144** (P0) **Bot in der eigenen Lava-Gusszelle verbrannt — Inventar verloren (13.12. 16:27).**
+      Befund: nach dem Lavaguss in `640/-54/-493` lief die Quelle in die Nachbarzelle `641/-54/-493`, in der der
+      Bot stand (Augenabstand 0) → Tod; `data get entity SuperAnii LastDeathLocation` →
+      `{pos:[640,-54,-493], dimension:"minecraft:overworld"}`, `keepInventory=false` ⇒ alles gedroppt und in der
+      Lava verbrannt. Weg: `flint_and_steel`, `bucket`, `cobblestone` 189, `orange_bed`, `wooden_hoe`, `flint`.
+      **Offen:** Eimer + Feuerzeug neu bauen (3 Eisen bzw. Flint + 1 Barren), restliche 13 Rahmenzellen.
+      **Regel:** Bot vor dem Guss ≥3 Blöcke aus dem Gussraum (hinter eine Ecke), nie in eine offene Nachbarzelle
+      der Quelle. Quelle: Kern-Lauf 13.12. 16:27 (`docs/NACHT-LOG.md`, Eintrag 16:20). Status: **in Arbeit**.
+
+- [ ] **F-143** (P1) **`pourFace()` zielte exakt auf die Blockgrenze → „keine Flaeche fuer den Guss" für jede Richtung.**
+      Befund 13.12. 16:22: `/bucket/empty 640 -54 -493` 4× `{"ok":false,"detail":"keine Flaeche fuer den Guss an
+      640,-54,-493"}`, obwohl die Zelle `air` und alle Nachbarn fest sind. Ursache: Clip endete rechnerisch genau
+      auf der Fläche (Float-Grenze) → MISS. **Erledigt 13.12. 16:24:** Ziel `±0,52` statt `±0,5` (0,02 in den
+      Auflageblock), Jar md5 `40578f4317c2072f0835e0e19a6386bd`, Deploy per `safe_restart.sh`. Beleg danach:
+      `execute if block 640 -54 -493 minecraft:lava[level=0]` → *Test passed*. Quelle: Kern-Lauf 13.12. 16:24.
+
+- [ ] **F-145** (P2) **`/bucket/fill|empty` antwortet `{"error":"timeout"}`, obwohl die Aktion durchgeht.**
+      Beleg 13.12. 16:22/16:26: Antwort `{"error":"timeout"}` (onClientThread-Timeout), danach Server-Hand
+      `minecraft:lava_bucket` bzw. `minecraft:bucket` und RCON-Änderung vorhanden. **Regel:** Bucket-Ergebnis
+      nur über RCON `SelectedItem`/`execute if block` bewerten, nie über die HTTP-Antwort.
+      Quelle: Kern-Lauf 13.12. 16:26. Status: offen (reine Antwortkosmetik, P2).
+
 ## Erledigt
 
 - [x] **F-049** (P1) **Der dokumentierte Login schrieb in eine Datei, die der Dienst nie liest — und ohne Refresh-Token.**

@@ -3901,3 +3901,46 @@ begehbar, Füllquelle `641/-56/-493` = `lava[level=0]`). Serverchat gesendet. Un
 Eimer ist leer, nächster Wasserspender ist der Teich `672/62/-493` (~60 Blöcke höher) — Schritt 1 des
 nächsten Laufs. Kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken. Laufzeit ~96 min (massiv über dem
 25-min-Limit; Ursache: vier Fehlerklassen hintereinander, jede erst live sichtbar).
+
+## 16:20–16:5x Lauf: F-143 gefixt, erster echter Guss steht — aber in der eigenen Lava gestorben (Inventar weg)
+
+**Warum dieser Punkt:** E1-Rest war der Obsidian-Guss; `pour_test.py --dry-run` war 6/6 grün, der Guss selbst
+scheiterte live an einer Mod-Fehlerklasse.
+
+**F-143 (Mod, der Blocker):** `pourFace()` zielte die Klickfläche **exakt** auf die Blockgrenze
+(`center ± 0,5`). Der `BlockGetter.clip` endete damit rechnerisch auf der Kante und lieferte für **jede** der
+sechs Richtungen MISS — live vier Versuche aus drei Standpositionen: `{"ok":false,"detail":"keine Flaeche fuer
+den Guss an 640,-54,-493"}`, obwohl die Zelle laut `/block` `air` war und alle Nachbarn (`639/-54/-493`,
+`640/-55/-493` deepslate, `640/-54/-494`) fest sind. **Fix:** Ziel 0,52 statt 0,5 (0,02 in den Auflageblock
+hinein). Jar md5 `40578f4317c2072f0835e0e19a6386bd`, `./gradlew -p connector/mod build` BUILD SUCCESSFUL,
+Deploy per `safe_restart.sh` (Position vor/nach `641.48/-54.00/-492.24`, Dienst nach 10 s wieder `inGame`).
+
+**Belege (echte Welt, `:18799`, RCON `100.72.111.97:25575`):**
+- Lava-Quelle gefüllt: vorher Sackgasse, weil das Lavapocket `y=-56…-58` unter einer **geschlossenen**
+  Decke `y=-55` liegt (3×3-Probe: alle `#`). Erst ein 1×1-Loch bei `641/-55/-492` (Mod-`/mine`, RCON
+  `execute if block 641 -55 -492 minecraft:air` *Test passed*) machte `641/-56/-492` (`lava[level=0]`)
+  schöpfbar; `/bucket/fill` → Server-Hand `minecraft:lava_bucket` (RCON `SelectedItem`), Quelle weg (*Test failed*).
+- Guss nach dem Fix: `/bucket/empty 640 -54 -493` → RCON `execute if block 640 -54 -493 minecraft:lava[level=0]`
+  **Test passed**, Hand danach `minecraft:bucket`. Lava lief in `641/-54/-493`, `640/-54/-492`,
+  `642/-54/-492` (je *Test passed*).
+
+**F-144 (P0, echter Verlust):** die gegossene Lava lief in die Zelle, in der der Bot stand
+(`641/-54/-493`), er verbrannte: RCON `data get entity SuperAnii LastDeathLocation` →
+`{pos:[640,-54,-493], dimension:"minecraft:overworld"}`; `keepInventory=false` ⇒ Inventar gedroppt,
+die Drops lagen **in** der Lava und sind verbrannt/despawnt. **Verloren:** `flint_and_steel` 1,
+`bucket` 1, `cobblestone` 189, `orange_bed`, `wooden_hoe`, `flint` 1, `diorite` 20, `sand`/`seeds`.
+**Gerettet** (per `tp` über die zwei Drop-Inseln bei `z=-489`, RCON-Inventar): `wooden_pickaxe`,
+2 `torch`, 8 `gravel`, 7 `mangrove_roots`, 2 `moss_carpet`, 2 `yellow_terracotta`, `wooden_sword`.
+**Lehre:** vor jedem Lavaguss den Bot **aus dem Gussraum** bringen (mindestens 3 Blöcke, hinter eine Ecke) —
+eine Lavaquelle fließt in jede offene Nachbarzelle, auch in die Standzelle.
+
+**F-145 (P2, Mod-Antwort):** `/bucket/fill` und `/bucket/empty` antworten `{"error":"timeout"}`, **obwohl**
+die Aktion durchgeht (Hand + RCON sind korrekt). Wahrheit nur über Server-Hand/RCON, nie über die Antwort.
+
+**Ehrlich offen (E1 bleibt offen):** Rahmenzelle `640/-54/-493` hält jetzt eine **Lavaquelle**, der
+Aufstellraum `640…642/-54/-492…-493` ist mit **fließender Lava** geflutet (Hindernis + Todesfalle).
+Wasser fehlt komplett (Eimer verloren), Feuerzeug verloren (Flint + Eisenbarren weg) ⇒ **nächster Lauf:**
+(1) Wasser vom Teich `672/62/-493` holen, (2) Wasser auf die Lavaquelle gießen (Obsidian) und die
+Rest-Lava entschärfen, (3) Eimer (3 Eisen) + Feuerzeug (Flint + 1 Barren) neu bauen, dann (4) die restlichen
+13 Rahmenzellen — **eine nach der anderen**, Bot außerhalb. Kein `/give`/`/setblock`/`/fill`, kein Pixel-Klicken.
+Laufzeit ~25 min.

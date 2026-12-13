@@ -26,7 +26,18 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
 5. **Nether-Navigation**: Lava als tödlich behandeln (schon geblockt), Brücken bauen.
 6. **End-Navigation**: Inseln, Void = Abbruch, keine Sprünge ins Leere.
 
-## Stand E1 (13.12. 17:25)
+## Stand E1 (13.12. 16:30)
+- **Erster echter Guss steht:** Rahmenzelle `640/-54/-493` hält seit 16:26 eine **Lavaquelle**
+  (RCON `execute if block 640 -54 -493 minecraft:lava[level=0]` → *Test passed*). Dafür war ein Mod-Fix
+  nötig (**F-143**: `pourFace` zielte exakt auf die Blockgrenze → Clip-MISS; jetzt 0,02 in den Auflageblock).
+  Die Lava ist in den Aufstellraum gelaufen (`641/-54/-493`, `640/-54/-492`, `642/-54/-492`).
+- **Rückschlag (F-144):** der Bot stand beim Guss in der Nachbarzelle und **verbrannte** — Inventar
+  gedroppt und in der Lava verbrannt. Weg: `flint_and_steel`, `bucket`, 189 `cobblestone`, Bett, Hacke,
+  `flint`. Gerettet: 1 `wooden_pickaxe`, 2 `torch`, 8 `gravel`, 7 `mangrove_roots`, `wooden_sword`.
+- **Nächster Schritt (Reihenfolge):** Bot aus dem Gussraum halten → Wasser vom Teich → Wasser auf die
+  Lavaquelle (Obsidian) + Rest-Lava entschärfen → Eimer (3 Eisen) und Feuerzeug (Flint + 1 Barren) neu
+  bauen → restliche 13 Rahmenzellen einzeln, Bot außerhalb → anzünden.
+- **Alter Stand (14:42/17:25):** Grabarbeiten fertig (242 Luft), Werkzeug verbraucht.
 - **Grabarbeiten fertig:** `portal_dig.py --dry-run` meldet **242 Luft / 0 fest / 0 Fluid** über alle
   Planzellen (Schacht + Gang + Nische); `state/portal-dig.json` führt **236** erledigte Zellen
   (6 Zellen waren früher schon Luft, ohne Protokoll). `pour_test.py --dry-run` → **6/6 Vorbedingungen ok**

@@ -64,3 +64,5 @@
 {"type": "restart_done", "after": "pos=[647.3, 19.0, -493.45]", "ts": "2026-12-13T15:02:32.434"}
 {"type": "restart", "reason": "F-137 jar deploy", "before": "inGame=True path=0 detail=stopped pos=[647.3, -53.0, -493.45]", "ts": "2026-12-13T15:54:17.145"}
 {"type": "restart_done", "after": "pos=[647.3, -53.0, -493.45]", "ts": "2026-12-13T15:54:42.149"}
+{"type": "restart", "reason": "F-143 pourFace epsilon (Guss-Ziel auf Flaeche traf nie)", "before": "inGame=True path=0 detail=arrived at (642.3, -54.0, -492.4) pos=[641.48, -54.0, -492.24]", "ts": "2026-12-13T16:24:46.661"}
+{"type": "restart_done", "after": "pos=[641.48, -54.0, -492.24]", "ts": "2026-12-13T16:25:12.200"}
