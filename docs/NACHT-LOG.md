@@ -3295,7 +3295,7 @@ F-048 (Mensch: `./scripts/login_watch.sh` → Code auf microsoft.com/link). Offe
 F-064/F-063 (Bett), F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-103 (übrige Skripte mit festem 18799), F-014/F-009/F-010.
 Client läuft weiter (PID aus diesem Lauf), Dev-Container läuft weiter.
 
-## 13.12. 01:00–01:20 — F-107 (Hand-Prüfung vor dem Anlaufen) live belegt; der „`/place` setzt zu tief"-Fund ist widerlegt
+## 13.12. 01:00–01:07 — F-107 (Hand-Prüfung vor dem Anlaufen) live belegt; der „`/place` setzt zu tief"-Fund ist widerlegt
 
 **Ist-Zustand:** `aibrain-client.service` **failed** (F-048, Microsoft-Login = Mensch), `/state` :18799 tot.
 Dev-Container `aibrain-mc` healthy (26.4, RCON 25576), Client offline neu gestartet (`launch_fabric.py --mc 26.4

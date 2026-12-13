@@ -579,7 +579,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				}
 				// F-106b: the hand check used to run only inside the tick loop, i.e. AFTER the bot had
 				// walked to the target. With a non-block in hand it walked a 73-node path and took fall
-				// damage for a click that could never place anything (13.12. 01:07: health 20 -> 10.67).
+				// damage for a click that could never place anything (13.12. 01:03: health 20 -> 10.67).
 				String handProblem = onClientThread(() -> {
 					LocalPlayer player = client().player;
 					if (player == null) {

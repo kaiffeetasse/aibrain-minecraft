@@ -41,7 +41,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 ## Offen
 
 - [x] **F-107** (P1) **`/place` prüfte das Hand-Item erst im Tick, also NACH dem Anlaufen: mit Sticks in der Hand lief der Bot für einen Klick, der nie etwas setzen konnte, einen 73-Knoten-Pfad, verlor 9,3 Herzen Fallschaden und starb beim Weiterlaufen (Respawn am Weltspawn).**
-      Befund 13.12. 01:06–01:10 (echter Lauf, Dev-Stack, RCON `127.0.0.1:25576`, Client offline auf `:18799`): Hand = `minecraft:stick`
+      Befund 13.12. 01:02–01:04 (echter Lauf, Dev-Stack, RCON `127.0.0.1:25576`, Client offline auf `:18799`): Hand = `minecraft:stick`
       (RCON `SelectedItem`), `GET /place?x=-17&y=78&z=-15` → `{"ok":false,"pending":true,…}`; `/state` 8 s später `path:73`,
       `detail:"path 32/73"`, Position von `-16.54/73/−11.47` nach **`-28.77/81/−6.30`**, **`health` 20 → 10.67**; ein
       `/move` danach endete in **`respawned`** (Tod). Ursache: die Prüfung „in der Hand liegt kein Block" stand nur im
@@ -54,7 +54,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       `/craft birch_planks` → 4 Planks, `/place?x=-3&y=84&z=6` → `{"ok":true,"detail":"placed -3,84,6"}`,
       RCON `execute if block -3 84 6 minecraft:birch_planks` → **Test passed**, `-3 83 6 minecraft:air` → **Test passed**
       (Zelle ohne Auflage darunter, über Nachbarfläche platziert) ⇒ der Platzierpfad selbst ist unverändert exakt.
-      **Ehrlich:** alles im Dev-Stack; die echte Welt ist unberührt (F-048). Quelle: Nachtbau 13.12. 01:15.
+      **Ehrlich:** alles im Dev-Stack; die echte Welt ist unberührt (F-048). Quelle: Nachtbau 13.12. 01:07.
 
 - [ ] **F-106** (P1) **Die Pickel-Kette scheiterte an zwei Schnittstellen: `ensure_table()` rief `/hold` für ein Item, das im Rucksack lag („item nicht im Hotbar" → „kein Tisch"), und `/place` setzte den Tisch eine Zelle zu tief und meldete dabei `ok:false` — der Tisch war also in der Welt, das Skript sah aber einen Fehlschlag.**
       Befund 13.12. 00:47–00:59 (echter Lauf, Dev-Stack `127.0.0.1:25566`, Client offline auf `:18799`):
@@ -73,7 +73,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich offen:** (a) der **Place-Unterschied von einer Zelle** ist im Mod nicht behoben (nur im Skript umgangen) — bei Haus/Dach trifft jede `/place`-Zelle potenziell y−1, das muss als eigener Mod-Fix kommen (Hypothese: `supportHit()` + Vanilla-`useItemOn` in 26.4 setzt auf die getroffene Zelle, nicht auf `above()`);
       (b) der **volle** Kaltstart (Baum → Pickel) ist noch nicht durch das gepatchte Skript gelaufen, weil der Pickel jetzt im Inventar liegt.
       Quelle: Nachtbau 13.12. 01:00.
-      **13.12. 01:05 — der Mod-Teil von (a) ist widerlegt, nicht behoben:** `/place` setzt **exakt** auf die angeforderte Zelle.
+      **13.12. 01:04 — der Mod-Teil von (a) ist widerlegt, nicht behoben:** `/place` setzt **exakt** auf die angeforderte Zelle.
       Vier echte Läufe im Dev-Stack (Jar 00:36): `-18/73/-13` → `{"ok":true}` + RCON dort *Test passed*, `-18/72/-13` *Test failed*;
       `-18/74/-13` → `ok:true` + RCON *passed*; der **Originalbefehl** `-17/73/-13` (Zelle über dem Tisch) → `ok:true`,
       RCON `-17 73 -13 birch_planks` *Test passed*, `-17 72 -13 crafting_table` *passed*. Die Tisch-Zelle y72 stammt also aus einem
