@@ -194,6 +194,10 @@ public final class ConnectorClient implements ClientModInitializer {
 	// schreibt der Tick selbst nach jedem Klick mit, wie Grid und Cursor aussehen.
 	private static final java.util.ArrayDeque<String> craftTrace = new java.util.ArrayDeque<>();
 	private static final int CRAFT_TRACE_MAX = 24;
+	// F-133: der Ergebnis-Slot ist eine Client-Vorhersage. Bleibt er leer, obwohl das Grid
+	// serverseitig voll ist (RCON 134->131), entscheidet der Server: ein blinder
+	// QUICK_MOVE auf Slot 0 laesst ihn craften, auch ohne Client-Vorhersage.
+	private static boolean craftBlindTake;
 	// --- Ofen (Container-Klicks auf AbstractFurnaceMenu: 0 Einsatz, 1 Brennstoff, 2 Ergebnis) ---
 	private static final java.util.Deque<int[]> smeltClicks = new java.util.ArrayDeque<>(); // {slot, button, input}
 	private static int openMenuId;            // F-039: serverseitig offenes Container-Menue
@@ -1522,6 +1526,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		craftPlaced = 0;
 		craftRecover = false;
 		craftPendingTake = false;
+		craftBlindTake = false;
 		craftTakeWait = 0;
 		craftTakeRetry = 0;
 		craftVerifyId = item;
@@ -1564,7 +1569,9 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		grid.append(']');
 		ItemStack carried = menu.getCarried();
+		ItemStack result = menu.getSlot(0).getItem();
 		return "{\"click\":\"" + click.replace("\"", "'") + "\",\"grid\":\"" + grid
+			+ "\",\"res\":\"" + (result.isEmpty() ? "-" : itemId(result) + "x" + result.getCount())
 			+ "\",\"carried\":\"" + (carried.isEmpty() ? "-" : itemId(carried) + "x" + carried.getCount()) + "\"}";
 	}
 
@@ -1821,7 +1828,20 @@ public final class ConnectorClient implements ClientModInitializer {
 			return;
 		}
 		// Nothing in the result slot: the server has not caught up, or ingredients are missing.
-		if (--craftWait < -20) {
+		// F-133: der Client rechnet den Ergebnis-Slot selbst. Bleibt er leer, obwohl das Grid
+		// vollstaendig ist, entscheidet der Server ueber einen blinden QUICK_MOVE auf Slot 0 —
+		// wenn er den Craft kennt, entsteht das Stueck trotz leerer Client-Vorhersage.
+		craftWait--;
+		if (!craftBlindTake && craftWait <= -6) {
+			craftBlindTake = true;
+			client.gameMode.handleContainerInput(player.containerMenu.containerId, 0, 0, ContainerInput.QUICK_MOVE, player);
+			craftPendingTake = true;
+			craftTakeWait = 10;
+			craftWait = 4;
+			craftDetail = "Ergebnis-Slot client-leer — QUICK_MOVE blind (Server entscheidet)";
+			return;
+		}
+		if (craftWait <= -20) {
 			endCraft(player, "kein Ergebnis (Zutaten oder Tisch fehlen)");
 		}
 	}
@@ -1973,6 +1993,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		craftDetail = detail;
 		craftRecover = false;
 		craftPendingTake = false;
+		craftBlindTake = false;
 		craftTakeWait = 0;
 		craftTakeRetry = 0;
 		// F-114: erst Grid und Cursor leeren, dann schliessen. Vorher wurde sofort

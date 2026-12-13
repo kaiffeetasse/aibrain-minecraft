@@ -3781,3 +3781,16 @@ der Tick schreibt nach jedem Klick Grid+Cursor in einen Ringpuffer, `/craft/stat
 **Nächster Schritt:** Ergebnis-Slot (Menü-Slot 0) in `gridSnapshot` mitloggen + serverseitigen Tisch-Menüpunkt gegenprüfen; Verdacht ist ein **Client-Rezept-Lookup, der Cobble-Rezepte nicht kennt**.
 **Ehrlich:** zweiter Steinpickel fehlt weiter, `portal_dig --execute` bleibt blockiert; kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (134 cobblestone).
 LEARNINGS-Regel ergänzt (Tick-Protokoll statt zweitem HTTP-Aufruf). Quell-Skripte der Messung liegen unter `~/.hermes/cache/scratch/` (cobble_probe.py).
+
+## 14:15–14:25 Lauf: F-132 auf die Serverseite eingegrenzt (Client-Rezept-Hypothese widerlegt, kein Fix) + F-133 neu (Holzpickel fehlen im Werkzeug-Budget)
+Oberster offener P1 war F-132 (jeder Craft mit `cobblestone` wird serverseitig verworfen). **Ergebnis: kein Fix, aber zwei Hypothesen endgültig ausgeschlossen und ein neuer Weg zum Portal freigelegt.**
+**Mod (Jar md5 `34f8d9a3132d1b400ead87dafa050496`, `./gradlew -p connector/mod build` BUILD SUCCESSFUL, Restart 14:17:23 via `safe_restart.sh`, Leerlauf `path=0`):**
+`gridSnapshot` schreibt jetzt **`res`** (Menü-Slot 0) in den `trace`; dazu ein **blinder QUICK_MOVE** auf Slot 0 (`craftBlindTake`), falls der Ergebnis-Slot client-leer bleibt (feuerte nicht, weil `res` gefüllt war — ungetestet, ehrlich).
+**Belege (echte Welt, `:18799`, RCON `100.72.111.97:25575`, Tisch `675/64/-493`):** `trace` 18× `queue empty` mit `grid [1..3: cobblestone, 5+8: stick]` **und `res: minecraft:stone_pickaxex1`**
+⇒ Client kennt das Rezept, Muster korrekt, Ergebnis-Slot client-seitig voll; parallele RCON-Zählung `cobblestone 134 → 131 (1,95 s) → 134 (4,29 s)` ⇒ Server nimmt die Cobble-Klicks an;
+Positivkontrolle im **selben** Menü `stick count=1` → `ok:true, made:1, "Inventar +4 belegt"` ⇒ Klick-/Take-Pfad funktioniert.
+Serverseitig ausgeschlossen: Rezepte bekannt (`recipe give … stone_pickaxe|furnace|stone_sword|wooden_pickaxe` → „No new recipes were learned"), Tags passen
+(`execute if items entity SuperAnii container.14 #minecraft:stone_tool_materials` → Test passed, 61), kein Datapack (`/data/world/datapacks` leer), keine Drops (`@e[type=item,distance=..10]` → Test failed).
+**Neu F-133 (P1):** Werkzeug ist `wooden_pickaxe` Slot 6 + 33 (frisch, je 59 Hiebe) **plus** `stone_pickaxe` Slot 35; `tool_prep.py`/`portal_dig.py --dry-run` zählen Holz nicht mit („1× stone_pickaxe = 131 Hiebe für 242 Zellen — reicht NICHT").
+2×59 + 131 = **249 ≥ 242** ⇒ der Portal-Schacht ist mit dem vorhandenen Werkzeug **grabbar**, F-132 ist dafür kein Blocker (nur langsamer).
+**Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (134 cobblestone, 21 stick, 1 stone_pickaxe). Nächster Lauf: F-133 fixen (Holz im Budget) und `portal_dig --execute` starten.

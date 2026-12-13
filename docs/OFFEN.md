@@ -40,6 +40,18 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-133** (P1) **`tool_prep.py` und `portal_dig.py` zählen nur `stone_pickaxe` als Werkzeug — die zwei Holzspitzhacken im Inventar (je 59 Hiebe) decken mit dem Steinpickel 249 Hiebe für 242 Zellen, trotzdem gilt der Graben als „reicht NICHT".**
+      Befund 13.12. 14:19 (RCON `100.72.111.97:25575`, `data get entity SuperAnii Inventory`): Werkzeug ist `wooden_pickaxe` Slot 6 + Slot 33 (beide ohne `Damage`-Tag = frisch, 59 Hiebe) und
+      `stone_pickaxe` Slot 35; `python3 scripts/tool_prep.py --dry-run` rechnet nur mit `stone_pickaxe` (131 Hiebe) ⇒ „reicht NICHT, 1 Ersatz vorher craften".
+      **Rechnung:** 2×59 + 131 = **249 ≥ 242** Grabzellen (Hiebe = Zellen bei Stein, Holzpickel droppt `cobblestone` wie Steinpickel). Also **kein Blocker** — aber der Fix F-132 (zweiter Steinpickel) ist nicht nötig, um den Schacht zu graben, nur langsamer.
+      **Auftrag:** `tool_prep.py` soll Holzpickel als Werkzeug mitzählen (Hiebe 59, Steingeschwindigkeit egal für die Budget-Rechnung) und die Ausgabe nach Holz/Stein trennen; `portal_dig.py --execute` danach starten.
+      **Beweis:** `tool_prep.py --dry-run` nennt „2× wooden_pickaxe (118) + 1× stone_pickaxe (131) = 249 Hiebe für 242 Zellen — reicht" und Exit 0 ohne „Ersatz craften";
+      danach `portal_dig.py --execute` (Abbruch-/Fortsetzungslog in `state/portal-dig.json`) + RCON `execute if block <zelle> minecraft:air` an einer gegrabenen Zelle.
+      **Ehrlich:** in diesem Lauf nur gemessen (Inventory + Zählweise im Skript gelesen), nichts gegraben, kein Block gesetzt. Quelle: Nachtbau 13.12. 14:20.
+      **Nachtrag 14:22 — Messung gegen `portal_dig.py` (nicht nur tool_prep):** `python3 scripts/portal_dig.py --dry-run` sagt wörtlich
+      „Werkzeug: 1× minecraft:stone_pickaxe = 131 Hiebe fuer 242 Zellen — reicht NICHT", d. h. **beide** Skripte trennen Holz aus. Die Holzpickel sind im Inventar belegt
+      (`{count: 1, Slot: 6b/33b, id: "minecraft:wooden_pickaxe"}`, kein `Damage`), RCON-`SelectedItem`-Gegenprobe fehlt bis zum echten Grabstart.
+
 - [ ] **F-132** (P1) **Jeder Craft mit `cobblestone` wird serverseitig verworfen: der Client füllt Grid und Ergebnis-Slot und zählt die Klicks, das Server-Inventar bleibt aber unverändert — der zweite Steinpickel ist so nicht herstellbar.**
       Befund 13.12. 13:33–13:35 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, Tisch `675/64/-493` offen, `menuId` 1/2/3, `CraftingScreen`):
       **negativ** (je `/use` + `/craft`, 3 echte Läufe): `stone_pickaxe count=1` → `placed:5`, `furnace count=1` → `placed:8`,
@@ -72,6 +84,25 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Nächster Schritt (eng):** den **Ergebnis-Slot (Menü-Slot 0)** mit in den `trace` nehmen (`gridSnapshot`) und parallel serverseitig prüfen, ob der echte Tisch-Menüpunkt derselbe ist —
       die verbleibende Erklärung ist ein **Client-Rezept-Lookup, der `cobblestone`-Rezepte nicht kennt** (Client-Sync nach Restart 13:25), nicht der Server.
       Quelle: Nachtbau 13.12. 14:15.
+      **Nachtrag 13.12. 14:17–14:23 — die Client-Rezept-Hypothese ist WIDERLEGT, und der Fehler ist damit auf die Serverseite eingegrenzt. Kein Fix.**
+      **Neu im Mod (Jar md5 `34f8d9a3132d1b400ead87dafa050496`, BUILD SUCCESSFUL, `safe_restart.sh` 14:17):** `gridSnapshot` schreibt jetzt auch **`res`** (Menü-Slot 0) in den `trace`;
+      zusätzlich ein **blinder QUICK_MOVE** auf Slot 0 (`craftBlindTake`), falls der Ergebnis-Slot leer bleibt (Branch feuerte nicht, weil `res` gefüllt war — Code also ungetestet, ehrlich).
+      **Belege (echte Welt, `:18799` / RCON `100.72.111.97:25575`, Tisch `675/64/-493`, `menuId` 4):**
+      (1) **Der Client kennt das Rezept:** `trace` zeigt 18× `queue empty` mit `grid [1:cobblestonex1,2:cobblestonex1,3:cobblestonex1,5:stickx1,8:stickx1]` und **`res: minecraft:stone_pickaxex1`**
+      ⇒ das Muster ist exakt das Spitzhacken-Muster und der Ergebnis-Slot ist client-seitig **gefüllt**. Die 14:15-Hypothese (Client-Rezept-Lookup) ist damit tot.
+      (2) **Die Zutaten sind serverseitig im Grid:** parallele RCON-Zählung während desselben Crafts (`cobble_watch.py`, 0,25-s-Raster): `cobblestone` **134 → 131 (t=1,95 s), 131 bis 3,96 s, 134 ab 4,29 s**
+      ⇒ der Server nimmt alle drei Cobble-Klicks an und gibt sie beim Aufräumen zurück.
+      (3) **Positivkontrolle im selben Menü (menuId 4):** `/craft?item=minecraft:stick&count=1` → **`{"ok":true,"made":1,"detail":"1x minecraft:stick (Inventar +4 belegt)"}`**
+      ⇒ Klick-Kette, Ergebnis-Slot-QUICK_MOVE und Inventar-Zuwachs-Prüfung funktionieren in genau diesem Menü; nur der Cobble-Craft liefert serverseitig keinen Ergebnis-Stack.
+      (4) **Serverseitig ausgeschlossen:** Rezepte existieren (`recipe give SuperAnii minecraft:stone_pickaxe|furnace|stone_sword|wooden_pickaxe` → **„No new recipes were learned"**, also bekannt);
+      Item-Tags stimmen (`execute if items entity SuperAnii container.14 #minecraft:stone_tool_materials` → **Test passed, Count: 61**; `container.20 #minecraft:stone_crafting_materials` → **passed, 58**);
+      kein Datapack (`/data/world/datapacks` leer, per SSH/`docker exec` im Container gelesen); keine Drops (`execute if entity @e[type=minecraft:item,distance=..10]` → **Test failed**).
+      ⇒ **Der Server hat Grid + Rezept + Tag und craftet trotzdem nichts.** Verbleibende Kandidaten: (a) das Server-Menü hält die Items in anderen Slots als der Client-Trace zeigt (der Stick in Slot 5/8 wurde
+      über 18 Ticks nicht zurückkorrigiert, was für ein echtes 3×3-`CraftingMenu` spricht), (b) der Result-Slot-Click wird serverseitig verworfen, während die Platzier-Klicks durchgehen.
+      **Nächster Schritt:** den Take-Klick von `QUICK_MOVE` auf **PICKUP** (Linksklick auf Slot 0) umstellen und den Carried-Stack auslesen — oder im `trace` die **Server-Antwort** auf den Take protokollieren
+      (`ClientboundContainerSetSlotPacket` für Slot 0/Inventar) statt der Client-Vorhersage;
+      **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (`cobblestone 58+61+15`, `stick 21`, `stone_pickaxe 1`). Suite nicht gefahren (Java-Änderung, Build grün).
+      Quelle: Nachtbau 13.12. 14:23.
 
 - [x] **F-131** (P1) **`/craft` meldet `ok:true, made:1`, ohne dass ein Stück entsteht: `onClientThread` gibt bei Timeout `{"error":"timeout"}` zurück (kein `ok:false`), und der Endpunkt antwortete dann mit dem Status des *vorigen* Crafts. Auch nach dem Reset-Fix bleibt ein zweiter Pfad: ein Craft mit offenem `CraftingMenu` zählt client-seitig `made:1`, während Zutaten und Inventar unverändert sind (Server sieht nichts).**
       Befund 13.12. 13:21–13:28 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, Identität `2e744f06…`):
