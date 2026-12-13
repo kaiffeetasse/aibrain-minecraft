@@ -40,6 +40,26 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [x] **F-108** (P1) **`/place` setzte eine Zelle tiefer, wenn unter dem Ziel eine Lücke war: der Fallback in `supportHit()` visierte die *ersetzbare* Zelle unter dem Ziel an — Vanilla ersetzt die Klickzelle selbst, also landete der Block in y−1 (Antwort `ok:false`, Block trotzdem in der Welt).**
+      Befund 13.12. 01:34 (vor dem Fix, echter Lauf, Dev-Stack, Client `:18800`, RCON `:25576`, Spieler `-33.3/75.0/−16.4`,
+      Hand `birch_planks`): Ziel `-37/75/−16` (y74 = `air`, y73 = `grass_block`) →
+      `GET /place` = **`{"ok":false,"detail":"failed to place at -37,75,-16 (dort: minecraft:air)"}`**;
+      RCON `execute if block -37 74 -16 minecraft:birch_planks` → **Test passed**, `-37 75 -16` → Test failed, `-37 73 -16` → Test failed.
+      **Kontrolle (keine Lücke):** Ziel `-32/75/−16` (y74 = `grass_block`) → `{"ok":true,"detail":"placed -32,75,-16"}`,
+      RCON `-32 75 -16 birch_planks` → **passed**, `-32 76 -16` → failed, `-32 74 -16` → failed ⇒ exakt.
+      **Zweiter, unabhängiger Beleg (01:31, `toolchain.py --pickaxe`, alter Jar):** `[table] place [-33, 75, -17]: failed (dort: dark_oak_log)`,
+      dann `[table] steht bei -35,74,-17 (place ok=False target=[-35, 75, -17])` — RCON `-35 74 -17 crafting_table` → **passed**, `-35 75 -17` → **failed (Luft)**.
+      Ursache (`ConnectorClient.java`, `supportHit`): ist `target.below()` ersetzbar und kein horizontaler Nachbar fest, kam der Fallback
+      `new BlockHitResult(center, Direction.UP, below, false)` — das klickt die **Luftzelle** y74; `BlockPlaceContext` ersetzt eine ersetzbare
+      Klickzelle, also wird der Block **in** y74 gesetzt statt auf y75. Die 01:04-Notiz („Versatz widerlegt") gilt nur für Ziele mit **fester** Auflage direkt darunter.
+      **Fix (Jar 01:19 gebaut, `connector/client/mods/` md5-gleich, Dev-Client 01:20 neu gestartet):** `supportHit()` gibt **`null`** zurück, wenn weder
+      `below` noch ein Nachbar (N/S/W/E/UP) fest ist; der Aufrufer setzt dann nichts und antwortet
+      **`{"ok":false,"detail":"kein Auflageblock direkt unter dem Ziel — der Block waere eine Ebene tiefer gelandet"}`**.
+      **Belege nach dem Fix (echte Läufe 01:21):** Lücke `-30/75/−17` (y74 air, y73 `grass_block`, alle 4 Nachbarn + oben air) → Antwort wie oben,
+      RCON `-30 75 -17` / `-30 74 -17` / `-30 73 -17` `minecraft:birch_planks` → **3× Test failed ⇒ nichts gesetzt** (vorher wäre dort ein Block auf y74 gelandet);
+      **Kontrolle** `-35/75/−17` (y74 = `crafting_table`) → **`{"ok":true,"detail":"placed -35,75,-17"}`**, RCON `-35 75 -17` → **passed**, `-35 76 -17` → failed, `-35 74 -17` → failed.
+      `./gradlew -p connector/mod build` → **BUILD SUCCESSFUL** (inkl. `check`). **Ehrlich:** alles Dev-Stack; echte Welt unberührt (F-048). Quelle: Nachtbau 13.12. 01:22.
+
 - [x] **F-107** (P1) **`/place` prüfte das Hand-Item erst im Tick, also NACH dem Anlaufen: mit Sticks in der Hand lief der Bot für einen Klick, der nie etwas setzen konnte, einen 73-Knoten-Pfad, verlor 9,3 Herzen Fallschaden und starb beim Weiterlaufen (Respawn am Weltspawn).**
       Befund 13.12. 01:02–01:04 (echter Lauf, Dev-Stack, RCON `127.0.0.1:25576`, Client offline auf `:18799`): Hand = `minecraft:stick`
       (RCON `SelectedItem`), `GET /place?x=-17&y=78&z=-15` → `{"ok":false,"pending":true,…}`; `/state` 8 s später `path:73`,
@@ -56,7 +76,7 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (Zelle ohne Auflage darunter, über Nachbarfläche platziert) ⇒ der Platzierpfad selbst ist unverändert exakt.
       **Ehrlich:** alles im Dev-Stack; die echte Welt ist unberührt (F-048). Quelle: Nachtbau 13.12. 01:07.
 
-- [ ] **F-106** (P1) **Die Pickel-Kette scheiterte an zwei Schnittstellen: `ensure_table()` rief `/hold` für ein Item, das im Rucksack lag („item nicht im Hotbar" → „kein Tisch"), und `/place` setzte den Tisch eine Zelle zu tief und meldete dabei `ok:false` — der Tisch war also in der Welt, das Skript sah aber einen Fehlschlag.**
+- [x] **F-106** (P1) **Die Pickel-Kette scheiterte an zwei Schnittstellen: `ensure_table()` rief `/hold` für ein Item, das im Rucksack lag („item nicht im Hotbar" → „kein Tisch"), und `/place` setzte den Tisch eine Zelle zu tief und meldete dabei `ok:false` — der Tisch war also in der Welt, das Skript sah aber einen Fehlschlag.**
       Befund 13.12. 00:47–00:59 (echter Lauf, Dev-Stack `127.0.0.1:25566`, Client offline auf `:18799`):
       `python3 scripts/toolchain.py --pickaxe` → 3× `birch_planks` (2→14), `/craft?item=minecraft:crafting_table` **ok**,
       dann **`[pickaxe] kein Tisch` / `FAIL: keine Pickaxe`** nach 6 s. RCON-Inventar direkt danach: **kein `crafting_table`**
@@ -80,6 +100,13 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **y72-Ziel** (Bot-Fuß zu jenem Zeitpunkt eine Ebene tiefer), nicht aus einem Platzier-Versatz — die Konsequenz im Skript
       („Position aus `/scan`") bleibt trotzdem richtig, weil sie ohne Annahme über den Mod funktioniert. Am selben Endpoint
       steckte ein **echter** Fehler: **F-107** (Hand-Prüfung erst nach dem Anlaufen), behoben und live belegt.
+      **13.12. 01:18 — Teil (b) erledigt: der volle Kaltstart Baum → Pickel ist durch das gepatchte Skript gelaufen (Exit 0).**
+      Zustand vorher per RCON: Inventar nur `2 birch_log` + `3 birch_planks`, **kein** Pickel, kein Tisch in der Hand.
+      `PYTHONPATH= python3 scripts/toolchain.py --pickaxe --port 18800` → `[craft] birch_planks 3→7→11→15`, `stick 0→4`,
+      `crafting_table 0→1`, Tisch gesetzt (`-35/74/−17`, RCON *Test passed*; Ziel war y75 → das ist **F-108**, nicht der Skript-Pfad),
+      `/use` am Tisch, `wooden_pickaxe 0→1`, **`OK: Pickaxe vorhanden`, Exit 0**; Serverchat „Ich habe jetzt eine Holzspitzhacke."
+      RCON danach: `[{count:1, Slot:6b, wooden_pickaxe}, …]`. Teil (a) bleibt als **F-108** offen geführt und ist dort live belegt + gefixt.
+      Quelle: Nachtbau 13.12. 01:20.
 
 
 - [ ] **F-103** (P1) **`scripts/toolchain.py` hatte den Prod-Port fest verdrahtet (`BASE = http://127.0.0.1:18799`) und prüfte die Verbindung nicht: im Dev-Stack (`:18800`) lief es 280 s blind — `state()` gab `{}` zurück, der Bot „lief“ von `[0,64,0]` aus vier Etappen und meldete „kein Holz gefunden“, obwohl 883 `birch_log` zwei Blöcke entfernt standen.**

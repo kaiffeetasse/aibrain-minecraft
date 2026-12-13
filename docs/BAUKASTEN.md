@@ -46,6 +46,10 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
   y72-Tisch-Zelle kam aus einem y72-**Ziel**. Echt war ein anderer Fehler am selben Endpoint: `/place` prüfte das Hand-Item erst
   **nach** dem Anlaufen (Stick in der Hand → 73-Knoten-Pfad, 9,3 Herzen Fallschaden, Tod); jetzt antwortet der Endpoint vorher
   `{"ok":false,"detail":"in der Hand liegt kein Block (…)"}`. Die `/scan`-Regel bleibt: Position nie aus der Antwort ableiten.
+  **Nachtrag 13.12. 01:19 (F-108):** der Versatz **existiert doch**, aber nur bei **Lücke** unter dem Ziel — `supportHit()` visierte die
+  ersetzbare Zelle unter dem Ziel an, Vanilla ersetzt die Klickzelle ⇒ Block in y−1 (live: Ziel `-37/75/-16` mit y74 = air → Block auf y74;
+  Kontrolle mit fester Auflage y74 → exakt). Jetzt gibt `supportHit()` in dem Fall `null` zurück, `/place` antwortet
+  „kein Auflageblock direkt unter dem Ziel" und setzt **nichts** (Jar 01:19, belegt an `-30/75/-17` und `-35/75/-17`).
 
 - **Wichtig:** auch das **Hand-Item** kann client-/serverseitig auseinanderlaufen. Vor jedem `/mine`
   mit Werkzeugpflicht: RCON `data get entity SuperAnii SelectedItem` prüfen, sonst droppt der Block

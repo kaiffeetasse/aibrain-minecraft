@@ -2032,6 +2032,18 @@ public final class ConnectorClient implements ClientModInitializer {
 				} else if (++placeSneakTicks >= SNEAK_TICKS) {
 					placeTargetWasAir = client.level.getBlockState(placeTarget).isAir();
 					BlockHitResult hit = supportHit(client.level, placeTarget, center);
+					if (hit == null) {
+						// F-108: ohne feste Zelle direkt am Ziel landet der Block sonst eine
+						// Ebene tiefer (Vanilla ersetzt die ersetzbare Klickzelle) — ablehnen.
+						keyShift.setDown(false);
+						placeExpected = null;
+						lastDetail = "failed to place at " + coords(placeTarget)
+							+ ": kein Auflageblock direkt unter dem Ziel";
+						placeOutcome = "{\"ok\":false,\"detail\":\"kein Auflageblock direkt unter dem Ziel — "
+							+ "der Block waere eine Ebene tiefer gelandet\"}";
+						placeTarget = null;
+						return;
+					}
 					client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
 					keyShift.setDown(false);
 					placeCheck = placeTarget;
@@ -2500,8 +2512,13 @@ public final class ConnectorClient implements ClientModInitializer {
 					return new BlockHitResult(center, d.getOpposite(), n, false);
 				}
 			}
+			// F-108: keine feste Zelle zum Klicken — NICHT die ersetzbare Zelle unter dem Ziel
+			// anvisieren. Vanilla ersetzt eine ersetzbare Klickzelle selbst, d. h. der Block
+			// landet eine Ebene tiefer als beauftragt (13.12. 01:34 live: Ziel -37/75/-16,
+			// y74 = air -> Block auf y74, Antwort ok:false).
+			return null;
 		}
-		// Nothing to click: keep the old behaviour so the error message stays honest.
+		// Nothing to click and no level: keep the old behaviour so the error message stays honest.
 		return new BlockHitResult(center, Direction.UP, below, false);
 	}
 

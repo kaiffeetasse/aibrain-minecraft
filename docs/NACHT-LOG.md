@@ -3320,3 +3320,31 @@ F-048 (Mensch: `./scripts/login_watch.sh` → Code auf microsoft.com/link). Der 
 neu: **F-107**. Offen bleiben F-048, F-106b (Kaltstart Baum→Pickel), F-099 (`tool_prep --execute`), F-098/F-096/F-095,
 F-092/F-088, F-064/F-063, F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-103, F-014/F-009/F-010.
 Client läuft weiter (PID aus diesem Lauf), Dev-Container läuft weiter.
+
+## 13.12. 01:15–01:24 — Kaltstart Baum→Pickel läuft (F-106b zu), und der `y−1`-Versatz ist doch echt — aber nur bei Lücke (F-108, gefixt)
+
+**Ist-Zustand:** `aibrain-client.service` **failed** (F-048, Microsoft-Login = Mensch), `/state` :18799 tot.
+Dev-Container `aibrain-mc` healthy (26.4, RCON 25576), Dev-Client offline neu gestartet
+(`launch_fabric.py --mc 26.4 --server 127.0.0.1:25566 --username SuperAnii --port 18800`) → `inGame:true`,
+RCON `list` „1 of a max of 20 … SuperAnii". Ausgangs-Inventar (RCON): **nur 2 `birch_log` + 3 `birch_planks`**, kein Pickel.
+
+**F-106b erledigt — voller Kaltstart durch `scripts/toolchain.py`:** `--pickaxe --port 18800` →
+`[craft] birch_planks 3→7→11→15`, `stick 0→4`, `crafting_table 0→1`, Tisch gesetzt (`-35/74/−17`, RCON *Test passed*),
+`/use` → `wooden_pickaxe 0→1`, **`OK: Pickaxe vorhanden`, Exit 0**; Serverchat „Ich habe jetzt eine Holzspitzhacke."
+RCON-Inventar danach: `wooden_pickaxe` Slot 6, 2 `stick`, 6 `birch_planks`. Der Tisch landete allerdings auf **y74**
+statt y75 — das war kein Skript-Fehler, sondern ein echter Mod-Fehler (unten).
+
+**F-108 (P1, neu, gefixt):** `/place` setzt eine Zelle tiefer, wenn das Ziel **schwebt**. Kleinstes Kommando (vor dem Fix):
+Ziel `-37/75/−16` (y74 = air, y73 = `grass_block`) → `{"ok":false,"detail":"failed to place at -37,75,-16 (dort: minecraft:air)"}`,
+RCON `-37 74 -16 birch_planks` **Test passed**, y75/y73 failed. Kontrolle ohne Lücke (`-32/75/−16`, y74 = grass) → `ok:true`,
+RCON y75 passed, y76/y74 failed. Ursache: `supportHit()`-Fallback klickte die **ersetzbare** Zelle unter dem Ziel an; Vanilla
+ersetzt eine ersetzbare Klickzelle ⇒ Block in y−1. **Fix (Jar 01:19):** ohne feste Zelle unter dem Ziel und ohne festen Nachbarn
+gibt `supportHit()` `null` zurück, `/place` antwortet „kein Auflageblock direkt unter dem Ziel …" und setzt **nichts**.
+**Belege:** Lücke `-30/75/−17` → `ok:false` + RCON y75/y74/y73 alle *Test failed*; Kontrolle `-35/75/−17` (y74 = Tisch) →
+`{"ok":true,"detail":"placed -35,75,-17"}`, RCON y75 *passed*, y76/y74 *failed*. `./gradlew -p connector/mod build` → **BUILD SUCCESSFUL**.
+
+**Ehrlich:** alles im **Dev-Stack**; Haus/Farm/Portal in der echten Welt sind **unberührt** (F-048 = Mensch, `./scripts/login_watch.sh`).
+Kein Block in der echten Welt gesetzt, kein Baufortschritt dort. Offen bleiben: F-048, F-103 (übrige Skripte mit festem 18799),
+F-099 (`tool_prep --execute`, braucht Stein im Dev-Stack), F-098/F-096/F-095 (Graben), F-092/F-088 (Guss), F-064/F-063 (Bett),
+F-057, F-056/F-051/F-052, F-045/F-046/F-047, F-014/F-009/F-010.
+Client läuft weiter (Dev, `:18800`, PID aus diesem Lauf), Dev-Container läuft weiter.
