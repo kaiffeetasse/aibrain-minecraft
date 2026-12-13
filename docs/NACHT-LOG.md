@@ -3579,3 +3579,11 @@ RCON-Inventar **3× `stone_pickaxe`**, `cobblestone` 105→102. Suite **Ran 355 
 
 **Offen (unverändert):** F-048/F-063 (Bett) brauchen den Menschen (Device-Code), F-096 (`portal_dig --execute` im Spiel), F-088/F-092/F-095 (Guss-Kette, echte Welt),
 F-098-Executor, F-112 (`/job` vergrabene Ziele), F-104 (Prod-Gegenprobe), F-116 (dritte Fackel), F-119 (doppelte IDs). Echte Welt unberührt, kein Block dort gesetzt.
+
+## 13.12. 06:45–07:05 — `/job`-Zähler (F-122) gefixt, Rest offen; echte Welt weiter durch F-048 blockiert
+**Befund (neu, P1):** `/job?block=minecraft:stone` im F-111-Schacht (Dev, Bot per `tp` auf `-33.5/41/-31.5`) findet **86 Ziele** (damit ist die F-112-These „im Fels findet der Job nichts" für offene Schachtwände widerlegt),
+baut in 40 s drei Zellen ab (RCON `-34 42 -33`, `-38 45 -33`, `-37 44 -33` je *air, Test passed*) und meldet trotzdem `mined:0, have:0, baseline:0` — der Zähler las das Block-Item `minecraft:stone`, Stein droppt aber `cobblestone`.
+**Fix:** Mod `jobDrop(blockId)` (stone→cobblestone, deepslate→cobbled_deepslate, grass_block→dirt) für Baseline/Tick/Status; `./gradlew -p connector/mod build` **BUILD SUCCESSFUL**, Jar md5 `6090deef…` in `connector/client/mods/`, Dev-Client 06:59 neu.
+**Beleg:** derselbe Job danach `targets:103`, Status **`baseline:130, have:130`** = RCON-Cobblestone 64+64+2 (vorher 0).
+**Ehrlich offen:** `mined` steigt noch nicht — RCON `SelectedItem` = „Found no elements" (Server-Hand leer) ⇒ Zellen brechen ohne Werkzeug und droppen nichts; nächster Schritt `/hotbar` + `SelectedItem`-Gegencheck, dann Job erneut.
+Echte Welt unverändert: Client `aibrain-client.service` = `failed` (F-048, Token 401, `refresh_token: NEIN`), `mclogin-watch` = active mit rotierenden Codes (06:36 `CGJED7Y5`, gültig bis 06:52) — Haus 49/49 Dach, 3. Fackel fehlt (F-116), Bett fehlt (F-063). Kein Block in der echten Welt gesetzt.

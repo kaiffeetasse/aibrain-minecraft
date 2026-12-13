@@ -68,6 +68,19 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** Werkzeug-Fix, kein Block gesetzt; die `--execute`-Zweige beider Skripte bleiben ungetestet (F-096/F-092).
       Quelle: Nachtbau 13.12. 06:36.
 
+- [ ] **F-122** (P1) **Der `/job`-Fortschritt zählt das Block-Item statt den Drop: `/job?block=minecraft:stone` hat in 40 s drei Zellen abgebaut (RCON je `air` *Test passed*) und meldete weiter `mined:0, have:0, baseline:0` — ein Steine-Job wird so nie fertig und gräbt blind weiter (Stein droppt `cobblestone`, nicht `minecraft:stone`).**
+      Befund 13.12. 06:53–06:56 (echter Lauf, Dev-Stack Client `:18800`, RCON `127.0.0.1:25576`, Bot per `tp` auf `-33.5/41/-31.5` im F-111-Schacht):
+      `GET /job?block=minecraft:stone&count=3&radius=6` → **`{"ok":true,"targets":86}`** (die F-112-These „findet im Fels nichts" trifft für die *offenen* Schachtwände nicht zu — 86 Ziele);
+      Status 15 s später `state:"mine", target:[-38,45,-33], mined:0, have:0, baseline:0`; RCON `execute if block -34 42 -33 minecraft:air` → *Test passed*,
+      `-38 45 -33` → *passed*, `-37 44 -33` → *passed* (drei echte Abbaustellen, Zähler 0).
+      **Fix (Mod, Jar `connector/mod/build/libs/aibrain-connector-0.1.0.jar` md5 `6090deefbbfa69cc7123c7249cc81495` = `connector/client/mods/`, Dev-Client 06:59 neu gestartet):**
+      neu `jobDrop(blockId)` — `stone→cobblestone`, `deepslate→cobbled_deepslate`, `grass_block→dirt`, sonst das Block-Item; `jobBaseline`, `tickJob` und `/job/status` zählen über `jobDrop`.
+      **Beleg für den Zähl-Fix (echter Lauf 07:02):** `GET /job?block=minecraft:stone&count=1&radius=6` → `targets:103`, Status **`baseline:130, have:130`** (= RCON-Cobblestone 64+64+2) — vorher stand dort **0**.
+      **Ehrlich offen:** der Fortschritt steigt noch **nicht**: nach 26 s `mined:0`, Cobblestone unverändert 130, obwohl zwei Ziele wechselten.
+      RCON `data get entity SuperAnii SelectedItem` → **„Found no elements matching SelectedItem"** (Server-Hand leer) ⇒ die Zellen brechen serverseitig **ohne** Werkzeug in der Hand und droppen nichts (Klasse F-106/07:12).
+      Nächster Lauf: nach Client-Neustart Hotbar per `/hotbar?item=minecraft:stone_pickaxe&slot=0` setzen, `SelectedItem` per RCON gegenprüfen, dann Job erneut messen.
+      Quelle: Nachtbau 13.12. 07:05.
+
 - [ ] **F-116** (P2) **Die dritte Fackel im Haus fehlt: der Innenraum hat nur 2 Lichtquellen statt 3 — und die „Ostwand-Fackel" ist eine stehende Fackel, keine Wandfackel wie dokumentiert.**
       Befund 13.12. 06:05 (Morgenbericht, RCON ohne Client, echte Welt `100.72.111.97:25575`):
       `execute if block 675 64 -492 minecraft:wall_torch` → **Test failed**, `block_probe.py --at 675,64,-492` → **`air`**.

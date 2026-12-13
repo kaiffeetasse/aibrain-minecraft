@@ -830,7 +830,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		jobActive = true;
 		jobBlock = blockId;
 		jobWanted = count;
-		jobBaseline = countOf(player, blockId);
+		jobBaseline = countOf(player, jobDrop(blockId));
 		jobMined = 0;
 		jobSkipped = 0;
 		jobTarget = null;
@@ -853,6 +853,21 @@ public final class ConnectorClient implements ClientModInitializer {
 		return countItem(player, itemId);
 	}
 
+	/**
+	 * The item a job block really yields: stone drops {@code cobblestone}, deepslate drops
+	 * {@code cobbled_deepslate}, grass_block drops {@code dirt}. The progress counter used to
+	 * count the *block* item itself, so a stone job mined block after block and still reported
+	 * {@code mined:0, have:0} — live proof 13.12. 06:55 (3 cells air, counter 0, F-122).
+	 */
+	private static String jobDrop(String blockId) {
+		return switch (blockId) {
+			case "minecraft:stone" -> "minecraft:cobblestone";
+			case "minecraft:deepslate" -> "minecraft:cobbled_deepslate";
+			case "minecraft:grass_block" -> "minecraft:dirt";
+			default -> blockId;
+		};
+	}
+
 	private static String stopJob(String reason) {
 		if (!jobActive) return "{\"ok\":true,\"detail\":\"kein Job\"}";
 		finishJob(false, reason);
@@ -871,7 +886,7 @@ public final class ConnectorClient implements ClientModInitializer {
 
 	private static String jobStatus() {
 		Minecraft client = Minecraft.getInstance();
-		int have = client.player == null ? 0 : countItem(client.player, jobBlock);
+		int have = client.player == null ? 0 : countItem(client.player, jobDrop(jobBlock));
 		return "{\"active\":" + jobActive + ",\"block\":\"" + jobBlock + "\",\"state\":\"" + jobState + "\","
 			+ "\"wanted\":" + jobWanted + ",\"mined\":" + jobMined + ",\"have\":" + have
 			+ ",\"baseline\":" + jobBaseline + ",\"skipped\":" + jobSkipped
@@ -938,7 +953,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			return;
 		}
 
-		int have = countItem(player, jobBlock);
+		int have = countItem(player, jobDrop(jobBlock));
 		jobMined = Math.max(jobMined, have - jobBaseline);
 		if (have - jobBaseline >= jobWanted) {
 			finishJob(true, (have - jobBaseline) + "/" + jobWanted + " " + jobBlock);
