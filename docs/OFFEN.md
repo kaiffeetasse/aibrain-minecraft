@@ -40,6 +40,23 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-129** (P1) **Der Bot spielt als *Offline*-UUID, während das Account-File eine andere UUID trägt — die Steinpickel aus F-125 sind dadurch weg, und jede Nacht kann Werkzeug zwischen zwei Identitäten „verschwinden".**
+      Befund 13.12. 13:10–13:14 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`): `/state` `inGame:true` im Haus,
+      `data get entity SuperAnii UUID` → **`[I; 779374342, -684311295, -1808728868, 1578793556]` = `2e744f06-d736-3d01-9430-fcdc5e1a7a54`
+      = die Offline-UUID von „SuperAnii"** (md5(`OfflinePlayer:SuperAnii`) exakt gleich), während `~/.secrets/aibrain-account.json`
+      `uuid: e406b8b18dfa…` (Online-UUID) enthält. **Folge im Inventar:** RCON-Inventar ist jetzt `2× wooden_pickaxe` (eine damage 24),
+      `59 cobblestone`, `51 mud`, `mangrove_roots 6`, `mangrove_log 1`, `muddy_mangrove_roots 5`, `yellow_terracotta 2`, `sandstone 4`,
+      `melon_seeds`, `wheat_seeds`, `torch 1`, `orange_bed 1` — **kein `stone_pickaxe`**, obwohl F-125 um 12:20 „3× stone_pickaxe" per RCON
+      belegt hat; Serverlog (`docker logs aibrain-mc`, 11:45–13:15, SSH `pils`) zeigt **keinen Tod** (`slain`/`blown` fehlen), `health 20`,
+      `execute if entity @e[type=minecraft:item,distance=..48]` → *Test failed* (keine Drops in der Nähe). Die Mud/Mangrove/Terrakotta-Items
+      tauchen in **keinem** Repo-Log auf ⇒ Verdacht: zwei playerdata-Sätze (Online- vs. Offline-UUID), und der Watchdog-Restart 12:31
+      („Bot wieder online als SuperAnii (Offline-Modus)") hat die Identität gewechselt.
+      **Auftrag:** (a) klären, mit welcher UUID der Dienst startet (`launch_fabric.py`/`--account-file` vs. Offline-Fallback) und ob der Server
+      `online-mode` fährt; (b) eine Identität festschreiben (Whitelist + playerdata) und die Werkzeugkette **einmal** unter dieser aufbauen;
+      (c) vor jedem Nachtlauf `data get entity SuperAnii UUID` als erste Zeile protokollieren, damit ein Identitätswechsel sofort auffällt.
+      **Ehrlich:** in diesem Lauf **nicht** gefixt, kein Block gesetzt — der Befund entstand beim Ist-Zustand-Lesen, nicht beim Bauen.
+      Quelle: Nachtbau 13.12. 13:14.
+
 - [x] **F-126** (P1) **Das Bett steht im Haus (RCON-belegt) — aber `bauabnahme.py` und `block_probe.py` lesen an derselben Zelle drei verschiedene Blöcke: `orange_bed`, `podzol`/`unbekannt`, `#minecraft:planks`. Damit ist die Einrichtungs-Abnahme rot, obwohl der Block da ist; die gleichzeitig gemeldeten Wand-/Dach-Schäden sind ungeprüft und können derselbe Lesefehler sein.**
       **ERLEDIGT 13.12. 12:2x — Ursache war nicht der Block, sondern der RCON-Kanal: zwei gleichzeitige Verbindungen bekommen die Antworten der
       jeweils anderen. Belege (echte Welt, RCON `100.72.111.97:25575`):**
@@ -111,13 +128,36 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       **Ehrlich:** kein Block gesetzt; `surface_probe` lief nur lesend, `house_site` nutzt `rcon_send` in `main()` weiterhin nicht (toter Pfad, jetzt korrekt).
       Quelle: Nachtbau 13.12. 12:48.
 
-- [ ] **F-127** (P1) **`scratch/village_walk.py` meldet „Route durch", während der Bot 82 Blöcke vor dem Ziel steht — der Erfolgstest je Wegpunkt ist `path == 0` plus Detail-Präfix, nicht die Distanz zum Ziel (Klasse F-027).**
+- [x] **F-127** (P1) **`scratch/village_walk.py` meldet „Route durch", während der Bot 82 Blöcke vor dem Ziel steht — der Erfolgstest je Wegpunkt ist `path == 0` plus Detail-Präfix, nicht die Distanz zum Ziel (Klasse F-027).**
       Befund 13.12. 11:50:10 (echter Lauf, echte Welt `:18799`, Ziel Dorf `576/0`): Log `724/725 576,0 erreicht` und **`Route durch`**, Exit 0;
       `/state` 4 s später **`pos [578.53,65,-57.80]`, `detail:"no path to BlockPos{x=576, y=65, z=0}"`** ⇒ 58 Blöcke in z (≈82 Blöcke Weg) vor dem Ziel.
       Jeder Wegpunkt wurde in ~3 s „erreicht", obwohl der Bot zwischen den Aufrufen kaum lief (`walk_to` akzeptiert `path == 0` und ein
       Detail, das nicht mit `goto` beginnt). **Auftrag:** `walk_to` muss die echte Distanz zum Ziel prüfen (≤ 1,5 Blöcke) und sonst
       verfehlt melden; der Rückweg lief mit derselben Datei korrekt bis `672/64/-478` → der Fehler ist der Erfolgstest, nicht die Route.
       Quelle: Nachtbau 13.12. 12:07.
+      **ERLEDIGT 13.12. 13:05 — der Erfolgstest ist die Distanz, und ein verfehlter Wegpunkt macht den Lauf rot.**
+      **Fix:** `walk_to()` liest in **derselben** `/state`-Antwort Position *und* Pfad und gilt erst als Ankunft, wenn der Bot
+      ≤**1,5** Blöcke von der Zellmitte (`x+0,5`/`z+0,5`) und ≤**2** Blöcke vom Ziellevel steht (`distance_to()`); `path == 0` allein
+      zählt nicht mehr. Zusätzlich: `missed`-Liste — am Ende steht „Route NICHT durch: N Wegpunkt(e) verfehlt — …" mit **Exit 3**,
+      statt nach einem Fehlschlag weiterzulaufen und „Route durch" (Exit 0) zu melden. Neue Argumente `--route`/`--budget` für
+      kurze Prüfläufe. **Das Skript ist von `scratch/` (gitignoriert) nach `scripts/village_walk.py` verschoben** — der Fix wäre
+      sonst nicht reproduzierbar; ROOT bleibt dasselbe, `state/route-ground-base-village-2026-12-12.json` ist der Default.
+      **Belege (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, `date` 13:04–13:06):**
+      (1) **Der alte Fehler live reproduziert:** Lauf mit Ziel `576,0` und **altem** Ergebniswert → `0/1 576,0 verfehlt (no path …)`,
+      danach trotzdem **„Route durch", Exit 0** (13:04:26) — genau der Befund.
+      (2) **Nah-Ziel (positiv):** `679,-490` (Bot stand im Haus) → `erreicht (Abstand 0.4/0.0 (arrived at BlockPos{x=679, y=64, z=-490}))`,
+      **Exit 0** — `Abstand` ist die gemessene Distanz, nicht das Detail.
+      (3) **Fern-Ziel (negativ):** `576,0` → `verfehlt (no path to BlockPos{x=576, y=65, z=0})` → **„Route NICHT durch: 1 Wegpunkt(e) verfehlt", Exit 3**.
+      (4) **Echte Bewegung, drei Wegpunkte der gemessenen Route** (`672/669/666,-478`, `--stride 3 --budget 60`):
+      `erreicht (Abstand 0.4 / 0.5 / 0.3 …)` in 3-Sekunden-Schritten, **Exit 0**; `/state` danach `pos [666.78,64,-477.50]`
+      (vorher `679.45/64/-489.81` im Haus) ⇒ der Bot ist 13 Blöcke gelaufen und jeder Punkt ist an der Position belegt.
+      Tür danach unversehrt: RCON `execute if block 677 64 -488 minecraft:jungle_door` und `677 65 -488 …` → **beide *Test passed***.
+      (5) `scripts/test_village_walk.py` (neu, **8 Tests**: Zellmitte, `path==0` ohne Nähe, echte Ankunft, Nachbarzelle, zu hoch,
+      `no path`, verfehlter Wegpunkt ⇒ Exit 3, alle erreicht ⇒ Exit 0) → **Ran 8 … OK**; volle Suite
+      `python3 -m unittest discover -s scripts -p 'test_*.py'` → **Ran 369 tests … OK**; `ruff check --select F,E9 scripts/` sauber.
+      **Ehrlich:** die **volle** Route Basis↔Dorf (725 Zellen) ist **nicht** gelaufen — sie hängt an F-064 (Wasser/Brücke), und der Lauf
+      war ein Prüflauf über drei Wegpunkte; belegt ist der Erfolgstest, nicht die Bett-Route. Kein Block gesetzt (`/give`/`/setblock`/`/fill` nicht benutzt).
+      Quelle: Nachtbau 13.12. 13:06.
 
 - [x] **F-125** (P0) **Die Produktionswelt lief auf `difficulty normal`, ein Creeper hat den Bot umgebracht und damit das komplette Werkzeug-/Material-Inventar gelöscht — der Bauplan wäre mit leeren Händen weitergelaufen.**
       Befund 13.12. 11:28:56 (Serverchat im Client-Journal `htpc`: „**SuperAnii was blown up by Creeper**"), RCON `list` → 1 Spieler,
@@ -2801,8 +2841,8 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       erlaubt`, danach zwei echte Restarts (13:52:37, 13:53:14) mit identischer Position.
       **Offen:** der Mod sollte ein echtes `busy`-Flag in `/state` liefern (Pfad, Ziel, mine/place-
       Targets), damit der Text nicht als Zustand herhalten muss. Quelle: Nachtbau 11.12. 13:52.
-      **17:23 erneut:** Gate lehnte `detail=\"removed minecraft:dirt at 676,65,-488, 41 minecraft:dirt
-      carried\"` (path=0) ab — erst ein `/stop` (setzt `detail=stopped`) machte den Neustart möglich.
+      **17:23 erneut:** Gate lehnte `detail="removed minecraft:dirt at 676,65,-488, 41 minecraft:dirt
+      carried"` (path=0) ab — erst ein `/stop` (setzt `detail=stopped`) machte den Neustart möglich.
       Die Detail-Allowlist wächst mit jedem neuen Aktions-Detail; ein `busy`-Flag beendet das.
       Quelle: Nachtbau 11.12. 17:23.
 

@@ -3676,3 +3676,28 @@ und `rcon.py "list"` antwortete erst nach **9,56 s** („1 of a max of 10 … Su
 `house_site.rcon_send([...])` → `['… SuperAnii', 'Test passed']` (Bett `677/64/-491`). `grep "_pack(1, 3"` → nur `rcon.py` +
 `block_probe.py`. Neuer Test `test_rcon_single_channel.py` (6), Suite **Ran 361 tests, OK**, ruff sauber.
 **Ehrlich:** kein Block gesetzt; F-127 (village_walk-Erfolgstest) bleibt offen und ist der nächste P1. Kein `/give`/`/setblock`/`/fill`.
+
+## 13:00–13:07 Lauf: F-127 gelöst — der Wegpunkt-Erfolg ist die Distanz, nicht `path == 0`
+Oberster offener P1 war F-127 (`village_walk.py` meldet „Route durch", während der Bot 82 Blöcke vor dem Dorf steht).
+**Ist-Zustand 13:00 (live):** `aibrain-client.service` **active**, `/state` `inGame:true`, Bot `679.45/64/-489.81` im Haus,
+health 20, `/inventory` und RCON-Inventar gleichlautend: 2 `wooden_pickaxe` (eine damage 24), 59 `cobblestone`, 15 `stick`,
+1 `orange_bed`, 1 `torch` — **kein `stone_pickaxe`** (dazu neu F-129);
+RCON `list` → „1 of a max of 10 players online: SuperAnii". **F-048 bleibt offen:** `mc_token.py --check` →
+`ABGELAUFEN … 401; refresh_token: NEIN` — der Client ist *gerade* im Spiel, ein Neustart braucht weiter einen Menschen.
+**Neuer Befund F-129 (P1, nicht gefixt):** der Bot läuft als **Offline-UUID** `2e744f06-…` (RCON `data get entity SuperAnii UUID`),
+das Account-File trägt `e406b8b1…`; die 3 Steinpickel aus F-125 (12:20) sind im Inventar nicht mehr da, ohne Tod im Serverlog
+und ohne Drops in 48 Blöcken — Verdacht: zwei playerdata-Sätze, Watchdog-Restart 12:31 („Offline-Modus") hat die Identität gewechselt.
+**Fix (eine Fehlerklasse, nicht ein Einzelfall):** `walk_to()` liest Position **und** Pfad aus derselben `/state`-Antwort und
+gilt erst als Ankunft bei ≤1,5 Blöcken zur Zellmitte und ≤2 Blöcken zum Ziellevel (`distance_to()`); zusätzlich sammelt `main()`
+verfehlte Wegpunkte und endet dann mit **„Route NICHT durch: N Wegpunkt(e) verfehlt", Exit 3** statt „Route durch" (Exit 0).
+Neu `--route`/`--budget` für kurze Prüfläufe. Das Skript liegt jetzt in **`scripts/village_walk.py`** (vorher `scratch/`, gitignoriert —
+der Fix wäre sonst nach dem nächsten Aufräumen weg); Route-Default unverändert `state/route-ground-base-village-2026-12-12.json`.
+**Belege (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, `date` 13:04–13:06):**
+alter Ergebniswert live reproduziert (`576,0` verfehlt → trotzdem „Route durch", Exit 0, 13:04:26); Nah-Ziel `679,-490` →
+`erreicht (Abstand 0.4/0.0 …)`, **Exit 0**; Fern-Ziel `576,0` (nach Fix) → **„Route NICHT durch: 1 Wegpunkt(e) verfehlt", Exit 3**;
+**echte Bewegung** über drei Wegpunkte der gemessenen Route (`672/669/666,-478`, `--stride 3 --budget 60`) mit
+`Abstand 0.4 / 0.5 / 0.3`, **Exit 0**, Bot danach `666.78/64/-477.50` (vorher im Haus) — 13 Blöcke gelaufen, jeder Punkt an der Position belegt.
+Tür unversehrt (`677 64/-488` + `677 65/-488` `jungle_door` → beide *Test passed*). Tests: neu `scripts/test_village_walk.py` (8),
+volle Suite **Ran 369 tests … OK**, `ruff check --select F,E9 scripts/` sauber; LEARNINGS-Regel ergänzt.
+**Ehrlich:** die volle 725-Zellen-Route ist **nicht** gelaufen (Wasser/Brücke = F-064); kein Block gesetzt, kein `/give`/`/setblock`/`/fill`.
+Nächster offener P1 ist jetzt **F-129** (Identität/UUID, Werkzeug weg), danach **F-096** (`portal_dig --execute` live); davor steht weiter der P0 **F-048** (Mensch/Login).
