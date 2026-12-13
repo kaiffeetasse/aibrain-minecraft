@@ -2508,3 +2508,6 @@ Die Hypothese „Client-Rezept-Lookup ohne Cobblestone" hielt drei Läufe; `grid
 
 ## 2026-12-13 · Ein Werkzeug-Budget, das nur eine Werkzeugklasse zählt, blockiert Arbeit, die möglich ist
 `tool_prep.py`/`portal_dig.py` rechneten „Hiebe für Zellen" nur mit `stone_pickaxe` und meldeten „reicht NICHT", obwohl zwei frische Holzspitzhacken (je 59 Hiebe) im Inventar lagen — 249 ≥ 242. Regel: Hiebe über **alle** Pickelklassen summieren (Holz 59, Stein 131, Eisen 250, Diamant 1561), Holz separat als „langsamer" markieren, aber nicht als „fehlt" zählen; sonst blockiert ein Rechenfehler den Bauplan wie ein fehlendes Item.
+
+## 2026-12-13 · `/move` und `/mine` antworten, bevor die Welt es tut
+`/move` liefert `ok:true` und läuft dann als Pfad weiter (`/state.path > 0`), `/mine` liefert `ok:true` **vor** dem Blockabbau; beide wurden als Erfolg verbucht, während der Bot 30 Blöcke entfernt stand und nichts passierte. Regel: nach `/move` auf die RCON-Position warten (Toleranz ~0,8 Blöcke), vor `/mine` die echte Distanz prüfen (≤4,4) und nach `/mine` bis ~12 s auf `#minecraft:replaceable` pollen — Server-Position und Blockzustand sind die Wahrheit, die API-Antwort nicht.

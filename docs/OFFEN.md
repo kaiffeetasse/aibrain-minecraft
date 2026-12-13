@@ -40,17 +40,37 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-133** (P1) **`tool_prep.py` und `portal_dig.py` zählen nur `stone_pickaxe` als Werkzeug — die zwei Holzspitzhacken im Inventar (je 59 Hiebe) decken mit dem Steinpickel 249 Hiebe für 242 Zellen, trotzdem gilt der Graben als „reicht NICHT".**
-      Befund 13.12. 14:19 (RCON `100.72.111.97:25575`, `data get entity SuperAnii Inventory`): Werkzeug ist `wooden_pickaxe` Slot 6 + Slot 33 (beide ohne `Damage`-Tag = frisch, 59 Hiebe) und
-      `stone_pickaxe` Slot 35; `python3 scripts/tool_prep.py --dry-run` rechnet nur mit `stone_pickaxe` (131 Hiebe) ⇒ „reicht NICHT, 1 Ersatz vorher craften".
-      **Rechnung:** 2×59 + 131 = **249 ≥ 242** Grabzellen (Hiebe = Zellen bei Stein, Holzpickel droppt `cobblestone` wie Steinpickel). Also **kein Blocker** — aber der Fix F-132 (zweiter Steinpickel) ist nicht nötig, um den Schacht zu graben, nur langsamer.
-      **Auftrag:** `tool_prep.py` soll Holzpickel als Werkzeug mitzählen (Hiebe 59, Steingeschwindigkeit egal für die Budget-Rechnung) und die Ausgabe nach Holz/Stein trennen; `portal_dig.py --execute` danach starten.
-      **Beweis:** `tool_prep.py --dry-run` nennt „2× wooden_pickaxe (118) + 1× stone_pickaxe (131) = 249 Hiebe für 242 Zellen — reicht" und Exit 0 ohne „Ersatz craften";
-      danach `portal_dig.py --execute` (Abbruch-/Fortsetzungslog in `state/portal-dig.json`) + RCON `execute if block <zelle> minecraft:air` an einer gegrabenen Zelle.
-      **Ehrlich:** in diesem Lauf nur gemessen (Inventory + Zählweise im Skript gelesen), nichts gegraben, kein Block gesetzt. Quelle: Nachtbau 13.12. 14:20.
-      **Nachtrag 14:22 — Messung gegen `portal_dig.py` (nicht nur tool_prep):** `python3 scripts/portal_dig.py --dry-run` sagt wörtlich
-      „Werkzeug: 1× minecraft:stone_pickaxe = 131 Hiebe fuer 242 Zellen — reicht NICHT", d. h. **beide** Skripte trennen Holz aus. Die Holzpickel sind im Inventar belegt
-      (`{count: 1, Slot: 6b/33b, id: "minecraft:wooden_pickaxe"}`, kein `Damage`), RCON-`SelectedItem`-Gegenprobe fehlt bis zum echten Grabstart.
+- [ ] **F-135** (P1) **`/move` meldet „arrived at (647.0, 19.0, -494.0)" (`/state.detail`, `path=0`), während die Server-Position bei `647.30/23.00/-493.05` steht — der Schacht ist ab y20 nicht mehr weiter zu erreichen.**
+      Befund 13.12. 14:43 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`): nach 16 gegrabenen Zellen endet Lauf 6 mit
+      `/move lief nicht an: nicht an Standzelle (647, 19, -494) angekommen (60 s)`; `/state` zeigt danach
+      `pos=[647.30,23.00,-493.05], path=0, detail="arrived at (647.0, 19.0, -494.0)"` — Client-Ankunft und Server-Position sind **4 Blöcke** auseinander (Klasse F-004/F-016: Client-Behauptung ≠ Server-Wahrheit).
+      Die Standzelle selbst ist in Ordnung: RCON `execute if block 647 19 -494 minecraft:air` → *Test passed*, Boden `647 18 -494 stone` → *Test passed*.
+      **Auftrag:** im Mod prüfen, ob `/move` den Pfad abbricht und trotzdem „arrived" setzt, wenn das Ziel ein 1-Block-Loch unter dem Bot ist (Drop ≥2 Blöcke) — dann muss `/move` `ok:false` mit Position liefern statt „arrived"; Gegenprobe `wait_arrive` (portal_dig) gegen die Server-Position.
+      **Ehrlich:** 16 Zellen sind echt gegraben (RCON-Luftprobe an 6 Zellen: `648/28`, `647/27`, `648/25`, `647/22`, `648/21`, `647/20` je *Test passed*), der Rest des Plans (220 Zellen) bleibt offen. Kein Block gesetzt, kein `/give`/`/setblock`/`/fill`.
+      Quelle: Nachtbau 13.12. 14:44.
+
+- [x] **F-133** (P1) **`tool_prep.py` und `portal_dig.py` zählen nur `stone_pickaxe` als Werkzeug — die Holzspitzhacken im Inventar (je 59 Hiebe) decken mit dem Steinpickel das Budget, trotzdem galt der Schacht als „reicht NICHT".**
+      **ERLEDIGT 13.12. 14:39 (RCON-Beweis + echter Grablauf):** `portal_dig.tool_plan` summiert die Hiebe jetzt über **alle** Pickelklassen
+      (`PICKAXES`: Diamant 1561, Eisen 250, Stein 131, Holz 59; `breakdown` nach Klasse getrennt), `tool_prep.prep_plan` gibt die Aufteilung mit aus,
+      und `mine_cell` gräbt mit **jeder** Pickelklasse in der Server-Hand (vorher wurde stur `stone_pickaxe` verlangt).
+      **Beleg:** `python3 scripts/tool_prep.py --dry-run` → `Werkzeug: 3× wooden_pickaxe (153) + 1× stone_pickaxe (131) = 284 Hiebe fuer 242 Zellen`,
+      `Genug Werkzeug — nichts zu craften.`, Exit 0 (vorher „reicht NICHT, 1 Ersatz vorher craften"); RCON-Inventar bestätigt 3× `wooden_pickaxe` (eine mit damage 24) + 1× `stone_pickaxe`.
+      **Echter Lauf:** `portal_dig.py --execute --budget 120` grub **16 Zellen** (y30→y20 im Schacht) mit einer **Holzspitzhacke** in der Hand (RCON `SelectedItem` = `wooden_pickaxe`, damage 24→58);
+      Luft-Gegenprobe per RCON an `648/28/-494`, `647/27/-494`, `648/25/-494`, `647/22/-493`, `648/21/-494`, `647/20/-494` → je *Test passed*.
+      Dafür zwei Folgefehler gefunden und im selben Skript gefixt: `/move` ist asynchron (siehe **F-134**) und `stand_for` rechnete ohne Sicherheitsabstand (4,41 statt ≤4,4 Blöcke, jetzt `REACH−0,4`).
+      Unit-Tests: `python3 -m unittest test_portal_dig test_tool_prep` → **39 Tests OK** (neu: Holz zählt ins Stein-Budget, Holz in der Hand gräbt trotz Stein-Wunsch).
+      **Ehrlich:** das Graben selbst steckt jetzt an **F-135** (Mod meldet „arrived", Server-Position 4 Blöcke höher); Werkzeug-Budget ist kein Blocker mehr. Quelle: Nachtbau 13.12. 14:39.
+
+- [ ] **F-134** (P1) **`portal_dig.py` grub die erste Zelle gar nicht: `/move` antwortet `ok:true` und läuft als Pfad weiter (`/state.path=16`), der Bot stand 30 Blöcke weg — und `/mine` antwortet aus dieser Entfernung trotzdem `ok:true`, ohne den Block abzubauen.**
+      Befund 13.12. 14:41–14:56 (echte Welt, `:18799`, RCON): Lauf 1 (`--execute --budget 240`) brach bei Zelle 1 `(648,28,-494)` mit
+      „Zelle ist laut RCON noch fest" ab, obwohl `curl /mine` `{"ok":true}` lieferte; Server-Position dabei `681.50/63.00/-491.34` (Ziel 30 Blöcke entfernt, `stand (648,29,-494)`).
+      `/move?x=650&y=30&z=-493` → `ok:true`, 6 s später stand der Bot bei `652.30/32.00/-492.50`, `path=16` ⇒ die Antwort ist kein Ankunftsbeweis.
+      **Fix (13.12. 14:50, `scripts/portal_dig.py`):** `wait_arrive()` pollt RCON `Pos` bis zur Standzelle (60 s, Toleranz 0,8/1,1 Blöcke), `mine_cell` prüft die **echte** Distanz vor `/mine`
+      (Abbruch > 4,4 Blöcke statt „ok:true"-Lüge), pollt `#minecraft:replaceable` bis 12 s nach dem `/mine` (der Block fällt 1–2 s später), überspringt `/move`, wenn die Zelle schon in Reichweite ist,
+      und `stand_for` rechnet mit `REACH−0,4`.
+      **Beleg:** `portal_dig.py --execute --budget 120` → **15 Zellen in Folge `ok`** (Log `state/portal-dig-run5-2026-12-13.log`), kein „ok:true ohne Block" mehr; Unit-Tests 39 OK.
+      **Ehrlich:** der erste Fehlschlag nach dem Fix (Zelle `647/20/-494`, Lauf 3) war ein Poll-Rennen — die Zelle ist heute Luft (RCON *Test passed*), Wartezeit von 6 auf 12 s erhöht (nicht neu live belegt).
+      Quelle: Nachtbau 13.12. 14:50.
 
 - [ ] **F-132** (P1) **Jeder Craft mit `cobblestone` wird serverseitig verworfen: der Client füllt Grid und Ergebnis-Slot und zählt die Klicks, das Server-Inventar bleibt aber unverändert — der zweite Steinpickel ist so nicht herstellbar.**
       Befund 13.12. 13:33–13:35 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`, Tisch `675/64/-493` offen, `menuId` 1/2/3, `CraftingScreen`):

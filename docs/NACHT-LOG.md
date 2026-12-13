@@ -3794,3 +3794,20 @@ Serverseitig ausgeschlossen: Rezepte bekannt (`recipe give … stone_pickaxe|fur
 **Neu F-133 (P1):** Werkzeug ist `wooden_pickaxe` Slot 6 + 33 (frisch, je 59 Hiebe) **plus** `stone_pickaxe` Slot 35; `tool_prep.py`/`portal_dig.py --dry-run` zählen Holz nicht mit („1× stone_pickaxe = 131 Hiebe für 242 Zellen — reicht NICHT").
 2×59 + 131 = **249 ≥ 242** ⇒ der Portal-Schacht ist mit dem vorhandenen Werkzeug **grabbar**, F-132 ist dafür kein Blocker (nur langsamer).
 **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (134 cobblestone, 21 stick, 1 stone_pickaxe). Nächster Lauf: F-133 fixen (Holz im Budget) und `portal_dig --execute` starten.
+
+## 14:30–14:50 Lauf: F-133 erledigt (Holzpickel zählen) — der Portal-Schacht ist angefangen, 16 Zellen weg
+Oberster offener P1 war F-133 (Werkzeug-Budget zählt nur Steinpickel, obwohl 3 Holzspitzhacken im Inventar liegen).
+**Fix:** `portal_dig.tool_plan` summiert Hiebe über alle Pickelklassen (`PICKAXES`, `breakdown` je Klasse), `tool_prep.prep_plan` gibt die Aufteilung aus,
+`mine_cell` gräbt mit jeder Pickelklasse in der Server-Hand (vorher stur `stone_pickaxe`).
+**Belege (echte Welt, `:18799`, RCON `100.72.111.97:25575`):**
+`python3 scripts/tool_prep.py --dry-run` → `Werkzeug: 3× wooden_pickaxe (153) + 1× stone_pickaxe (131) = 284 Hiebe fuer 242 Zellen`,
+`Genug Werkzeug — nichts zu craften.`, **Exit 0** (vorher „reicht NICHT, 1 Ersatz craften"). RCON-Inventar: 3× `wooden_pickaxe` (eine damage 24) + 1× `stone_pickaxe`.
+**Echter Grablauf:** `portal_dig.py --execute --budget 120` → **15 Zellen in Folge `ok`**, `state/portal-dig.json` führt **16 erledigte Zellen**;
+RCON-Luftprobe an sechs Zellen (`648/28/-494`, `647/27/-494`, `648/25/-494`, `647/22/-493`, `648/21/-494`, `647/20/-494`) → je **Test passed**;
+Holzspitzhacke war das Werkzeug (`SelectedItem`, damage 24 → 58). `state/portal-dig-run5-2026-12-13.log`.
+**Dabei zwei echte Fehler gefunden (F-134) und im selben Skript gefixt:** `/move` antwortet `ok:true` und läuft als Pfad weiter (Bot stand 30 Blöcke weg), `/mine` antwortet `ok:true`
+vor dem Abbau (Zelle blieb fest) ⇒ neu: `wait_arrive()` gegen RCON-`Pos`, Distanzcheck ≤ 4,4 vor `/mine`, 12-s-Poll auf `#minecraft:replaceable`,
+kein `/move` wenn schon in Reichweite, `stand_for` mit 0,4 Blöcken Sicherheitsabstand. Unit-Tests `test_portal_dig`/`test_tool_prep`: **39 OK**.
+**Neu offen F-135 (P1):** `/move` meldet `arrived at (647.0, 19.0, -494.0)` (`path=0`), Server-Position ist aber `647.30/23.00/-493.05` — 4 Blöcke auseinander;
+ab y20 kommt der Schacht so nicht weiter. 226 Planzellen bleiben offen.
+**Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; kein Portal-Obsidian, keine Rahmenzelle. Werkzeug-Budget ist kein Blocker mehr — der Mod-Pfad ist es.

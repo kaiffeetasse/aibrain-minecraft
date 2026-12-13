@@ -350,6 +350,14 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > Im Inventar liegen zusätzlich **2 frische `wooden_pickaxe`** (Slots 6 + 33, je 59 Hiebe) ⇒ **2×59 + 131 = 249 ≥ 242**. Also nicht auf den zweiten Steinpickel (F-132) warten:
 > erst die Holzpickel ins Budget rechnen, dann `portal_dig.py --execute` starten (Holz gräbt langsamer, droppt aber `cobblestone` wie Stein).
 >
+> **13.12. 14:50 — F-133 erledigt, das Graben hat begonnen: 16 von 242 Zellen sind im Schacht weg (y30 → y20).**
+> `tool_prep.py --dry-run` sagt jetzt `3× wooden_pickaxe (153) + 1× stone_pickaxe (131) = 284 Hiebe fuer 242 Zellen — reicht` (Exit 0);
+> `portal_dig.py --execute --budget 120` grub 15 Zellen in Folge mit der **Holzspitzhacke** in der Server-Hand (RCON `SelectedItem`,
+> damage 24→58). Luft-Gegenprobe: `execute if block 648 28 -494 minecraft:air`, `647 27 -494`, `648 25 -494`, `647 22 -493`,
+> `648 21 -494`, `647 20 -494` → je *Test passed*. Dafür waren zwei Fixes nötig (F-134: `/move` und `/mine` antworten vor der Welt;
+> Warten auf RCON-Position, Distanzcheck, 12-s-Poll auf `replaceable`). **Offen: F-135** — `/move` meldet „arrived" bei `647/19/-494`,
+> während die Server-Position `647.30/23.00/-493.05` bleibt; ohne diesen Fix kommt der Schacht ab y20 nicht weiter.
+>
 > **Vor dem ersten `/mine` (F-058, 12.12. 01:58):** das einzige Werkzeug ist `wooden_pickaxe` mit **Schaden 57/59**,
 > also 2 Nutzungen. Material für Ersatz liegt bereit (78 `cobblestone`, 6 `stick`, `crafting_table` im Inventar):
 > erst `tisch setzen → /use → /craft?item=minecraft:stone_pickaxe`, RCON `Inventory` prüfen — dann graben.

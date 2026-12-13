@@ -62,10 +62,21 @@ class PrepPlanTest(unittest.TestCase):
         self.assertEqual(plan["missing"]["stick"]["short"], 8)
 
     def test_unknown_tool_has_no_invented_limit(self):
-        plan = tool_prep.prep_plan(50, [stack("minecraft:diamond_pickaxe")], "minecraft:diamond_pickaxe")
+        plan = tool_prep.prep_plan(50, [stack("minecraft:netherite_pickaxe")], "minecraft:netherite_pickaxe")
         self.assertIsNone(plan["limit"])
         self.assertEqual(plan["craft"], 0)
         self.assertTrue(plan["ok"])
+
+    def test_wooden_pickaxes_count_towards_the_stone_budget(self):
+        # F-133: 2 frische Holzpickel (118) + 1 Steinpickel (131) = 249 >= 242.
+        items = [stack("minecraft:wooden_pickaxe", 1, 0), stack("minecraft:wooden_pickaxe", 1, 0),
+                 stack("minecraft:stone_pickaxe", 1, 0)]
+        plan = tool_prep.prep_plan(242, items, "minecraft:stone_pickaxe")
+        self.assertEqual(plan["hits_remaining"], 249)
+        self.assertEqual(plan["craft"], 0)
+        self.assertTrue(plan["ok"])
+        self.assertEqual([b["tool"] for b in plan["breakdown"]], ["wooden_pickaxe", "stone_pickaxe"])
+        self.assertEqual([b["hits"] for b in plan["breakdown"]], [118, 131])
 
 
 class RemainingCellsTest(unittest.TestCase):

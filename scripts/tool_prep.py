@@ -66,6 +66,8 @@ def prep_plan(cells: int, items: list[dict], tool: str = "minecraft:stone_pickax
     recipe = RECIPES.get(tool)
     out = {"tool": need["tool"], "cells": cells, "hits_remaining": need["remaining"],
            "limit": need["limit"], "craft": craft, "ok": True, "missing": {},
+           "breakdown": need.get("breakdown", []),
+           "total_pieces": need.get("total_pieces", 0),
            "recipe": recipe or {}, "note": need.get("note", "")}
     if craft == 0 or recipe is None:
         return out
@@ -161,8 +163,12 @@ def main() -> int:
 
     plan = prep_plan(cells, items, args.tool)
     hits = plan["hits_remaining"]
-    print(f"Werkzeug: {count_tool(items, args.tool)}× {args.tool} = {hits} Hiebe "
-          f"fuer {cells} Zellen")
+    if plan["breakdown"]:
+        note = " + ".join(f"{b['pieces']}× {b['tool']} ({b['hits']})"
+                          for b in plan["breakdown"])
+    else:
+        note = "kein Pickel (0)"
+    print(f"Werkzeug: {note} = {hits} Hiebe fuer {cells} Zellen")
     if plan["craft"] == 0:
         print("Genug Werkzeug — nichts zu craften.")
     elif plan["recipe"] is None:

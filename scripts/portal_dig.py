@@ -38,6 +38,8 @@ sys.path.insert(0, HERE)
 API = "http://127.0.0.1:18799"
 PROGRESS = os.path.join(HERE, "..", "state", "portal-dig.json")
 REACH = 4.4          # F-047: weiter als 4.4 Bloecke antwortet der Mod "zu weit weg"
+ARRIVE_TIMEOUT = 60.0  # F-134: /move ist asynchron — so lange auf Ankunft warten
+MINE_WAIT_S = 12.0   # F-134: /mine meldet sofort ok, der Block faellt 1-2 s spaeter (Holz gräbt langsamer)
 EYE = 1.62           # Augenhoehe (wie portal_site.LineOfSight)
 
 Step = tuple[int, int, int]
@@ -83,12 +85,16 @@ def dist(a, b) -> float:
     return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
 
-def stand_for(cell: Step, air: set[Step], reach: float = REACH) -> Step | None:
+def stand_for(cell: Step, air: set[Step], reach: float = REACH - 0.4) -> Step | None:
     """Naechste schon offene Zelle, aus der man `cell` erreicht (Auge -> Blockmitte).
 
     Kandidaten: gleiche Ebene zuerst, dann eine/two Ebenen hoeher (im Schacht steht der
     Bot in der Stufe ueber der Zelle), dann Nachbarn auf gleicher Hoehe. Reine Rechnung —
     ob dort wirklich Boden ist, entscheidet der Aufrufer per `/move` + RCON.
+
+    F-134: 0,4 Bloecke Sicherheitsabstand — die Rechnung nimmt an, dass der Bot exakt
+    auf der Blockmitte steht; live stand er 4,41 statt 4,0 Bloecke weg und `/mine`
+    verweigerte (Grenze 4,4).
     """
     x, y, z = cell
     cands: list[Step] = []
@@ -107,29 +113,98 @@ def stand_for(cell: Step, air: set[Step], reach: float = REACH) -> Step | None:
     return None
 
 
+def read_pos(raw: str) -> tuple[float, float, float] | None:
+    """Positionszeile aus RCON `data get entity … Pos` lesen (None = nicht lesbar)."""
+    m = re.search(r"\[\s*(-?[\d.]+)d?\s*,\s*(-?[\d.]+)d?\s*,\s*(-?[\d.]+)d?\s*\]", raw or "")
+    return (float(m.group(1)), float(m.group(2)), float(m.group(3))) if m else None
+
+
+def wait_arrive(call, session, stand: Step, timeout: float = 60.0,
+                interval: float = 1.0) -> tuple[float, float, float] | str | None:
+    """Warten, bis der Bot wirklich an der Standzelle ist (F-134).
+
+    `/move` antwortet sofort mit `ok:true` und laeuft dann als Pfad weiter
+    (`/state.path > 0`); ohne Warten gräbt der naechste `/mine` aus 30 Bloecken
+    Entfernung — der Mod meldet dort trotzdem `ok:true`, die Zelle bleibt fest.
+    Rueckgabe: Position, ``"timeout"`` oder ``None`` (Pos nicht lesbar).
+    """
+    deadline = time.time() + timeout
+    while True:
+        pos = read_pos(session.command("data get entity SuperAnii Pos"))
+        if pos is None:
+            return None
+        if (abs(pos[0] - (stand[0] + 0.5)) <= 0.8 and abs(pos[2] - (stand[2] + 0.5)) <= 0.8
+                and abs(pos[1] - stand[1]) <= 1.1):
+            return pos
+        if time.time() >= deadline:
+            return "timeout"
+        time.sleep(interval)
+
+
 def mine_cell(call, session, cell: Step, air: set[Step], tool: str,
-              stand: Step | None = None) -> dict:
-    """Eine Zelle graben. Rueckgabe: {ok, reason, stand, damage}."""
+              stand: Step | None = None, tools: list[str] | None = None) -> dict:
+    """Eine Zelle graben. Rueckgabe: {ok, reason, stand, damage}.
+
+    F-133: ``tool`` ist nur noch die **Wunsch**klasse (Craft-Ziel). In der Hand
+    zaehlt jede Pickelklasse aus ``tools``/``PICKAXES`` — sonst gräbt der Lauf
+    mit zwei frischen Holzpickeln im Inventar trotzdem nicht, weil der
+    Steinpickel fehlt. Reihenfolge der Hand-Wahl: beste Klasse zuerst.
+    """
     stand = stand or stand_for(cell, air)
     if stand is None:
         return {"ok": False, "reason": "keine offene Standzelle in Reichweite", "damage": None}
-    moved = call("/move", x=stand[0], y=stand[1], z=stand[2])
-    if not moved.get("ok"):
-        return {"ok": False, "reason": f"/move: {moved.get('detail', moved)}", "damage": None}
+    mid = (cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)
+    arrival = None
+    pos0 = read_pos(session.command("data get entity SuperAnii Pos"))
+    if pos0 is not None:
+        away0 = dist((pos0[0], pos0[1] + EYE, pos0[2]), mid)
+        if away0 <= REACH - 0.4:
+            # F-134: schon in Reichweite — nicht fuer 1 Block Umweg in eine Sackgasse laufen
+            stand = (math.floor(pos0[0]), math.floor(pos0[1]), math.floor(pos0[2]))
+            arrival = pos0
+    if arrival is None:
+        moved = call("/move", x=stand[0], y=stand[1], z=stand[2])
+        if not moved.get("ok"):
+            return {"ok": False, "reason": f"/move: {moved.get('detail', moved)}", "damage": None}
+        arrival = wait_arrive(call, session, stand, timeout=ARRIVE_TIMEOUT)
+        if arrival == "timeout":
+            return {"ok": False, "reason": f"/move lief nicht an: nicht an Standzelle {stand} "
+                                          f"angekommen (60 s) — F-134", "damage": None, "stand": stand}
+    wanted = [t for t in (tools or PICKAXES) if t in USE_LIMIT or t.replace("minecraft:", "") in USE_LIMIT]
+    wanted = [t if t.startswith("minecraft:") else f"minecraft:{t}" for t in wanted]
+    if tool not in wanted:
+        wanted.append(tool)
     hand = session.command("data get entity SuperAnii SelectedItem")
     dmg = damage_of(hand)
-    if tool.replace("minecraft:", "") not in hand:
-        call("/hotbar", item=tool, slot=0)
-        hand = session.command("data get entity SuperAnii SelectedItem")
-        dmg = damage_of(hand)
-        if tool.replace("minecraft:", "") not in hand:
+    got = re.search(r'id:\s*"(minecraft:[a-z_]*pickaxe)"', hand)
+    if got is None:
+        for cand in wanted:
+            call("/hotbar", item=cand, slot=0)
+            hand = session.command("data get entity SuperAnii SelectedItem")
+            if cand.replace("minecraft:", "") in hand:
+                dmg = damage_of(hand)
+                break
+        else:
             return {"ok": False, "reason": f"Werkzeug nicht in der Server-Hand: {hand[:80]}",
+                    "damage": dmg, "stand": stand}
+    if isinstance(arrival, tuple):
+        eye = (arrival[0], arrival[1] + EYE, arrival[2])
+        away = dist(eye, (cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5))
+        if away > REACH:
+            return {"ok": False, "reason": f"Ziel {away:.2f} Bloecke weg (> {REACH}) — "
+                                          f"/mine wuerde nur ok:true luegen (F-134)",
                     "damage": dmg, "stand": stand}
     res = call("/mine", x=cell[0], y=cell[1], z=cell[2])
     if not res.get("ok"):
         return {"ok": False, "reason": f"/mine: {res.get('detail', res)}", "damage": dmg,
                 "stand": stand}
-    gone = is_replaceable(session, cell)
+    gone = False
+    deadline = time.time() + MINE_WAIT_S    # F-134: /mine ist asynchron (~1-2 s je Block)
+    while not gone:
+        gone = is_replaceable(session, cell)
+        if gone or time.time() >= deadline:
+            break
+        time.sleep(0.5)
     if not gone:
         return {"ok": False, "reason": "Zelle ist laut RCON noch fest", "damage": dmg,
                 "stand": stand}
@@ -146,7 +221,7 @@ USE_LIMIT = {"wooden_pickaxe": 59, "stone_pickaxe": 131, "iron_pickaxe": 250,
              "diamond_pickaxe": 1561}
 # F-133: Hiebe werden ueber ALLE Pickelklassen summiert (LEARNINGS 2026-12-13).
 # Reihenfolge = Hand-Wahl im Graben (beste zuerst), Budget nimmt alle.
-PICKAXES = ("minecraft:iron_pickaxe", "minecraft:diamond_pickaxe",
+PICKAXES = ("minecraft:diamond_pickaxe", "minecraft:iron_pickaxe",
             "minecraft:stone_pickaxe", "minecraft:wooden_pickaxe")
 
 INVENTORY_NONE = ("No entity was found", "That entity cannot be found", "Unknown or incomplete")
@@ -202,7 +277,7 @@ def tool_plan(cells: int, items: list[dict], tool: str = "minecraft:stone_pickax
 def tool_note(plan: dict) -> str:
     """Einzeiler fuer Logs: „2× wooden_pickaxe (118) + 1× stone_pickaxe (131)\"."""
     parts = [f"{b['pieces']}× {b['tool']} ({b['hits']})" for b in plan.get("breakdown") or []]
-    return " + ".join(parts) if parts else f"kein Pickel (0)"
+    return " + ".join(parts) if parts else "kein Pickel (0)"
 
 
 def inventory_items(raw: str) -> list[dict] | None:
@@ -339,7 +414,7 @@ def main() -> int:
                 print(f"Werkzeug: {budget['note']}")
             else:
                 state_word = "reicht" if budget["enough"] else "reicht NICHT"
-                print(f"Werkzeug: {budget['pieces']}× {budget['tool']} = {budget['remaining']} Hiebe "
+                print(f"Werkzeug: {tool_note(budget)} = {budget['remaining']} Hiebe "
                       f"fuer {budget['needed']} Zellen — {state_word}"
                       + (f", {budget['craft']} Ersatz vorher craften (F-058)" if budget["craft"] else ""))
         if args.json:

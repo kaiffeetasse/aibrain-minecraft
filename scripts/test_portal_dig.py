@@ -103,6 +103,14 @@ class MineCellTest(unittest.TestCase):
         self.assertEqual([p for p, _ in call.seen], ["/move", "/mine"])
         self.assertTrue(any("#minecraft:replaceable" in c for c in s.cmds))
 
+    def test_holzpickel_in_der_hand_graebt_trotz_stein_wunsch(self):
+        # F-133: der Wunsch ist Stein, aber eine Holzspitzhacke in der Hand ist Werkzeug genug.
+        call = self.Call()
+        s = self.Session('{count: 1, id: "minecraft:wooden_pickaxe"}')
+        res = portal_dig.mine_cell(call, s, (0, 10, 0), {(1, 10, 0)}, "minecraft:stone_pickaxe")
+        self.assertTrue(res["ok"])
+        self.assertEqual([p for p, _ in call.seen], ["/move", "/mine"])
+
     def test_falsches_werkzeug_wird_geholt_und_sonst_abgebrochen(self):
         call = self.Call()
         s = self.Session('{count: 1, id: "minecraft:jungle_planks"}')

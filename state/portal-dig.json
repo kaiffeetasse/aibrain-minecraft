@@ -1,0 +1,135 @@
+{
+ "done": [
+  [
+   647,
+   28,
+   -494
+  ],
+  [
+   647,
+   26,
+   -493
+  ],
+  [
+   647,
+   27,
+   -493
+  ],
+  [
+   648,
+   25,
+   -493
+  ],
+  [
+   648,
+   26,
+   -493
+  ],
+  [
+   648,
+   24,
+   -494
+  ],
+  [
+   648,
+   25,
+   -494
+  ],
+  [
+   647,
+   23,
+   -494
+  ],
+  [
+   647,
+   24,
+   -494
+  ],
+  [
+   647,
+   22,
+   -493
+  ],
+  [
+   647,
+   23,
+   -493
+  ],
+  [
+   648,
+   21,
+   -493
+  ],
+  [
+   648,
+   22,
+   -493
+  ],
+  [
+   648,
+   20,
+   -494
+  ],
+  [
+   648,
+   21,
+   -494
+  ],
+  [
+   647,
+   19,
+   -494
+  ]
+ ],
+ "failed": [
+  {
+   "cell": [
+    648,
+    28,
+    -494
+   ],
+   "reason": "Zelle ist laut RCON noch fest"
+  },
+  {
+   "cell": [
+    647,
+    27,
+    -494
+   ],
+   "reason": "Zelle ist laut RCON noch fest"
+  },
+  {
+   "cell": [
+    647,
+    26,
+    -493
+   ],
+   "reason": "Ziel 4.41 Bloecke weg (> 4.4) \u2014 /mine wuerde nur ok:true luegen (F-134)"
+  },
+  {
+   "cell": [
+    647,
+    26,
+    -493
+   ],
+   "reason": "/move lief nicht an: nicht an Standzelle (647, 27, -494) angekommen (60 s) \u2014 F-134"
+  },
+  {
+   "cell": [
+    647,
+    20,
+    -494
+   ],
+   "reason": "Zelle ist laut RCON noch fest"
+  },
+  {
+   "cell": [
+    647,
+    18,
+    -493
+   ],
+   "reason": "/move lief nicht an: nicht an Standzelle (647, 19, -494) angekommen (60 s) \u2014 F-134"
+  }
+ ],
+ "updated": "2026-12-13T14:41:35+0100"
+}
