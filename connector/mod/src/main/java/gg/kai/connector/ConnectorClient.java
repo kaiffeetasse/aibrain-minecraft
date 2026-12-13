@@ -750,7 +750,9 @@ public final class ConnectorClient implements ClientModInitializer {
 			} else {
 				// A block buried on all sides cannot be reached without digging a tunnel;
 				// a real player takes the exposed ones first (in a shaft: the walls).
-				if (!isExposed(terrain, pos)) continue;
+				// F-112: but a completely buried block is fair game when a player could
+				// stand right next to it — otherwise a 1x2 pocket in rock finds nothing.
+				if (!isExposed(terrain, pos) && !hitFrom(terrain, pos)) continue;
 				// Only falling blocks need air above, otherwise sand buries you.
 				boolean falls = blockId.endsWith("_sand") || blockId.endsWith("gravel") || blockId.endsWith("_concrete_powder");
 				if (falls && !terrain.passable(pos.above())) continue;
@@ -779,6 +781,20 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static boolean isExposed(Terrain terrain, BlockPos pos) {
 		return terrain.passable(pos.above()) || terrain.passable(pos.north()) || terrain.passable(pos.south())
 			|| terrain.passable(pos.east()) || terrain.passable(pos.west());
+	}
+
+	/** F-112: a buried block a player could still hit — free stand cell with ground within arm reach. */
+	private static boolean hitFrom(Terrain terrain, BlockPos block) {
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dy = -1; dy <= 1; dy++) {
+				for (int dz = -2; dz <= 2; dz++) {
+					BlockPos spot = block.offset(dx, dy, dz);
+					if (!terrain.passable(spot) || !terrain.passable(spot.above()) || terrain.passable(spot.below())) continue;
+					if (spot.distSqr(block) <= 12.25) return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/** Where a player would stand to hit {@code block}: an adjacent free spot with ground below. */

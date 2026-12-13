@@ -2453,3 +2453,6 @@ Nach F-110/F-115 blieben `portal_dig.py` und `pour_test.py` mit `rcon.run(rcon.e
 
 ## 2026-12-13 · Ein Job-Start mit leerer Server-Hand gräbt ohne Drop — der Zähler ist dann unschuldig
 Nach dem Client-Neustart lief `/job?block=minecraft:stone` mit `SelectedItem` = „Found no elements" und meldete `mined:0, have:0` bei schon drei Luft-Zellen; nach `/hotbar?item=minecraft:stone_pickaxe&slot=0` + RCON-Gegenprobe desselben Feldes zählte derselbe Job 3/3, 3/3, 8/8 (F-122). Regel: **vor** jedem `/job` (nicht nur vor `/mine`) das Server-Hand-Item per RCON prüfen und das passende Werkzeug per `/hotbar` + `SelectedItem`-Gegencheck setzen — ein `mined:0` bei fallendem Ziel-Vorrat ist erst dann ein Zählfehler, wenn die Hand stimmt.
+
+## 2026-12-13 · „Vergraben" heißt nicht unerreichbar — die Standzelle entscheidet, nicht die Nachbarschaft
+`collectJobTargets` warf jeden Block ohne freien Nachbarn weg, obwohl ein Spieler 2 Blöcke tief in eine Wand hackt und dabei im Gang stehen bleibt (F-112). Regel: ein Ziel ist zulässig, wenn **irgendeine** freie Zelle mit Boden in Armreichweite (≤3,5 Blöcke) daran liegt — `isExposed()` bleibt der schnelle Positivfall, `hitFrom()` der Fallback; nach dem Fix muss `skipped` bei 0 bleiben, sonst fehlt der Standplatz-Pfad für die neuen Ziele.

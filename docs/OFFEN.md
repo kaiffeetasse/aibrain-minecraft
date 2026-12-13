@@ -273,11 +273,21 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       Quelle: Nachtbau 13.12. 06:34.
 
 
-- [ ] **F-112** (P2) **`/job` verwirft weiterhin jeden voll vergrabenen Block: die Regel `isExposed()` lässt nur Ziele mit freier Nachbarzelle durch, also findet der Job im Fels nichts — der Schacht (F-111) umgeht das, ersetzt es aber nicht.**
+- [x] **F-112** (P2) **`/job` verwirft weiterhin jeden voll vergrabenen Block: die Regel `isExposed()` lässt nur Ziele mit freier Nachbarzelle durch, also findet der Job im Fels nichts — der Schacht (F-111) umgeht das, ersetzt es aber nicht.**
       Befund 13.12. 05:20 (echter Lauf, Dev-Stack): `/scan?block=minecraft:stone&radius=10` → **`count:2322`**, aber nur **eine** Position (`-34,68,-32`),
       und genau diese ist rundum fest (`/block` je `passable:false`) ⇒ `/job?block=minecraft:stone&count=3&radius=10` → **`kein minecraft:stone in 10 Bloecken`**
       (Zustand unverändert seit 01:52). **Auftrag:** vergrabene Ziele zulassen, wenn sie in Reichweite sind (`/mine` ohne Standplatz-Zwang), oder beim Job-Start
       eine Standzelle aus der offenen Nachbarschaft suchen; Beleg = `/job` findet in einer Felswand ≥1 Ziel und `mined` steigt. Quelle: Nachtbau 13.12. 05:35.
+      **Erledigt 13.12. 11:20–11:29 — vergrabene Ziele sind jetzt zulässig, wenn eine Standzelle in Armreichweite liegt (`hitFrom`, 5×3×5 um den Block, ≤3,5 Blöcke, freie Zelle **mit** Boden).**
+      Mod-Fix in `ConnectorClient.collectJobTargets` (`isExposed(...) || hitFrom(...)`), `./gradlew -p connector/mod build` **BUILD SUCCESSFUL**,
+      Jar md5 `74143385206025c351ce88fa8931992d` in `connector/mod/build/libs/` = `connector/client/mods/`, Dev-Client 11:20 neu gestartet.
+      **Belege (echte Läufe, Dev-Stack `:18800` / RCON `:25576`, Bot im F-111-Schacht):** identische Abfrage `job?block=minecraft:stone&count=1&radius=4`
+      hatte vor dem Fix **`targets:115`**, mit dem neuen Jar **`targets:252`** (danach 260) — das sind die vorher verworfenen vergrabenen Zellen.
+      Die Jobs laufen jetzt ohne Verluste durch: `count=1` → `1/1 done`; `count=6` → **`6/6 done, skipped:0, have 146 → 152`**; `count=4` (Radius 3) → **`4/4 done, skipped:0`**.
+      RCON `execute if block <ziel> minecraft:air` → **Test passed** für `-36 46 -35`, `-35 45 -35`, `-34 45 -34`, `-35 43 -35`.
+      **Ehrlich:** einen Zelle mit *allen sechs* Nachbarn fest konnte ich nicht einzeln nachweisen — der Schacht ist nach 20 Abbaustellen porös, alle geprüften Ziele hatten
+      mindestens einen Luft-Nachbarn (teils von früheren Hieben). Belegt ist die Zunahme der Zielmenge bei gleicher Abfrage und dass der Job mit 0 `skipped` fertig wird.
+      Dev-Stack; echte Welt unberührt (F-048). Quelle: Nachtbau 13.12. 11:29.
 
 - [x] **F-108** (P1) **`/place` setzte eine Zelle tiefer, wenn unter dem Ziel eine Lücke war: der Fallback in `supportHit()` visierte die *ersetzbare* Zelle unter dem Ziel an — Vanilla ersetzt die Klickzelle selbst, also landete der Block in y−1 (Antwort `ok:false`, Block trotzdem in der Welt).**
       Befund 13.12. 01:34 (vor dem Fix, echter Lauf, Dev-Stack, Client `:18800`, RCON `:25576`, Spieler `-33.3/75.0/−16.4`,
