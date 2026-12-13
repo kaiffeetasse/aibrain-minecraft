@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""toolbox — atomare Minecraft-Tools mit JSON-Schema fuer Tool-Calling.
+
+Jedes Tool ist EINE Aktion (laufen, graben, setzen, craften, ...). Der Orchestrator
+(scripts/mc_agent.py) waehlt sie per Tool-Call; hier wird nur ausgefuehrt und
+das Ergebnis als JSON zurueckgegeben. Kein Regex, keine Sonderfaelle.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import urllib.parse
+import urllib.request
+
+PORT = 18799
+BASE = f"http://127.0.0.1:{PORT}"
+MATERIALS = {
+    "sand": "minecraft:sand", "stein": "minecraft:stone", "stone": "minecraft:stone",
+    "cobblestone": "minecraft:cobblestone", "holz": "minecraft:oak_log",
+    "eiche": "minecraft:oak_log", "dschungel": "minecraft:jungle_log",
+    "birke": "minecraft:birch_log", "fichte": "minecraft:spruce_log",
+    "erde": "minecraft:dirt", "dirt": "minecraft:dirt", "kies": "minecraft:gravel",
+    "gravel": "minecraft:gravel", "kohle": "minecraft:coal_ore",
+    "eisen": "minecraft:iron_ore", "iron": "minecraft:iron_ore",
+}
+
+
+def call(path: str, **params) -> dict:
+    url = BASE + path + ("?" + urllib.parse.urlencode(params) if params else "")
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return json.loads(response.read().decode() or "{}")
+    except Exception as error:  # noqa: BLE001
+        return {"ok": False, "detail": str(error)}
+
+
+def resolve(material: str) -> str:
+    material = (material or "").lower().strip()
+    if material.startswith("minecraft:"):
+        return material
+    return MATERIALS.get(material, f"minecraft:{material}")
+
+
+def pos() -> list[float]:
+    return call("/state").get("pos") or [0, 0, 0]
+
+
+def inv() -> dict:
+    return call("/inventory").get("items", {})
+
+
+# ---------------------------------------------------------------- Tool-Handler
+def t_state() -> dict:
+    s = call("/state")
+    return {"pos": [round(v, 1) for v in s.get("pos", [])], "hp": s.get("health"),
+            "dimension": s.get("dimension"), "detail": s.get("detail")}
+
+
+def t_inventory() -> dict:
+    return {"items": {k.split(":")[-1]: v for k, v in inv().items()}}
+
+
+def t_scan(block: str, radius: int = 24, limit: int = 5) -> dict:
+    return call("/scan", block=resolve(block), radius=radius, limit=limit)
+
+
+def t_move(x: int, z: int, y: int | None = None) -> dict:
+    return call("/move", x=x, y=y if y is not None else int(pos()[1]), z=z)
+
+
+def t_goto(x: int, y: int, z: int) -> dict:
+    return call("/goto", x=x, y=y, z=z)
+
+
+def t_walk_to_player(name: str) -> dict:
+    other = call("/player", name=name)
+    if not other.get("ok"):
+        return other
+    target = other["pos"]
+    end = time.time() + 120
+    while time.time() < end:
+        here = pos()
+        dx, dz = target[0] - here[0], target[2] - here[2]
+        dist = (dx * dx + dz * dz) ** 0.5
+        if dist <= 3:
+            return {"ok": True, "detail": "angekommen"}
+        leg = min(16, dist)
+        call("/goto", x=int(here[0] + dx / dist * leg), y=int(here[1]), z=int(here[2] + dz / dist * leg))
+        time.sleep(2)
+    return {"ok": False, "detail": "nicht angekommen"}
+
+
+def t_walk_to_house() -> dict:
+    end = time.time() + 120
+    while time.time() < end:
+        here = pos()
+        dx, dz = 677 - here[0], -491 - here[2]
+        dist = (dx * dx + dz * dz) ** 0.5
+        if dist <= 3:
+            return {"ok": True, "detail": "am Haus"}
+        call("/goto", x=int(here[0] + dx / dist * min(16, dist)), y=int(here[1]),
+             z=int(here[2] + dz / dist * min(16, dist)))
+        time.sleep(2)
+    return {"ok": False, "detail": "nicht angekommen"}
+
+
+def t_mine(block: str, count: int = 1, radius: int = 32) -> dict:
+    block_id = resolve(block)
+    before = inv().get(block_id, 0)
+    started = call("/job", block=block_id, count=count, radius=radius)
+    if not started.get("ok"):
+        return started
+    end = time.time() + 240
+    while time.time() < end:
+        status = call("/job/status")
+        if not status.get("active"):
+            break
+        time.sleep(2)
+    gained = inv().get(block_id, 0) - before
+    return {"ok": gained >= count, "gained": gained, "wanted": count, "block": block_id}
+
+
+def t_mine_block_at(x: int, y: int, z: int) -> dict:
+    return call("/mine", x=x, y=y, z=z)
+
+
+def t_place(x: int, y: int, z: int, item: str | None = None) -> dict:
+    return call("/place", x=x, y=y, z=z, **({"item": item} if item else {}))
+
+
+def t_craft(item: str, count: int = 1) -> dict:
+    return call("/craft", item=item, count=count)
+
+
+def t_use(x: int, y: int, z: int) -> dict:
+    return call("/use", x=x, y=y, z=z)
+
+
+def t_hold(item: str) -> dict:
+    return call("/hold", item=item)
+
+
+def t_attack(seconds: int = 10) -> dict:
+    return call("/fight", seconds=seconds)
+
+
+def t_chat(text: str) -> dict:
+    return call("/chat", text=text[:220])
+
+
+def t_stop() -> dict:
+    return call("/stop")
+
+
+def t_wait(seconds: float = 1) -> dict:
+    time.sleep(float(seconds))
+    return {"ok": True}
+
+
+def t_door(mode: str = "close") -> dict:
+    for door in ("minecraft:jungle_door", "minecraft:oak_door", "minecraft:spruce_door"):
+        found = call("/scan", block=door, radius=12, limit=1)
+        spot = (found.get("pos") or [None])[0]
+        if spot:
+            call("/use", x=spot[0], y=spot[1], z=spot[2])
+            return {"ok": True, "detail": f"Tür {mode}", "pos": spot}
+    return {"ok": False, "detail": "keine Tür in der Nähe"}
+
+
+def t_eat() -> dict:
+    for food in ("minecraft:bread", "minecraft:cooked_beef", "minecraft:apple", "minecraft:carrot"):
+        if inv().get(food):
+            return call("/useitem", item=food) if False else {"ok": False, "detail": "Essen: Tool fehlt noch"}
+    return {"ok": False, "detail": "kein Essen im Inventar"}
+
+
+def t_run_plan(plan: str) -> dict:
+    """Deterministischen Plan aus plans/*.json ausfuehren (fuer lange Ketten)."""
+    import subprocess
+    result = subprocess.run(["python3", "scripts/mcdo.py", "run", plan],
+                            capture_output=True, text=True, timeout=600)
+    return {"ok": result.returncode == 0, "tail": (result.stdout or "").strip().splitlines()[-2:]}
+
+
+HANDLERS = {
+    "state": t_state, "inventory": t_inventory, "scan": t_scan, "move": t_move,
+    "goto": t_goto, "walk_to_player": t_walk_to_player, "walk_to_house": t_walk_to_house,
+    "mine": t_mine, "mine_block_at": t_mine_block_at, "place": t_place, "craft": t_craft,
+    "use_block": t_use, "equip": t_hold, "attack": t_attack, "say": t_chat,
+    "stop": t_stop, "wait": t_wait, "door": t_door, "eat": t_eat, "run_plan": t_run_plan,
+}
+
+# ------------------------------------------------------------- Tool-Definitionen
+def _tool(name: str, desc: str, props: dict, required: list[str]) -> dict:
+    return {"type": "function", "function": {
+        "name": name, "description": desc,
+        "parameters": {"type": "object", "properties": props, "required": required}}}
+
+
+TOOLS = [
+    _tool("state", "Position, Leben und aktuellen Zustand abfragen.", {}, []),
+    _tool("inventory", "Inventar abfragen (Item -> Anzahl).", {}, []),
+    _tool("scan", "Blöcke eines Typs in der Nähe finden.",
+          {"block": {"type": "string"}, "radius": {"type": "integer"}, "limit": {"type": "integer"}}, ["block"]),
+    _tool("move", "Geradeaus zu einer Position laufen (springt über Stufen).",
+          {"x": {"type": "integer"}, "z": {"type": "integer"}, "y": {"type": "integer"}}, ["x", "z"]),
+    _tool("goto", "Mit Wegfindung zu einer Position laufen.",
+          {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["x", "y", "z"]),
+    _tool("walk_to_player", "Zu einem Spieler laufen.", {"name": {"type": "string"}}, ["name"]),
+    _tool("walk_to_house", "Zum Haus laufen.", {}, []),
+    _tool("mine", "Blöcke eines Typs abbauen bis die Anzahl erreicht ist.",
+          {"block": {"type": "string"}, "count": {"type": "integer"}, "radius": {"type": "integer"}}, ["block"]),
+    _tool("mine_block_at", "Einen bestimmten Block abbauen.",
+          {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["x", "y", "z"]),
+    _tool("place", "Block setzen (optional Item vorher in die Hand nehmen).",
+          {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}, "item": {"type": "string"}},
+          ["x", "y", "z"]),
+    _tool("craft", "Item craften (Tisch wird bei 3x3 automatisch geöffnet).",
+          {"item": {"type": "string"}, "count": {"type": "integer"}}, ["item"]),
+    _tool("use_block", "Block rechtsklicken (Tür, Tisch, Ofen).",
+          {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["x", "y", "z"]),
+    _tool("equip", "Item in die Hand nehmen.", {"item": {"type": "string"}}, ["item"]),
+    _tool("attack", "Nächsten Gegner angreifen (Sekunden).", {"seconds": {"type": "integer"}}, []),
+    _tool("say", "Im Chat antworten.", {"text": {"type": "string"}}, ["text"]),
+    _tool("stop", "Aktuelle Bewegung/Aufgabe stoppen.", {}, []),
+    _tool("wait", "Kurz warten.", {"seconds": {"type": "number"}}, []),
+    _tool("door", "Tür öffnen oder schließen.", {"mode": {"type": "string", "enum": ["open", "close"]}}, []),
+    _tool("run_plan", "Vorgefertigten deterministischen Plan ausführen (z.B. plans/e1a_flint_iron.json).",
+          {"plan": {"type": "string"}}, ["plan"]),
+]
+
+
+def execute(name: str, args: dict) -> dict:
+    handler = HANDLERS.get(name)
+    if handler is None:
+        return {"ok": False, "detail": f"unbekanntes Tool {name}"}
+    try:
+        return handler(**(args or {}))
+    except TypeError as error:
+        return {"ok": False, "detail": f"falsche Argumente: {error}"}
+    except Exception as error:  # noqa: BLE001
+        return {"ok": False, "detail": str(error)[:160]}

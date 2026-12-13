@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""mc_agent — Orchestrator: User-Text + System-Prompt + Tools -> Tool-Calls.
+
+Ein Loop wie bei einem normalen Agenten:
+  User-Nachricht -> Modell waehlt Tool-Calls -> Ergebnisse zurueck -> ... -> Antwort.
+
+System-Prompt: du spielst Minecraft. Tools: scripts/toolbox.py (atomare Aktionen).
+Kein Regex, keine Sonderfall-Listen - die Entscheidung trifft das Modell.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.request
+
+import toolbox
+
+MODEL = os.environ.get("MC_AGENT_MODEL", "deepseek-chat")
+MAX_STEPS = int(os.environ.get("MC_AGENT_MAX_STEPS", "8"))
+LAST_SAID = False  # hat das Modell schon selbst per say gesprochen?
+
+SYSTEM = """Du bist SuperAnii, ein Minecraft-Spieler auf einem Survival-Server.
+Du handelst ausschliesslich ueber Tools. Regeln:
+- Antworte kurz und auf Deutsch (max. 2 Saetze), keine Erklaerungen.
+- Pruefe zuerst den Zustand (state/inventory), wenn du ihn nicht kennst.
+- Fuer Sammeln: mine(block, count). Fuer Wege: walk_to_player/walk_to_house/goto.
+- Wenn ein Tool fehlschlaegt, versuche EINE sinnvolle Alternative, dann sage ehrlich, was fehlt.
+- Erfinde nie Erfolge; nur was ein Tool bestaetigt, ist passiert.
+- Fuehre die Anweisung aus, auch wenn du schon Vorrat hast; nur wenn sie unmoeglich ist, sage warum.
+- Nennt der Nutzer eine Menge (z.B. 'hole 2 holz'): sammle GENAU diese Menge mit mine(), ohne Rueckfrage.
+- Aufgaben, die du nicht kannst: sag es in einem Satz und nenne, was du koenntest."""
+
+
+def key() -> str | None:
+    for path in ("/home/kai/.hermes/.env", "/home/kai/.secrets/aibrain-web.env"):
+        try:
+            for line in open(path):
+                if line.startswith("DEEPSEEK_API_KEY="):
+                    return line.split("=", 1)[1].strip()
+        except OSError:
+            continue
+    return None
+
+
+def ask(messages: list[dict]) -> dict:
+    body = {"model": MODEL, "temperature": 0, "max_tokens": 400,
+            "tools": toolbox.TOOLS, "tool_choice": "auto", "messages": messages}
+    request = urllib.request.Request("https://api.deepseek.com/chat/completions",
+                                     data=json.dumps(body).encode(),
+                                     headers={"Authorization": f"Bearer {key()}",
+                                              "Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.loads(response.read().decode())
+
+
+def run(text: str, sender: str = "Spieler", allowed: set[str] | None = None) -> str:
+    """Ein Agentenlauf. Gibt die Antwort fuer den Chat zurueck."""
+    global LAST_SAID
+    LAST_SAID = False
+    tools = [t for t in toolbox.TOOLS if allowed is None or t["function"]["name"] in allowed]
+    messages = [
+        {"role": "system", "content": SYSTEM},
+        {"role": "system", "content": "Erlaubte Tools: " + ", ".join(t["function"]["name"] for t in tools)},
+        {"role": "user", "content": f"{sender} sagt: {text}"},
+    ]
+    for _ in range(MAX_STEPS):
+        body = {"model": MODEL, "temperature": 0, "max_tokens": 400,
+                "tools": tools, "tool_choice": "auto", "messages": messages}
+        request = urllib.request.Request("https://api.deepseek.com/chat/completions",
+                                         data=json.dumps(body).encode(),
+                                         headers={"Authorization": f"Bearer {key()}",
+                                                  "Content-Type": "application/json"})
+        try:
+            data = json.loads(urllib.request.urlopen(request, timeout=60).read().decode())
+        except Exception as error:  # noqa: BLE001
+            return f"Mein Modell antwortet nicht ({str(error)[:60]})."
+
+        message = data["choices"][0]["message"]
+        calls = message.get("tool_calls") or []
+        messages.append({"role": "assistant", "content": message.get("content") or "",
+                         **({"tool_calls": calls} if calls else {})})
+        if not calls:
+            return (message.get("content") or "").strip() or "Ok."
+
+        for tool_call in calls:
+            name = tool_call["function"]["name"]
+            try:
+                args = json.loads(tool_call["function"].get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            result = toolbox.execute(name, args)
+            if name == "say" and result.get("ok"):
+                LAST_SAID = True
+            print(f"[tool] {name}({json.dumps(args, ensure_ascii=False)[:60]}) -> "
+                  f"{str(result)[:80]}", flush=True)
+            messages.append({"role": "tool", "tool_call_id": tool_call["id"],
+                             "content": json.dumps(result, ensure_ascii=False)[:1200]})
+    return "Ich habe zu viele Schritte gebraucht und stoppe hier."
+
+
+if __name__ == "__main__":
+    import sys
+    print(run(" ".join(sys.argv[1:]) or "status"))
