@@ -76,8 +76,12 @@ def classify(text: str) -> str:
         return "status"
     if any(word in low for word in ("hilfe", "help", "was kannst", "befehle")):
         return "help"
+    if any(word in low for word in ("warum", "wieso", "weshalb", "nichts los", "nichts?")):
+        return "why"
     if any(word in low for word in ("danke", "cool", "super", "nice")):
         return "thanks"
+    if re.search(r"\b(baue|bau|hole|mine|grab|sammle|geh|komm|mach|platziere)\b", low):
+        return "task"
     return "unknown"
 
 
@@ -98,6 +102,9 @@ REPLIES = {
     "status": lambda who: status_text(),
     "help": lambda who: "Sag 'status', 'wo bist du' oder im Web eine Aufgabe wie 'hole 5 stein'.",
     "thanks": lambda who: "Gerne!",
+    "task": lambda who: "Aufträge nehme ich über die Web-Konsole an (aibrain.kai.gg). Hier im Chat gebe ich nur Auskunft.",
+    "why": lambda who: ("Weil mein Plan gerade am Wasser haengt: unter mir ist eine Wasserzelle, "
+                        "dort grabe ich keinen Schacht. Naechster Schritt ist trockener Boden. " + status_text()),
     "unknown": lambda who: "Verstanden. Für Details schreib 'status'.",
 }
 
@@ -109,10 +116,13 @@ def handle(entry: dict) -> None:
     text = clean(str(entry.get("text", "")))
     if not text:
         return
-    addressed = NAME in text.lower()
+    low = text.lower()
+    addressed = NAME in low
+    question = "?" in text or any(w in low for w in ("warum", "wieso", "was ", "wie ", "wo ", "wer ", "wann "))
     intent = classify(text)
-    if not addressed and intent in ("unknown",):
-        return  # nur auf Ansprache oder klare Fragen reagieren
+    # Auf Ansprache ODER jede Frage antworten - Schweigen wirkt wie "kaputt".
+    if not addressed and not question and intent in ("unknown",):
+        return
     if intent == "unknown" and addressed:
         intent = ask_decider(text)
     reply = REPLIES.get(intent, REPLIES["unknown"])(sender)
@@ -126,6 +136,10 @@ def main() -> int:
     since = load_state()
     while RUN:
         data = call("/chat/inbox", since=since)
+        # Client neu gestartet -> Zaehler beginnt wieder bei 0; alten Stand verwerfen.
+        if int(data.get("next", 0)) < since:
+            since = 0
+            save_state(0)
         for entry in data.get("messages", []):
             handle(entry)
             since = max(since, int(entry.get("id", 0)))
