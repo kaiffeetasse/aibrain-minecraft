@@ -3627,3 +3627,21 @@ Bett (F-063) unberührt offen. Kein `/give`/`/setblock`/`/fill`, nur Mod-API + `
 ein `STILL SOLID` bei `652/50/-481` war ein zu früher Check (Zelle war danach `stone`, einzeln nachgemine). Danach lief ein Rest-`/goto` des Jobs und hat den Bot bis **`600.91/64.00/-472.51`** gebracht
 (`detail:"arrived"`, `onGround:true`, health 20) — 72 Blöcke westlich der Basis, Inventar `59 cobblestone` + `stone_pickaxe` (dmg 52) + 2 Holzpickel. Kein `tp`, kein `/give`.
 Offen für den nächsten Lauf: Bot zurück zur Basis (`672/70/-480`), Bett (F-063) und F-048 (Token/refresh).
+
+## 12:07 Lauf: Bett aus dem Dorf geholt — Einrichtung steht, Abnahme widerspricht sich
+Der offene BAUKASTEN-Punkt war nur noch das Bett (F-063). Weg: der schon laufende `scratch/village_walk.py`
+hat den Bot 11:41–11:50 zum Dorf `576/0` gebracht (Rueckweg 11:52–12:00 bis `672/64/-478`, beide Male
+Mod-API, kein `tp`). Im Dorf per Client-`/scan` gesucht: **`orange_bed` bei `575/72/4`** (einzige Bettsorte,
+count 8); `/mine` → Zelle Luft (`execute if block 575 72 4 minecraft:air` *Test passed*), beim Aufsammeln
+**`orange_bed: 2`** im Inventar.
+Im Haus `677/64/-490` angekommen: `/hotbar orange_bed slot=0` (RCON `SelectedItem` = `orange_bed`) →
+`/place?x=677&y=64&z=-491` → **`placed 677,64,-491`**; RCON **`execute if block 677 64 -491 minecraft:orange_bed`
+*Test passed***, dito `-492`, Nachbarzellen `-490`/`678/-491`/`676/-491` *failed*; Client-`/block` bestaetigt beide Zellen.
+**Aber:** `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` (2:13) meldet **5 Regeln rot** — „fehlt: Bett",
+`677/64/-492` = **podzol**, `677/64/-491` = **unbekannt**, dazu eine offene Wandzelle `674/66/-489`, zwei Dachloecher
+`680/67/-494` + `677/67/-489` und „crafting_table rundum zu"; `block_probe.py --at 677,64,-491` sagt `family: planks`.
+Drei Reads, drei Antworten an derselben Zelle ⇒ **F-126** (Werkzeug-Read vs. `execute if block`, nicht behoben).
+Zusatzbefund **F-127**: `village_walk.py` meldete „Route durch", als der Bot noch 82 Bloecke vor dem Dorf stand
+(Erfolgstest = `path == 0`, nicht Distanz). Der Rueckweg war echt (Endposition geprueft).
+Ehrlich: Bett steht und ist RCON-belegt, aber BAUKASTEN-Punkt bleibt **offen**, weil die Abnahme rot ist und die
+Wand-/Dach-Meldungen nicht nachgeprueft sind. Kein `/give`/`/setblock`/`/fill`.

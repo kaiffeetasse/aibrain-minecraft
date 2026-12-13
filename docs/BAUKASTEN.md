@@ -148,6 +148,12 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
       → **Regel: vor jedem `/mine` per RCON prüfen, was der Server als Hand-Item sieht.**
       Mod-Fähigkeit ergänzt (Jar 07:02): Rezept `minecraft:torch` (Slot 0 Kohle/Holzkohle, Slot 3 Stick).
 - [ ] Einrichtung komplett: Truhe, Werkbank, Ofen, Bett (alle frei auf y64, nie in der Bodenebene)
+      **13.12. 12:02 — Bett steht jetzt (aus dem Dorf geholt), Abnahme trotzdem rot:** `orange_bed` bei `575/72/4` gemint
+      (RCON `execute if block 575 72 4 minecraft:air` *Test passed*), im Haus per `/place` auf **`677/64/-491`**
+      (`execute if block 677 64 -491` + `-492` `minecraft:orange_bed` → **beide *Test passed***, Nachbarzellen *failed*).
+      **Aber** `bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` sagt „fehlt: Bett", liest dort `podzol`/`unbekannt`
+      und meldet zusätzlich 1 offene Wandzelle (`674/66/-489`), 2 Dachlöcher (`680/67/-494`, `677/67/-489`) — Werkzeug-Read
+      gegen `execute if block` (**F-126**). Punkt bleibt offen, bis die Abnahme wieder grün ist; Wand/Dach ungeprüft.
       **12.12. 14:05 — Haus jetzt als Ganzes abgenommen (neu `bauabnahme.py --rcon`, ohne Client):**
       `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` (245 Zellen, 0 unbekannt) → **10 von 11
       Regeln ok** (Boden 25 Zellen `cobblestone` ohne Loch, Wände dicht, Fenster je 1 pro Seite, Innenraum 0 Fremdblöcke,

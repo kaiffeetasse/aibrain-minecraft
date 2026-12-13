@@ -40,6 +40,33 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
+- [ ] **F-126** (P1) **Das Bett steht im Haus (RCON-belegt) — aber `bauabnahme.py` und `block_probe.py` lesen an derselben Zelle drei verschiedene Blöcke: `orange_bed`, `podzol`/`unbekannt`, `#minecraft:planks`. Damit ist die Einrichtungs-Abnahme rot, obwohl der Block da ist; die gleichzeitig gemeldeten Wand-/Dach-Schäden sind ungeprüft und können derselbe Lesefehler sein.**
+      Befund 13.12. 12:02–12:04 (echter Lauf, echte Welt: Client `:18799`, RCON `100.72.111.97:25575`, Bot im Haus `677.5/64/-489.1`):
+      `/hotbar?item=minecraft:orange_bed&slot=0` → `{"ok":true,"slot":0,"moved":true,"from":14}`, RCON `SelectedItem` = **`orange_bed`**;
+      `/place?x=677&y=64&z=-491` → **`{"ok":true,"detail":"placed 677,64,-491"}`**;
+      RCON **`execute if block 677 64 -491 minecraft:orange_bed` → *Test passed***, dito `-492`; `-490`, `678 64 -491`, `676 64 -491` → *Test failed*
+      (Bett liegt N–S als 2 Zellen, keine Nachbarzelle mitbelegt). Client-`/block` zur selben Zeit: beide Zellen **`minecraft:orange_bed`**.
+      **Gegenmessung 12:04** `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` (2:13, 336 Zellen):
+      `FEHL Einrichtung vorhanden … fehlt: Bett`, `FEHL Innenraum ohne lose Blöcke: 677/64/-492 **podzol**`, `677/64/-491 **unbekannt**`,
+      zusätzlich `FEHL Wände dicht: 674/66/-489 offen`, `FEHL Decke geschlossen: 680/67/-494`, `677/67/-489`,
+      `FEHL Möbel erreichbar: 675/64/-493 crafting_table rundum zu` — **5 Regeln rot** (12.12. 17:57 waren 10/11 grün, nur Bett rot).
+      `python3 scripts/block_probe.py --at 677,64,-491` sagt zur selben Zelle `family: "planks", tag: "#minecraft:planks", matches: [], uncertain: true`
+      („#minecraft:planks matched, kein Mitglied benannt") — also **weder** Bett **noch** podzol.
+      **Auftrag:** (a) `block_probe`/`bauabnahme` gegen direkte `execute if block`-Proben debuggen (Verdacht: Tag-Zweig `#minecraft:planks`
+      matcht auf einer Zelle, die gar kein Plank ist; dazu passt der Zellindex-Versatz „1 unbekannt je y-Ebene"); (b) jede Zelle der Box
+      doppelt lesen (RCON-`execute if block` **und** Client-`/block`) und die Abweichungen auflisten; (c) erst danach Abnahme/Review
+      wieder als Gate benutzen.
+      **Ehrlich:** in diesem Lauf **kein** Fix an den Werkzeugen, kein Block außer dem Bett gesetzt; die Wand-/Dach-Meldungen sind
+      **nicht** nachgeprüft (offen, ob Schaden oder Lesefehler). Quelle: Nachtbau 13.12. 12:07.
+
+- [ ] **F-127** (P1) **`scratch/village_walk.py` meldet „Route durch", während der Bot 82 Blöcke vor dem Ziel steht — der Erfolgstest je Wegpunkt ist `path == 0` plus Detail-Präfix, nicht die Distanz zum Ziel (Klasse F-027).**
+      Befund 13.12. 11:50:10 (echter Lauf, echte Welt `:18799`, Ziel Dorf `576/0`): Log `724/725 576,0 erreicht` und **`Route durch`**, Exit 0;
+      `/state` 4 s später **`pos [578.53,65,-57.80]`, `detail:"no path to BlockPos{x=576, y=65, z=0}"`** ⇒ 58 Blöcke in z (≈82 Blöcke Weg) vor dem Ziel.
+      Jeder Wegpunkt wurde in ~3 s „erreicht", obwohl der Bot zwischen den Aufrufen kaum lief (`walk_to` akzeptiert `path == 0` und ein
+      Detail, das nicht mit `goto` beginnt). **Auftrag:** `walk_to` muss die echte Distanz zum Ziel prüfen (≤ 1,5 Blöcke) und sonst
+      verfehlt melden; der Rückweg lief mit derselben Datei korrekt bis `672/64/-478` → der Fehler ist der Erfolgstest, nicht die Route.
+      Quelle: Nachtbau 13.12. 12:07.
+
 - [x] **F-125** (P0) **Die Produktionswelt lief auf `difficulty normal`, ein Creeper hat den Bot umgebracht und damit das komplette Werkzeug-/Material-Inventar gelöscht — der Bauplan wäre mit leeren Händen weitergelaufen.**
       Befund 13.12. 11:28:56 (Serverchat im Client-Journal `htpc`: „**SuperAnii was blown up by Creeper**"), RCON `list` → 1 Spieler,
       `data get entity SuperAnii Inventory` → **`[]`** (vorher Werkzeug + Holz), `/state` `pos 676.5/76/-495.5` (Baumkrone, `detail:"no path to 584,64,-140"`),
