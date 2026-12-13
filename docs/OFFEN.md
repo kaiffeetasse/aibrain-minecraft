@@ -51,6 +51,15 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       zusätzlich `FEHL Wände dicht: 674/66/-489 offen`, `FEHL Decke geschlossen: 680/67/-494`, `677/67/-489`,
       `FEHL Möbel erreichbar: 675/64/-493 crafting_table rundum zu` — **5 Regeln rot** (12.12. 17:57 waren 10/11 grün, nur Bett rot).
       `python3 scripts/block_probe.py --at 677,64,-491` sagt zur selben Zelle `family: "planks", tag: "#minecraft:planks", matches: [], uncertain: true`
+      **Teilfix 13.12. 12:1x (zweite Sitzung, gleicher Client):** `bauabnahme.py` benennt unbekannte Zellen jetzt nach: schlaegt `block_probe.identify`
+      fehl (`id: null`), werden 16 Bettfarben + Truhe/Ofen/Werkbank/Fackel/Kessel einzeln geprobt (`name_unknown()`), bevor die Zelle als
+      „unbekannt" zaehlt. Damit ist ein `orange_bed` kein „fehlt: Bett" mehr.
+      **Wichtig — die schwankenden Lesungen (podzol/planks/mossy_cobblestone an belegten Zellen) kommen nicht vom Block, sondern von der geteilten
+      RCON-Verbindung:** zwei Prozesse (Nachtbau + zweite Sitzung) halten gleichzeitig `state/rcon.lock`, Antworten kommen versetzt an.
+      Gegenprobe ohne Abnahme, jede Zelle einzeln per `execute if block … minecraft:<id>`:
+      `675/64/-493 crafting_table` **passed**, `677/64/-493 chest` **passed**, `679/64/-492 furnace` **passed**, `677/64/-491` + `-492 orange_bed`
+      **passed**, `676/64/-493 wall_torch` **passed**, `679/64/-489 torch` **passed**, `679/64/-490 air` **passed**.
+      ⇒ Einrichtung ist real vollstaendig; die Abnahme darf erst wieder als Wahrheit gelten, wenn nur ein Prozess RCON spricht.
       („#minecraft:planks matched, kein Mitglied benannt") — also **weder** Bett **noch** podzol.
       **Auftrag:** (a) `block_probe`/`bauabnahme` gegen direkte `execute if block`-Proben debuggen (Verdacht: Tag-Zweig `#minecraft:planks`
       matcht auf einer Zelle, die gar kein Plank ist; dazu passt der Zellindex-Versatz „1 unbekannt je y-Ebene"); (b) jede Zelle der Box

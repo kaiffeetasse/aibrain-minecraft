@@ -55,6 +55,32 @@ FURNITURE_BLOCKS = (
     "crafting_table", "anvil", "bookshelf", "smithing_table",
 )
 
+# `block_probe.identify` benennt nur Blöcke aus seiner Tag-Kaskade; ein `orange_bed`
+# fällt dort als "unbekannt" durch (F-126: Bett stand da, Abnahme sagte „fehlt: Bett").
+# Deshalb werden unbekannte Zellen hier gegen eine kurze Möbelliste geprüft, bevor
+# sie als „unbekannt" gezählt werden — ein Fehlschlag bleibt ein Fehlschlag.
+BED_COLORS = ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink",
+              "gray", "light_gray", "cyan", "purple", "blue", "brown", "green",
+              "red", "black")
+NAME_CANDIDATES = tuple(f"{color}_bed" for color in BED_COLORS) + (
+    "bed", "chest", "trapped_chest", "barrel", "furnace", "blast_furnace", "smoker",
+    "crafting_table", "anvil", "bookshelf", "smithing_table",
+    "torch", "wall_torch", "lantern", "soul_lantern", "cauldron", "flower_pot",
+    "ladder", "scaffolding",
+)
+
+
+def name_unknown(session, pos: tuple[int, int, int]) -> str | None:
+    """Zweite Chance für Zellen, die `identify` nicht benennen konnte."""
+    import block_probe as bp
+
+    for candidate in NAME_CANDIDATES:
+        matched, _ = bp.probe(session, pos[0], pos[1], pos[2], f"minecraft:{candidate}")
+        if matched:
+            return candidate
+    return None
+
+
 
 def short(block_id: str) -> str:
     return block_id.replace("minecraft:", "")
@@ -99,6 +125,8 @@ def load_rcon(x0: int, y0: int, z0: int, w: int, h: int, d: int,
                 for dx in range(w):
                     cell = bp.identify(session, (x0 + dx, y0 + dy, z0 + dz))
                     name = cell["id"]
+                    if name is None:
+                        name = name_unknown(session, (x0 + dx, y0 + dy, z0 + dz))
                     if name is None:
                         unknown.append([x0 + dx, y0 + dy, z0 + dz])
                         name = "unbekannt"
