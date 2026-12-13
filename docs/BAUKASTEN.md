@@ -345,6 +345,11 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > der zweite scheitert an **F-132** (Server verwirft jeden Craft mit `cobblestone`; Planks/Stick-Rezepte gehen). Vor `portal_dig --execute` fehlt also
 > ein Steinpickel oder der F-132-Fix.
 
+> **13.12. 14:20 — Werkzeug-Budget falsch gezählt (F-133): der Schacht ist mit dem vorhandenen Werkzeug grabbar.**
+> `tool_prep.py`/`portal_dig.py --dry-run` sagen „1× stone_pickaxe = 131 Hiebe fuer 242 Zellen — reicht NICHT", weil sie **nur** Steinpickel zählen.
+> Im Inventar liegen zusätzlich **2 frische `wooden_pickaxe`** (Slots 6 + 33, je 59 Hiebe) ⇒ **2×59 + 131 = 249 ≥ 242**. Also nicht auf den zweiten Steinpickel (F-132) warten:
+> erst die Holzpickel ins Budget rechnen, dann `portal_dig.py --execute` starten (Holz gräbt langsamer, droppt aber `cobblestone` wie Stein).
+>
 > **Vor dem ersten `/mine` (F-058, 12.12. 01:58):** das einzige Werkzeug ist `wooden_pickaxe` mit **Schaden 57/59**,
 > also 2 Nutzungen. Material für Ersatz liegt bereit (78 `cobblestone`, 6 `stick`, `crafting_table` im Inventar):
 > erst `tisch setzen → /use → /craft?item=minecraft:stone_pickaxe`, RCON `Inventory` prüfen — dann graben.
