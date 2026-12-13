@@ -350,7 +350,7 @@ Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette bl
 > Im Inventar liegen zusätzlich **2 frische `wooden_pickaxe`** (Slots 6 + 33, je 59 Hiebe) ⇒ **2×59 + 131 = 249 ≥ 242**. Also nicht auf den zweiten Steinpickel (F-132) warten:
 > erst die Holzpickel ins Budget rechnen, dann `portal_dig.py --execute` starten (Holz gräbt langsamer, droppt aber `cobblestone` wie Stein).
 >
-> **13.12. 14:50 — F-133 erledigt, das Graben hat begonnen: 16 von 242 Zellen sind im Schacht weg (y30 → y20).**
+> **13.12. 14:42 — F-133 erledigt, das Graben hat begonnen: 16 von 242 Zellen sind im Schacht weg (y30 → y20).**
 > `tool_prep.py --dry-run` sagt jetzt `3× wooden_pickaxe (153) + 1× stone_pickaxe (131) = 284 Hiebe fuer 242 Zellen — reicht` (Exit 0);
 > `portal_dig.py --execute --budget 120` grub 15 Zellen in Folge mit der **Holzspitzhacke** in der Server-Hand (RCON `SelectedItem`,
 > damage 24→58). Luft-Gegenprobe: `execute if block 648 28 -494 minecraft:air`, `647 27 -494`, `648 25 -494`, `647 22 -493`,

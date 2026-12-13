@@ -3795,7 +3795,7 @@ Serverseitig ausgeschlossen: Rezepte bekannt (`recipe give … stone_pickaxe|fur
 2×59 + 131 = **249 ≥ 242** ⇒ der Portal-Schacht ist mit dem vorhandenen Werkzeug **grabbar**, F-132 ist dafür kein Blocker (nur langsamer).
 **Ehrlich:** kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; Material unverändert (134 cobblestone, 21 stick, 1 stone_pickaxe). Nächster Lauf: F-133 fixen (Holz im Budget) und `portal_dig --execute` starten.
 
-## 14:30–14:50 Lauf: F-133 erledigt (Holzpickel zählen) — der Portal-Schacht ist angefangen, 16 Zellen weg
+## 14:30–14:42 Lauf: F-133 erledigt (Holzpickel zählen) — der Portal-Schacht ist angefangen, 16 Zellen weg
 Oberster offener P1 war F-133 (Werkzeug-Budget zählt nur Steinpickel, obwohl 3 Holzspitzhacken im Inventar liegen).
 **Fix:** `portal_dig.tool_plan` summiert Hiebe über alle Pickelklassen (`PICKAXES`, `breakdown` je Klasse), `tool_prep.prep_plan` gibt die Aufteilung aus,
 `mine_cell` gräbt mit jeder Pickelklasse in der Server-Hand (vorher stur `stone_pickaxe`).
