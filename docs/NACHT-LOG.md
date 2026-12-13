@@ -3701,3 +3701,20 @@ Tür unversehrt (`677 64/-488` + `677 65/-488` `jungle_door` → beide *Test pas
 volle Suite **Ran 369 tests … OK**, `ruff check --select F,E9 scripts/` sauber; LEARNINGS-Regel ergänzt.
 **Ehrlich:** die volle 725-Zellen-Route ist **nicht** gelaufen (Wasser/Brücke = F-064); kein Block gesetzt, kein `/give`/`/setblock`/`/fill`.
 Nächster offener P1 ist jetzt **F-129** (Identität/UUID, Werkzeug weg), danach **F-096** (`portal_dig --execute` live); davor steht weiter der P0 **F-048** (Mensch/Login).
+
+## 13:15–13:25 Lauf: F-129 geschlossen — Identität festgeschrieben, Werkzeug der zweiten UUID übernommen
+Oberster offener P1 war F-129 (Bot spielt Offline-UUID, Account-File online, Steinpickel weg). Erst gemessen, dann gepinnt:
+`server.properties` → **`online-mode=false`**, `white-list=true`; `whitelist.json` trägt **zwei** „SuperAnii" (online `e406b8b1…`, offline `2e744f06…`);
+zwei echte playerdata-Sätze: `2e744f06-….dat` (heute, laufend) und `e406b8b1-….dat` (**11.12. 19:21**). Der Drop-in `offline.conf` startet ohne `--account-file`
+(`accessToken 0`) — ohne MS-Token (F-048) ist die Offline-UUID der einzige Weg, also wird sie festgeschrieben.
+**Fix:** neu `state/identity.json` (Pin) und `scripts/merge_playerdata.py` (Inventar-Merge, Position/Health bleiben). Client gestoppt (RCON `list` → „0 of a max of 10",
+`save-all flush`), beide `.dat` gesichert (`state/playerdata-2026-12-13/`), Merge **19 + 23 → 35 Stacks / 387 Items**, md5 `d8b35a53…` lokal = Container, Client gestartet.
+**Belege (13:19–13:21, echte Welt):** `/state` `inGame:true`, `pos [679.15,64,-489.52]` (unverändert), `health 20`; UUID weiter `2e744f06-…`;
+RCON-Inventar jetzt mit **`bucket 1`, `flint_and_steel 1`, `flint 1`, `wooden_hoe 1`, `wooden_sword 1`, `crafting_table 1`, `cobblestone 137`** + Bett/Fackeln/Samen.
+Neu `scripts/identity_check.py` (UUID aus `[I; …]` → Pin-Vergleich, Exit 0/1/3), in `ops/aibrain_build_gate.sh` nach „LOCK OK" eingehängt: jeder Nachtlauf beginnt mit
+`UUID OK SuperAnii 2e744f06-… (offline)`. Neu **F-130 (P0, gefixt):** `server.properties` stand auf `difficulty=normal` (Peaceful aus F-125 war nur Laufzeit) →
+Zeile 11 jetzt `difficulty=peaceful`, RCON `The difficulty is Peaceful`; Gegenprobe per Server-Restart steht noch aus.
+Tests: `test_identity_check.py` (6), volle Suite **Ran 375 … OK**, `ruff check --select F,E9 scripts/` sauber.
+**Ehrlich:** die Steinpickel aus F-125 sind in **keiner** der beiden Dateien (die zwei Pickel sind Holz) — Verlust nicht rückholbar; gefixt ist die Klasse.
+Kein Block gesetzt, kein `/give`/`/setblock`/`/fill`; F-048 (MS-Token, Mensch) bleibt offen. Damit ist der nächste offene P1 **F-096** (`portal_dig --execute` live) —
+Material dafür ist jetzt vollständig(er): Eimer + Feuerzeug liegen im Inventar, es fehlen die 10 Obsidian aus der Lava.

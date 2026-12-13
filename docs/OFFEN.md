@@ -40,7 +40,16 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
 
 ## Offen
 
-- [ ] **F-129** (P1) **Der Bot spielt als *Offline*-UUID, während das Account-File eine andere UUID trägt — die Steinpickel aus F-125 sind dadurch weg, und jede Nacht kann Werkzeug zwischen zwei Identitäten „verschwinden".**
+- [x] **F-130** (P0) **Der Peaceful-Fix aus F-125 war nur zur Laufzeit: `server.properties` stand weiter auf `difficulty=normal` — jeder Server-Neustart hätte die Welt wieder auf normal gestellt und den nächsten Creeper das Inventar kosten können.**
+      Befund 13.12. 13:18 (Lesen im Container): `docker exec aibrain-mc grep ^difficulty /data/server.properties` → **`difficulty=normal`**,
+      während RCON `difficulty` → **`The difficulty is Peaceful`** (nur im Speicher gesetzt, F-125 11:37). Der Container war 11:21 neu gestartet —
+      der RCON-Fix kam danach, der nächste Restart hätte ihn verloren.
+      **Fix 13.12. 13:19:** `sed -i 's/^difficulty=normal/difficulty=peaceful/' /data/server.properties` → Zeile 11 danach **`difficulty=peaceful`**;
+      RCON `difficulty` weiterhin **`The difficulty is Peaceful`**. **Ehrlich:** nicht durch einen echten Server-Restart gegengeprüft
+      (der hätte den laufenden Bot gekickt) — belegt ist die Datei-Zeile plus der laufende Wert; die Gegenprobe gehört in den nächsten Wartungs-Restart.
+      Quelle: Nachtbau 13.12. 13:19.
+
+- [x] **F-129** (P1) **Der Bot spielt als *Offline*-UUID, während das Account-File eine andere UUID trägt — die Steinpickel aus F-125 sind dadurch weg, und jede Nacht kann Werkzeug zwischen zwei Identitäten „verschwinden".**
       Befund 13.12. 13:10–13:14 (echte Welt, Client `:18799`, RCON `100.72.111.97:25575`): `/state` `inGame:true` im Haus,
       `data get entity SuperAnii UUID` → **`[I; 779374342, -684311295, -1808728868, 1578793556]` = `2e744f06-d736-3d01-9430-fcdc5e1a7a54`
       = die Offline-UUID von „SuperAnii"** (md5(`OfflinePlayer:SuperAnii`) exakt gleich), während `~/.secrets/aibrain-account.json`
@@ -56,6 +65,29 @@ Was in dieser Liste nicht vorkommt, wird nicht angefasst — auch wenn es verloc
       (c) vor jedem Nachtlauf `data get entity SuperAnii UUID` als erste Zeile protokollieren, damit ein Identitätswechsel sofort auffällt.
       **Ehrlich:** in diesem Lauf **nicht** gefixt, kein Block gesetzt — der Befund entstand beim Ist-Zustand-Lesen, nicht beim Bauen.
       Quelle: Nachtbau 13.12. 13:14.
+      **ERLEDIGT 13.12. 13:16–13:21 — die Identität ist jetzt festgeschrieben (Offline-UUID), das Inventar der zweiten Identität ist übernommen, und jeder Bau-Lauf protokolliert die UUID.**
+      **(a) Ursache gemessen:** `/etc/systemd/system/aibrain-client.service.d/offline.conf` ersetzt `ExecStart` und startet **ohne `--account-file`**
+      (`accessToken 0`); `server.properties` im Container → **`online-mode=false`**, `white-list=true`, `enforce-whitelist=true`; `whitelist.json` trägt
+      **zwei** Einträge für „SuperAnii" (online `e406b8b1…` + offline `2e744f06…`). Bei `online-mode=false` vergibt der Server immer die Offline-UUID,
+      die Online-UUID ist also toter Ballast. **Zwei playerdata-Sätze sind real:** `/data/world/players/data/2e744f06-….dat` (heute, laufend) und
+      `e406b8b1-….dat` (**11.12. 19:21**, zuletzt von der Online-Identität geschrieben).
+      **(b) Pin + Übernahme:** neu `state/identity.json` (`uuid 2e744f06-…, mode offline, pinned 2026-12-13`); neu `scripts/merge_playerdata.py`
+      (Zieldatei bleibt Basis für Position/Health, Items der Quelldatei werden übernommen, gleiche `id` aufgestockt, Rest als zweiter Stack — kein Verlust).
+      Client **gestoppt** (`systemctl stop`, RCON `list` → „0 of a max of 10", `save-all flush` → „Saved the game"), beide `.dat` gesichert
+      (`state/playerdata-2026-12-13/{offline,online,merged}.dat`), Merge **19 + 23 Items → 35 Stacks / 387 Items**, md5 `d8b35a53688e86e4974f8ddd52bfc0d2`
+      lokal **und** im Container gleich; Client wieder gestartet.
+      **Belege (echte Welt, RCON `100.72.111.97:25575`, Client `:18799`, 13:19–13:21):** `/state` `inGame:true`, `pos [679.15,64,-489.52]` (unverändert im Haus),
+      `health 20`; `data get entity SuperAnii UUID` → **weiter `2e744f06-…`**; RCON-Inventar enthält jetzt
+      **`bucket 1`, `flint_and_steel 1`, `flint 1`, `wooden_hoe 1`, `wooden_sword 1`, `crafting_table 1`, `cobblestone 64+58+15`**, dazu `orange_bed 1`,
+      `torch 2`, `wheat_seeds 1`, `wooden_pickaxe 2`, `stick 21` — die Werkzeugkette der 11.12.-Identität ist damit **da**, ohne `/give`.
+      **(c) Wächter:** neu `scripts/identity_check.py` (liest `data get entity … UUID`, rechnet `[I; …]` in eine UUID, vergleicht mit `state/identity.json`;
+      Exit 0 = passt, 1 = Wechsel, 3 = kein Spieler) und in `ops/aibrain_build_gate.sh` direkt nach „LOCK OK" eingehängt →
+      **jeder Nachtlauf beginnt mit `UUID OK SuperAnii 2e744f06-… (offline)`** (live geprüft, Exit 0). Tests: `scripts/test_identity_check.py` (6),
+      volle Suite **Ran 375 tests … OK**, `ruff check --select F,E9 scripts/` sauber.
+      **Ehrlich:** die **Steinpickel aus F-125 sind in keiner der beiden Dateien** (die zwei Pickel in der Offline-Datei sind Holz) — der Verlust ist nicht
+      rückholbar, gefixt ist die *Klasse* (Identität + Wächter), nicht der Gegenstand. `white-list` bleibt mit beiden UUIDs stehen (ein Löschen würde den
+      Bot aussperren, falls `online-mode` je wieder `true` wird); kein Block gesetzt, kein `/give`/`/setblock`/`/fill`. `F-048` (MS-Token, Mensch) bleibt offen.
+      Quelle: Nachtbau 13.12. 13:21.
 
 - [x] **F-126** (P1) **Das Bett steht im Haus (RCON-belegt) — aber `bauabnahme.py` und `block_probe.py` lesen an derselben Zelle drei verschiedene Blöcke: `orange_bed`, `podzol`/`unbekannt`, `#minecraft:planks`. Damit ist die Einrichtungs-Abnahme rot, obwohl der Block da ist; die gleichzeitig gemeldeten Wand-/Dach-Schäden sind ungeprüft und können derselbe Lesefehler sein.**
       **ERLEDIGT 13.12. 12:2x — Ursache war nicht der Block, sondern der RCON-Kanal: zwei gleichzeitige Verbindungen bekommen die Antworten der

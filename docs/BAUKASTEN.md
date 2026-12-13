@@ -335,6 +335,11 @@ Schritt: **Beweis per RCON** (`execute if block …` → „Test passed") und In
 ## 4. Nether-Portal (10 Obsidian + Feuerzeug)
 Lange Kette — nur starten, wenn 1–3 grün sind (3 ist hinter dieser Kette blockiert, also erlaubt):
 
+> **13.12. 13:21 — Material für den Guss liegt jetzt im Inventar (F-129):** `bucket 1`, `flint_and_steel 1`, `flint 1`,
+> `crafting_table 1`, 137 `cobblestone`, 21 `stick` (RCON-Inventar, Identität `2e744f06…`, siehe `state/identity.json`).
+> Es fehlt nur noch das Graben/Gießen selbst: `tool_prep.py --execute` (Steinpickel) → `portal_dig.py --execute` →
+> `pour_test.py --dry-run` → `--execute`. Kein Obsidian im Raster (Morgenbericht 06:05), kein Portal.
+
 > **Vor dem ersten `/mine` (F-058, 12.12. 01:58):** das einzige Werkzeug ist `wooden_pickaxe` mit **Schaden 57/59**,
 > also 2 Nutzungen. Material für Ersatz liegt bereit (78 `cobblestone`, 6 `stick`, `crafting_table` im Inventar):
 > erst `tisch setzen → /use → /craft?item=minecraft:stone_pickaxe`, RCON `Inventory` prüfen — dann graben.
