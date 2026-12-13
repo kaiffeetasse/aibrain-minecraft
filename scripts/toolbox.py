@@ -129,11 +129,60 @@ def t_place(x: int, y: int, z: int, item: str | None = None) -> dict:
     return call("/place", x=x, y=y, z=z, **({"item": item} if item else {}))
 
 
+def ensure_table_here() -> bool:
+    """Tisch neben den Spieler stellen (craften, wenn noetig) - kein Laufweg noetig."""
+    here = pos()
+    near = call("/scan", block="minecraft:crafting_table", radius=3, limit=1)
+    if near.get("pos"):
+        return True
+    if not inv().get("minecraft:crafting_table"):
+        made = call("/craft", item="minecraft:crafting_table", count=1)
+        if not made.get("ok"):
+            return False
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        spot = (int(here[0]) + dx, int(here[1]), int(here[2]) + dz)
+        if not call("/block", x=spot[0], y=spot[1], z=spot[2]).get("passable"):
+            continue
+        if call("/place", x=spot[0], y=spot[1], z=spot[2], item="minecraft:crafting_table").get("ok"):
+            t_use(spot[0], spot[1], spot[2])
+            return True
+    return False
+
+
 def t_craft(item: str, count: int = 1) -> dict:
+    result = call("/craft", item=item, count=count)
+    if result.get("detail") != "crafting_table_noetig":
+        return result
+    if not ensure_table_here():
+        return {"ok": False, "detail": "kein Tisch verfügbar"}
     return call("/craft", item=item, count=count)
 
 
+def approach(x: int, y: int, z: int, tolerance: float = 3.0, timeout: float = 60) -> bool:
+    """In Reichweite laufen: kurze Etappen, sonst geradeaus."""
+    end = time.time() + timeout
+    while time.time() < end:
+        here = pos()
+        dx, dz = x - here[0], z - here[2]
+        dist = (dx * dx + dz * dz) ** 0.5
+        if dist <= tolerance:
+            return True
+        leg = min(12, dist - tolerance + 1)
+        call("/goto", x=int(here[0] + dx / dist * leg), y=int(here[1]), z=int(here[2] + dz / dist * leg))
+        time.sleep(1.5)
+        after = pos()
+        if abs(after[0] - here[0]) < 0.8 and abs(after[2] - here[2]) < 0.8:
+            t_door("open")  # Hindernis ist oft die geschlossene Haustuer
+            call("/move", x=int(here[0] + dx / dist * leg), y=int(here[1]), z=int(here[2] + dz / dist * leg))
+            time.sleep(1.5)
+    return False
+
+
 def t_use(x: int, y: int, z: int) -> dict:
+    if not approach(x, y, z):
+        return {"ok": False, "detail": "komme nicht an den Block heran"}
+    call("/goto", x=x, y=y, z=z)
+    time.sleep(0.6)
     return call("/use", x=x, y=y, z=z)
 
 
@@ -175,6 +224,28 @@ def t_eat() -> dict:
     return {"ok": False, "detail": "kein Essen im Inventar"}
 
 
+def t_deposit(item: str, count: int = 64, x: int | None = None, y: int | None = None, z: int | None = None) -> dict:
+    """Items in die nächste Kiste legen (oder in die Kiste an x/y/z)."""
+    if x is None or y is None or z is None:
+        chests = call("/scan", block="minecraft:chest", radius=32, limit=1)
+        spot = (chests.get("pos") or [None])[0]
+        if not spot:
+            return {"ok": False, "detail": "keine Kiste in der Nähe"}
+        x, y, z = spot
+    if not approach(x, y, z):
+        return {"ok": False, "detail": "komme nicht an die Kiste heran"}
+    started = call("/deposit", item=resolve(item), count=count, x=x, y=y, z=z)
+    if not started.get("ok"):
+        return started
+    end = time.time() + 30
+    while time.time() < end:
+        status = call("/deposit/status")
+        if not status.get("active"):
+            return status
+        time.sleep(0.5)
+    return {"ok": False, "detail": "Kiste reagiert nicht"}
+
+
 def t_run_plan(plan: str) -> dict:
     """Deterministischen Plan aus plans/*.json ausfuehren (fuer lange Ketten)."""
     import subprocess
@@ -189,6 +260,7 @@ HANDLERS = {
     "mine": t_mine, "mine_block_at": t_mine_block_at, "place": t_place, "craft": t_craft,
     "use_block": t_use, "equip": t_hold, "attack": t_attack, "say": t_chat,
     "stop": t_stop, "wait": t_wait, "door": t_door, "eat": t_eat, "run_plan": t_run_plan,
+    "deposit": t_deposit,
 }
 
 # ------------------------------------------------------------- Tool-Definitionen
@@ -228,6 +300,9 @@ TOOLS = [
     _tool("door", "Tür öffnen oder schließen.", {"mode": {"type": "string", "enum": ["open", "close"]}}, []),
     _tool("run_plan", "Vorgefertigten deterministischen Plan ausführen (z.B. plans/e1a_flint_iron.json).",
           {"plan": {"type": "string"}}, ["plan"]),
+    _tool("deposit", "Items in eine Kiste legen (nächste Kiste oder x/y/z).",
+          {"item": {"type": "string"}, "count": {"type": "integer"},
+           "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["item"]),
 ]
 
 

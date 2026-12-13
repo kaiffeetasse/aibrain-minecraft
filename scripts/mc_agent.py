@@ -18,8 +18,12 @@ import urllib.request
 import toolbox
 
 MODEL = os.environ.get("MC_AGENT_MODEL", "deepseek-chat")
-MAX_STEPS = int(os.environ.get("MC_AGENT_MAX_STEPS", "8"))
+MAX_STEPS = int(os.environ.get("MC_AGENT_MAX_STEPS", "16"))
 LAST_SAID = False  # hat das Modell schon selbst per say gesprochen?
+# Gespraechsgedaechtnis pro Spieler: die letzten Zuege, damit "und weizen?"
+# im Kontext bleibt. In-memory, beim Dienststart leer.
+HISTORY: dict[str, list[dict]] = {}
+HISTORY_TURNS = int(os.environ.get("MC_AGENT_HISTORY", "8"))
 
 SYSTEM = """Du bist SuperAnii, ein Minecraft-Spieler auf einem Survival-Server.
 Du handelst ausschliesslich ueber Tools. Regeln:
@@ -60,11 +64,15 @@ def run(text: str, sender: str = "Spieler", allowed: set[str] | None = None) -> 
     global LAST_SAID
     LAST_SAID = False
     tools = [t for t in toolbox.TOOLS if allowed is None or t["function"]["name"] in allowed]
+    history = HISTORY.setdefault(sender, [])
     messages = [
         {"role": "system", "content": SYSTEM},
         {"role": "system", "content": "Erlaubte Tools: " + ", ".join(t["function"]["name"] for t in tools)},
+        *history,
         {"role": "user", "content": f"{sender} sagt: {text}"},
     ]
+    seen: dict[str, str] = {}
+    last_signature = ""
     for _ in range(MAX_STEPS):
         body = {"model": MODEL, "temperature": 0, "max_tokens": 400,
                 "tools": tools, "tool_choice": "auto", "messages": messages}
@@ -82,7 +90,11 @@ def run(text: str, sender: str = "Spieler", allowed: set[str] | None = None) -> 
         messages.append({"role": "assistant", "content": message.get("content") or "",
                          **({"tool_calls": calls} if calls else {})})
         if not calls:
-            return (message.get("content") or "").strip() or "Ok."
+            answer = (message.get("content") or "").strip() or "Ok."
+            history.append({"role": "user", "content": f"{sender} sagt: {text}"})
+            history.append({"role": "assistant", "content": answer})
+            del history[:-HISTORY_TURNS * 2]
+            return answer
 
         for tool_call in calls:
             name = tool_call["function"]["name"]
@@ -90,7 +102,14 @@ def run(text: str, sender: str = "Spieler", allowed: set[str] | None = None) -> 
                 args = json.loads(tool_call["function"].get("arguments") or "{}")
             except json.JSONDecodeError:
                 args = {}
-            result = toolbox.execute(name, args)
+            signature = name + json.dumps(args, sort_keys=True)
+            readonly = name in {"state", "inventory", "scan", "wait"}
+            if signature == last_signature and not readonly:
+                result = {"ok": False, "detail": "identischer Aufruf schon versucht: " + seen[signature][:120]}
+            else:
+                result = toolbox.execute(name, args)
+                seen[signature] = json.dumps(result, ensure_ascii=False)[:120]
+                last_signature = signature
             if name == "say" and result.get("ok"):
                 LAST_SAID = True
             print(f"[tool] {name}({json.dumps(args, ensure_ascii=False)[:60]}) -> "

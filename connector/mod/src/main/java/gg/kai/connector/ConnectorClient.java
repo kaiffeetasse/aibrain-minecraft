@@ -194,6 +194,12 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static volatile int craftWanted;
 	private static volatile int craftMade;
 	private static int craftWait;
+	// --- Kiste: Items hineinlegen (Container-Protokoll) ---
+	private static volatile boolean depositActive;
+	private static String depositItem = "";
+	private static int depositWanted;
+	private static int depositTicks;
+	private static String depositDetail = "";
 	private static volatile String craftDetail = "";
 	// F-131: craftMade war eine Client-Behauptung ("Ergebnis-Slot war nicht leer"),
 	// der Server konnte den Klick verworfen haben. Jetzt zaehlt nur, was im
@@ -502,6 +508,20 @@ public final class ConnectorClient implements ClientModInitializer {
 			});
 
 			server.createContext("/craft/status", exchange -> respond(exchange, craftStatus()));
+
+			server.createContext("/deposit", exchange -> {
+				Map<String, String> q = query(exchange);
+				String item = q.getOrDefault("item", "");
+				if (!item.contains(":")) item = "minecraft:" + item;
+				final String id = item;
+				final int count = Math.max(1, Math.min(2304, (int) num(q, "count")));
+				final BlockPos chest = BlockPos.containing(num(q, "x"), num(q, "y"), num(q, "z"));
+				respond(exchange, onClientThread(() -> startDeposit(chest, id, count)));
+			});
+
+			server.createContext("/deposit/status", exchange -> respond(exchange,
+				"{\"active\":" + depositActive + ",\"item\":\"" + depositItem + "\",\"detail\":\""
+					+ depositDetail.replace("\"", "'") + "\"}"));
 
 			// F-114: lesbarer Blick in das offene Menue — Grid (Slots 1..9 bzw. 1..4) und
 			// Carried-Stack stehen in keinem `data get entity … Inventory`, waren damit
@@ -1175,8 +1195,9 @@ public final class ConnectorClient implements ClientModInitializer {
 			case "log" -> id.endsWith("_log");
 			case "planks" -> id.endsWith("_planks");
 			case "stick" -> id.equals("minecraft:stick");
-			case "cobblestone" -> id.equals("minecraft:cobblestone");
+			case "wheat" -> id.equals("minecraft:wheat");
 			case "coal" -> id.equals("minecraft:coal") || id.equals("minecraft:charcoal");
+			case "cobblestone" -> id.equals("minecraft:cobblestone");
 			// Volle IDs (z. B. minecraft:jungle_log fuer F-007) unveraendert vergleichen.
 			default -> id.equals(kind.contains(":") ? kind : "minecraft:" + kind);
 		};
@@ -1200,6 +1221,9 @@ public final class ConnectorClient implements ClientModInitializer {
 			case "minecraft:wooden_pickaxe" -> {
 				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "planks"});
 				for (int slot : new int[]{4, 7}) plan.add(new Object[]{slot, "stick"});
+			}
+			case "minecraft:bread" -> {
+				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "wheat"});
 			}
 			case "minecraft:stone_pickaxe" -> {
 				for (int slot : new int[]{0, 1, 2}) plan.add(new Object[]{slot, "cobblestone"});
@@ -1584,6 +1608,49 @@ public final class ConnectorClient implements ClientModInitializer {
 			endCraft(Minecraft.getInstance().player, result);
 		}
 		return result;
+	}
+
+	private static String startDeposit(BlockPos chest, String item, int count) {
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		if (client.level.getBlockState(chest).isAir()) return "{\"ok\":false,\"detail\":\"keine Kiste da\"}";
+		if (player.getEyePosition().distanceToSqr(Vec3.atCenterOf(chest)) > 20) {
+			return "{\"ok\":false,\"detail\":\"zu weit weg von der Kiste\"}";
+		}
+		useBlock(chest);
+		depositActive = true;
+		depositItem = item;
+		depositWanted = count;
+		depositTicks = 0;
+		depositDetail = "oeffne Kiste";
+		return "{\"ok\":true}";
+	}
+
+	/** Ein Klick pro Tick: passende Stacks aus dem Inventar in die Kiste schieben. */
+	private static void tickDeposit(Minecraft client, LocalPlayer player) {
+		if (!depositActive) return;
+		if (!(player.containerMenu instanceof net.minecraft.world.inventory.ChestMenu menu)) {
+			if (++depositTicks > 40) {
+				depositActive = false;
+				depositDetail = "Kiste nicht offen";
+			}
+			return;
+		}
+		for (int index = 0; index < menu.slots.size(); index++) {
+			Slot slot = menu.slots.get(index);
+			if (slot.container != player.getInventory()) continue;
+			ItemStack stack = slot.getItem();
+			if (stack.isEmpty() || !itemId(stack).equals(depositItem)) continue;
+			if (depositWanted <= 0) break;
+			client.gameMode.handleContainerInput(menu.containerId, index, 0, ContainerInput.QUICK_MOVE, player);
+			depositWanted -= stack.getCount();
+			depositDetail = depositWanted > 0 ? "lege nach (" + depositWanted + ")" : "fertig";
+			return;
+		}
+		depositActive = false;
+		if (depositDetail.startsWith("lege")) depositDetail = "fertig";
+		client.gui.setScreen(null);
 	}
 
 	private static String craftStatus() {
@@ -2280,6 +2347,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		respawnCooldown = 0;
 		tickJob(client, player);
 		tickCraft(client, player);
+		tickDeposit(client, player);
 		tickSmelt(client, player);
 		tickFight(client, player);
 		if (client.gui.screen() instanceof DeathScreen) {
