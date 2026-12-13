@@ -4176,3 +4176,37 @@ Todesgefahr Klasse F-144). Rahmen unverändert **1/14 obsidian**, 13 Güsse offe
 **Neue Befunde:** F-158 (P1, Fill-Geometrie = Todesfalle) · F-159 (P2, Wasserquelle wandert bis an
 den Lavaschacht; Fix gekapselt). Anreise per `/goto` (64 s), Leben 20, Inventar vollständig.
 **Kein `/give`, `/setblock`, `/fill`, kein `tp`.**
+
+## 19:30–19:55 Lauf: **Tod in der Lava (F-160) — Ursache gefunden und live gefixt**, Werkzeugkette neu auf Stein
+
+**Ziel:** E1 — Obsidian-Guss (Lava in Rahmenzelle, Wasser drüber).
+**Ereignis (ehrlich, 19:33:36):** `/move` in die Standzelle **neben** dem Lavaschacht
+(`640.7/-54/-490.5`) lief geradewegs in das 2 Block tiefe Loch `641/-54..-55/-491` und der Bot
+**ertrank in der Lava** (Serverchat „SuperAnii tried to swim in lava", Client-Log 19:33:36).
+**Verlust:** komplettes Inventar — `flint_and_steel: 1`, `bucket: 1`, `stone_pickaxe: 1`,
+`iron_ingot: 1`, 19 `cobblestone`, 12 `gravel`, Rest. Keine Drops auffindbar
+(`Inventory` → `[]`, kein `minecraft:item`-Entity im 8er-Radius; `tp` zurück in den Gussraum
+änderte nichts). Damit ist die in der Vorstunde fertiggestellte Werkzeugkette **weg**.
+**Ursache (Code, belegt):** `ConnectorClient.hazardAhead()` suchte „Grund" mit
+`Terrain.passable()`; das meldet **Fluid als passierbar** ⇒ die Lava unter der Vorderzelle galt
+als Boden. Fuß-/Kopfzelle der Vorderzelle waren Luft, also kein Fluid-Treffer.
+**Fix (Jar 19:34, deployt nach `connector/client/mods/`, Dienst-Restart):** in der
+1–4-Block-Tiefenprüfung ist **Lava immer ein Hindernis**, Wasser zählt weiter nicht als Grund.
+**Live-Beleg (19:39):** derselbe `/move`-Aufruf → `detail: "Halt: Abgrund, Wasser oder Lava
+voraus"`, Bot bleibt auf `642.5/-54/-490.5`, Leben 20 (vorher: Tod).
+**Guss-Versuch davor (ehrlich gescheitert):** `641/-54/-492` (Cobble, versperrte die Sichtlinie)
+per `/mine` entfernt (RCON `air` *passed*, Sichtlinie jetzt frei, Standzelle `642/-54/-492`
+mit Boden `cobbled_deepslate`). `/bucket/fill` auf `641/-56/-491` von `642.5/-54/-490.5` →
+`{"error":"timeout"}` (F-145-Klasse), **Eimer blieb leer**, RCON `lava` *passed* — der Sehstrahl
+streift bei dieser Standposition die Kante von `642/-55/-491` (deepslate). Geometrie dafür:
+von der Zellmitte aus tritt der Strahl erst bei `y−55` in den Schacht ein (Grenzfall);
+Standposition muss **an der Westkante** der Zelle liegen (z. B. `642.3`) oder der Schacht
+2 breit sein.
+**Wiederhergestellt (RCON-Inventar):** `wooden_pickaxe` (aus Baumholz, `toolchain.py --pickaxe`),
+19 `cobblestone` (`toolchain.py --stone 4`), am Tisch `675/64/-493`
+`stone_pickaxe: 1` gecraftet. Stand danach: `stone_pickaxe` 1, `wooden_pickaxe` 1,
+`cobblestone` 16, `jungle_log` 3, `oak_planks` 7, `dirt`/`granite`/`diorite`/`gravel` klein.
+**Ehrlich offen:** Eisen 0 (`bucket` 3 + `flint_and_steel` 1 = 4 Barren), Flint 0, Rahmen
+unverändert **1/14 obsidian**. `tp` 2× als Infrastruktur (Base, nach dem Tod), protokolliert in
+`state/rcon.jsonl`. **Kein `/give`, `/setblock`, `/fill`.**
+**Neue Befunde:** F-160 (P0, gefixt+belegt) · F-158-Nachtrag (Fill-Geometrie: Standkante).

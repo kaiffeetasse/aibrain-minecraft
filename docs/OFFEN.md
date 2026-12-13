@@ -3810,3 +3810,23 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       (1 Eimer-Zyklus: Lava füllen → gießen → Wasser am Depot füllen → gießen, ohne zweiten Eimer).
       **Regel:** Grube nur 1 Zelle vom Depot entfernt anlegen, Depot-Zelle nach dem Guss sofort kapseln.
       Quelle: Kern-Lauf 19:08–19:33.
+
+- [x] **F-160** (P0, 13.12. 19:52 **gefixt + live belegt**) **`/move` lief über ein 2-Block-Loch
+      mit Lava und der Bot ertrank — die Absturzprüfung hielt Lava für „Grund".**
+      **Befund (13.12. 19:33:36, Serverchat „SuperAnii tried to swim in lava"):** `/move` von
+      `642.56/-54/-490.33` nach `640.7/-54/-490.5`; voraus lag `641/-54/-491` (Luft) mit
+      `641/-55/-491` Luft und `641/-56/-491` **Lava**. `hazardAhead()` prüfte nur Fuß+Kopf der
+      Vorderzelle und suchte dann 1–4 Blöcke tief „Grund" über `Terrain.passable()` — das meldet
+      Fluid als passierbar ⇒ *Lava* zählte als Boden, `ground=true`, kein Halt.
+      **Verlust:** komplettes Inventar (1 `flint_and_steel`, 1 `bucket`, 1 `stone_pickaxe`,
+      1 `iron_ingot`, 19 `cobblestone`, 12 `gravel`, …) in der Lava verbrannt, keine Drops
+      (`data get entity SuperAnii Inventory` → `[]`, kein `minecraft:item` im 8er-Radius).
+      **Fix (Jar 19:34 deployt, `ConnectorClient.hazardAhead`):** in der 1–4-Block-Tiefenprüfung
+      ist **Lava jetzt immer ein Hindernis** (`return true`), Wasser bleibt „kein Grund"
+      (`continue`), feste Blöcke wie bisher.
+      **Live-Beleg (19:39, nach Dienst-Restart):** derselbe `/move`-Zielpunkt →
+      `/state` `detail: "Halt: Abgrund, Wasser oder Lava voraus"`, Position unverändert
+      `642.5/-54/-490.5`, Leben 20 — vorher endete genau dieser Aufruf im Tod.
+      **Offen (gleiche Klasse):** `/goto`/A*-Pfad und `/bucket`-Aktionen sind unabhängig davon zu
+      prüfen (F-150 bleibt: nach Bucket-Aktionen läuft ein alter Weg neu an).
+      Quelle: Kern-Lauf 19:30–19:55.

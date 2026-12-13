@@ -2620,7 +2620,21 @@ public final class ConnectorClient implements ClientModInitializer {
 		Terrain terrain = Terrain.of(client.level, player);
 		boolean ground = false;
 		for (int drop = 1; drop <= 4; drop++) {
-			if (!terrain.passable(front.below(drop))) {
+			BlockPos below = front.below(drop);
+			BlockState state = client.level.getBlockState(below);
+			net.minecraft.world.level.material.FluidState fluid = state.getFluidState();
+			if (!fluid.isEmpty()) {
+				// F-160 (13.12. 19:33): am 641/-54/-491 war der Boden ein 2 Bloecke
+				// tiefes Loch mit Lava. `passable` meldet Fluid als passierbar, also
+				// galt die Lava als "Grund" — der Bot lief aus /move hinein und
+				// ertrank (Inventar inkl. flint_and_steel verbrannt). Lava unter der
+				// Vorderzelle ist deshalb IMMER ein Hindernis, Wasser kein Grund.
+				if (fluid.is(net.minecraft.tags.FluidTags.LAVA)) {
+					return true;
+				}
+				continue;
+			}
+			if (!terrain.passable(below)) {
 				ground = true;
 				break;
 			}

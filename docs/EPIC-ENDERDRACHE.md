@@ -181,3 +181,23 @@ Ziel: Der Agent tötet den Enderdrachen in einem echten Survival-Lauf. Keine
   bis `648/-56/-501`, Erz hauen, Drop abholen; (2) `tp` zum Ofen `679/64/-492`, `/smelt` mit
   `fuel=minecraft:jungle_planks` (2 Planks im Inventar) → 1 `iron_ingot`; (3) `/craft
   minecraft:flint_and_steel`; (4) dann die 13 Obsidian-Güsse.
+
+## Stand E1 (13.12. 19:55) — **Lava-Tod per `/move` (F-160) und Mod-Fix live belegt**; Werkzeug neu auf Stein
+- **Rückschlag (P0, ehrlich):** der `/move` in die Standzelle neben dem Lavaschacht
+  (`640.7/-54/-490.5`) lief in das Loch `641/-54..-55/-491` — der Bot **starb in der Lava**
+  (Serverchat 19:33:36). Inventar komplett weg: `flint_and_steel`, `bucket`, `stone_pickaxe`,
+  `iron_ingot`, 19 `cobblestone`. Keine Drops.
+- **Ursache + Fix (belegt):** `hazardAhead()` hielt Lava für „Grund" (`Terrain.passable()` meldet
+  Fluid als passierbar). Jar 19:34 deployt, Dienst-Restart; **derselbe `/move`-Aufruf stoppt jetzt
+  mit „Halt: Abgrund, Wasser oder Lava voraus"**, Leben 20, Position unverändert.
+- **Guss-Vorbereitung:** Sichtlinie zur Rahmenzelle `640/-54/-492` frei (`641/-54/-492` Cobble per
+  `/mine` weg, RCON `air`); Standzelle `642/-54/-492` hat Boden. `/bucket/fill` von `642.5` aus
+  scheiterte (Sehstrahl streift `642/-55/-491`) ⇒ **nur von der Westkante der Standzelle** oder
+  Schacht 2 breit — F-158-Nachtrag.
+- **Stand Inventar (RCON):** `stone_pickaxe: 1`, `wooden_pickaxe: 1`, `cobblestone: 16`,
+  `jungle_log: 3`, `oak_planks: 7`. **Eisen 0, Flint 0, Rahmen 1/14 obsidian.**
+- **Nächster Lauf (Reihenfolge):** (1) Eisen: Cluster `648/-56/-501` ist abgebaut, nächstes
+  `653/-60/-490`+`654/-60/-491` (F-156: von unten/seitlich) oder `656/-59/-512`-Gruppe — Gang
+  existiert bis `648/-54/-501`; (2) 4 Barren → `bucket` (3) + `flint_and_steel` (1); (3) Flint aus
+  Kies (Farm `670…675/64/-483…-484`); (4) Guss-Zyklus mit **Standkante West** (`x 642.3`) und
+  Wasser-Depot `643/-55/-492`; (5) 13 Zellen, dann anzünden.
