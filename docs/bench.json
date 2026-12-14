@@ -1,6 +1,6 @@
 {
-  "when": "2026-12-14 02:26",
-  "passed": 6,
+  "when": "2026-12-14 04:27",
+  "passed": 5,
   "total": 13,
   "results": [
     {
@@ -8,83 +8,83 @@
       "title": "Zustand und Inventar lesen",
       "ok": true,
       "seconds": 0.0,
-      "detail": "pos=[678.3, 64.0, -482.3] hp=20.0"
+      "detail": "pos=[682.5, 65.0, -486.7] hp=20.0"
     },
     {
       "task": "mine_sand",
       "title": "3 Sand abbauen",
       "ok": true,
-      "seconds": 22.7,
+      "seconds": 24.5,
       "detail": "3/3 Sand ()"
     },
     {
       "task": "mine_wood",
       "title": "2 Holz abbauen",
       "ok": false,
-      "seconds": 1.2,
+      "seconds": 1.9,
       "detail": "0/2 Holz (kein Baum)"
     },
     {
       "task": "craft_planks",
       "title": "Bretter craften",
       "ok": false,
-      "seconds": 0.9,
-      "detail": "Planks 5->5 (fehlt: minecraft:oak_log)"
+      "seconds": 1.4,
+      "detail": "Planks 3->3 (fehlt: minecraft:oak_log)"
     },
     {
       "task": "craft_sticks",
       "title": "Stöcke craften",
       "ok": true,
-      "seconds": 1.3,
-      "detail": "Sticks 4->8 (1x minecraft:stick (Inventar +4 belegt))"
+      "seconds": 1.4,
+      "detail": "Sticks 8->12 (1x minecraft:stick (Inventar +4 belegt))"
     },
     {
       "task": "craft_table",
       "title": "Werkbank craften",
       "ok": false,
-      "seconds": 0.3,
+      "seconds": 0.5,
       "detail": "Tisch 1->1 (fehlt: planks)"
     },
     {
       "task": "torch",
       "title": "2 Fackeln craften",
       "ok": false,
-      "seconds": 0.3,
+      "seconds": 0.5,
       "detail": "Fackeln 0->0 (fehlt: coal)"
     },
     {
       "task": "plant",
       "title": "2 Weizen pflanzen",
-      "ok": true,
-      "seconds": 41.1,
-      "detail": "2 Samen gepflanzt"
+      "ok": false,
+      "seconds": 0.8,
+      "detail": "kein Farmland in der Nähe"
     },
     {
       "task": "bread",
       "title": "2 Brot backen",
       "ok": false,
-      "seconds": 1.7,
+      "seconds": 2.7,
       "detail": "Brot 0->0 (kein Tisch verfügbar)"
     },
     {
       "task": "deposit",
       "title": "Brot in die Kiste legen",
       "ok": false,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "detail": "nichts zu lagern (kein Brot)"
     },
     {
       "task": "walk_house",
       "title": "Zum Haus laufen",
       "ok": true,
-      "seconds": 4.0,
+      "seconds": 20.0,
       "detail": "Abstand zum Haus 1.9 (am Haus)"
     },
     {
       "task": "build_wall",
       "title": "3x2-Wand bauen",
       "ok": false,
-      "seconds": 7.0,
+      "seconds": 7.6,
       "detail": "0/8 Blöcke"
     },
     {
