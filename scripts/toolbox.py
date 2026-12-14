@@ -150,7 +150,25 @@ def ensure_table_here() -> bool:
     return False
 
 
+LOGS = ("oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log")
+
+
+def available_planks() -> str:
+    """Bretter-Sorte, die wir gerade wirklich craften koennen (nicht fest 'oak')."""
+    stock = inv()
+    for log in LOGS:
+        if stock.get("minecraft:" + log):
+            return "minecraft:" + log.replace("_log", "_planks")
+    for log in LOGS:
+        if stock.get("minecraft:" + log.replace("_log", "_planks")):
+            return "minecraft:" + log.replace("_log", "_planks")
+    return "minecraft:oak_planks"
+
+
 def t_craft(item: str, count: int = 1) -> dict:
+    item = resolve(item)
+    if item == "minecraft:oak_planks":
+        item = available_planks()
     result = call("/craft", item=item, count=count)
     if result.get("detail") != "crafting_table_noetig":
         return result
