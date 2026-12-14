@@ -3950,3 +3950,51 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       `ok:true`, RCON fand danach **keine** der Zellen als `air` (Bot war am Laufen/Pfaden). Aus dem
       Stand heraus funktionierte derselbe Aufruf sofort. Konsequenz für Skripte: nach `/mine` immer
       `state.path == 0` abwarten und die Zelle per RCON prüfen, `ok` ist kein Beweis. Quelle: Kern-Lauf 22:27.
+- [ ] **F-174** (P1, 14.12. 06:05) **Die Haustür ist weg: beide Türzellen `677/64/-488` + `677/65/-488`
+      sind `air`, der Rahmen (`677/63` und `677/66`) steht. `bauabnahme.py` fällt deshalb auf
+      „Ergebnis: 2 Regel(n) verletzt" zurück — „Wände dicht" (2 offene Wandzellen) und „Tür 2 hoch
+      und begehbar" rot, obwohl sie am 13.12. 12:22 grün war.** Die Tür steckt als Item im Inventar
+      (`Slot 11b: 1 minecraft:jungle_door`, RCON) ⇒ sie wurde abgebaut, nicht von einem Mob zerstört
+      (Ursache/Zeitpunkt unbelegt — kein /mine-Log für diese Zelle in `state/`). Alle anderen
+      9 Abnahmeregeln sind grün (Boden cobblestone dicht, 4 Fenster, Decke 0 Löcher, Einrichtung
+      „fehlt: nichts", 0 unbekannt).
+      **Beweis:** `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` → 2 Regeln rot;
+      RCON `execute if block 677 64 -488 minecraft:jungle_door` → *Test failed*, `… 67 7 63 -488 minecraft:jungle_planks` → *Test passed*.
+      Quelle: Morgenbericht 14.12. 06:05.
+- [ ] **F-175** (P1, 14.12. 06:08) **Das Beet ist leer und zur Hälfte zertrampelt: auf
+      x675…679 / z−481…−477 / y63 sind nur noch **15 von 24** Zellen `farmland`, **8 Zellen
+      `grass_block`** (675/−478, 675/−477, 676/−477, 678/−481, 679/−481, 679/−480, 678/−478,
+      679/−478) und auf y64 steht **0 Weizen**.** Wasserquelle `677/63/−479` ist weiter
+      `water` (Test passed), Hydrierung also vorhanden ⇒ die 8 Zellen sind nicht vertrocknet,
+      sondern umgewandelt (Verdacht: zertrampelt durch Bot-Läufe, **unbelegt**). Der Weizen ist
+      weg, im Inventar liegen 1 `wheat` + 57 `wheat_seeds` (RCON) — Ernte oder Zerstörung,
+      ebenfalls unbelegt. Damit ist §3 im Ist-Zustand **nicht** erfüllt (BAUKASTEN nennt 24/24).
+      **Beweis:** `execute if block <x> 63 <z> minecraft:farmland` über 24 Zellen → 15 *passed*,
+      8× `minecraft:grass_block` *passed*, `execute if block 675 64 -481 minecraft:wheat` → *Test failed*,
+      `execute if block 677 63 -479 minecraft:water` → *Test passed*.
+      Quelle: Morgenbericht 14.12. 06:08.
+- [ ] **F-176** (P1, 14.12. 06:12) **Nether-Portal: Rahmen 1/14 Obsidian, 0 `nether_portal`-Blöcke —
+      und der Nachtlauf (13.12. 22:27 → 14.12. 04:27) hat am Portal **nichts** gebaut: die Commits
+      sind ausschließlich Werkzeug-/Chat-/Bench-Arbeit (`feat(tools)`, `bench: ERGEBNIS …`).**
+      Der Aushub ist dagegen fertig: `portal_dig.py --dry-run` meldet **240 von 242 Zellen Luft**,
+      nur `640/−54/−493` und `641/−54/−493` fehlen; `state/portal-dig.json` 236 erledigt / 12 failed,
+      tiefste Zellen `644…648/−54/−492` per RCON *air*. `pour_test.py --dry-run` ist **5/6 ok**,
+      offen nur „Rahmenzelle ist offen (ausgehoben)" = genau die 2 Zellen.
+      **Der Blocker ist Material, nicht Stein:** Inventar (RCON) hat **0 Eisen**, **keinen `bucket`**,
+      **kein `flint_and_steel`** (nur 1 `flint`, 9 `gravel`, je 1 Holz-/Steinpickel mit damage 30/24).
+      Für Guss + Zünden fehlen 4 Barren (3 Eimer + 1 Feuerzeug). Dazu 2 fremde Obsidian-Blöcke im
+      Aufstellraum (`642/−56/−492`, `643/−56/−491`) — Altlast früherer Güsse, kein Rahmen.
+      **Beweis:** RCON-Raster x636…647 / y−58…−48 / z−500…−486 → `obsidian` 3 Treffer
+      (`640/−54/−493` + die zwei Altlasten), `nether_portal` 0 Treffer;
+      `data get entity SuperAnii Inventory` → kein `iron_ingot`/`bucket`/`flint_and_steel`;
+      `git log --since="2026-12-13 22:27"` → 16 Commits, keiner mit Portal/Schacht-Bezug.
+      Quelle: Morgenbericht 14.12. 06:12.
+- [ ] **F-177** (P2, 14.12. 06:15) **Die neue generische Werkzeugschicht hat den Bench nicht besser
+      gemacht: 13 Aufgaben, 6/13 (02:26) → 5/13 (04:27).** Rot sind weiter „2 Holz abbauen" (kein Baum),
+      „Bretter/Werkbank craften" (fehlt `oak_log`/`planks`), „2 Fackeln" (fehlt `coal`), „2 Brot"
+      (kein Tisch), „Brot in Kiste", „3x2-Wand" (0/8 Blöcke) und neu **„2 Weizen pflanzen" →
+      „kein Farmland in der Nähe"**, obwohl im Feld 15 Farmland-Zellen liegen (F-175) — der Bot stand
+      beim Bench bei `682.5/65/−486.7`, also ~10 Blöcke weg; ob Radius oder Fehler der Sonde,
+      **unbewiesen**. Grün: Zustand lesen, 3 Sand, Stöcke craften, zum Haus laufen, 2 Blöcke Stollen.
+      **Beweis:** `docs/BENCH.md` (Bench 2026-12-14 04:27, „5/13 bestanden"), `docs/bench.json`.
+      Quelle: Morgenbericht 14.12. 06:15.

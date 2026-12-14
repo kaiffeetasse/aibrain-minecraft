@@ -4339,3 +4339,22 @@ weiter und musste mit zweitem `/stop` beendet werden (neu **F-172**). `tp` 2× (
 Leben 20, kein Tod, kein `/give`/`/setblock`/`/fill`.
 **Nächster Lauf:** Erze `656/-59/-512`-Gruppe mit Steinpickel + Decken-Check (F-165) → 4 Barren →
 `bucket` + `flint_and_steel` → Flint (Kies) → 13 Güsse → anzünden.
+
+## 14.12. 06:00 Morgenprüfung (Ist-Zustand, nur RCON/git — nichts gebaut)
+
+**Nachweislich (RCON `100.72.111.97:25575`, Client `:18799`):**
+- **Haus steht:** Fundament `674/63/-494 jungle_planks` *passed*, Dachzelle
+  `677/67/-491 jungle_planks` *passed*, Bett `677/64/-491 orange_bed` *passed*, Truhe `677/64/-493`
+  *passed*, Werkbank `675/64/-493` *passed*, Ofen `679/64/-492` *passed*. `bauabnahme.py --rcon`:
+  **9 von 11 Regeln ok** (Boden cobble dicht, 4 Fenster, Decke 0 Löcher, Einrichtung „fehlt: nichts").
+  **Rot:** Tür fehlt — `677/64/-488` + `677/65/-488` = `air`, Rahmen steht; `jungle_door` liegt im
+  Inventar (`Slot 11b`) ⇒ abgebaut, nicht zerstört (**F-174**).
+- **Beet:** Wasser `677/63/-479` *passed*, aber **15/24 Zellen farmland**, 8 Zellen `grass_block`,
+  **0 `wheat`** auf y64 (**F-175**).
+- **Portal:** Rahmen **1/14 obsidian**, **0 `nether_portal`**; Aushub dagegen fertig (240/242 Luft,
+  `pour_test --dry-run` 5/6 ok, offen nur die 2 Rahmenzellen `640/-54/-493`, `641/-54/-493`).
+  Material fehlt: 0 Eisen, kein `bucket`, kein `flint_and_steel` (**F-176**).
+- **Nacht:** 16 Commits 22:27→04:27, alle Werkzeug/Chat/Bench (`feat(tools)` 25+ generische Tools,
+  `bench` 13 Aufgaben). Kein Block gebaut; Bench **6/13 → 5/13** (**F-177**). `difficulty` = peaceful,
+  `list` = 1 Spieler (SuperAnii), `health 20`, letzter Tod `652/-60/-494` (Lava, 13.12. 20:55).
+- **Neu offen:** F-174 (Tür), F-175 (Beet), F-176 (Portal-Material), F-177 (Bench-Rückschritt).
