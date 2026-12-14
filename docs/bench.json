@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-14 20:56",
+  "when": "2026-12-14 23:02",
   "passed": 2,
   "total": 13,
   "results": [
@@ -21,14 +21,14 @@
       "task": "mine_wood",
       "title": "2 Holz abbauen",
       "ok": false,
-      "seconds": 1.2,
+      "seconds": 1.3,
       "detail": "0/2 Holz (kein Baum)"
     },
     {
       "task": "craft_planks",
       "title": "Bretter craften",
       "ok": false,
-      "seconds": 3.3,
+      "seconds": 3.5,
       "detail": "Planks 3->3 (Server hat den Craft nicht verbucht — Inventar unveraendert (minecraft:jungle_planks 2 -> 2), nichts gefertigt — raeume Grid/Cursor auf (Grid/Cursor geraeumt))"
     },
     {
@@ -84,7 +84,7 @@
       "task": "build_wall",
       "title": "3x2-Wand bauen",
       "ok": false,
-      "seconds": 36.3,
+      "seconds": 36.4,
       "detail": "0/8 Blöcke"
     },
     {
