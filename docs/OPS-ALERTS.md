@@ -122,3 +122,12 @@
 - Register: **78 offen / 95 erledigt** (06:00: 74/95, +F-174…F-177); **74** offene Einträge haben ihre jüngste Quelle vor dem 14.12. (>24 h ohne Beleg), u. a. F-048 (11.12.), F-014, F-009, F-016 (11.12.).
 - Unverändert: `mc_protocol_matrix.py --host mc.kai.gg` → `0/4 Protokolle akzeptiert` (Prüfer-Artefakt); `state/login-code.json` `attempt: 28`, `refresh_token: NEIN`; RCON `There are 1 of a max of 10 players online: SuperAnii`.
 - Grün: `/`=200, `/api/defaults` `"gameHost":"mc.kai.gg"`, alle AIBrain-Cronjobs `last_status=ok`, HEAD `60c793d`.
+
+## 2026-12-14 11:01 — Bench 10:38 ohne Kontention 4/13; F-177 im Register steht weiter auf 5/13
+
+- `docs/bench.json` (`when: 2026-12-14 10:38`,Commit `be5ae14`) → **4/13** (06:31: 3/13, 04:27: 5/13, 02:26: 6/13). Diesmal **ohne** Paralleljob: `grep -c '"ts": "2026-12-14T10:3' state/motion-2026-12-14.jsonl` → `0` (letzter Motion-Eintrag 10:01:10 `arrived at BlockPos{x=677, y=64, z=-488}`), der 06:32 notierte Kontention-Verdacht trägt also nicht — die Lücken sind reproduzierbar.
+- Grün neu: `3x2-Wand` → `6/8 Blöcke` (8.0 s), `Zustand`, `3 Sand` (16.6 s), `Stollen` (1.2 s). Rot bleiben `mine_wood` (0/2, „kein Baum"), `craft_planks/sticks/table` (fehlt `oak_log`/`planks`), `torch` (fehlt `coal`), `bread`/`deposit` (kein Tisch/Brot) — Kette bricht an fehlendem Holz.
+- Zwei Hänger >120 s wiederholt: `2 Weizen pflanzen` 124.0 s („0 Samen gepflanzt"), `Zum Haus laufen` 120.1 s — Abstand 16.8 (06:31: 22.7), also genähert, aber das Zeitlimit schlägt weiter zu; `docs/BENCH.md` ist auf 10:38 aktualisiert.
+- `docs/OFFEN.md` **F-177** (14.12. 06:15) nennt als letzten Stand noch „6/13 (02:26) → 5/13 (04:27)" — 3/13 und 4/13 fehlen; der Bench-Cron schreibt `bench.json`/`BENCH.md`, aber nicht das Register. Register unverändert **78 offen / 95 erledigt**, davon **74** mit Quelle ≤ 13.12. (>24 h ohne Beleg, u. a. F-134, F-132, F-096, F-048).
+- Unverändert: `mc_protocol_matrix.py --host mc.kai.gg` → `0/4 Protokolle akzeptiert` (Prüfer-Artefakt, `MatrixProbe` nicht in `whitelist.json`); RCON `There are 1 of a max of 10 players online: SuperAnii` (Bot läuft als `SuperAnii`, nicht `AIBrain`); `/state` `pos:[681.41,67,-472.87]`, `detail:"mined 682,68,-472"`.
+- Grün: `/`=200, `/api/defaults` `"gameHost":"mc.kai.gg"`, `aibrain-client.service` `active` (seit 00:28:56), alle AIBrain-Crons `last_status=ok`, `cron_lock.py status` → `{"locked": false}`. `git status` nur `M state/motion-2026-12-14.jsonl` (Laufzeitdaten 10:01, jünger als der letzte Lauf).
