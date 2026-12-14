@@ -1,6 +1,6 @@
 {
-  "when": "2026-12-14 18:50",
-  "passed": 4,
+  "when": "2026-12-14 20:56",
+  "passed": 2,
   "total": 13,
   "results": [
     {
@@ -14,7 +14,7 @@
       "task": "mine_sand",
       "title": "3 Sand abbauen",
       "ok": false,
-      "seconds": 138.6,
+      "seconds": 138.5,
       "detail": "0/3 Sand ()"
     },
     {
@@ -27,23 +27,23 @@
     {
       "task": "craft_planks",
       "title": "Bretter craften",
-      "ok": true,
-      "seconds": 2.0,
-      "detail": "Planks 1->5 (1x minecraft:jungle_planks (Inventar +4 belegt))"
+      "ok": false,
+      "seconds": 3.3,
+      "detail": "Planks 3->3 (Server hat den Craft nicht verbucht — Inventar unveraendert (minecraft:jungle_planks 2 -> 2), nichts gefertigt — raeume Grid/Cursor auf (Grid/Cursor geraeumt))"
     },
     {
       "task": "craft_sticks",
       "title": "Stöcke craften",
-      "ok": true,
-      "seconds": 1.4,
-      "detail": "Sticks 20->24 (1x minecraft:stick (Inventar +4 belegt))"
+      "ok": false,
+      "seconds": 2.9,
+      "detail": "Sticks 24->24 (Server hat den Craft nicht verbucht — Inventar unveraendert (minecraft:stick 24 -> 24), nichts gefertigt — raeume Grid/Cursor auf (Grid/Cursor geraeumt))"
     },
     {
       "task": "craft_table",
       "title": "Werkbank craften",
       "ok": false,
       "seconds": 0.3,
-      "detail": "Tisch 1->1 (fehlt: planks)"
+      "detail": "Tisch 0->0 (fehlt: planks)"
     },
     {
       "task": "torch",
@@ -63,8 +63,8 @@
       "task": "bread",
       "title": "2 Brot backen",
       "ok": false,
-      "seconds": 2.1,
-      "detail": "Brot 0->0 (fehlt: wheat)"
+      "seconds": 0.5,
+      "detail": "Brot 0->0 (crafting_table_noetig)"
     },
     {
       "task": "deposit",
