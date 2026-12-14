@@ -1,0 +1,69 @@
+{
+ "door": {
+  "unten": "Test passed",
+  "oben": "Test passed",
+  "closed": "Test failed",
+  "air_unten": "Test failed"
+ },
+ "beet": {
+  "farmland": 0,
+  "grass": 7,
+  "wheat_cells": [],
+  "other": {
+   "Test failed": 18
+  },
+  "water": "Test passed",
+  "list_farmland": []
+ },
+ "portal": {
+  "obsidian": [
+   [
+    640,
+    -54,
+    -493
+   ],
+   [
+    642,
+    -56,
+    -492
+   ],
+   [
+    643,
+    -56,
+    -491
+   ]
+  ],
+  "nether_portal": [],
+  "dig_640": "Test failed",
+  "dig_641": "Test failed",
+  "dig_640_obs": "Test passed"
+ },
+ "pos": {
+  "pos": "SuperAnii has the following entity data: [679.5142194128291d, 68.0d, -487.8488733528288d]",
+  "unter_679_67_-487": "Test failed",
+  "unter_679_64_-486": "Test passed",
+  "spawn": "Test failed"
+ },
+ "inv_raw_len": 862,
+ "inv": {
+  "dirt": 1,
+  "firefly_bush": 1,
+  "cobblestone": 1,
+  "gravel": 1,
+  "flint": 1,
+  "crafting_table": 1,
+  "sand": 1,
+  "wheat_seeds": 1,
+  "oak_planks": 1,
+  "cocoa_beans": 1,
+  "wooden_pickaxe": 1,
+  "wheat": 1,
+  "jungle_log": 1,
+  "stone_pickaxe": 1,
+  "stick": 1
+ },
+ "selected": "SuperAnii has the following entity data: {count: 36, id: \"minecraft:dirt\"}",
+ "health": "SuperAnii has the following entity data: 20.0f",
+ "difficulty": "The difficulty is Peaceful",
+ "players": "There are 1 of a max of 10 players online: SuperAnii"
+}

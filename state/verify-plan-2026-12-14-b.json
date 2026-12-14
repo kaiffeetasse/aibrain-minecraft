@@ -1,0 +1,140 @@
+{
+ "door_states": {
+  "north,open=true": "Test passed",
+  "north,open=false": "Test failed",
+  "south,open=true": "Test failed",
+  "south,open=false": "Test failed",
+  "east,open=true": "Test failed",
+  "east,open=false": "Test failed",
+  "west,open=true": "Test failed",
+  "west,open=false": "Test failed"
+ },
+ "beet_grid": {
+  "675/63/-481": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "675/63/-480": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "675/63/-479": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "675/63/-478": {
+   "id": [],
+   "wheat_above": false
+  },
+  "676/63/-481": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "676/63/-480": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "676/63/-479": {
+   "id": [
+    "grass_block"
+   ],
+   "wheat_above": false
+  },
+  "676/63/-478": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "677/63/-481": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "677/63/-480": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "677/63/-479": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "677/63/-478": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "678/63/-481": {
+   "id": [
+    "grass_block"
+   ],
+   "wheat_above": false
+  },
+  "678/63/-480": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "678/63/-479": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  },
+  "678/63/-478": {
+   "id": [
+    "grass_block"
+   ],
+   "wheat_above": false
+  },
+  "679/63/-481": {
+   "id": [
+    "grass_block"
+   ],
+   "wheat_above": false
+  },
+  "679/63/-480": {
+   "id": [
+    "grass_block"
+   ],
+   "wheat_above": false
+  },
+  "679/63/-479": {
+   "id": [
+    "grass_block"
+   ],
+   "wheat_above": false
+  },
+  "679/63/-478": {
+   "id": [
+    "water"
+   ],
+   "wheat_above": false
+  }
+ },
+ "roof": {
+  "679 66 -488": "minecraft:jungle_planks",
+  "679 67 -488": "minecraft:jungle_planks",
+  "679 68 -488": "minecraft:air",
+  "679 65 -488": "minecraft:jungle_planks"
+ },
+ "inv": {},
+ "inv_slots": "SuperAnii has the following entity data: [{count: 36, Slot: 0b, id: \"minecraft:dirt\"}, {count: 1, Slot: 1b, id: \"minecraft:firefly_bush\"}, {count: 1, Slot: 2b, id: \"minecraft:cobblestone\"}, {count: 9, Slot: 3b, id: \"minecraft:gravel\"}, {count: 1, Slot: 4b, id: \"minecraft:flint\"}, {count: 1, Slot: 5b, id: \"minecraft:crafting_table\"}, {count: 23, Slot: 6b, id: \"minecraft:sand\"}, {count: 58, Slot: 7b, id: \"minecraft:wheat_seeds\"}, {count: 1, Slot: 8b, id: \"minecraft:oak_planks\"}, {count: 6, Slot: 10b, id: \"minecraft:cocoa_beans\"}, {components: {\"minecraft:damage\": 33}, count: 1, Slot: 11b, id: \"minecraft:wooden_pickaxe\"}, {count: 2, Slot: 12b, id: \"minecraft:wheat\"}, {count: 8, Slot: 13b, id: \"minecraft:jungle_log\"}, {components: {\"minecraft:damage\": 90}, count: 1, Slot: 34b, id: \"minecraft:stone_pickaxe\"}, {count: 20, Slot: 35b, id: \"minecraft:stick\"}]"
+}

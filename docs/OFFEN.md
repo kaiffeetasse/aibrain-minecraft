@@ -3907,6 +3907,15 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **`703.3/63/-477.5`** (24 Blöcke, ganz normaler Pfad). **Lehre:** ein Respawn-/Spawn-Punkt
       ist eine Zelle, die begehbar sein MUSS (Boden fest, 2 Luft darüber, Weg nach draußen) —
       sonst ist jeder folgende Lauf blind. Quelle: Kern-Lauf 21:45.
+      **Nachtrag 14.12. 17:05 (Planer, RCON + `/state`, nur gelesen):** der Bot steht **wieder auf dem Dach**:
+      `/state` `pos [679.51, 68.00, -487.85]`, Block darunter `679/67/-488` = `jungle_planks`
+      (`execute if block 679 67 -488 minecraft:jungle_planks` → *Test passed*, `… minecraft:air` → *Test failed*).
+      Der Spawn selbst ist weiter frei (`execute if block 679 63 -486 minecraft:grass_block` → *passed*,
+      `679 64 -486` / `679 65 -486` `air` → *passed*). Letzter Eintrag `state/motion-2026-12-14.jsonl` ist
+      10:01 UTC (11:01 CET) bei y63 — wie der Bot aufs Dach kam, ist **unbelegt** (Kern-Track 12:08/14:09/16:08
+      und welt-bau 13:49/15:00/16:07 enden „iteration limit" ohne Antwort). Vorbedingung für jeden Bauauftrag:
+      `/stop` + RCON `tp SuperAnii 679.5 64 -486.5` + `/stop`.
+
 - [ ] **F-168** (P1, 13.12. 21:50) **`toolchain.ensure_wood()` läuft nie zu einem Baum: ein
       `/scan`-Treffer in der Krone (y≥68) genügt, damit `find_block()` truthy ist und `seek_wood()`
       übersprungen wird; `/job` skippt dann alle Ziele und das Skript meldet nur „kein Holz gefunden".**
@@ -3967,6 +3976,13 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       `… 677 65 -488 minecraft:jungle_door` → *Test passed*,
       `… 677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*.
       Ursache des Ausbaus bleibt unbelegt (Item lag in Slot 11b).
+      **Nachtrag 14.12. 17:05 (Planer, RCON, nur gelesen):** die Türblöcke stehen weiter (`execute if block
+      677 64 -488 minecraft:jungle_door` → *Test passed*, `677 65 -488` ebenso), aber die Tür ist **wieder offen**:
+      `execute if block 677 64 -488 minecraft:jungle_door[facing=north,open=false]` → *Test failed*,
+      `…[facing=north,open=true]` → *Test passed* (obere Hälfte `677 65 -488` ebenso `open=true`, `[open=false]` *failed*).
+      Die 09:00-Behauptung „geschlossen" gilt also nicht mehr; Ursache/Zeitpunkt unbelegt (weder Commit noch Lauf-Protokoll;
+      welt-bau/Kern ohne Zusammenfassung). Offen bleibt ein `/use` auf `677/64/-488` von `676/64/-487` aus.
+
 - [ ] **F-175** (P1, 14.12. 06:08) **Das Beet ist leer und zur Hälfte zertrampelt: auf
       x675…679 / z−481…−477 / y63 sind nur noch **15 von 24** Zellen `farmland`, **8 Zellen
       `grass_block`** (675/−478, 675/−477, 676/−477, 678/−481, 679/−481, 679/−480, 678/−478,
@@ -3979,6 +3995,15 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       8× `minecraft:grass_block` *passed*, `execute if block 675 64 -481 minecraft:wheat` → *Test failed*,
       `execute if block 677 63 -479 minecraft:water` → *Test passed*.
       Quelle: Morgenbericht 14.12. 06:08.
+      **Nachtrag 14.12. 17:05 (Planer, RCON, nur gelesen) — Beet weiter verschlechtert, nicht mehr nur 8 Zellen:**
+      alle 25 Zellen auf y63 (x675…679 / z−481…−477) einzeln geprüft: **16 `water`** (Quelle `677/63/-479`
+      `water[level=0]` *passed*; Fließzellen u. a. `675/63/-481` level 3, `679/63/-478` level 5), **7 `grass_block`**
+      (676/−479, 678/−481, 678/−478, 679/−481, 679/−480, 679/−479, 676/−477), **1 `crafting_table`** (`675/63/−478`),
+      **1 `air`** (`675/63/−477`) ⇒ **0 `farmland`**, **0 `wheat`** auf y64 (je Zelle `execute if block … minecraft:wheat`
+      → *failed*). Wasser steht auf y63 über ehemaligen Beet-Zellen ⇒ die Zellen waren Luft; Ursache unbelegt.
+      Damit ist §3 im Ist-Zustand **nicht** erfüllt; vor „2 Weizen pflanzen" muss entwässert, mit Erde aufgefüllt,
+      geeggt und neu gepflanzt werden (Schritte: `docs/NEXT-TASK.md`).
+
 - [ ] **F-176** (P1, 14.12. 06:12) **Nether-Portal: Rahmen 1/14 Obsidian, 0 `nether_portal`-Blöcke —
       und der Nachtlauf (13.12. 22:27 → 14.12. 04:27) hat am Portal **nichts** gebaut: die Commits
       sind ausschließlich Werkzeug-/Chat-/Bench-Arbeit (`feat(tools)`, `bench: ERGEBNIS …`).**
@@ -3995,6 +4020,14 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       `data get entity SuperAnii Inventory` → kein `iron_ingot`/`bucket`/`flint_and_steel`;
       `git log --since="2026-12-13 22:27"` → 16 Commits, keiner mit Portal/Schacht-Bezug.
       Quelle: Morgenbericht 14.12. 06:12.
+      **Nachtrag 14.12. 17:05 (Planer, RCON, nur gelesen):** Fenster `x636…644 / y−56…−47 / z−496…−487`:
+      **3 `obsidian`** — Rahmenzelle `640/-54/-493` plus Altlasten `642/-56/-492` + `643/-56/-491` —
+      **0 `nether_portal`**. Die zweite fehlende Aushubzelle `641/-54/-493` ist **`cobblestone`**
+      (`execute if block 641 -54 -493 minecraft:cobblestone` → *Test passed*, `… minecraft:air` → *Test failed*)
+      ⇒ `pour_test.py --dry-run` meldet **5/6** („Rahmenzelle ist offen (ausgehoben)" fehlt). Inventar (RCON):
+      0 `iron_ingot`, 0 `raw_iron`, 0 `bucket`, 0 `flint_and_steel`; vorhanden 1 `flint`, 9 `gravel`.
+      Vor dem ersten Guss: Zelle `641/-54/-493` freimachen, 4 Eisen für Eimer (3) + Feuerzeug (1) besorgen.
+
 - [ ] **F-177** (P2, 14.12. 06:15) **Die neue generische Werkzeugschicht hat den Bench nicht besser
       gemacht: 13 Aufgaben, 6/13 (02:26) → 5/13 (04:27).** Rot sind weiter „2 Holz abbauen" (kein Baum),
       „Bretter/Werkbank craften" (fehlt `oak_log`/`planks`), „2 Fackeln" (fehlt `coal`), „2 Brot"
@@ -4004,3 +4037,10 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **unbewiesen**. Grün: Zustand lesen, 3 Sand, Stöcke craften, zum Haus laufen, 2 Blöcke Stollen.
       **Beweis:** `docs/BENCH.md` (Bench 2026-12-14 04:27, „5/13 bestanden"), `docs/bench.json`.
       Quelle: Morgenbericht 14.12. 06:15.
+      **Nachtrag 14.12. 17:05 (Planer, `~/.hermes/cron/output/361abe754d5c/` + `docs/bench.json`):** letzter
+      **vollständiger** Lauf 16:45:21 = **4/13** (FAIL: 2 Holz, Bretter, Stöcke, Werkbank, 2 Fackeln, 2 Weizen pflanzen
+      „kein Farmland in der Nähe", 2 Brot, Brot in Kiste; grün: Zustand lesen, 3 Sand, zum Haus laufen, 2 Blöcke
+      Stollen). Der Stand 16:53 („2/2 bestanden", nur `craft_planks` + `craft_table`) war ein **Teil-Lauf**
+      `scripts/bench_tasks.py --only` nach Commit 383d7be (Craft nutzt vorhandene Holzart) und hatte `docs/BENCH.md`
+      überschrieben — kein neuer Bench-Wert; Datei auf den vollen Lauf 4/13 zurückgesetzt. Stand also **4/13** (16:45),
+      nicht 5/13 (06:15); F-177 bleibt bis zu einem vollen Lauf offen.
