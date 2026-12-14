@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-14 10:38",
+  "when": "2026-12-14 14:44",
   "passed": 4,
   "total": 13,
   "results": [
@@ -8,27 +8,27 @@
       "title": "Zustand und Inventar lesen",
       "ok": true,
       "seconds": 0.0,
-      "detail": "pos=[675.5, 63.9, -478.9] hp=20.0"
+      "detail": "pos=[675.5, 64.0, -477.8] hp=20.0"
     },
     {
       "task": "mine_sand",
       "title": "3 Sand abbauen",
       "ok": true,
-      "seconds": 16.6,
+      "seconds": 11.0,
       "detail": "3/3 Sand ()"
     },
     {
       "task": "mine_wood",
       "title": "2 Holz abbauen",
       "ok": false,
-      "seconds": 2.9,
+      "seconds": 2.5,
       "detail": "0/2 Holz (kein Baum)"
     },
     {
       "task": "craft_planks",
       "title": "Bretter craften",
       "ok": false,
-      "seconds": 2.2,
+      "seconds": 1.9,
       "detail": "Planks 1->1 (fehlt: minecraft:oak_log)"
     },
     {
@@ -42,21 +42,21 @@
       "task": "craft_table",
       "title": "Werkbank craften",
       "ok": false,
-      "seconds": 0.7,
+      "seconds": 0.6,
       "detail": "Tisch 0->0 (fehlt: planks)"
     },
     {
       "task": "torch",
       "title": "2 Fackeln craften",
       "ok": false,
-      "seconds": 0.7,
+      "seconds": 0.6,
       "detail": "Fackeln 0->0 (fehlt: coal)"
     },
     {
       "task": "plant",
       "title": "2 Weizen pflanzen",
       "ok": false,
-      "seconds": 124.0,
+      "seconds": 124.8,
       "detail": "0 Samen gepflanzt"
     },
     {
@@ -78,13 +78,13 @@
       "title": "Zum Haus laufen",
       "ok": false,
       "seconds": 120.1,
-      "detail": "Abstand zum Haus 16.8 (nicht angekommen)"
+      "detail": "Abstand zum Haus 16.7 (nicht angekommen)"
     },
     {
       "task": "build_wall",
       "title": "3x2-Wand bauen",
       "ok": true,
-      "seconds": 8.0,
+      "seconds": 7.7,
       "detail": "6/8 Blöcke"
     },
     {
