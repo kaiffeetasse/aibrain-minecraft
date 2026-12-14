@@ -39,14 +39,12 @@ def task_mine_sand() -> tuple[bool, str]:
 
 
 def task_mine_wood() -> tuple[bool, str]:
-    before = sum(count(x) for x in ("oak_log", "jungle_log", "birch_log", "spruce_log"))
-    results = []
-    for species in ("jungle_log", "oak_log", "birch_log", "spruce_log"):
-        if tb.call("/scan", block=species, radius=32, limit=1).get("pos"):
-            results.append(tb.t_mine(species, 2))
-            break
-    after = sum(count(x) for x in ("oak_log", "jungle_log", "birch_log", "spruce_log"))
-    return after - before >= 2, f"{after - before}/2 Holz ({results[0].get('detail', '') if results else 'kein Baum'})"
+    zones = ("oak_log", "jungle_log", "birch_log", "spruce_log")
+    before = sum(count(x) for x in zones)
+    species = next((z for z in zones if tb.call("/scan", block=z, radius=32, limit=1).get("pos")), "oak_log")
+    r = tb.t_mine(species, 2)
+    after = sum(count(x) for x in zones)
+    return after - before >= 2, f"{after - before}/2 Holz ({r.get('detail', species)})"
 
 
 def task_craft_planks() -> tuple[bool, str]:
@@ -78,20 +76,10 @@ def task_torch() -> tuple[bool, str]:
 
 
 def task_plant() -> tuple[bool, str]:
-    """Samen in die Hand legen und auf Farmland pflanzen."""
-    seeds = count("wheat_seeds")
-    if seeds == 0:
-        return False, "keine Samen im Inventar"
-    tb.call("/hotbar", item="minecraft:wheat_seeds")
-    tb.t_hold("minecraft:wheat_seeds")
-    farmland = tb.call("/scan", block="minecraft:farmland", radius=24, limit=3).get("pos") or []
-    if not farmland:
-        return False, "kein Farmland in der Nähe"
-    planted = 0
-    for x, y, z in farmland[:2]:
-        if tb.t_use(x, y, z).get("ok"):
-            planted += 1
-    return planted > 0, f"{planted} Samen gepflanzt"
+    before = count("wheat")
+    r = tb.t_make_farm(2)
+    after = count("wheat_seeds")
+    return bool(r.get("ok")), f"farmland={r.get('farmland')} gepflanzt={r.get('planted')} seeds={after} ({r.get('detail','')})"
 
 
 def task_bread() -> tuple[bool, str]:

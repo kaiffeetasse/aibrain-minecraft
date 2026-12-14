@@ -834,7 +834,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				int feetY = player.blockPosition().getY();
 				boolean sideFree = terrain.passable(pos.north()) || terrain.passable(pos.south())
 					|| terrain.passable(pos.east()) || terrain.passable(pos.west()) || terrain.passable(pos.above());
-				boolean reachableHeight = pos.getY() >= feetY - 1 && pos.getY() <= feetY + 3;
+				boolean reachableHeight = pos.getY() >= feetY - 1 && pos.getY() <= feetY + 5;
 				if (standSpot(terrain, pos) == null && !(sideFree && reachableHeight)) continue;
 			} else {
 				// A block buried on all sides cannot be reached without digging a tunnel;
@@ -1692,7 +1692,9 @@ public final class ConnectorClient implements ClientModInitializer {
 		}
 		depositActive = false;
 		if (depositDetail.startsWith("lege")) depositDetail = "fertig";
-		client.gui.setScreen(null);
+		// F-039: nur setScreen(null) schliesst rein lokal — der Server haelt die Kiste
+		// weiter offen und verwirft danach jeden Inventar-Klick (Craft scheitert).
+		closeMenuIfOpen();
 	}
 
 	private static String craftStatus() {

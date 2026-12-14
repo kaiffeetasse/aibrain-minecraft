@@ -106,20 +106,85 @@ def t_walk_to_house() -> dict:
     return {"ok": False, "detail": "nicht angekommen"}
 
 
+WOOD_BLOCKS = ("minecraft:oak_log", "minecraft:jungle_log", "minecraft:birch_log",
+               "minecraft:spruce_log", "minecraft:acacia_log", "minecraft:dark_oak_log",
+               "minecraft:mangrove_log", "minecraft:cherry_log")
+
+
+def ensure_wood() -> dict:
+    """Kein Baum in Sicht: Raster ablaufen, bis ein Stamm im Scan auftaucht."""
+    for step in range(4):
+        for species in WOOD_BLOCKS:
+            if call("/scan", block=species, radius=32, limit=1).get("pos"):
+                return {"ok": True, "found": species, "step": step}
+        direction = ("north", "east", "south", "west")[step % 4]
+        steps = {"north": (0, -32), "east": (32, 0), "south": (0, 32), "west": (-32, 0)}
+        dx, dz = steps[direction]
+        here = pos()
+        approach(here[0] + dx, here[1], here[2] + dz, tolerance=4, timeout=70)
+    for species in WOOD_BLOCKS:
+        if call("/scan", block=species, radius=32, limit=1).get("pos"):
+            return {"ok": True, "found": species}
+    return {"ok": False, "detail": "kein Baum nach 4 Richtungen"}
+
+
+def dig_down(levels: int = 4) -> dict:
+    """Treppe nach unten: 3 Bloecke pro Stufe, danach ein Schritt tiefer."""
+    here = pos()
+    for _ in range(levels):
+        x, y, z = int(here[0]), int(here[1]), int(here[2])
+        for dy in (0, -1, -2):
+            call("/mine", x=x + 1, y=y + dy, z=z)
+        call("/move", x=x + 1, y=y - 1, z=z)
+        time.sleep(0.5)
+        here = pos()
+    return {"ok": True, "at": [round(v, 1) for v in pos()]}
+
+
 def t_mine(block: str, count: int = 1, radius: int = 32) -> dict:
     block_id = resolve(block)
     before = inv().get(block_id, 0)
-    started = call("/job", block=block_id, count=count, radius=radius)
-    if not started.get("ok"):
-        return started
-    end = time.time() + 240
-    while time.time() < end:
-        status = call("/job/status")
-        if not status.get("active"):
-            break
-        time.sleep(2)
-    gained = inv().get(block_id, 0) - before
-    return {"ok": gained >= count, "gained": gained, "wanted": count, "block": block_id}
+    woodland = block_id in WOOD_BLOCKS
+    directions = (("north", 0, -32), ("east", 32, 0), ("south", 0, 32), ("west", -32, 0))
+    detail = "kein Ziel"
+    for attempt in range(5):
+        found = call("/scan", block=block_id, radius=radius, limit=1).get("pos")
+        if not found and woodland:
+            for species in WOOD_BLOCKS:
+                if call("/scan", block=species, radius=radius, limit=1).get("pos"):
+                    block_id = species
+                    found = True
+                    break
+        if not found and "coal" in block_id and pos()[1] > 54:
+            dig_down(4)
+            found = call("/scan", block=block_id, radius=radius, limit=1).get("pos")
+        if found:
+            started = call("/job", block=block_id, count=count, radius=radius)
+            if started.get("ok"):
+                end = time.time() + 240
+                while time.time() < end:
+                    status = call("/job/status")
+                    if not status.get("active"):
+                        break
+                    time.sleep(2)
+                detail = status.get("detail", detail)
+                gained = inv().get(block_id, 0) - before
+                if gained >= count:
+                    return {"ok": True, "gained": gained, "wanted": count, "block": block_id}
+                if "Standplatz" not in str(status.get("lastError", "")) and "kein " not in str(detail):
+                    break  # abgebrochen aus anderem Grund (Hazard/HP)
+            else:
+                detail = started.get("detail", "Job nicht gestartet")
+        # Nichts erreichbares hier: 32 Bloecke weiter suchen, beim 3. Versuch
+        # zielgerichtet zum naechsten Wald (RCON-locate: 932,66,-652).
+        if woodland and attempt == 2:
+            approach(932, 66, -652, tolerance=10, timeout=180)
+            continue
+        _, dx, dz = directions[attempt % 4]
+        here = pos()
+        approach(here[0] + dx, here[1], here[2] + dz, tolerance=4, timeout=60)
+    return {"ok": False, "gained": inv().get(block_id, 0) - before, "wanted": count,
+            "block": block_id, "detail": detail}
 
 
 def t_mine_block_at(x: int, y: int, z: int) -> dict:
@@ -137,6 +202,9 @@ def ensure_table_here() -> bool:
     if near.get("pos"):
         return True
     if not inv().get("minecraft:crafting_table"):
+        planks = available_planks()
+        if inv().get(planks, 0) < 4:
+            call("/craft", item=planks, count=2)  # 2x Rezept = 8 Bretter
         made = call("/craft", item="minecraft:crafting_table", count=1)
         if not made.get("ok"):
             return False
@@ -174,7 +242,13 @@ def t_craft(item: str, count: int = 1) -> dict:
         return result
     if not ensure_table_here():
         return {"ok": False, "detail": "kein Tisch verfügbar"}
-    return call("/craft", item=item, count=count)
+    # Tisch auch wirklich oeffnen — sonst bleibt der Craft bei "crafting_table_noetig".
+    spot = (call("/scan", block="minecraft:crafting_table", radius=4, limit=1).get("pos") or [None])[0]
+    if spot:
+        t_use(spot[0], spot[1], spot[2])
+        time.sleep(0.8)
+    result = call("/craft", item=item, count=count)
+    return result
 
 
 def approach(x: int, y: int, z: int, tolerance: float = 3.0, timeout: float = 60) -> bool:
@@ -487,6 +561,53 @@ def t_waypoint(action: str, name: str = "", x: int | None = None, y: int | None 
     return {"ok": False, "detail": "action save/recall/list"}
 
 
+def t_make_farm(plots: int = 2) -> dict:
+    """Hacke craften, Erde/Gras ackern, Samen setzen - am Weltzustand geprueft."""
+    if not inv().get("minecraft:wooden_hoe"):
+        made = t_craft("wooden_hoe", 1)
+        if not made.get("ok"):
+            return {"ok": False, "detail": f"Hacke nicht craftbar: {made.get('detail')}"}
+    def _find_spots() -> list[tuple[int, int, int]]:
+        here = pos()
+        found: list[tuple[int, int, int]] = []
+        for dx in range(-4, 5):
+            for dz in range(-4, 5):
+                x, z = int(here[0]) + dx, int(here[2]) + dz
+                for y in (int(here[1]) - 1, int(here[1]) - 2):
+                    data = call("/block", x=x, y=y, z=z)
+                    above = call("/block", x=x, y=y + 1, z=z)
+                    if data.get("id") in ("minecraft:grass_block", "minecraft:dirt") and above.get("passable"):
+                        found.append((x, y, z))
+                        break
+                if len(found) >= plots:
+                    return found
+        return found
+
+    spots = _find_spots()
+    if not spots:
+        # Hier ist Steinboden: naechste Grasflaeche suchen und hingehen.
+        ground = (call("/scan", block="minecraft:grass_block", radius=32, limit=1).get("pos")
+                  or call("/scan", block="minecraft:dirt", radius=32, limit=1).get("pos") or [None])[0]
+        if not ground:
+            return {"ok": False, "detail": "keine Erde/Grasflaeche in 32 Bloecken"}
+        t_move_to(f"{ground[0]},{ground[1] + 1},{ground[2]}")
+        spots = _find_spots()
+    if not spots:
+        return {"ok": False, "detail": "keine Erde/Grasflaeche in 4 Bloecken"}
+    call("/hotbar", item="minecraft:wooden_hoe")
+    for x, y, z in spots:
+        t_use(x, y, z)
+    tilled = [q for q in spots if call("/block", x=q[0], y=q[1], z=q[2]).get("id") == "minecraft:farmland"]
+    if not tilled:
+        return {"ok": False, "detail": "Ackern hat nicht gewirkt"}
+    call("/hotbar", item="minecraft:wheat_seeds")
+    planted = 0
+    for x, y, z in tilled:
+        t_use(x, y, z)
+        if call("/block", x=x, y=y + 1, z=z).get("id") == "minecraft:wheat":
+            planted += 1
+    return {"ok": planted > 0, "farmland": len(tilled), "planted": planted}
+
 def t_run_plan(plan: str) -> dict:
     """Deterministischen Plan aus plans/*.json ausfuehren (fuer lange Ketten)."""
     import subprocess
@@ -506,6 +627,7 @@ HANDLERS = {
     "collect_drops": t_collect_drops, "flee": t_flee, "build_structure": t_build_structure,
     "dig_tunnel": t_dig_tunnel, "explore": t_explore, "smelt": t_smelt,
     "manage_chest": t_manage_chest, "consume": t_consume, "waypoint": t_waypoint,
+    "make_farm": t_make_farm, "ensure_wood": ensure_wood,
 }
 
 # ------------------------------------------------------------- Tool-Definitionen
@@ -561,6 +683,7 @@ TOOLS = [
     _tool("manage_chest", "Kiste befüllen/leeren.", {"action": {"type": "string"}, "items": {"type": "object"}}, []),
     _tool("consume", "Essen/Trinken.", {"item": {"type": "string"}}, []),
     _tool("waypoint", "Ort speichern/abrufen.", {"action": {"type": "string"}, "name": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["action"]),
+    _tool("make_farm", "Hacke craften, Erde ackern, Samen setzen.", {"plots": {"type": "integer"}}, []),
     _tool("run_plan", "Vorgefertigten deterministischen Plan ausführen (z.B. plans/e1a_flint_iron.json).",
           {"plan": {"type": "string"}}, ["plan"]),
     _tool("deposit", "Items in eine Kiste legen (nächste Kiste oder x/y/z).",
