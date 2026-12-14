@@ -1,6 +1,6 @@
 {
-  "when": "2026-12-14 06:31",
-  "passed": 3,
+  "when": "2026-12-14 10:38",
+  "passed": 4,
   "total": 13,
   "results": [
     {
@@ -8,62 +8,62 @@
       "title": "Zustand und Inventar lesen",
       "ok": true,
       "seconds": 0.0,
-      "detail": "pos=[682.5, 66.0, -485.8] hp=20.0"
+      "detail": "pos=[675.5, 63.9, -478.9] hp=20.0"
     },
     {
       "task": "mine_sand",
       "title": "3 Sand abbauen",
       "ok": true,
-      "seconds": 24.4,
+      "seconds": 16.6,
       "detail": "3/3 Sand ()"
     },
     {
       "task": "mine_wood",
       "title": "2 Holz abbauen",
       "ok": false,
-      "seconds": 1.2,
+      "seconds": 2.9,
       "detail": "0/2 Holz (kein Baum)"
     },
     {
       "task": "craft_planks",
       "title": "Bretter craften",
       "ok": false,
-      "seconds": 0.9,
+      "seconds": 2.2,
       "detail": "Planks 1->1 (fehlt: minecraft:oak_log)"
     },
     {
       "task": "craft_sticks",
       "title": "Stöcke craften",
       "ok": false,
-      "seconds": 0.3,
+      "seconds": 0.7,
       "detail": "Sticks 12->12 (fehlt: planks)"
     },
     {
       "task": "craft_table",
       "title": "Werkbank craften",
       "ok": false,
-      "seconds": 0.3,
-      "detail": "Tisch 1->1 (fehlt: planks)"
+      "seconds": 0.7,
+      "detail": "Tisch 0->0 (fehlt: planks)"
     },
     {
       "task": "torch",
       "title": "2 Fackeln craften",
       "ok": false,
-      "seconds": 0.3,
+      "seconds": 0.7,
       "detail": "Fackeln 0->0 (fehlt: coal)"
     },
     {
       "task": "plant",
       "title": "2 Weizen pflanzen",
       "ok": false,
-      "seconds": 0.5,
-      "detail": "kein Farmland in der Nähe"
+      "seconds": 124.0,
+      "detail": "0 Samen gepflanzt"
     },
     {
       "task": "bread",
       "title": "2 Brot backen",
       "ok": false,
-      "seconds": 1.7,
+      "seconds": 0.8,
       "detail": "Brot 0->0 (kein Tisch verfügbar)"
     },
     {
@@ -78,14 +78,14 @@
       "title": "Zum Haus laufen",
       "ok": false,
       "seconds": 120.1,
-      "detail": "Abstand zum Haus 22.7 (nicht angekommen)"
+      "detail": "Abstand zum Haus 16.8 (nicht angekommen)"
     },
     {
       "task": "build_wall",
       "title": "3x2-Wand bauen",
-      "ok": false,
-      "seconds": 36.3,
-      "detail": "0/8 Blöcke"
+      "ok": true,
+      "seconds": 8.0,
+      "detail": "6/8 Blöcke"
     },
     {
       "task": "tunnel",
