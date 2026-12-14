@@ -3961,6 +3961,12 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **Beweis:** `python3 scripts/bauabnahme.py --box 674 63 -494 680 67 -488 --rcon` → 2 Regeln rot;
       RCON `execute if block 677 64 -488 minecraft:jungle_door` → *Test failed*, `… 67 7 63 -488 minecraft:jungle_planks` → *Test passed*.
       Quelle: Morgenbericht 14.12. 06:05.
+      **ERLEDIGT 14.12. 09:00** — Tür per Mod-API gesetzt (`/hotbar?item=jungle_door` + `/place`, s. Job
+      `aibrain-welt-bau` 08:41–08:53), danach geschlossen (`/use` auf `677/64/-488`, Bot bei `676/64/-487`).
+      RCON: `execute if block 677 64 -488 minecraft:jungle_door` → *Test passed*,
+      `… 677 65 -488 minecraft:jungle_door` → *Test passed*,
+      `… 677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*.
+      Ursache des Ausbaus bleibt unbelegt (Item lag in Slot 11b).
 - [ ] **F-175** (P1, 14.12. 06:08) **Das Beet ist leer und zur Hälfte zertrampelt: auf
       x675…679 / z−481…−477 / y63 sind nur noch **15 von 24** Zellen `farmland`, **8 Zellen
       `grass_block`** (675/−478, 675/−477, 676/−477, 678/−481, 679/−481, 679/−480, 678/−478,
