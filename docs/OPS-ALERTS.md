@@ -113,3 +113,12 @@
 - Offener Fix (Kern-Track, nicht Watchdog): TTL des Halters im Lock speichern und in `acquire` gegen diese prüfen (`stale(entry, entry.get("ttl", DEFAULT_TTL))`) — sonst hebeln alle Jobs mit kurzer TTL die Serialisierung aus.
 - Unverändert: Protokoll `0/4` (Prüfer-Artefakt `MatrixProbe` nicht in `docker/mc-data/whitelist.json` = `['AIBrain','headlessbot','SuperAnii']`), Register **45 offen / 93 erledigt** (43 offen >24 h ohne Beleg, F-005 ohne Datum).
 - Grün: `/`=200, `/api/defaults` `"gameHost":"mc.kai.gg"`, RCON `1 of a max of 10 players online: SuperAnii`, alle AIBrain-Crons `last_status=ok`, HEAD `3a16ab6` (15:34, F-136).
+
+## 2026-12-14 06:32 — Kern-Track läuft wieder (Sand-Job, 34-Blöcke-Pfad), aber Bench fällt 5/13 → 3/13; F-177 trägt den alten Stand
+
+- Bewegung belegt: `curl 127.0.0.1:18799/state` 06:28–06:32 → `pos:[682.54,66.00,-485.81]` → `[690.52,63.00,-509.28]`, `detail:"job minecraft:sand x3"`; `state/motion-2026-12-14.jsonl` `path 1/34 … 34/34` (vorher 05:30–06:01 byte-identisch = 0 Bewegung). `cron_lock.py status` 06:28 `{"track":"core","pid":1443495,"age_s":128}`, 06:32 Lock frei (kein Rest).
+- `docs/bench.json` (`when: 2026-12-14 06:31`) → **3/13** (02:26: 6/13, 04:27: 5/13). Neu rot: `craft_sticks` → `Sticks 12->12 (fehlt: planks)` und `Zum Haus laufen` → `Abstand zum Haus 22.7 (nicht angekommen)`, 120.1 s Timeout. Der Bench lief, während der Sand-Job (06:28:48) denselben Client trieb — Kontention vs. echte Regression ist mit diesen Daten **unbewiesen**.
+- `docs/OFFEN.md` **F-177** (14.12. 06:15) nennt „6/13 (02:26) → 5/13 (04:27)" als letzten Stand → veraltet; 3/13 und der Haus-Lauf-Timeout fehlen im Befund.
+- Register: **78 offen / 95 erledigt** (06:00: 74/95, +F-174…F-177); **74** offene Einträge haben ihre jüngste Quelle vor dem 14.12. (>24 h ohne Beleg), u. a. F-048 (11.12.), F-014, F-009, F-016 (11.12.).
+- Unverändert: `mc_protocol_matrix.py --host mc.kai.gg` → `0/4 Protokolle akzeptiert` (Prüfer-Artefakt); `state/login-code.json` `attempt: 28`, `refresh_token: NEIN`; RCON `There are 1 of a max of 10 players online: SuperAnii`.
+- Grün: `/`=200, `/api/defaults` `"gameHost":"mc.kai.gg"`, alle AIBrain-Cronjobs `last_status=ok`, HEAD `60c793d`.
