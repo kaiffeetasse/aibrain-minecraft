@@ -107,7 +107,7 @@ Beweis; jeder neue Fehler wird ein dauerhafter Test.
 | 4 | craften | Bretter (Stamm -> Planken, richtige Sorte) | 4 | ✅ |
 | 5 | craften | Stöcke | 5 | ✅ |
 | 6 | craften | Werkbank (auch ohne Tisch in der Naehe) | 6 | ✅ |
-| 7 | craften | Fackeln (Kohle selbst finden) | 7 | offen |
+| 7 | craften | Fackeln (Kohle selbst finden) | 7 | ✅ |
 | 8 | farmen | Acker bauen + Samen besorgen + pflanzen | 8 | ✅ |
 | 9 | farmen | Weizen ernten (reif) | – | offen |
 | 10 | craften | 2 Brot backen (ohne Tisch -> Tisch craften) | 9 | offen (Weizen fehlt) |

@@ -418,23 +418,37 @@ def t_craft(item: str, count: int = 1) -> dict:
     if item == "minecraft:oak_planks":
         item = available_planks()
     before = inv().get(item, 0)
-    result = call("/craft", item=item, count=count)
-    if str(result.get("detail", "")).strip() == "fehlt: planks":
-        planks = available_planks()
-        if inv().get("minecraft:" + planks.split(":")[-1].replace("_planks", "_planks"), 0) >= 2 or \
-                inv().get("minecraft:" + planks.split(":")[-1].replace("_planks", "_log"), 0):
-            made = t_craft(planks, 2)
-            if made.get("ok"):
-                result = call("/craft", item=item, count=count)
-    if result.get("detail") == "crafting_table_noetig":
-        if not ensure_table_here():
-            return {"ok": False, "detail": "kein Tisch verfügbar"}
-        # Tisch auch wirklich oeffnen — sonst bleibt der Craft bei "crafting_table_noetig".
-        spot = (call("/scan", block="minecraft:crafting_table", radius=4, limit=1).get("pos") or [None])[0]
-        if spot:
-            t_use(spot[0], spot[1], spot[2])
-            time.sleep(0.8)
+    result: dict = {}
+    table_opens = 0
+    # Fehlende Vorstufen (Tisch, Bretter, Staebe) rekursiv beschaffen und neu versuchen.
+    for _ in range(6):
         result = call("/craft", item=item, count=count)
+        detail = str(result.get("detail", "")).strip()
+        if detail == "crafting_table_noetig":
+            if table_opens >= 3 or not ensure_table_here():
+                return {"ok": False, "detail": "kein Tisch verfügbar", "evidence": result.get("detail", "")}
+            # Der Mod schliesst das Menue nach jedem Fehlversuch — Tisch jedes Mal neu oeffnen.
+            spot = (call("/scan", block="minecraft:crafting_table", radius=4, limit=1).get("pos") or [None])[0]
+            if spot:
+                t_use(spot[0], spot[1], spot[2])
+                time.sleep(0.8)
+            table_opens += 1
+            continue
+        if detail.startswith("fehlt:"):
+            missing = detail.split(":", 1)[1].strip()
+            if missing in ("stick", "sticks"):
+                if item not in ("minecraft:stick",) and t_craft("stick", 1).get("ok"):
+                    continue
+            elif missing == "planks":
+                planks = available_planks()
+                has_source = any(inv().get("minecraft:" + log) for log in LOGS) or inv().get(planks, 0) >= 2
+                # Nicht in Bretter -> Bretter -> Bretter rekursieren (Endlosschleife offline).
+                if item != planks and has_source and t_craft(planks, 2).get("ok"):
+                    continue
+            elif missing == "crafting_table":
+                if ensure_table_here() and call("/scan", block="minecraft:crafting_table", radius=4, limit=1).get("pos"):
+                    continue
+        break
     after = inv().get(item, 0)
     result["evidence"] = f"inventory {item}: {before} -> {after} (Zuwachs {after - before})"
     if result.get("ok") and after - before < count:
@@ -1092,53 +1106,130 @@ def mine_block_wait(x: int, y: int, z: int, timeout: float = 30) -> bool:
     return False
 
 
-def dig_stairs(dx: int, dz: int, steps: int) -> int:
+def dig_stairs(dx: int, dz: int, steps: int, wait_timeout: float = 30) -> int:
     """Treppe: pro Stufe 2 hoch + 1 runter, dann hineingehen."""
     done = 0
     for _ in range(steps):
         here = pos()
         x, y, z = int(here[0]), int(here[1]), int(here[2])
         nx, nz = x + dx, z + dz
-        mine_block_wait(nx, y + 1, nz)
-        mine_block_wait(nx, y, nz)
-        mine_block_wait(nx, y - 1, nz)
+        mine_block_wait(nx, y + 1, nz, timeout=wait_timeout)
+        mine_block_wait(nx, y, nz, timeout=wait_timeout)
+        mine_block_wait(nx, y - 1, nz, timeout=wait_timeout)
         call("/goto", x=nx, y=y - 1, z=nz)
         time.sleep(1.2)
         after = pos()
-        if abs(after[0] - here[0]) < 1.5 and abs(after[2] - here[2]) < 1.5:
-            break  # kommt nicht weiter
+        if abs(after[0] - here[0]) < 0.4 and abs(after[1] - here[1]) < 0.4 and abs(after[2] - here[2]) < 0.4:
+            break  # kommt nicht weiter (eine Stufe ist 1 Block, nie 1.5)
         done += 1
     return done
 
 
-def t_find_coal(count: int = 2) -> dict:
-    """Kohle suchen: sichtbares Erz abbauen, sonst Treppe tiefer, Drops einsammeln."""
-    before = inv().get("minecraft:coal", 0)
-    for round_ in range(6):
-        wanted = before + count
-        for kind in ("minecraft:coal_ore", "minecraft:deepslate_coal_ore"):
-            spots = call("/scan", block=kind, radius=32, limit=6).get("pos") or []
-            for spot in spots:
-                if inv().get("minecraft:coal", 0) >= wanted:
-                    return {"ok": True, "coal": inv().get("minecraft:coal", 0), "round": round_}
-                here = pos()
-                if spot[1] < int(here[1]) - 3:
-                    dig_stairs(1, 0, int(here[1]) - spot[1] - 3)
-                approach(spot[0], spot[1], spot[2], tolerance=3.5, timeout=40)
-                if mine_block_wait(spot[0], spot[1], spot[2]):
-                    time.sleep(1)
-                    for drop in call("/entities", radius=6).get("entities", []):
-                        if drop.get("item") == "minecraft:coal":
-                            approach(drop["pos"][0], drop["pos"][1], drop["pos"][2], tolerance=1.0, timeout=12)
-        if inv().get("minecraft:coal", 0) >= wanted:
-            return {"ok": True, "coal": inv().get("minecraft:coal", 0), "round": round_}
-        # nichts gefunden/erreicht: 5 Stufen tiefer
+def _goto_drop(x: int, y: int, z: int, timeout: float = 5.0) -> bool:
+    """Zielpunkt inkl. Hoehe anlaufen (approach ignoriert y) — fuer Item-Drops."""
+    end = time.time() + timeout
+    while time.time() < end:
         here = pos()
-        if here[1] <= 40:
+        if abs(here[0] - x) <= 1.2 and abs(here[1] - y) <= 1.5 and abs(here[2] - z) <= 1.2:
+            return True
+        call("/goto", x=x, y=y, z=z)
+        time.sleep(1.2)
+    return False
+
+
+def t_find_coal(count: int = 2, timeout: float = 120) -> dict:
+    """Kohle suchen: naechstes Erz anlaufen/Erzstiege graben, abbauen, Drop holen."""
+    before = inv().get("minecraft:coal", 0)
+    wanted = before + count
+    if before >= wanted:
+        return {"ok": True, "coal": before, "before": before, "mined": 0}
+    if not any(k.endswith("_pickaxe") and v for k, v in inv().items()):
+        # Kohle braucht eine Spitzhacke: notfalls Holz holen und eine craften.
+        made = t_craft("wooden_pickaxe", 1)
+        if not any(k.endswith("_pickaxe") and v for k, v in inv().items()):
+            for species in WOOD_BLOCKS:
+                if call("/scan", block=species, radius=32, limit=1).get("pos"):
+                    t_mine(species, 1)
+                    break
+            made = t_craft("wooden_pickaxe", 1)
+        if not any(k.endswith("_pickaxe") and v for k, v in inv().items()):
+            return {"ok": False, "coal": before, "before": before,
+                    "detail": f"keine Spitzhacke: {made.get('detail', '')}"}
+    kinds = ("minecraft:coal_ore", "minecraft:deepslate_coal_ore")
+    tried: set[tuple[int, int, int]] = set()
+    mined = 0
+    last = "kein Erz in Sicht"
+    end = time.time() + timeout
+    # Liegengebliebene Kohle-Drops zuerst einsammeln (z.B. nach Tod oder Abbruch).
+    for drop in (call("/entities", radius=8).get("entities", []) or []):
+        if drop.get("item") == "minecraft:coal":
+            dp = drop.get("pos") or pos()
+            _goto_drop(int(dp[0]), int(dp[1]), int(dp[2]))
+    while time.time() < end and inv().get("minecraft:coal", 0) < wanted:
+        here = pos()
+        cands: list[tuple[int, int, int]] = []
+        for kind in kinds:
+            for s in (call("/scan", block=kind, radius=48, limit=64).get("pos") or []):
+                spot = (int(s[0]), int(s[1]), int(s[2]))
+                if spot not in tried:
+                    cands.append(spot)
+        if not cands:
             break
-        dig_stairs(1, 0, 5)
+        # 3D-Abstand plus Restweg nach der Treppe: Ziele, die nach der Erzstiege
+        # wirklich neben dem Bot liegen, schlagen "direkt unter mir" (dx=dz=0).
+        def _plan(spot: tuple[int, int, int]) -> tuple[float, int, int, int]:
+            x, y, z = spot
+            steps = max(0, min(5, int(here[1]) - y))
+            dx = 1 if x > here[0] + 1 else (-1 if x < here[0] - 1 else 0)
+            dz = 1 if z > here[2] + 1 else (-1 if z < here[2] - 1 else 0)
+            if dx == 0 and dz == 0:
+                return (9999.0, 0, 0, 0)
+            px, pz = here[0] + dx * steps, here[2] + dz * steps
+            remain = ((x - px) ** 2 + (z - pz) ** 2) ** 0.5
+            return (remain * 10 + ((here[1] - y - steps) ** 2) * 2, dx, dz, steps)
+
+        planned = sorted((( _plan(s), s) for s in cands), key=lambda item: item[0][0])
+        progressed = False
+        for (_, dx, dz, steps), (x, y, z) in planned[:8]:
+            if time.time() >= end or inv().get("minecraft:coal", 0) >= wanted:
+                break
+            tried.add((x, y, z))
+            if call("/block", x=x, y=y, z=z).get("id") not in kinds:
+                continue
+            here = pos()
+            # Parameter frisch aus der aktuellen Position rechnen.
+            steps = max(0, min(5, int(here[1]) - y))
+            dx = 1 if x > here[0] + 1 else (-1 if x < here[0] - 1 else 0)
+            dz = 1 if z > here[2] + 1 else (-1 if z < here[2] - 1 else 0)
+            if steps > 0 and (dx or dz):
+                dig_stairs(dx, dz, steps, wait_timeout=5)
+            if not approach(x, y, z, tolerance=1.8, timeout=8) and not in_reach(x, y, z):
+                last = f"nicht erreichbar {x}/{y}/{z}"
+                continue
+            if in_reach(x, y, z) and mine_block_wait(x, y, z, timeout=10):
+                mined += 1
+                time.sleep(0.5)
+                # Drop liegt am Erzblock: gezielt hinlaufen und aufnehmen.
+                _goto_drop(x, y, z)
+                for _ in range(2):
+                    for drop in (call("/entities", radius=5).get("entities", []) or []):
+                        if drop.get("item") == "minecraft:coal":
+                            dp = drop.get("pos") or [x, y, z]
+                            _goto_drop(int(dp[0]), int(dp[1]), int(dp[2]))
+                    if inv().get("minecraft:coal", 0) > before:
+                        break
+                    time.sleep(0.4)
+                progressed = True
+                break
+            last = f"nicht in Reichweite {x}/{y}/{z}"
+        if not progressed:
+            here = pos()
+            if here[1] <= 40:
+                break
+            dx = 1 if cands[0][0] >= here[0] else -1
+            dig_stairs(dx, 0, 2, wait_timeout=5)
     got = inv().get("minecraft:coal", 0)
-    return {"ok": got >= before + count, "coal": got, "before": before}
+    return {"ok": got >= wanted, "coal": got, "before": before, "mined": mined, "detail": last}
 
 
 def t_run_plan(plan: str) -> dict:
