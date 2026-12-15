@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { appendTaskLog, clearRun, killGroup, pidAlive, readRun, writeRun } from "@/lib/agent-run";
+import { appendTaskLog, clearRun, killGroup, markPlanCancelled, pidAlive, readRun, writeRun, clientApi } from "@/lib/agent-run";
 import { appendAudit, shortIp } from "@/lib/audit";
 import { guard } from "@/lib/guard";
 import { clientIp } from "@/lib/ratelimit";
@@ -26,10 +26,14 @@ export async function POST(request: Request) {
 
   if (target === "task") {
     const task = run.task;
-    if (task && typeof task.pid === "number" && pidAlive(task.pid)) {
-      killGroup(task.pid, "SIGTERM");
-      appendTaskLog(["[stop] Aufgabe gestoppt"]);
-      writeRun({ ...run, task: { ...task, status: "done", pid: undefined, finishedAt: Date.now() } });
+    // Der Auftrag sagt dem Client, dass er aufhoeren soll: sonst leert der
+    // Bot noch die Laufrichtung des Jobs, obwohl der Agent-Prozess schon weg ist.
+    await clientApi(run.port, "/stop").catch(() => null);
+    if (task && task.status !== "done" && task.status !== "failed" && task.status !== "cancelled") {
+      if (typeof task.pid === "number" && pidAlive(task.pid)) killGroup(task.pid, "SIGTERM");
+      appendTaskLog(["[stop] Aufgabe abgebrochen"]);
+      markPlanCancelled(task.pid);
+      writeRun({ ...run, task: { ...task, status: "cancelled", finishedAt: Date.now() } });
     }
     // „Stopp" heißt alles anhalten: ohne das würde die Warteschlange (UX-4)
     // in der nächsten Sekunde die nächste Aufgabe starten.

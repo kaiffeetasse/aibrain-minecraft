@@ -18,6 +18,7 @@ import {
   ScrollText,
   Send,
   SlidersHorizontal,
+  Square,
   type LucideIcon,
 } from "lucide-react";
 
@@ -77,6 +78,7 @@ const TASK_STATUS: Record<string, { label: string; tone: "accent" | "warn" | "ok
   queued: { label: "wartet", tone: "warn" },
   done: { label: "erledigt", tone: "ok" },
   failed: { label: "fehlgeschlagen", tone: "danger" },
+  cancelled: { label: "abgebrochen", tone: "warn" },
 };
 
 function Kpi({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
@@ -182,6 +184,30 @@ export function InstanceDashboard({ id }: { id: string }) {
         return;
       }
       router.push("/agents");
+    } catch (err: unknown) {
+      setMessage(err instanceof Error ? err.message : "Netzwerkfehler");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function stopTask() {
+    if (busy) return;
+    setBusy("stop");
+    setMessage(null);
+    try {
+      const response = await fetch("/api/agent/stop", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ target: "task" }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { ok?: boolean; cleared?: number; detail?: string };
+      if (!response.ok || !body.ok) {
+        setMessage(body.detail ?? `HTTP ${response.status}`);
+        return;
+      }
+      setMessage(body.cleared ? `Aufgabe abgebrochen (${body.cleared} wartende verworfen).` : "Aufgabe abgebrochen.");
+      load();
     } catch (err: unknown) {
       setMessage(err instanceof Error ? err.message : "Netzwerkfehler");
     } finally {
@@ -369,7 +395,21 @@ export function InstanceDashboard({ id }: { id: string }) {
                     <p className="mt-1 text-[12.5px] text-muted">Keine Aufgabe — der Agent wartet auf einen Auftrag.</p>
                   )}
                 </div>
-                {taskBadge ? <Badge tone={taskBadge.tone}>{taskBadge.label}</Badge> : null}
+                <div className="flex flex-none items-center gap-2">
+                  {taskBadge ? <Badge tone={taskBadge.tone}>{taskBadge.label}</Badge> : null}
+                  {task && (task.status === "running" || task.status === "queued") ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void stopTask()}
+                      disabled={busy !== null}
+                      data-testid="instance-task-stop"
+                    >
+                      {busy === "stop" ? <Loader2 size={12} className="animate-spin" /> : <Square size={10} strokeWidth={2} />}
+                      Abbrechen
+                    </Button>
+                  ) : null}
+                </div>
               </div>
               {task ? (
                 <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-muted">

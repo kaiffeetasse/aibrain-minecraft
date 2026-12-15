@@ -7,7 +7,7 @@
  * getan. Alles davon steht hier — bewusst ohne RCON.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { enqueue, type QueuedTask, shift } from "./task-queue";
@@ -35,7 +35,7 @@ export type TaskPlan = {
 export type TaskRecord = {
   text: string;
   /** `queued` bis der Client im Spiel ist, dann `running`, am Ende `done`/`failed`. */
-  status: "queued" | "running" | "done" | "failed";
+  status: "queued" | "running" | "done" | "failed" | "cancelled";
   pid?: number;
   startedAt?: number;
   finishedAt?: number;
@@ -133,6 +133,29 @@ export function clearRun(): void {
     writeFileSync(RUN_FILE, "null");
   } catch {
     /* ohne Datei ist auch kein Lauf da */
+  }
+}
+
+/** Markiert den Live-Plan eines abgebrochenen Auftrags als „abgebrochen". */
+export function markPlanCancelled(pid?: number | null): void {
+  if (!pid) return;
+  try {
+    const raw = JSON.parse(readFileSync(PLAN_FILE, "utf8")) as Partial<TaskPlan>;
+    if (raw?.pid !== pid) return;
+    const next: TaskPlan = {
+      ...(raw as TaskPlan),
+      current: "abgebrochen",
+      updatedAt: Date.now(),
+    };
+    const tmp = `${PLAN_FILE}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(next));
+    try {
+      renameSync(tmp, PLAN_FILE);
+    } catch {
+      writeFileSync(PLAN_FILE, JSON.stringify(next));
+    }
+  } catch {
+    /* Plan ist Deko */
   }
 }
 
@@ -295,7 +318,9 @@ export function startTaskProcess(run: ClientRun, text: string): number | null {
   child.stderr?.on("data", take);
   child.on("exit", (code) => {
     const current = readRun();
-    if (!current?.task || current.task.pid !== child.pid) return;
+    // Ein abgebrochener Auftrag bleibt „cancelled" — der Exit darf ihn nicht
+    // nachträglich als fehlgeschlagen überschreiben.
+    if (!current?.task || current.task.pid !== child.pid || current.task.status !== "running") return;
     writeRun({
       ...current,
       task: {

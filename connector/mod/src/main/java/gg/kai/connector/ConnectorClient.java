@@ -657,6 +657,7 @@ public final class ConnectorClient implements ClientModInitializer {
 					path = null;
 					abortDig(client);
 					releaseKeys(client);
+					stopJob("vom Spieler abgebrochen");
 					lastDetail = "stopped";
 				});
 				respond(exchange, "{\"ok\":true}");
