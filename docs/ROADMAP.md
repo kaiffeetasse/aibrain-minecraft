@@ -31,6 +31,12 @@ Er muss das Spiel auch allein durchspielen koennen; das ist eine Faehigkeit, nic
 
 - **Unterbau:** AltoClef (Vanilla-Aufgaben bis zum Drachen, MIT) wird gegen den eigenen
   Client-Mod geprueft. Bis zur Entscheidung keine grossen Umbauten an Client-Mod und Toolbox.
+  Testlauf 1 am 15.12. (AltoClef 0.19, MC 1.21.1, frische Welt, `easy`, `@gamer`, 0 LLM, 1 Lauf):
+  Diamanten nach 24 min, Nether nach 35 min, Lohenruten nach 50 min, 14 Enderaugen nach 53 min,
+  Festung richtig angepeilt. Danach in Lava gestorben, alles verloren; Drache nicht erreicht,
+  nach 72 min und 3 Toden beendet. Schwachpunkt ist das Ueberleben, nicht der Spielablauf:
+  Essen wird vom Schild abgebrochen (Ursache belegt, Patch vorhanden), keine Gegenwehr waehrend
+  er essen will, keine Routine zum Bergen der Sachen nach dem Tod, kein Schutz der Enderaugen.
 - **Skilltree, Balken, Testaufbau:** Entwurf folgt nach diesem Test.
 
 ## Ziel (ZIELBILD der Ausfuehrung)
