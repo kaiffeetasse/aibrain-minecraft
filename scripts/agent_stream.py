@@ -98,7 +98,6 @@ def to_jpeg(data: bytes, quality: int = 68) -> bytes | None:
     file_header_size = header[0]
     width, height = header[4], header[5]
     byte_order = header[7]
-    bits_per_pixel = header[11]
     bytes_per_line = header[12]
     ncolors = header[19]
     if width <= 0 or height <= 0 or width > 8192 or height > 8192:

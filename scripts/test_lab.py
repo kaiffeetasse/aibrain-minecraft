@@ -87,11 +87,9 @@ class WriteProgressTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
         self.runs = root / "runs.jsonl"
-        self.progress = root / "PROGRESS.md"
-        for name, value in (("RUNS", self.runs), ("PROGRESS", self.progress)):
-            patcher = mock.patch.object(lab, name, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(lab, "RUNS", self.runs)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         scenario = {"id": "alpha", "title": "A", "goal": "Ziel A"}
         patcher = mock.patch.object(lab, "SCENARIOS", [scenario])
         patcher.start()
@@ -103,10 +101,9 @@ class WriteProgressTest(unittest.TestCase):
                  checks=[{"name": "x", "ok": False, "detail": "d"}]),
             encoding="utf-8",
         )
-        lab.write_progress()
-        first = self.progress.read_bytes()
-        lab.write_progress()
-        self.assertEqual(first, self.progress.read_bytes())
+        first = lab.progress_text().encode("utf-8")
+        second = lab.progress_text().encode("utf-8")
+        self.assertEqual(first, second)
         self.assertIn(b"Stand: 2026-12-07 20:00", first)
 
     def test_header_uses_newest_record_not_wall_clock(self):
@@ -114,17 +111,21 @@ class WriteProgressTest(unittest.TestCase):
             line(id="alpha", ts="2026-01-02T03:04:05", passed=True, checks=[]),
             encoding="utf-8",
         )
-        lab.write_progress()
-        text = self.progress.read_text(encoding="utf-8")
+        text = lab.progress_text()
         self.assertIn("Stand: 2026-01-02 03:04:05 · 1/1 Szenarien bestanden", text)
 
     def test_empty_history_is_stable(self):
         self.runs.write_text("", encoding="utf-8")
-        lab.write_progress()
-        first = self.progress.read_bytes()
-        lab.write_progress()
-        self.assertEqual(first, self.progress.read_bytes())
+        first = lab.progress_text().encode("utf-8")
+        second = lab.progress_text().encode("utf-8")
+        self.assertEqual(first, second)
         self.assertIn(b"Stand: \xe2\x80\x93 \xc2\xb7 0/1", first)
+
+    def test_status_does_not_recreate_deleted_docs_progress(self):
+        self.runs.write_text("", encoding="utf-8")
+        self.assertFalse((self.runs.parent / "docs" / "PROGRESS.md").exists())
+        lab.write_progress()
+        self.assertFalse((self.runs.parent / "docs" / "PROGRESS.md").exists())
 
 
 class LastSkillResultTest(unittest.TestCase):

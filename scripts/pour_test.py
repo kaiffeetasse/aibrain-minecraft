@@ -20,7 +20,7 @@ Ablauf (`--execute`), jeder Schritt mit RCON-Gegenprobe, Abbruch beim ersten Feh
   6. RCON: `execute if block <rahmen> minecraft:obsidian` **und**
      `execute if block <wasserzelle> minecraft:water[level=0]` → beide nötig, sonst Exit 1
 
-Nur eine Zelle. Die restlichen 13 erst, wenn dieser Lauf grün ist (BAUKASTEN §4).
+Nur eine Zelle. Die restlichen 13 erst, wenn dieser Lauf grün ist (ROADMAP F-176).
 Kein `/give`, kein `/setblock`, kein `/fill`.
 """
 from __future__ import annotations

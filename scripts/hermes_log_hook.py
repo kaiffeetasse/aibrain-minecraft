@@ -19,7 +19,7 @@ Regeln:
   key/token/password/secret befreit
 
 Aktivierung (einmalig, Bestätigung durch den Menschen):
-  hermes hooks test pre_tool_call  --config ...   # siehe docs/OFFEN.md F-019
+  hermes hooks test pre_tool_call  --config ...   # siehe docs/HANDBUCH.md
 """
 from __future__ import annotations
 

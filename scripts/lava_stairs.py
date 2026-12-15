@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Treppe zur Lava-Quelle 650/28/-493 graben (BAUKASTEN §4 / F-006).
+"""Treppe zur Lava-Quelle 650/28/-493 graben (ROADMAP F-006).
 
 Warum: Obsidian entsteht nur an der Lava; der Stollen muss also von der Oberfläche
 bis y30 reichen. 1 Block je Stufe, 2 hoch, Auflage je Stufe vor dem Schnitt per RCON

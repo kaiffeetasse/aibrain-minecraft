@@ -3,7 +3,7 @@
 
 Hintergrund: Der 26.4-Port lag ~10 Stunden neben `main`, am Ende kollidierten
 `BotCommands.java` (Guard-Command aus main vs. neue 26.4-Argument-API) und
-`HANDOVER.md` — ein Konflikt, der bei täglichem Nachziehen nicht entstanden wäre.
+`docs/ROADMAP.md` — ein Konflikt, der bei täglichem Nachziehen nicht entstanden wäre.
 
 Aufrufe:
   python3 scripts/branch_guard.py report              # Tabelle: ahead/behind/Alter

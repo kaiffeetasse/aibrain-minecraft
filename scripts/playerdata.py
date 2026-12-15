@@ -6,7 +6,7 @@ und `/inventory` der Mod ist ohnehin unzuverlaessig. Der Server schreibt das Inv
 beim Verlassen in `world/players/data/<uuid>.dat` (gzip-NBT). Dieses Skript liest die
 Datei und zaehlt Items — es schreibt nichts und braucht keinen laufenden Client.
 
-Beispiel (Datei vorher vom Server holen, siehe docs/LEARNINGS.md):
+Beispiel (Datei vorher vom Server holen, siehe docs/HANDBUCH.md):
     ssh pils 'docker exec aibrain-mc cat /data/world/players/data/<uuid>.dat' > spieler.dat
     python3 scripts/playerdata.py --file spieler.dat
     python3 scripts/playerdata.py --file spieler.dat --slot 0 --json

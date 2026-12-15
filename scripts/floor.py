@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boden im Haus legen — 5x5 Innenflaeche auf y63, nur Mod-API (/place, /block, /state, /goto).
 
-Die Bauordnung (docs/BAUORDNUNG.md) verlangt einen gebauten Boden, nie Gras.
+Die harten Regeln (docs/HANDBUCH.md) verlangen einen gebauten Boden, nie Gras.
 Ein echter Spieler stellt sich ins Haus, setzt Block fuer Block und tritt nicht in
 die eigene Zielzelle. Dieses Skript bestellt die Zellen von der Tuer nach innen,
 weicht aus, wenn der Bot in der Zielzelle steht, und prueft jede Zelle per /block.

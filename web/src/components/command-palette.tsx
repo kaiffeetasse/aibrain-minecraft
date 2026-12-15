@@ -12,7 +12,7 @@ import { filterItems, moveCursor, type PaletteItem } from "@/lib/palette";
  * WEB-7 AC4: one palette for navigation and the two actions an operator needs
  * fastest. Ctrl/Cmd+K opens it, Escape closes, arrows move, Enter runs.
  * Deliberately dependency-free: cmdk would add ~10 kB for behaviour this file
- * already covers in 120 lines (see docs/research/web7-palette-and-charts.md).
+ * already covers in 120 lines (siehe docs/HANDBUCH.md).
  */
 const ITEMS: PaletteItem[] = [
   { id: "/dashboard", label: "Zu Übersicht", hint: "Status, Aufgabe, Verlauf", keywords: ["dashboard", "status", "startseite"], group: "Gehe zu" },

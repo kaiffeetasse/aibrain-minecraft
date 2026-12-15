@@ -29,7 +29,7 @@ class HookEntryTest(unittest.TestCase):
         kind, fields = hermes_log_hook.to_trace_entry({
             "hook_event_name": "post_tool_call",
             "tool_name": "read_file",
-            "tool_input": {"path": "docs/OFFEN.md"},
+            "tool_input": {"path": "docs/ROADMAP.md"},
             "extra": {"result": "ok", "duration_ms": 12},
         })
         self.assertEqual(kind, "tool_call")
@@ -88,7 +88,7 @@ class MainTest(unittest.TestCase):
         payload = json.dumps({
             "hook_event_name": "pre_tool_call",
             "tool_name": "write_file",
-            "tool_input": {"path": "docs/NACHT-LOG.md", "content": "x"},
+            "tool_input": {"path": "docs/HANDBUCH.md", "content": "x"},
         })
         self.assertEqual(hermes_log_hook.main(payload), 0)
         lines = self._lines()

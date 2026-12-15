@@ -33,7 +33,6 @@ from serverlock import ServerBusy, server_lock
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
 RUNS = STATE / "runs.jsonl"
-PROGRESS = ROOT / "docs" / "PROGRESS.md"
 SERVER_DIR = mcenv.server_dir()
 BOT = "AIBrain"
 # Needed already while the scenario list is built: a check may read the log.
@@ -1371,7 +1370,13 @@ def run_scenario(scenario: dict) -> dict:
     return record
 
 
-def write_progress() -> None:
+def progress_text() -> str:
+    """Markdown-Uebersicht aus state/runs.jsonl; wird nur noch ausgegeben.
+
+    F-184/Cleanup: docs/PROGRESS.md wurde am 15.12. geloescht (Doku = ROADMAP +
+    HANDBUCH). Der Stand kommt weiter aus state/runs.jsonl, aber das Skript
+    legt die geloeschte Datei nicht mehr neu an.
+    """
     runs = load_runs()
     status = scenario_status(runs)
     # Count what the table shows: the newest run decides. The any-PASS flag
@@ -1425,8 +1430,11 @@ def write_progress() -> None:
             mark, detail = ("PASS" if record.get("passed") else "FAIL"), ""
         lines.append(f"- {record.get('ts', '?').replace('T', ' ')} · `{record['id']}` · {mark}{detail}"
                      f" · {', '.join(item['name'] + ('✓' if item['ok'] else '✗') for item in record.get('checks', []))}")
-    PROGRESS.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"\nprogress written to {PROGRESS}")
+    return "\n".join(lines) + "\n"
+
+
+def write_progress() -> None:
+    print(progress_text())
 
 
 def main() -> int:
@@ -1448,8 +1456,7 @@ def main() -> int:
         return 0
 
     if args.status:
-        write_progress()
-        print(PROGRESS.read_text(encoding="utf-8")[:1200])
+        print(progress_text()[:1200])
         return 0
 
     scenario = None

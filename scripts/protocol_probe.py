@@ -24,7 +24,7 @@ import struct
 import uuid
 import zlib
 
-# Vanilla protocol numbers (see docs/research/mc-26.4-protocol.md)
+# Vanilla protocol numbers (siehe docs/HANDBUCH.md)
 PROTOCOLS = {
     769: "1.21.4",
     771: "1.21.6",

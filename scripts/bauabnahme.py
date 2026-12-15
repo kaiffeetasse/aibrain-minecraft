@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bauabnahme: prüft ein Gebäude gegen die Bauordnung (docs/BAUORDNUNG.md).
+"""Bauabnahme: prüft ein Gebäude gegen die Regeln (docs/HANDBUCH.md, Harte Regeln).
 
 Warum: „sieht furchtbar aus" ist kein Kriterium, das ein Agent prüfen kann. Jede
 Regel der Bauordnung hat hier einen Test, damit ein Lauf nicht „Haus fertig"
@@ -312,7 +312,7 @@ def check(world: World) -> list[dict]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Bauabnahme gegen docs/BAUORDNUNG.md")
+    parser = argparse.ArgumentParser(description="Bauabnahme gegen die Regeln in docs/HANDBUCH.md")
     parser.add_argument("--box", nargs=6, type=int, metavar=("X1", "Y1", "Z1", "X2", "Y2", "Z2"),
                         required=True, help="Ecken des Gebäudes, jeweils inklusive")
     parser.add_argument("--url", default=DEFAULT_URL, help="Mod-Basis (Default: %(default)s)")

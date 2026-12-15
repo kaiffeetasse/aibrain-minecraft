@@ -4,7 +4,7 @@
 Ein Nether-Portal braucht einen Rahmen aus Obsidian, innen 2 breit x 3 hoch.
 Die Ecken sind optional, also 10 Pflichtzellen (14 mit Ecken). Dieses Skript
 zaehlt genau diese Zellen per `execute if block ... minecraft:obsidian` und
-nennt jede fehlende Zelle mit Koordinate — der Beweis fuer BAUKASTEN §4.
+nennt jede fehlende Zelle mit Koordinate — der Beweis fuer den Portalrahmen (ROADMAP F-176).
 
     python3 scripts/portal_frame.py --origin 653 62 -470 --axis x
     python3 scripts/portal_frame.py --origin 653 62 -470 --axis x --portal --json

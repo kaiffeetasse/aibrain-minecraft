@@ -43,7 +43,7 @@ ALLOWED_ENDPOINTS = {"state", "block", "debug", "goto", "move", "mine", "place",
 # Codes that end the session immediately when the client names the reason (CON-8).
 FINAL_CODES = {"whitelist", "online_mode", "version_mismatch", "port_in_use"}
 
-# Log lines that end a session for good (HANDOVER §3, KNOWN_ISSUES #3, #12, #19).
+# Log lines that end a session for good (docs/HANDBUCH.md, Abschnitt Harte Regeln).
 LOG_PATTERNS: list[tuple[str, str]] = [
     ("you are not white-listed", "whitelist"),
     ("you are not whitelisted", "whitelist"),
