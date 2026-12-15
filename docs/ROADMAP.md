@@ -27,10 +27,10 @@ Er muss das Spiel auch allein durchspielen koennen; das ist eine Faehigkeit, nic
 | 100 % Vanilla | Frische Welt, Auftrag „besiege den Enderdrachen", in einem Run geschafft |
 | Version und Welt | Minecraft-Version frei waehlbar; die Welt auf `mc.kai.gg` darf neu generiert werden |
 
-### Noch offen
+### Stand der Umsetzung
 
-- **Unterbau:** AltoClef (Vanilla-Aufgaben bis zum Drachen, MIT) wird gegen den eigenen
-  Client-Mod geprueft. Bis zur Entscheidung keine grossen Umbauten an Client-Mod und Toolbox.
+- **Unterbau (entschieden 15.12.):** AltoClef wird der Koerper, unser Gehirn plant darueber.
+  Grundlage sind zwei Testlaeufe. Keine grossen Umbauten mehr an Client-Mod und Toolbox.
   Testlauf 1 am 15.12. (AltoClef 0.19, MC 1.21.1, frische Welt, `easy`, `@gamer`, 0 LLM, 1 Lauf):
   Diamanten nach 24 min, Nether nach 35 min, Lohenruten nach 50 min, 14 Enderaugen nach 53 min,
   Festung richtig angepeilt. Danach in Lava gestorben, alles verloren; Drache nicht erreicht,
@@ -44,8 +44,9 @@ Er muss das Spiel auch allein durchspielen koennen; das ist eine Faehigkeit, nic
   40 min war das Essen leer, nach 53 min starb er im Drachenatem. Danach Neustart ohne Sachen und
   Stillstand ab 23:37 (10 min bei 5 Leben, Ursache offen). Schwachpunkt ist jetzt der Drachenkampf.
   Zwei Laeufe in zwei Welten: dass der Ess-Fix den Unterschied macht, ist damit nicht bewiesen.
-- **Skilltree, Balken, Testaufbau:** Entwurf vom 15.12. wartet auf Freigabe:
-  [skilltree-design](superpowers/specs/2026-12-15-skilltree-design.md).
+- **Skilltree, Balken, Testaufbau, Recherche (freigegeben 15.12.):**
+  [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md),
+  [Plan fuer Schritt 1](superpowers/plans/2026-12-15-skilltree-und-recherche.md).
 
 ## Ziel (ZIELBILD der Ausfuehrung)
 

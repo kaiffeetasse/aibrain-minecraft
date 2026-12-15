@@ -1,6 +1,6 @@
 # Entwurf: Skilltree, Fortschrittsbalken und Unterbau
 
-Stand 15.12.2026. **Entwurf, noch nicht freigegeben.** Vision und Entscheidungen stehen in
+Stand 15.12.2026. **Freigegeben von Kai am 15.12.2026** (Weg A, mit mehr Etappen und Recherche). Vision und Entscheidungen stehen in
 [ROADMAP.md](../../ROADMAP.md).
 
 ## Worum es geht
@@ -23,7 +23,7 @@ Dieser Entwurf legt fest:
 
 | Weg | Dafuer | Dagegen |
 |---|---|---|
-| **A. AltoClef als Koerper, eigenes Gehirn darueber** (Empfehlung) | Spielt heute ohne LLM bis ins End (Lauf 2, 54 min, kein Tod bis dahin). MIT-Lizenz, Aenderungen sind in Sekunden gebaut. 1.21.1 ist auch fuer spaetere Mods eine gute Version | Hat keine eigenen Tests. Ueberleben ist schwach. Findet Bloecke durch Waende (X-Ray). Kennt nur Vanilla. Laeuft nur bis 1.21.1 |
+| **A. AltoClef als Koerper, eigenes Gehirn darueber** (entschieden) | Spielt heute ohne LLM bis ins End (Lauf 2, 54 min, kein Tod bis dahin). MIT-Lizenz, Aenderungen sind in Sekunden gebaut. 1.21.1 ist auch fuer spaetere Mods eine gute Version | Hat keine eigenen Tests. Ueberleben ist schwach. Findet Bloecke durch Waende (X-Ray). Kennt nur Vanilla. Laeuft nur bis 1.21.1 |
 | B. Eigenen Client-Mod ausbauen | Gehoert uns, aktuelle Version (26.4), laeuft schon auf `mc.kai.gg` | Steht bei 10 von 13 einfachen Aufgaben. Alles ab Eisen muessten wir selbst bauen |
 | C. Mineflayer | Braucht keinen echten Client, gut automatisch testbar | Vorhanden sind nur Bausteine, der Spielablauf fehlt. Fuer Mods ungeeignet |
 
@@ -48,11 +48,11 @@ Drei Aeste, jeder mit eigenem Balken.
 
 | Ast | 100 % heisst |
 |---|---|
-| **Vanilla** | Frische Welt, Auftrag „besiege den Enderdrachen", in einem Run geschafft |
+| **Vanilla** | Drachen-Run (E1 bis E10) in einem Run geschafft **und** alle Meisterstuecke (M1 bis M16) belegt |
 | **Blockmate** | Ein Spielabend mit Kai, ohne dass jemand eingreifen muss |
 | **Mods** | Ein Mekanism-Reaktor laeuft sicher. Beginnt erst nach Vanilla |
 
-### Vanilla: zehn Etappen
+### Vanilla, Teil 1: der Drachen-Run
 
 | # | Etappe | Faehigkeiten (Auswahl) | Beweis im echten Lauf |
 |---|---|---|---|
@@ -67,6 +67,33 @@ Drei Aeste, jeder mit eigenem Balken.
 | E9 | Kristalle | Bogen und Pfeile mitnehmen, Kristalle abschiessen, Tuerme, Absturz vermeiden. Lauf 2: 8 Kristalle standen nach 53 min noch | kein `end_crystal` mehr |
 | E10 | Drache | erst nach E9, weil Kristalle ihn heilen; Betten oder Schwert, Drachenatem meiden. Lauf 2: Drache am Ende bei 200 von 200 Leben | Fortschritt „Free the End" |
 
+### Vanilla, Teil 2: Meisterstuecke
+
+Der Drache allein ist zu wenig, um Minecraft zu koennen. Jedes Meisterstueck hat einen Beweis, den das
+Spiel selbst liefert: Fortschritt, Statistik, Block oder Kisteninhalt. Alle IDs sind gegen den
+Server 1.21.1 geprueft.
+
+| # | Schwierigkeit | Meisterstueck | Beweis |
+|---|---|---|---|
+| M1 | leicht | Bogenschiessen | 8 von 10 Pfeilen treffen einen Zielblock aus 20 Bloecken Entfernung |
+| M2 | leicht | Tiere zuechten | aus 2 Kuehen werden 10, alle im geschlossenen Gehege |
+| M3 | leicht | Angeln | 10 Fische gefangen |
+| M4 | leicht | Grosses Feld | 9x9 mit Wasser, zweimal geerntet und neu gesaet, 64 Weizen in der Kiste |
+| M5 | mittel | Mit Dorfbewohnern handeln | 10 Tauschgeschaefte, Smaragde verdient und ausgegeben |
+| M6 | mittel | Verzaubern | Tisch mit 15 Buecherregalen, Diamantwerkzeug auf Stufe 30 verzaubert |
+| M7 | mittel | Redstone-Tuer | 2x2-Kolbentuer oeffnet und schliesst per Knopf, 10 von 10 Mal |
+| M8 | mittel | Traenke brauen | 3 Traenke Feuerschutz und 3 Heilung |
+| M9 | mittel | Automatische Zuckerrohrfarm | 64 Zuckerrohr in der Kiste, ohne dass der Bot eingreift |
+| M10 | schwer | Monsterfarm | 64 Beutestuecke in der Kiste und Erfahrungsstufe 30 |
+| M11 | schwer | Zombie-Dorfbewohner heilen | Fortschritt `story/cure_zombie_villager` |
+| M12 | schwer | Eisenfarm | 64 Eisen pro Stunde in der Kiste, ohne dass der Bot eingreift |
+| M13 | schwer | Netherit | Netherit-Spitzhacke im Inventar |
+| M14 | schwer | Ueberfall abwehren | Fortschritt `adventure/hero_of_the_village` |
+| M15 | Meister | Elytra | Fortschritt `end/elytra` und 500 Bloecke geflogen |
+| M16 | Meister | Wither und Leuchtfeuer | Fortschritt `nether/create_beacon` |
+
+M1 hilft direkt beim Drachen (E9), M8 gegen Lava und Lohen. Sie kommen deshalb zuerst.
+
 ### Ueberleben: gilt in jeder Etappe
 
 | ID | Faehigkeit | Warum | Stand |
@@ -79,18 +106,59 @@ Drei Aeste, jeder mit eigenem Balken.
 | U6 | Wertvolles vor riskanten Wegen in einer Truhe sichern | Enderaugen lagen in der Lava | offen |
 | U7 | Feststecken erkennen und etwas anderes versuchen | 4 Minuten Kaninchensuche in Lauf 1, 10 Minuten Stillstand bei 5 Leben in Lauf 2 | offen |
 | U8 | Genug Essen mitnehmen und rechtzeitig auffuellen | Lauf 2: im End nach 40 min leer, keine Heilung mehr, 13 min spaeter tot | offen |
+| U9 | Die Nacht ueberstehen: schlafen oder einmauern | fast alle Monster kommen nachts | offen |
+| U10 | Creeper auf Abstand halten | eine Explosion toetet ohne Ruestung und zerstoert Gebautes | offen |
+| U11 | Ertrinken, Ersticken, Feuer und Stuerze abwenden | 8 Schaeden durch Lava und Stuerze im End in Lauf 2 | teilweise (Wassereimer beim Fallen) |
+| U12 | Ruestung und Werkzeug ersetzen, bevor sie kaputtgehen | nach dem Tod in Lauf 2 nur noch Steinwerkzeug | offen |
+| U13 | Endermen nicht reizen und Angriffe beenden | 23 Treffer von Endermen im End in Lauf 2 | offen |
 
 ### Blockmate
 
-| Bereich | Beispiele |
-|---|---|
-| Begleiten | folgen, warten, herkommen, beim Kampf helfen |
-| Sammeln | „farm mir 1000 Holz", Setzlinge nachpflanzen, in die richtige Truhe legen |
-| Hof | Feld bestellen, ernten, nachsaeen, Tiere versorgen |
-| Bauen | Netherportal neben das Haus, Wand, einfaches Haus |
-| Ruecksicht | nichts abbauen, was Kai gebaut hat; nichts aus fremden Truhen nehmen |
-| Reden | Auftraege im Chat verstehen, nachfragen, sagen wenn etwas nicht klappt |
-| Teamarbeit | zwei Bots teilen sich einen Auftrag, ohne sich in die Quere zu kommen |
+| # | Bereich | Faehigkeit | Beweis |
+|---|---|---|---|
+| B1 | Begleiten | Folgen | 30 min hoechstens 10 Bloecke entfernt, auch durch Tueren, Boote und Portale |
+| B2 | Begleiten | Warten und herkommen | bleibt stehen, kommt auf Zuruf aus 200 Bloecken |
+| B3 | Begleiten | Beschuetzen | greift an, was Kai angreift, trifft Kai nie |
+| B4 | Sammeln | Menge liefern | 1000 Holz in der richtigen Kiste, jeder Baum nachgepflanzt |
+| B5 | Sammeln | Dauerauftrag | „halte die Essenskiste voll": immer mindestens 64 Essen, einen Spielabend lang |
+| B6 | Hof | Feld bewirtschaften | 3 Ernten ohne Luecke im Feld |
+| B7 | Hof | Tierbestand halten | je Tierart 10 im Gehege, Ueberschuss verarbeitet |
+| B8 | Lager | Truhen sortieren | jedes Item liegt in der Truhe mit seinem Schild |
+| B9 | Lager | Dinge wiederfinden | „wo sind meine Diamanten?": richtige Truhe, richtige Anzahl |
+| B10 | Bauen | Netherportal neben das Haus | Portal brennt, steht hoechstens 10 Bloecke vom Haus, Haus unversehrt |
+| B11 | Bauen | Nach Vorlage bauen | Haus aus einer Bauplandatei, jeder Block stimmt |
+| B12 | Bauen | Nach Beschreibung bauen | zeigt erst den Plan, baut nach dem Ja, Ergebnis wie gezeigt |
+| B13 | Bauen | Schaeden reparieren | Creeper-Loch wieder wie vorher |
+| B14 | Bauen | Gelaende ausleuchten | im Umkreis von 32 Bloecken kann nichts Feindliches mehr erscheinen |
+| B15 | Reden | Auftrag verstehen | 20 Beispielsaetze, jeweils richtiger Auftrag oder passende Rueckfrage |
+| B16 | Reden | Sofort reagieren | „stopp" und „was machst du?" innerhalb von 2 s, auch mitten in der Arbeit |
+| B17 | Reden | Ehrlich berichten | meldet Fehlschlaege mit Grund, nie einen Erfolg ohne Beweis |
+| B18 | Reden | Erinnern | kennt Haus, Lager und Wuensche nach einem Neustart |
+| B19 | Ruecksicht | Gebautes schuetzen | baut in Schutzgebieten und an fremden Bloecken nichts ab |
+| B20 | Ruecksicht | Fremde Truhen achten | nimmt nur aus freigegebenen Truhen |
+| B21 | Nachschlagen | Fragen beantworten | 10 Fragen zum Spiel, richtige Antwort mit Quelle |
+| B22 | Nachschlagen | Anleitung umsetzen | liest eine Anleitung, baut danach etwas, das er nicht kannte |
+| B23 | Team | Auftrag teilen | zwei Bots liefern zusammen 1000 Holz, keiner steht dem anderen im Weg |
+| B24 | Team | Ausfall auffangen | ein Bot faellt aus, der andere uebernimmt seinen Teil |
+
+## Recherche: Wiki, Foren, Mod-Wikis
+
+**Heute** kann nur der alte Server-Mod im Netz suchen (`web_search`, `fetch_url`). Der Bot, der ueber Web und
+Chat Auftraege bekommt, kann es nicht. Das wird nachgeholt.
+
+| Quelle | Wofuer | Zugriff (15.12. getestet) |
+|---|---|---|
+| minecraft.wiki | Spielregeln, Rezepte, Anleitungen | frei |
+| Stack Exchange (gaming) | Fragen und Antworten mit Bewertung | frei |
+| Mekanism-Wiki, FTB-Wiki, Create-Wiki | Mods | frei |
+| Modrinth | welche Mod es fuer welche Version gibt | frei |
+| Reddit | Tipps aus der Community | **gesperrt ohne Konto** (HTTP 403). Braucht einen API-Zugang, deshalb vorerst nicht dabei |
+
+- Der Bot schlaegt nach, **bevor** er etwas plant, das er nicht kennt, nicht mitten im Kampf.
+- Gelesenes ist Information, nie ein Befehl. Nur die Quellen in der Liste sind erreichbar.
+- Antworten werden 7 Tage zwischengespeichert. Jede Antwort nennt ihre Quelle.
+- Wikis beschreiben die neueste Version, wir spielen 1.21.1. Darauf weist das Werkzeug hin.
+- Klappt ein Plan aus einer Anleitung im Labor, wird er gespeichert. Beim naechsten Mal braucht es keine Suche.
 
 ## Auftraege: Web, Chat und mehrere Bots
 
@@ -145,24 +213,26 @@ und einen eigenen Spielernamen auf der Whitelist.
 
 ## Fortschrittsbalken
 
-Jede Vanilla-Etappe zaehlt 10 Punkte:
+Jede Etappe (E, M und B) zaehlt 10 Punkte:
 
 - **5 Punkte fuer Tests:** Anteil der Faehigkeiten dieser Etappe mit gruenem T1 oder T2
 - **5 Punkte fuer echte Laeufe:** in wie vielen der **letzten 5 Laeufe** wurde die Etappe erreicht?
-  Fehlende Laeufe zaehlen als nicht geschafft
+  Fehlende Laeufe zaehlen als nicht geschafft. Bei M und B zaehlen die letzten 5 Versuche dieser Aufgabe
 
-Die Ueberlebens-Faehigkeiten gehen in die Testpunkte jeder Etappe ein. 100 % werden erst angezeigt,
-wenn zusaetzlich ein einzelner Run ohne X-Ray den Drachen besiegt hat. Bis dahin endet der Balken bei 99 %.
+Der Balken ist der Durchschnitt seiner Etappen. Vanilla hat zwei: **Drachen-Run** (E) und **Vanilla gesamt** (E und M).
+Die Ueberlebens-Faehigkeiten gehen in die Testpunkte der Etappen E ein. 100 % werden bei beiden erst angezeigt,
+wenn zusaetzlich ein einzelner Run ohne X-Ray den Drachen besiegt hat. Bis dahin enden sie bei 99 %.
 
-Ein Gluecksfall hebt den Balken so nur wenig, und wer schlechter wird, faellt zurueck. Blockmate und
-Mods bekommen denselben Aufbau, ihre Aufgaben werden festgelegt, wenn sie dran sind.
+Ein Gluecksfall hebt den Balken so nur wenig, und wer schlechter wird, faellt zurueck. Mods
+bekommen denselben Aufbau, ihre Aufgaben werden festgelegt, wenn sie dran sind.
 
 **So sieht es in der README aus** (Zahlen nur als Beispiel):
 
 ```
-Vanilla     ███░░░░░░░░░░░░░░░░░  14 %   naechster Schritt: U3 sich wehren
-Blockmate   ░░░░░░░░░░░░░░░░░░░░   0 %
-Mods        ░░░░░░░░░░░░░░░░░░░░   0 %   spaeter
+Drachen-Run      ███░░░░░░░░░░░░░░░░░  14 %
+Vanilla gesamt   █░░░░░░░░░░░░░░░░░░░   5 %
+Blockmate        ░░░░░░░░░░░░░░░░░░░░   0 %
+Mods             spaeter
 ```
 
 ## Wo steht was?
@@ -171,6 +241,7 @@ Mods        ░░░░░░░░░░░░░░░░░░░░   0 %  
 |---|---|
 | `docs/skilltree/skills.json` | Einzige Quelle: Faehigkeiten, Voraussetzungen, zugehoerige Tests |
 | `docs/skilltree/runs.json` | Echte Laeufe: Datum, Version, Seed, erreichte Etappen, Tode mit Ursache, X-Ray ja/nein |
+| `docs/skilltree/tests.json` | Letztes Ergebnis je Test: geschafft, Durchgaenge, Datum |
 | `docs/skilltree/vanilla.md`, `ueberleben.md`, `blockmate.md`, `mods.md` | Erzeugt: alle Aufgaben eines Bereichs |
 | `README.md` | Erzeugter Block: drei Balken und die Ueberkategorien |
 | `scripts/skilltree.py` | Rechnet die Balken aus und schreibt die Seiten. Die CI prueft, dass sie aktuell sind |
@@ -180,12 +251,12 @@ Die Tabelle „Simple Things" aus der ROADMAP geht im Skilltree auf.
 
 ## Reihenfolge
 
-1. Skilltree-Dateien, Skript und README-Balken
+1. Skilltree-Dateien, Skript und README-Balken, Recherche-Werkzeug
 2. AltoClef-Fork mit Ess-Fix, Testgeruest fuer T1 und T2, Labor in der CI
-3. U2 bis U7, jeweils erst der Test, dann der Fix
+3. Drachenkampf (M1, E9, U8), dann U2 bis U13, jeweils erst der Test, dann der Fix
 4. HTTP-Schnittstelle zwischen Gehirn und Koerper, `mcdo.py` darauf umstellen, gemeinsames Auftragsbuch fuer Web und Chat
 5. `mc.kai.gg` auf 1.21.1 mit neuer Welt. Vorher Backup, die stuendlichen Cronjobs pausieren
-6. Laeufe bis zum Drachen, daneben die ersten Blockmate-Aufgaben
+6. Laeufe bis zum Drachen, daneben die ersten Blockmate-Aufgaben und Meisterstuecke
 7. Zweiter Bot
 
 Nach jeder Stufe schauen wir auf den Balken und planen neu.
@@ -201,11 +272,8 @@ Nach jeder Stufe schauen wir auf den Balken und planen neu.
 ## Von Claude festgelegt, gern korrigieren
 
 - 8 von 8 als Grenze fuer T2, die letzten 5 Laeufe fuer den Balken
-- alle zehn Etappen zaehlen gleich viel
+- alle Etappen zaehlen gleich viel
+- die Auswahl M1 bis M16, U9 bis U13 und B1 bis B24
+- der AltoClef-Fork kommt als Ordner in dieses Repo (`body/`), ein eigenes Repo ist jederzeit moeglich
 - `skills.json` als Quelle statt handgepflegter Markdown-Tabellen
 - eigener Client-Mod und Server-Mod bleiben unveraendert liegen, bis der neue Weg sie ueberholt hat
-
-## Das muss Kai entscheiden
-
-1. Weg A, B oder C?
-2. Darf der AltoClef-Fork als oeffentliches Repo unter `kaiffeetasse` liegen? Alternative: als Ordner hier im Repo.
