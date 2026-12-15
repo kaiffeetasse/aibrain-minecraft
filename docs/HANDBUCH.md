@@ -29,6 +29,7 @@ Die "Intelligenz" liegt in Python: `scripts/toolbox.py` (41 Tools), `scripts/mcd
 | Lock | `scripts/cron_lock.py acquire --ttl 2700` / `status` / `release`; busy = exit 3 |
 | Bench | `python3 scripts/bench_tasks.py` (voll, schreibt `docs/BENCH.md`+`bench.json`); `--only N` (Teillauf, aendert Score NICHT) |
 | Tests | `python3 scripts/test_toolbox_w2.py` (6/6), `python3 scripts/test_mcdo.py` (6/6), `make test-tools` |
+| CI (`.github/workflows/build.yml`) | 3 Jobs je Push: `build` (Server-Mod), `connector-mod` (Client-Mod), `python-tools` (= `scripts/check.sh --quick`: ruff + alle `scripts/test_*.py`) |
 | Entscheidungsmodelle | `scripts/decision_gate.py` (OpenRouter `/api/v1/decisions`, `morph/reflex`, Fallback `liquid/d1.3-ultra`) |
 | Web | `aibrain.kai.gg` (Deploy `bash scripts/deploy_web.sh`) |
 
