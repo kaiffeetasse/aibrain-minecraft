@@ -4007,6 +4007,20 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Damit ist §3 im Ist-Zustand **nicht** erfüllt; vor „2 Weizen pflanzen" muss entwässert, mit Erde aufgefüllt,
       geeggt und neu gepflanzt werden (Schritte: `docs/NEXT-TASK.md`).
 
+      **Nachtrag 15.12. 09:44 (Cron-Lauf, nur Mod-API + tp-Rettung): Teil-Erfolg belegt — alle 8
+      Zielzellen auf y63 jetzt `farmland`, Beweis je Zelle `execute if block <x> 63 <z> minecraft:farmland`
+      → *Test passed* (675/-478 stand eine `crafting_table` darauf: `/mine` → `air` *passed*, dann
+      `dirt` gesetzt + geeggt; 675/-477 war `air`, 679/-478 `water`, je `dirt` gesetzt + geeggt).
+      Zusatz-Zelle 675/-481 (ehem. Wasser) ebenfalls `farmland` *passed* ⇒ Beweis „2 Weizen pflanzen"-
+      Zelle: `execute if block 675 64 -481 minecraft:wheat` → *Test passed* (2. Weizen auf 676/-477).
+      Blocker war Bewuchs auf y64 (`vine` auf 679/-481 + 675/-481): erst `/mine` auf y64, dann eggen;
+      `/goto` auf Farmland-Zellen trampelt sie zurück zu `dirt` (6/8 → 4/8 beobachtet) — nur von der
+      Beet-Mitte aus eggen/pflanzen. `wheat_seeds` waren 0 (Inventar + Haustruhe leer bis auf Brot/Weizen):
+      2 Seeds per `/job block=minecraft:short_grass` erarbeitet und beide gepflanzt ⇒ Seeds jetzt 0,
+      Weizen gesamt nur 2/25. Offen bleibt: übrige Beet-Zellen sind weiter `water` (Quelle 677/63/-479
+      nicht geschlossen, kein Dirt/Eimer verfügbar: Dirt 1 nach Füllungen), Saat für die restlichen
+      Zellen fehlt. F-175 bleibt offen (Teil-Erfolg), F-176 Portal unberührt.
+
 - [ ] **F-176** (P1, 14.12. 06:12) **Nether-Portal: Rahmen 1/14 Obsidian, 0 `nether_portal`-Blöcke —
       und der Nachtlauf (13.12. 22:27 → 14.12. 04:27) hat am Portal **nichts** gebaut: die Commits
       sind ausschließlich Werkzeug-/Chat-/Bench-Arbeit (`feat(tools)`, `bench: ERGEBNIS …`).**
