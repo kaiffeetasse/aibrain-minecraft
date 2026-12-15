@@ -159,6 +159,7 @@ hintereinander gruen; kein manueller Admin-TP noetig.
 
 - F-175 Beet (P1): Naechster Welt-Auftrag.
 - F-179 (P1): Bot steht im Wasser (23:48: pos 691.7/62/-505.3, detail "im Wasser fest: Ufer nicht erreichbar") — Ausstieg blockiert Eggen/Pflanzen.
+- 15.12. 23:59 Cron (F-175): Ausstieg aus Wasser bei 691.7/62/-505.3 versucht, Beet-Fuellung NICHT begonnen. Belegt per /block: Dirt-Stufen 690/62/-505 + 690/63/-505 placed, Dirt 692/63/-505 abgebaut (air), Grass-Decke 691/64/-507 abgebaut (air, Drop dirt +1). Danach Bot eingefroren in detail="walking 0.8 blocks to (691.5, 63.0, -506.5)" (pos 691.70/62.20/-505.70 unveraendert ueber >60 s, auch nach /stop+/goto+/move) — naechster Lauf: erst diesen Approach-Stuck loesen (ggf. Mine-Job abbrechen/Client pruefen), dann Beet-Zellen fuellen. Quelle 676/64/-483 bleibt geschlossen (21:57-Beweis), Tuer bleibt zu.
 - F-178 (P0): Ertrinkungstod 04:19, Inventar weg.
 - Danach: F-176 Nether-Portal (641/-54/-493).
 
