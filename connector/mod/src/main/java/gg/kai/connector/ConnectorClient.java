@@ -91,6 +91,10 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static final int RESPAWN_RETRY_TICKS = 40;
 
 	private static Vec3 walkTarget;
+	/** F-184c: Wasser-Rettung nur nach aktivem Auftrag, nicht nach /stop. */
+	private static boolean autoRescue = true;
+	private static int waterEscapeTicks;
+	private static Vec3 waterEscapeTarget;
 	/** Letzte Position je Tick + Ringpuffer der Auffälligkeiten (Teleport-Verdacht). */
 	private static Vec3 lastTickPos;
 	private static final java.util.ArrayDeque<String> motionTrail = new java.util.ArrayDeque<>();
@@ -622,6 +626,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
 				client.execute(() -> {
+					autoRescue = true;
 					if (client.player != null && client.player.isInWater()) {
 						// Erst ans Ufer (Wasser-Rettung), danach gilt wieder /move.
 						lastDetail = "move verworfen: im Wasser";
@@ -642,6 +647,7 @@ public final class ConnectorClient implements ClientModInitializer {
 				lastDetail = "goto " + coords(target);
 				trace("goto", coords(target));
 				client.execute(() -> {
+					autoRescue = true;
 					if (client.player != null && client.player.isInWater()) {
 						// Deterministisch: Wasser hat Vorrang. Der Tick setzt walkTarget auf den
 						// naechsten trockenen Standplatz; ein /goto wuerde das sofort loeschen
@@ -702,6 +708,9 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/stop", exchange -> {
 				Minecraft client = Minecraft.getInstance();
 				client.execute(() -> {
+					autoRescue = false;
+					waterEscapeTicks = 0;
+					waterEscapeTarget = null;
 					walkTarget = null;
 					mineTarget = null;
 					placeTarget = null;
@@ -2918,18 +2927,43 @@ public final class ConnectorClient implements ClientModInitializer {
 				path = null;
 				goal = null;
 			}
-			if (goal == null && path == null && walkTarget == null) {
-				BlockPos dry = Pathfinder.nearestDry(Terrain.of(client.level, player),
-					player.blockPosition(), 8);
-				if (dry != null) {
-					// Geradeaus-Steuerung statt A*: aus dem Wasser heraus findet der
-					// Planer keinen Pfad (Startzelle nicht begehbar), aber ein Schritt
-					// zum Ufer genügt.
-					walkTarget = new Vec3(dry.getX() + 0.5, dry.getY(), dry.getZ() + 0.5);
-					lastDetail = "im Wasser: raus zu " + coords(dry);
+			if (!autoRescue) {
+				// F-184c: Nach /stop darf die Wasser-Rettung nicht sofort wieder
+				// loslaufen (live: /stop im Graben -> Bot lief endlos weiter).
+				releaseKeys(client);
+			} else if (goal == null && path == null && walkTarget == null) {
+				BlockPos feet = player.blockPosition();
+				BlockPos dry = Pathfinder.nearestDry(Terrain.of(client.level, player), feet, 8);
+				// F-184c: Nur ein Ufer anpeilen, das aus dem Wasser erreichbar ist
+				// (hoechstens 1 Block ueber den Fuessen). Vorher lief der Bot in
+				// einem 1x1-Wassergraben mit 2 Block hohen Waenden endlos gegen die
+				// Wand (jobs hingen, /goto verweigerte im Wasser).
+				if (dry != null && dry.getY() <= feet.getY() + 1) {
+					Vec3 target = new Vec3(dry.getX() + 0.5, dry.getY(), dry.getZ() + 0.5);
+					if (waterEscapeTarget == null || waterEscapeTarget.distanceToSqr(target) > 0.01) {
+						waterEscapeTarget = target;
+						waterEscapeTicks = 0;
+					}
+					if (++waterEscapeTicks > 160) {
+						// 8 s ohne Ankunft: ehrlich stehen bleiben statt Dauerlauf.
+						releaseKeys(client);
+						lastDetail = "im Wasser fest: Ufer nicht erreichbar";
+					} else {
+						// Geradeaus-Steuerung statt A*: aus dem Wasser heraus findet der
+						// Planer keinen Pfad (Startzelle nicht begehbar), aber ein Schritt
+						// zum Ufer genügt.
+						walkTarget = target;
+						lastDetail = "im Wasser: raus zu " + coords(dry);
+					}
+				} else {
+					releaseKeys(client);
+					lastDetail = dry == null ? "im Wasser fest: kein Ufer in Reichweite"
+						: "im Wasser fest: Ufer zu hoch (y=" + dry.getY() + ")";
 				}
 			}
-			keyJump.setDown(true);
+			if (autoRescue && walkTarget != null) {
+				keyJump.setDown(true);
+			}
 		}
 
 		// Stuck guard: if the player makes no horizontal progress for five seconds, stop honestly.
