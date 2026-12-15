@@ -89,6 +89,43 @@ Drei Aeste, jeder mit eigenem Balken.
 | Bauen | Netherportal neben das Haus, Wand, einfaches Haus |
 | Ruecksicht | nichts abbauen, was Kai gebaut hat; nichts aus fremden Truhen nehmen |
 | Reden | Auftraege im Chat verstehen, nachfragen, sagen wenn etwas nicht klappt |
+| Teamarbeit | zwei Bots teilen sich einen Auftrag, ohne sich in die Quere zu kommen |
+
+## Auftraege: Web, Chat und mehrere Bots
+
+**Heute** gibt es zwei getrennte Wege, die nichts voneinander wissen:
+
+| Weg | Zerlegt von | Aufgabenliste in der UI |
+|---|---|---|
+| Web (`connector_agent.py`, 24 Schritte) | LLM, 2 bis 6 Punkte | ja, aber das LLM hakt selbst ab. Bis zu 5 Auftraege warten |
+| Minecraft-Chat (`chat_agent.py`, 16 Schritte) | LLM, Schritt fuer Schritt | nein |
+
+**Kuenftig** gibt es ein gemeinsames **Auftragsbuch** im Gehirn. Web und Chat schreiben beide hinein,
+beide sehen denselben Stand.
+
+```
+"Bau mir ein Netherportal neben das Haus"      (Web oder Chat)
+   LLM teilt in Etappen:   Diamantspitzhacke -> 10 Obsidian -> Feuerzeug -> Portal bauen
+   LLM plant die Etappe:   hole 3 Diamanten -> craft diamond_pickaxe
+   Koerper fuehrt aus:     sucht, graebt, isst, wehrt sich               (ohne LLM)
+   Pruefung:               diamond_pickaxe im Inventar? -> Haken in der UI
+```
+
+- Die Liste in der UI zeigt genau diese Etappen und Schritte. Den Haken setzt die Pruefung, nicht das LLM.
+- Scheitert eine Etappe, plant das LLM sie neu. Kommt es nicht weiter, fragt der Bot nach.
+- Im Chat gelten „stopp", „was machst du?" und neue Auftraege sofort. Auftraege geben nur freigegebene Spieler.
+
+**Mehrere Bots** arbeiten aus demselben Auftragsbuch:
+
+- Das LLM teilt einen Auftrag in Teile, die unabhaengig voneinander gehen. Mengen teilt einfacher Code auf
+  (1000 Holz auf 2 Bots: je 500).
+- Ein Bot nimmt sich einen Teil, damit ist der fuer andere gesperrt. Meldet er sich nicht mehr, wird der Teil wieder frei.
+- Jeder Sammelauftrag bekommt ein eigenes Gebiet, damit nicht zwei am selben Baum stehen.
+- Uebergabe laeuft ueber eine gemeinsame Truhe. Wer etwas daraus braucht, reserviert es vorher.
+- Die Bots reden nicht per LLM miteinander. Das Auftragsbuch ist die Absprache, das ist billiger und testbar (T1).
+
+Zuerst kommt ein Bot, der zuverlaessig ist, dann zwei. Jeder Bot braucht einen eigenen Client (heute bis 4 GB RAM)
+und einen eigenen Spielernamen auf der Whitelist.
 
 ## Wann ist eine Faehigkeit geschafft?
 
@@ -145,9 +182,10 @@ Die Tabelle „Simple Things" aus der ROADMAP geht im Skilltree auf.
 1. Skilltree-Dateien, Skript und README-Balken
 2. AltoClef-Fork mit Ess-Fix, Testgeruest fuer T1 und T2, Labor in der CI
 3. U2 bis U7, jeweils erst der Test, dann der Fix
-4. HTTP-Schnittstelle zwischen Gehirn und Koerper, `mcdo.py` darauf umstellen
+4. HTTP-Schnittstelle zwischen Gehirn und Koerper, `mcdo.py` darauf umstellen, gemeinsames Auftragsbuch fuer Web und Chat
 5. `mc.kai.gg` auf 1.21.1 mit neuer Welt. Vorher Backup, die stuendlichen Cronjobs pausieren
 6. Laeufe bis zum Drachen, daneben die ersten Blockmate-Aufgaben
+7. Zweiter Bot
 
 Nach jeder Stufe schauen wir auf den Balken und planen neu.
 
