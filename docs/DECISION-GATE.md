@@ -5,13 +5,23 @@ Stand 15.12.2026. Geprüft: `jev.txt` (TypeSafe-Jev-Vorschlag) gegen unseren Sta
 
 ## 1. Faktencheck (live getestet)
 - **Jev existiert** (TypeSafe AI) und ist über **OpenRouter** `/api/v1/decisions` nutzbar.
-- **Kostenlos-Variante geprüft: nein.** `typesafe/jev-1.14:free` → HTTP 404
-  *„This model is unavailable for free. The paid version is available now - use this slug instead:
-  typesafe/jev-1.14"*. In der Modell-Liste von OpenRouter gibt es **kein** `:free`-Decision-Modell
-  (nur die 13 Chat-`:free`-Modelle). Die Routing-Suffixe `:floor` und `:online` funktionieren,
-  kosten aber genauso 1,2e-5 USD. Praktisch ist Jev trotzdem fast gratis: 0,00003 USD pro
-  Entscheidung (≈ 3 Cent pro 1.000). „Kostenlos" geht nur über freie Chat-Modelle mit
-  `response_format: json_schema` (z. B. `meta/muse-ember-1.1:free`) — deutlich langsamer/launischer.
+- **Korrektur: es gibt sie doch, kostenlos — aber nicht bei TypeSafe.** `typesafe/jev-1.14:free`
+  ist 404 (*unavailable for free*), und der normale Modell-Katalog zeigt nur Chat-Modelle.
+  Die Decisions-Modelle findet man mit **`GET /api/v1/models?output_modalities=decisions`**
+  (50 Einträge, davon 9 mit Preis 0). Live getestet am 15.12.2026, `POST /api/v1/decisions`:
+
+  | Modell | Latenz | noul/choice/score | A hp6+2 Zombies → B hp20 | Urteil |
+  |---|---|---|---|---|
+  | `perplexity/pplx-decider-flash-v1.3:free` | 0,22 s | ja/ja/ja | retreat 0,66→0,22 · danger 1,63→0,28 · Phase 4/4 richtig | **beste Free-Wahl** |
+  | `antdigital/lingdt-decision-fast-1.0:free` | 0,66 s | ja/ja/ja | retreat 0,58→0,09 · danger 1,79→0,00 | gut, langsamer |
+  | `perplexity/pplx-decider-v1.3:free` | 0,24 s | ja/ja/ja | retreat **0,48→0,60** (verkehrt!) · danger 1,30→0,87 | unbrauchbar für Rückzug |
+  | `~perplexity/pplx-decider-flash-latest:free` | 0,22 s | identisch mit flash-v1.3 | Alias, kein eigenes Modell |
+  | `respan/span-01-lite:free` | — | nur noul | HTTP 429 (Tages-Free-Limit erschöpft), State muss Message-Format sein | nicht praktikabel |
+  | `parallel/decisions-fast` | 0,70 s | ja/ja/ja | brauchbar, aber **kostet 0,001 USD/Aufruf** trotz 0/0-Listenpreis | nicht „free" |
+
+  Empfehlung: **`perplexity/pplx-decider-flash-v1.3:free`** als Gate, `antdigital/lingdt-decision-fast-1.0:free`
+  als Fallback. `typesafe/jev-1.14` (0,00003 USD/Aufruf) bleibt die teure Referenz, falls die
+  Free-Limits/Qualität nicht reichen.
 - Modell-ID: **`typesafe/jev-1.14`** (Antwort meldet `typesafe/jev-1.14-20261014`).
   - `typesafe/jev-latest` → *does not exist* (nur in der TypeSafe-Doku, nicht auf OpenRouter).
   - `typesafe/jev-router` steht in der Modell-Liste, ist im Decisions-Endpoint aber
