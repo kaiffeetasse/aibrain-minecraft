@@ -196,10 +196,6 @@ export function InstanceDashboard({ id }: { id: string }) {
       const body = (await response.json().catch(() => ({}))) as {
         ok?: boolean; queued?: boolean; position?: number; detail?: string; error?: string;
       };
-      if (response.status === 401) {
-        setComposerMsg({ tone: "warn", text: "Zum Erteilen eines Auftrags ist der Zugangscode nötig — bitte auf der Startseite eingeben." });
-        return;
-      }
       if (!response.ok || !body.ok) {
         setComposerMsg({ tone: "danger", text: body.detail ?? body.error ?? `HTTP ${response.status}` });
         return;
