@@ -85,6 +85,9 @@ def plan_mark(index: int, status: str) -> None:
 # mitgegeben; der LLM-Agent kann per remember-Tool neue Wuensche ergaenzen.
 MEMORY_FILE = DATA_DIR / "agent-memory.md"
 MEMORY_MAX = 4000
+HISTORY_FILE = DATA_DIR / "agent-history.jsonl"
+HISTORY_RECENT = 5
+HISTORY_CHARS = 1400
 
 
 def memory_text() -> str:
@@ -137,6 +140,73 @@ def forget_tool(text="", **_kw) -> dict:
     if error:
         return {"ok": False, "detail": error}
     return {"ok": True, "removed": len(lines) - len(kept), "memory": updated}
+
+
+def _history_entries() -> list[dict]:
+    try:
+        lines = HISTORY_FILE.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    entries: list[dict] = []
+    for line in lines[-200:]:
+        try:
+            item = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(item, dict) and item.get("task"):
+            entries.append(item)
+    return entries
+
+
+def history_text(task: str = "", limit: int = HISTORY_RECENT) -> str:
+    """Kompakter Verlauf frueherer Aufgaben (kein Rohtranscript).
+
+    F-185: Jede Aufgabe startete bisher ohne Bezug auf fruehere Laeufe; der
+    Agent wiederholte dieselben gescheiterten Wege. Hier kommen die letzten
+    Aufgaben plus thematisch passende aeltere Eintraege als kurze Zeilen mit,
+    gedeckelt auf HISTORY_CHARS.
+    """
+    entries = _history_entries()
+    if not entries:
+        return ""
+    selected = list(entries[-limit:])
+    words = {w.strip(".,:;!?()[]{}'\"").lower() for w in task.split()}
+    words = {w for w in words if len(w) >= 4}
+    if words:
+        for entry in reversed(entries[:-limit][-60:]):
+            blob = (str(entry.get("task", "")) + " " + str(entry.get("detail", ""))).lower()
+            if any(word in blob for word in words):
+                selected.insert(0, entry)
+                if len(selected) >= limit + 2:
+                    break
+    lines: list[str] = []
+    for entry in selected[-limit - 2:]:
+        mark = "OK" if entry.get("ok") else "FAIL"
+        task_text = " ".join(str(entry.get("task", "")).split())[:90]
+        detail = " ".join(str(entry.get("detail", "")).split())[:150]
+        errors = " ".join(str(e) for e in (entry.get("errors") or [])[:2])[:140]
+        line = f"- [{mark}] {task_text} -> {detail or '-'}" + (f" | Fehler: {errors}" if errors else "")
+        lines.append(line.strip())
+    text = "\n".join(lines)
+    return text[-HISTORY_CHARS:]
+
+
+def append_history(task: str, ok: bool, detail: str, tools: list[str] | None = None,
+                   errors: list[str] | None = None) -> None:
+    record = {
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "task": " ".join(str(task).split())[:200],
+        "ok": bool(ok),
+        "detail": " ".join(str(detail).split())[:300],
+        "tools": (tools or [])[-12:],
+        "errors": (errors or [])[:4],
+    }
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with HISTORY_FILE.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
 
 
 def salutation(memory: str) -> str:
@@ -734,6 +804,7 @@ def main() -> int:
     simple = run_simple(args.task)
     if simple is not None:
         ok, detail = simple
+        append_history(args.task, ok, detail, ["run_simple"], [])
         print(f"[agent] final: {detail}", flush=True)
         print(("PASS" if ok else "FAIL") + ": " + detail, flush=True)
         return 0 if ok else 2
@@ -755,10 +826,19 @@ def main() -> int:
         "on your own initiative — don't wait for the player to ask. Keep each note one short line with x,y,z.\n"
         + (memory if memory else "(noch leer)") + "\n"
     )
+    history = history_text(args.task)
+    history_block = (
+        "\nLETZTE AUFGABEN (kompakter Verlauf, kein Beweis — Welt/Inventar immer neu pruefen; "
+        "wiederhole keine gescheiterten Schritte, baue auf dem auf, was geklappt hat):\n"
+        + history + "\n"
+    ) if history else ""
+    used_tools: list[str] = []
+    tool_errors: list[str] = []
+    final_text = ""
     messages = [
         {"role": "system", "content": (
             "You control a real Minecraft player through tools. Work strictly step by step.\n"
-            + memory_block +
+            + memory_block + history_block +
             "FIRST call update_plan with a short German title (<= 60 chars, imperative, e.g. 'Sammle 10 Sand') "
             "and 2-6 concrete subtodos; mark the first one in_progress. Call update_plan again whenever a "
             "subtodo starts (in_progress) or is proven done (done), and keep `current` as one short line "
@@ -803,7 +883,8 @@ def main() -> int:
             ], current="legt los …")
         if not calls:
             plan_set(current="fertig")
-            print(f"[agent] final: {message.get('content')}")
+            final_text = str(message.get("content") or "")
+            print(f"[agent] final: {final_text}")
             break
         if not is_current():
             print("[agent] Lauf wurde ersetzt — beende.", flush=True)
@@ -822,6 +903,10 @@ def main() -> int:
                     result = implementation(**arguments)
                 except Exception as error:  # noqa: BLE001 - report to the model
                     result = {"error": str(error)}
+            used_tools.append(name)
+            if isinstance(result, dict) and (result.get("ok") is False or result.get("error")
+                                             or result.get("refused")):
+                tool_errors.append(f"{name}: {str(result.get('detail') or result.get('error') or 'abgelehnt')[:100]}")
             print(f"[tool] {name} {arguments} -> {json.dumps(result)[:300]}")
             agent_trace.emit("tool_call", name=name, args=arguments, result=result,
                              duration_ms=int((time.time() - tool_started) * 1000))
@@ -835,6 +920,7 @@ def main() -> int:
     plan_set(current="fertig" if ok else f"beendet: {detail}")
     agent_trace.emit("run_end", ok=ok, detail=detail, steps=args.max_steps)
     print(("PASS" if ok else "FAIL") + f": {detail}")
+    append_history(args.task, ok, detail or final_text, used_tools, tool_errors)
     return 0 if ok else 1
 
 
