@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { clientApi, pidAlive, queueTask, readRun, startTaskProcess } from "@/lib/agent-run";
+import { clientApi, pidAlive, queueTask, resolveRun, startTaskProcess } from "@/lib/agent-run";
 import { appendAudit, shortIp } from "@/lib/audit";
 import { guard } from "@/lib/guard";
 import { clientIp } from "@/lib/ratelimit";
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const text = (body.task ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
   if (!text) return noStore({ ok: false, error: "task_required", detail: "Sag mir, was ich tun soll." }, 400);
 
-  const run = readRun();
+  const run = resolveRun();
   if (!run || !pidAlive(run.pid)) {
     return noStore({ ok: false, error: "client_not_running", detail: "Der Client läuft nicht mehr. Bitte neu starten." }, 409);
   }

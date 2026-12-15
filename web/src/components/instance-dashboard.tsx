@@ -13,6 +13,7 @@ import {
   Map as MapIcon,
   MapPin,
   ScrollText,
+  Send,
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { McInventory } from "@/components/mc-inventory";
 import { WorldMap } from "@/components/world-map";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 type Task = {
   text: string;
@@ -101,6 +103,9 @@ export function InstanceDashboard({ id }: { id: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState<TabId>("overview");
+  const [taskText, setTaskText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [composerMsg, setComposerMsg] = useState<{ tone: "ok" | "warn" | "danger"; text: string } | null>(null);
 
   useEffect(() => {
     const readHash = () => {
@@ -173,6 +178,44 @@ export function InstanceDashboard({ id }: { id: string }) {
       setMessage(err instanceof Error ? err.message : "Netzwerkfehler");
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function sendTask(event: React.FormEvent) {
+    event.preventDefault();
+    const text = taskText.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setComposerMsg(null);
+    try {
+      const response = await fetch("/api/agent/task", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ task: text }),
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        ok?: boolean; queued?: boolean; position?: number; detail?: string; error?: string;
+      };
+      if (response.status === 401) {
+        setComposerMsg({ tone: "warn", text: "Zum Erteilen eines Auftrags ist der Zugangscode nötig — bitte auf der Startseite eingeben." });
+        return;
+      }
+      if (!response.ok || !body.ok) {
+        setComposerMsg({ tone: "danger", text: body.detail ?? body.error ?? `HTTP ${response.status}` });
+        return;
+      }
+      setTaskText("");
+      setComposerMsg({
+        tone: "ok",
+        text: body.queued
+          ? `In der Warteschlange (Platz ${body.position ?? "?"}).`
+          : "Auftrag gestartet — erscheint gleich als aktuelle Aufgabe.",
+      });
+      load();
+    } catch (err: unknown) {
+      setComposerMsg({ tone: "danger", text: err instanceof Error ? err.message : "Netzwerkfehler" });
+    } finally {
+      setSending(false);
     }
   }
 
@@ -316,13 +359,52 @@ export function InstanceDashboard({ id }: { id: string }) {
                   <span className="truncate">{state.detail}</span>
                 </p>
               ) : null}
-              <button
-                type="button"
-                onClick={() => selectTab("log")}
-                className="flex w-fit items-center gap-1.5 border-t border-line pt-3 text-[12px] text-accent hover:underline"
-              >
-                <ScrollText size={13} strokeWidth={1.5} aria-hidden /> Log ansehen
-              </button>
+              <form className="mt-3 flex flex-col gap-2 border-t border-line pt-3" onSubmit={(event) => void sendTask(event)}>
+                <label className="eyebrow" htmlFor="instance-task-input">Neuer Auftrag</label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="instance-task-input"
+                    value={taskText}
+                    onChange={(event) => setTaskText(event.target.value)}
+                    placeholder={running ? "z. B. Sammle 4 Holz und craft eine Werkbank" : "Der Agent läuft nicht"}
+                    disabled={!running || sending}
+                    maxLength={500}
+                    autoComplete="off"
+                    data-testid="instance-task-input"
+                  />
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={!running || sending || !taskText.trim()}
+                    data-testid="instance-task-send"
+                  >
+                    {sending ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} strokeWidth={1.5} />}
+                    Senden
+                  </Button>
+                </div>
+                {composerMsg ? (
+                  <p
+                    className={`text-[12px] ${composerMsg.tone === "ok" ? "text-ok" : composerMsg.tone === "warn" ? "text-warn" : "text-danger"}`}
+                    role="status"
+                    data-testid="instance-task-message"
+                  >
+                    {composerMsg.text}
+                  </p>
+                ) : null}
+                {running ? null : (
+                  <p className="text-[12px] text-muted">Der Agent muss laufen, um Aufträge zu empfangen.</p>
+                )}
+              </form>
+              <div className="mt-3 border-t border-line pt-3">
+                <button
+                  type="button"
+                  onClick={() => selectTab("log")}
+                  className="flex w-fit items-center gap-1.5 text-[12px] text-accent hover:underline"
+                >
+                  <ScrollText size={13} strokeWidth={1.5} aria-hidden /> Log ansehen
+                </button>
+              </div>
             </Panel>
 
             <Panel data-testid="instance-inventory">

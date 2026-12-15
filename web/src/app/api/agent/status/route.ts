@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { clientApi, pidAlive, pumpQueue, readRun, readTaskLog } from "@/lib/agent-run";
+import { clientApi, pidAlive, pumpQueue, readRun, readTaskLog, resolveRun } from "@/lib/agent-run";
 import { identityProbe } from "@/lib/auth";
 import { guardRead } from "@/lib/guard";
 
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   if (denied) return denied;
   await connection();
 
-  const run = readRun();
+  const run = resolveRun();
   if (!run) return noStore({ ok: true, running: false });
   if (!pidAlive(run.pid)) {
     return noStore({ ok: true, running: false, exited: true, server: run.server, account: run.account });

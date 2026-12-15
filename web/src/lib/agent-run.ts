@@ -6,7 +6,7 @@
  * lokale Client-API (`/state`, `/connection`), und was hat die letzte Aufgabe
  * getan. Alles davon steht hier — bewusst ohne RCON.
  */
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -62,6 +62,49 @@ export function readRun(): ClientRun | null {
   } catch {
     return null;
   }
+}
+
+const CLIENT_UNIT = "aibrain-client.service";
+
+/** MainPID des systemd-Client-Dienstes (0/fehler, wenn der Dienst nicht läuft). */
+function serviceMainPid(): number | null {
+  try {
+    const out = execFileSync("systemctl", ["show", "-p", "MainPID", "--value", CLIENT_UNIT], {
+      encoding: "utf8",
+      timeout: 1500,
+    }).trim();
+    const pid = Number(out);
+    return Number.isFinite(pid) && pid > 0 ? pid : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lauf-Info mit lebendigem Prozess: Nach einem Neustart von
+ * `aibrain-client.service` (systemd) steht in `client-run.json` noch die alte,
+ * tote PID — Aufgaben über die Weboberfläche scheiterten dann mit
+ * „Der Client läuft nicht mehr". Ist der Dienst aktiv, wird die Datei einmal
+ * mit der echten MainPID aufgefrischt; tote Aufgaben-Reste fliegen dabei raus.
+ */
+export function resolveRun(): ClientRun | null {
+  const run = readRun();
+  if (run && pidAlive(run.pid)) return run;
+  const mainPid = serviceMainPid();
+  if (!mainPid) return run;
+  const taskAlive = Boolean(run?.task && pidAlive(run.task.pid));
+  const healed: ClientRun = {
+    pid: mainPid,
+    server: run?.server ?? "mc.kai.gg",
+    port: run?.port ?? 18799,
+    mode: "service",
+    account: run?.account ?? "SuperAnii",
+    startedAt: run?.startedAt ?? Date.now(),
+    task: taskAlive ? run?.task : null,
+    queue: run?.queue ?? [],
+  };
+  writeRun(healed);
+  return healed;
 }
 
 export function writeRun(run: ClientRun): void {

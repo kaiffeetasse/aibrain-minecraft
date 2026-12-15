@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { currentTask, readRun } from "@/lib/agent-run";
+import { currentTask, resolveRun } from "@/lib/agent-run";
 import { appendAudit, shortIp } from "@/lib/audit";
 import { parseEntryAddress } from "@/lib/entry";
 import { guard, throttle } from "@/lib/guard";
@@ -58,7 +58,7 @@ export async function GET(request: Request) {
   const limited = throttle(request, "read", { route: "/api/instances", action: "instances.read" });
   if (limited) return limited;
   await connection();
-  const run = readRun();
+  const run = resolveRun();
   const task = currentTask(run);
   const live = await clientState();
   const instances = loadInstances().map((instance) => {
