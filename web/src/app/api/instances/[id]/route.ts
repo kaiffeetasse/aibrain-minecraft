@@ -99,6 +99,15 @@ export async function GET(request: Request, { params }: Context) {
     },
     role: info,
     run: run ? { server: run.server, account: run.account, startedAt: run.startedAt, mode: run.mode ?? "spawn" } : null,
+    task: run?.task
+      ? {
+          text: run.task.text,
+          status: run.task.status,
+          startedAt: run.task.startedAt ?? null,
+          finishedAt: run.task.finishedAt ?? null,
+        }
+      : null,
+    queued: run?.queue?.length ?? 0,
     live: running ? { state: live.state ?? null, inventory: live.inventory ?? {} } : null,
   });
 }

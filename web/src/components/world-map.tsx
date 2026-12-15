@@ -87,7 +87,7 @@ function colorFor(id: string | undefined): [number, number, number] {
 
 const SPANS = [32, 64, 96, 128];
 
-export function WorldMap() {
+export function WorldMap({ compact = false }: { compact?: boolean }) {
   const [span, setSpan] = useState(64);
   const [follow, setFollow] = useState(true);
   const [canopy, setCanopy] = useState(false);
@@ -351,7 +351,8 @@ export function WorldMap() {
         <span className="ml-auto font-mono text-[11.5px] text-muted">Stand {updated}</span>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
+      <div className={compact ? "grid gap-4" : "grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]"}>
+        
         <div className="relative overflow-hidden rounded-lg border border-line bg-surface">
           <canvas
             ref={canvas}
@@ -375,6 +376,7 @@ export function WorldMap() {
           ) : null}
         </div>
 
+        {compact ? null : (
         <div className="flex flex-col gap-3">
           <div className="rounded-lg border border-line bg-surface p-3">
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted">Bot</p>
@@ -411,6 +413,7 @@ export function WorldMap() {
             Chunks — blasse Zellen sind noch nicht geladen.
           </p>
         </div>
+        )}
       </div>
     </div>
   );

@@ -122,7 +122,7 @@ function summarise(kind: Kind, raw: string): Omit<Row, "id" | "raw"> {
   return { at, kind, type, badge: type, tone: TONES.move, text: shorten(data, 240) };
 }
 
-export function LogStream() {
+export function LogStream({ compact = false }: { compact?: boolean } = {}) {
   const [rows, setRows] = useState<Row[]>([]);
   const [paused, setPaused] = useState(false);
   const [follow, setFollow] = useState(true);
@@ -240,7 +240,7 @@ export function LogStream() {
         </span>
       </div>
 
-      <div className="max-h-[70vh] overflow-auto rounded-lg border border-line bg-[#0b0d11] p-2 font-mono text-[11.5px] leading-relaxed text-[#d4d8de]">
+      <div className={`${compact ? "max-h-[360px]" : "max-h-[70vh]"} overflow-auto rounded-lg border border-line bg-[#0b0d11] p-2 font-mono text-[11.5px] leading-relaxed text-[#d4d8de]`}>
         {visible.length === 0 ? (
           <p className="px-2 py-6 text-center text-[12px] text-[#7c828c]">
             Noch nichts im Log. Sobald eine Aufgabe läuft oder der Bot sich bewegt, erscheint es hier.
@@ -260,11 +260,13 @@ export function LogStream() {
         <div ref={bottom} />
       </div>
 
+      {compact ? null : (
       <p className="text-[11.5px] text-muted">
         Quellen: <code>state/agent-*.jsonl</code> (LLM und Tools), <code>state/motion-*.jsonl</code> (Positionen),
         <code> state/rcon.jsonl</code> (Befehle) und die Ausgabe des Agenten. Denkwege erscheinen, wenn das Modell
         sie liefert (DeepSeek-Reasoner).
       </p>
+      )}
     </div>
   );
 }

@@ -1,16 +1,16 @@
 export const instant = false;
 
-import { InstanceDetail } from "@/components/instance-detail";
+import { InstanceDashboard } from "@/components/instance-dashboard";
 import { Card, CardBody, CardHead } from "@/components/ui/card";
 
-/** Detailansicht einer Agenten-Instanz: Einstellungen, Live-Zustand, Fähigkeiten. */
+/** Detailansicht einer Agenten-Instanz: Auftrag, Log, Karte, Inventar, Einstellungen. */
 export default async function InstancePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
     <Card>
-      <CardHead title="Instanz" hint="Einstellungen, Live-Zustand und Fähigkeiten dieses Agenten." />
+      <CardHead title="Instanz" hint="Auftrag, Log, Karte und Inventar — live aus dem Client." />
       <CardBody>
-        <InstanceDetail id={decodeURIComponent(id)} />
+        <InstanceDashboard id={decodeURIComponent(id)} />
       </CardBody>
     </Card>
   );
