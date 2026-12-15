@@ -62,7 +62,7 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: install ruff and requests
-        run: pip install ruff requests
+      - name: install ruff and test dependencies
+        run: pip install ruff requests jsonschema
       - name: ruff and unit tests
         run: bash scripts/check.sh --quick
