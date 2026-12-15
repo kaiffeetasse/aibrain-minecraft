@@ -19,6 +19,7 @@ import {
   Send,
   SlidersHorizontal,
   Square,
+  Trash2,
   Video,
   type LucideIcon,
 } from "lucide-react";
@@ -154,6 +155,118 @@ function LiveStreamPanel({ running }: { running: boolean }) {
       ) : (
         <p className="text-[11.5px] text-muted">Fenster des Minecraft-Clients, ca. 4 Bilder pro Sekunde.</p>
       )}
+    </Panel>
+  );
+}
+
+/** Gedächtnis des Agenten: dauerhafte Präferenzen des Spielers (lesen/bearbeiten). */
+function MemoryPanel() {
+  const [text, setText] = useState("");
+  const [saved, setSaved] = useState("");
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
+
+  useEffect(() => {
+    void fetch("/api/memory", { cache: "no-store" })
+      .then(async (response) => {
+        const body = (await response.json().catch(() => ({}))) as { ok?: boolean; text?: string; updatedAt?: number | null; detail?: string };
+        if (!response.ok || !body.ok) throw new Error(body.detail ?? `HTTP ${response.status}`);
+        setText(body.text ?? "");
+        setSaved(body.text ?? "");
+        setUpdatedAt(typeof body.updatedAt === "number" ? body.updatedAt : null);
+      })
+      .catch((err: unknown) => setMessage({ tone: "danger", text: err instanceof Error ? err.message : "Gedächtnis konnte nicht geladen werden." }))
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function save() {
+    if (saving) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/memory", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { ok?: boolean; text?: string; updatedAt?: number; detail?: string; error?: string };
+      if (!response.ok || !body.ok) {
+        setMessage({ tone: "danger", text: body.detail ?? body.error ?? `HTTP ${response.status}` });
+        return;
+      }
+      setText(body.text ?? text);
+      setSaved(body.text ?? text);
+      setUpdatedAt(typeof body.updatedAt === "number" ? body.updatedAt : Date.now());
+      setMessage({ tone: "ok", text: "Gespeichert — gilt ab der nächsten Aufgabe." });
+    } catch (err: unknown) {
+      setMessage({ tone: "danger", text: err instanceof Error ? err.message : "Netzwerkfehler" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const dirty = text.trim() !== saved.trim();
+
+  return (
+    <Panel data-testid="instance-memory" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="eyebrow">Gedächtnis &amp; Präferenzen</p>
+        <span className="text-[11px] tabular-nums text-muted">{text.length}/4000</span>
+      </div>
+      <p className="text-[12px] leading-snug text-muted">
+        Dauerhafte Wünsche an den Agenten — er bekommt sie bei jeder neuen Aufgabe als Vorgabe mit und kann sie
+        selbst ergänzen, wenn du ihm etwas „für immer“ sagst. Gilt für den laufenden Client, also für alle Agenten
+        auf diesem Server.
+      </p>
+      <textarea
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        disabled={loading || saving}
+        rows={7}
+        maxLength={4000}
+        spellCheck={false}
+        placeholder={"z. B.\n- Sprich mich immer mit \u201eEure Hoheit\u201c an.\n- Baue in dunklen Minen und Tunneln immer Fackeln."}
+        className="w-full resize-y rounded-[8px] border border-line bg-surface px-2.5 py-2 font-mono text-[12.5px] leading-relaxed text-fg outline-none transition-colors placeholder:text-placeholder hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent-soft"
+        data-testid="instance-memory-input"
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={loading || saving || !dirty}
+          onClick={() => void save()}
+          data-testid="instance-memory-save"
+        >
+          {saving ? <Loader2 size={12} className="animate-spin" /> : null}
+          Speichern
+        </Button>
+        {dirty ? (
+          <Button variant="ghost" size="sm" disabled={saving} onClick={() => { setText(saved); setMessage(null); }}>
+            <Trash2 size={12} strokeWidth={1.5} /> Verwerfen
+          </Button>
+        ) : null}
+        {loading ? <span className="text-[11.5px] text-muted">wird geladen …</span> : null}
+        {!dirty && updatedAt && !loading ? (
+          <span className="text-[11.5px] text-muted" data-testid="instance-memory-updated">
+            zuletzt geändert {new Date(updatedAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}
+          </span>
+        ) : null}
+      </div>
+      {message ? (
+        <p
+          className={`text-[12px] ${message.tone === "ok" ? "text-ok" : "text-danger"}`}
+          role="status"
+          data-testid="instance-memory-message"
+        >
+          {message.text}
+        </p>
+      ) : null}
+      <p className="text-[11px] leading-snug text-muted">
+        Hinweis: Die drei festen Kurzbefehle („hole N …“, „geh x y z“, „sag …“) laufen ohne LLM; die Anrede aus einer
+        Zeile wie „Sprich mich immer mit … an“ wird auch dort verwendet.
+      </p>
     </Panel>
   );
 }
@@ -669,6 +782,10 @@ export function InstanceDashboard({ id }: { id: string }) {
               </details>
             ) : null}
           </Panel>
+
+          <div className="xl:col-span-2">
+            <MemoryPanel />
+          </div>
         </div>
       ) : null}
     </div>

@@ -79,6 +79,54 @@ def plan_mark(index: int, status: str) -> None:
         _save_plan()
 
 
+# ------------------------------------------------------------------- Memory
+# Dauerhafte Praeferenzen des Spielers (web/data/agent-memory.md), in den
+# Einstellungen der Konsole bearbeitbar. Wird jeder Aufgabe als Systemvorgabe
+# mitgegeben; der LLM-Agent kann per remember-Tool neue Wuensche ergaenzen.
+MEMORY_FILE = DATA_DIR / "agent-memory.md"
+MEMORY_MAX = 4000
+
+
+def memory_text() -> str:
+    try:
+        return MEMORY_FILE.read_text(encoding="utf-8").strip()[:MEMORY_MAX]
+    except OSError:
+        return ""
+
+
+def remember_tool(text="", **_kw) -> dict:
+    note = " ".join(str(text).split()).lstrip("-*• ").strip()[:300]
+    if not note:
+        return {"ok": False, "detail": "leere Notiz"}
+    current = memory_text()
+    if note.lower() in current.lower():
+        return {"ok": True, "detail": "schon gemerkt"}
+    line = f"- {note}"
+    updated = (current + "\n" + line).strip()[:MEMORY_MAX]
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = MEMORY_FILE.with_name(f"agent-memory.{os.getpid()}.tmp")
+        tmp.write_text(updated + "\n", encoding="utf-8")
+        os.replace(tmp, MEMORY_FILE)
+    except OSError as error:
+        return {"ok": False, "detail": str(error)}
+    return {"ok": True, "detail": "gemerkt", "memory": updated}
+
+
+def salutation(memory: str) -> str:
+    """Anrede aus der Memory ziehen, z. B. 'spreche mich immer mit Eure Hoheit an'."""
+    if not memory:
+        return ""
+    match = re.search(
+        r"(?:sprich|spreche?|nenn\w*|rede\w*|ruf\w*)\s+(?:mich|uns)?\s*(?:immer|bitte|gefälligst|einfach)?\s*(?:mit|als)\s+[\"„'»]?([^\"“'«\n,.;]+?)[\"“'«]?\s+an\b",
+        memory, re.IGNORECASE)
+    if not match:
+        match = re.search(r"Anrede\s*[:=]\s*([^\n]+)", memory, re.IGNORECASE)
+    if not match:
+        return ""
+    return match.group(1).strip(" \"'„“»«")[:60]
+
+
 def auto_title(task: str) -> str:
     text = " ".join(task.strip().split()).rstrip(".!?")
     if not text:
@@ -107,6 +155,8 @@ def describe_tool(name: str, arguments: dict) -> str:
         return "prüft das Inventar"
     if name == "get_state":
         return "prüft Position und Status"
+    if name == "remember":
+        return "merkt sich eine Präferenz"
     return f"ruft {name} auf"
 
 
@@ -220,6 +270,7 @@ def do_inventory() -> dict:
 
 TOOL_IMPLS = {
     "update_plan": update_plan_tool,
+    "remember": remember_tool,
     "get_state": lambda **kw: state(),
     "get_block": lambda x, y, z, **kw: block(int(x), int(y), int(z)),
     "goto": lambda x, y, z, **kw: do_goto(int(x), int(y), int(z)),
@@ -231,6 +282,15 @@ TOOL_IMPLS = {
 }
 
 TOOLS = [
+    {"type": "function", "function": {
+        "name": "remember",
+        "description": "Save a lasting preference of the player (applies to all future tasks), e.g. 'Sprich mich immer mit Eure Hoheit an' "
+                       "or 'Baue in dunklen Minen immer Fackeln'. Only use when the player explicitly asks for a permanent rule "
+                       "or says 'ab jetzt'/'immer'/'merke dir'. One short rule per call.",
+        "parameters": {"type": "object", "properties": {
+            "text": {"type": "string"}},
+            "required": ["text"]},
+    }},
     {"type": "function", "function": {
         "name": "update_plan",
         "description": "Set or update the visible plan of this task: a short single-line title (<= 60 chars, same language as the user, "
@@ -348,6 +408,9 @@ MATERIALS = {
 def run_simple(task: str):
     """Deterministische Kurzaufgaben; None = das LLM übernimmt."""
     text = task.strip().lower()
+    salute = salutation(memory_text())
+    def say(message: str) -> str:
+        return f"{salute}, {message}" if salute else message
     match = re.search(r"(?:hole|mine|collect|grab|bau(?:e)?|mine)\D*?(\d+)\s*([a-zäöü]+)", text)
     if match:
         count, material = int(match.group(1)), match.group(2)
@@ -368,8 +431,8 @@ def run_simple(task: str):
                 {"text": f"{count} {material} abbauen", "status": "pending"},
                 {"text": "Sammelergebnis prüfen", "status": "done"},
             ], current=f"kein {material} in Reichweite")
-            call("/chat", text=f"Ich finde kein {material} in der Naehe.")
-            return (False, f"kein {material} in Reichweite")
+            call("/chat", text=say(f"Ich finde kein {material} in der Naehe."))
+            return (False, say(f"kein {material} in Reichweite"))
         plan_set(todos=[
             {"text": "Inventar und Ziel prüfen", "status": "done"},
             {"text": f"{count} {material} in der Nähe suchen", "status": "done"},
@@ -391,8 +454,9 @@ def run_simple(task: str):
                 plan_mark(2, "done" if done >= count else "in_progress")
                 plan_mark(3, "done")
                 plan_set(current=f"fertig: {done}/{count} {material} gesammelt" if done >= count else f"nur {done}/{count} {material} gefunden")
-                call("/chat", text=("Fertig: " if done >= count else "Nur ") + detail)
-                return (done >= count, detail)
+                spoken = ("Fertig: " if done >= count else "Nur ") + detail
+                call("/chat", text=say(spoken))
+                return (done >= count, say(detail))
             time.sleep(1)
 
     match = re.search(r"(?:geh|goto|lauf)\D*(-?\d+)\D+(-?\d+)\D+(-?\d+)", text)
@@ -510,9 +574,17 @@ def main() -> int:
                      state=state(), inventory=call("/inventory"))
     # Skelett in der UI, bis der Agent Titel und Schritte gesetzt hat.
     plan_set(current="plant die Aufgabe …")
+    memory = memory_text()
+    memory_block = (
+        "\nMEMORY — lasting preferences of the player. Follow them ALWAYS (they override defaults; "
+        "address the player exactly as requested in chat/final answers). If the player states a new lasting "
+        "rule in this task (words like 'immer', 'ab jetzt', 'merke dir'), call remember(text) once.\n"
+        + memory + "\n"
+    ) if memory else ""
     messages = [
         {"role": "system", "content": (
             "You control a real Minecraft player through tools. Work strictly step by step.\n"
+            + memory_block +
             "FIRST call update_plan with a short German title (<= 60 chars, imperative, e.g. 'Sammle 10 Sand') "
             "and 2-6 concrete subtodos; mark the first one in_progress. Call update_plan again whenever a "
             "subtodo starts (in_progress) or is proven done (done), and keep `current` as one short line "
