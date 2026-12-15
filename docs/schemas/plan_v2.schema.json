@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aibrain.kai.gg/schemas/plan_v2.json",
+  "title": "AIBrain Plan v2 (DAG aus Tool-Calls, optional Verzweigung/Schleife/Decision)",
+  "description": "Einmal geplanter, deterministisch ausfuehrbarer Plan. Rueckwaertskompatibel zu v1 (plans/f176_portal.json): version fehlt = v1.",
+  "type": "object",
+  "required": ["steps"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 2},
+    "goal": {"type": "string", "description": "Aufgabe im Klartext (nur Doku)"},
+    "vars": {
+      "type": "object",
+      "description": "Benannte Ausdruecke, z. B. {\"home\": [677, 64, -491]}; Referenz $home oder ${inv:minecraft:coal}",
+      "additionalProperties": true
+    },
+    "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}}
+  },
+  "$defs": {
+    "expr": {"type": "string", "description": "Ausdruck/Behauptung, z. B. 'inv minecraft:coal >= 1', 'block x y z == minecraft:farmland', 'state.detail contains arrived'"},
+    "step": {
+      "type": "object",
+      "required": ["action"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "description": "Eindeutige ID innerhalb des Plans (fuer 'after' und Journal)"},
+        "action": {
+          "type": "string",
+          "description": "Tool-Call: Name aus toolbox.HANDLERS oder mcdo-Aktion (job, mine, craft, smelt, script, ...)"
+        },
+        "args": {"type": "object", "additionalProperties": true},
+        "after": {
+          "type": "array", "items": {"type": "string"},
+          "description": "DAG-Kanten: Step-IDs, die vorher fertig sein muessen (leer = Reihenfolge der Liste)"
+        },
+        "pre": {"$ref": "#/$defs/expr", "description": "Vorbedingung; false = Step ueberspringen/eskalieren"},
+        "verify": {"$ref": "#/$defs/expr", "description": "Nachbedingung gegen Weltzustand/Inventar/RCON-Beweis"},
+        "skip_if": {"$ref": "#/$defs/expr", "description": "Wenn wahr: Step nicht ausfuehren (Ziel schon erreicht)"},
+        "when": {"$ref": "#/$defs/expr", "description": "Wenn falsch: Step ueberspringen (deterministische Verzweigung)"},
+        "retries": {"type": "integer", "minimum": 0, "default": 0},
+        "detour": {
+          "type": "array", "items": {"$ref": "#/$defs/step"},
+          "description": "Alternativen, die bei Fehlschlag probiert werden (ohne LLM)"
+        },
+        "repair": {
+          "type": "array", "items": {"$ref": "#/$defs/step"},
+          "description": "Fehlerbehebung vor erneutem Versuch (z. B. Tisch craften, aus Wasser kommen)"
+        },
+        "loop": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "until": {"$ref": "#/$defs/expr"},
+            "while": {"$ref": "#/$defs/expr"},
+            "max": {"type": "integer", "minimum": 1, "default": 10}
+          }
+        },
+        "branch": {
+          "type": "object",
+          "required": ["when", "then"],
+          "additionalProperties": false,
+          "properties": {
+            "when": {"$ref": "#/$defs/expr"},
+            "then": {"type": "array", "items": {"$ref": "#/$defs/step"}},
+            "else": {"type": "array", "items": {"$ref": "#/$defs/step"}}
+          }
+        },
+        "decide": {
+          "type": "object",
+          "description": "Kleine Entscheidung durch System-One-Modell (decision_gate.py), Ergebnis wird Variable $decision",
+          "required": ["question", "options"],
+          "additionalProperties": false,
+          "properties": {
+            "question": {"type": "string"},
+            "options": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 8},
+            "model": {"type": "string", "default": "morph/reflex"},
+            "fallback": {"type": "string", "description": "Deterministische Wahl, wenn Modell ausfaellt"}
+          }
+        },
+        "script": {"type": "string", "description": "Pfad zu einem getesteten Skript (wie v1 'script'-Aktion); Exit-Code = Ergebnis"},
+        "timeout_s": {"type": "number", "minimum": 1, "default": 300}
+      }
+    }
+  }
+}
