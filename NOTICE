@@ -16,5 +16,12 @@ Third-party inspiration and API references:
 - mc_aiplayer (https://github.com/zoyluoblue/mc_aiplayer), MIT License.
   Conceptual inspiration for separating LLM intent from deterministic tasks.
 
+Included source code:
+
+- body/ is a fork of AltoClef (https://github.com/MiranCZ/altoclef, commit
+  1f8e038befeaed44b8a053402c69127866c46a4e), MIT License, Copyright (c) 2020
+  Adris Jautakas. See body/LICENSE. The built jar bundles Baritone
+  (https://github.com/cabaletta/baritone), LGPL-3.0, unmodified.
+
 Minecraft is a trademark of Mojang Synergies AB / Microsoft. This project is
 not affiliated with or endorsed by Mojang or Microsoft.

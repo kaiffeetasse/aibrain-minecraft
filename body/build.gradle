@@ -1,0 +1,41 @@
+// Nur Minecraft 1.21.1. Der Original-Build unterstuetzt mehrere Versionen, braucht dafuer aber
+// einen Preprocessor, den es auf JitPack nicht mehr gibt.
+plugins {
+    id 'fabric-loom' version '1.7.4'
+    id 'java'
+}
+
+version = '1.21.1-0.19-blockmate'
+base { archivesName = 'altoclef' }
+
+repositories {
+    mavenCentral()
+    maven { // Baritone: nur das Jar, ohne Metadaten
+        url = 'https://mirancz.github.io/maven/'
+        artifactUrls('https://mirancz.github.io/maven/cabaletta/baritone-unoptimized/1.21.1')
+    }
+    maven { url = 'https://babbaj.github.io/maven/' } // nether-pathfinder
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.16.2'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.110.0+1.21.1'
+    include(implementation(annotationProcessor('io.github.llamalad7:mixinextras-fabric:0.3.5')))
+    include(modImplementation('cabaletta:baritone-unoptimized-fabric:1.21.1'))
+    include(implementation('com.fasterxml.jackson.core:jackson-core:2.16.0'))
+    include(implementation('com.fasterxml.jackson.core:jackson-annotations:2.16.0'))
+    include(implementation('com.fasterxml.jackson.core:jackson-databind:2.16.0'))
+    implementation 'dev.babbaj:nether-pathfinder:1.5'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version, 'mcVersion': '1.21.1' }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
