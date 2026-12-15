@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-15 14:08",
+  "when": "2026-12-15 16:24",
   "passed": 9,
   "total": 13,
   "results": [
@@ -9,14 +9,14 @@
       "index": 1,
       "ok": true,
       "seconds": 0.0,
-      "detail": "pos=[686.2, 64.0, -497.4] hp=20.0"
+      "detail": "pos=[678.4, 63.9, -478.1] hp=20.0"
     },
     {
       "task": "mine_sand",
       "title": "3 Sand abbauen",
       "index": 2,
       "ok": true,
-      "seconds": 81.2,
+      "seconds": 13.2,
       "detail": "3/3 Sand ()"
     },
     {
@@ -24,55 +24,55 @@
       "title": "2 Holz abbauen",
       "index": 3,
       "ok": true,
-      "seconds": 67.7,
-      "detail": "3/2 Holz (oak_log)"
+      "seconds": 26.6,
+      "detail": "4/2 Holz (oak_log)"
     },
     {
       "task": "craft_planks",
       "title": "Bretter craften",
       "index": 4,
       "ok": true,
-      "seconds": 2.9,
-      "detail": "Planks 0->4 (1x minecraft:jungle_planks (Inventar +4 belegt))"
+      "seconds": 2.3,
+      "detail": "Planks 4->8 (1x minecraft:oak_planks (Inventar +4 belegt))"
     },
     {
       "task": "craft_sticks",
       "title": "Stöcke craften",
       "index": 5,
       "ok": true,
-      "seconds": 1.8,
-      "detail": "Sticks 29->33 (1x minecraft:stick (Inventar +4 belegt))"
+      "seconds": 1.6,
+      "detail": "Sticks 38->42 (1x minecraft:stick (Inventar +4 belegt))"
     },
     {
       "task": "craft_table",
       "title": "Werkbank craften",
       "index": 6,
       "ok": true,
-      "seconds": 4.7,
-      "detail": "Tisch 5->6 (1x minecraft:crafting_table (Inventar +1 belegt))"
+      "seconds": 1.8,
+      "detail": "Tisch 6->7 (1x minecraft:crafting_table (Inventar +1 belegt))"
     },
     {
       "task": "torch",
       "title": "2 Fackeln craften",
       "index": 7,
       "ok": false,
-      "seconds": 0.8,
+      "seconds": 0.6,
       "detail": "Fackeln 12->12 (fehlt: coal)"
     },
     {
       "task": "plant",
       "title": "2 Weizen pflanzen",
       "index": 8,
-      "ok": true,
-      "seconds": 28.0,
-      "detail": "farmland=3 gepflanzt=1 seeds=0 ()"
+      "ok": false,
+      "seconds": 83.5,
+      "detail": "farmland=2 gepflanzt=None seeds=0 (keine Samen: 0 Gras -> 0 Samen)"
     },
     {
       "task": "bread",
       "title": "2 Brot backen",
       "index": 9,
       "ok": false,
-      "seconds": 2.3,
+      "seconds": 9.2,
       "detail": "Brot 0->0 (fehlt: wheat)"
     },
     {
@@ -87,16 +87,16 @@
       "task": "walk_house",
       "title": "Zum Haus laufen",
       "index": 11,
-      "ok": false,
-      "seconds": 300.5,
-      "detail": "Abstand zum Haus 26.5 (nicht angekommen (26 Bloecke))"
+      "ok": true,
+      "seconds": 6.1,
+      "detail": "Abstand zum Haus 3.6 (am Haus)"
     },
     {
       "task": "build_wall",
       "title": "3x2-Wand bauen",
       "index": 12,
       "ok": true,
-      "seconds": 28.0,
+      "seconds": 12.3,
       "detail": "8/8 Blöcke"
     },
     {
