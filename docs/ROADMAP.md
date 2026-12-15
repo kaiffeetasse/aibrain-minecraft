@@ -24,7 +24,7 @@ Er muss das Spiel auch allein durchspielen koennen; das ist eine Faehigkeit, nic
 | Planung | Das LLM plant **pro Etappe neu**. Innerhalb einer Etappe laufen die Schritte deterministisch |
 | Tests | Low-Level-Tools deterministisch testen, moeglichst ohne grosses Client-/Server-Setup |
 | Fortschrittsbalken (README) | Eine Faehigkeit zaehlt ueber **Test + echten Lauf** in einer frischen Welt |
-| 100 % Vanilla | Frische Welt, Auftrag „besiege den Enderdrachen", in einem Run geschafft |
+| 100 % Vanilla | Drachen-Run: frische Welt, Auftrag „besiege den Enderdrachen", in einem Run geschafft. Dazu 16 Meisterstuecke (Handel, Redstone, Farmen, Traenke, ...) |
 | Version und Welt | Minecraft-Version frei waehlbar; die Welt auf `mc.kai.gg` darf neu generiert werden |
 
 ### Stand der Umsetzung
@@ -106,6 +106,9 @@ Beweis; jeder neue Fehler wird ein dauerhafter Test.
 - **Skalierung/Kontingente**
 
 ## Simple Things — Messlatte „100 % einfache Dinge"
+
+> Gilt nur noch fuer den bisherigen Client-Mod. Der Fortschritt steht jetzt im Skilltree: [README](../README.md#fortschritt),
+> [Vanilla](skilltree/vanilla.md), [Ueberleben](skilltree/ueberleben.md), [Blockmate](skilltree/blockmate.md).
 
 | # | Bereich | Aufgabe | Bench | Status |
 |---|---|---|---|---|

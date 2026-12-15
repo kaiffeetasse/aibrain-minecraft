@@ -4,6 +4,28 @@
 takes over chores ("farm the field", "get me 1000 wood") and can beat the game on its own.
 Vanilla first, modded servers later. Details and decisions: [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Fortschritt
+
+<!-- skilltree:start -->
+```
+Drachen-Run     ███░░░░░░░░░░░░░░░░░  16 %
+Vanilla gesamt  █░░░░░░░░░░░░░░░░░░░   6 %
+Blockmate       ░░░░░░░░░░░░░░░░░░░░   0 %
+Mods            später
+```
+
+**Als Nächstes:** M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
+
+| Bereich | Tests grün | Im echten Spiel geschafft |
+|---|---|---|
+| [Vanilla](docs/skilltree/vanilla.md) | 0 von 78 | 8 von 26 |
+| [Überleben](docs/skilltree/ueberleben.md) | 1 von 28 | zählt bei jedem Drachen-Run mit |
+| [Blockmate](docs/skilltree/blockmate.md) | 0 von 49 | 0 von 24 |
+| [Mods](docs/skilltree/mods.md) | später | später |
+<!-- skilltree:end -->
+
+So wird gerechnet: [Skilltree-Entwurf](docs/superpowers/specs/2026-12-15-skilltree-design.md#fortschrittsbalken). Neue Läufe und Tests eintragen, dann `python3 scripts/skilltree.py`.
+
 Server-side Fabric mod that spawns a **real `ServerPlayer`** and lets a language model control it
 through deterministic tools. No screen, no keystrokes, no vision model: the agent reads the world
 through the server API and acts through game methods, one tick at a time.
