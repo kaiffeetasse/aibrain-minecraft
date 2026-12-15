@@ -258,6 +258,65 @@ def test_eat() -> None:
     print("eat: 3/3 OK (isst, kein Essen, ohne Wirkung)")
 
 
+def test_ensure_table_here() -> None:
+    """ensure_table_here darf nie "kein Tisch" liefern: Stamm -> Bretter -> Tisch -> platzieren."""
+    stock = {"minecraft:oak_log": 1}
+    placed = {"done": False}
+
+    def inventory(**kw):
+        return {"items": dict(stock)}
+
+    def craft(item=None, count=1, **kw):
+        item = item or ""
+        if item.endswith("planks"):
+            stock["minecraft:oak_log"] = 0
+            stock["minecraft:oak_planks"] = stock.get("minecraft:oak_planks", 0) + 4 * count
+            return {"ok": True, "detail": "crafted planks"}
+        if item.endswith("crafting_table"):
+            if stock.get("minecraft:oak_planks", 0) < 4:
+                return {"ok": False, "detail": "fehlt: planks"}
+            stock["minecraft:oak_planks"] -= 4
+            stock["minecraft:crafting_table"] = stock.get("minecraft:crafting_table", 0) + 1
+            return {"ok": True, "detail": "crafted table"}
+        return {"ok": False, "detail": "unbekannt"}
+
+    def block(x, y, z):
+        if (x, y, z) == (1, 64, 0):
+            if placed["done"]:
+                return {"id": "minecraft:crafting_table", "passable": False}
+            return {"id": "minecraft:air", "passable": True}
+        if (x, y, z) == (1, 63, 0):
+            return {"id": "minecraft:dirt", "passable": False}
+        return {"id": "minecraft:grass_block", "passable": False}
+
+    def place(x=None, y=None, z=None, item=None, **kw):
+        placed["done"] = True
+        key = item if str(item or "").startswith("minecraft:") else "minecraft:" + str(item)
+        stock[key] = max(0, stock.get(key, 0) - 1)
+        return {"ok": True, "detail": f"placed {x},{y},{z}"}
+
+    routes = {
+        "/scan": {"ok": True, "pos": []},
+        "/inventory": inventory,
+        "/state": {"ok": True, "pos": [0.5, 64.0, 0.5], "health": 20},
+        "/block": block,
+        "/craft": craft,
+        "/hotbar": {"ok": True, "slot": 0},
+        "/place": place,
+        "/goto": {"ok": True},
+        "/use": {"ok": True},
+    }
+    original = patch(Fake(routes))
+    try:
+        ok = toolbox.ensure_table_here()
+        assert ok is True, "Tisch haette gecraftet + platziert werden muessen"
+        assert placed["done"], "Tisch muss neben dem Spieler stehen"
+        assert stock.get("minecraft:crafting_table", 0) == 0, "Tisch-Item muss verbraucht sein"
+    finally:
+        setattr(toolbox, "call", original)
+    print("ensure_table_here: 1/1 OK (Stamm -> Bretter -> Tisch -> platziert)")
+
+
 def test_place_hotbar_retry() -> None:
     attempts = {"n": 0}
 
@@ -302,5 +361,6 @@ if __name__ == "__main__":
     test_ensure_workstation()
     test_eat()
     test_place_hotbar_retry()
-    print("toolbox_w2 offline: 5/5 Tests OK")
+    test_ensure_table_here()
+    print("toolbox_w2 offline: 6/6 Tests OK")
     test_live()

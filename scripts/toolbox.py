@@ -351,25 +351,44 @@ def t_place(x: int, y: int, z: int, item: str | None = None) -> dict:
 
 
 def ensure_table_here() -> bool:
-    """Tisch neben den Spieler stellen (craften, wenn noetig) - kein Laufweg noetig."""
-    here = pos()
+    """Tisch in Reichweite sicherstellen: finden, sonst craften (inkl. Bretter), sonst platzieren.
+
+    "kein Tisch verfuegbar" ist kein gueltiger Fehler: fehlt der Tisch, wird er
+    deterministisch aus Brettern (und die aus Stammen) gecraftet und abgelegt.
+    """
     near = call("/scan", block="minecraft:crafting_table", radius=3, limit=1)
     if near.get("pos"):
         return True
+    # 1) Tisch-Item sicherstellen: fehlt es, Bretter -> Tisch craften
     if not inv().get("minecraft:crafting_table"):
         planks = available_planks()
         if inv().get(planks, 0) < 4:
-            call("/craft", item=planks, count=2)  # 2x Rezept = 8 Bretter
+            # Bretter aus Staemmen craften, bis 4 da sind (available_planks hat schon Sorte gewaehlt)
+            call("/craft", item=planks, count=2)
         made = call("/craft", item="minecraft:crafting_table", count=1)
-        if not made.get("ok"):
+        if not made.get("ok") and str(made.get("detail", "")).strip() == "fehlt: planks":
+            call("/craft", item=planks, count=1)
+            made = call("/craft", item="minecraft:crafting_table", count=1)
+        if not made.get("ok") or not inv().get("minecraft:crafting_table"):
             return False
-    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        spot = (int(here[0]) + dx, int(here[1]), int(here[2]) + dz)
-        if not call("/block", x=spot[0], y=spot[1], z=spot[2]).get("passable"):
+    # 2) Platzieren: freie Zelle mit fester Unterlage in Armlaenge, t_place holt Item in die Hotbar
+    here = pos()
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+        x, y, z = int(here[0]) + dx, int(here[1]), int(here[2]) + dz
+        if not call("/block", x=x, y=y, z=z).get("passable"):
             continue
-        if call("/place", x=spot[0], y=spot[1], z=spot[2], item="minecraft:crafting_table").get("ok"):
-            t_use(spot[0], spot[1], spot[2])
-            return True
+        if call("/block", x=x, y=y - 1, z=z).get("passable"):
+            continue  # keine feste Unterlage
+        res = t_place(x, y, z, "minecraft:crafting_table")
+        if res.get("ok") or res.get("pending"):
+            wait_path_done(timeout=45)
+            if call("/block", x=x, y=y, z=z).get("id") == "minecraft:crafting_table":
+                t_use(x, y, z)
+                return True
+    # 3) Etwas weiter suchen/gehen: vorhandenen Tisch in 12 Bloecken anlaufen
+    far = (call("/scan", block="minecraft:crafting_table", radius=12, limit=1).get("pos") or [None])[0]
+    if far and approach(far[0], far[1], far[2], tolerance=3.0, timeout=30):
+        return True
     return False
 
 
