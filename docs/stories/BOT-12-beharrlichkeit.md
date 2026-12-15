@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–3 Tage) |
 | **Abhängig von** | BOT-5 (weite Ziele), TOK-2 (Skills), CMP-13 (Wissensquelle) |
 | **Quelle** | Projektinhaber 2026-12-08: „bei 'no path … budget exhausted' soll er länger strategischer suchen … der Agent MUSS die Aufgaben erfüllen" |
-| **Status** | **in Arbeit (2026-12-10 18:15)** — Eskalationsleiter Stufe 1–3 + Befreiungsstufe (`digout`) in `Navigator.ladder`, Etappen-Budget für das Graben reserviert; 223 Unit-Tests grün; live auf 26.4 (RCON 25577): Bot in einem 118×118-Becken (6 Blöcke hoher Rand) → `strategies [direct,budget_retry,waypoints,digout]`, 2 Randblöcke gegraben (per RCON als `air` geprüft), `arrived:true` bei 620,90,500. AC1/AC2/AC3/AC5 belegt (AC3 live 2026-12-15, s. u.); AC4 (10 Fichten live) offen. Neu gefunden: auf der schwebenden Spawn-Plattform (600,101,600) kann der Bot gar nicht loslaufen — jede Kante ist ein >3-Block-Fall, `digout` hilft dort nicht (eigener Punkt, s. HANDOVER). |
+| **Status** | **in Arbeit (2026-12-10 18:15)** — Eskalationsleiter Stufe 1–3 + Befreiungsstufe (`digout`) in `Navigator.ladder`, Etappen-Budget für das Graben reserviert; 223 Unit-Tests grün; live auf 26.4 (RCON 25577): Bot in einem 118×118-Becken (6 Blöcke hoher Rand) → `strategies [direct,budget_retry,waypoints,digout]`, 2 Randblöcke gegraben (per RCON als `air` geprüft), `arrived:true` bei 620,90,500. AC1/AC2/AC3/AC5 belegt (AC3 live 2026-12-15, s. u.); AC4-Code umgesetzt + live teilbelegt 2026-12-15 (Wissensstufe + Exaktfilter, s. u.); der LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg` als End-to-End-Beweis bleibt offen. Neu gefunden: auf der schwebenden Spawn-Plattform (600,101,600) kann der Bot gar nicht loslaufen — jede Kante ist ein >3-Block-Fall, `digout` hilft dort nicht (eigener Punkt, s. HANDOVER). |
 
 ## User Story
 
@@ -77,7 +77,22 @@ Zusatzregeln:
       östlich der Mauer unerreichbar, `digout` wirkungslos). Ergebnis: Route mit `detour`, Bein `0,1,12`
       (+12 senkrecht, Seite +1 zuerst), `rest=[goal]`, 0 Grabungen. Lehre in `docs/LEARNINGS.md` (2026-12-15):
       eine finite Mauer beweist nur `direct` (A* läuft ums Ende). **Live-Beleg 2026-12-15 12:11 auf `t264` (RCON 25577):** Arena x940–1220/z820–1180, Bedrock-Boden, 1-Block-Bedrock-Mauer x=1010 (y90–93) bis an beide Perimeterwaende versiegelt (z821–1179), Start 1000,90,1000, Ziel 1200,90,1000 (200 = ausserhalb `MAX_RANGE`): `MoveToTask: leg 1 to 1000, 90, 1012 (13 waypoints, 0 to dig, strategies [direct, budget_retry, waypoints, digout, detour])` — `detour`-Bein +12 senkrecht wie im Unit-Test, Bot-Pos danach per RCON z≈1024 (zweite Seitenschritt-Etappe), Mauer/Boden per RCON `Test passed` intakt. Gegenprobe davor: Mauer mit 9-Zellen-Luecke am Perimeterende → Bot lief ums Ende (`leg 1 to 1024 … 345 waypoints, strategies [direct, budget_retry, waypoints]`, 0 Grabungen) — genau die Lehre von 2026-12-15; erst die bis an die Perimeterwaende gefuehrte Mauer loest `detour` aus.
-- [ ] AC4 **Wissen:** wie unten — offen (LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg`).
+- [~] AC4 **Wissen:** Stufe 4 ist jetzt deterministisch in `GatherWoodTask` verdrahtet (Probe 2026-12-15):
+      (a) Exaktfilter — ein benannter `log_type` gilt jetzt an Scan, `TreeFeller.collect` und Queue (vorher zählte nur das
+      Inventar exakt, gesucht wurde jeder Stamm); (b) Wissensstufe — vor der Waldreise einmalig `GuideStore.search`
+      (Query aus dem Holztyp), Treffer landen als `knowledge.guide_hits` im Ergebnis-JSON; (c) Biomziel aus dem Holztyp
+      (Fichte → `BiomeTags.IS_TAIGA`, `javap`-geprüft auf der 26.4-Jar, Fallback `IS_FOREST`); (d) die Reise plant per
+      `Navigator.findPersistentWalkRoute` (Leiter) statt nur `findPath`, `travel_strategies` im JSON, Ende als `blocked` mit
+      Beleg statt `no_path`/`no_source`. Unit: `GatherWoodLogFilterTest` 3/3, `./gradlew build` + `check.sh --quick` grün.
+      **Live 2026-12-15 auf `t264` (RCON 25577, Jar `ecb76cb7…`):** Phase A Arena 1080,90,1000 (kein Baum in 96):
+      Log `GatherWoodTask knowledge stage: query 'spruce wood forest' -> guide hits [], biome tag is_taiga`, Reiseziel
+      824,90,776, Etappe 1 gelaufen (`WalkTask arrived at 1032, 90, 958`), dann `BLOCKED` mit Beleg (Etappen-Suche `legGoal`
+      findet abseits der flachen Arena keine Standzelle → **F-184**). Guide-Bibliothek kennt keinen Fichten-Fundort
+      (`grep spruce guides/` → nur Erwähnung in `building/shelter.md`) — ehrliche Nullmessung statt erfundener Treffer.
+      Phase B Taiga 568/101/568: 8/10 Fichten gefällt (Status-Polls), zwei Bäume komplett (Stämme per RCON `Test failed`
+      auf `spruce_log` = Luft), danach OOM-Kill des Labors (**F-185**, Inventar verloren). Phase C: 2→7/12 Logs,
+      Playerdata (14:22) enthält `spruce_log` und **keinen** anderen Stamm — Exaktfilter live gehalten. Offen für AC4 `[x]`:
+      ein Durchlauf ohne OOM bis `gained:10` im Ergebnis-JSON, ideal als LLM-Auftrag auf `mc.kai.gg`.
 - [x] AC5 **BLOCKED mit Beleg:** Live 2026-12-10 16:50:05, Felsschlucht bei 568,78,602:
       `{"arrived":false,"blocked":true,"pos":[568,78,602],"goal":[440,101,620],"distance":131.3,
       "strategies":["direct","budget_retry","waypoints","detour"],…}` — kein Freitext-„no path" mehr.
@@ -117,8 +132,9 @@ Retry-Budget hat (`Navigator.walkLimit`). Unit-Beleg: `RouteLadderTest.aWideBasi
 
 Offen bleibt:
 - ~~**AC3 Live-Mauer-Test:**~~ erledigt 2026-12-15 12:11 (Live-Beleg s. AC3 oben).
-- **AC4:** LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg` mit `guide_search`/`scan_blocks` (Stufe 4)
-  — die Wissensstufe ist noch nicht in `MoveToTask` verdrahtet.
+- **AC4:** Wissensstufe steht in `GatherWoodTask` (Guide-Suche + Biomziel + Leiter-Reise, s. o.). Offen: ein
+  OOM-freier Durchlauf bis `gained:10` (F-184 `legGoal`-Säulensuche, F-185 t264-Speicher), danach der LLM-Auftrag
+  „fäll 10 Fichten" auf `mc.kai.gg` als End-to-End-Beweis.
 - **Spawn-Plattform:** `aibrain spawn` setzt den Bot auf eine schwebende 1-Block-Plattform bei
   600,101,600; jede Kante ist ein Fall ins Leere, also verweigert A* jeden Schritt („explored 95 nodes,
   24 blocks to the goal", live 18:11:31). `digout` hilft dort nicht — nötig ist entweder ein

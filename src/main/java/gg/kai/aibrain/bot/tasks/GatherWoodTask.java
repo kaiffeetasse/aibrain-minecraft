@@ -6,6 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
@@ -22,6 +25,7 @@ import gg.kai.aibrain.bot.BotActions;
 import gg.kai.aibrain.bot.BotTask;
 import gg.kai.aibrain.bot.InventoryTools;
 import gg.kai.aibrain.bot.Navigator;
+import gg.kai.aibrain.memory.GuideStore;
 import gg.kai.aibrain.skill.TreeFeller;
 import gg.kai.aibrain.util.BlockScan;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -58,6 +62,15 @@ public final class GatherWoodTask implements BotTask {
 	private final int count;
 	private final int startRadius;
 	private final Predicate<ItemStack> itemFilter;
+	/** Exact log block when the order named one (BOT-12 AC4: "10 spruce"); null = any log. */
+	private final String exactLogId;
+	private final Block exactBlock;
+	/** Guide hits of the knowledge stage (BOT-12 AC4, Stufe 4): what the library knew. */
+	private final List<String> guideHits = new ArrayList<>();
+	/** Ladder strategies the forest travel actually used, in order. */
+	private final java.util.LinkedHashSet<String> travelStrategies = new java.util.LinkedHashSet<>();
+	private boolean knowledgeDone;
+	private String biomeTagUsed = "is_forest";
 	private final Set<BlockPos> tried = new HashSet<>();
 	/** Logs a pillar could not reach either: retried at most once. */
 	private final Set<BlockPos> gaveUp = new HashSet<>();
@@ -108,9 +121,16 @@ public final class GatherWoodTask implements BotTask {
 		this.count = Math.max(1, Math.min(256, count));
 		int wanted = Math.max(8, Math.min(96, radius));
 		this.startRadius = wanted;
-		final net.minecraft.world.item.Item exact = logType == null || logType.isBlank()
-			? null : resolveItem(logType);
+		final String fullId = logType == null || logType.isBlank() ? null
+			: (logType.contains(":") ? logType : "minecraft:" + logType);
+		final net.minecraft.world.item.Item exact = fullId == null ? null : resolveItem(fullId);
 		this.itemFilter = exact == null ? stack -> stack.is(ItemTags.LOGS) : stack -> stack.is(exact);
+		// Inventory counting (above) is not enough: the tree search must honour
+		// the named log too, or "10 spruce" fells the nearest oak (AC4).
+		Block resolved = exact == null ? null : BuiltInRegistries.BLOCK
+			.getOptional(Identifier.parse(fullId)).orElse(null);
+		this.exactBlock = resolved;
+		this.exactLogId = resolved == null ? null : fullId;
 	}
 
 	private static net.minecraft.world.item.Item resolveItem(String id) {
@@ -222,7 +242,7 @@ public final class GatherWoodTask implements BotTask {
 		if (!queue.isEmpty()) {
 			BlockPos next = queue.poll();
 			BlockState state = bot.level().getBlockState(next);
-			if (!state.is(BlockTags.LOGS)) {
+			if (!isWantedLog(state)) {
 				return;
 			}
 			// On our own pillar the drops are collected once at the end: walking
@@ -258,7 +278,8 @@ public final class GatherWoodTask implements BotTask {
 			// nächsten Wald und sucht dort weiter.
 			if (travelGoal == null && !travelTried) {
 				travelTried = true;
-				travelGoal = forestTarget(bot);
+				knowledgeStage(bot);
+				travelGoal = biomeTarget(bot);
 				if (travelGoal != null) {
 					AIBrainMod.LOGGER.info("GatherWoodTask: kein Baum in {} Blöcken, laufe zum Wald bei {}",
 						RADII[RADII.length - 1], travelGoal.toShortString());
@@ -273,24 +294,33 @@ public final class GatherWoodTask implements BotTask {
 				}
 				for (int step : new int[] {96, 64, 32}) {
 					BlockPos leg = legGoal(bot.level(), bot.blockPosition(), travelGoal, step);
-					List<net.minecraft.world.phys.Vec3> path = Navigator.findPath(bot.level(), bot.blockPosition(), leg);
-					if (path != null && path.size() > 1) {
-						child = new WalkTask(path, leg);
+					// BOT-12 ladder, not the plain plan: a forest over a trench or
+					// ridge is a detour job, not a "no path" ending.
+					Navigator.Route route = Navigator.findPersistentWalkRoute(bot.level(), bot,
+							bot.blockPosition(), leg);
+					if (route != null && !route.steps().isEmpty()) {
+						travelStrategies.addAll(route.strategies());
+						child = WalkTask.route(route.steps(), route.leg());
 						childSince = ticks;
 						return;
 					}
 				}
-				stop("no_path", "Wald bei " + travelGoal.toShortString() + " ist nicht erreichbar");
+				stop("blocked", "Wald (" + biomeTagUsed + ") bei " + travelGoal.toShortString()
+						+ " nach Leiter " + travelStrategies + " nicht erreichbar von "
+						+ bot.blockPosition().toShortString() + "; scanned radii " + scannedRadii()
+						+ ", guide hits " + guideHits);
 				return;
 			}
-			stop("no_source", "no natural tree within " + RADII[RADII.length - 1] + " blocks of "
-				+ bot.blockPosition().toShortString());
+			stop("blocked", "no natural tree within " + RADII[RADII.length - 1] + " blocks of "
+				+ bot.blockPosition().toShortString() + "; scanned radii " + scannedRadii()
+					+ ", guide hits " + guideHits + ", biome search (" + biomeTagUsed
+					+ ") found none within 3200 blocks");
 			return;
 		}
 		tried.add(tree);
 		currentTree = tree;
 		treeRetried = false;
-		List<BlockPos> logs = TreeFeller.collect(TreeFeller.of(bot.level()), tree, GatherWoodTask::isLogId);
+		List<BlockPos> logs = TreeFeller.collect(TreeFeller.of(bot.level()), tree, this::isWantedLogId);
 		if (logs.isEmpty()) {
 			currentTree = null;
 			return;
@@ -300,21 +330,83 @@ public final class GatherWoodTask implements BotTask {
 	}
 
 
+	/**
+	 * BOT-12 AC4 Wissensstufe: ask the guide library where this wood lives
+	 * before travelling. The hits are recorded in the result JSON — an honest
+	 * record of what the library knew, even when the biome search below is
+	 * what actually finds the forest.
+	 */
+	private void knowledgeStage(AIBrainPlayer bot) {
+		if (knowledgeDone) {
+			return;
+		}
+		knowledgeDone = true;
+		String wood = exactLogId == null ? "wood"
+				: exactLogId.replace("minecraft:", "").replace("_log", "").replace("_wood", "");
+		String query = wood + " wood forest";
+		try {
+			for (GuideStore.Guide guide : GuideStore.search(query, null, 3)) {
+				guideHits.add(guide.id());
+			}
+		} catch (RuntimeException error) {
+			AIBrainMod.LOGGER.warn("GatherWoodTask guide search failed: {}", error.getMessage());
+		}
+		AIBrainMod.LOGGER.info("GatherWoodTask knowledge stage: query '{}' -> guide hits {}, biome tag {}",
+				query, guideHits, biomeTagNameFor(exactLogId));
+	}
+
+	/** Biome the wanted log grows in; spruce -> taiga, jungle -> jungle, else any forest. */
+	private BlockPos biomeTarget(AIBrainPlayer bot) {
+		biomeTagUsed = biomeTagNameFor(exactLogId);
+		BlockPos found = findBiome(bot, biomeTagFor(exactLogId));
+		if (found == null && !"is_forest".equals(biomeTagUsed)) {
+			found = findBiome(bot, net.minecraft.tags.BiomeTags.IS_FOREST);
+			biomeTagUsed = "is_forest (fallback)";
+		}
+		return found;
+	}
+
 	/** Nächster Wald über den Weltgenerator; null, wenn keiner in 3200 Blöcken liegt. */
-	private static BlockPos forestTarget(AIBrainPlayer bot) {
+	private static BlockPos findBiome(AIBrainPlayer bot, TagKey<Biome> tag) {
 		net.minecraft.server.level.ServerLevel level = bot.level();
 		try {
 			com.mojang.datafixers.util.Pair<BlockPos,
 				net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> found =
 				level.getChunkSource().getGenerator().getBiomeSource().findClosestBiome3d(
 					bot.blockPosition(), 3200, 32, 64,
-					holder -> holder.is(net.minecraft.tags.BiomeTags.IS_FOREST),
+					holder -> holder.is(tag),
 					level.getChunkSource().randomState(), level);
 			return found == null ? null : found.getFirst();
 		} catch (RuntimeException error) {
 			AIBrainMod.LOGGER.warn("GatherWoodTask: Waldsuche fehlgeschlagen: {}", error.getMessage());
 			return null;
 		}
+	}
+
+	static String biomeTagNameFor(String exactLogId) {
+		if (exactLogId != null && exactLogId.contains("spruce")) {
+			return "is_taiga";
+		}
+		if (exactLogId != null && exactLogId.contains("jungle")) {
+			return "is_jungle";
+		}
+		return "is_forest";
+	}
+
+	private static TagKey<Biome> biomeTagFor(String exactLogId) {
+		return switch (biomeTagNameFor(exactLogId)) {
+			case "is_taiga" -> net.minecraft.tags.BiomeTags.IS_TAIGA;
+			case "is_jungle" -> net.minecraft.tags.BiomeTags.IS_JUNGLE;
+			default -> net.minecraft.tags.BiomeTags.IS_FOREST;
+		};
+	}
+
+	private String scannedRadii() {
+		StringBuilder out = new StringBuilder("[");
+		for (int i = 0; i <= radiusIndex && i < RADII.length; i++) {
+			out.append(i == 0 ? "" : ", ").append(RADII[i]);
+		}
+		return out.append(']').toString();
 	}
 
 	/** Zwischenziel höchstens {@code step} Blöcke in Richtung {@code target}, auf festen Boden gesetzt. */
@@ -653,6 +745,19 @@ public final class GatherWoodTask implements BotTask {
 		return id.endsWith("_log") || id.endsWith("_wood") || id.endsWith("_stem") || id.endsWith("_hyphae");
 	}
 
+	/** Pure log-id match: the exact log when one was named, else any log family. */
+	static boolean logIdMatches(String exactLogId, String id) {
+		return exactLogId == null ? isLogId(id) : exactLogId.equals(id);
+	}
+
+	boolean isWantedLogId(String id) {
+		return logIdMatches(exactLogId, id);
+	}
+
+	boolean isWantedLog(BlockState state) {
+		return exactBlock != null ? state.is(exactBlock) : state.is(BlockTags.LOGS);
+	}
+
 	/** One felled tree, as reported in the skill JSON (for the AC8 block probe). */
 	record TreeReport(BlockPos base, int logs, int left) {
 	}
@@ -661,17 +766,17 @@ public final class GatherWoodTask implements BotTask {
 	private BlockPos findTree(AIBrainPlayer bot) {
 		int radius = RADII[radiusIndex];
 		List<BlockPos> logs = BlockScan.find(bot.level(), bot.blockPosition(), radius,
-			state -> state.is(BlockTags.LOGS), 256);
+			this::isWantedLog, 256);
 		List<BlockPos> candidates = new ArrayList<>();
 		TreeFeller.Blocks view = TreeFeller.of(bot.level());
 		for (BlockPos pos : logs) {
 			if (candidates.size() >= CANDIDATES) {
 				break;
 			}
-			if (tried.contains(pos) || bot.level().getBlockState(pos.below()).is(BlockTags.LOGS)) {
+			if (tried.contains(pos) || isWantedLog(bot.level().getBlockState(pos.below()))) {
 				continue;
 			}
-			if (!TreeFeller.isNaturalTree(view, pos, GatherWoodTask::isLogId)) {
+			if (!TreeFeller.isNaturalTree(view, pos, this::isWantedLogId)) {
 				continue;
 			}
 			candidates.add(pos);
@@ -748,6 +853,26 @@ public final class GatherWoodTask implements BotTask {
 			treeJson.add(entry);
 		}
 		json.add("trees", treeJson);
+		json.addProperty("log_type", exactLogId == null ? "any" : exactLogId);
+		JsonObject knowledge = new JsonObject();
+		JsonArray hits = new JsonArray();
+		for (String hit : guideHits) {
+			hits.add(hit);
+		}
+		knowledge.add("guide_hits", hits);
+		JsonArray radii = new JsonArray();
+		for (int i = 0; i <= radiusIndex && i < RADII.length; i++) {
+			radii.add(RADII[i]);
+		}
+		knowledge.add("scanned_radii", radii);
+		knowledge.addProperty("biome_tag", biomeTagUsed);
+		knowledge.addProperty("travel_goal", travelGoal == null ? null : travelGoal.toShortString());
+		json.add("knowledge", knowledge);
+		JsonArray strategiesJson = new JsonArray();
+		for (String strategy : travelStrategies) {
+			strategiesJson.add(strategy);
+		}
+		json.add("travel_strategies", strategiesJson);
 		json.addProperty("interrupts", interruptsAtStart < 0 ? 0
 			: gg.kai.aibrain.bot.TaskManager.interrupts() - interruptsAtStart);
 		json.addProperty("llm_calls", 0);

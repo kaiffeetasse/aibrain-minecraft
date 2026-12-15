@@ -4085,3 +4085,19 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       abwärts, Treppe aufwärts, Brücke). **Live-Beweis:** Client neu gebaut/gestartet, `/goto?x=689&y=63&z=-508`
       → 86-Knoten-Pfad, `setze Bruecke bei 725,62,-516`, Blockprobe `/block?x=725&y=62&z=-516` = `minecraft:dirt`,
       Ende `arrived at BlockPos{x=687, y=63, z=-512}` (Ufer), Bot `onGround:true`, hp 20.
+
+- [ ] **F-184** (P1, 15.12. 14:08, Kern-Track) **`GatherWoodTask`-Waldreise bricht nach der ersten Etappe ab: `legGoal` sucht den Standplatz nur in ±24 Blöcken um die Biom-Y.**
+      Live auf `t264` (RCON 25577, Welt `world-survival`): Bot in der AC3-Arena (1080,90,1000), Auftrag
+      `gather_wood {count:10, log_type:"minecraft:spruce_log"}` → Wissensstufe (`guide hits []`, `biome_tag is_taiga`,
+      Ziel 824,90,776), Etappe 1 per Leiter gelaufen (`WalkTask arrived at 1032, 90, 958`), dann `BLOCKED` mit Beleg
+      (`scanned radii [32, 64, 96]`, Strategien `[direct]`) — `legGoal` fand ab 1032/958 für 96/64/32 keine Standzelle,
+      weil das natürliche Gelände außerhalb der Arena nicht auf die Biom-Y (90) ±24 passt bzw. die Zelle im Blätterdach liegt.
+      **Auftrag:** `legGoal` auf eine echte Säulen-Suche umstellen (höchster fester Block in der Zielsäule mit zwei Luftzellen
+      darüber, Fenster z. B. `targetY-64 … targetY+32`), statt Offsets um eine geratene Höhe; Gegenprobe = gleicher Arena-Auftrag
+      bis zum Taiga-Ziel. Quelle: Kern-Track 15.12. 14:08 (Log `testserver-264/logs/console-20261215-ac4.out`).
+- [ ] **F-185** (P2, 15.12. 14:16/14:26, Kern-Track) **Der t264-Laborserver wurde zweimal vom OOM-Killer im `hermes-webui.service`-Cgroup abgeschossen (Exit 137) — dabei ging das Bot-Inventar des Live-Beweises verloren.**
+      Kernel: `Memory cgroup out of memory: Killed process … (java)`; zur selben Zeit liefen Connector-Client (~1,6 GB RSS),
+      WebUI (~1,3 GB) und Gradle-Daemon (~1,1 GB) auf 15,8 GB RAM. Der Server lief als Kind des WebUI-Cgroups und war das größte Opfer.
+      **Auftrag:** t264 künftig als eigene User-Unit außerhalb des WebUI-Cgroups starten (`systemd-run --user`) und/oder mit
+      `-Xmx1200M`; vor langen Live-Läufen per RCON `save-all flush` + Inventar-Abfrage, damit ein Kill den Beleg nicht löscht.
+      Quelle: Kern-Track 15.12. 14:16–14:27 (`journalctl -k`, `process_manage` Exit 137).

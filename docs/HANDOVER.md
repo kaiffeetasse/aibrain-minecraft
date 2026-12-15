@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-15, 12:11 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-15, 14:30 · letzter Commit siehe `git log -1`
 > **BOT-12 (P0) in Arbeit:** `Navigator.ladder` + `MoveToTask` eskalieren direkter Plan → Budget-Retry
 > → Etappen → **Befreiungsstufe `digout`** → Umweg und enden mit `blocked:true` + Beleg statt „no path".
 > Die Walk-Stufen dürfen nur 120 000 der 240 000 Leiter-Knoten verbrauchen (`Navigator.walkLimit`),
@@ -12,7 +12,16 @@
 > **AC3-Live-Beleg 2026-12-15 12:11** (`t264`, RCON 25577): versiegelte Bedrock-Mauer x=1010 bis an die
 > Perimeterwaende, Start 1000,90,1000 → Ziel 1200,90,1000: `leg 1 to 1000, 90, 1012 (13 waypoints, 0 to dig,
 > strategies [direct, budget_retry, waypoints, digout, detour])`, Bot-Pos z≈1024 per RCON, Mauer intakt.
-> Offen: AC4 (10 Fichten mit `guide_search`), und die schwebende Spawn-Plattform (Bot kann dort gar nicht
+> **AC4 (Wissensstufe) umgesetzt 2026-12-15:** `GatherWoodTask` filtert jetzt den benannten Holztyp an Scan,
+> Baum-Sammlung und Queue (vorher nur der Inventarzähler), fragt vor der Reise einmalig die Guide-Bibliothek
+> (`knowledge.guide_hits` im Ergebnis-JSON; live `[]` für Fichte — die Bibliothek kennt keinen Fichten-Fundort),
+> zielt per Biom (`IS_TAIGA` für Fichte) und reist per Leiter (`findPersistentWalkRoute`); Ende ehrlich `blocked`
+> mit Beleg (Radien, Strategien) statt `no_path`. Live auf `t264`: Arena→Taiga-Etappe 1 gelaufen, dann BLOCKED
+> (`legGoal`-Y-Fenster, **F-184**); in der Taiga 8/10 bzw. 2→7/12 Fichten gefällt, Exaktfilter per Playerdata belegt
+> (nur `spruce_log`, kein anderer Stamm) — zwei OOM-Kills des Labors (**F-185**) kosteten das Inventar, der
+> `gained:10`-Durchlauf in einem Rutsch steht noch aus. Ebenfalls: Sync-Gate-Fix F841 in `scripts/toolbox.py`
+> (`283b5ef`), `check.sh --quick` grün.
+> Offen: AC4-Endlauf (10 Fichten am Stück), und die schwebende Spawn-Plattform (Bot kann dort gar nicht
 > loslaufen). Details in
 > `docs/stories/BOT-12-beharrlichkeit.md`.
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
