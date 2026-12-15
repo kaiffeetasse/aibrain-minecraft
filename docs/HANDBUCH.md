@@ -114,6 +114,7 @@ Regel: jeder gefundene Fehler wird ZUERST ein Bench-Task, dann gefixt.
 - Secrets nie in Dateien/Commits/Ausgaben; immer aus `~/.secrets/...` bzw. `~/.hermes/.env` laden.
 - Antworten an Kai: deutsch, knapp; keine Doppel-Dashboards; Zahlen belegen.
 - Cron-Regel: jeder neue Befund wird eine Zeile `- [ ] **F-NNN** (Prio, Datum) ... [x/y/z]` in ROADMAP (Abschnitt Offene Befunde) — Skripte parsen dieses Format (`task_review.py`, `aibrain_world_state.py`).
+- Klippen/Fall ins Wasser: erst Ziel-Standplatz pruefen (RCON `execute if block <ziel> water`) — ein Wasserziel ohne Land-Ausstieg laesst den Planner 120k Knoten auf dem Plateau suchen (15.12. t264, F-186/F-187); Fallkante als eigenes Etappenziel mit trockenem Folgeziel ansteuern.
 
 ## 8. Web & Produkt (Kurz)
 

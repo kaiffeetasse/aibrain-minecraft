@@ -108,11 +108,20 @@ public final class BotActions {
 		} else if (isPassable(level, feet.below())) {
 			// No ground under the next position: drop, but land on the first
 			// solid block instead of sinking into it.
-			double descend = Math.min(0.5, Math.max(0.0, current.y - target.y));
-			if (descend <= 0.0) {
-				descend = 0.5;
+			double dy = target.y - current.y;
+			if (bot.isInWater() && dy >= 0.0) {
+				// F-186: swimming at depth or rising must not sink. The old
+				// forced 0.5 drop below made every upward water path diverge
+				// within ticks (live t264: "body 2.0 blocks below waypoint"
+				// while stepToward sank the bot away from its target).
+				nextY = current.y + Math.min(0.5, dy);
+			} else {
+				double descend = Math.min(0.5, Math.max(0.0, -dy));
+				if (descend <= 0.0) {
+					descend = 0.5;
+				}
+				nextY = current.y - descend;
 			}
-			nextY = current.y - descend;
 			cellAdjusted = true;
 			BlockPos landing = BlockPos.containing(nextX, nextY + 0.1, nextZ);
 			if (!isPassable(level, landing)) {

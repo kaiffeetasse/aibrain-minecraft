@@ -206,6 +206,24 @@ public final class WalkTask implements BotTask {
 		// three re-plans inside one tick, all rejected before a single step.
 		Vec3 next = path.get(index);
 		double below = next.y - bot.getY();
+		if (below > 1.5 && bot.getDeltaMovement().y < -0.05 && !bot.onGround()) {
+			// F-186: a real fall passes a waypoint's ±0.35 window between
+			// ticks (measured on t264 2026-12-15: 34-block drop into water,
+			// WalkTask failed "body 2.0 blocks below it" five ticks into a
+			// legal shaft). Falling past waypoints in the same column is
+			// following the plan, not leaving it — skip them and let the
+			// divergence check judge the next waypoint below the body.
+			while (index < path.size() - 1) {
+				Vec3 w = path.get(index);
+				double horiz = Math.hypot(w.x - bot.getX(), w.z - bot.getZ());
+				if (w.y <= bot.getY() + ReachRule.VERTICAL || horiz > 2.5) {
+					break;
+				}
+				index++;
+			}
+			next = path.get(index);
+			below = next.y - bot.getY();
+		}
 		if (below > 1.5) {
 			fail(String.format("left the planned path: waypoint %d at %.1f,%.1f,%.1f, body %.1f blocks below it",
 				index, next.x, next.y, next.z, below));
@@ -227,7 +245,11 @@ public final class WalkTask implements BotTask {
 		// A waypoint is consumed only when the body is really there. The old
 		// version advanced the index on every successful step, so a body that
 		// stopped one block short still walked off the list.
-		if (stepped && index < path.size() - 1 && reached(index, bot)) {
+		// F-186: reached() itself is that test — gating on `stepped` wedged
+		// the walk when the body stood exactly on the waypoint but
+		// stepToward refused the zero-length step (measured on t264:
+		// "stuck heading to waypoint 1" with the bot at its centre, 84 ticks).
+		if (index < path.size() - 1 && reached(index, bot)) {
 			index++;
 		}
 

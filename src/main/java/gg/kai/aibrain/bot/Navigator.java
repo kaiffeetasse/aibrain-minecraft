@@ -7,6 +7,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
+import gg.kai.aibrain.AIBrainMod;
 import gg.kai.aibrain.util.GridAStar;
 
 /**
@@ -334,6 +335,11 @@ public final class Navigator {
 		}
 
 		lastTried = List.copyOf(tried);
+		// F-186: a BLOCKED ladder must say which stage died how — "exhausted"
+		// (budget) and "no legal move" (terrain) need opposite fixes, and
+		// live runs measured both behind the same bare "no path".
+		AIBrainMod.LOGGER.warn("Navigator ladder BLOCKED {} -> {} tried={} failure='{}' expanded={}",
+				start.toShortString(), goal.toShortString(), tried, lastFailure, lastExpanded);
 		return null;
 	}
 
@@ -365,9 +371,19 @@ public final class Navigator {
 		return points;
 	}
 
-	/** A cell near {@code around} with two blocks of room and solid ground below it. */
+	/**
+	 * A cell near {@code around} with two blocks of room and solid ground below it.
+	 *
+	 * <p>F-186: the search is a column search, not a window around a guessed
+	 * height. The old ±6 scan around the start Y found nothing below a cliff
+	 * (arena edge y90 over terrain at y62, measured on t264 2026-12-15), so
+	 * waypoints kept the start height, floated in mid-air over the drop and
+	 * the hop stage burned its whole budget on the plateau. Scanning the
+	 * column from the top returns the highest standable cell, the same rule
+	 * {@code GatherWoodTask.legGoal} already uses for its legs.</p>
+	 */
 	static BlockPos standingSpot(NavTerrain terrain, BlockPos around) {
-		for (int dy = 2; dy >= -6; dy--) {
+		for (int dy = 2; dy >= -96; dy--) {
 			BlockPos cell = around.offset(0, dy, 0);
 			if (terrain.passable(cell) && terrain.passable(cell.above()) && terrain.solid(cell.below())) {
 				return cell;
@@ -458,7 +474,18 @@ public final class Navigator {
 		return steps;
 	}
 
-	private record Rules(NavTerrain t, boolean allowDig) implements GridAStar.World {
+	private static final class Rules implements GridAStar.World {
+		private final NavTerrain t;
+		private final boolean allowDig;
+		/** F-186: A* asks for the same fall cell from up to 26 neighbours. */
+		private final java.util.HashMap<BlockPos, Double> fallCache = new java.util.HashMap<>();
+		/** F-186: water depth below the surface, cached per cell like fallCost. */
+		private final java.util.HashMap<BlockPos, Integer> waterDepthCache = new java.util.HashMap<>();
+
+		Rules(NavTerrain terrain, boolean allowDig) {
+			this.t = terrain;
+			this.allowDig = allowDig;
+		}
 		@Override
 		public boolean inBounds(int x, int y, int z) {
 			return t.inBounds(new BlockPos(x, y, z));
@@ -512,15 +539,27 @@ public final class Navigator {
 			double extra = 0.0;
 			// Water is crossable but expensive: 2026-12-09 the bot walked a river
 			// and drowned after 15 s. Dry detours win now, wide water still counts.
+			// F-186: deep cells cost more than surface cells — without a depth
+			// term A* dives diagonally through a lake (euclid-shortcut through
+			// the water body) and the executor cannot hold the diagonal swim
+			// (measured live t264: paths sinking to y42 in a lake whose
+			// surface route at y62 was open the whole time).
 			if (isWater(to)) {
-				extra += 6.0;
+				extra += 6.0 + 0.75 * waterDepth(to);
 			}
 			if (!standable) {
 				double fall = fallCost(to);
 				if (fall < 0.0) {
 					return -1;
 				}
-				extra += fall;
+				// F-186: charge the fall once, at the edge. Every shaft cell
+				// below repeats the same column scan result; pricing each of
+				// them at full depth made the shaft cost ~150 on top of the
+				// walk, so A* expanded the whole plateau (f < optimal)
+				// before committing to the edge and exhausted the budget —
+				// measured live on t264 2026-12-15, all legs BLOCKED with
+				// "exhausted" despite the legal water landing.
+				extra += isStandable(from) ? fall : 0.25;
 			}
 			// Stepping up requires solid footing on the source block.
 			if (dy > 0 && !isStandable(from)) {
@@ -639,20 +678,43 @@ public final class Navigator {
 			return t.solid(pos.below()) || isWater(pos);
 		}
 
-		/** Cost of dropping down to a landing spot within three blocks, or -1. */
+		/** Deepest fall into water the planner will step into. */
+		static final int MAX_WATER_FALL_SCAN = 96;
+
+		/**
+		 * Cost of dropping down to a landing spot, or -1.
+		 *
+		 * <p>Hard landing: solid ground within three blocks, the vanilla
+		 * no-damage range. Water landing (F-186): water negates fall damage at
+		 * any depth, so a drop into water stays legal deeper than that — the
+		 * arena on t264 is a bedrock platform whose west edge falls 27 blocks
+		 * into water (RCON probe 2026-12-15: bedrock y89 at x940, air at x939,
+		 * water y61), and without this edge every walk stage expanded the whole
+		 * plateau and reported BLOCKED. The scan stops at the first solid or
+		 * dangerous cell: a deep hard landing or anything dangerous underneath
+		 * the fall shaft stays illegal, exactly as before.</p>
+		 */
 		private double fallCost(BlockPos pos) {
+		return fallCache.computeIfAbsent(pos, this::fallCostScan);
+	}
+
+	private double fallCostScan(BlockPos pos) {
 			if (!isPassable(pos) || !isPassable(pos.above())) {
 				return -1.0;
 			}
-			for (int depth = 1; depth <= 3; depth++) {
+			for (int depth = 1; depth <= MAX_WATER_FALL_SCAN; depth++) {
 				BlockPos below = pos.below(depth);
-				for (int k = 1; k < depth; k++) {
-					if (!isPassable(pos.below(k))) {
-						return -1.0;
-					}
-				}
 				if (t.solid(below)) {
-					return 0.5 * depth;
+					return isDangerous(below) || depth > 3 ? -1.0 : 0.5 * depth;
+				}
+				if (isWater(below)) {
+					// Entry price only (see walkCost): deep enough to prefer any
+					// walk detour, cheap enough that a 27-block shaft does not
+					// price the whole plateau as "cheaper than the fall".
+					return 1.0 + 0.1 * depth;
+				}
+				if (isDangerous(below) || !isPassable(below)) {
+					return -1.0;
 				}
 			}
 			return -1.0;
@@ -660,6 +722,19 @@ public final class Navigator {
 
 		private boolean isWater(BlockPos pos) {
 			return t.water(pos);
+		}
+
+		/** Water cells above {@code pos} up to the surface (0 at the top cell), capped. */
+		private int waterDepth(BlockPos pos) {
+			return waterDepthCache.computeIfAbsent(pos, p -> {
+				int depth = 0;
+				BlockPos above = p;
+				while (depth < 24 && isWater(above.above())) {
+					above = above.above();
+					depth++;
+				}
+				return depth;
+			});
 		}
 
 		private boolean isDangerous(BlockPos pos) {

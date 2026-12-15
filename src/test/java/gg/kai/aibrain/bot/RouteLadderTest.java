@@ -335,6 +335,112 @@ class RouteLadderTest {
 			"two rim blocks are the whole escape, got " + Navigator.digs(route.steps()));
 	}
 
+	/**
+	 * A plateau at y&lt;=0 ending at x=5; below the edge is open air down to a
+	 * lower floor at y&lt;=-32, optionally with three cells of water on it
+	 * (F-186, measured on t264: arena bedrock y89, edge x940, water y61).
+	 */
+	private static final class Cliff implements NavTerrain {
+		private final boolean waterFloor;
+
+		Cliff(boolean waterFloor) {
+			this.waterFloor = waterFloor;
+		}
+
+		private boolean plateau(BlockPos p) {
+			return p.getX() >= -10 && p.getX() <= 5 && Math.abs(p.getZ()) <= 8 && p.getY() <= 0;
+		}
+
+		private boolean lowerGround(BlockPos p) {
+			return p.getX() >= 6 && p.getX() <= 60 && Math.abs(p.getZ()) <= 8 && p.getY() <= -32;
+		}
+
+		@Override
+		public boolean passable(BlockPos p) {
+			return !solid(p);
+		}
+
+		@Override
+		public boolean solid(BlockPos p) {
+			return plateau(p) || lowerGround(p);
+		}
+
+		@Override
+		public boolean water(BlockPos p) {
+			return waterFloor && p.getX() >= 6 && p.getX() <= 60 && Math.abs(p.getZ()) <= 8
+					&& p.getY() >= -31 && p.getY() <= -29;
+		}
+
+		@Override
+		public boolean dangerous(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean falls(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public boolean lava(BlockPos p) {
+			return false;
+		}
+
+		@Override
+		public double breakCost(BlockPos p) {
+			return -1.0;
+		}
+	}
+
+	@Test
+	void aFallIntoWaterDescendsACliff() {
+		// F-186: the arena plateau ends at a 32-block drop into water. A
+		// player steps off and lands in the water without damage (vanilla
+		// fall-damage rule), so the walk plan must contain the fall shaft —
+		// not burn its whole budget expanding the plateau like the old
+		// three-block fall rule did. Nothing may be dug: the edge is a fall.
+		Cliff cliff = new Cliff(true);
+		BlockPos goal = new BlockPos(20, -31, 0);
+
+		Navigator.Route route = Navigator.ladder(cliff, START, goal, false, Navigator.DEFAULT_NODES);
+
+		assertNotNull(route, "stepping off into water must reach the lower floor");
+		assertEquals(goal, route.steps().get(route.steps().size() - 1).feet());
+		assertEquals(0, Navigator.digs(route.steps()), "the descent is a fall, not a dig");
+		assertTrue(route.steps().stream().anyMatch(s -> s.feet().getY() < -25),
+				"the path must contain the fall shaft below the plateau");
+	}
+
+	@Test
+	void aDeepHardLandingStaysBlocked() {
+		// Negative control for the same cliff without water: a 32-block fall
+		// onto rock deals lethal damage, so no walk edge may claim it. The
+		// ladder must try every stage (including detour spots outside the
+		// plateau band) and end BLOCKED instead of inventing the drop.
+		Cliff cliff = new Cliff(false);
+		BlockPos goal = new BlockPos(20, -31, 0);
+
+		Navigator.Route route = Navigator.ladder(cliff, START, goal, false, 2000);
+
+		assertNull(route, "a deep fall onto rock must not be walked");
+		assertEquals(List.of("direct", "budget_retry", "waypoints", "digout", "detour"),
+				Navigator.lastTried());
+	}
+
+	@Test
+	void waypointsSnapToTheColumnBelowACliff() {
+		// F-186 second half: a waypoint 48 blocks past the edge must sit on
+		// the lower floor (y=-31), not float at the start height (y=1) the
+		// old ±6 standingSpot window returned.
+		Cliff cliff = new Cliff(true);
+
+		List<BlockPos> points = Navigator.waypoints(cliff, START, new BlockPos(200, -31, 0), 48);
+
+		assertTrue(points.size() >= 2);
+		assertEquals(-31, points.get(0).getY(),
+				"first waypoint must be the standable cell of its column, got " + points.get(0));
+	}
+
 	/** Solid everywhere except the given air cells; stone is breakable, the floor is not. */
 	private static final class Rock implements NavTerrain {
 		private final Set<BlockPos> air;
