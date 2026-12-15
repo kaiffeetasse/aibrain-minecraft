@@ -27,7 +27,7 @@ export function AgentsList() {
         setRows(body.instances ?? []);
         setError(null);
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "konnte Instanzen nicht laden"));
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "konnte Agenten nicht laden"));
   }, []);
 
   useEffect(() => {
@@ -46,7 +46,7 @@ export function AgentsList() {
   if (!rows) {
     return (
       <p className="flex items-center gap-2 text-[12.5px] text-muted">
-        <Loader2 size={14} className="animate-spin" /> Instanzen werden geladen …
+        <Loader2 size={14} className="animate-spin" /> Agenten werden geladen …
       </p>
     );
   }
@@ -55,16 +55,16 @@ export function AgentsList() {
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[12.5px] text-muted">
-          {rows.length === 0 ? "Keine Instanz angelegt." : `${rows.length} ${rows.length === 1 ? "Instanz" : "Instanzen"}`}
+          {rows.length === 0 ? "Kein Agent angelegt." : `${rows.length} ${rows.length === 1 ? "Agent" : "Agenten"}`}
         </p>
         <Button variant="primary" size="sm" onClick={() => router.push("/agents/neu")} data-testid="new-instance-button">
-          <Plus size={14} strokeWidth={2} /> Neue Instanz
+          <Plus size={14} strokeWidth={2} /> Neuer Agent
         </Button>
       </div>
 
       {rows.length === 0 ? (
         <div className="rounded-[10px] border border-dashed border-line p-6 text-center text-[12.5px] text-muted">
-          Noch keine Instanz. Mit „Neue Instanz“ Server-Adresse und Spezialisierung wählen.
+          Noch kein Agent. Mit „Neuer Agent“ Server-Adresse und Spezialisierung wählen.
         </div>
       ) : (
         <ul className="flex flex-col gap-2">

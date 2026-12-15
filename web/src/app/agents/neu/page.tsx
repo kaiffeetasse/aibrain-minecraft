@@ -6,7 +6,7 @@ export default function NewInstancePage() {
   return (
     <Card>
       <CardHead
-        title="Neue Instanz"
+        title="Neuer Agent"
         hint="Server-Adresse eintragen und eine Spezialisierung wählen — oder Alleskönner."
       />
       <CardBody>

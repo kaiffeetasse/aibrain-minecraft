@@ -85,7 +85,7 @@ export async function GET(request: Request, { params }: Context) {
   await connection();
   const { id } = await params;
   const instance = getInstance(id);
-  if (!instance) return noStore({ ok: false, error: "not_found", detail: "Diese Instanz gibt es nicht." }, 404);
+  if (!instance) return noStore({ ok: false, error: "not_found", detail: "Diesen Agenten gibt es nicht." }, 404);
 
   const run = readRun();
   const info = await roleInfo(instance.role);

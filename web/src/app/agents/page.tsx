@@ -10,7 +10,7 @@ export default function AgentsPage() {
     <Card>
       <CardHead
         title="Agenten"
-        hint="Laufende Instanzen — eine auswählen für Server, Spezialisierung und Live-Zustand."
+        hint="Laufende Agenten — einen auswählen für Server, Spezialisierung und Live-Zustand."
       />
       <CardBody>
         <AgentsList />

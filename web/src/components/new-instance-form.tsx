@@ -39,7 +39,7 @@ export function NewInstanceForm() {
         ok?: boolean; detail?: string; error?: string; instance?: { id: string };
       };
       if (response.status === 401) {
-        setError("Zum Anlegen einer Instanz ist der Zugangscode nötig — bitte auf der Startseite eingeben.");
+        setError("Zum Anlegen eines Agenten ist der Zugangscode nötig — bitte auf der Startseite eingeben.");
         return;
       }
       if (!response.ok || !body.ok || !body.instance) {
@@ -87,7 +87,6 @@ export function NewInstanceForm() {
             <option key={option.id} value={option.id}>
               {option.icon ? `${option.icon} ` : ""}
               {option.displayName}
-              {option.id === "allrounder" ? " (Alleskönner)" : ""}
             </option>
           ))}
         </select>
@@ -102,7 +101,7 @@ export function NewInstanceForm() {
       <div className="flex items-center gap-2">
         <Button type="submit" variant="primary" size="md" disabled={busy !== null || !server.trim()} data-testid="instance-submit">
           {busy ? <Loader2 size={14} className="animate-spin" /> : null}
-          Instanz erstellen
+          Agent erstellen
         </Button>
         <Link href="/agents" className="text-[12.5px] text-muted underline-offset-2 hover:text-fg hover:underline">
           Abbrechen

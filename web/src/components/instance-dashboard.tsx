@@ -82,7 +82,7 @@ export function InstanceDashboard({ id }: { id: string }) {
         setNow(Date.now());
         setError(null);
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "konnte Instanz nicht laden"));
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "konnte Agent nicht laden"));
   }, [id]);
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function InstanceDashboard({ id }: { id: string }) {
       if (!response.ok || !body.ok) {
         setMessage(body.detail ?? body.error ?? `HTTP ${response.status}`);
       } else {
-        setMessage("Instanz gestartet.");
+        setMessage("Agent gestartet.");
         load();
       }
     } catch (err: unknown) {
@@ -145,7 +145,7 @@ export function InstanceDashboard({ id }: { id: string }) {
   if (!data) {
     return (
       <p className="flex items-center gap-2 text-[12.5px] text-muted">
-        <Loader2 size={14} className="animate-spin" /> Instanz wird geladen …
+        <Loader2 size={14} className="animate-spin" /> Agent wird geladen …
       </p>
     );
   }
@@ -261,7 +261,7 @@ export function InstanceDashboard({ id }: { id: string }) {
               <WorldMap compact />
             ) : (
               <p className="rounded-lg border border-dashed border-line p-6 text-center text-[12.5px] text-muted">
-                Karte erscheint, sobald die Instanz läuft.
+                Karte erscheint, sobald der Agent läuft.
               </p>
             )}
           </section>
@@ -274,7 +274,7 @@ export function InstanceDashboard({ id }: { id: string }) {
             {running && live ? (
               <McInventory items={live.inventory ?? {}} />
             ) : (
-              <p className="text-[12.5px] text-muted">Keine Live-Daten — die Instanz läuft nicht.</p>
+              <p className="text-[12.5px] text-muted">Keine Live-Daten — der Agent läuft nicht.</p>
             )}
           </section>
 
