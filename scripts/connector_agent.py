@@ -369,12 +369,36 @@ def do_mine(x: int, y: int, z: int) -> dict:
     return {"ok": False, "timeout": True, "block": block(x, y, z)}
 
 
+def _open_nearby_table() -> bool:
+    """F-185b: Werkbank in Reichweite suchen, hingehen und oeffnen."""
+    tables = call("/scan", block="minecraft:crafting_table", radius=8, limit=6).get("pos") or []
+    here = state().get("pos") or [0, 0, 0]
+    tables = sorted(tables, key=lambda p: sum((float(p[i]) - float(here[i])) ** 2 for i in range(3)))
+    for table in tables[:4]:
+        x, y, z = int(table[0]), int(table[1]), int(table[2])
+        call("/goto", x=x, y=y, z=z)
+        wait_arrival()
+        call("/use", x=x, y=y, z=z)
+        time.sleep(0.8)
+        if "Crafting" in str(call("/state").get("screen", "")):
+            return True
+    return False
+
+
 def do_craft(item: str, count: int = 1, **_kw) -> dict:
     if ":" not in item:
         item = "minecraft:" + item
     result = call("/craft", item=item, count=max(1, int(count)))
+    if isinstance(result, dict) and result.get("detail") == "crafting_table_noetig":
+        # F-185b: Der Agent stand neben einer Werkbank, bekam aber nur
+        # 'crafting_table_noetig' und brauchte drei Anlaeufe. Jetzt oeffnet das
+        # Tool die naechste Werkbank selbst (goto + use) und versucht es erneut.
+        if _open_nearby_table():
+            result = call("/craft", item=item, count=max(1, int(count)))
     if isinstance(result, dict) and not result.get("ok"):
         result.setdefault("detail", "craft fehlgeschlagen")
+        if result.get("detail") == "crafting_table_noetig":
+            result["hint"] = "Keine Werkbank in Reichweite offen — erst crafting_table platzieren und mit use oeffnen."
     return result
 
 
@@ -406,12 +430,69 @@ def do_smelt(x: int, y: int, z: int, item: str = "minecraft:raw_iron", count: in
     return {"ok": False, "timeout": True, "made": last_made, "detail": "schmelzen dauert zu lange"}
 
 
+DROP_FOR = {
+    "minecraft:coal_ore": "minecraft:coal", "minecraft:deepslate_coal_ore": "minecraft:coal",
+    "minecraft:iron_ore": "minecraft:raw_iron", "minecraft:deepslate_iron_ore": "minecraft:raw_iron",
+    "minecraft:copper_ore": "minecraft:raw_copper", "minecraft:gold_ore": "minecraft:raw_gold",
+    "minecraft:diamond_ore": "minecraft:diamond", "minecraft:redstone_ore": "minecraft:redstone",
+    "minecraft:lapis_ore": "minecraft:lapis_lazuli", "minecraft:emerald_ore": "minecraft:emerald",
+    "minecraft:stone": "minecraft:cobblestone", "minecraft:deepslate": "minecraft:cobbled_deepslate",
+}
+
+
+def _block_at(x: int, y: int, z: int) -> str:
+    data = call("/block", x=int(x), y=int(y), z=int(z))
+    return str(data.get("id", "")) if isinstance(data, dict) else ""
+
+
+def _item_count(item: str) -> int:
+    data = call("/inventory")
+    if not isinstance(data, dict):
+        return 0
+    return int((data.get("items") or {}).get(item, 0))
+
+
+def _manual_gather(block_id: str, want: int, radius: int) -> dict:
+    """F-185b: Fallback fuer vergrabene Erze, die /job als 'keine Vorkommen' verwirft."""
+    item = DROP_FOR.get(block_id, block_id)
+    baseline = _item_count(item)
+    spots = call("/scan", block=block_id, radius=max(4, min(48, int(radius))), limit=32).get("pos") or []
+    if not spots:
+        return {"ok": False, "detail": f"scan findet kein {block_id}", "have": 0, "manual": True}
+    here = state().get("pos") or [0, 0, 0]
+    spots = sorted(spots, key=lambda p: sum((float(p[i]) - float(here[i])) ** 2 for i in range(3)))
+    errors: list[str] = []
+    tried = 0
+    for spot in spots:
+        if _item_count(item) >= baseline + want:
+            break
+        if tried >= 10:
+            break
+        tried += 1
+        x, y, z = int(spot[0]), int(spot[1]), int(spot[2])
+        if _block_at(x, y, z) != block_id:
+            continue
+        approach = do_goto(x, y, z)
+        mined = do_mine(x, y, z)
+        if not mined.get("ok"):
+            errors.append(f"{x},{y},{z}: {mined.get('detail') or approach.get('detail') or 'mine fehlgeschlagen'}")
+    have = _item_count(item) - baseline
+    return {"ok": have >= want, "block": block_id, "have": have, "wanted": want,
+            "manual": True, "tried": tried, "errors": errors[:3],
+            "detail": "manuell abgebaut" if have >= want else (errors[-1] if errors else "nicht abgebaut")}
+
+
 def do_gather(block: str, count: int = 1, radius: int = 32, **kw) -> dict:
     if ":" not in block:
         block = "minecraft:" + block
-    started = call("/job", block=block, count=max(1, int(count)), radius=max(4, min(48, int(radius))))
+    want = max(1, int(count))
+    started = call("/job", block=block, count=want, radius=max(4, min(48, int(radius))))
     if isinstance(started, dict) and not started.get("ok"):
-        return {"ok": False, "detail": started.get("detail") or "job abgelehnt", "targets": 0}
+        # /job filtert verdeckte Erze weg, obwohl /scan sie findet. Dann selbst
+        # hingehen und mit dem passenden Werkzeug abbauen statt aufzugeben.
+        fallback = _manual_gather(block, want, radius)
+        fallback.setdefault("job_detail", started.get("detail") or "job abgelehnt")
+        return fallback
     want = max(1, int(count))
     deadline = time.time() + 600
     last = -1
@@ -423,6 +504,11 @@ def do_gather(block: str, count: int = 1, radius: int = 32, **kw) -> dict:
             print(f"[agent] Job {mined}/{want} {block}", flush=True)
         if not status.get("active"):
             have = int(status.get("have") or 0) - int(status.get("baseline") or 0)
+            if have < want:
+                fallback = _manual_gather(block, want - have, radius)
+                fallback["job_have"] = have
+                fallback["job_detail"] = status.get("detail") or ""
+                return fallback
             return {"ok": have >= want, "block": block, "mined": int(status.get("mined") or 0),
                     "have": have, "wanted": want, "state": status.get("state"),
                     "detail": status.get("detail") or ""}
@@ -775,7 +861,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--task", required=True)
     parser.add_argument("--verify", default="")
-    parser.add_argument("--max-steps", type=int, default=14)
+    parser.add_argument("--max-steps", type=int, default=24)
     args = parser.parse_args()
 
     load_env()
@@ -835,6 +921,7 @@ def main() -> int:
     used_tools: list[str] = []
     tool_errors: list[str] = []
     final_text = ""
+    finished = False
     messages = [
         {"role": "system", "content": (
             "You control a real Minecraft player through tools. Work strictly step by step.\n"
@@ -885,6 +972,7 @@ def main() -> int:
             plan_set(current="fertig")
             final_text = str(message.get("content") or "")
             print(f"[agent] final: {final_text}")
+            finished = True
             break
         if not is_current():
             print("[agent] Lauf wurde ersetzt — beende.", flush=True)
@@ -916,6 +1004,15 @@ def main() -> int:
                 "content": json.dumps(result)[:4000],
             })
 
+    if not finished and not final_text:
+        # F-185b: Schrittlimit erreicht ist ein Fehlschlag, kein PASS. Vorher
+        # meldete der Lauf ohne Abschluss 'PASS: keine Pruefung angefordert'.
+        plan_set(current=f"beendet: Schrittlimit {args.max_steps} erreicht")
+        detail = f"Schrittlimit erreicht ({args.max_steps} Schritte) — Aufgabe nicht abgeschlossen"
+        agent_trace.emit("run_end", ok=False, detail=detail, steps=args.max_steps)
+        print(f"FAIL: {detail}", flush=True)
+        append_history(args.task, False, detail, used_tools, tool_errors)
+        return 1
     ok, detail = verify(args.verify)
     plan_set(current="fertig" if ok else f"beendet: {detail}")
     agent_trace.emit("run_end", ok=ok, detail=detail, steps=args.max_steps)

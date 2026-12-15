@@ -294,7 +294,7 @@ export function startTaskProcess(run: ClientRun, text: string): number | null {
   const firstLine = readTaskLog(0, 0).next;
   const child = spawn(
     "python3",
-    ["-u", `${repoRoot()}/scripts/connector_agent.py`, "--task", text, "--max-steps", "12"],
+    ["-u", `${repoRoot()}/scripts/connector_agent.py`, "--task", text, "--max-steps", "24"],
     {
       cwd: repoRoot(),
       env: {
