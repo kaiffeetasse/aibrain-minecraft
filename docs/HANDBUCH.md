@@ -104,6 +104,7 @@ Regel: jeder gefundene Fehler wird ZUERST ein Bench-Task, dann gefixt.
 - `/locate` ist unzuverlaessig (findet nur plains) -> Rasterscan statt locate.
 - A*: kurze Etappen (5 Bloecke) laufen zuverlaessig; lange Spruenge -> „no path". Aus Wasserzellen findet A* keinen Pfad (deshalb Ufersteuerung geradeaus).
 - `/job` filtert streng (Standplatz/Hoehe) — fuer einzelne Erze `mine_block_wait` + `dig_stairs` nutzen.
+- Eisentools: LLM-Aufgaben rufen `make_iron_tools` (`scripts/iron_tools.py`) auf — deterministische Kette Steinspitzhacke -> Treppe/Stollen zum Erz -> Drop einsammeln -> Ofen -> 3 Barren schmelzen -> Eisenspitzhacke, am Inventar geprueft (15.12. live 1->2 Eisenspitzhacken in ~40 s).
 - Ziel im Fels (z.B. Tunnel->Haus): `Pathfinder` akzeptiert nur Knoten mit Manhattan-Abstand <=2 zum Ziel und sucht keinen fernen Luft-Loch als Ersatzziel; sonst blieb der Bot nach 1 Schritt mit „stopped short“ stehen (15.12. live: 300 s Kreis, danach Abstieg/Aufstieg per Treppe in 68 s zum Haus).
 - Tueren: `openDoorOnPath` oeffnet auf dem Weg; jedes Rausgehen oeffnet die Haustuer wieder -> am Ende schliessen.
 - `/smelt` kann (noch) nur Eisen; Glas/Fenster fehlt.

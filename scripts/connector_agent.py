@@ -243,6 +243,8 @@ def describe_tool(name: str, arguments: dict) -> str:
         return f"setzt einen Block bei {coords()}"
     if name == "use":
         return f"benutzt einen Block bei {coords()}"
+    if name == "make_iron_tools":
+        return "baut Eisenspitzhacke (deterministische Kette)"
     if name == "scan":
         return f"sucht {arguments.get('block', 'Blöcke')} in der Nähe"
     if name == "get_block":
@@ -516,6 +518,16 @@ def do_gather(block: str, count: int = 1, radius: int = 32, **kw) -> dict:
     return {"ok": False, "timeout": True, "mined": last, "detail": "job dauert zu lange"}
 
 
+def do_make_iron_tools(**_kw) -> dict:
+    """F-185c: komplette Eisenkette deterministisch (Steinspitzhacke -> Erz ->
+    Ofen -> Barren -> Eisenspitzhacke), am Inventar geprueft."""
+    try:
+        import iron_tools
+        return iron_tools.make_iron_tools()
+    except Exception as error:  # noqa: BLE001 - dem Modell ehrlich melden
+        return {"ok": False, "detail": f"iron_tools Fehler: {error}"}
+
+
 def do_use(x: int, y: int, z: int, **kw) -> dict:
     result = call("/use", x=int(x), y=int(y), z=int(z))
     return result if isinstance(result, dict) else {"ok": True, "result": result}
@@ -552,6 +564,7 @@ TOOL_IMPLS = {
     "craft": do_craft,
     "smelt": do_smelt,
     "gather": do_gather,
+    "make_iron_tools": do_make_iron_tools,
     "get_state": lambda **kw: state(),
     "get_block": lambda x, y, z, **kw: block(int(x), int(y), int(z)),
     "goto": lambda x, y, z, **kw: do_goto(int(x), int(y), int(z)),
@@ -681,6 +694,11 @@ TOOLS = [
     {"type": "function", "function": {
         "name": "inventory",
         "description": "Current inventory as item id -> count. Use it to prove that something was collected.",
+        "parameters": {"type": "object", "properties": {}},
+    }},
+    {"type": "function", "function": {
+        "name": "make_iron_tools",
+        "description": "Deterministic full chain for iron tools: ensures a stone pickaxe, mines iron ore safely via staircase/corridor, collects drops, crafts/places a furnace, smelts 3 iron ingots with coal and crafts an iron_pickaxe. Use this for 'Eisentools/Eisenspitzhacke' tasks first; verify inventory afterwards.",
         "parameters": {"type": "object", "properties": {}},
     }},
 ]
@@ -938,6 +956,7 @@ def main() -> int:
             "5. Only then finish with one short German sentence that names the real number.\n"
             "Never answer a collect task with chat alone. If scan finds nothing, say so explicitly.\n"
             "Coordinates are absolute block positions. Never claim success without a tool result.\n"
+            "For any IRON TOOLS task (Eisenspitzhacke, Eisentools): call make_iron_tools once immediately; it runs the whole chain deterministically and returns whether iron_pickaxe is now in the inventory. Do not hand-drive the long mining/smelting chain unless the tool fails; if it fails, read errors and report honestly.\n"
             "TOOLS (F-184):\n"
             "- The client automatically puts the best tool for the block in the hand. But tool TIERS matter: "
             "stone/ores with the hand or a wooden pickaxe give NO drops. Iron ore needs at least a stone pickaxe. "
