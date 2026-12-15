@@ -33,16 +33,17 @@ else
   fail=1
 fi
 if [ -n "$RUFF" ]; then
-  echo "[check] $("$RUFF" --version) · ruff check --select F scripts/"
+  echo "[check] $("$RUFF" --version) · ruff check --select F scripts/ body/lab/"
   # Only the F rules (F821 undefined name, F401 unused import, F811 redefinition):
   # that is the class of the original breakage. The repo has no ruff config, so
   # the bare default set would flag 48 pre-existing style nits and turn the gate
   # into noise; style can be enabled once OPS-2 wires CI.
-  "$RUFF" check --select F scripts/ || fail=1
+  "$RUFF" check --select F scripts/ body/lab/ || fail=1
 fi
 
 echo "[check] python unit tests (scripts/test_*.py)"
 python3 -m unittest discover -s scripts -p 'test_*.py' || fail=1
+python3 -m unittest discover -s body/lab -p 'test_*.py' || fail=1
 
 # Some tests are plain assert scripts without unittest cases (toolbox, mcdo, ...).
 # `unittest discover` imports them and runs nothing, so run them directly.

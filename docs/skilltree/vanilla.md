@@ -10,7 +10,7 @@
 
 Beweis im echten Spiel: Holzspitzhacke im Inventar
 
-Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
+Punkte: **2.3 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E1.1` T1 nächsten erreichbaren Baum auswählen
 - ⬜ `E1.2` T2 Baum ganz fällen, nichts bleibt in der Luft
@@ -20,7 +20,7 @@ Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: Steinspitzhacke im Inventar
 
-Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
+Punkte: **2.3 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E2.1` T2 Stein abbauen, ohne senkrecht nach unten zu graben
 - ⬜ `E2.2` T2 Steinspitzhacke, Schwert und Axt herstellen
@@ -30,7 +30,7 @@ Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: Eisenspitzhacke im Inventar
 
-Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
+Punkte: **2.3 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E3.1` T2 Eisenerz abbauen und schmelzen
 - ⬜ `E3.2` T2 Eimer, Schild und Eisenspitzhacke herstellen
@@ -40,7 +40,7 @@ Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: Diamantspitzhacke im Inventar
 
-Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
+Punkte: **2.3 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E4.1` T2 sicher bis Höhe -58 graben
 - ⬜ `E4.2` T2 Diamanten neben Lava abbauen, ohne sie zu verlieren
@@ -50,7 +50,7 @@ Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: Dimension the_nether betreten
 
-Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
+Punkte: **2.3 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E5.1` T2 Lava und Wasser mit dem Eimer holen
 - ⬜ `E5.2` T2 Portal aus Lava und Wasser gießen und anzünden
@@ -60,7 +60,7 @@ Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: 6 Lohenruten gesammelt, das reicht für 12 Enderaugen
 
-Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
+Punkte: **2.3 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E6.1` T1 Suchrichtung für die Netherfestung wählen
 - ⬜ `E6.2` T2 Lohe besiegen, ohne zu verbrennen
@@ -70,7 +70,7 @@ Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: 12 Enderaugen im Inventar
 
-Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
+Punkte: **2.3 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E7.1` T2 Perlen von Endermen holen
 - ⬜ `E7.2` T2 Perlen mit Gold bei Piglins tauschen
@@ -80,7 +80,7 @@ Punkte: **2.2 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: Dimension the_end betreten
 
-Punkte: **1.2 von 10**, geschafft in 1 der letzten 5 Läufe (2 gelaufen)
+Punkte: **1.3 von 10**, geschafft in 1 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E8.1` T1 Festung aus zwei Würfen berechnen
 - ⬜ `E8.2` T2 zur Festung graben und den Portalraum finden
@@ -90,7 +90,7 @@ Punkte: **1.2 von 10**, geschafft in 1 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: kein Endkristall steht mehr
 
-Punkte: **0.2 von 10**, geschafft in 0 der letzten 5 Läufe (2 gelaufen)
+Punkte: **0.3 von 10**, geschafft in 0 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E9.1` T1 Ausrüstung prüfen: Bogen, 64 Pfeile, Essen, Blöcke, Wassereimer
 - ⬜ `E9.2` T1 welcher Kristall zuerst, von wo aus schießen
@@ -101,7 +101,7 @@ Punkte: **0.2 von 10**, geschafft in 0 der letzten 5 Läufe (2 gelaufen)
 
 Beweis im echten Spiel: Fortschritt end/kill_dragon
 
-Punkte: **0.2 von 10**, geschafft in 0 der letzten 5 Läufe (2 gelaufen)
+Punkte: **0.3 von 10**, geschafft in 0 der letzten 5 Läufe (2 gelaufen)
 
 - ⬜ `E10.1` T1 Drachenphase erkennen: fliegen, landen, sitzen
 - ⬜ `E10.2` T1 erst angreifen, wenn kein Kristall mehr heilt

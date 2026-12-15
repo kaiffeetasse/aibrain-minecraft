@@ -10,8 +10,8 @@
 
 Warum: Tod 1 in Lauf 1
 
-- ⬜ `U1.1` T1 Schild nie mitten im Bissen heben
-- ✅ `U1.2` T2 unter Beschuss von Skeletten essen, kein Bissen wird vom Schild abgebrochen (16 von 16, 2026-12-15)
+- ✅ `U1.1` T1 Schild nie mitten im Bissen heben (1 von 1, 2026-12-16)
+- ✅ `U1.2` T2 unter Beschuss von Skeletten essen, kein Bissen wird vom Schild abgebrochen (16 von 16, 2026-12-16)
 
 ### U2 Bei wenig Leben in Sicherheit gehen
 

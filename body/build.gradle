@@ -38,7 +38,6 @@ loom {
         labServer {
             server()
             runDir 'run/server'
-            programArg 'nogui'
         }
         labClient {
             client()
@@ -63,4 +62,22 @@ test {
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+}
+
+// Schreibt die Startbefehle fuer das Testlabor nach build/lab.json. So startet lab.py die Prozesse
+// direkt und kann sie auch sicher wieder beenden.
+tasks.register('labCommands') {
+    dependsOn 'classes', 'configureLaunch', 'downloadAssets'
+    def classpath = [server: tasks.named('runLabServer'), client: tasks.named('runLabClient')]
+    def output = layout.buildDirectory.file('lab.json')
+    doLast {
+        def java = classpath.client.get().javaLauncher.get().executablePath.asFile.path
+        def commands = [server: loom.runs.labServer, client: loom.runs.labClient].collectEntries { name, settings ->
+            def run = net.fabricmc.loom.configuration.ide.RunConfig.runConfig(project, settings)
+            [name, [dir: file(settings.runDir).path,
+                    command: [java, *run.vmArgs, '-cp', classpath[name].get().classpath.asPath,
+                              run.mainClass, *run.programArgs]]]
+        }
+        output.get().asFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(commands))
+    }
 }

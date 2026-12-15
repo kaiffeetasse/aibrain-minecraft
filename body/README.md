@@ -20,3 +20,28 @@ cd body && ./gradlew build
 ```
 
 Das Jar liegt danach in `body/build/libs/`. Es enthält [Baritone](https://github.com/cabaletta/baritone) (LGPL-3.0).
+
+## Testen
+
+| Stufe | Was | Befehl |
+|---|---|---|
+| T1 | Entscheidungen als reine Funktionen (`gg.kai.body.decide`), ohne Minecraft | `./gradlew test` |
+| T2 | echtes Spiel in einer flachen Testwelt, jede Lage 8-mal | siehe unten |
+
+```bash
+./gradlew labCommands
+```
+
+```bash
+python3 lab/lab.py U1.2
+```
+
+Das Labor startet Server und Client selbst, stellt die Lage her, bewertet jeden Durchgang und beendet beide wieder.
+Es öffnet ein Minecraft-Fenster. Grün ist nur 8 von 8 in jeder Lage. `--write` trägt das Ergebnis in den
+[Skilltree](../docs/skilltree/ueberleben.md) ein. Protokolle: `run/client/lab.log` und `run/server/lab.log`.
+
+In der CI läuft beides bei jeder Änderung an `body/`.
+
+**Neuer Test:** Eine Lage ist eine Funktion `(lab) -> dict` mit `ok`, Vorbild ist [lab/eat.py](lab/eat.py). In
+[lab/lab.py](lab/lab.py) unter `CHECKS` mit der Nummer aus dem Skilltree eintragen. Serverbefehle wie `/give`
+sind nur hier erlaubt, nie in einem echten Lauf.

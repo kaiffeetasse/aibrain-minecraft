@@ -47,6 +47,10 @@ Er muss das Spiel auch allein durchspielen koennen; das ist eine Faehigkeit, nic
 - **Skilltree, Balken, Testaufbau, Recherche (freigegeben 15.12.):**
   [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md),
   [Plan fuer Schritt 1](superpowers/plans/2026-12-15-skilltree-und-recherche.md).
+- **Koerper (Schritt 2, 16.12.):** AltoClef liegt mit Ess-Fix in [`body/`](../body/README.md), dazu Logik-Tests (T1)
+  und ein Testlabor mit echtem Spiel (T2), beides in der CI bei jeder Aenderung an `body/`.
+  U1.2 im Labor: 16 von 16, mit abgeschaltetem Fix 0 von 6.
+  [Plan fuer Schritt 2](superpowers/plans/2026-12-16-koerper-und-labor.md). Als Naechstes Schritt 3, der Drachenkampf.
 
 ## Ziel (ZIELBILD der Ausfuehrung)
 

@@ -1,0 +1,161 @@
+"""Testwelt: startet Server und Client aus build/lab.json und beendet beide immer wieder.
+
+Flache Wegwerfwelt auf 127.0.0.1. Serverbefehle sind hier erlaubt, im echten Lauf nie.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import shutil
+import signal
+import socket
+import struct
+import subprocess
+import time
+from pathlib import Path
+
+BODY = Path(__file__).resolve().parent.parent
+PORT, RCON_PORT = 25571, 25572
+PROPERTIES = """server-ip=127.0.0.1
+server-port={port}
+enable-rcon=true
+rcon.port={rcon}
+rcon.password={password}
+online-mode=false
+enforce-secure-profile=false
+level-type=minecraft\\:flat
+generate-structures=false
+spawn-protection=0
+view-distance=6
+simulation-distance=6
+difficulty=easy
+"""
+OPTIONS = """version:3955
+pauseOnLostFocus:false
+soundCategory_master:0.0
+renderDistance:6
+maxFps:30
+enableVsync:false
+tutorialStep:none
+skipMultiplayerWarning:true
+joinedFirstServer:true
+onboardAccessibility:false
+narrator:0
+graphicsMode:0
+guiScale:2
+"""
+
+
+class LabError(RuntimeError):
+    pass
+
+
+class Rcon:
+    def __init__(self, port: int, password: str) -> None:
+        self.sock = socket.create_connection(("127.0.0.1", port), timeout=20)
+        if self._send(3, password)[0] == -1:
+            raise LabError("RCON-Anmeldung abgelehnt")
+
+    def _send(self, kind: int, text: str) -> tuple[int, str]:
+        body = struct.pack("<ii", 7, kind) + text.encode() + b"\0\0"
+        self.sock.sendall(struct.pack("<i", len(body)) + body)
+        data = self._read(struct.unpack("<i", self._read(4))[0])
+        return struct.unpack("<i", data[:4])[0], data[8:-2].decode(errors="replace")
+
+    def _read(self, size: int) -> bytes:
+        data = b""
+        while len(data) < size:
+            part = self.sock.recv(size - len(data))
+            if not part:
+                raise LabError("Server hat die RCON-Verbindung beendet")
+            data += part
+        return data
+
+    def run(self, command: str) -> str:
+        return self._send(2, command)[1]
+
+
+class Lab:
+    def __enter__(self) -> Lab:
+        self.started: list[subprocess.Popen] = []
+        commands = json.loads((BODY / "build/lab.json").read_text())
+        self.server, self.client = Path(commands["server"]["dir"]), Path(commands["client"]["dir"])
+        self.server_log, self.client_log = self.server / "lab.log", self.client / "lab.log"
+        for port in (PORT, RCON_PORT):
+            with socket.socket() as probe:
+                if probe.connect_ex(("127.0.0.1", port)) == 0:
+                    raise LabError(f"Port {port} ist belegt, läuft noch ein Labor?")
+        shutil.rmtree(self.server / "world", ignore_errors=True)
+        self.server.mkdir(parents=True, exist_ok=True)
+        (self.client / "altoclef").mkdir(parents=True, exist_ok=True)
+        password = secrets.token_hex(12)
+        (self.server / "eula.txt").write_text("eula=true\n")
+        (self.server / "server.properties").write_text(PROPERTIES.format(port=PORT, rcon=RCON_PORT, password=password))
+        (self.client / "options.txt").write_text(OPTIONS)
+        (self.client / "altoclef/command.txt").write_text("@idle")
+        try:
+            self._start(commands["server"], self.server_log)
+            self.wait(lambda: "RCON running" in self.server_log.read_text(errors="replace"), 180, "Server startet nicht")
+            self.rcon = Rcon(RCON_PORT, password)
+            self.rc("gamerule doMobSpawning false", "gamerule doDaylightCycle false", "gamerule keepInventory true",
+                    "setworldspawn 0 -60 0")
+            self._start(commands["client"], self.client_log)
+            self.wait(lambda: "[lab] Befehl @idle" in self.client_log.read_text(errors="replace"), 300,
+                      "Client kommt nicht ins Spiel")
+        except BaseException:
+            self.__exit__()
+            raise
+        return self
+
+    def __exit__(self, *_error) -> None:
+        for process in reversed(self.started):  # erst der Client
+            for sign in (signal.SIGTERM, signal.SIGKILL):
+                if process.poll() is None:
+                    try:
+                        os.killpg(process.pid, sign)
+                        process.wait(20)
+                    except (ProcessLookupError, subprocess.TimeoutExpired):
+                        pass
+
+    def _start(self, run: dict, log: Path) -> None:
+        with log.open("w") as out:
+            self.started.append(subprocess.Popen(run["command"], cwd=run["dir"], stdout=out, stderr=subprocess.STDOUT,
+                                                 stdin=subprocess.DEVNULL, start_new_session=True))
+
+    def wait(self, ready, seconds: float, problem: str) -> None:
+        end = time.time() + seconds
+        while not ready():
+            dead = [p for p in self.started if p.poll() is not None]
+            if dead or time.time() > end:
+                raise LabError(f"{problem}{' (Prozess beendet)' if dead else ''}\n{self.tail()}")
+            time.sleep(0.3)
+
+    def tail(self, count: int = 25) -> str:
+        return "\n".join(f"--- {log.parent.name}\n" + "\n".join(log.read_text(errors="replace").splitlines()[-count:])
+                         for log in (self.server_log, self.client_log) if log.exists())
+
+    def rc(self, *commands: str) -> list[str]:
+        return [self.rcon.run(command) for command in commands]
+
+    def number(self, player: str, path: str) -> float:
+        answer = self.rc(f"data get entity {player} {path}")[0]
+        match = re.search(r"data: (-?[\d.]+)", answer)
+        if not match:
+            raise LabError(f"{player}.{path} nicht lesbar: {answer}\n{self.tail()}")
+        return float(match[1])
+
+    def deaths(self, player: str) -> int:
+        """Aus der Spielstatistik, nicht aus Chatzeilen."""
+        self.rc("scoreboard objectives add labDeaths deathCount")
+        match = re.search(r"has (\d+)", self.rc(f"scoreboard players get {player} labDeaths")[0])
+        return int(match[1]) if match else 0
+
+    def mark(self) -> int:
+        return self.client_log.stat().st_size
+
+    def lines(self, mark: int) -> list[str]:
+        with self.client_log.open("rb") as log:
+            log.seek(mark)
+            return log.read().decode(errors="replace").splitlines()
