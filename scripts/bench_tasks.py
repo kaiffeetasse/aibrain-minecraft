@@ -153,8 +153,14 @@ def main() -> int:
         print(f"{index:2d} {'OK  ' if ok else 'FAIL'} {title:28} {results[-1]['seconds']:6.1f}s  {detail[:70]}", flush=True)
 
     passed = sum(r["ok"] for r in results)
-    RESULTS.write_text(json.dumps({"when": time.strftime("%Y-%m-%d %H:%M"), "passed": passed,
-                                   "total": len(results), "results": results}, indent=2, ensure_ascii=False))
+    payload = json.dumps({"when": time.strftime("%Y-%m-%d %H:%M"), "passed": passed,
+                          "total": len(results), "results": results}, indent=2, ensure_ascii=False)
+    if args.only:
+        # Teillauf darf den offiziellen Score (BENCH.md/bench.json) NICHT ueberschreiben.
+        (ROOT / "docs" / "bench_partial.json").write_text(payload)
+        print(f"ERGEBNIS {passed}/{len(results)} (Teillauf, Score unveraendert)")
+        return 0
+    RESULTS.write_text(payload)
     lines = [f"# Bench {time.strftime('%Y-%m-%d %H:%M')}", "", f"**{passed}/{len(results)} bestanden**", "",
              "| Aufgabe | ok | Dauer | Detail |", "|---|---|---|---|"]
     for r in results:

@@ -215,17 +215,27 @@ def t_walk_to_player(name: str) -> dict:
 
 
 def t_walk_to_house() -> dict:
-    end = time.time() + 120
+    """Zum Haus laufen: kurze /goto-Etappen (5 Bloecke) — lange Spruenge findet der A* nicht."""
+    end = time.time() + 300
+    best = None
     while time.time() < end:
         here = pos()
         dx, dz = 677 - here[0], -491 - here[2]
         dist = (dx * dx + dz * dz) ** 0.5
         if dist <= 3:
             return {"ok": True, "detail": "am Haus"}
-        call("/goto", x=int(here[0] + dx / dist * min(16, dist)), y=int(here[1]),
-             z=int(here[2] + dz / dist * min(16, dist)))
-        time.sleep(2)
-    return {"ok": False, "detail": "nicht angekommen"}
+        leg = min(5.0, dist)
+        tx, tz = int(here[0] + dx / dist * leg), int(here[2] + dz / dist * leg)
+        call("/goto", x=tx, y=int(here[1]), z=tz)
+        time.sleep(2.5)
+        for _ in range(4):
+            st = call("/state")
+            if not str(st.get("detail", "")).startswith("path"):
+                break
+            time.sleep(1.0)
+    here = pos()
+    dist = ((677 - here[0]) ** 2 + (-491 - here[2]) ** 2) ** 0.5
+    return {"ok": False, "detail": f"nicht angekommen ({dist:.0f} Bloecke)"}
 
 
 WOOD_BLOCKS = ("minecraft:oak_log", "minecraft:jungle_log", "minecraft:birch_log",
@@ -377,6 +387,11 @@ def t_craft(item: str, count: int = 1) -> dict:
         item = available_planks()
     before = inv().get(item, 0)
     result = call("/craft", item=item, count=count)
+    if str(result.get("detail", "")).strip() == "fehlt: planks":
+        planks = available_planks()
+        if inv().get("minecraft:" + planks.split(":")[-1].replace("_planks", "_log"), 0):
+            call("/craft", item=planks, count=2)
+            result = call("/craft", item=item, count=count)
     if result.get("detail") == "crafting_table_noetig":
         if not ensure_table_here():
             return {"ok": False, "detail": "kein Tisch verfügbar"}
@@ -882,7 +897,9 @@ def t_make_farm(plots: int = 2) -> dict:
                 for y in (int(here[1]) - 1, int(here[1]) - 2):
                     data = call("/block", x=x, y=y, z=z)
                     above = call("/block", x=x, y=y + 1, z=z)
-                    if data.get("id") in ("minecraft:grass_block", "minecraft:dirt") and above.get("passable"):
+                    # Ackern braucht LUFT darueber — Ranken sind passable, blockieren aber die Hacke.
+                    if (data.get("id") in ("minecraft:grass_block", "minecraft:dirt")
+                            and above.get("id") in ("minecraft:air", "minecraft:cave_air")):
                         found.append((x, y, z))
                         break
                 if len(found) >= plots:
@@ -906,6 +923,10 @@ def t_make_farm(plots: int = 2) -> dict:
     tilled = [q for q in spots if call("/block", x=q[0], y=q[1], z=q[2]).get("id") == "minecraft:farmland"]
     if not tilled:
         return {"ok": False, "detail": "Ackern hat nicht gewirkt"}
+    if not inv().get("minecraft:wheat_seeds"):
+        got = t_get_seeds(len(tilled))
+        if not got.get("ok"):
+            return {"ok": False, "detail": f"keine Samen: {got.get('detail')}", "farmland": len(tilled)}
     call("/hotbar", item="minecraft:wheat_seeds")
     planted = 0
     for x, y, z in tilled:
@@ -913,6 +934,30 @@ def t_make_farm(plots: int = 2) -> dict:
         if call("/block", x=x, y=y + 1, z=z).get("id") == "minecraft:wheat":
             planted += 1
     return {"ok": planted > 0, "farmland": len(tilled), "planted": planted}
+
+
+def t_get_seeds(need: int = 2, max_blocks: int = 24) -> dict:
+    """Samen von kurzem Gras holen: abbauen, Drops einsammeln, zaehlen."""
+    if inv().get("minecraft:wheat_seeds", 0) >= need:
+        return {"ok": True, "seeds": inv().get("minecraft:wheat_seeds", 0)}
+    mined = 0
+    while mined < max_blocks and inv().get("minecraft:wheat_seeds", 0) < need:
+        spots = call("/scan", block="minecraft:short_grass", radius=24, limit=6).get("pos") or []
+        if not spots:
+            break
+        for x, y, z in spots[:4]:
+            if mined >= max_blocks:
+                break
+            if call("/block", x=x, y=y, z=z).get("id") != "minecraft:short_grass":
+                continue
+            approach(x, y, z, tolerance=3.0, timeout=20)
+            call("/mine", x=x, y=y, z=z)
+            mined += 1
+            time.sleep(0.7)
+        t_collect_drops(radius=8)
+    have = inv().get("minecraft:wheat_seeds", 0)
+    return {"ok": have >= need, "seeds": have, "mined": mined,
+            "detail": f"{mined} Gras -> {have} Samen"}
 
 # ------------------------------------------------- Erz-Suche tiefer
 def mine_block_wait(x: int, y: int, z: int, timeout: float = 30) -> bool:
