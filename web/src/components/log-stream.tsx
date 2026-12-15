@@ -58,8 +58,16 @@ function shorten(value: unknown, max = 220): string {
 
 function summarise(kind: Kind, raw: string): Omit<Row, "id" | "raw"> {
   if (kind === "tasklog" || !raw.trim().startsWith("{")) {
-    const at = new Date().toISOString().slice(11, 19);
-    return { at, kind, type: "log", badge: kind === "tasklog" ? "OUT" : kind, text: raw.trim(), tone: TONES[kind] ?? TONES.tasklog };
+    let at = new Date().toISOString().slice(11, 19);
+    let text = raw.trim();
+    if (kind === "tasklog") {
+      const match = /^(\d{12,})\t(.*)$/.exec(text);
+      if (match) {
+        at = new Date(Number(match[1])).toISOString().slice(11, 19);
+        text = match[2];
+      }
+    }
+    return { at, kind, type: "log", badge: kind === "tasklog" ? "OUT" : kind, text, tone: TONES[kind] ?? TONES.tasklog };
   }
   let data: Record<string, unknown> = {};
   try {
@@ -117,7 +125,7 @@ function summarise(kind: Kind, raw: string): Omit<Row, "id" | "raw"> {
     return { at, kind, type, badge: type.toUpperCase(), tone: TONES[type] ?? TONES.move, text: shorten(data.detail ?? data.pos ?? "", 200), detail: data.away_s ? `${data.away_s}s weg` : undefined };
   }
   if (kind === "rcon") {
-    return { at, kind, type: "rcon", badge: "RCON", tone: TONES.rcon, text: shorten(data.command ?? raw, 240), detail: String(data.cwd ?? "") };
+    return { at, kind, type: "rcon", badge: "RCON", tone: TONES.rcon, text: shorten(data.command ?? raw, 240) };
   }
   return { at, kind, type, badge: type, tone: TONES.move, text: shorten(data, 240) };
 }
@@ -132,6 +140,8 @@ export function LogStream({ compact = false }: { compact?: boolean } = {}) {
   const bottom = useRef<HTMLDivElement | null>(null);
   const counter = useRef(0);
   const pausedRows = useRef<Row[]>([]);
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
 
   useEffect(() => {
     const source = new EventSource("/api/logs");
@@ -142,7 +152,7 @@ export function LogStream({ compact = false }: { compact?: boolean } = {}) {
         const payload = JSON.parse(event.data) as { kind: Kind; line: string };
         const summary = summarise(payload.kind, payload.line);
         const row: Row = { ...summary, id: (counter.current += 1), raw: payload.line, kind: payload.kind };
-        if (paused) {
+        if (pausedRef.current) {
           pausedRows.current = [...pausedRows.current.slice(-400), row];
           return;
         }
@@ -152,7 +162,7 @@ export function LogStream({ compact = false }: { compact?: boolean } = {}) {
       }
     };
     return () => source.close();
-  }, [paused]);
+  }, []);
 
   useEffect(() => {
     if (follow && bottom.current) bottom.current.scrollIntoView({ block: "end" });
@@ -236,7 +246,7 @@ export function LogStream({ compact = false }: { compact?: boolean } = {}) {
         </button>
         <span className="ml-auto flex items-center gap-1.5 font-mono text-[11.5px] text-muted">
           <span className={`inline-block size-1.5 rounded-full ${status === "live" ? "bg-ok" : status === "connecting" ? "bg-warn" : "bg-danger"}`} />
-          {status === "live" ? "live" : status === "connecting" ? "verbinde…" : "getrennt"} · {visible.length} Zeilen
+          {status === "live" ? "live" : status === "connecting" ? "verbinde…" : "getrennt — ggf. anmelden"} · {visible.length} Zeilen
         </span>
       </div>
 
