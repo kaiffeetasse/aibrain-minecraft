@@ -44,6 +44,13 @@ fi
 echo "[check] python unit tests (scripts/test_*.py)"
 python3 -m unittest discover -s scripts -p 'test_*.py' || fail=1
 
+# Some tests are plain assert scripts without unittest cases (toolbox, mcdo, ...).
+# `unittest discover` imports them and runs nothing, so run them directly.
+echo "[check] python script tests (test_*.py ohne unittest)"
+for t in $(grep -L "unittest" scripts/test_*.py); do
+  python3 "$t" || { echo "[check] FEHLER: $t" >&2; fail=1; }
+done
+
 if [ "$QUICK" -eq 0 ]; then
   echo "[check] branch guard (nur Hinweis, blockiert nicht)"
   python3 scripts/branch_guard.py report \
