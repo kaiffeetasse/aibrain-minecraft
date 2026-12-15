@@ -415,9 +415,11 @@ def t_craft(item: str, count: int = 1) -> dict:
     result = call("/craft", item=item, count=count)
     if str(result.get("detail", "")).strip() == "fehlt: planks":
         planks = available_planks()
-        if inv().get("minecraft:" + planks.split(":")[-1].replace("_planks", "_log"), 0):
-            call("/craft", item=planks, count=2)
-            result = call("/craft", item=item, count=count)
+        if inv().get("minecraft:" + planks.split(":")[-1].replace("_planks", "_planks"), 0) >= 2 or \
+                inv().get("minecraft:" + planks.split(":")[-1].replace("_planks", "_log"), 0):
+            made = t_craft(planks, 2)
+            if made.get("ok"):
+                result = call("/craft", item=item, count=count)
     if result.get("detail") == "crafting_table_noetig":
         if not ensure_table_here():
             return {"ok": False, "detail": "kein Tisch verfügbar"}
@@ -436,7 +438,8 @@ def t_craft(item: str, count: int = 1) -> dict:
     return result
 
 
-def approach(x: int, y: int, z: int, tolerance: float = 3.0, timeout: float = 60) -> bool:
+def approach(x: int, y: int, z: int, tolerance: float = 3.0, timeout: float = 60,
+             allow_door: bool = True) -> bool:
     """In Reichweite laufen: kurze Etappen, sonst geradeaus."""
     end = time.time() + timeout
     while time.time() < end:
@@ -450,7 +453,8 @@ def approach(x: int, y: int, z: int, tolerance: float = 3.0, timeout: float = 60
         time.sleep(1.5)
         after = pos()
         if abs(after[0] - here[0]) < 0.8 and abs(after[2] - here[2]) < 0.8:
-            t_door("open")  # Hindernis ist oft die geschlossene Haustuer
+            if allow_door:
+                t_door("open")  # Hindernis ist oft die geschlossene Haustuer
             call("/move", x=int(here[0] + dx / dist * leg), y=int(here[1]), z=int(here[2] + dz / dist * leg))
             time.sleep(1.5)
     return False
@@ -493,12 +497,22 @@ def t_wait(seconds: float = 1) -> dict:
 
 
 def t_door(mode: str = "close") -> dict:
+    want_open = mode == "open"
     for door in ("minecraft:jungle_door", "minecraft:oak_door", "minecraft:spruce_door"):
         found = call("/scan", block=door, radius=12, limit=1)
         spot = (found.get("pos") or [None])[0]
-        if spot:
-            call("/use", x=spot[0], y=spot[1], z=spot[2])
-            return {"ok": True, "detail": f"Tür {mode}", "pos": spot}
+        if not spot:
+            continue
+        x, y, z = int(spot[0]), int(spot[1]), int(spot[2])
+        if bool(call("/block", x=x, y=y, z=z).get("passable")) == want_open:
+            return {"ok": True, "detail": f"Tür schon {'offen' if want_open else 'zu'}", "pos": spot}
+        # Erst rangehen — /use ausserhalb der Griffweite toggelt nicht.
+        if not approach(x, y, z, tolerance=3.0, timeout=12, allow_door=False) or not in_reach(x, y, z):
+            return {"ok": False, "detail": "komme nicht an die Tür", "pos": spot}
+        call("/use", x=x, y=y, z=z)
+        time.sleep(0.3)
+        ok = bool(call("/block", x=x, y=y, z=z).get("passable")) == want_open
+        return {"ok": ok, "detail": f"Tür {mode}" if ok else "Tür hat nicht geschaltet", "pos": spot}
     return {"ok": False, "detail": "keine Tür in der Nähe"}
 
 
@@ -925,17 +939,16 @@ def t_make_farm(plots: int = 2) -> dict:
         here = pos()
         found: list[tuple[int, int, int]] = []
         for kind in ("minecraft:grass_block", "minecraft:dirt"):
-            for spot in (call("/scan", block=kind, radius=10, limit=24).get("pos") or []):
+            for spot in (call("/scan", block=kind, radius=16, limit=32).get("pos") or []):
                 x, y, z = int(spot[0]), int(spot[1]), int(spot[2])
-                if abs(y - here[1]) > 4:
-                    continue
                 above = call("/block", x=x, y=y + 1, z=z)
                 # Ackern braucht LUFT darueber — Ranken sind passable, blockieren aber die Hacke.
                 if above.get("id") not in ("minecraft:air", "minecraft:cave_air"):
                     continue
                 if (x, y, z) not in found:
                     found.append((x, y, z))
-        found.sort(key=lambda s: abs(s[0] - here[0]) + abs(s[2] - here[2]))
+        # 3D-Abstand: auch Boden unter dem Bot (Baum/Anhoehe) beruecksichtigen.
+        found.sort(key=lambda s: (s[0] - here[0]) ** 2 + (s[1] - here[1]) ** 2 + (s[2] - here[2]) ** 2)
         return found
 
     def _till(spots: list[tuple[int, int, int]]) -> list[tuple[int, int, int]]:
@@ -971,13 +984,16 @@ def t_make_farm(plots: int = 2) -> dict:
         spots = [s for s in _find_spots() if s not in tilled]
         tilled = tilled + _till(spots)
     if len(tilled) < plots:
-        # Hier ist Steinboden: naechste Grasflaeche suchen und hingehen.
-        ground = (call("/scan", block="minecraft:grass_block", radius=32, limit=1).get("pos")
-                  or call("/scan", block="minecraft:dirt", radius=32, limit=1).get("pos") or [None])[0]
-        if ground:
-            approach(ground[0], ground[1], ground[2], tolerance=4.0, timeout=60)
-            tilled = tilled + _find_farmland()[:max(0, plots - len(tilled))]
-            tilled = tilled + _till([s for s in _find_spots() if s not in tilled])
+        # Hier ist Stein-/Baumboden: naechste Grasflaeche suchen und hingehen.
+        for kind in ("minecraft:grass_block", "minecraft:dirt"):
+            for ground in (call("/scan", block=kind, radius=48, limit=6).get("pos") or []):
+                if len(tilled) >= plots:
+                    break
+                approach(ground[0], ground[1], ground[2], tolerance=3.0, timeout=12)
+                tilled = tilled + _find_farmland()[:max(0, plots - len(tilled))]
+                tilled = tilled + _till([s for s in _find_spots() if s not in tilled])
+                if tilled:
+                    break
     if not tilled:
         return {"ok": False, "detail": "Ackern hat nicht gewirkt"}
     if not inv().get("minecraft:wheat_seeds"):
@@ -995,32 +1011,40 @@ def t_make_farm(plots: int = 2) -> dict:
     return {"ok": planted > 0, "farmland": len(tilled), "planted": planted}
 
 
-def t_get_seeds(need: int = 2, max_blocks: int = 24) -> dict:
-    """Samen von kurzem Gras holen: abbauen, Drops einsammeln, zaehlen."""
+def t_get_seeds(need: int = 2, max_blocks: int = 32) -> dict:
+    """Samen von kurzem/hohem Gras holen: abbauen, Drops einsammeln, zaehlen."""
     if inv().get("minecraft:wheat_seeds", 0) >= need:
         return {"ok": True, "seeds": inv().get("minecraft:wheat_seeds", 0)}
     mined = 0
-    end = time.time() + 90
+    tried: set[tuple[int, int, int]] = set()
+    end = time.time() + 120
+    kinds = ("minecraft:short_grass", "minecraft:tall_grass")
     while mined < max_blocks and time.time() < end and inv().get("minecraft:wheat_seeds", 0) < need:
-        spots = call("/scan", block="minecraft:short_grass", radius=20, limit=8).get("pos") or []
         here = pos()
-        spots.sort(key=lambda s: abs(s[0] - here[0]) + abs(s[2] - here[2]))
-        progressed = False
-        for x, y, z in spots:
+        cands: list[tuple[int, int, int]] = []
+        for kind in kinds:
+            for s in (call("/scan", block=kind, radius=48, limit=64).get("pos") or []):
+                spot = (int(s[0]), int(s[1]), int(s[2]))
+                if spot not in tried:
+                    cands.append(spot)
+        if not cands:
+            break
+        # Naechste unversuchte Kandidaten; unerreichbare (Wand/Wasser) nicht ewig anlaufen.
+        cands.sort(key=lambda s: abs(s[0] - here[0]) + abs(s[1] - here[1]) * 2 + abs(s[2] - here[2]))
+        for x, y, z in cands[:12]:
             if mined >= max_blocks or time.time() >= end or inv().get("minecraft:wheat_seeds", 0) >= need:
                 break
-            if call("/block", x=x, y=y, z=z).get("id") != "minecraft:short_grass":
+            tried.add((x, y, z))
+            if call("/block", x=x, y=y, z=z).get("id") not in kinds:
                 continue
-            # Unerreichbares Gras (Wand/Wasser) nicht 20s lang anlaufen.
-            if not approach(x, y, z, tolerance=2.5, timeout=10) or not in_reach(x, y, z):
+            if not approach(x, y, z, tolerance=2.5, timeout=8) or not in_reach(x, y, z):
                 continue
             call("/mine", x=x, y=y, z=z)
             mined += 1
-            progressed = True
             time.sleep(0.8)
-            t_collect_drops(radius=6)
-        if not progressed:
-            break
+            # Drop liegt an der Graszelle (oft 1-2 Bloecke weg) — gezielt hinlaufen
+            # statt alle Entities im Umkreis (auch unerreichbare Drops) anzulaufen.
+            approach(x, y, z, tolerance=1.5, timeout=4)
     if inv().get("minecraft:wheat_seeds", 0) < need:
         # Ersatzquelle: reife Weizenpflanzen abbrechen liefern Samen.
         end = time.time() + 45
@@ -1038,7 +1062,7 @@ def t_get_seeds(need: int = 2, max_blocks: int = 24) -> dict:
                     continue
                 call("/mine", x=x, y=y, z=z)
                 time.sleep(0.8)
-                t_collect_drops(radius=6)
+                approach(x, y, z, tolerance=1.5, timeout=4)
                 hit = True
                 break
             if not hit:
