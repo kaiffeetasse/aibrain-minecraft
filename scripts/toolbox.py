@@ -217,7 +217,6 @@ def t_walk_to_player(name: str) -> dict:
 def t_walk_to_house() -> dict:
     """Zum Haus laufen: kurze /goto-Etappen (5 Bloecke) — lange Spruenge findet der A* nicht."""
     end = time.time() + 300
-    best = None
     while time.time() < end:
         here = pos()
         dx, dz = 677 - here[0], -491 - here[2]
