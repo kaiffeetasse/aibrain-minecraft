@@ -213,6 +213,8 @@ Altbestand aus 11.-15.12.: bei Bearbeitung zuerst pruefen, ob noch reproduzierba
 - [ ] **F-175** (P1 14.12. 06:08) Das Beet ist leer und zur Hälfte zertrampelt: auf x675…679 / z−481…−477 / y63 sind nur noch 15 von 24 Zellen farmland, 8 Zellen grass_block (675/−478, 675/−477, 676/−477, [677/63/-479, 675/63/-481, 679/63/-478]
 - [ ] **F-176** (P1 14.12. 06:12) Nether-Portal: Rahmen 1/14 Obsidian, 0 nether_portal-Blöcke — und der Nachtlauf (13.12. 22:27 → 14.12. 04:27) hat am Portal nichts gebaut: die Commits sind ausschließlich [640/-54/-493, 642/-56/-492, 643/-56/-491]
 - [ ] **F-177** (P2 14.12. 06:15) Die neue generische Werkzeugschicht hat den Bench nicht besser gemacht: 13 Aufgaben, 6/13 (02:26) → 5/13 (04:27). Rot sind weiter „2 Holz abbauen" (kein Baum), „Bretter/W
+- [ ] **F-178** (P0 15.12. 04:19) Der Bot ist im Wasser ertrunken (712/61/-483), komplettes Inventar weg — RCON-Inventar nur noch `sand: 10`, `keep_inventory=false`, Drops nach 2h45m despawned; Ursache des Wasserwegs unbelegt. [712/61/-483]
+- [ ] **F-179** (P1 15.12. 06:04) Bot stand 06:03 im Wasser (719.94/62.2..62.9/-484.33, onGround=false, detail="Halt: Abgrund, Wasser oder Lava voraus"), kein Ausstieg (Klasse F-170), wenige Bloecke neben der Todesstelle F-178. [719/62/-484]
 - [ ] **F-186** (P1 15.12. 16:12 Kern-Track) Der Abstieg von der AC3-Arena nach Westen (y90 → y≈49–69) scheitert walk-only: alle Leiter-Stufen inkl. Waypoints + digout finden keinen Weg. Live auf t264 (RCON 25577):
 
 ## Historie
