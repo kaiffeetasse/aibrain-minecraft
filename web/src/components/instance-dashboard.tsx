@@ -219,9 +219,9 @@ function MemoryPanel() {
         <span className="text-[11px] tabular-nums text-muted">{text.length}/4000</span>
       </div>
       <p className="text-[12px] leading-snug text-muted">
-        Dauerhafte Wünsche an den Agenten — er bekommt sie bei jeder neuen Aufgabe als Vorgabe mit und kann sie
-        selbst ergänzen, wenn du ihm etwas „für immer“ sagst. Gilt für den laufenden Client, also für alle Agenten
-        auf diesem Server.
+        Dauerhafte Wünsche an den Agenten und seine eigenen Notizen (z. B. wo Haus, Mine, Werkbank oder Ofen stehen).
+        Er bekommt alles bei jeder neuen Aufgabe als Vorgabe mit und ergänzt es selbst, wenn du ihm etwas „für immer“
+        sagst oder er etwas Wichtiges baut/findet. Gilt für den laufenden Client, also für alle Agenten auf diesem Server.
       </p>
       <textarea
         value={text}
@@ -230,7 +230,7 @@ function MemoryPanel() {
         rows={7}
         maxLength={4000}
         spellCheck={false}
-        placeholder={"z. B.\n- Sprich mich immer mit \u201eEure Hoheit\u201c an.\n- Baue in dunklen Minen und Tunneln immer Fackeln."}
+        placeholder={"z. B.\n- Sprich mich immer mit \u201eEure Hoheit\u201c an.\n- Baue in dunklen Minen und Tunneln immer Fackeln.\n- Mein Haus: 677,63,-491; Werkbank: 720,58,-454"}
         className="w-full resize-y rounded-[8px] border border-line bg-surface px-2.5 py-2 font-mono text-[12.5px] leading-relaxed text-fg outline-none transition-colors placeholder:text-placeholder hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent-soft"
         data-testid="instance-memory-input"
       />

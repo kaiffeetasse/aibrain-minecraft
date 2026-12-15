@@ -94,6 +94,18 @@ def memory_text() -> str:
         return ""
 
 
+def _write_memory(text: str) -> str | None:
+    """Atomar schreiben; gibt eine Fehlermeldung zurueck oder None."""
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = MEMORY_FILE.with_name(f"agent-memory.{os.getpid()}.tmp")
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, MEMORY_FILE)
+        return None
+    except OSError as error:
+        return str(error)
+
+
 def remember_tool(text="", **_kw) -> dict:
     note = " ".join(str(text).split()).lstrip("-*• ").strip()[:300]
     if not note:
@@ -102,15 +114,29 @@ def remember_tool(text="", **_kw) -> dict:
     if note.lower() in current.lower():
         return {"ok": True, "detail": "schon gemerkt"}
     line = f"- {note}"
-    updated = (current + "\n" + line).strip()[:MEMORY_MAX]
-    try:
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = MEMORY_FILE.with_name(f"agent-memory.{os.getpid()}.tmp")
-        tmp.write_text(updated + "\n", encoding="utf-8")
-        os.replace(tmp, MEMORY_FILE)
-    except OSError as error:
-        return {"ok": False, "detail": str(error)}
-    return {"ok": True, "detail": "gemerkt", "memory": updated}
+    combined = (current + "\n" + line).strip() if current else line
+    if len(combined) > MEMORY_MAX:
+        return {"ok": False, "detail": "Memory ist voll — erst mit forget alte Notizen kürzen"}
+    error = _write_memory(combined + "\n")
+    if error:
+        return {"ok": False, "detail": error}
+    return {"ok": True, "detail": "gemerkt", "memory": combined}
+
+
+def forget_tool(text="", **_kw) -> dict:
+    needle = " ".join(str(text).split()).lstrip("-*• ").strip().lower()[:120]
+    if not needle:
+        return {"ok": False, "detail": "leerer Suchbegriff"}
+    current = memory_text()
+    lines = current.splitlines()
+    kept = [line for line in lines if needle not in line.lower()]
+    if len(kept) == len(lines):
+        return {"ok": False, "detail": "keine passende Notiz gefunden"}
+    updated = "\n".join(kept).strip()
+    error = _write_memory((updated + "\n") if updated else "")
+    if error:
+        return {"ok": False, "detail": error}
+    return {"ok": True, "removed": len(lines) - len(kept), "memory": updated}
 
 
 def salutation(memory: str) -> str:
@@ -158,7 +184,9 @@ def describe_tool(name: str, arguments: dict) -> str:
     if name == "get_state":
         return "prüft Position und Status"
     if name == "remember":
-        return "merkt sich eine Präferenz"
+        return "merkt sich eine Notiz"
+    if name == "forget":
+        return "löscht eine Notiz"
     if name == "craft":
         return f"craftet {arguments.get('item', '')}".strip()
     if name == "smelt":
@@ -351,6 +379,7 @@ def do_inventory() -> dict:
 TOOL_IMPLS = {
     "update_plan": update_plan_tool,
     "remember": remember_tool,
+    "forget": forget_tool,
     "craft": do_craft,
     "smelt": do_smelt,
     "gather": do_gather,
@@ -368,9 +397,20 @@ TOOL_IMPLS = {
 TOOLS = [
     {"type": "function", "function": {
         "name": "remember",
-        "description": "Save a lasting preference of the player (applies to all future tasks), e.g. 'Sprich mich immer mit Eure Hoheit an' "
-                       "or 'Baue in dunklen Minen immer Fackeln'. Only use when the player explicitly asks for a permanent rule "
-                       "or says 'ab jetzt'/'immer'/'merke dir'. One short rule per call.",
+        "description": "Save one permanent entry in MEMORY (survives restarts, shown to every future task). Use it for "
+                       "(a) lasting player preferences ('Sprich mich immer mit Eure Hoheit an', 'Baue in Minen immer Fackeln'), "
+                       "and (b) YOUR OWN world notes whenever you build, discover or change something worth finding again — "
+                       "house/base, mine or tunnel entrance, ladder, crafting table, furnace, farm, chest, portal — always with "
+                       "coordinates, e.g. 'Mein Haus: 677,63,-491 (Tuer Sued); Werkbank: 720,58,-454'. Record it right away, "
+                       "without waiting to be asked. One short line per call.",
+        "parameters": {"type": "object", "properties": {
+            "text": {"type": "string"}},
+            "required": ["text"]},
+    }},
+    {"type": "function", "function": {
+        "name": "forget",
+        "description": "Delete memory entries that contain this text fragment (case-insensitive), e.g. an outdated base/mine note "
+                       "or a replaced preference. Use instead of leaving stale notes.",
         "parameters": {"type": "object", "properties": {
             "text": {"type": "string"}},
             "required": ["text"]},
@@ -691,11 +731,17 @@ def main() -> int:
     plan_set(current="plant die Aufgabe …")
     memory = memory_text()
     memory_block = (
-        "\nMEMORY — lasting preferences of the player. Follow them ALWAYS (they override defaults; "
-        "address the player exactly as requested in chat/final answers). If the player states a new lasting "
-        "rule in this task (words like 'immer', 'ab jetzt', 'merke dir'), call remember(text) once.\n"
-        + memory + "\n"
-    ) if memory else ""
+        "\nMEMORY — persistent notes that survive restarts and reach every future task. Two kinds:\n"
+        "1) Player preferences/rules: follow them ALWAYS (they override defaults; address the player exactly "
+        "as requested). If the player states a new lasting rule (words like 'immer', 'ab jetzt', 'merke dir'), "
+        "call remember(text).\n"
+        "2) Your own world knowledge (base/house, mine and tunnel entrances, ladders, crafting table, furnace, "
+        "farm, chests, portals — with coordinates). BEFORE you search for or rebuild any of these, check this "
+        "list and use the recorded coordinates. Whenever you build something new, find something useful, or "
+        "move/destroy a remembered spot, immediately call remember(text) (or forget(text) for outdated lines) "
+        "on your own initiative — don't wait for the player to ask. Keep each note one short line with x,y,z.\n"
+        + (memory if memory else "(noch leer)") + "\n"
+    )
     messages = [
         {"role": "system", "content": (
             "You control a real Minecraft player through tools. Work strictly step by step.\n"
