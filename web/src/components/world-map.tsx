@@ -26,6 +26,8 @@ type MapData = {
   y: number[][];
   player: { x: number; y: number; z: number; yaw: number };
   dimension: string;
+  /** Hex-Farbe je Palette-Eintrag, vom Server aus den Block-Texturen gemittelt. */
+  colors?: (string | null)[];
 };
 
 const COLORS: Record<string, string> = {
@@ -64,25 +66,18 @@ const COLORS: Record<string, string> = {
   "minecraft:chest": "#8a6a3a",
 };
 
-function colorFor(id: string | undefined): [number, number, number] {
+function rgbFromHex(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function colorFor(id: string | undefined, hex?: string | null): [number, number, number] {
+  if (hex && /^#[0-9a-f]{6}$/i.test(hex)) return rgbFromHex(hex);
   if (!id) return [24, 26, 30];
   const known = COLORS[id];
-  if (known) {
-    const n = parseInt(known.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-  // Unbekannter Block: stabile Farbe aus der ID, damit die Karte nicht flackert.
-  let hash = 0;
-  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) | 0;
-  const hue = Math.abs(hash) % 360;
-  const c = 0.45;
-  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const m = 0.25;
-  const table: [number, number, number][] = [
-    [c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x],
-  ];
-  const [r, g, b] = table[Math.floor(hue / 60) % 6];
-  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  if (known) return rgbFromHex(known);
+  // Unbekannter Block ohne Textur: ruhiges Neutral statt Regenbogen-Farben.
+  return [112, 114, 118];
 }
 
 const SPANS = [32, 64, 96, 128];
@@ -148,7 +143,7 @@ export function WorldMap({ compact = false }: { compact?: boolean }) {
     for (let z = 0; z < h; z += 1) {
       for (let x = 0; x < w; x += 1) {
         const idx = grid[z][x];
-        const [r, g, b] = colorFor(idx >= 0 ? palette[idx] : undefined);
+        const [r, g, b] = colorFor(idx >= 0 ? palette[idx] : undefined, idx >= 0 ? data.colors?.[idx] ?? null : null);
         // Relief: Höhe minus Höhe des Nordwest-Nachbarn, gedämpft.
         const here = y[z][x];
         const northWest = x > 0 && z > 0 ? y[z - 1][x - 1] : here;
@@ -215,7 +210,7 @@ export function WorldMap({ compact = false }: { compact?: boolean }) {
   }, [data]);
 
   const legend = useMemo(() => {
-    if (!data) return [] as { id: string; count: number }[];
+    if (!data) return [] as { id: string; count: number; color: string }[];
     const counts = new Map<string, number>();
     for (const row of data.grid) {
       for (const idx of row) {
@@ -224,10 +219,19 @@ export function WorldMap({ compact = false }: { compact?: boolean }) {
         counts.set(id, (counts.get(id) ?? 0) + 1);
       }
     }
+    const hexById = new Map<string, string>();
+    data.palette.forEach((id, index) => {
+      const hex = data.colors?.[index];
+      if (hex && !hexById.has(id)) hexById.set(id, hex);
+    });
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
-      .map(([id, count]) => ({ id, count }));
+      .map(([id, count]) => ({
+        id,
+        count,
+        color: hexById.get(id) ?? COLORS[id] ?? "#707276",
+      }));
   }, [data]);
 
   const onMove = (event: React.MouseEvent<HTMLCanvasElement>) => {
@@ -398,7 +402,7 @@ export function WorldMap({ compact = false }: { compact?: boolean }) {
                 <li key={entry.id} className="flex items-center gap-2 text-[12px] text-fg">
                   <span
                     className="inline-block size-3 rounded-sm border border-black/20"
-                    style={{ background: `rgb(${colorFor(entry.id).join(",")})` }}
+                    style={{ background: entry.color }}
                   />
                   <span className="truncate">{entry.id.replace("minecraft:", "")}</span>
                   <span className="ml-auto font-mono text-[11px] text-muted">{entry.count}</span>

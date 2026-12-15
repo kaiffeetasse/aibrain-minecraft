@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 
 import { guardRead } from "@/lib/guard";
+import { paletteColors } from "@/lib/map-colors";
 
 /**
  * Top-down map of the loaded world, one block per cell.
@@ -32,6 +33,17 @@ export async function GET(request: Request) {
       signal: AbortSignal.timeout(8000),
     });
     const body = await response.text();
+    if (response.ok) {
+      try {
+        const parsed = JSON.parse(body) as { palette?: unknown; colors?: unknown };
+        if (Array.isArray(parsed.palette)) {
+          parsed.colors = paletteColors(parsed.palette.map((entry) => String(entry)));
+          return Response.json(parsed, { status: 200, headers: { "cache-control": "no-store" } });
+        }
+      } catch {
+        /* kein JSON — unverändert durchreichen */
+      }
+    }
     return new Response(body, {
       status: response.status,
       headers: { "content-type": "application/json", "cache-control": "no-store" },
