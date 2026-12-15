@@ -77,7 +77,7 @@ fabricloader.log
 logs/
 connector/launch.sh
 
-# local test servers are runtime only (jars, libraries, worlds); recreate from docs/HANDOVER.md
+# local test servers are runtime only (jars, libraries, worlds); recreate from docs/HANDBUCH.md
 testserver-survival/
 survivalserver/
 
@@ -125,3 +125,4 @@ testserver-2*/
 !web/src/app/api/logs/
 !web/src/app/api/logs/**
 state/decisions.jsonl
+state/bench_partial.json

@@ -466,6 +466,20 @@ class PathfinderTest {
 		assertTrue(unexecutable(terrain, path).isEmpty(), "Treppe ausfuehrbar: " + unexecutable(terrain, path));
 	}
 
+	/** F-184b: Ziel mitten im Fels — nicht in der eigenen Lufttasche stehenbleiben, sondern graben. */
+	@Test
+	void rockGoalDigsToToleranceInsteadOfStoppingInPocket() {
+		DigTerrain terrain = new DigTerrain().air(0, 1, 1, 2, 0);
+		BlockPos goal = new BlockPos(-5, 1, 0);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, goal, 256);
+
+		assertNotNull(path, "Ziel im Fels muss ergraben werden");
+		BlockPos end = path.get(path.size() - 1).feet();
+		assertTrue(end.getX() < 0, "darf nicht in der Start-Tasche stehenbleiben, war " + end);
+		assertTrue(end.distManhattan(goal) <= 2, "kommt bis zur Ziel-Toleranz, war " + end);
+		assertTrue(digSteps(path) >= 1, "muss Stein graben");
+	}
+
 	/** Zwei Etagen, dazwischen eine Wand: der Weg nach oben wird als Treppe gegraben. */
 	@Test
 	void digsStaircaseUp() {

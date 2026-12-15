@@ -86,9 +86,12 @@ final class Pathfinder {
 		boolean goalInBlock = !walkable(terrain, goal);
 		if (goalInBlock) {
 			// F-183: Ziel ueber Wasser/unter der Oberflaeche — einen begehbaren Platz
-			// im weiteren Umfeld suchen und notfalls in Toleranz-Naehe ankommen.
-			BlockPos nearby = nearestWalkable(terrain, goal, 6);
-			if (nearby != null) {
+			// in Toleranz-Naehe suchen. F-184b: frueher wurde jeder Luft-Loch im
+			// Umkreis 6 als Ziel akzeptiert; lag das Ziel in Fels, war das die eigene
+			// Start-Tasche (oder eine fremde Hoehle) und der Bot meldete nach einem
+			// Schritt "stopped short" statt zu graben (Mine->Haus lief 300 s im Kreis).
+			BlockPos nearby = nearestWalkable(terrain, goal, GOAL_TOLERANCE);
+			if (nearby != null && nearby.distManhattan(requested) <= GOAL_TOLERANCE) {
 				goal = nearby;
 			}
 		}
@@ -159,9 +162,11 @@ final class Pathfinder {
 
 	/** Naehe zum urspruenglichen Ziel, wenn das Ziel selbst nicht begehbar ist. */
 	private static boolean withinGoal(BlockPos pos, BlockPos requested) {
-		return Math.abs(pos.getX() - requested.getX()) <= GOAL_TOLERANCE
-			&& Math.abs(pos.getZ() - requested.getZ()) <= GOAL_TOLERANCE
-			&& Math.abs(pos.getY() - requested.getY()) <= GOAL_TOLERANCE;
+		// F-184b: Manhattan statt Chebyshev. Mit ±2 je Achse galt ein Knoten
+		// 2/1/2 (Manhattan 5) schon als "am Ziel", der Executor brach wegen seiner
+		// 1.9-Block-Ankunftspruefung sofort ab — der Bot blieb nach einem Schritt
+		// stehen ("stopped short"), Mine->Haus lief endlos im Kreis.
+		return pos.distManhattan(requested) <= GOAL_TOLERANCE;
 	}
 
 	private static double digCost(Terrain terrain, List<BlockPos> dig) {

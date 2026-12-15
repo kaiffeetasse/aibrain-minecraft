@@ -223,17 +223,23 @@ def t_walk_to_house() -> dict:
             door = spot
             break
     goal_x, goal_z = (door[0], door[2]) if door else (677, -491)
-    end = time.time() + 300
+    goal_y = int(door[1]) if door else 64
+    end = time.time() + 600
     while time.time() < end:
         here = pos()
         dx, dz = goal_x - here[0], goal_z - here[2]
         dist = (dx * dx + dz * dz) ** 0.5
         house_dist = ((677 - here[0]) ** 2 + (-491 - here[2]) ** 2) ** 0.5
-        if dist <= 2.5 or house_dist <= 3:
+        dy = goal_y - here[1]
+        # F-184b: Hoehe mit pruefen — auf dem Dach (y68) galt "am Haus" schon.
+        if (dist <= 2.5 or house_dist <= 3) and abs(dy) <= 2:
             return {"ok": True, "detail": "am Haus"}
-        leg = min(5.0, dist)
+        leg = min(5.0, max(dist, 0.5))
         tx, tz = int(here[0] + dx / dist * leg), int(here[2] + dz / dist * leg)
-        call("/goto", x=tx, y=int(here[1]), z=tz)
+        # F-184b: Hoehe mitnehmen. Vorher blieb y=int(here[1]) — aus dem Stollen
+        # (y57) lief der Bot 300 s waagerecht unter dem Haus her statt die Treppe hoch.
+        ty = int(round(here[1] + dy * (leg / dist)))
+        call("/goto", x=tx, y=ty, z=tz)
         time.sleep(2.5)
         for _ in range(4):
             st = call("/state")
@@ -996,10 +1002,13 @@ def t_make_farm(plots: int = 2) -> dict:
                     break
     if not tilled:
         return {"ok": False, "detail": "Ackern hat nicht gewirkt"}
-    if not inv().get("minecraft:wheat_seeds"):
+    # F-184b: Samen-Bestand mit der Anzahl der Ackerflaechen vergleichen, nicht nur
+    # "irgendein Samen da". Vorher blieb 1 Samen fuer 2 Felder liegen -> nur 1 gepflanzt.
+    if inv().get("minecraft:wheat_seeds", 0) < len(tilled):
         got = t_get_seeds(len(tilled))
-        if not got.get("ok") and not inv().get("minecraft:wheat_seeds"):
-            return {"ok": False, "detail": f"keine Samen: {got.get('detail')}", "farmland": len(tilled)}
+        if inv().get("minecraft:wheat_seeds", 0) < len(tilled):
+            return {"ok": False, "detail": f"keine Samen: {got.get('detail')}",
+                    "farmland": len(tilled), "planted": 0, "seeds": inv().get("minecraft:wheat_seeds", 0)}
     call("/hotbar", item="minecraft:wheat_seeds")
     planted = 0
     for x, y, z in tilled:

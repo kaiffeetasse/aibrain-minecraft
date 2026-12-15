@@ -659,6 +659,44 @@ public final class ConnectorClient implements ClientModInitializer {
 				});
 				respond(exchange, "{\"ok\":true}");
 			});
+			server.createContext("/probe", exchange -> {
+				Map<String, String> query = query(exchange);
+				BlockPos pos = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				String json = onClientThread(() -> {
+					Minecraft client = client();
+					if (client.level == null || client.player == null) return "{\"ok\":false,\"detail\":\"no world\"}";
+					BlockState state = client.level.getBlockState(pos);
+					Terrain terrain = Terrain.of(client.level, client.player);
+					boolean passable = terrain.passable(pos);
+					double breakCost = terrain.breakCost(pos);
+					boolean supported = terrain.supported(pos.below());
+					boolean own = Terrain.isProtected(pos);
+					float progress = state.getDestroyProgress(client.player, client.level, pos);
+					return String.format(java.util.Locale.ROOT,
+						"{\"ok\":true,\"id\":\"%s\",\"passable\":%b,\"supportedBelow\":%b,\"breakCost\":%.2f,\"own\":%b,\"destroyProgress\":%.6f,\"hand\":\"%s\"}",
+						BuiltInRegistries.BLOCK.getKey(state.getBlock()), passable, supported, breakCost, own, progress,
+						BuiltInRegistries.ITEM.getKey(client.player.getMainHandItem().getItem()));
+				});
+				respond(exchange, json);
+			});
+			server.createContext("/path", exchange -> {
+				Map<String, String> query = query(exchange);
+				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				String json = onClientThread(() -> {
+					Minecraft client = client();
+					if (client.level == null || client.player == null) return "{\"ok\":false,\"detail\":\"no world\"}";
+					List<Pathfinder.Step> found = Pathfinder.find(client.level, client.player,
+						client.player.blockPosition(), target, 256);
+					if (found == null) return "{\"ok\":true,\"length\":0,\"end\":null}";
+					BlockPos end = found.get(found.size() - 1).feet();
+					return String.format(java.util.Locale.ROOT,
+						"{\"ok\":true,\"length\":%d,\"end\":[%d,%d,%d],\"start\":[%d,%d,%d]}",
+						found.size(), end.getX(), end.getY(), end.getZ(),
+						client.player.blockPosition().getX(), client.player.blockPosition().getY(),
+						client.player.blockPosition().getZ());
+				});
+				respond(exchange, json);
+			});
 			server.createContext("/close", exchange -> respond(exchange, onClientThread(() -> closeScreen())));
 
 			server.createContext("/stop", exchange -> {

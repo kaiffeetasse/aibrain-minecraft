@@ -70,23 +70,29 @@ def task_craft_table() -> tuple[bool, str]:
 
 def task_torch() -> tuple[bool, str]:
     before = count("torch")
+    detail = ""
+    if count("coal") < 2:
+        found = tb.t_find_coal(2)
+        detail = f"Kohle {found.get('coal', 0)} ({found.get('detail', 'gesucht')}); "
+        if count("coal") < 1:
+            return False, detail + "keine Kohle gefunden"
     r = tb.t_craft("torch", 2)
     after = count("torch")
-    return after > before, f"Fackeln {before}->{after} ({r.get('detail', '')})"
+    return after >= before + 2, f"Fackeln {before}->{after} ({detail}{r.get('detail', '')})"
 
 
 def task_plant() -> tuple[bool, str]:
-    count("wheat")
     r = tb.t_make_farm(2)
     after = count("wheat_seeds")
-    return bool(r.get("ok")), f"farmland={r.get('farmland')} gepflanzt={r.get('planted')} seeds={after} ({r.get('detail','')})"
+    ok = bool(r.get("ok")) and int(r.get("planted") or 0) >= 2
+    return ok, f"farmland={r.get('farmland')} gepflanzt={r.get('planted')} seeds={after} ({r.get('detail','')})"
 
 
 def task_bread() -> tuple[bool, str]:
     before = count("bread")
     r = tb.t_craft("bread", 2)
     after = count("bread")
-    return after > before, f"Brot {before}->{after} ({r.get('detail', '')})"
+    return after >= before + 2, f"Brot {before}->{after} ({r.get('detail', '')})"
 
 
 def task_deposit() -> tuple[bool, str]:
@@ -157,7 +163,7 @@ def main() -> int:
                           "total": len(results), "results": results}, indent=2, ensure_ascii=False)
     if args.only:
         # Teillauf darf den offiziellen Score (BENCH.md/bench.json) NICHT ueberschreiben.
-        (ROOT / "docs" / "bench_partial.json").write_text(payload)
+        (ROOT / "state" / "bench_partial.json").write_text(payload)
         print(f"ERGEBNIS {passed}/{len(results)} (Teillauf, Score unveraendert)")
         return 0
     RESULTS.write_text(payload)
