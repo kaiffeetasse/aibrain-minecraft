@@ -88,6 +88,14 @@ public class FoodChain extends SingleTaskChain {
         return isTryingToEat;
     }
 
+    /**
+     * A bite is in progress right now. It takes 32 ticks and is lost completely when the food leaves the hand.
+     */
+    public boolean isBiting() {
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        return player != null && player.isUsingItem() && ItemVer.isFood(player.getActiveItem());
+    }
+
     @Override
     public float getPriority() {
         AltoClef mod = AltoClef.getInstance();

@@ -33,6 +33,7 @@ import baritone.altoclef.AltoClefSettings;
 import baritone.api.BaritoneAPI;
 import baritone.api.Settings;
 import net.fabricmc.api.ModInitializer;
+import gg.kai.body.lab.Lab;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
@@ -87,6 +88,7 @@ public class AltoClef implements ModInitializer {
     private Task storedTask;
 
     private static AltoClef instance;
+    private boolean initialized;
 
     // Are we in game (playing in a server/world)
     public static boolean inGame() {
@@ -105,12 +107,28 @@ public class AltoClef implements ModInitializer {
         // This code runs as soon as Minecraft is in a mod-load-ready state.
         // However, some things (like resources) may still be uninitialized.
         // As such, nothing will be loaded here but basic initialization.
-        EventBus.subscribe(TitleScreenEntryEvent.class, evt -> onInitializeLoad());
+        EventBus.subscribe(TitleScreenEntryEvent.class, evt -> initializeOnce());
 
         if (instance != null) {
             throw new IllegalStateException("AltoClef already loaded!");
         }
         instance = this;
+    }
+
+    private void initializeOnce() {
+        if (initialized) return;
+        initialized = true;
+        onInitializeLoad();
+    }
+
+    /**
+     * Joining a server straight from the command line skips the title screen, which used to be the only trigger.
+     * Must be called outside of {@link EventBus#publish}, because it subscribes to the tick event itself.
+     */
+    public static void initializeIfReady() {
+        if (instance != null && !instance.initialized && MinecraftClient.getInstance().getOverlay() == null) {
+            instance.initializeOnce();
+        }
     }
 
     public void onInitializeLoad() {
@@ -226,6 +244,7 @@ public class AltoClef implements ModInitializer {
         trackerManager.tick();
         blockScanner.tick();
         taskRunner.tick();
+        Lab.tick(this);
 
         messageSender.tick();
 

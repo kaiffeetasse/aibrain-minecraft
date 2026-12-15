@@ -28,11 +28,36 @@ dependencies {
     include(implementation('com.fasterxml.jackson.core:jackson-annotations:2.16.0'))
     include(implementation('com.fasterxml.jackson.core:jackson-databind:2.16.0'))
     implementation 'dev.babbaj:nether-pathfinder:1.5'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Testlabor: body/lab/lab.py startet beide. Laufzeitdaten liegen in run/ (nicht im Repo).
+loom {
+    runs {
+        labServer {
+            server()
+            runDir 'run/server'
+            programArg 'nogui'
+        }
+        labClient {
+            client()
+            runDir 'run/client'
+            vmArgs '-Dbody.lab=true', '-Xmx2G'
+            programArgs '--username', 'LabBot', '--width', '960', '--height', '540',
+                    '--quickPlayMultiplayer', '127.0.0.1:' + (project.findProperty('labPort') ?: '25571')
+        }
+    }
 }
 
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand 'version': project.version, 'mcVersion': '1.21.1' }
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed' }
 }
 
 tasks.withType(JavaCompile).configureEach {

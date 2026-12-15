@@ -1,5 +1,6 @@
 package adris.altoclef.mixins;
 
+import adris.altoclef.AltoClef;
 import adris.altoclef.eventbus.EventBus;
 import adris.altoclef.eventbus.events.ClientTickEvent;
 import net.minecraft.client.MinecraftClient;
@@ -16,6 +17,7 @@ public final class ClientTickMixin {
             at = @At("HEAD")
     )
     private void clientTick(CallbackInfo ci) {
+        AltoClef.initializeIfReady();
         EventBus.publish(new ClientTickEvent());
     }
 }

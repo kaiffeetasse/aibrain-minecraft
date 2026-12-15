@@ -1,5 +1,7 @@
 package adris.altoclef.chains;
 
+import gg.kai.body.decide.Shield;
+
 import adris.altoclef.AltoClef;
 import adris.altoclef.Debug;
 import adris.altoclef.control.KillAura;
@@ -218,11 +220,15 @@ public class MobDefenseChain extends SingleTaskChain {
         }
         synchronized (BaritoneHelper.MINECRAFT_LOCK) {
             // Block projectiles with shield
-            if (mod.getModSettings().isDodgeProjectiles()
-                    && hasShield(mod)
-                    && !mod.getPlayer().getItemCooldownManager().isCoolingDown(offhandItem)
-                    && mod.getClientBaritone().getPathingBehavior().isSafeToCancel()
-                    && !mod.getEntityTracker().entityFound(PotionEntity.class) && isProjectileClose(mod)) {
+            boolean projectileClose = isProjectileClose(mod);
+            if (Shield.raise(new Shield.Situation(
+                    mod.getModSettings().isDodgeProjectiles(),
+                    hasShield(mod),
+                    mod.getPlayer().getItemCooldownManager().isCoolingDown(offhandItem),
+                    mod.getClientBaritone().getPathingBehavior().isSafeToCancel(),
+                    mod.getEntityTracker().entityFound(PotionEntity.class),
+                    projectileClose,
+                    mod.getFoodChain().isBiting()))) {
                 ItemStack shieldSlot = StorageHelper.getItemStackInSlot(PlayerSlot.OFFHAND_SLOT);
                 if (shieldSlot.getItem() != Items.SHIELD) {
                     mod.getSlotHandler().forceEquipItemToOffhand(Items.SHIELD);
@@ -231,7 +237,7 @@ public class MobDefenseChain extends SingleTaskChain {
                 }
                 return 60;
             }
-            if (blowingUp == null && !isProjectileClose(mod)) {
+            if (blowingUp == null && !projectileClose) {
                 stopShielding(mod);
             }
         }
