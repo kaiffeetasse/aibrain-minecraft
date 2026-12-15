@@ -37,7 +37,8 @@ Er muss das Spiel auch allein durchspielen koennen; das ist eine Faehigkeit, nic
   nach 72 min und 3 Toden beendet. Schwachpunkt ist das Ueberleben, nicht der Spielablauf:
   Essen wird vom Schild abgebrochen (Ursache belegt, Patch vorhanden), keine Gegenwehr waehrend
   er essen will, keine Routine zum Bergen der Sachen nach dem Tod, kein Schutz der Enderaugen.
-- **Skilltree, Balken, Testaufbau:** Entwurf folgt nach diesem Test.
+- **Skilltree, Balken, Testaufbau:** Entwurf vom 15.12. wartet auf Freigabe:
+  [skilltree-design](superpowers/specs/2026-12-15-skilltree-design.md).
 
 ## Ziel (ZIELBILD der Ausfuehrung)
 
