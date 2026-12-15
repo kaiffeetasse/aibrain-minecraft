@@ -91,6 +91,8 @@ class Lab:
                 if probe.connect_ex(("127.0.0.1", port)) == 0:
                     raise LabError(f"Port {port} ist belegt, läuft noch ein Labor?")
         shutil.rmtree(self.server / "world", ignore_errors=True)
+        # Baritone merkt sich Bloecke je Serveradresse. Ohne das kennt der Bot noch die Welt vom letzten Mal.
+        shutil.rmtree(self.client / "baritone" / f"127.0.0.1:{PORT}", ignore_errors=True)
         self.server.mkdir(parents=True, exist_ok=True)
         (self.client / "altoclef").mkdir(parents=True, exist_ok=True)
         password = secrets.token_hex(12)
