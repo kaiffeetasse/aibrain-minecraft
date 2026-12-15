@@ -112,22 +112,22 @@ hintereinander gruen; kein manueller Admin-TP noetig.
 ## Naechster Schritt (Welt) — Stand 15.12. 17:00
 
 <!-- next-task:start -->
-**F-175 Beet (P1).** Inventar 17:00: `dirt: 0` (gebraucht 15), `wheat_seeds: 1`,
-`wheat: 3`, `coal: 0`, `wooden_hoe` (dmg 2), `wooden_pickaxe` (dmg 14), `stick: 48`,
-`jungle_planks: 8`, `torch: 12`, `crafting_table: 7`. Bot bei ~662/63/-551.
+**F-175 Beet (P1).** Stand 15.12. 19:45 (Messung): Bot bei `667.3/63/-530.5`, `dirt: 35` vorhanden
+(der fruehere Engpass 0/15 ist weg) — Schritt "15 dirt abbauen" entfaellt. Offen bleiben:
 
-1. 15 `dirt` ausserhalb des Beets (`x675..679 / z-481..-477`) abbauen + Drops einsammeln.
+1. Zu den Beet-Zellen laufen (nicht auf Farmland `/goto`en, zertrampelt).
 2. 15 Zellen auf y63 mit `dirt` fuellen: 676/-481, 677/-481, 675/-480, 676/-480,
    677/-480, 678/-480, 675/-479, 676/-479, 678/-479, 679/-479, 676/-478, 677/-478,
    677/-477, 678/-477, 679/-477.
 3. Ranken auf 675/64/-481 und 679/64/-481 entfernen; von Beet-Mitte 677/63/-479 eggen
-   (`wooden_hoe` per `/hotbar`); nicht auf Farmland `/goto`en (zertrampelt).
+   (`wooden_hoe` per `/hotbar`).
 4. Reifen Weizen 676/64/-477 (`age=7`) ernten, Samen auf Farmland pflanzen.
 
 Beweis: 25x `execute if block <x> 63 <z> minecraft:farmland` = Test passed; `wheat` je
 bepflanzter Zelle; am Ende Tuer zu (`/use 677 64 -488`, `jungle_door[open=false]` passed).
 Danach: **F-176 Portal** (641/-54/-493 freimachen, 4 Roheisen 656/-59/-512 · 657/-60/-512 ·
 656/-59/-513, schmelzen am Ofen 679/64/-492, Eimer + Feuerzeug, 13 Guesse, anzuenden).
+Nebenher offen: **F-178/F-179** (Ertrinkungstod 04:19, Inventar weg; Wasser-Rettung).
 <!-- next-task:end -->
 
 ## Offene Befunde (aus OFFEN.md, Stand 15.12.)
