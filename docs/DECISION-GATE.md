@@ -103,3 +103,18 @@ Live-Probe wie oben. Einbau in den Bau-Job erst wenn W2/W3 (Tools + Tests) stehe
 
 Nicht übernehmen: LangGraph/LangChain-Middleware, ein separates „retreat"-Node — bei uns ist
 Rückzug ein Tool-Aufruf (`flee`/`eat`) in der bestehenden Schleife.
+
+
+## 4. Stand (eingebaut 15.12.2026)
+- `scripts/decision_gate.py`: Guards (HP ≤ 10 → retreat, Hunger ≤ 14 mit Essen → eat, „im Wasser" →
+  retreat) + Modell `morph/reflex` (Fallback `liquid/d1.3-ultra`, dann `pplx-decider-flash-v1.3:free`,
+  per `GATE_MODEL` überschreibbar), 4 Fragen (phase, should_retreat, should_eat, danger), danach
+  Log-Zeile in `state/decisions.jsonl`. Eskalation (`escalate=true`) wenn Phase-Top < 0,6 oder
+  Konfidenz < 0,35; `danger ≥ 2,5` erzwingt Rückzug.
+- `scripts/test_decision_gate.py`: 3 Offline-Tests (Guards, Schwellen, Modell-Ausfall) → grün.
+- Live-Test: `morph/reflex`, 0,8 s, 2,0e-5 USD, phase=overworld_survival (conf 0,97), danger 0,68;
+  Guard-Test mit hp6/food10 → retreat=true, eat=true (Gründe `guard:hp=6<=10`, `guard:food=10<=14`).
+- Eingebunden: `aibrain_world_state.py` (Cron `aibrain-welt-bau`) druckt das Gate-Ergebnis als
+  ersten Block in den Prompt; Prompt sagt: bei retreat/eat zuerst handeln, escalate → selbst
+  entscheiden. `aibrain-review`-Prompt nennt Decision-Modelle als erlaubtes Werkzeug für
+  Mini-Urteile. Skill `aibrain-operations` dokumentiert API-Fallen und Empfehlung.

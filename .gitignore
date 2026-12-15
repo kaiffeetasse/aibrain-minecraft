@@ -124,3 +124,4 @@ testserver-2*/
 !web/src/app/logs/**
 !web/src/app/api/logs/
 !web/src/app/api/logs/**
+state/decisions.jsonl
