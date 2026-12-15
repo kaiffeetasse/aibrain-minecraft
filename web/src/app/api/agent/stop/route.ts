@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+
 import { connection } from "next/server";
 
 import { appendTaskLog, clearRun, killGroup, markPlanCancelled, pidAlive, readRun, writeRun, clientApi } from "@/lib/agent-run";
@@ -43,6 +45,16 @@ export async function POST(request: Request) {
     return noStore({ ok: true, stopped: "task", cleared });
   }
 
+  if (run.mode === "service") {
+    // Dienst-Client: systemd neu starten lassen wäre hier falsch — der Unit-
+    // Restart=always würde den Client sofort wieder hochziehen. Also den
+    // Dienst selbst stoppen (sudoers erlaubt systemctl, siehe deploy_web.sh).
+    try {
+      execFileSync("sudo", ["-n", "systemctl", "stop", "aibrain-client.service"], { stdio: "ignore", timeout: 8000 });
+    } catch {
+      /* ohne sudo scheitert das — unten wird trotzdem der Prozess beendet */
+    }
+  }
   if (pidAlive(run.pid)) {
     killGroup(run.pid, "SIGTERM");
     for (let waited = 0; waited < 24 && pidAlive(run.pid); waited += 1) {

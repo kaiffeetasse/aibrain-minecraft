@@ -2,7 +2,8 @@ import { connection } from "next/server";
 
 import { currentTask, readTaskPlan, resolveRun } from "@/lib/agent-run";
 import { guard, throttle } from "@/lib/guard";
-import { getInstance } from "@/lib/instances";
+import { parseEntryAddress } from "@/lib/entry";
+import { getInstance, updateInstance } from "@/lib/instances";
 import { ALLROUNDER, loadRoles } from "@/lib/roles";
 
 /**
@@ -61,14 +62,14 @@ function stripNamespace(id: string): string {
   return id.replace(/^minecraft:/, "");
 }
 
-async function liveState(): Promise<{ reachable: boolean; state?: Record<string, unknown>; inventory?: InventoryData }> {
+async function liveState(port = PORT): Promise<{ reachable: boolean; state?: Record<string, unknown>; inventory?: InventoryData }> {
   try {
-    const res = await fetch(`http://127.0.0.1:${PORT}/state`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
+    const res = await fetch(`http://127.0.0.1:${port}/state`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
     if (!res.ok) return { reachable: false };
     const state = (await res.json()) as Record<string, unknown>;
     let inventory: InventoryData = { items: {}, slots: [], selected: 0 };
     try {
-      const invRes = await fetch(`http://127.0.0.1:${PORT}/inventory`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
+      const invRes = await fetch(`http://127.0.0.1:${port}/inventory`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
       if (invRes.ok) {
         const inv = (await invRes.json()) as {
           items?: Record<string, number>;
@@ -111,7 +112,7 @@ export async function GET(request: Request, { params }: Context) {
   const run = resolveRun();
   const task = currentTask(run);
   const info = await roleInfo(instance.role);
-  const live = await liveState();
+  const live = await liveState(run?.port ?? PORT);
   const running = live.reachable && run?.server === instance.server;
   return noStore({
     ok: true,
@@ -132,6 +133,33 @@ export async function GET(request: Request, { params }: Context) {
       : null,
     queued: run?.queue?.length ?? 0,
     live: running ? { state: live.state ?? null, inventory: live.inventory ?? { items: {}, slots: [], selected: 0 } } : null,
+  });
+}
+
+/** Server-Adresse (und optional Name/Rolle) einer Instanz ändern. */
+export async function PATCH(request: Request, { params }: Context) {
+  const denied = guard(request, "command", { route: "/api/instances/:id", action: "instance.update", audit: true });
+  if (denied) return denied;
+  await connection();
+  const { id } = await params;
+  const instance = getInstance(id);
+  if (!instance) return noStore({ ok: false, error: "not_found", detail: "Diesen Agenten gibt es nicht." }, 404);
+  const body = (await request.json().catch(() => null)) as { server?: unknown; name?: unknown; role?: unknown } | null;
+  if (!body || typeof body.server !== "string") {
+    return noStore({ ok: false, error: "invalid_json", detail: "Erwarte { server: \"host[:port]\" }." }, 400);
+  }
+  const parsed = parseEntryAddress(body.server.trim());
+  if (!parsed.ok) {
+    return noStore({ ok: false, error: parsed.error, detail: "Die Adresse sieht nicht richtig aus." }, 400);
+  }
+  const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 40) : undefined;
+  const role = typeof body.role === "string" && body.role.trim() ? body.role.trim().slice(0, 40) : undefined;
+  const updated = updateInstance(id, { server: parsed.value.address, name, role });
+  if (!updated) return noStore({ ok: false, error: "not_found" }, 404);
+  return noStore({
+    ok: true,
+    instance: { id: updated.id, name: updated.name, server: updated.server, role: updated.role, createdAt: updated.createdAt },
+    previousServer: instance.server,
   });
 }
 

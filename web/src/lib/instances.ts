@@ -84,6 +84,21 @@ export function createInstance(input: { name: string; server: string; role: stri
   return instance;
 }
 
+export function updateInstance(id: string, patch: { server?: string; name?: string; role?: string }): Instance | null {
+  const all = loadInstances();
+  const index = all.findIndex((instance) => instance.id === id);
+  if (index < 0) return null;
+  const next: Instance = {
+    ...all[index],
+    ...(patch.server ? { server: patch.server } : {}),
+    ...(patch.name ? { name: patch.name } : {}),
+    ...(patch.role ? { role: patch.role } : {}),
+  };
+  all[index] = next;
+  save(all);
+  return next;
+}
+
 export function deleteInstance(id: string): boolean {
   const all = loadInstances();
   const rest = all.filter((instance) => instance.id !== id);

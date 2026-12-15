@@ -28,25 +28,33 @@ def find_display() -> str | None:
     override = os.environ.get("AIBRAIN_STREAM_DISPLAY")
     if override:
         return override
-    port = os.environ.get("AIBRAIN_CLIENT_PORT") or "18799"
-    marker = f"-Dconnector.port={port}".encode()
-    # Am sichersten: der Java-Client mit unserem Connector-Port kennt sein Display
+    preferred = os.environ.get("AIBRAIN_CLIENT_PORT") or ""
+    found: list[tuple[str, str]] = []
+    # Am sichersten: der Java-Client mit einem Connector-Port kennt sein Display
     # in /proc/<pid>/environ — auf dem Host laufen mehrere Xvfb (auch alte).
+    # Bei mehreren Clients (z. B. auf einem anderen Server) zählt der Port.
     for proc in Path("/proc").iterdir():
         if not proc.name.isdigit():
             continue
         try:
             cmdline = (proc / "cmdline").read_bytes()
-            if marker not in cmdline:
+            match = re.search(rb"-Dconnector\.port=(\d+)", cmdline)
+            if not match:
                 continue
             environ = (proc / "environ").read_bytes().split(b"\0")
         except OSError:
             continue
+        port = match.group(1).decode()
         for entry in environ:
             if entry.startswith(b"DISPLAY="):
                 display = entry[8:].decode(errors="ignore").strip()
                 if DISPLAY_RE.fullmatch(display):
-                    return display
+                    if preferred and port == preferred:
+                        return display
+                    found.append((port, display))
+                break
+    if found:
+        return found[0][1]
     return None
 
 

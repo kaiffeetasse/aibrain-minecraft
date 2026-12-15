@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 
+import { resolveRun } from "@/lib/agent-run";
 import { guardRead } from "@/lib/guard";
 import { paletteColors } from "@/lib/map-colors";
 
@@ -12,7 +13,7 @@ import { paletteColors } from "@/lib/map-colors";
  * passes the window through; the grid is small enough to send as JSON.
  */
 
-const CONNECTOR = `http://127.0.0.1:${process.env.AIBRAIN_CLIENT_PORT ?? 18799}`;
+const CLIENT_PORT = Number(process.env.AIBRAIN_CLIENT_PORT ?? 18799);
 const ALLOWED = ["x0", "z0", "w", "h", "ytop", "ybot", "canopy"] as const;
 
 export async function GET(request: Request) {
@@ -28,7 +29,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const response = await fetch(`${CONNECTOR}/map?${query.toString()}`, {
+    const port = resolveRun()?.port ?? CLIENT_PORT;
+    const response = await fetch(`http://127.0.0.1:${port}/map?${query.toString()}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });

@@ -15,11 +15,13 @@ import {
   Loader2,
   Map as MapIcon,
   MapPin,
+  Pencil,
   ScrollText,
   Send,
   SlidersHorizontal,
   Square,
   Trash2,
+  Unplug,
   Video,
   type LucideIcon,
 } from "lucide-react";
@@ -284,6 +286,10 @@ export function InstanceDashboard({ id }: { id: string }) {
   const [taskText, setTaskText] = useState("");
   const [sending, setSending] = useState(false);
   const [composerMsg, setComposerMsg] = useState<{ tone: "ok" | "warn" | "danger"; text: string } | null>(null);
+  const [editingServer, setEditingServer] = useState(false);
+  const [serverDraft, setServerDraft] = useState("");
+  const [serverBusy, setServerBusy] = useState<"save" | "move" | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const readHash = () => {
@@ -335,6 +341,91 @@ export function InstanceDashboard({ id }: { id: string }) {
         setMessage(body.detail ?? body.error ?? `HTTP ${response.status}`);
       } else {
         setMessage("Agent gestartet.");
+        load();
+      }
+    } catch (err: unknown) {
+      setMessage(err instanceof Error ? err.message : "Netzwerkfehler");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function beginEditServer() {
+    if (!data) return;
+    setServerDraft(data.instance.server);
+    setEditingServer(true);
+    setMessage(null);
+    setNotice(null);
+  }
+
+  async function saveServer(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!data || serverBusy) return;
+    const next = serverDraft.trim();
+    if (!next || next === data.instance.server) return;
+    setServerBusy("save");
+    setMessage(null);
+    setNotice(null);
+    try {
+      const wasRunning = data.instance.status === "running";
+      const patchRes = await fetch(`/api/instances/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ server: next }),
+      });
+      const patchBody = (await patchRes.json().catch(() => ({}))) as { ok?: boolean; detail?: string; error?: string };
+      if (!patchRes.ok || !patchBody.ok) {
+        setMessage(patchBody.detail ?? patchBody.error ?? `HTTP ${patchRes.status}`);
+        return;
+      }
+      if (wasRunning) {
+        setServerBusy("move");
+        setNotice("Trenne vom alten Server …");
+        await fetch("/api/agent/stop", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ target: "client" }),
+        }).catch(() => null);
+        setNotice(`Verbinde mit ${next} …`);
+        const startRes = await fetch("/api/agent/start", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ server: next, task: "" }),
+        });
+        const startBody = (await startRes.json().catch(() => ({}))) as { ok?: boolean; detail?: string; error?: string };
+        if (!startRes.ok || !startBody.ok) {
+          setMessage(startBody.detail ?? startBody.error ?? `HTTP ${startRes.status}`);
+          return;
+        }
+        setNotice(`Umgezogen — ${data.instance.name} verbindet sich mit ${next}.`);
+      } else {
+        setNotice(`Server auf ${next} gesetzt.`);
+      }
+      setEditingServer(false);
+      load();
+    } catch (err: unknown) {
+      setMessage(err instanceof Error ? err.message : "Netzwerkfehler");
+    } finally {
+      setServerBusy(null);
+    }
+  }
+
+  async function disconnect() {
+    if (busy) return;
+    setBusy("disconnect");
+    setMessage(null);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/agent/stop", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ target: "client" }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { ok?: boolean; detail?: string };
+      if (!response.ok || !body.ok) {
+        setMessage(body.detail ?? `HTTP ${response.status}`);
+      } else {
+        setNotice("Agent getrennt.");
         load();
       }
     } catch (err: unknown) {
@@ -462,9 +553,19 @@ export function InstanceDashboard({ id }: { id: string }) {
               {instance.name}
               <Badge tone={running ? "ok" : "neutral"}>{running ? "läuft" : "gestoppt"}</Badge>
             </h2>
-            <p className="truncate text-[12px] text-muted">
-              <span className="font-mono">{instance.server}</span>
-              <span className="mx-1.5 text-line-strong">·</span>
+            <p className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">
+              <span className="truncate font-mono" data-testid="instance-server">{instance.server}</span>
+              <button
+                type="button"
+                onClick={beginEditServer}
+                className="-m-0.5 rounded-[5px] p-0.5 text-muted transition-colors hover:bg-surface-2 hover:text-fg"
+                aria-label="Server bearbeiten"
+                title="Server bearbeiten"
+                data-testid="instance-server-edit"
+              >
+                <Pencil size={11} strokeWidth={1.6} />
+              </button>
+              <span className="mx-0.5 text-line-strong">·</span>
               <span className="inline-flex items-center gap-1 align-middle">
                 <RoleIcon role={role.id} size={12} />
                 {role.displayName}
@@ -493,7 +594,18 @@ export function InstanceDashboard({ id }: { id: string }) {
               </div>
             ) : null}
             <div className="flex items-center gap-2">
-              {running ? null : (
+              {running ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void disconnect()}
+                  disabled={busy !== null}
+                  data-testid="instance-disconnect"
+                >
+                  {busy === "disconnect" ? <Loader2 size={13} className="animate-spin" /> : <Unplug size={13} strokeWidth={1.5} />}
+                  Trennen
+                </Button>
+              ) : (
                 <Button variant="primary" size="sm" onClick={() => void start()} disabled={busy !== null} data-testid="instance-start">
                   {busy === "start" ? <Loader2 size={13} className="animate-spin" /> : null}
                   Starten
@@ -505,6 +617,48 @@ export function InstanceDashboard({ id }: { id: string }) {
             </div>
           </div>
         </div>
+        {editingServer ? (
+          <form onSubmit={(event) => void saveServer(event)} className="flex flex-wrap items-center gap-2" data-testid="instance-server-form">
+            <input
+              value={serverDraft}
+              onChange={(event) => setServerDraft(event.target.value)}
+              disabled={serverBusy !== null}
+              placeholder="host oder host:port"
+              spellCheck={false}
+              autoCapitalize="off"
+              autoComplete="off"
+              aria-label="Server-Adresse"
+              className="h-8 w-[220px] rounded-[8px] border border-line bg-surface px-2.5 font-mono text-[12.5px] text-fg outline-none transition-colors placeholder:text-placeholder hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent-soft"
+              data-testid="instance-server-input"
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={serverBusy !== null || !serverDraft.trim() || serverDraft.trim() === instance.server}
+              data-testid="instance-server-save"
+            >
+              {serverBusy ? <Loader2 size={13} className="animate-spin" /> : null}
+              {running ? "Trennen & umziehen" : "Speichern"}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setEditingServer(false);
+                setServerDraft("");
+              }}
+              disabled={serverBusy !== null}
+              data-testid="instance-server-cancel"
+            >
+              Abbrechen
+            </Button>
+            <span className="text-[11.5px] text-muted">
+              {running ? "Trennt vom alten Server und verbindet neu." : "Gilt beim nächsten Start."}
+            </span>
+          </form>
+        ) : null}
+        {notice ? <p className="text-[12px] text-muted" role="status" data-testid="instance-notice">{notice}</p> : null}
         {message ? <p className="text-[12px] text-warn" role="status">{message}</p> : null}
       </div>
 

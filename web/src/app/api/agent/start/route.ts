@@ -44,10 +44,10 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+  // Kein gültiger Microsoft-Token? Dann startet der Client offline (wie der
+  // Dienst im Offline-Modus) — das klappt nur auf Servern mit online-mode=false.
+  // Online verweigert der Server den Login; das steht dann im Client-Log.
   const token = accountToken(account.name) ?? (await refreshAccount(account.name))?.accessToken ?? null;
-  if (!token) {
-    return Response.json({ ok: false, error: "token_expired", detail: "Bitte erneut mit Microsoft anmelden." }, { status: 401 });
-  }
 
   // Ein Client pro Web-Prozess: ein alter Lauf (auch ein hängender) wird beendet —
   // außer es ist der Dienst-Client (`aibrain-client.service`): den hält systemd,
@@ -78,10 +78,13 @@ export async function POST(request: Request) {
   }
   clearRun();
 
-  const dir = mkdtempSync(join(tmpdir(), "blockmate-"));
-  const file = join(dir, "account.json");
-  writeFileSync(file, JSON.stringify({ name: account.name, uuid: account.uuid, access_token: token }), { mode: 0o600 });
-  chmodSync(file, 0o600);
+  let accountFile = "";
+  if (token) {
+    const dir = mkdtempSync(join(tmpdir(), "blockmate-"));
+    accountFile = join(dir, "account.json");
+    writeFileSync(accountFile, JSON.stringify({ name: account.name, uuid: account.uuid, access_token: token }), { mode: 0o600 });
+    chmodSync(accountFile, 0o600);
+  }
 
   mkdirSync(dataDir(), { recursive: true, mode: 0o700 });
   // Ein Account = ein Client. Der Client läuft als eigener Dienst, damit ein
@@ -121,7 +124,7 @@ export async function POST(request: Request) {
         "--root", join(repoRoot(), "connector"),
         "--server", parsed.value.address,
         "--username", account.name,
-        "--account-file", file,
+        ...(accountFile ? ["--account-file", accountFile] : []),
         "--port", String(port),
       ],
       { cwd: repoRoot(), detached: true, stdio: ["ignore", logFd, logFd] },

@@ -20,9 +20,9 @@ function noStore(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
 }
 
-async function clientState(): Promise<{ alive: boolean; detail: string | null }> {
+async function clientState(port = PORT): Promise<{ alive: boolean; detail: string | null }> {
   try {
-    const res = await fetch(`http://127.0.0.1:${PORT}/state`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
+    const res = await fetch(`http://127.0.0.1:${port}/state`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
     if (!res.ok) return { alive: false, detail: null };
     const body = (await res.json()) as { inGame?: boolean; detail?: string };
     return { alive: true, detail: typeof body.detail === "string" ? body.detail : null };
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
   await connection();
   const run = resolveRun();
   const task = currentTask(run);
-  const live = await clientState();
+  const live = await clientState(run?.port ?? PORT);
   const instances = loadInstances().map((instance) => {
     const running = live.alive && run?.server === instance.server;
     return {
