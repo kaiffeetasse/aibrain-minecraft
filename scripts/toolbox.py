@@ -315,7 +315,21 @@ def t_mine_block_at(x: int, y: int, z: int) -> dict:
 
 
 def t_place(x: int, y: int, z: int, item: str | None = None) -> dict:
-    return call("/place", x=x, y=y, z=z, **({"item": item} if item else {}))
+    """/place braucht das Item in der Hotbar; bei 'laeuft hin' (pending) warten und erneut setzen."""
+    if item:
+        item = resolve(item)
+        call("/hotbar", item=item)
+    opts = {"item": item} if item else {}
+    result = call("/place", x=x, y=y, z=z, **opts)
+    for _ in range(4):
+        if result.get("ok") or not result.get("pending"):
+            break
+        wait_path_done(timeout=45)
+        result = call("/place", x=x, y=y, z=z, **opts)
+    if not result.get("ok") and item and "hotbar" in str(result.get("detail", "")):
+        call("/hotbar", item=item)
+        result = call("/place", x=x, y=y, z=z, **opts)
+    return result
 
 
 def ensure_table_here() -> bool:
@@ -439,11 +453,90 @@ def t_door(mode: str = "close") -> dict:
     return {"ok": False, "detail": "keine Tür in der Nähe"}
 
 
-def t_eat() -> dict:
-    for food in ("minecraft:bread", "minecraft:cooked_beef", "minecraft:apple", "minecraft:carrot"):
-        if inv().get(food):
-            return call("/useitem", item=food) if False else {"ok": False, "detail": "Essen: Tool fehlt noch"}
-    return {"ok": False, "detail": "kein Essen im Inventar"}
+def t_eat(item: str = "") -> dict:
+    """Nahrung essen: Item in die Hand legen (Hotbar + hold) und /eat ausloesen."""
+    stock = inv()
+    foods = [resolve(item)] if item else ["minecraft:bread", "minecraft:cooked_beef", "minecraft:cooked_porkchop",
+                                          "minecraft:cooked_chicken", "minecraft:baked_potato", "minecraft:apple",
+                                          "minecraft:carrot", "minecraft:beef", "minecraft:porkchop"]
+    chosen = next((f for f in foods if stock.get(f, 0) > 0), None)
+    if not chosen:
+        return {"ok": False, "detail": "kein Essen im Inventar"}
+    before_items = stock.get(chosen, 0)
+    before_food = call("/state").get("food")
+    call("/hotbar", item=chosen)
+    call("/hold", item=chosen)
+    result = call("/eat")
+    after = inv().get(chosen, 0)
+    after_food = call("/state").get("food")
+    ok = bool(result.get("ok")) and (after < before_items or (after_food or 0) > (before_food or 0))
+    return {"ok": ok, "item": chosen, "before": before_food, "after": after_food,
+            "detail": result.get("detail", "") or f"{chosen} gegessen"}
+
+
+def t_check_area_safety(x: int, y: int, z: int, radius: int = 4) -> dict:
+    """Lava/Feuer/Abgrund/Feinde um einen Punkt pruefen (Pflicht vor Grab-Tools)."""
+    hazards = []
+    for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+        block = call("/block", x=x + dx, y=y + dy, z=z + dz).get("id", "")
+        if "lava" in block:
+            hazards.append(f"lava@{dx},{dy},{dz}")
+        if block in ("minecraft:fire", "minecraft:soul_fire"):
+            hazards.append(f"fire@{dx},{dy},{dz}")
+    drop = 0
+    for depth in range(1, 5):
+        block = call("/block", x=x, y=y - depth, z=z)
+        if block.get("passable"):
+            drop = depth
+        else:
+            break
+    if drop >= 3:
+        hazards.append(f"fall>{drop}")
+    mobs = [e for e in call("/entities", radius=radius).get("entities", [])
+            if any(k in e.get("type", "") for k in ("zombie", "skeleton", "spider", "creeper", "witch", "husk", "drowned", "enderman"))]
+    if mobs:
+        hazards.append("mobs:" + ",".join(sorted({m["type"].split(":")[-1] for m in mobs})))
+    return {"ok": len(hazards) == 0, "safe": not hazards, "hazards": hazards,
+            "drop": drop, "detail": "sicher" if not hazards else "; ".join(hazards)}
+
+
+def t_obtain_flint(max_cycles: int = 25) -> dict:
+    """Kies abbauen bis mindestens 1 Flint im Inventar ist (Drops sammelt die Job-Engine)."""
+    before = inv().get("minecraft:flint", 0)
+    for cycle in range(max_cycles):
+        if inv().get("minecraft:flint", 0) > before:
+            return {"ok": True, "flint": inv().get("minecraft:flint", 0), "cycles": cycle}
+        spot = call("/scan", block="minecraft:gravel", radius=24, limit=1).get("pos")
+        if not spot:
+            break
+        started = call("/job", block="minecraft:gravel", count=1, radius=24)
+        if not started.get("ok"):
+            break
+        end = time.time() + 60
+        while time.time() < end and call("/job/status").get("active"):
+            time.sleep(1.5)
+        time.sleep(0.8)
+    got = inv().get("minecraft:flint", 0)
+    return {"ok": got > before, "flint": got, "before": before,
+            "detail": f"flint {before}->{got}"}
+
+
+def t_ensure_workstation(station: str = "crafting_table") -> dict:
+    """Werkstation in Reichweite sicherstellen: finden, platzieren oder craften."""
+    station = resolve(station) if station.startswith(("crafting", "furnace")) else f"minecraft:{station}"
+    spot = call("/scan", block=station, radius=6, limit=1).get("pos")
+    if spot:
+        return {"ok": True, "pos": spot[0], "detail": f"{station} vorhanden"}
+    if not inv().get(station):
+        made = t_craft(station, 1)
+        if not made.get("ok"):
+            return {"ok": False, "detail": f"{station} nicht craftbar: {made.get('detail')}"}
+    here = pos()
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1)):
+        x, y, z = int(here[0]) + dx, int(here[1]), int(here[2]) + dz
+        if call("/block", x=x, y=y, z=z).get("passable") and t_place(x, y, z, station).get("ok"):
+            return {"ok": True, "pos": [x, y, z], "detail": f"{station} platziert"}
+    return {"ok": False, "detail": "kein Platz fuer " + station}
 
 
 def t_deposit(item: str, count: int = 64, x: int | None = None, y: int | None = None, z: int | None = None) -> dict:
@@ -588,6 +681,35 @@ def best_building_block() -> str | None:
     return ranked[0][1] if ranked and ranked[0][0] > 0 else None
 
 
+def _base_fits(pattern: list[tuple[int, int, int]], x: int, y: int, z: int) -> bool:
+    """Alle Blueprint-Zellen sind Luft und die untere Reihe hat festen Boden."""
+    bottom = 0
+    for dx, dy, dz in pattern:
+        if dy != 0:
+            continue
+        if not call("/block", x=x + dx, y=y + dy, z=z + dz).get("passable"):
+            return False
+        if not call("/block", x=x + dx, y=y - 1, z=z + dz).get("passable"):
+            bottom += 1
+    if bottom == 0:
+        return False
+    for dx, dy, dz in pattern:
+        if dy != 0 and not call("/block", x=x + dx, y=y + dy, z=z + dz).get("passable"):
+            return False
+    return True
+
+
+def find_build_base(pattern: list[tuple[int, int, int]], x: int, y: int, z: int, radius: int = 6) -> tuple[int, int, int] | None:
+    """Freie Bauflaeche in der Naehe suchen (Terrain ist oft schon belegt)."""
+    offsets = sorted((dx * dx + dz * dz, dx, dz) for dx in range(-radius, radius + 1)
+                     for dz in range(-radius, radius + 1))
+    for _, dx, dz in offsets:
+        for dy in (0, 1, -1):
+            if _base_fits(pattern, x + dx, y + dy, z + dz):
+                return x + dx, y + dy, z + dz
+    return None
+
+
 def t_build_structure(blueprint: str, x: int, y: int, z: int, item: str | None = None) -> dict:
     pattern = BLUEPRINTS.get(blueprint)
     if not pattern:
@@ -595,12 +717,18 @@ def t_build_structure(blueprint: str, x: int, y: int, z: int, item: str | None =
     item = resolve(item) if item else best_building_block()
     if not item:
         return {"ok": False, "detail": "kein Baumaterial im Inventar"}
+    if not _base_fits(pattern, x, y, z):
+        spot = find_build_base(pattern, x, y, z)
+        if not spot:
+            return {"ok": False, "detail": "keine freie Bauflaeche in der Naehe", "placed": 0, "planned": len(pattern)}
+        x, y, z = spot
     call("/hotbar", item=resolve(item))
     placed = 0
     for dx, dy, dz in pattern:
         if t_place(x + dx, y + dy, z + dz, item).get("ok"):
             placed += 1
-    return {"ok": placed >= len(pattern) * 0.6, "placed": placed, "planned": len(pattern)}
+    return {"ok": placed >= len(pattern) * 0.6, "placed": placed, "planned": len(pattern),
+            "base": [x, y, z]}
 
 
 def t_dig_tunnel(direction: str = "north", length: int = 4) -> dict:
@@ -657,10 +785,7 @@ def t_manage_chest(action: str = "deposit", items: dict | None = None) -> dict:
 
 
 def t_consume(item: str = "") -> dict:
-    if item:
-        call("/hotbar", item=resolve(item))
-        call("/hold", item=resolve(item))
-    return call("/eat")
+    return t_eat(item)
 
 
 # ------------------------------------------------- Wegpunkte
@@ -818,6 +943,8 @@ HANDLERS = {
     "dig_tunnel": t_dig_tunnel, "explore": t_explore, "smelt": t_smelt,
     "manage_chest": t_manage_chest, "consume": t_consume, "waypoint": t_waypoint,
     "make_farm": t_make_farm, "ensure_wood": ensure_wood, "find_coal": t_find_coal,
+    "check_area_safety": t_check_area_safety, "obtain_flint": t_obtain_flint,
+    "ensure_workstation": t_ensure_workstation,
 }
 
 # ------------------------------------------------------------- Tool-Definitionen
@@ -871,10 +998,15 @@ TOOLS = [
     _tool("explore", "In eine Richtung erkunden.", {"direction": {"type": "string"}, "distance": {"type": "integer"}}, []),
     _tool("smelt", "Im Ofen schmelzen.", {"item": {"type": "string"}, "fuel": {"type": "string"}, "count": {"type": "integer"}}, ["item"]),
     _tool("manage_chest", "Kiste befüllen/leeren.", {"action": {"type": "string"}, "items": {"type": "object"}}, []),
-    _tool("consume", "Essen/Trinken.", {"item": {"type": "string"}}, []),
+    _tool("eat", "Essen (Item in Hand legen und essen).", {"item": {"type": "string"}}, []),
     _tool("waypoint", "Ort speichern/abrufen.", {"action": {"type": "string"}, "name": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["action"]),
     _tool("make_farm", "Hacke craften, Erde ackern, Samen setzen.", {"plots": {"type": "integer"}}, []),
     _tool("find_coal", "Kohle suchen: sichtbares Erz oder Treppe tiefer, Drops einsammeln.", {"count": {"type": "integer"}}, []),
+    _tool("check_area_safety", "Lava/Feuer/Abgrund/Feinde um einen Punkt pruefen (vor dem Graben).",
+          {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}, "radius": {"type": "integer"}}, ["x", "y", "z"]),
+    _tool("obtain_flint", "Kies abbauen bis Flint im Inventar ist.", {"max_cycles": {"type": "integer"}}, []),
+    _tool("ensure_workstation", "Werkbank oder Ofen in Reichweite finden, platzieren oder craften.",
+          {"station": {"type": "string", "enum": ["crafting_table", "furnace"]}}, ["station"]),
     _tool("run_plan", "Vorgefertigten deterministischen Plan ausführen (z.B. plans/e1a_flint_iron.json).",
           {"plan": {"type": "string"}}, ["plan"]),
     _tool("deposit", "Items in eine Kiste legen (nächste Kiste oder x/y/z).",
@@ -890,14 +1022,18 @@ TOOLS = list(_unique.values())
 
 # Rollen statt 34 Tools im Prompt (ab ~15-20 sinkt die Treffsicherheit kleiner Modelle).
 ROLES = {
-    "miner": ["state", "inventory", "scan", "inspect_block", "move_to", "mine", "mine_at",
-              "craft", "equip", "collect_drops", "inventory_move", "say", "wait"],
-    "builder": ["state", "inventory", "scan", "inspect_block", "move_to", "place", "use",
-                "craft", "build_structure", "dig_tunnel", "inventory_move", "say"],
-    "guard": ["state", "scan_entities", "attack", "flee", "consume", "move_to", "say", "wait"],
-    "farmer": ["state", "inventory", "scan", "move_to", "use", "craft", "consume", "inventory_move", "say"],
+    "miner": ["state", "inventory", "scan", "inspect_block", "check_area_safety", "move_to", "mine",
+              "mine_block_at", "craft", "equip", "collect_drops", "inventory_move", "say", "wait"],
+    "builder": ["state", "inventory", "scan", "inspect_block", "check_area_safety", "move_to", "place",
+                "use_block", "craft", "ensure_workstation", "build_structure", "dig_tunnel",
+                "inventory_move", "say"],
+    "guard": ["state", "scan_entities", "attack", "flee", "eat", "move_to", "say", "wait"],
+    "farmer": ["state", "inventory", "scan", "move_to", "use_block", "craft", "make_farm", "eat",
+               "inventory_move", "say"],
     "explorer": ["state", "scan", "scan_entities", "move_to", "explore", "follow", "waypoint",
-                 "collect_drops", "say", "flee"],
+                 "collect_drops", "obtain_flint", "say", "flee"],
+    "smelter": ["state", "inventory", "scan", "ensure_workstation", "smelt", "craft", "move_to",
+                "use_block", "say"],
 }
 ROLE_WORDS = {
     "miner": ("bau ab", "hole", "mine", "grab", "sammle", "erz", "stein", "sand", "holz"),
@@ -905,6 +1041,7 @@ ROLE_WORDS = {
     "guard": ("kämpf", "kaempf", "verteidig", "töte", "toete", "weglauf", "flieh"),
     "farmer": ("pflanz", "ernt", "feld", "weizen", "samen", "back", "brot", "kiste"),
     "explorer": ("erkund", "finde", "suche", "lauf", "geh", "folge", "dorf"),
+    "smelter": ("schmelz", "ofen", "barren", "smelt", "kochen", "braten"),
 }
 
 

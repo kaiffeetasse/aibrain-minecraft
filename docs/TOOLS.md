@@ -27,7 +27,7 @@ Fabric-Mod mit HTTP-API (127.0.0.1:18799) + Python-Toolbox + RCON-Beweis. Die **
 | 3 | scan_blocks → `scan` | teil | nur ein Blocktyp; Liste, `only_exposed`, Distanz fehlen |
 | 4 | scan_entities → `scan_entities` | teil | Entity-Typ-Filter, HP, Blickrichtung fehlen |
 | 5 | inspect_block_at → `inspect_block` | ja | — |
-| 6 | check_area_safety | neu | Lava/Feuer/Fall>3/Mobs im Radius; Basis für alle Grabe-Tools |
+| 6 | check_area_safety | **ja** | `check_area_safety(x,y,z,radius)` in toolbox; live: 965/70/-642 → „sicher" |
 | 7 | find_biome_or_structure_direction | fehlt | `explore` + `village_walk.py`; braucht `/locate` |
 | 8 | check_line_of_sight | neu | Strahl/Raycast gegen Blöcke |
 | 9 | move_to → `move_to` | ja | RCON-Ankunftsbeweis seit W1 |
@@ -40,15 +40,15 @@ Fabric-Mod mit HTTP-API (127.0.0.1:18799) + Python-Toolbox + RCON-Beweis. Die **
 | 16 | mine_block_safely → `mine` | teil | Werkzeug-Tier/Haltbarkeit/Lava-Check fehlen |
 | 17 | strip_mine_at_y | fehlt | `iron_tunnel.py` / `deep_ore_tunnel.py` als Vorlage |
 | 18 | collect_nearby_drops → `collect_drops` | ja | — |
-| 19 | obtain_flint | fehlt | `flint_hunt.py` getestet → in Toolbox heben |
+| 19 | obtain_flint | **ja** | `obtain_flint(max_cycles)` in toolbox (Job-Engine gravel + Inventarzählung); live 0→0 ehrlich „failed" als kein Kies da war |
 | 20 | fill_bucket | neu | `/bucket/fill` existiert (pour_test); Tool + Quelle suchen fehlt |
 | 21 | harvest_crops_or_food | teil | `make_farm`/`plant_wheat.py`; Ernten fehlt |
 | 22 | shear_or_gather_beds | fehlt | `bed_hunt.py`; Bett braucht 3 Wolle + 3 Bretter |
-| 23 | ensure_workstation | teil | Tisch intern in `t_craft`; Ofen fehlt |
+| 23 | ensure_workstation | **ja** | `ensure_workstation(station)` findet/platziert/craftet Tisch+Ofen; live Tisch platziert 964/70/-642, `t_place` legt Items jetzt selbst in die Hotbar |
 | 24 | craft_item → `craft` | ja | Inventar-Delta-Beweis seit W1 |
 | 25 | smelt_and_collect → `smelt` | teil | Entnahme/Warten nicht verifiziert |
 | 26 | equip_best_gear | teil | `equip` nur Hand; Rüstung/Schild/Schmuck fehlen |
-| 27 | eat_food → `eat`/`consume` | teil | `t_eat` ist ein Stub („Tool fehlt noch") — fixen! |
+| 27 | eat_food → `eat`/`consume` | **ja** | `t_eat` nutzt `/hotbar`+`/hold`+`/eat`; live „kein Essen im Inventar" (Stub ersetzt), Rollensatz `smelter` neu |
 | 28 | manage_chest → `manage_chest`/`deposit` | teil | loot_all fehlt |
 | 29 | drop_junk_items | teil | `inventory_move` drop; keep_list fehlt |
 | 30 | place_block → `place` | ja | — |
