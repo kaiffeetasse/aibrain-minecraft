@@ -698,6 +698,14 @@ export function EntryClient() {
                 <span className="text-[11.5px] text-muted">Ein Klick — danach reden wir im Chat.</span>
                 {quotaText ? <span className="text-[11px] text-muted">{quotaText}</span> : null}
               </div>
+
+              <Link
+                href="/agents"
+                className="flex items-center justify-center gap-1.5 text-[12px] text-accent underline-offset-2 hover:underline"
+                data-testid="entry-agents-link"
+              >
+                Alle verfügbaren Agenten ansehen
+              </Link>
             </div>
 
             <p className="mt-4 text-[11.5px] leading-snug text-muted">
