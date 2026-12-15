@@ -198,7 +198,7 @@ def _print_only_build(box_args: list[int], structure: dict, offen_path: str) -> 
             print(f"         → {offender}")
     findings = open_findings(offen_path, box_args)
     if findings:
-        print("  Offene Punkte in diesem Bereich (docs/OFFEN.md):")
+        print("  Offene Punkte in diesem Bereich (docs/ROADMAP.md):")
         for item in findings:
             print(f"    - {item}")
     print("Ergebnis:", "bestanden (nur Bau)" if structure["ok"] else "Mängel offen (nur Bau)")
@@ -325,7 +325,7 @@ def measure_rate(conn: dict, positions: list[tuple[int, int, int]]) -> tuple[flo
 
 
 def open_findings(path: str, box_args: list[int]) -> list[str]:
-    """Offene Einträge aus docs/OFFEN.md, deren Koordinaten im geprüften Bereich liegen."""
+    """Offene Einträge aus docs/ROADMAP.md, deren Koordinaten im geprüften Bereich liegen."""
     if not os.path.exists(path):
         return []
     x1, y1, z1, x2, y2, z2 = box_args
@@ -371,7 +371,7 @@ def main() -> int:
                              "kleiner = mehr Umkreis im selben Budget (F-086)")
     parser.add_argument("--only-build", action="store_true",
                         help="nur die Bauabnahme der Box (schnell), ohne Umgebungs-Raster")
-    parser.add_argument("--offen", default=os.path.join(HERE, "..", "docs", "OFFEN.md"))
+    parser.add_argument("--offen", default=os.path.join(HERE, "..", "docs", "ROADMAP.md"))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
@@ -506,7 +506,7 @@ def main() -> int:
         else:
             print("    ok   kein Möbel draußen vergessen")
         if findings:
-            print("  Offene Punkte in diesem Bereich (docs/OFFEN.md):")
+            print("  Offene Punkte in diesem Bereich (docs/ROADMAP.md):")
             for item in findings:
                 print(f"    - {item}")
         print("Ergebnis:", "bestanden" if ok else ("nicht bewertbar (unbekannte Blöcke)" if unknown else "Mängel offen"))

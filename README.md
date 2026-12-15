@@ -4,18 +4,18 @@ Server-side Fabric mod that spawns a **real `ServerPlayer`** and lets a language
 through deterministic tools. No screen, no keystrokes, no vision model: the agent reads the world
 through the server API and acts through game methods, one tick at a time.
 
-> **New to this repo?** Start with [docs/HANDOVER.md](docs/HANDOVER.md) — it explains both
-> bodies, how to build and run everything, and how claims are verified.
-> Then read [docs/TODO.md](docs/TODO.md) (next steps, with acceptance criteria), the
-> implementable stories in [docs/stories/](docs/stories/README.md), and
-> [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (what does not work yet and why).
-> Long-term goals and product direction: [docs/VISION.md](docs/VISION.md);
-> game-sense curriculum S1–S9: [docs/CURRICULUM.md](docs/CURRICULUM.md).
+> **New to this repo?** Read exactly two files:
+> **[docs/ROADMAP.md](docs/ROADMAP.md)** — goal (task → one plan → deterministic execution),
+> prioritized tasks (P0/P1/P2), Simple-Things checklist, open findings, next step.
+> **[docs/HANDBUCH.md](docs/HANDBUCH.md)** — architecture, API/ports, tools contract,
+> commands, benchmarks, cron jobs, world coordinates, hard rules.
+> Everything else was removed 2026-12-15 (history in `git log -- docs/`).
 
-**Status 2026-12-07:** server mod builds and passes its unit tests; all 11 lab scenarios pass;
-the headless connector joins a real 26.3 server and executes `/move`, `/mine`, `/place`.
-Open work is tracked as stories in [docs/stories/](docs/stories/README.md) — the hourly lab
-cron works them in order (details and evidence: [docs/HANDOVER.md §3](docs/HANDOVER.md)).
+**Status 2026-12-15:** headless Fabric client (MC 26.4, `SuperAnii`) on `mc.kai.gg`,
+controlled by HTTP API `127.0.0.1:18799`; Python toolbox (41 tools), plan runner,
+13-task deterministic bench (9/13), hourly self-improving cron (bench → 1 fix → test → commit).
+
+*(The sections below describing the earlier server-side 26.3 mod are kept as history.)*
 
 ```
 player/console ──/aibrain task "..."──▶ AgentController
@@ -94,7 +94,7 @@ python3 scripts/connector_agent.py \
 ```
 
 API: `/state`, `/block`, `/debug`, `/goto` (A*), `/move`, `/mine`, `/place`, `/chat`, `/stop`.
-Setup details, measurements and limits are in [docs/CONNECTOR.md](docs/CONNECTOR.md).
+Setup details, measurements and limits are in [docs/HANDBUCH.md](docs/HANDBUCH.md).
 
 Rejected alternatives are documented there with measurements: mineflayer/minecraft-protocol
 has no 26.3 protocol (777), MCProtocolLib stops at 1.21.x, and ViaVersion on a Fabric 26.3
