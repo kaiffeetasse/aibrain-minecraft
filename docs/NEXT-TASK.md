@@ -1,75 +1,49 @@
-# NEXT-TASK — Stand 14.12.2026 17:05 (Planer/Prüfer, RCON `100.72.111.97:25575`)
+# NEXT-TASK — Stand 15.12.2026 09:47 (Autopilot-Reviewer, RCON `100.72.111.97:25575`, `/state`)
 
-Quelle aller Zahlen: RCON `execute if block …`, `data get entity SuperAnii Inventory`, `/state` (17:02–17:05).
+Quelle aller Zahlen: RCON `execute if block …`, `data get entity SuperAnii Inventory`, `/state` (09:40–09:47).
 Nichts hier ist als erledigt zu lesen, was nicht als „Test passed" belegt ist.
 
-## 1) Nächste Aufgabe: Beet `x675…679 / z−481…−477 / y63` reparieren (F-175, P1)
+## 1) Nächste Aufgabe: Haustür schließen (F-174, P1) — zwei Befehle
 
-**Vorbedingung (Admin-Infrastruktur, erlaubt):** Bot steht auf dem Hausdach
-(`pos [679.51, 68.00, -487.85]`, darunter `679/67/-488` = `jungle_planks`).
-`curl -s localhost:18799/stop` → RCON `tp SuperAnii 679.5 64 -486.5` → nochmal `/stop` → `/state` muss `y≈64` zeigen.
-(Der Spawn `679/63/-486` ist frei: `grass_block`, y64/y65 `air`.)
+Ist 09:46 (RCON): `execute if block 677 64 -488 minecraft:jungle_door[open=true]` → *Test passed*,
+`…[open=false]` → *Test failed* ⇒ **Tür ist wieder offen** (09:30 war sie zu; der 09:32-Lauf ist
+durchgelaufen und hat sie geöffnet). Bot steht `678.18/64/-488.3` (Haus, `onGround:true`, `path:0`).
 
-**Ist-Zustand Beet (25 Zellen y63):** 16 `water` (Quelle `677/63/-479` `water[level=0]`), 7 `grass_block`
-(`676/−479, 678/−481, 678/−478, 679/−481, 679/−480, 679/−479, 676/−477`), 1 `crafting_table` (`675/63/−478`),
-1 `air` (`675/63/−477`), **0 `farmland`, 0 `wheat`** auf y64.
+1. `curl -s "http://127.0.0.1:18799/use?x=677&y=64&z=-488"` (Bot steht im Haus in Reichweite; sonst vorher
+   `curl -s "http://127.0.0.1:18799/goto?x=677&y=64&z=-491"`, warten bis `/state` `path=0` zeigt).
+2. Beweis: RCON `execute if block 677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*.
+**Regel:** Tür immer als **letzten** Schritt eines Laufs schließen — jeder Weg nach draußen öffnet sie wieder.
 
-**Schritte (nur Mod-API, jeder Schritt mit RCON-Beweis):**
-1. **Hacke craften (Tisch steht im Beet):** 2× `/craft?item=minecraft:jungle_planks&count=1` (2 `jungle_log` → 8 Planks),
-   dann `/use` auf `675/63/−478` (warten bis `screen == "CraftingScreen"`), `/craft?item=minecraft:wooden_hoe&count=1`
-   (2 Planks + 2 Sticks; 20 Sticks vorhanden).
-   Beweis: `data get entity SuperAnii Inventory` → `wooden_hoe` ≥ 1.
-2. **Tisch aus dem Beet holen:** `/mine` auf `675/63/−478`, warten bis RCON `execute if block 675 63 -478 minecraft:air`
-   → *Test passed*; Zelle danach mit `/place?x=675&y=63&z=-478&item=minecraft:dirt` füllen.
-3. **Wasserquelle schließen:** `/hotbar?item=minecraft:dirt` + `/place?x=677&y=63&z=-479&item=minecraft:dirt`.
-   Beweis: `execute if block 677 63 -479 minecraft:dirt` → *Test passed*; `execute if block 677 63 -479 minecraft:water`
-   → *Test failed*. ~30 s warten, bis alle Fließzellen Luft sind (Stichprobe `execute if block 675 63 -481 minecraft:air` → *passed*).
-4. **Leere Zellen füllen:** die 15 abgeflossenen Zellen mit `dirt` auffüllen (`/hotbar` + `/place …&item=minecraft:dirt`;
-   36 dirt im Inventar). Zellen außer den 7 `grass_block` und `675/63/−478`.
-5. **Eggen:** `python3 scripts/farm.py --x 675 679 --z -481 -477 --y 63` → erwartet `FARMLAND 25/25`.
-6. **Pflanzen:** `python3 scripts/plant_wheat.py --x 675 679 --z -481 -477 --y 63` (58 `wheat_seeds` vorhanden).
+## 2) Danach: Beet F-175 (P1) — Teil-Erfolg 9/25, blockiert an Dirt + Seeds
 
-**Erfolgsbeweis (RCON, alle Zellen):**
-`python3 scripts/field_map.py --x 675 679 --z -481 -477 --y 63` → 25× `farmland`; und je Zelle
-`execute if block <x> 64 <z> minecraft:wheat` → 24–25× *Test passed* (mindestens 24 Weizen; die Quelle ist ohne Eimer
-trockengelegt, Hydrierung kommt erst mit Eimer wieder — nicht dafür extra Wasser einsetzen).
+Ist 09:46 (RCON, `python3 scripts/field_map.py --x 675 679 --z -481 -477 --y 63 63`): **9 `farmland`**
+(675/-481, 678/-481, 679/-481, 679/-480, 675/-478, 678/-478, 679/-478, 675/-477, 676/-477), **16 `water`**
+(Quelle `677/63/-479` = `water[level=0]` *passed*), 0 `crafting_table`; y64: **2 `wheat`** (675/-481, 676/-477),
+0 `wheat_seeds` im Inventar.
+Inventar (RCON 09:46): `sand 13`, `dirt 1`, `stick 2`, `wooden_hoe` (damage 21), `crafting_table 1`,
+`moss_carpet 1`, `mangrove_roots 1` — **kein** Dirt-Vorrat, keine Seeds, kein Pickel (Ertrinkungstod F-178
+04:19, Inventar weg; Morgenbericht liegt auf Branch `mc-26.4-fix`, Cherry-pick auf main konfliktet in `docs/OFFEN.md`).
 
-## 2) Zwei Folgeaufgaben
+Nächste Schritte (erst nach F-174; nur Mod-API):
+1. Material erarbeiten: Dirt/Gras per `/job block=minecraft:dirt` bzw. `/mine` sammeln (16 Wasserzellen
+   brauchen Dirt zum Füllen), Seeds per `/job block=minecraft:short_grass` (2 Seeds wurden so schon gewonnen + gepflanzt).
+2. Quelle schließen: `dirt` auf `677/63/-479` platzieren, Beweis `execute if block 677 63 -479 minecraft:dirt`
+   → *Test passed*, `… minecraft:water` → *Test failed*; ~30 s warten bis Fließzellen leer sind.
+3. Wasserzellen mit `dirt` füllen, von Beet-Mitte aus mit der Hacke eggen (`python3 scripts/farm.py --x 675 679
+   --z -481 -477 --y 63`) — **nicht** auf Farmland `/goto`en (trampelt 6/8 → 4/8 zurück), dann pflanzen
+   (nur so viele Seeds wie vorhanden).
+Erfolgsbeweis F-175: 25× `farmland` y63 + `wheat` auf 24 Zellen y64 (heute 2/25).
 
-**A) Haustür schließen (F-174), erst nach dem Beet:** Bot auf `676/64/-487` stellen, `/use?x=677&y=64&z=-488`.
-Beweis: `execute if block 677 64 -488 minecraft:jungle_door[facing=north,open=false]` → *Test passed*
-(heute steht die Tür `open=true`).
+## 3) F-176 Portal (P1) — unverändert, erst nach Beet + Tür
 
-**B) Portal-Material E1 (F-176), erst nach Tür + Beet:**
-1. `641/-54/-493` freimachen (`cobblestone`, `/mine`, Beweis `execute if block 641 -54 -493 minecraft:air` → *Test passed*)
-   → `pour_test.py --dry-run` muss **6/6** melden.
-2. 4 `iron_ingot` besorgen (0 im Inventar; Erz-Cluster `656/-59/-512`, `657/-60/-512`, `656/-59/-513`, Decken-Check F-165)
-   → `/smelt` am Ofen `679/64/-492` → `/craft bucket` + `/craft flint_and_steel` (`flint: 1` ist da).
-   Beweis: RCON `data get entity SuperAnii Inventory` → `bucket` 1, `flint_and_steel` 1.
-3. 13 Obsidian-Güsse nach `pour_test.py`-Plan (Testzelle `640/-54/-493`, Füllquelle `641/-56/-493`, Stand `642/-54/-492`),
-   nach jedem Guss `/stop` + RCON (`execute if block <x> -54 <z> minecraft:obsidian`), dann anzünden
-   (`execute if block … minecraft:nether_portal` → *Test passed*).
+RCON 09:46: `641/-54/-493` = `cobblestone` (*passed*), Rahmen **1/14 obsidian**, **0 `nether_portal`**;
+Inventar 0 `iron_ingot`, 0 `bucket`, 0 `flint_and_steel` (F-178). Reihenfolge: Zelle `641/-54/-493` freimachen
+(`pour_test.py --dry-run` → 6/6) → 4 Eisen (`656/-59/-512`-Cluster, Decken-Check F-165) → `/smelt` am Ofen
+`679/64/-492` → `bucket` + `flint_and_steel` → 13 Güsse nach `pour_test.py` → anzünden.
 
-## 3) Was ausdrücklich NICHT zu tun ist
+## 4) Was ausdrücklich NICHT zu tun ist
 
-- **Kein Portal-Guss und kein Anzünden vor Tür + Beet** (Reihenfolge Tür → Beet → Portal; E1 hängt an 4 Eisen).
-- **Kein Obsidian-Guss ohne `bucket` + `flint_and_steel`** — beides 0 im Inventar; Eisen 0.
-- **Kein Wasser-Depot im Aufstellraum, kein Guss von der Kante über Lava** (F-151/F-152/F-158); Wasser nur mit
-  Eimer und Quelle sofort wieder aufnehmen.
-- **Kein Wasser mehr ins Beet leiten/fluten**; keine zweite Quelle anlegen (F-175).
-- Kein `/give`, `/setblock`, `/fill`, kein Kreativmodus. `tp` nur als Infrastruktur (Rettung/Standzelle, hier Dach).
-- Kein `/place`/`/job`, solange ein Job läuft (erst `/stop`), nach jedem `/place`/`bucket` `/state` prüfen (F-150/F-172).
-- Keine Tool-/Bench-Umbauten in derselben Sitzung (F-177); die 8 `jungle_log` nur für die Hacke/Planks verbrauchen.
-
-## 4) Material-Engpass (Inventar 14.12. 17:05, `/inventory` + RCON bestätigt)
-
-| Engpass | Ist | Fehlt für |
-|---|---|---|
-| Eisen (`iron_ingot`, `raw_iron`) | **0** | `bucket` (3) + `flint_and_steel` (1) = **4 Eisen** für E1 |
-| `bucket` / `flint_and_steel` | **0 / 0** | erster Guss (`flint: 1` vorhanden, `gravel: 9`) |
-| Obsidian / `nether_portal` | **0 / 0** (Rahmen 1/14: `640/-54/-493`; 2 Altlasten `642/-56/-492`, `643/-56/-491`) | 13 Rahmenzellen + Zünden |
-| `coal` | **0** | Fackeln (Bench „2 Fackeln") |
-| `wooden_hoe` / `wooden_axe` / Hacke | **0** | Beet eggen (Holz + 2 Planks-1 Klick machbar: 8 `jungle_log` da) |
-| Werkzeug-Hübe | `stone_pickaxe` 1 (Schaden 90 → 41 Hübe), `wooden_pickaxe` 1 (Schaden 33 → 26 Hübe) | Graben nur mit Reserve |
-| Bestand | `dirt` 36, `sand` 23, `gravel` 9, `cobblestone` 1, `oak_planks` 1, `stick` 20, `jungle_log` 8, `crafting_table` 1, `wheat_seeds` 58, `wheat` 2, `cocoa_beans` 6, `firefly_bush` 1 | — |
-| Beet-Ertrag | **0 Weizen auf dem Beet** | Nahrung/Brot-Kette (Bench „2 Brot") |
+- **Kein Portal-Guss/-Anzünden vor Tür + Beet**; kein Obsidian-Guss ohne `bucket` + `flint_and_steel`.
+- **Kein Wasser-Depot im Aufstellraum, kein Guss von der Kante über Lava** (F-151/F-152/F-158); kein neues
+  Wasser ins Beet (F-175), keine zweite Quelle.
+- Kein `/give`, `/setblock`, `/fill`, kein Kreativmodus. `tp` nur als Infrastruktur (Rettung/Standzelle).
