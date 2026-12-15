@@ -19,9 +19,35 @@ Stand 15.12.2026. Geprüft: `jev.txt` (TypeSafe-Jev-Vorschlag) gegen unseren Sta
   | `respan/span-01-lite:free` | — | nur noul | HTTP 429 (Tages-Free-Limit erschöpft), State muss Message-Format sein | nicht praktikabel |
   | `parallel/decisions-fast` | 0,70 s | ja/ja/ja | brauchbar, aber **kostet 0,001 USD/Aufruf** trotz 0/0-Listenpreis | nicht „free" |
 
-  Empfehlung: **`perplexity/pplx-decider-flash-v1.3:free`** als Gate, `antdigital/lingdt-decision-fast-1.0:free`
-  als Fallback. `typesafe/jev-1.14` (0,00003 USD/Aufruf) bleibt die teure Referenz, falls die
-  Free-Limits/Qualität nicht reichen.
+  **Zweiter Lauf mit billigen Bezahl-Modellen** (`scripts/decision_bench.py`, 4 Szenarien A–D,
+  `docs/decisions-bench.json`; Kraft = Trennschärfe `retreat A−B`, `danger A−B`, Phase 4/4):
+
+  | Modell | $/M | Latenz | 4 Szenarien kosten | retreat A/B | gap | danger gap | Phase |
+  |---|---|---|---|---|---|---|---|
+  | `liquid/d1.3-ultra` | 0,04 | 0,29 s | 0,00004 | 0,78/0,02 | **0,765** | 1,787 | 4/4 |
+  | `morph/reflex` | 0,04 | 0,58 s | 0,00005 | 0,78/0,02 | 0,761 | 0,983 | 4/4 |
+  | `respan/span-02` | 0,01 | 0,82 s | 0,00002 | 0,67/0,02 | 0,649 | 1,302 | 4/4 |
+  | `antdigital/…:free` | 0 | 0,79 s | 0 | 0,59/0,09 | 0,499 | 1,791 | 4/4 |
+  | `microsoft-decision-1.1` | 0,04 | 0,35 s | 0,00004 | 0,50/0,04 | 0,459 | 1,601 | 4/4 |
+  | `pplx-decider-flash-v1.3:free` | 0 | 0,22 s | 0 | 0,66/0,22 | 0,439 | 1,356 | 4/4 |
+  | `pplx-decider-flash-v1.2` | 0,01 | 0,23 s | 0,00001 | 0,51/0,10 | 0,417 | 1,332 | 4/4 |
+  | `typesafe/jev-1.14` | 0,04 | 0,22 s | 0,00009 | 0,56/0,19 | 0,370 | 1,520 | 4/4 |
+  | `cloudflare/clef-flash` | 0,04 | 0,50 s | 0,00006 | 0,42/0,05 | 0,372 | 0,569 | 4/4 |
+  | `upstage/solar-decide-flash` | 0,05 | 0,65 s | 0,00025 | 0,42/0,36 | 0,061 | 1,504 | 4/4 |
+  | `baseten/joey-1` | 0,01 | 0,29 s | 0,00001 | 0,49/0,48 | 0,018 | 0,444 | 4/4 |
+  | `morph/prism` / `tev1-4b` / `scaledown/classify-1` | — | — | — | HTTP 400 (Fragentyp/State-Format passt nicht) | | | |
+
+  Zusatzszenarien (E Hunger 6, F End ohne Wasser, G Portal ohne Obsidian, H hp4 Nether+Lava):
+  `morph/reflex` und `liquid/d1.3-ultra` trennen am besten (`eat` 0,86 bzw. 0,78 bei Hunger 6
+  gegen <0,06 sonst; `retreat` 0,97/0,90 bei hp4+Lava); `pplx-decider-flash:free` fällt bei
+  `eat` ab (0,56), `antdigital:free` bei `retreat` in Szenario H (0,04 — verfehlt!).
+  Phase bei Szenario G (Portal fehlt Obsidian) erkennen nur `morph/reflex` & `microsoft` richtig
+  (overworld); `d1.3-ultra`, `respan` und `pplx-flash` sagen fälschlich `stronghold_hunt`.
+
+  **Empfehlung:** `morph/reflex` als Gate (beste Balance, 4/4 + richtige Phasen), `liquid/d1.3-ultra`
+  als Zweitwahl, `pplx-decider-flash-v1.3:free` als kostenloser Notnagel. Die Modellwahl bleibt
+  Konfiguration (`GATE_MODEL`), nicht Code — der Bench (`scripts/decision_bench.py`) läuft als
+  Test erneut, wenn ein Modell ausfällt.
 - Modell-ID: **`typesafe/jev-1.14`** (Antwort meldet `typesafe/jev-1.14-20261014`).
   - `typesafe/jev-latest` → *does not exist* (nur in der TypeSafe-Doku, nicht auf OpenRouter).
   - `typesafe/jev-router` steht in der Modell-Liste, ist im Decisions-Endpoint aber
