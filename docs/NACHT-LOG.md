@@ -4358,3 +4358,27 @@ Leben 20, kein Tod, kein `/give`/`/setblock`/`/fill`.
   `bench` 13 Aufgaben). Kein Block gebaut; Bench **6/13 → 5/13** (**F-177**). `difficulty` = peaceful,
   `list` = 1 Spieler (SuperAnii), `health 20`, letzter Tod `652/-60/-494` (Lava, 13.12. 20:55).
 - **Neu offen:** F-174 (Tür), F-175 (Beet), F-176 (Portal-Material), F-177 (Bench-Rückschritt).
+
+## 15.12. 06:00 Morgenprüfung (Ist-Zustand, nur RCON/git — nichts gebaut)
+
+**Nachweislich (RCON `100.72.111.97:25575`, Client `:18799`):**
+- **Haus steht:** `677/64/-488` + `677/65/-488` `minecraft:jungle_door` je *Test passed* (Rahmen `677/63` + `677/66`
+  `jungle_planks` *passed*), Bett `677/64/-491 orange_bed`, Truhe `677/64/-493 chest`, Werkbank `675/64/-493
+  crafting_table`, Ofen `679/64/-492 furnace`, Fundament `674/63/-494 jungle_planks`, Dach `677/67/-491
+  jungle_planks` — alle *passed*. **Tür ist offen** (`[facing=north,open=false]` *failed*, `open=true` *passed*) ⇒ F-174.
+- **Beet:** 16 `water`, 7 `grass_block`, 1 `crafting_table` (`675/63/-478`), 1 `air` (`675/63/-477`), **0 farmland**;
+  y64 **0 `wheat`** (F-175, unverändert zum 14.12. 17:05).
+- **Portal:** Rahmen **1/14 obsidian** (`640/-54/-493`), 2 Altlasten (`642/-56/-492`, `643/-56/-491`), **0 `nether_portal`**;
+  `641/-54/-493` = `cobblestone`. Inventar: 0 Eisen, 0 `bucket`, 0 `flint_and_steel` (F-176).
+- **NEU F-178 (P0):** `[03:19:02] System chat: SuperAnii drowned` (Serverlog UTC = **04:19 CET**), `LastDeathLocation`
+  `[712,61,-483]`, `keep_inventory=false`, Inventar danach nur `sand: 10` (von der 05:26-Bench) ⇒ Werkzeug, 8 `jungle_log`,
+  36 `dirt`, 58 `wheat_seeds`, 2 `wheat`, 1 `flint`, 9 `gravel`, Sticks alle weg. Drops per `@e[item,distance=..48]`
+  nicht mehr in Reichweite (*Test failed*). Welcher Task den Bot ins Wasser brachte: unbelegt.
+- **NEU F-179 (P1):** Bot steht 06:03 **im Wasser** (`719.94/62.2…62.9/-484.33`, `onGround:false`, `path:0`, Detail
+  „Halt: Abgrund, Wasser oder Lava voraus"); `719/60…62/-484 water` *passed*; `Air` 300, `health 20`, `food 20` ⇒
+  schwimmt an der Oberfläche, aber ohne Ausstieg (Klasse F-170). Nächster Schritt: Bot an Land holen.
+- **Nacht 14.→15.12.:** 4 Commits (`79c2684` craft-Desync nach Kisten-Deposit F-039 + Holz/Farm-Automatik in
+  `scripts/toolbox.py`; dann Bench 01:11 **8/13**, 03:19 **7/13**, 05:26 **3/13** — Einbruch = F-178).
+  Kein Block an Haus/Beet/Portal gebaut. `scripts/bench_tasks.py` ist uncommitted geändert, `state/motion-2026-12-15.jsonl` untracked.
+- **Offen:** F-174 (Tür zu), F-175 (Beet entwässern/füllen/eggen/pflanzen), F-176 (Portal 1/14 + 4 Eisen), F-177 (Bench).
+  **Erst F-179/F-178 (Bot retten, Werkzeug neu), dann Tür → Beet → Portal.**

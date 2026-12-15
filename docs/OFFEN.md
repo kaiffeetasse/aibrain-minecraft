@@ -4044,3 +4044,52 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       `scripts/bench_tasks.py --only` nach Commit 383d7be (Craft nutzt vorhandene Holzart) und hatte `docs/BENCH.md`
       überschrieben — kein neuer Bench-Wert; Datei auf den vollen Lauf 4/13 zurückgesetzt. Stand also **4/13** (16:45),
       nicht 5/13 (06:15); F-177 bleibt bis zu einem vollen Lauf offen.
+      **Nachtrag 15.12. 06:03 (Morgenbericht, RCON, nur gelesen):** drei Bench-Läufe in der Nacht —
+      **8/13** (01:11), **7/13** (03:19), **3/13** (05:26); der Einbruch 7→3 fällt mit dem Ertrinkungstod
+      F-178 (04:19) zusammen (Inventar leer: 0 `oak_log`, 0 `planks`, 0 `wheat_seeds` in der 05:26-Tabelle).
+      Holz/Bretter/Werkbank waren 01:11 + 03:19 grün, „2 Weizen pflanzen\" 01:11 grün (`farmland=1, gepflanzt=1`).
+      Weiter rot: 2 Fackeln (kein `coal`), 2 Brot, Brot in Kiste, 3x2-Wand.
+      Quelle: Morgenbericht 15.12. 06:03 (docs/BENCH.md, git 04f9ed0/0a7f124/e1c28a2).
+
+- [ ] **F-178** (P0, 15.12. 06:04) **Der Bot ist in der Nacht im Wasser ertrunken (`712/61/-483`) — das
+      komplette Inventar ist weg: RCON-Inventar ist nur noch `sand: 10` (von der 05:26-Bench), kein Werkzeug,
+      kein Holz, keine Samen, kein Dirt. Vorher (14.12. 17:05, RCON): `stone_pickaxe`/`wooden_pickaxe`,
+      `jungle_log` 8, `dirt` 36, `wheat_seeds` 58, `wheat` 2, `cocoa_beans` 6, `sand` 23, `gravel` 9,
+      `stick` 20, `crafting_table` 1, `cobblestone` 1, `oak_planks` 1.**
+      **Beweis:** Serverlog `ssh pils "docker logs aibrain-mc --since 12h | grep drowned"` →
+      `[03:19:02] [Server thread/INFO]: System chat: SuperAnii drowned` (= 04:19 CET, Serverlog läuft UTC);
+      RCON `data get entity SuperAnii LastDeathLocation` → `{pos: [I; 712, 61, -483], dimension: "minecraft:overworld"}`
+      (vorher `[652,-60,-494]`, 13.12. 20:55); `data get entity SuperAnii Inventory` →
+      `[{count: 10, Slot: 0b, id: "minecraft:sand"}]`; RCON `gamerule keep_inventory` → **false**;
+      `execute if entity @e[type=minecraft:item,distance=..48]` → *Test failed* (Drops nach 2h45m despawned,
+      nicht mehr bergbar). Kein `/give`/`/setblock`/`/fill`. **Ursache des Wasserwegs unbelegt** (welcher Task
+      den Bot nach `712/61/-483` gebracht hat — Bench 03:19 endete 674.9/64/-477.8, Bench 05:26 startete
+      685.7/63/-450.3; kein `/mine`/`/goto`-Log in `state/rcon.jsonl` für 03:20–04:19).
+      Quelle: Morgenbericht 15.12. 06:04.
+
+- [ ] **F-179** (P1, 15.12. 06:04) **Der Bot steht 06:03 im Wasser (`719.94/62.2…62.9/-484.33`,
+      `onGround:false`, `path:0`, `detail:"Halt: Abgrund, Wasser oder Lava voraus"`) — kein Ausstieg
+      (Klasse F-170), und das wenige Blöcke neben der Todesstelle F-178.**
+      **Beweis:** `curl -s :18799/state` (zweimal im Abstand von 5 s, y steigt/ fällt 62.2↔62.9);
+      RCON `execute if block 719 60..62 -484 minecraft:water` → je *Test passed*; `data get entity SuperAnii Air`
+      → **300** (schwimmt an der Oberfläche, ertrinkt *jetzt* nicht), `Health` 20.0, `food` 20.
+      **Nächster Schritt:** Bot aus dem Wasser holen (Ufer oder Infrastruktur-`tp` auf `682/64/-487`),
+      sonst droht der nächste Ertrinkungstod wie 04:19. Quelle: Morgenbericht 15.12. 06:04.
+
+**Nachtrag Bestand 15.12. 06:03 (Morgenbericht, RCON, nur gelesen — Haus/Beet/Portal unverändert):**
+- **F-174 (Tür):** Block steht weiter (`677/64/-488` + `677/65/-488` `minecraft:jungle_door` je *Test passed*),
+  aber `…[facing=north,open=false]` → *Test failed*, `…[facing=north,open=true]` → *Test passed* ⇒ **Tür noch offen**.
+  Rahmen `677/63/-488` + `677/66/-488` `jungle_planks` *Test passed*. Haus-Teile: Bett `677/64/-491 orange_bed`,
+  Truhe `677/64/-493 chest`, Werkbank `675/64/-493 crafting_table`, Ofen `679/64/-492 furnace`, Fundament
+  `674/63/-494 jungle_planks`, Dach `677/67/-491 jungle_planks` — **alle *Test passed***.
+- **F-175 (Beet):** 25 Zellen y63 einzeln: **16 `water`**, **7 `grass_block`**, **1 `crafting_table`**
+  (`675/63/-478`), **1 `air`** (`675/63/-477`), **0 `farmland`**; y64 **0 `wheat`** ⇒ unverändert schlecht.
+- **F-176 (Portal):** Raster `x636…647 / y−58…−47 / z−500…−486` → **3 `obsidian`** (`640/-54/-493` Rahmen +
+  Altlasten `642/-56/-492`, `643/-56/-491`), **0 `nether_portal`**; `641/-54/-493` = **`cobblestone`**
+  (*Test passed*, `air` *Test failed*) ⇒ Rahmen **1/14**, Aushub weiter 240/242; Inventar **0 `iron_ingot`,
+  0 `bucket`, 0 `flint_and_steel`** (F-178 hat auch 1 `flint`, 9 `gravel`, `stick`, `wheat_seeds` gelöscht).
+- **Nacht 14.→15.12.:** 4 Commits nach 22:00 — `79c2684` 23:48 fix craft-Desync nach Kisten-Deposit (F-039)
+  + Holz/Farm-Automatik (`scripts/toolbox.py`), danach nur Bench-Läufe (01:11, 03:19, 05:26).
+  **Kein Block an Haus, Beet oder Portal gebaut.** `docs/NACHT-LOG.md` hatte für diese Nacht keinen Eintrag.
+  **Kleiner Fund am Rand:** `scripts/bench_tasks.py` ist **uncommitted geändert** (`task_plant`: Zeile
+  `before = count("wheat")` entfernt) und `state/motion-2026-12-15.jsonl` ist untracked.
