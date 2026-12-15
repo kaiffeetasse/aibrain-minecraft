@@ -155,6 +155,8 @@ Nebenher offen: **F-178/F-179** (Ertrinkungstod 04:19, Inventar weg; Wasser-Rett
 <!-- next-task:end -->
 
 ## Offene Befunde (aus OFFEN.md, Stand 15.12.)
+- F-174 (15.12. 20:45 Lauf, Kern): Tür weiterhin OFFEN — `execute if block 677 64 -488 minecraft:jungle_door[open=true]` = Test passed, `[open=false]` = Test failed (auch 677/65 offen). `/goto 677 64 -491` brachte Bot von 677.7/37/-484.5 nur bis 681.3/61/-494 bzw. 681.69/61/-493.62; dort Path-Loop `path 1/2 (0.9 blocks)` Richtung 680.5/62/-494.5, `/stop`+erneutes `/goto 677 63 -491` und `/goto 679 63 -490` ohne Fortschritt, `/use 677 64 -488` = `zu weit weg` (Distanz ~7.3). Türschließen offen, sobald Bot-Aufstieg 681/61/-494 → Haus wieder läuft.
+- F-175 Wasserzelle (15.12. 20:45 RCON): `execute if block 677 63 -479 minecraft:dirt` = Test passed UND `… minecraft:water` = Test failed — Schritt 2 (Wasserquelle schließen) war bereits erledigt. Farmland weiterhin nur 8/25 (fehlend u.a. 676/-481, 677/-481, 675/-480, 677/-479, 678/-477, 679/-479, 679/-477), Beet-Füllung offen.
 
 Altbestand aus 11.-15.12.: bei Bearbeitung zuerst pruefen, ob noch reproduzierbar
 (viele sind laengst gefixt, aber nie abgehakt). Format: `- [ ] **F-NNN** (Prio Datum) Titel [Koordinaten]`.
