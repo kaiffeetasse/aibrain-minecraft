@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 
-import { identityProbe } from "@/lib/auth";
 import { throttle } from "@/lib/guard";
 import { ALLROUNDER, loadRoles, rolesDir } from "@/lib/roles";
 
@@ -19,7 +18,6 @@ function noStore(body: unknown, status = 200) {
 export async function GET(request: Request) {
   const limited = throttle(request, "read", { route: "/api/roles", action: "roles.read" });
   if (limited) return limited;
-  const me = identityProbe(request);
   await connection();
   const roles = await loadRoles();
   if (roles.length === 0) {
@@ -36,7 +34,6 @@ export async function GET(request: Request) {
   }
   return noStore({
     ok: true,
-    signedIn: me.signedIn,
     default: ALLROUNDER,
     roles: [
       {

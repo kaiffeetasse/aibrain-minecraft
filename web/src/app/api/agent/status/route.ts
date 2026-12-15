@@ -1,7 +1,6 @@
 import { connection } from "next/server";
 
 import { clientApi, pidAlive, pumpQueue, readRun, readTaskLog, resolveRun } from "@/lib/agent-run";
-import { identityProbe } from "@/lib/auth";
 import { guardRead } from "@/lib/guard";
 
 function noStore(body: unknown, status = 200) {
@@ -14,9 +13,6 @@ function noStore(body: unknown, status = 200) {
  * alle 1,5 s — deshalb eine Route statt drei.
  */
 export async function GET(request: Request) {
-  // Anonym ist kein Fehler: der erste Ladevorgang der Startseite fragt den
-  // Zustand ab, bevor jemand einen Zugangscode eingetippt hat.
-  if (!identityProbe(request).signedIn) return noStore({ ok: true, signedIn: false, running: false });
   const denied = guardRead(request, "/api/agent/status", "agent.status");
   if (denied) return denied;
   await connection();

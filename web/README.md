@@ -6,20 +6,17 @@ Next 16 console for the AIBrain Minecraft bot: landing page, ops dashboard
 ## Run locally
 
 ```bash
-cp env.example .env.local    # set AIBRAIN_WEB_TOKEN (openssl rand -hex 32)
+cp env.example .env.local
 # AIBRAIN_RCON_HOST/PORT/PASSWORD = the server the dashboard controls
 AIBRAIN_ALLOW_PRIVATE_TARGETS=1 pnpm dev --port 3100
 ```
-
-To open the console in a browser, put the same token in the "Control-Token"
-field of the page — it is stored in `sessionStorage` for the tab only.
 
 ## Build / run production
 
 ```bash
 pnpm build
 AIBRAIN_RCON_HOST=127.0.0.1 AIBRAIN_RCON_PORT=25576 AIBRAIN_RCON_PASSWORD=… \
-AIBRAIN_WEB_TOKEN=… PORT=3101 pnpm start
+PORT=3101 pnpm start
 ```
 
 Docker: `docker compose up -d` (Traefik labels for `aibrain.kai.gg`,

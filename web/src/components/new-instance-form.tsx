@@ -41,10 +41,6 @@ export function NewInstanceForm() {
       const body = (await response.json().catch(() => ({}))) as {
         ok?: boolean; detail?: string; error?: string; instance?: { id: string };
       };
-      if (response.status === 401) {
-        setError("Zum Anlegen eines Agenten ist der Zugangscode nötig — bitte auf der Startseite eingeben.");
-        return;
-      }
       if (!response.ok || !body.ok || !body.instance) {
         setError(body.detail ?? body.error ?? `HTTP ${response.status}`);
         return;

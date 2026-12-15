@@ -1,7 +1,6 @@
 import { connection } from "next/server";
 
 import { getAccount } from "@/lib/accounts";
-import { identityProbe } from "@/lib/auth";
 import { throttle } from "@/lib/guard";
 import { quotaState } from "@/lib/quota";
 
@@ -23,11 +22,9 @@ function accountId(request: Request): string {
 export async function GET(request: Request) {
   const limited = throttle(request, "read", { route: "/api/quota", action: "quota.read" });
   if (limited) return limited;
-  const me = identityProbe(request);
-  if (!me.signedIn) return noStore({ ok: true, signedIn: false, quota: null });
   await connection();
   try {
-    return noStore({ ok: true, signedIn: true, quota: quotaState(getAccount(accountId(request))) });
+    return noStore({ ok: true, quota: quotaState(getAccount(accountId(request))) });
   } catch (error) {
     return noStore({ ok: false, error: "unknown_account", detail: error instanceof Error ? error.message : String(error) }, 404);
   }

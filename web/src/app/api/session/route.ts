@@ -1,6 +1,5 @@
 import { getAccount } from "@/lib/accounts";
 import { appendAudit, redact, shortIp } from "@/lib/audit";
-import { clearedSessionCookie, identityProbe, issueSession, roleForToken, sessionCookie as authCookie } from "@/lib/auth";
 import { guard, throttle } from "@/lib/guard";
 import { clientIp, type LimitClass } from "@/lib/ratelimit";
 import { completeTask, hostAllowed, quotaState, refundStart, roleGate, runtimeCapMs, startTask } from "@/lib/quota";
@@ -236,26 +235,18 @@ async function loadSnapshot(target: RconTarget, bot: string) {
 }
 
 export async function GET(request: Request) {
-  // WEB-8: this is the identity probe the entry page runs before anyone signs
-  // in. Anonymous is a normal state, not a failure — answer it with 200 so a
-  // first visit does not paint 401s into the console. A session is bound to the
-  // browser's sid cookie, so an anonymous caller has nothing to see here.
   const limited = throttle(request, "read", { route: "/api/session", action: "session.read" });
   if (limited) return limited;
-  const me = identityProbe(request);
-  if (!me.signedIn) {
-    return noStore({ ok: true, signedIn: false, configured: me.configured, session: null });
-  }
 
   const sid = sessionIdFrom(request);
   const session = getSession(sid);
   if (!sid || !session) {
-    return noStore({ ok: true, signedIn: true, session: null });
+    return noStore({ ok: true, session: null });
   }
   try {
     await closePending({ host: session.host, port: session.port, password: session.password }, sid);
     const state = await snapshot(session.host, session.port, session.password, session.bot);
-    return noStore({ ok: true, signedIn: true, session: publicSession(session), state });
+    return noStore({ ok: true, session: publicSession(session), state });
   } catch (error) {
     return noStore(
       { ok: false, session: publicSession(session), error: error instanceof Error ? error.message : String(error) },
@@ -274,7 +265,6 @@ type Body = {
   role?: string;
   task?: string;
   skill?: string;
-  token?: string;
   args?: Record<string, unknown>;
   op?: string;
   mode?: string;
@@ -312,42 +302,6 @@ function auditOk(request: Request, action: string, target?: string): void {
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Body | null;
   const action = body?.action ?? "";
-
-  /**
-   * WEB-5 AC3: exchange the access code for an HttpOnly cookie once. The code
-   * itself never reaches the browser again; the cookie is stateless (HMAC) and
-   * expires after 12 hours. Rate-limited like a login, and it 401s clearly.
-   */
-  if (action === "login" || action === "logout") {
-    const limited = throttle(request, "auth", { route: "/api/session", action: "session.login" });
-    if (limited) return limited;
-
-    if (action === "logout") {
-      const response = noStore({ ok: true }, 200);
-      response.headers.append("set-cookie", clearedSessionCookie(request));
-      appendAudit({ actor: "operator", action: "session.logout", route: "/api/session", outcome: "ok", status: 200, ip: shortIp(clientIp(request)) });
-      return response;
-    }
-
-    const token = (body?.token ?? request.headers.get("x-aibrain-token") ?? "").trim();
-    const role = roleForToken(token);
-    if (!role) {
-      appendAudit({ actor: "unauthenticated", action: "session.login", route: "/api/session", outcome: "denied", status: 401, error: "unauthorized", ip: shortIp(clientIp(request)) });
-      return noStore({ ok: false, error: "unauthorized", detail: "Zugangscode fehlt oder ist falsch." }, 401);
-    }
-    const value = issueSession(role);
-    if (!value) {
-      return noStore(
-        { ok: false, error: "session_secret_missing", detail: "Server: AIBRAIN_SESSION_SECRET setzen, sonst gibt es keine Anmeldung per Cookie." },
-        503,
-      );
-    }
-    appendAudit({ actor: role, action: "session.login", route: "/api/session", outcome: "ok", status: 204, ip: shortIp(clientIp(request)) });
-    return new Response(null, {
-      status: 204,
-      headers: { "set-cookie": authCookie(value, request), "cache-control": "no-store" },
-    });
-  }
 
   const denied = guard(request, ACTION_CLASS[action] ?? "read", {
     route: "/api/session",
@@ -647,6 +601,5 @@ export async function DELETE(request: Request) {
   auditOk(request, "session.logout");
   const response = noStore({ ok: true, session: null }, 200);
   response.headers.append("set-cookie", clearedCookie(request));
-  response.headers.append("set-cookie", clearedSessionCookie(request));
   return response;
 }

@@ -34,7 +34,7 @@ describe("legal texts", () => {
     const privacy = legalDoc("datenschutz");
     expect(privacy).not.toBeNull();
     const text = JSON.stringify(privacy);
-    for (const needle of ["Spielername", "IP", "Inventar", "Lösch", "KI-Anbieter", "12 Stunden"]) {
+    for (const needle of ["Spielername", "IP", "Inventar", "Lösch", "KI-Anbieter", "2 Stunden"]) {
       expect(text, needle).toContain(needle);
     }
   });

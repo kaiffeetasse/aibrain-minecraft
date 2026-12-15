@@ -4,7 +4,7 @@
  * pages say so in a banner, and every open item is marked with «…».
  *
  * Facts in the privacy text come from the code, not from imagination:
- * cookie 12 h (lib/auth.ts), session 2 h in memory (lib/session.ts), audit with
+ * session cookie 2 h (lib/session-id.ts), session 2 h in memory (lib/session.ts), audit with
  * IP shortened to /24 (lib/audit.ts), quota counters in data/accounts.json.
  */
 
@@ -87,10 +87,9 @@ export const LEGAL_DOCS: LegalDoc[] = [
       {
         heading: "2. Welche Daten wir verarbeiten",
         items: [
-          "Zugangscode: Der Code selbst wird nicht gespeichert. Nach dem Anmelden liegt nur eine signierte Sitzungsmarke in einem Cookie (HMAC, 12 Stunden gültig).",
           "Sitzung: Adresse und Port des Zielservers, RCON-Passwort und Bot-Name (der Spielername, mit dem der Bot im Chat auftritt). Diese Angaben stehen ausschließlich im Arbeitsspeicher des Webservers und verschwinden nach 2 Stunden ohne Aktivität oder beim Abmelden.",
           "Aufgaben: Der Text, den du eingibst, und der Zustand des Bots (Position, Inventar, Ereignisse) werden zur Ausführung an den eingestellten KI-Anbieter übermittelt.",
-          "Protokoll: Ein Sicherheitsprotokoll speichert Zeitpunkt, Aktion, Ergebnis und eine gekürzte IP-Adresse (/24 bei IPv4, /48 bei IPv6). Zugangscodes und RCON-Passwörter werden nicht protokolliert.",
+          "Protokoll: Ein Sicherheitsprotokoll speichert Zeitpunkt, Aktion, Ergebnis und eine gekürzte IP-Adresse (/24 bei IPv4, /48 bei IPv6). RCON-Passwörter werden nicht protokolliert.",
           "Konto und Quoten: Tarif, Monatszähler, gekaufte Aufgaben und deren Ablaufdatum sowie die Liste der freigeschalteten Serveradressen.",
         ],
         paragraphs: [
@@ -100,7 +99,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
       {
         heading: "3. Cookies",
         paragraphs: [
-          "Wir setzen genau ein Cookie: „aibrain_session\". Es hält deine Anmeldung und ist technisch erforderlich; deshalb ist keine Einwilligung nach § 25 Abs. 2 TDDDG nötig. Es ist HttpOnly, SameSite=Strict und läuft nach 12 Stunden ab. Tracking- oder Werbe-Cookies gibt es nicht.",
+          "Wir setzen ein Sitzungs-Cookie („bm_sid\"), das die Konsolen-Sitzung im Arbeitsspeicher zuordnet. Es ist technisch erforderlich; deshalb ist keine Einwilligung nach § 25 Abs. 2 TDDDG nötig. Es ist HttpOnly, SameSite=Lax und läuft nach 2 Stunden ab. Tracking- oder Werbe-Cookies gibt es nicht.",
         ],
       },
       {
@@ -115,7 +114,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
         heading: "5. Speicherdauer",
         items: [
           "Sitzungsdaten (inkl. RCON-Passwort): nur im Arbeitsspeicher, höchstens 2 Stunden nach der letzten Aktion.",
-          "Anmelde-Cookie: 12 Stunden, danach ungültig; Abmelden löscht es sofort.",
+          "Sitzungs-Cookie: 2 Stunden, danach ungültig; Sitzung beenden löscht es sofort.",
           "Sicherheitsprotokoll: «Ziel 90 Tage, danach Löschung — automatische Löschung noch offen».",
           "Konto- und Quotendaten: solange das Konto besteht; Gutschriften verfallen nach dem angegebenen Datum.",
         ],
@@ -167,7 +166,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
         items: [
           "Du darfst den Bot nur auf Servern einsetzen, für die du die Erlaubnis des Betreibers hast, und nur mit einem Minecraft-Konto, das dir gehört.",
           "Untersagt sind: Umgehen von Anti-Cheat- oder Schutzmaßnahmen, Stören fremder Bauwerke ohne Erlaubnis, Belästigung anderer Spieler, automatisierte Angriffe oder Scans fremder Netze.",
-          "Du bist für die Sicherheit deines Zugangscodes verantwortlich. Melde uns einen Verdacht auf Missbrauch sofort.",
+          "Du bist für die Sicherheit deines Minecraft-Kontos verantwortlich. Melde uns einen Verdacht auf Missbrauch sofort.",
         ],
       },
       {

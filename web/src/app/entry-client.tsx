@@ -8,7 +8,6 @@ import { LegalFooter } from "@/components/legal-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { loginWithToken } from "@/lib/client-auth";
 import { describeError } from "@/lib/error-text";
 import { type AgentLogLine, activityText, agentLogLine, cleanTask, clientPhase, parseEntryAddress, plainDisconnect, RUN_STORAGE_KEY, shouldResumeRun, clockTime } from "@/lib/entry";
 
@@ -17,7 +16,7 @@ import { type AgentLogLine, activityText, agentLogLine, cleanTask, clientPhase, 
  *
  * Sichtbar beim Start: Microsoft-Anmeldung (einmal), Server-Adresse, Aufgabe.
  * Danach ist die Seite ein Chat. Kein Port-, RCON- oder Token-Feld; Details
- * stehen im Drawer, der Zugangscode erscheint nur, wenn der Server ihn verlangt.
+ * stehen im Drawer.
  */
 
 type Quota = { label: string; used: number; limit: number | null; remaining: number | null };
@@ -69,7 +68,6 @@ function plainError(code: string | undefined, detail: string | undefined): strin
   if (code === "server_not_whitelisted") return "Dieser Server ist im Free-Tarif noch nicht freigeschaltet.";
   if (code === "login_required") return "Bitte zuerst mit Microsoft anmelden.";
   if (code === "token_expired") return "Die Anmeldung ist abgelaufen — bitte erneut mit Microsoft anmelden.";
-  if (code === "unauthorized" || code === "web_token_not_configured") return "Zugangscode fehlt oder ist falsch.";
   return detail ?? describeError(code, detail);
 }
 
@@ -81,8 +79,6 @@ export function EntryClient() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [task, setTask] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [needToken, setNeedToken] = useState(false);
-  const [token, setToken] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [run, setRun] = useState<Run | null>(null);
@@ -95,7 +91,6 @@ export function EntryClient() {
   const lastLine = useRef(0);
   const playSeen = useRef(false);
   const messagesRef = useRef<HTMLDivElement | null>(null);
-  const tokenRef = useRef<HTMLInputElement | null>(null);
 
   const push = useCallback((role: Msg["role"], text: string, at?: number, kind?: AgentLogLine["kind"]) => {
     setMessages((all) => {
@@ -107,8 +102,6 @@ export function EntryClient() {
       return [...all, { id: (msgId += 1), role, text, at: stamp(at), kind }];
     });
   }, []);
-
-  const authHeader = useCallback((): Record<string, string> => (token ? { "x-aibrain-token": token } : {}), [token]);
 
   /* ---------------------------------------------------------------- Anmeldung */
 
@@ -231,7 +224,7 @@ export function EntryClient() {
       setPing({ state: "checking" });
       void fetch("/api/ping", {
         method: "POST",
-        headers: { "content-type": "application/json", ...authHeader() },
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ address }),
       })
         .then(async (response) => ({
@@ -243,7 +236,6 @@ export function EntryClient() {
           },
         }))
         .then(({ status: code, body }) => {
-          if (code === 401 || code === 503) return setPing({ state: "idle" });
           if (!body?.ok || !body.status) return setPing({ state: "offline", text: plainError(body?.error, undefined) });
           if (!body.status.online) return setPing({ state: "offline", text: "nicht erreichbar" });
           setPing({
@@ -255,7 +247,7 @@ export function EntryClient() {
         .catch(() => setPing({ state: "offline", text: "nicht erreichbar" }));
     }, 700);
     return () => clearTimeout(timer);
-  }, [address, authHeader, run]);
+  }, [address, run]);
 
   /* ---------------------------------------------------------------- Chat-Poll */
 
@@ -263,14 +255,9 @@ export function EntryClient() {
     async (text: string): Promise<{ ok: boolean; queued?: boolean; position?: number }> => {
       const response = await fetch("/api/agent/task", {
         method: "POST",
-        headers: { "content-type": "application/json", ...authHeader() },
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ task: text }),
       });
-      if (response.status === 401) {
-        setNeedToken(true);
-        push("agent", "Dafür brauche ich den Zugangscode — er erscheint unten.");
-        return { ok: false };
-      }
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         detail?: string;
@@ -284,7 +271,7 @@ export function EntryClient() {
       }
       return { ok: true, queued: data.queued === true, position: data.position };
     },
-    [authHeader, push],
+    [push],
   );
 
   useEffect(() => {
@@ -294,10 +281,6 @@ export function EntryClient() {
     const tick = async () => {
       const response = await fetch(`/api/agent/status?from=${lastLine.current}`, { cache: "no-store" });
       if (cancelled) return;
-      if (response.status === 401) {
-        setNeedToken(true);
-        return;
-      }
       const data = (await response.json().catch(() => null)) as ClientStatus | null;
       if (!data?.ok || cancelled) return;
 
@@ -371,7 +354,7 @@ export function EntryClient() {
     setBusy("starte Client …");
     const response = await fetch("/api/agent/start", {
       method: "POST",
-      headers: { "content-type": "application/json", ...authHeader() },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ server: parsed.value.address, task: clean }),
     });
     const data = (await response.json().catch(() => ({}))) as {
@@ -381,11 +364,6 @@ export function EntryClient() {
       run?: { server: string; account: string; startedAt?: number };
     };
     setBusy(null);
-    if (response.status === 401) {
-      setNeedToken(true);
-      setError("Zugangscode fehlt oder ist falsch.");
-      return;
-    }
     if (!data.ok) {
       setError(plainError(data.error, data.detail));
       return;
@@ -436,14 +414,10 @@ export function EntryClient() {
     setBusy(target === "task" ? "stoppe…" : "beende Client…");
     const response = await fetch("/api/agent/stop", {
       method: "POST",
-      headers: { "content-type": "application/json", ...authHeader() },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ target }),
     });
     setBusy(null);
-    if (response.status === 401) {
-      setNeedToken(true);
-      return;
-    }
     if (target === "client") {
       setRun(null);
       setStatus(null);
@@ -455,22 +429,6 @@ export function EntryClient() {
       setQueued([]);
       push("agent", "Angehalten. Sag mir, was als Nächstes passieren soll.");
     }
-  }
-
-  async function applyToken() {
-    const value = token.trim();
-    if (!value) return;
-    setBusy("prüfe Code …");
-    const result = await loginWithToken(value);
-    setBusy(null);
-    if (!result.ok) {
-      setError("Zugangscode falsch.");
-      tokenRef.current?.focus();
-      return;
-    }
-    setNeedToken(false);
-    setError(null);
-    await start();
   }
 
   const parsedAddress = parseEntryAddress(address);
@@ -652,30 +610,6 @@ export function EntryClient() {
                 />
               </label>
 
-              {needToken ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-[8px] bg-surface-2 px-2.5 py-2" data-testid="entry-token-row">
-                  <span className="text-[11.5px] text-muted">Zugangscode</span>
-                  <Input
-                    ref={tokenRef}
-                    type="password"
-                    value={token}
-                    onChange={(event) => setToken(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        void applyToken();
-                      }
-                    }}
-                    placeholder="aus ~/.secrets/aibrain-web.env"
-                    className="h-8 w-full flex-1 sm:w-auto"
-                    data-testid="entry-token"
-                    autoComplete="off"
-                  />
-                  <Button variant="secondary" size="sm" onClick={() => void applyToken()} data-testid="entry-token-ok">
-                    Weiter
-                  </Button>
-                </div>
-              ) : null}
 
               {error ? (
                 <p className="text-[12px] leading-snug text-danger" role="alert" data-testid="entry-error">
@@ -758,26 +692,6 @@ export function EntryClient() {
             </div>
           ) : null}
 
-          {needToken ? (
-            <div className="flex-none border-t border-line bg-surface px-4 py-2" data-testid="entry-token-row">
-              <div className="mx-auto flex w-full max-w-[760px] flex-wrap items-center gap-2">
-                <span className="text-[11.5px] text-muted">Zugangscode</span>
-                <Input
-                  ref={tokenRef}
-                  type="password"
-                  value={token}
-                  onChange={(event) => setToken(event.target.value)}
-                  className="h-8 w-full flex-1 sm:w-auto"
-                  placeholder="aus ~/.secrets/aibrain-web.env"
-                  autoComplete="off"
-                  data-testid="entry-token"
-                />
-                <Button variant="secondary" size="sm" onClick={() => void applyToken()}>
-                  Weiter
-                </Button>
-              </div>
-            </div>
-          ) : null}
 
           {live ? (
             <div className="flex-none border-t border-line bg-surface-2 px-4 py-1.5" data-testid="entry-live-task">
@@ -879,23 +793,6 @@ export function EntryClient() {
                   <p className="text-[11px] leading-snug text-muted">Letzte Meldung: {disconnectReason.slice(0, 200)}</p>
                 ) : null}
               </section>
-
-              {needToken ? (
-                <section className="flex flex-col gap-2">
-                  <p className="eyebrow">Zugang</p>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[11px] text-muted">Zugangscode</span>
-                    <Input
-                      type="password"
-                      value={token}
-                      onChange={(event) => setToken(event.target.value)}
-                      placeholder="AIBRAIN_WEB_TOKEN"
-                      className="h-8"
-                      autoComplete="off"
-                    />
-                  </label>
-                </section>
-              ) : null}
 
               <section className="flex flex-col gap-2">
                 <p className="eyebrow">Mehr</p>
