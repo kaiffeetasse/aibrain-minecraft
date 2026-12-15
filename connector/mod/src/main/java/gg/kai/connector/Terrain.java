@@ -125,6 +125,10 @@ interface Terrain {
 			// Ohne das war das eigene Haus nach dem Wand-Schutz (siehe built())
 			// von außen unerreichbar — "no path" in den Flur.
 			if (state.is(net.minecraft.tags.BlockTags.DOORS)) return true;
+			// Ranken (Dschungel!) haben eine Kollisionsform, aber ein Spieler laeuft
+			// einfach hindurch. Ohne diese Ausnahme blieb jeder Dschungelstamm
+			// "ohne Standplatz" (15 Ziele uebersprungen).
+			if (state.is(net.minecraft.world.level.block.Blocks.VINE)) return true;
 			return state.getCollisionShape(level, p).isEmpty();
 		}
 

@@ -76,7 +76,7 @@ def task_torch() -> tuple[bool, str]:
 
 
 def task_plant() -> tuple[bool, str]:
-    before = count("wheat")
+    count("wheat")
     r = tb.t_make_farm(2)
     after = count("wheat_seeds")
     return bool(r.get("ok")), f"farmland={r.get('farmland')} gepflanzt={r.get('planted')} seeds={after} ({r.get('detail','')})"

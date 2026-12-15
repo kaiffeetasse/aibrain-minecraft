@@ -608,6 +608,67 @@ def t_make_farm(plots: int = 2) -> dict:
             planted += 1
     return {"ok": planted > 0, "farmland": len(tilled), "planted": planted}
 
+# ------------------------------------------------- Erz-Suche tiefer
+def mine_block_wait(x: int, y: int, z: int, timeout: float = 30) -> bool:
+    """Einzelblock abbauen und warten, bis er wirklich Luft ist."""
+    call("/mine", x=x, y=y, z=z)
+    end = time.time() + timeout
+    while time.time() < end:
+        if call("/block", x=x, y=y, z=z).get("passable"):
+            return True
+        time.sleep(1)
+    return False
+
+
+def dig_stairs(dx: int, dz: int, steps: int) -> int:
+    """Treppe: pro Stufe 2 hoch + 1 runter, dann hineingehen."""
+    done = 0
+    for _ in range(steps):
+        here = pos()
+        x, y, z = int(here[0]), int(here[1]), int(here[2])
+        nx, nz = x + dx, z + dz
+        mine_block_wait(nx, y + 1, nz)
+        mine_block_wait(nx, y, nz)
+        mine_block_wait(nx, y - 1, nz)
+        call("/goto", x=nx, y=y - 1, z=nz)
+        time.sleep(1.2)
+        after = pos()
+        if abs(after[0] - here[0]) < 1.5 and abs(after[2] - here[2]) < 1.5:
+            break  # kommt nicht weiter
+        done += 1
+    return done
+
+
+def t_find_coal(count: int = 2) -> dict:
+    """Kohle suchen: sichtbares Erz abbauen, sonst Treppe tiefer, Drops einsammeln."""
+    before = inv().get("minecraft:coal", 0)
+    for round_ in range(6):
+        wanted = before + count
+        for kind in ("minecraft:coal_ore", "minecraft:deepslate_coal_ore"):
+            spots = call("/scan", block=kind, radius=32, limit=6).get("pos") or []
+            for spot in spots:
+                if inv().get("minecraft:coal", 0) >= wanted:
+                    return {"ok": True, "coal": inv().get("minecraft:coal", 0), "round": round_}
+                here = pos()
+                if spot[1] < int(here[1]) - 3:
+                    dig_stairs(1, 0, int(here[1]) - spot[1] - 3)
+                approach(spot[0], spot[1], spot[2], tolerance=3.5, timeout=40)
+                if mine_block_wait(spot[0], spot[1], spot[2]):
+                    time.sleep(1)
+                    for drop in call("/entities", radius=6).get("entities", []):
+                        if drop.get("item") == "minecraft:coal":
+                            approach(drop["pos"][0], drop["pos"][1], drop["pos"][2], tolerance=1.0, timeout=12)
+        if inv().get("minecraft:coal", 0) >= wanted:
+            return {"ok": True, "coal": inv().get("minecraft:coal", 0), "round": round_}
+        # nichts gefunden/erreicht: 5 Stufen tiefer
+        here = pos()
+        if here[1] <= 40:
+            break
+        dig_stairs(1, 0, 5)
+    got = inv().get("minecraft:coal", 0)
+    return {"ok": got >= before + count, "coal": got, "before": before}
+
+
 def t_run_plan(plan: str) -> dict:
     """Deterministischen Plan aus plans/*.json ausfuehren (fuer lange Ketten)."""
     import subprocess
@@ -627,7 +688,7 @@ HANDLERS = {
     "collect_drops": t_collect_drops, "flee": t_flee, "build_structure": t_build_structure,
     "dig_tunnel": t_dig_tunnel, "explore": t_explore, "smelt": t_smelt,
     "manage_chest": t_manage_chest, "consume": t_consume, "waypoint": t_waypoint,
-    "make_farm": t_make_farm, "ensure_wood": ensure_wood,
+    "make_farm": t_make_farm, "ensure_wood": ensure_wood, "find_coal": t_find_coal,
 }
 
 # ------------------------------------------------------------- Tool-Definitionen
@@ -684,6 +745,7 @@ TOOLS = [
     _tool("consume", "Essen/Trinken.", {"item": {"type": "string"}}, []),
     _tool("waypoint", "Ort speichern/abrufen.", {"action": {"type": "string"}, "name": {"type": "string"}, "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["action"]),
     _tool("make_farm", "Hacke craften, Erde ackern, Samen setzen.", {"plots": {"type": "integer"}}, []),
+    _tool("find_coal", "Kohle suchen: sichtbares Erz oder Treppe tiefer, Drops einsammeln.", {"count": {"type": "integer"}}, []),
     _tool("run_plan", "Vorgefertigten deterministischen Plan ausführen (z.B. plans/e1a_flint_iron.json).",
           {"plan": {"type": "string"}}, ["plan"]),
     _tool("deposit", "Items in eine Kiste legen (nächste Kiste oder x/y/z).",

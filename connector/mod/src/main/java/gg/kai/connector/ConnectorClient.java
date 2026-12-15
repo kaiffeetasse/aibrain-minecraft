@@ -835,7 +835,8 @@ public final class ConnectorClient implements ClientModInitializer {
 				boolean sideFree = terrain.passable(pos.north()) || terrain.passable(pos.south())
 					|| terrain.passable(pos.east()) || terrain.passable(pos.west()) || terrain.passable(pos.above());
 				boolean reachableHeight = pos.getY() >= feetY - 1 && pos.getY() <= feetY + 5;
-				if (standSpot(terrain, pos) == null && !(sideFree && reachableHeight)) continue;
+				if (standSpot(terrain, pos) == null && standSpotNear(terrain, pos) == null
+					&& !(sideFree && reachableHeight)) continue;
 			} else {
 				// A block buried on all sides cannot be reached without digging a tunnel;
 				// a real player takes the exposed ones first (in a shaft: the walls).
@@ -892,6 +893,21 @@ public final class ConnectorClient implements ClientModInitializer {
 		for (BlockPos spot : candidates) {
 			if (terrain.passable(spot) && terrain.passable(spot.above()) && !terrain.passable(spot.below())) {
 				return spot;
+			}
+		}
+		return null;
+	}
+
+	/** Standplatz bis 2 Bloecke entfernt — Dschungelstaemme sind am Fuss zugewuchert. */
+	private static BlockPos standSpotNear(Terrain terrain, BlockPos block) {
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					BlockPos spot = block.offset(dx, dy, dz);
+					if (terrain.passable(spot) && terrain.passable(spot.above()) && !terrain.passable(spot.below())) {
+						return spot;
+					}
+				}
 			}
 		}
 		return null;
@@ -1033,7 +1049,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			if (Math.sqrt(player.getEyePosition().distanceToSqr(Vec3.atCenterOf(candidate))) <= 3.4) {
 				return candidate;
 			}
-			if (standSpot(terrain, candidate) != null) {
+			if (standSpot(terrain, candidate) != null || standSpotNear(terrain, candidate) != null) {
 				return candidate;
 			}
 			jobSkipped++;
