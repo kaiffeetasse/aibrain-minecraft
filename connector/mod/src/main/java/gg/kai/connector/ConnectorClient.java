@@ -108,6 +108,9 @@ public final class ConnectorClient implements ClientModInitializer {
 	private static BlockPos mineTarget;
 	private static BlockPos placeTarget;
 	private static BlockPos pendingMine;
+	/** F-184: kurzer Seitschritt, wenn das Ziel direkt unter den Fuessen liegt. */
+	private static int strafeTicks;
+	private static int strafeAttempts;
 	private static BlockPos pendingPlace;
 	/** The mine target was seen as a solid block (at /mine or while breaking it). */
 	private static boolean mineSeenSolid;
@@ -680,10 +683,24 @@ public final class ConnectorClient implements ClientModInitializer {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
 				BlockPos target = BlockPos.containing(num(query, "x"), num(query, "y"), num(query, "z"));
+				// F-184: erst pruefen, ob ein passendes Werkzeug im Inventar liegt (Stein mit
+				// der Hand bricht ohne Drops — das ist kein Fortschritt).
+				String missingTool = onClientThread(() -> {
+					if (client().level == null || client().player == null) return "";
+					BlockState st = client().level.getBlockState(target);
+					return !st.isAir() && !hasHarvestTool(client().player, st)
+						? "brauche besseres Werkzeug (Spitzhacke) fuer diesen Block" : "";
+				});
+				if (!missingTool.isEmpty()) {
+					respond(exchange, "{\"ok\":false,\"detail\":\"" + missingTool + "\"}");
+					return;
+				}
 				lastDetail = "mine " + coords(target);
 				trace("mine", coords(target));
 				client.execute(() -> {
 					resetMineAndPlace();
+					strafeTicks = 0;
+					strafeAttempts = 0;
 					mineTarget = target;
 					placeTarget = null;
 					pendingMine = null;
@@ -919,7 +936,7 @@ public final class ConnectorClient implements ClientModInitializer {
 
 	/** Where a player would stand to hit {@code block}: an adjacent free spot with ground below. */
 	private static BlockPos standSpot(Terrain terrain, BlockPos block) {
-		BlockPos[] candidates = {block.north(), block.south(), block.east(), block.west(), block.above()};
+		BlockPos[] candidates = {block.north(), block.south(), block.east(), block.west()};
 		for (BlockPos spot : candidates) {
 			if (terrain.passable(spot) && terrain.passable(spot.above()) && !terrain.passable(spot.below())) {
 				return spot;
@@ -929,6 +946,24 @@ public final class ConnectorClient implements ClientModInitializer {
 	}
 
 	/** Standplatz bis 2 Bloecke entfernt — Dschungelstaemme sind am Fuss zugewuchert. */
+	/** F-184: freie Nachbarzelle auf gleicher Hoehe, in die der Spieler ausweichen kann. */
+	private static BlockPos sidestepSpot(Terrain terrain, LocalPlayer player, BlockPos block) {
+		BlockPos origin = player.blockPosition();
+		BlockPos best = null;
+		double bestDist = Double.MAX_VALUE;
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
+			BlockPos step = origin.relative(direction);
+			if (step.equals(block) || step.getY() != origin.getY()) continue;
+			if (!terrain.passable(step) || !terrain.passable(step.above()) || !terrain.supported(step.below())) continue;
+			double dist = step.distSqr(block);
+			if (dist < bestDist) {
+				bestDist = dist;
+				best = step;
+			}
+		}
+		return best;
+	}
+
 	private static BlockPos standSpotNear(Terrain terrain, BlockPos block) {
 		for (int dx = -2; dx <= 2; dx++) {
 			for (int dz = -2; dz <= 2; dz++) {
@@ -951,26 +986,71 @@ public final class ConnectorClient implements ClientModInitializer {
 		return total;
 	}
 
-	/** Hold the fastest tool for this block from the hotbar (a player does not punch stone). */
-	private static void equipBestTool(LocalPlayer player, BlockState state) {
-		int bestSlot = player.getInventory().getSelectedSlot();
-		float bestSpeed = player.getInventory().getSelectedItem().getDestroySpeed(state);
-		for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
-			ItemStack stack = player.getInventory().getItem(slot);
+	/**
+	 * Hold the fastest suitable tool for this block, from the hotbar OR the backpack
+	 * (a player does not punch stone, and a pickaxe in slot 12 still counts). Prefers
+	 * a tool that harvests drops (pickaxe for stone/ore) over raw speed. F-184.
+	 */
+	private static void equipBestTool(Minecraft client, LocalPlayer player, BlockState state) {
+		if (state == null || state.isAir()) return;
+		var inv = player.getInventory();
+		int bestSlot = -1;
+		double bestScore = scoreTool(inv.getSelectedItem(), state);
+		for (int slot = 0; slot < 36; slot++) {
+			ItemStack stack = inv.getItem(slot);
 			if (stack.isEmpty()) continue;
-			float speed = stack.getDestroySpeed(state);
-			if (speed > bestSpeed + 0.01f) {
-				bestSpeed = speed;
+			double score = scoreTool(stack, state);
+			if (score > bestScore + 0.01) {
+				bestScore = score;
 				bestSlot = slot;
 			}
 		}
-		if (bestSlot != player.getInventory().getSelectedSlot()) player.getInventory().setSelectedSlot(bestSlot);
+		if (bestSlot < 0 || bestSlot == inv.getSelectedSlot()) return;
+		if (bestSlot < HOTBAR_SIZE) {
+			inv.setSelectedSlot(bestSlot);
+			return;
+		}
+		// Werkzeug liegt im Rucksack: per Container-SWAP in die aktive Hotbar-Zelle holen.
+		if (client.player != null && client.gameMode != null) {
+			lastDetail = "tool swap " + bestSlot + " -> hotbar";
+			moveToHotbar(itemId(inv.getItem(bestSlot)), -1);
+		}
+	}
+
+	/** Hoeher = besser fuer diesen Block: richtiges Werkzeug (liefert Drops) schlaegt rohe Geschwindigkeit. */
+	private static double scoreTool(ItemStack stack, BlockState state) {
+		if (stack.isEmpty()) return stack.getDestroySpeed(state); // Hand: 1.0
+		return (stack.isCorrectToolForDrops(state) ? 1000.0 : 0.0) + stack.getDestroySpeed(state);
+	}
+
+	/** Hat der Spieler irgendwo ein Werkzeug, das von diesem Block Drops bekommt? F-184. */
+	private static boolean hasHarvestTool(LocalPlayer player, BlockState state) {
+		if (!state.requiresCorrectToolForDrops()) return true;
+		var inv = player.getInventory();
+		for (int slot = 0; slot < 36; slot++) {
+			ItemStack stack = inv.getItem(slot);
+			if (!stack.isEmpty() && stack.isCorrectToolForDrops(state)) return true;
+		}
+		return false;
 	}
 
 	private static String startJob(String blockId, int count, int radius) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 		if (player == null || client.level == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+		// F-184: Stein/Erz ohne passende Spitzhacke gibt keine Drops — gar nicht erst anfangen.
+		BlockState wantState = null;
+		for (var block : BuiltInRegistries.BLOCK) {
+			if (BuiltInRegistries.BLOCK.getKey(block).toString().equals(blockId)) {
+				wantState = block.defaultBlockState();
+				break;
+			}
+		}
+		if (wantState != null && !hasHarvestTool(player, wantState)) {
+			jobState = "failed";
+			jobDetail = "brauche besseres Werkzeug (Spitzhacke) fuer " + blockId;
+			return "{\"ok\":false,\"detail\":\"" + jobDetail + "\"}";
+		}
 		jobTargets.clear();
 		jobTargets.addAll(collectJobTargets(client, player, blockId, radius));
 		if (jobTargets.isEmpty()) {
@@ -1195,7 +1275,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		goal = null;
 		path = null;
 		jobState = "mine";
-		equipBestTool(player, state);
+		equipBestTool(client, player, state);
 		lookAt(player, Vec3.atCenterOf(jobTarget));
 		client.gameMode.continueDestroyBlock(jobTarget, Direction.UP);
 		jobDetail = "baue ab " + coords(jobTarget);
@@ -2464,6 +2544,7 @@ public final class ConnectorClient implements ClientModInitializer {
 					} else if (++mineAirTicks >= CONFIRM_TICKS) {
 						lastDetail = "mined " + coords(mineTarget);
 						mineTarget = null;
+						strafeAttempts = 0;
 						mineSeenSolid = false;
 						mineAirTicks = 0;
 					} else {
@@ -2477,7 +2558,33 @@ public final class ConnectorClient implements ClientModInitializer {
 					mineSeenSolid = false;
 					mineAirTicks = 0;
 				} else {
+					// Nie senkrecht unter sich selbst graben: wenn das Ziel die Stuetze der
+					// Fuesse ist, erst einen Schritt daneben treten (wie ein Spieler).
+					if (mineTarget.equals(player.blockPosition().below()) && player.onGround()) {
+						Terrain terrain = Terrain.of(client.level, player);
+						BlockPos spot = sidestepSpot(terrain, player, mineTarget);
+						if (spot != null && strafeAttempts < 3) {
+							strafeAttempts++;
+							player.setYRot((float) (Math.toDegrees(Math.atan2(
+								spot.getZ() + 0.5 - player.getZ(), spot.getX() + 0.5 - player.getX()))) - 90.0f);
+							player.setXRot(0.0f);
+							releaseKeys(client);
+							goal = null;
+							path = null;
+							walkTarget = null;
+							pendingMine = mineTarget;
+							mineTarget = null;
+							strafeTicks = 9;
+							return;
+						}
+						// Kein Platz zum Ausweichen: lieber abbrechen als unter sich graben.
+						lastDetail = "kein Platz zum Ausweichen — grabe nicht senkrecht nach unten";
+						mineTarget = null;
+						pendingMine = null;
+						return;
+					}
 					mineSeenSolid = true;
+					equipBestTool(client, player, client.level.getBlockState(mineTarget));
 					lookAt(player, Vec3.atCenterOf(mineTarget));
 					client.gameMode.continueDestroyBlock(mineTarget, Direction.UP);
 					lastDetail = "mining " + mineTarget;
@@ -2631,6 +2738,29 @@ public final class ConnectorClient implements ClientModInitializer {
 			} else {
 				placeCleanupAirTicks = 0;
 			}
+		}
+
+		// F-184: Seitschritt beim Graben unter den Fuessen (steuert den Tick selbst).
+		if (strafeTicks > 0) {
+			releaseKeys(client);
+			keyForward.setDown(true);
+			lastDetail = "weiche aus (nicht senkrecht graben)";
+			if (--strafeTicks == 0) {
+				releaseKeys(client);
+				BlockPos resumed = pendingMine;
+				pendingMine = null;
+				if (resumed != null) {
+					boolean stillOver = net.minecraft.util.Mth.floor(player.getX()) == resumed.getX()
+						&& net.minecraft.util.Mth.floor(player.getZ()) == resumed.getZ();
+					if (stillOver) {
+						lastDetail = "kein Platz zum Ausweichen — grabe nicht senkrecht nach unten";
+					} else {
+						mineTarget = resumed;
+						lastDetail = "weiter mit " + coords(resumed);
+					}
+				}
+			}
+			return;
 		}
 
 		// Straight steering (used by /move and by the step-aside in /place).
@@ -2971,6 +3101,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			path = null;
 			return true;
 		}
+		equipBestTool(client, player, client.level.getBlockState(block));
 		lookAt(player, Vec3.atCenterOf(block));
 		client.gameMode.continueDestroyBlock(block, Direction.UP);
 		lastDetail = "digging " + coords(block);
@@ -3027,6 +3158,8 @@ public final class ConnectorClient implements ClientModInitializer {
 
 	/** Drop every movement, mine and place task (not the dig in progress: see {@link #abortDig}). */
 	private static void clearTasks() {
+		strafeTicks = 0;
+		strafeAttempts = 0;
 		walkTarget = null;
 		mineTarget = null;
 		placeTarget = null;
@@ -3119,6 +3252,14 @@ public final class ConnectorClient implements ClientModInitializer {
 			if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(wanted)) {
 				player.getInventory().setSelectedSlot(slot);
 				return "selected";
+			}
+		}
+		// F-184: Item liegt im Rucksack — wie ein Spieler in die Hotbar ziehen.
+		for (int slot = HOTBAR_SIZE; slot < 36; slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(wanted)) {
+				String moved = moveToHotbar(wanted, -1);
+				return moved.contains("\"ok\":true") ? "selected" : "failed to select item: " + moved;
 			}
 		}
 		return "missing";

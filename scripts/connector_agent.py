@@ -145,6 +145,8 @@ def describe_tool(name: str, arguments: dict) -> str:
         return f"gräbt bei {coords()}"
     if name == "place":
         return f"setzt einen Block bei {coords()}"
+    if name == "use":
+        return f"benutzt einen Block bei {coords()}"
     if name == "scan":
         return f"sucht {arguments.get('block', 'Blöcke')} in der Nähe"
     if name == "get_block":
@@ -157,6 +159,12 @@ def describe_tool(name: str, arguments: dict) -> str:
         return "prüft Position und Status"
     if name == "remember":
         return "merkt sich eine Präferenz"
+    if name == "craft":
+        return f"craftet {arguments.get('item', '')}".strip()
+    if name == "smelt":
+        return f"schmilzt {arguments.get('item', '')}".strip()
+    if name == "gather":
+        return f"sammelt {arguments.get('count', '')} {arguments.get('block', '')}".strip()
     return f"ruft {name} auf"
 
 
@@ -234,7 +242,10 @@ def do_goto(x: int, y: int, z: int) -> dict:
 
 
 def do_mine(x: int, y: int, z: int) -> dict:
-    call("/mine", x=x, y=y, z=z)
+    started = call("/mine", x=x, y=y, z=z)
+    if isinstance(started, dict) and started.get("ok") is False:
+        return {"ok": False, "detail": started.get("detail") or "mine abgelehnt",
+                "block": block(x, y, z)}
     deadline = time.time() + 120
     while time.time() < deadline:
         current = state()
@@ -247,8 +258,77 @@ def do_mine(x: int, y: int, z: int) -> dict:
     return {"ok": False, "timeout": True, "block": block(x, y, z)}
 
 
-def do_place(x: int, y: int, z: int) -> dict:
-    call("/place", x=x, y=y, z=z)
+def do_craft(item: str, count: int = 1, **_kw) -> dict:
+    if ":" not in item:
+        item = "minecraft:" + item
+    result = call("/craft", item=item, count=max(1, int(count)))
+    if isinstance(result, dict) and not result.get("ok"):
+        result.setdefault("detail", "craft fehlgeschlagen")
+    return result
+
+
+def do_smelt(x: int, y: int, z: int, item: str = "minecraft:raw_iron", count: int = 1,
+             fuel: str = "minecraft:coal", result: str = "", **kw) -> dict:
+    if ":" not in item:
+        item = "minecraft:" + item
+    if ":" not in fuel:
+        fuel = "minecraft:" + fuel
+    params = {"x": int(x), "y": int(y), "z": int(z), "item": item, "count": max(1, int(count)), "fuel": fuel}
+    if result:
+        params["result"] = result if ":" in result else "minecraft:" + result
+    started = call("/smelt", **params)
+    if isinstance(started, dict) and not started.get("ok"):
+        return started
+    deadline = time.time() + 180
+    last_made = -1
+    while time.time() < deadline:
+        status = call("/smelt/status")
+        made = int(status.get("made") or 0)
+        wanted = int(status.get("wanted") or count)
+        if made != last_made:
+            last_made = made
+            print(f"[agent] geschmolzen {made}/{wanted}", flush=True)
+        if not status.get("active"):
+            return {"ok": made >= wanted, "made": made, "wanted": wanted,
+                    "result": status.get("result") or result, "detail": status.get("detail") or ""}
+        time.sleep(1.5)
+    return {"ok": False, "timeout": True, "made": last_made, "detail": "schmelzen dauert zu lange"}
+
+
+def do_gather(block: str, count: int = 1, radius: int = 32, **kw) -> dict:
+    if ":" not in block:
+        block = "minecraft:" + block
+    started = call("/job", block=block, count=max(1, int(count)), radius=max(4, min(48, int(radius))))
+    if isinstance(started, dict) and not started.get("ok"):
+        return {"ok": False, "detail": started.get("detail") or "job abgelehnt", "targets": 0}
+    want = max(1, int(count))
+    deadline = time.time() + 600
+    last = -1
+    while time.time() < deadline:
+        status = call("/job/status")
+        mined = int(status.get("mined") or 0)
+        if mined != last:
+            last = mined
+            print(f"[agent] Job {mined}/{want} {block}", flush=True)
+        if not status.get("active"):
+            have = int(status.get("have") or 0) - int(status.get("baseline") or 0)
+            return {"ok": have >= want, "block": block, "mined": int(status.get("mined") or 0),
+                    "have": have, "wanted": want, "state": status.get("state"),
+                    "detail": status.get("detail") or ""}
+        time.sleep(1.5)
+    return {"ok": False, "timeout": True, "mined": last, "detail": "job dauert zu lange"}
+
+
+def do_use(x: int, y: int, z: int, **kw) -> dict:
+    result = call("/use", x=int(x), y=int(y), z=int(z))
+    return result if isinstance(result, dict) else {"ok": True, "result": result}
+
+
+def do_place(x: int, y: int, z: int, item: str = "", **kw) -> dict:
+    params = {"x": x, "y": y, "z": z}
+    if item:
+        params["item"] = item if ":" in item else "minecraft:" + item
+    call("/place", **params)
     deadline = time.time() + 60
     while time.time() < deadline:
         target = block(x, y, z)
@@ -271,11 +351,15 @@ def do_inventory() -> dict:
 TOOL_IMPLS = {
     "update_plan": update_plan_tool,
     "remember": remember_tool,
+    "craft": do_craft,
+    "smelt": do_smelt,
+    "gather": do_gather,
     "get_state": lambda **kw: state(),
     "get_block": lambda x, y, z, **kw: block(int(x), int(y), int(z)),
     "goto": lambda x, y, z, **kw: do_goto(int(x), int(y), int(z)),
     "mine": lambda x, y, z, **kw: do_mine(int(x), int(y), int(z)),
-    "place": lambda x, y, z, **kw: do_place(int(x), int(y), int(z)),
+    "place": lambda x, y, z, item="", **kw: do_place(int(x), int(y), int(z), str(item)),
+    "use": lambda x, y, z, **kw: do_use(int(x), int(y), int(z)),
     "chat": lambda text, **kw: (call("/chat", text=text), {"ok": True})[1],
     "scan": lambda block, radius=24, limit=8, **kw: do_scan(block, radius, limit),
     "inventory": lambda **kw: do_inventory(),
@@ -307,6 +391,29 @@ TOOLS = [
             "required": ["title", "todos"]},
     }},
     {"type": "function", "function": {
+        "name": "gather",
+        "description": "Find and mine N blocks of a type near the player with the mod's mining job (auto-selects the right tool, walks to targets, collects drops). Blocks until done. Fails fast if the right pickaxe is missing.",
+        "parameters": {"type": "object", "properties": {
+            "block": {"type": "string"}, "count": {"type": "integer"}, "radius": {"type": "integer"}},
+            "required": ["block", "count"]},
+    }},
+    {"type": "function", "function": {
+        "name": "craft",
+        "description": "Craft an item (id like minecraft:stone_pickaxe or stone_pickaxe). Uses the 2x2 inventory grid, or a crafting table within reach for 3x3 recipes (place a crafting_table nearby first if needed). Blocks until done.",
+        "parameters": {"type": "object", "properties": {
+            "item": {"type": "string"}, "count": {"type": "integer"}},
+            "required": ["item"]},
+    }},
+    {"type": "function", "function": {
+        "name": "smelt",
+        "description": "Smelt items in a placed furnace at x,y,z (player must be within 6 blocks). Blocks until done. Example: raw_iron -> iron_ingot with coal.",
+        "parameters": {"type": "object", "properties": {
+            "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"},
+            "item": {"type": "string"}, "count": {"type": "integer"},
+            "fuel": {"type": "string"}, "result": {"type": "string"}},
+            "required": ["x", "y", "z"]},
+    }},
+    {"type": "function", "function": {
         "name": "get_state",
         "description": "Current player position, health, dimension and what the client is doing.",
         "parameters": {"type": "object", "properties": {}},
@@ -334,7 +441,15 @@ TOOLS = [
     }},
     {"type": "function", "function": {
         "name": "place",
-        "description": "Right-click to place the held block at a position (walks into reach first).",
+        "description": "Right-click to place a block at a position (walks into reach first). Optional item='crafting_table' or 'furnace' selects/moves that item from the inventory first.",
+        "parameters": {"type": "object", "properties": {
+            "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"},
+            "item": {"type": "string"}},
+            "required": ["x", "y", "z"]},
+    }},
+    {"type": "function", "function": {
+        "name": "use",
+        "description": "Right-click/use the block at a position (e.g. open a placed crafting_table or furnace). Stand within reach.",
         "parameters": {"type": "object", "properties": {
             "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}},
             "required": ["x", "y", "z"]},
@@ -596,7 +711,20 @@ def main() -> int:
             "4. inventory again after each mine; repeat until count increased by N.\n"
             "5. Only then finish with one short German sentence that names the real number.\n"
             "Never answer a collect task with chat alone. If scan finds nothing, say so explicitly.\n"
-            "Coordinates are absolute block positions. Never claim success without a tool result."
+            "Coordinates are absolute block positions. Never claim success without a tool result.\n"
+            "TOOLS (F-184):\n"
+            "- The client automatically puts the best tool for the block in the hand. But tool TIERS matter: "
+            "stone/ores with the hand or a wooden pickaxe give NO drops. Iron ore needs at least a stone pickaxe. "
+            "When you need stone/cobblestone and only have a wooden pickaxe: gather(\"stone\", 3) or mine 3 stone, "
+            "then craft a stone_pickaxe (3 cobblestone + 2 sticks; place a crafting_table first for 3x3 recipes).\n"
+            "- NEVER dig straight down: never mine the block directly beneath your feet and never plan vertical shafts. "
+            "The pathfinder descends by stairs and the mine tool steps aside if the target is under you — if it reports "
+            "'weiche aus', just call mine again for the same position.\n"
+            "- Use gather(block, count) for collecting N blocks (handles tool choice, walking and drops). "
+            "Use craft(item, count) for crafting and smelt(furnace x/y/z, item='raw_iron', count=N, fuel='coal') at a furnace.\n"
+            "- Iron tools from scratch: get 3 cobblestone -> stone pickaxe -> gather iron_ore + coal with the stone pickaxe -> "
+            "craft/place a furnace -> smelt raw_iron to iron_ingot -> craft the iron tool (e.g. iron_pickaxe: 3 ingots + 2 sticks).\n"
+            "- Mine/place/goto take absolute block coordinates. Check crafting-table/furnace position with place and get_block."
         )},
         {"role": "user", "content": args.task},
     ]

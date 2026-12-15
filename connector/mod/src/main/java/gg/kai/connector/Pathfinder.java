@@ -186,21 +186,9 @@ final class Pathfinder {
 
 	private static List<Step> neighbours(Terrain terrain, BlockPos pos) {
 		List<Step> result = new ArrayList<>(8);
-		// F-183: senkrecht hinab — Boden aufgraben, bis ein Standplatz mit tragendem
-		// Boden erreicht ist (bis MAX_DROP Ebenen). Einmal je Knoten, nicht je Richtung.
-		List<BlockPos> shaftDig = new ArrayList<>(2);
-		for (int depth = 1; depth <= MAX_DROP; depth++) {
-			BlockPos cell = pos.below(depth);
-			if (!terrain.passable(cell)) {
-				if (terrain.breakCost(cell) < 0) break;
-				shaftDig.add(cell);
-			}
-			BlockPos floor = cell.below();
-			if (terrain.supported(floor) && !shaftDig.contains(floor)) {
-				result.add(new Step(cell, shaftDig.isEmpty() ? NO_DIG : List.copyOf(shaftDig)));
-				break;
-			}
-		}
+		// F-184: kein senkrechter Schacht mehr (niemals gerade unter sich selbst
+		// graben — Lava/Absturz). Abwaerts geht es als Treppe ueber die
+		// Nachbarspalte (unten im Richtungs-Loop).
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			BlockPos side = pos.relative(direction);
 			if (walkable(terrain, side)) {
@@ -210,6 +198,21 @@ final class Pathfinder {
 			List<BlockPos> dig = digThrough(terrain, side);
 			if (dig != null) {
 				result.add(new Step(side, dig));
+			}
+			// F-184: Treppe abwaerts. Erst die Nachbarspalte auf Fuss-/Kopfhoehe
+			// freimachen, dann eine Ebene tiefer treten — nur wenn dort der Boden
+			// traegt und die untere Zelle grabbar/frei ist. So entsteht nie ein
+			// Loch direkt unter dem Spieler.
+			BlockPos lower = side.below();
+			if (terrain.supported(lower.below()) && terrain.breakCost(lower) >= 0) {
+				List<BlockPos> stepClear = clearance(terrain, side);
+				if (stepClear != null) {
+					List<BlockPos> stairDown = new ArrayList<>(stepClear);
+					if (!terrain.passable(lower)) {
+						stairDown.add(lower);
+					}
+					result.add(new Step(lower, stairDown.isEmpty() ? NO_DIG : List.copyOf(stairDown)));
+				}
 			}
 			// Step up: the jump lifts the head into the block above the start, so it must be
 			// free or dug free first (low leaves in a forest).

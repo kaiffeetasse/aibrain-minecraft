@@ -211,25 +211,9 @@ class PathfinderTest {
 			String edge = i + ": " + from.toShortString() + " -> " + to.toShortString();
 			int dx = Math.abs(to.getX() - from.getX());
 			int dz = Math.abs(to.getZ() - from.getZ());
-			if (dx + dz != 1 && dx == 0 && dz == 0 && to.getY() < from.getY() && to.getY() >= from.getY() - 4) {
-				// F-183: senkrechter Abstieg (Schacht graben/fallen) — Boden/Zwischenzellen pruefen.
-				boolean shaftOk = true;
-				for (BlockPos block : step.dig()) {
-					dug.add(block);
-				}
-				for (int y = from.getY(); y > to.getY(); y--) {
-					BlockPos cell = new BlockPos(to.getX(), y, to.getZ());
-					if (!free.test(cell)) {
-						shaftOk = false;
-					}
-				}
-				if (!shaftOk || !free.test(to.above()) || !floor.test(to.below())) {
-					problems.add(edge + ": dig-shaft not executable");
-				}
-				continue;
-			}
 			if (dx + dz != 1) {
-				problems.add(edge + ": not a single horizontal move");
+				problems.add(edge + ": not a single horizontal move"
+					+ (dx == 0 && dz == 0 && to.getY() < from.getY() ? " (vertical shaft — forbidden)" : ""));
 				continue;
 			}
 			for (BlockPos block : step.dig()) {
@@ -445,18 +429,41 @@ class PathfinderTest {
 		}
 	}
 
-	/** Zwei Raeume uebereinander: der Weg nach unten geht nur durch den Boden. */
+	/** Zwei Raeume uebereinander: der Weg nach unten ist eine Treppe, nie ein Schacht. */
 	@Test
 	void digsDownIntoLowerRoom() {
 		DigTerrain terrain = new DigTerrain().air(0, 3, 1, 2, 0).air(0, 3, -2, -1, 0);
 		BlockPos goal = new BlockPos(2, -2, 0);
 		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, goal, 256);
 
-		assertNotNull(path, "senkrechter Abstieg muss grabbar sein");
+		assertNotNull(path, "Abstieg per Treppe muss grabbar sein");
 		assertEquals(goal, path.get(path.size() - 1).feet());
 		assertTrue(digSteps(path) >= 1, "mindestens eine Decke aufgraben");
-		assertTrue(path.stream().anyMatch(step -> step.dig().contains(new BlockPos(0, 0, 0)) || step.dig().contains(new BlockPos(1, 0, 0))
-			|| step.dig().contains(new BlockPos(2, 0, 0)) || step.dig().contains(new BlockPos(3, 0, 0))), "Boden y=0 gehoert zum Abstieg");
+		assertTrue(path.stream().noneMatch(step -> {
+			int i = path.indexOf(step);
+			if (i == 0) return false;
+			BlockPos prev = path.get(i - 1).feet();
+			return prev.getX() == step.feet().getX() && prev.getZ() == step.feet().getZ() && step.feet().getY() < prev.getY();
+		}), "kein senkrechter Abstieg (F-184)");
+		assertTrue(unexecutable(terrain, path).isEmpty(), "Treppe ausfuehrbar: " + unexecutable(terrain, path));
+	}
+
+	/** Steinwelt unter der Oberflaeche: Ziel 4 Bloecke tiefer, direkter Schacht verboten. */
+	@Test
+	void neverDigsStraightDown() {
+		DigTerrain terrain = new DigTerrain().air(0, 0, 1, 2, 0).air(3, 4, -3, -2, 0);
+		BlockPos goal = new BlockPos(3, -3, 0);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, goal, 256);
+
+		assertNotNull(path, "Ziel muss per Treppe erreichbar sein");
+		assertEquals(goal, path.get(path.size() - 1).feet());
+		assertTrue(path.get(path.size() - 1).feet().getY() < START.getY(), "mindestens eine Ebene abgestiegen");
+		for (int i = 1; i < path.size(); i++) {
+			BlockPos prev = path.get(i - 1).feet();
+			BlockPos cur = path.get(i).feet();
+			assertFalse(prev.getX() == cur.getX() && prev.getZ() == cur.getZ(), "senkrechter Schritt bei " + prev + " -> " + cur);
+		}
+		assertTrue(unexecutable(terrain, path).isEmpty(), "Treppe ausfuehrbar: " + unexecutable(terrain, path));
 	}
 
 	/** Zwei Etagen, dazwischen eine Wand: der Weg nach oben wird als Treppe gegraben. */
