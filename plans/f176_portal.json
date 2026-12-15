@@ -1,6 +1,6 @@
 {
   "name": "F-176 Netherportal (a..g) — Determinismus-Plan, kein LLM",
-  "doc": "docs/PORTAL-SCHRITTE.md",
+  "doc": "docs/ROADMAP.md",
   "note": "Ein Lauf pro Zeile; skip_if = Ziel schon erreicht, pre = Vorbedingung (Plan stoppt ehrlich statt zu raten). Schwere Schritte rufen die bereits getesteten Skripte ueber do=script auf. Kein /give, /setblock, /fill, kein Kreativ.",
   "steps": [
     {

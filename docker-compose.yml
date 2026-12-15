@@ -1,4 +1,4 @@
-# AIBrain dev stack (macOS / Linux). Quickstart: docs/HANDOVER.md §4 "macOS / Docker".
+# AIBrain dev stack (macOS / Linux). Quickstart: docs/HANDBUCH.md.
 #   cp .env.example .env   # set AIBRAIN_RCON_PASSWORD (+ optional API key)
 #   ./gradlew build        # -> build/libs/aibrain-0.1.0.jar (mounted read-only)
 #   docker compose up -d mc

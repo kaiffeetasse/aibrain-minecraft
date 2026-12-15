@@ -16,5 +16,4 @@ state/leaderboard-runs.jsonl merge=union
 # need a per-clone driver (`[merge "ours"] driver=true`); measured 2026-12-07:
 # without it git conflicts normally. `union` needs no setup and never conflicts;
 # the next `lab.py --status` rewrites the file deterministically anyway.
-docs/PROGRESS.md             merge=union
 

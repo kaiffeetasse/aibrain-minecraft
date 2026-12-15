@@ -220,11 +220,10 @@ default keeps the bot inside normal survival rules.
 ## Tests
 
 Neben den Einzeltests (`scripts/survival_test.py`, `scripts/blaze_test.py`, `scripts/tame_test.py`)
-gibt es ein Stundenlabor: `scripts/lab.py` spielt ein Szenario aus dem Backlog, prüft das Ergebnis
-unabhängig über RCON und schreibt `state/runs.jsonl` sowie `docs/PROGRESS.md`. Der Cronjob
-„AIBrain Stundenlabor" läuft jede Stunde, behebt bei einem Fehlschlag genau eine Ursache und ergänzt
-danach ein neues, ungetestetes Szenario. Erkenntnisse sammeln sich in `docs/LEARNINGS.md`, der
-Mod-Vergleich steht in `docs/MOD_RESEARCH.md`.
+gibt es das Labor `scripts/lab.py`: es spielt ein Szenario, prüft das Ergebnis unabhängig über RCON
+und schreibt `state/runs.jsonl` (`--status` gibt die Übersicht aus; die frühere `docs/PROGRESS.md`
+wurde im Zuge der Doku-Konsolidierung am 15.12.2026 gelöscht). Aktuelle Aufgaben und Regeln stehen
+in `docs/ROADMAP.md` und `docs/HANDBUCH.md`; alte Doku liegt in `git log -- docs/`.
 
 ```bash
 python3 scripts/lab.py --list      # Szenarien
