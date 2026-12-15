@@ -23,8 +23,8 @@ Dieser Entwurf legt fest:
 
 | Weg | Dafuer | Dagegen |
 |---|---|---|
-| **A. AltoClef als Koerper, eigenes Gehirn darueber** (Empfehlung) | Spielt heute ohne LLM bis zu den Enderaugen (Lauf 1). MIT-Lizenz, Aenderungen sind in Sekunden gebaut. 1.21.1 ist auch fuer spaetere Mods eine gute Version | Hat keine eigenen Tests. Ueberleben ist schwach. Findet Bloecke durch Waende (X-Ray). Kennt nur Vanilla. Laeuft nur bis 1.21.1 |
-| B. Eigenen Client-Mod ausbauen | Gehoert uns, aktuelle Version (26.4), laeuft schon auf `mc.kai.gg` | Steht bei 9 von 13 einfachen Aufgaben. Alles ab Eisen muessten wir selbst bauen |
+| **A. AltoClef als Koerper, eigenes Gehirn darueber** (Empfehlung) | Spielt heute ohne LLM bis ins End (Lauf 2, 54 min, kein Tod bis dahin). MIT-Lizenz, Aenderungen sind in Sekunden gebaut. 1.21.1 ist auch fuer spaetere Mods eine gute Version | Hat keine eigenen Tests. Ueberleben ist schwach. Findet Bloecke durch Waende (X-Ray). Kennt nur Vanilla. Laeuft nur bis 1.21.1 |
+| B. Eigenen Client-Mod ausbauen | Gehoert uns, aktuelle Version (26.4), laeuft schon auf `mc.kai.gg` | Steht bei 10 von 13 einfachen Aufgaben. Alles ab Eisen muessten wir selbst bauen |
 | C. Mineflayer | Braucht keinen echten Client, gut automatisch testbar | Vorhanden sind nur Bausteine, der Spielablauf fehlt. Fuer Mods ungeeignet |
 
 A spart den groessten Teil der Arbeit. Was fehlt, sind vor allem einzelne Faehigkeiten zum
@@ -64,20 +64,21 @@ Drei Aeste, jeder mit eigenem Balken.
 | E6 | Lohenruten | Netherfestung finden, Lohen bekaempfen | 6 Lohenruten gesammelt (reichen fuer 12 Augen) |
 | E7 | Enderaugen | Perlen sammeln, Augen craften | 12 Enderaugen im Inventar |
 | E8 | Endportal | Festung anpeilen, hingraben, Portal fuellen | Dimension `the_end` |
-| E9 | Kristalle | Tuerme, Bogen, Absturz vermeiden | kein `end_crystal` mehr |
-| E10 | Drache | Betten oder Schwert, Drachenatem meiden | Fortschritt „Free the End" |
+| E9 | Kristalle | Bogen und Pfeile mitnehmen, Kristalle abschiessen, Tuerme, Absturz vermeiden. Lauf 2: 8 Kristalle standen nach 53 min noch | kein `end_crystal` mehr |
+| E10 | Drache | erst nach E9, weil Kristalle ihn heilen; Betten oder Schwert, Drachenatem meiden. Lauf 2: Drache am Ende bei 200 von 200 Leben | Fortschritt „Free the End" |
 
 ### Ueberleben: gilt in jeder Etappe
 
 | ID | Faehigkeit | Warum | Stand |
 |---|---|---|---|
-| U1 | Unter Beschuss fertig essen | Tod 1 in Lauf 1 | Fix gebaut, 16 Laborlaeufe ohne Abbruch durch den Schild |
+| U1 | Unter Beschuss fertig essen | Tod 1 in Lauf 1 | Fix gebaut, 16 Laborlaeufe und Lauf 2 (32 Bissen) ohne Abbruch durch den Schild |
 | U2 | Bei wenig Leben in Sicherheit gehen | Tod 3: 90 s mit 8,5 Leben herumgestanden | offen |
 | U3 | Sich wehren oder fliehen, auch wenn er essen will | Verteidigung ist dann heute aus | offen |
 | U4 | Lava meiden, auch im Kampf | Tod 2, alle Enderaugen verloren | offen |
 | U5 | Nach dem Tod die Sachen holen | keine Routine vorhanden, 5 Minuten Zeit | offen |
 | U6 | Wertvolles vor riskanten Wegen in einer Truhe sichern | Enderaugen lagen in der Lava | offen |
-| U7 | Feststecken erkennen und etwas anderes versuchen | 4 Minuten Kaninchensuche ohne Inventar | offen |
+| U7 | Feststecken erkennen und etwas anderes versuchen | 4 Minuten Kaninchensuche in Lauf 1, 10 Minuten Stillstand bei 5 Leben in Lauf 2 | offen |
+| U8 | Genug Essen mitnehmen und rechtzeitig auffuellen | Lauf 2: im End nach 40 min leer, keine Heilung mehr, 13 min spaeter tot | offen |
 
 ### Blockmate
 
@@ -195,7 +196,7 @@ Nach jeder Stufe schauen wir auf den Balken und planen neu.
   laeuft T2 nur auf dem Linux-Rechner, der heute schon den Client betreibt.
 - **X-Ray.** Auf dem eigenen Server kein Problem, aber kein echtes Spielen. Laeufe werden markiert,
   abgeschaltet wird es nach dem ersten Drachen.
-- **Duenne Datenlage.** Das Urteil ueber AltoClef beruht bisher auf einem ausgewerteten Lauf.
+- **Duenne Datenlage.** Das Urteil ueber AltoClef beruht bisher auf zwei Laeufen in zwei Welten.
 
 ## Von Claude festgelegt, gern korrigieren
 

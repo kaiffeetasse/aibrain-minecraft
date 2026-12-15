@@ -37,6 +37,13 @@ Er muss das Spiel auch allein durchspielen koennen; das ist eine Faehigkeit, nic
   nach 72 min und 3 Toden beendet. Schwachpunkt ist das Ueberleben, nicht der Spielablauf:
   Essen wird vom Schild abgebrochen (Ursache belegt, Patch vorhanden), keine Gegenwehr waehrend
   er essen will, keine Routine zum Bergen der Sachen nach dem Tod, kein Schutz der Enderaugen.
+  Testlauf 2 am 15.12. (wie Lauf 1, andere Welt, mit Ess-Fix): Diamanten nach 13 min, Nether nach
+  22 min, Lohenruten nach 34 min, **im End nach 54 min, bis dahin kein Tod**. 32 Bissen, keiner vom
+  Schild abgebrochen. Dann 53 min Drachenkampf ohne Wirkung: Drache am Ende bei 200 von 200 Leben,
+  8 Endkristalle standen noch, alle 10 Betten waren nach 11 min verbraucht, kein Bogen dabei. Nach
+  40 min war das Essen leer, nach 53 min starb er im Drachenatem. Danach Neustart ohne Sachen und
+  Stillstand ab 23:37 (10 min bei 5 Leben, Ursache offen). Schwachpunkt ist jetzt der Drachenkampf.
+  Zwei Laeufe in zwei Welten: dass der Ess-Fix den Unterschied macht, ist damit nicht bewiesen.
 - **Skilltree, Balken, Testaufbau:** Entwurf vom 15.12. wartet auf Freigabe:
   [skilltree-design](superpowers/specs/2026-12-15-skilltree-design.md).
 
