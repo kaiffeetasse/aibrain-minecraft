@@ -3976,7 +3976,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       `… 677 65 -488 minecraft:jungle_door` → *Test passed*,
       `… 677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*.
       Ursache des Ausbaus bleibt unbelegt (Item lag in Slot 11b).
-      **ERNEUT 15.12. ~10:05** — Morgenbericht fand die Tür offen; per `/goto 677 64 -491` + `/use 677/64/-488`
+      **ERNEUT 15.12. ~09:30** — Morgenbericht fand die Tür offen; per `/goto 677 64 -491` + `/use 677/64/-488`
       geschlossen. RCON: `execute if block 677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*,
       `… 677 65 -488 minecraft:jungle_door` → *Test passed*.
       **Nachtrag 14.12. 17:05 (Planer, RCON, nur gelesen):** die Türblöcke stehen weiter (`execute if block
@@ -4048,7 +4048,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       überschrieben — kein neuer Bench-Wert; Datei auf den vollen Lauf 4/13 zurückgesetzt. Stand also **4/13** (16:45),
       nicht 5/13 (06:15); F-177 bleibt bis zu einem vollen Lauf offen.
 
-- [x] **F-179** (P1, 15.12. 06:03, erledigt 15.12. ~10:05) **Bot im Wasser bei 719/62/-484** — per
+- [x] **F-179** (P1, 15.12. 06:03, erledigt 15.12. ~09:30) **Bot im Wasser bei 719/62/-484** — per
       `/goto?x=677&y=64&z=-491` aus dem Wasser in das Haus gelaufen; `/state` → `pos [677.51,64.0,-489.15]`,
       `onGround:true`, `detail: arrived at BlockPos{x=677, y=64, z=-491}`, path 0. Bot lebt (hp 20).
       Hinweis: F-178/179 lagen auf Branch `mc-26.4-fix` (vom Morgenbericht), nicht auf main.
