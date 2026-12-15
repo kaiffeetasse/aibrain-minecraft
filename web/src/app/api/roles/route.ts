@@ -42,7 +42,7 @@ export async function GET(request: Request) {
       {
         id: ALLROUNDER,
         displayName: "Alleskönner",
-        icon: "✳︎",
+        icon: "",
         priceTier: "allrounder",
         capabilities: { can: ["alle registrierten Tools"], cannot: [] },
         skills: [],

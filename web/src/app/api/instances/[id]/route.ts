@@ -32,7 +32,7 @@ async function roleInfo(roleId: string): Promise<RoleInfo> {
     return {
       id: ALLROUNDER,
       displayName: "Alleskönner",
-      icon: "✳︎",
+      icon: "",
       priceTier: "allrounder",
       capabilities: { can: ["alle registrierten Werkzeuge"], cannot: [] },
       tools: [],
