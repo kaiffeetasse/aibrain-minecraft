@@ -1,7 +1,7 @@
 {
-  "when": "2026-12-15 11:10",
-  "passed": 1,
-  "total": 1,
+  "when": "2026-12-15 11:18",
+  "passed": 6,
+  "total": 13,
   "results": [
     {
       "task": "info",
@@ -10,6 +10,102 @@
       "ok": true,
       "seconds": 0.0,
       "detail": "pos=[950.8, 70.0, -634.5] hp=20.0"
+    },
+    {
+      "task": "mine_sand",
+      "title": "3 Sand abbauen",
+      "index": 2,
+      "ok": false,
+      "seconds": 266.4,
+      "detail": "0/3 Sand (kein minecraft:sand in 32 Bloecken)"
+    },
+    {
+      "task": "mine_wood",
+      "title": "2 Holz abbauen",
+      "index": 3,
+      "ok": true,
+      "seconds": 11.9,
+      "detail": "2/2 Holz (oak_log)"
+    },
+    {
+      "task": "craft_planks",
+      "title": "Bretter craften",
+      "index": 4,
+      "ok": true,
+      "seconds": 2.3,
+      "detail": "Planks 3->7 (1x minecraft:oak_planks (Inventar +4 belegt))"
+    },
+    {
+      "task": "craft_sticks",
+      "title": "Stöcke craften",
+      "index": 5,
+      "ok": true,
+      "seconds": 1.6,
+      "detail": "Sticks 1->5 (1x minecraft:stick (Inventar +4 belegt))"
+    },
+    {
+      "task": "craft_table",
+      "title": "Werkbank craften",
+      "index": 6,
+      "ok": true,
+      "seconds": 1.7,
+      "detail": "Tisch 0->1 (1x minecraft:crafting_table (Inventar +1 belegt))"
+    },
+    {
+      "task": "torch",
+      "title": "2 Fackeln craften",
+      "index": 7,
+      "ok": false,
+      "seconds": 0.5,
+      "detail": "Fackeln 12->12 (fehlt: coal)"
+    },
+    {
+      "task": "plant",
+      "title": "2 Weizen pflanzen",
+      "index": 8,
+      "ok": false,
+      "seconds": 7.5,
+      "detail": "farmland=None gepflanzt=None seeds=0 (Ackern hat nicht gewirkt)"
+    },
+    {
+      "task": "bread",
+      "title": "2 Brot backen",
+      "index": 9,
+      "ok": false,
+      "seconds": 1.5,
+      "detail": "Brot 0->0 (kein Tisch verfügbar)"
+    },
+    {
+      "task": "deposit",
+      "title": "Brot in die Kiste legen",
+      "index": 10,
+      "ok": false,
+      "seconds": 0.1,
+      "detail": "nichts zu lagern (kein Brot)"
+    },
+    {
+      "task": "walk_house",
+      "title": "Zum Haus laufen",
+      "index": 11,
+      "ok": false,
+      "seconds": 121.4,
+      "detail": "Abstand zum Haus 325.7 (nicht angekommen)"
+    },
+    {
+      "task": "build_wall",
+      "title": "3x2-Wand bauen",
+      "index": 12,
+      "ok": false,
+      "seconds": 36.4,
+      "detail": "0/8 Blöcke"
+    },
+    {
+      "task": "tunnel",
+      "title": "2 Blöcke Stollen graben",
+      "index": 13,
+      "ok": true,
+      "seconds": 1.2,
+      "detail": "4 Blöcke gegraben"
     }
   ]
 }
