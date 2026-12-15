@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-15 11:45",
+  "when": "2026-12-15 11:52",
   "passed": 0,
   "total": 1,
   "results": [
@@ -8,8 +8,8 @@
       "title": "3x2-Wand bauen",
       "index": 12,
       "ok": false,
-      "seconds": 91.5,
-      "detail": "0/8 Blöcke"
+      "seconds": 0.1,
+      "detail": "None/None Blöcke"
     }
   ]
 }

@@ -18,6 +18,8 @@ Aktionen (alle ueber die Mod-API):
   attack     {"seconds":n}
   chat       {"text":"..."}
   wait       {"seconds":n}
+  script     {"cmd":"python3 scripts/portal_dig.py --execute --budget 120","timeout":900}
+  smelt      {"x":..,"y":..,"z":..,"item":"...","fuel":"...","count":n,"timeout":240}
 
 Pruefungen (verify): "inv:<id>>=<n>", "block:<x>,<y>,<z>=<id>", "empty:<x>,<y>,<z>",
                      "dim:the_nether", "screen:none"
@@ -128,6 +130,7 @@ def a_mine(args: dict) -> dict:
 
 def a_place(args: dict) -> dict:
     if args.get("item"):
+        call("/hotbar", item=args["item"])  # Item ggf. erst in die Hotbar legen
         hold = call("/hold", item=args["item"])
         if not hold.get("ok"):
             return hold
@@ -167,7 +170,42 @@ def a_use(args: dict) -> dict:
 
 
 def a_hold(args: dict) -> dict:
+    call("/hotbar", item=args["item"])  # /hold waehlt nur aus der Hotbar aus
     return call("/hold", item=args["item"])
+
+
+def a_script(args: dict) -> dict:
+    """Ein getestetes Skript aus scripts/ ausfuehren (deterministisch, Exitcode = Ergebnis)."""
+    import shlex
+    import subprocess
+    cmd = shlex.split(args["cmd"])
+    if cmd and cmd[0] in ("python3", "python"):
+        cmd[0] = sys.executable
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        done = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
+                              timeout=float(args.get("timeout", 600)))
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "detail": f"Zeitlimit {args.get('timeout', 600)}s: {args['cmd']}"}
+    lines = (done.stdout or "").strip().splitlines()
+    tail = " | ".join(lines[-3:]) if lines else (done.stderr or "").strip()[-200:]
+    return {"ok": done.returncode == 0, "returncode": done.returncode, "detail": tail[-300:]}
+
+
+def a_smelt(args: dict) -> dict:
+    count = int(args.get("count", 1))
+    started = call("/smelt", x=int(args["x"]), y=int(args["y"]), z=int(args["z"]),
+                   item=args["item"], fuel=args.get("fuel", "minecraft:coal"), count=count)
+    if not started.get("ok"):
+        return started
+    end = time.time() + float(args.get("timeout", 240))
+    while time.time() < end:
+        st = call("/smelt/status")
+        if not st.get("active"):
+            return {"ok": int(st.get("made", 0)) >= count, "detail": f"{st.get('made')}/{count} {args['item']}",
+                    "made": st.get("made")}
+        time.sleep(2)
+    return {"ok": False, "detail": "Ofen zu langsam"}
 
 
 def a_goto(args: dict) -> dict:
@@ -249,7 +287,7 @@ def a_wait(args: dict) -> dict:
 
 ACTIONS = {"job": a_job, "mine": a_mine, "place": a_place, "craft": a_craft, "use": a_use,
            "hold": a_hold, "goto": a_goto, "bucket": a_bucket, "attack": a_attack,
-           "chat": a_chat, "wait": a_wait, "shaft": a_shaft}
+           "chat": a_chat, "wait": a_wait, "shaft": a_shaft, "script": a_script, "smelt": a_smelt}
 
 
 # -------------------------------------------------------------------- Helfer

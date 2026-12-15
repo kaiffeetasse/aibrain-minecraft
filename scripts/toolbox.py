@@ -702,17 +702,50 @@ def _base_fits(pattern: list[tuple[int, int, int]], x: int, y: int, z: int, body
     return True
 
 
-def find_build_base(pattern: list[tuple[int, int, int]], x: int, y: int, z: int, radius: int = 6) -> tuple[int, int, int] | None:
-    """Freie Bauflaeche in der Naehe suchen (Terrain ist oft schon belegt)."""
+def find_build_base(pattern: list[tuple[int, int, int]], x: int, y: int, z: int, radius: int = 5) -> tuple[int, int, int] | None:
+    """Freie Bauflaeche in der Naehe suchen (Terrain ist oft schon belegt).
+
+    Ein /box-Aufruf liefert das ganze Umfeld; Kandidaten mit Luft-Zellen und Auflage
+    werden danach exakt per /block geprueft.
+    """
+    span_x = max(dx for dx, _, _ in pattern) - min(dx for dx, _, _ in pattern)
+    span_z = max(dz for _, _, dz in pattern) - min(dz for _, _, dz in pattern)
+    y_low = y - 3
+    height = 8
+    width = radius * 2 + 1 + span_x
+    depth = radius * 2 + 1 + span_z
+    box = call("/box", x0=x - radius, y0=y_low, z0=z - radius, w=width, h=height, d=depth)
+    if not box.get("ok"):
+        return None
+    palette = box.get("palette", [])
+    grid = box.get("grid", [])
+    air = {i for i, name in enumerate(palette)
+           if name in ("minecraft:air", "minecraft:cave_air", "minecraft:void_air")}
+
+    def cell(px: int, py: int, pz: int):
+        ix, iy, iz = px - (x - radius), py - y_low, pz - (z - radius)
+        if not (0 <= ix < width and 0 <= iy < height and 0 <= iz < depth):
+            return None
+        return grid[iy][iz][ix]
+
     here = pos()
     fx, fy, fz = math.floor(here[0]), math.floor(here[1]), math.floor(here[2])
     body = {(fx, fy, fz), (fx, fy + 1, fz)}
-    offsets = sorted((dx * dx + dz * dz, dx, dz) for dx in range(-radius, radius + 1)
-                     for dz in range(-radius, radius + 1))
-    for _, dx, dz in offsets:
-        for dy in (0, 1, -1):
-            if _base_fits(pattern, x + dx, y + dy, z + dz, body):
-                return x + dx, y + dy, z + dz
+    candidates = sorted((abs(dy), dx * dx + dz * dz, dx, dy, dz)
+                        for dx in range(-radius, radius + 1)
+                        for dz in range(-radius, radius + 1)
+                        for dy in range(-3, 4))
+    for _, _, dx, dy, dz in candidates:
+        bx, by, bz = x + dx, y + dy, z + dz
+        if any((bx + px, by + py, bz + pz) in body for px, py, pz in pattern):
+            continue
+        if any(cell(bx + px, by + py, bz + pz) not in air for px, py, pz in pattern):
+            continue
+        if any(cell(bx + px, by - 1, bz + pz) in (None, *air)
+               for px, py, pz in pattern if py == 0):
+            continue
+        if _base_fits(pattern, bx, by, bz, body):
+            return bx, by, bz
     return None
 
 
@@ -720,21 +753,31 @@ def t_build_structure(blueprint: str, x: int, y: int, z: int, item: str | None =
     pattern = BLUEPRINTS.get(blueprint)
     if not pattern:
         return {"ok": False, "detail": f"kein Blueprint {blueprint}"}
-    item = resolve(item) if item else best_building_block()
-    if not item:
+    if item:
+        stock = inv()
+        order = [resolve(item)] if stock.get(resolve(item), 0) > 0 else []
+    else:
+        stock = inv()
+        order = sorted((b for b in BUILD_MATERIALS if stock.get(b, 0) > 0),
+                       key=lambda b: stock.get(b, 0), reverse=True)
+    if not order:
         return {"ok": False, "detail": "kein Baumaterial im Inventar"}
     if not _base_fits(pattern, x, y, z):
-        spot = find_build_base(pattern, x, y, z, radius=4)
+        spot = find_build_base(pattern, x, y, z)
         if not spot:
             return {"ok": False, "detail": "keine freie Bauflaeche in der Naehe", "placed": 0, "planned": len(pattern)}
         x, y, z = spot
     here = pos()
     if ((here[0] - x) ** 2 + (here[2] - z) ** 2) ** 0.5 > 4.0:
         approach(x, y, z, tolerance=3, timeout=60)
-    call("/hotbar", item=resolve(item))
+    call("/hotbar", item=order[0])
     placed = 0
     for dx, dy, dz in pattern:
-        if t_place(x + dx, y + dy, z + dz, item).get("ok"):
+        live = inv()
+        material = next((b for b in order if live.get(b, 0) > 0), None)
+        if not material:
+            break
+        if t_place(x + dx, y + dy, z + dz, material).get("ok"):
             placed += 1
     return {"ok": placed >= len(pattern) * 0.6, "placed": placed, "planned": len(pattern),
             "base": [x, y, z]}

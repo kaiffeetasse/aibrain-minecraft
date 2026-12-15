@@ -101,7 +101,7 @@ Die W2-Tools haben je Erfolg- und Fehlerfall: `check_area_safety` (sicher / Lava
 1. **W2 (jetzt):** `check_area_safety`, `obtain_flint`, `ensure_workstation`, `find_portal_site`,
    `build_and_ignite_portal` + `eat`-Stub fixen.
 2. **W3:** je 1 Test (Erfolg + Fehlerfall), Muster wie `scripts/test_toolbox_contract.py`.
-3. **W4:** `plans/f176_portal.json` + `plans/f175_beet.json` (Format `mcdo.py run`).
+3. **W4:** `plans/f176_portal.json` (13 Schritte, a..g) geschrieben; `mcdo.py` um Aktionen `script` und `smelt` erweitert, `place`/`hold` legen Items jetzt selbst in die Hotbar; Tests `scripts/test_mcdo.py` (6/6) + `make test-mcdo`. `plans/f175_beet.json` offen.
 4. **W5:** 23 fehlende Tools nach Phasen (Overworld → Nether → End), immer mit Vertrag + Evidence.
 
 ---

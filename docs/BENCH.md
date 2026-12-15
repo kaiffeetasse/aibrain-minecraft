@@ -1,7 +1,7 @@
-# Bench 2026-12-15 11:45
+# Bench 2026-12-15 11:52
 
 **0/1 bestanden**
 
 | Aufgabe | ok | Dauer | Detail |
 |---|---|---|---|
-| 3x2-Wand bauen | ❌ | 91.5s | 0/8 Blöcke |
+| 3x2-Wand bauen | ❌ | 0.1s | None/None Blöcke |
