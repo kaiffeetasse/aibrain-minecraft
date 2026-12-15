@@ -66,3 +66,7 @@
 {"type": "restart_done", "after": "pos=[647.3, -53.0, -493.45]", "ts": "2026-12-13T15:54:42.149"}
 {"type": "restart", "reason": "F-143 pourFace epsilon (Guss-Ziel auf Flaeche traf nie)", "before": "inGame=True path=0 detail=arrived at (642.3, -54.0, -492.4) pos=[641.48, -54.0, -492.24]", "ts": "2026-12-13T16:24:46.661"}
 {"type": "restart_done", "after": "pos=[641.48, -54.0, -492.24]", "ts": "2026-12-13T16:25:12.200"}
+{"type": "restart", "reason": "mod: Wasser-Rettung + goto/move im Wasser ignorieren", "before": "inGame=True path=0 detail=no path to BlockPos{x=719, y=64, z=-501} pos=[724.68, 64.0, -503.12]", "ts": "2026-12-15T14:21:33.599"}
+{"type": "restart_done", "after": "pos=[724.68, 64.0, -503.12]", "ts": "2026-12-15T14:21:59.126"}
+{"type": "restart", "reason": "mod: Wasser-Oszillation (arrived im Wasser) + goto ignorieren", "before": "inGame=True path=0 detail=arrived at (749.5, 63.0, -533.5) pos=[749.7, 63.31, -532.5]", "ts": "2026-12-15T14:22:37.598"}
+{"type": "restart_done", "after": "pos=[749.7, 62.36, -532.5]", "ts": "2026-12-15T14:23:00.619"}

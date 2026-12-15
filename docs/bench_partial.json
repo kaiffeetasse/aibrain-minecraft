@@ -1,0 +1,15 @@
+{
+  "when": "2026-12-15 16:47",
+  "passed": 1,
+  "total": 1,
+  "results": [
+    {
+      "task": "plant",
+      "title": "2 Weizen pflanzen",
+      "index": 8,
+      "ok": true,
+      "seconds": 13.0,
+      "detail": "farmland=2 gepflanzt=2 seeds=1 ()"
+    }
+  ]
+}
