@@ -10,7 +10,7 @@ Vanilla first, modded servers later. Details and decisions: [docs/ROADMAP.md](do
 ```
 Drachen-Run     ███░░░░░░░░░░░░░░░░░  16 %
 Vanilla gesamt  █░░░░░░░░░░░░░░░░░░░   6 %
-Blockmate       ░░░░░░░░░░░░░░░░░░░░   0 %
+Blockmate       █░░░░░░░░░░░░░░░░░░░   2 %
 Mods            später
 ```
 
@@ -20,7 +20,7 @@ Mods            später
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 0 von 78 | 8 von 26 |
 | [Überleben](docs/skilltree/ueberleben.md) | 1 von 28 | zählt bei jedem Drachen-Run mit |
-| [Blockmate](docs/skilltree/blockmate.md) | 0 von 49 | 0 von 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 2 von 49 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |
 <!-- skilltree:end -->
 

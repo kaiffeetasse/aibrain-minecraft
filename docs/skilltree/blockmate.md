@@ -205,10 +205,10 @@ Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: 10 Fragen zum Spiel, richtige Antwort mit Quelle
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B21.1` T1 Seite finden, Abschnitt lesen, Quelle nennen
-- ⬜ `B21.2` T1 Fehler und fehlende Seiten sauber melden
+- ✅ `B21.1` T1 Seite finden, Abschnitt lesen, Quelle nennen (1 von 1, 2026-12-15)
+- ✅ `B21.2` T1 Fehler und fehlende Seiten sauber melden (1 von 1, 2026-12-15)
 
 ### B22 Anleitung umsetzen
 

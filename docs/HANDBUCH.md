@@ -70,6 +70,8 @@ Wichtige interne Regeln (schon eingebaut):
 
 ## 4. Plaene & Plan v2
 
+- `scripts/recherche.py suche "<Begriff>" [Quelle]` / `lies "<Titel>" ["<Abschnitt>"] [Quelle]`: Minecraft-Wiki, Mod-Wikis, Stack Exchange, Modrinth. Chat- und Web-Agent nutzen es als `wiki_search`/`wiki_read`. Reddit geht nur mit Konto (403).
+- `scripts/skilltree.py`: rechnet die Balken aus `docs/skilltree/{skills,runs,tests}.json` und schreibt README-Block und Seiten. `--check` prueft nur. Nach jedem Lauf oder neuen Test ausfuehren.
 - `scripts/mcdo.py run plans/<x>.json`: Aktionen `job/mine/place/craft/use/hold/goto/bucket/attack/chat/wait/script/smelt`, je Schritt `pre`, `verify`, `skip_if`, `retries`; Journal `/tmp/mcdo.jsonl`; Decision-Hook.
 - Plan v2 (Zielformat, `docs/schemas/plan_v2.schema.json`): DAG (`after`), `vars`, `when`/`branch`, `loop`, `decide`, `detour`, `repair`, `timeout_s`. Ausfuehrung in mcdo.py steht noch aus (ROADMAP R-1).
 - `plans/f176_portal.json` (13 Schritte, offline getestet, Dry stoppt ehrlich bei fehlender Steinpicke).

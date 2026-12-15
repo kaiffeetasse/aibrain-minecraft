@@ -18,6 +18,8 @@ from pathlib import Path
 import urllib.parse
 import urllib.request
 
+import recherche
+
 PORT = 18799
 BASE = f"http://127.0.0.1:{PORT}"
 MATERIALS = {
@@ -1384,6 +1386,8 @@ TOOLS = [
            "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}}, ["item"]),
 ]
 
+TOOLS += [_tool(*recherche.SEARCH_SPEC), _tool(*recherche.READ_SPEC)]
+HANDLERS.update(recherche.TOOL_IMPLS)
 
 _unique = {}
 for _entry in TOOLS:
@@ -1424,7 +1428,7 @@ def pick_role(task: str) -> str:
 
 
 def tools_for(role: str) -> list:
-    names = set(ROLES.get(role, [])) | {"say", "state"}
+    names = set(ROLES.get(role, [])) | {"say", "state"} | set(recherche.TOOL_IMPLS)
     return [entry for entry in TOOLS if entry["function"]["name"] in names]
 
 

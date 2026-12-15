@@ -44,12 +44,12 @@ Web-Agent binden es als zwei Tools ein.
 `branch` ist `drache`, `meister`, `ueberleben` oder `blockmate`. `runs.json`: `[{"id","date","kind": "drache"|"versuch",
 "tried": [ids], "reached": [ids], "xray": bool, ...}]`. `tests.json`: `{"U1.2": {"passed","of","date","note"}}`.
 
-- [ ] Tests schreiben: `test_empty_tree_is_zero`, `test_one_of_five_runs_gives_one_point`, `test_only_last_five_runs_count`,
+- [x] Tests schreiben: `test_empty_tree_is_zero`, `test_one_of_five_runs_gives_one_point`, `test_only_last_five_runs_count`,
   `test_t2_needs_eight_of_eight`, `test_sixteen_of_seventeen_is_red`, `test_survival_checks_count_for_dragon_stages_only`,
   `test_capped_at_99_until_run_without_xray`, `test_attempts_count_only_for_tried_stage`, `test_unknown_id_is_reported`
-- [ ] `python3 -m unittest discover -s scripts -p 'test_skilltree.py'` schlaegt fehl
-- [ ] `skilltree.py` umsetzen, Tests gruen, JSON fuellen (E1-E10, M1-M16, U1-U13, B1-B24, Lauf 1 und 2)
-- [ ] Commit
+- [x] `python3 -m unittest discover -s scripts -p 'test_skilltree.py'` schlaegt fehl
+- [x] `skilltree.py` umsetzen, Tests gruen, JSON fuellen (E1-E10, M1-M16, U1-U13, B1-B24, Lauf 1 und 2)
+- [x] Commit
 
 ### Task 2: Seiten und README-Balken
 
@@ -58,8 +58,8 @@ Web-Agent binden es als zwei Tools ein.
 **Produces:** `python3 scripts/skilltree.py` schreibt; `--check` endet mit 1, wenn etwas veraltet ist.
 README-Block zwischen `<!-- skilltree:start -->` und `<!-- skilltree:end -->`.
 
-- [ ] Tests: `test_bar_has_twenty_cells`, `test_readme_without_markers_is_an_error`, `test_repo_pages_are_current` (laeuft gegen das echte Repo, damit prueft es auch die CI)
-- [ ] umsetzen, erzeugen, „Simple Things" in der ROADMAP auf den Skilltree verweisen, Commit
+- [x] Tests: `test_bar_has_twenty_cells`, `test_readme_without_markers_is_an_error`, `test_repo_pages_are_current` (laeuft gegen das echte Repo, damit prueft es auch die CI)
+- [x] umsetzen, erzeugen, „Simple Things" in der ROADMAP auf den Skilltree verweisen, Commit
 
 ### Task 3: Recherche
 
@@ -71,11 +71,11 @@ README-Block zwischen `<!-- skilltree:start -->` und `<!-- skilltree:end -->`.
 - beide: `{"ok", "value", "evidence", "detail"}`; Tools heissen `wiki_search` und `wiki_read`
 - `_get(url: str) -> dict` ist die einzige Netzstelle, Tests ersetzen sie
 
-- [ ] Tests: `test_search_returns_titles_and_urls`, `test_read_keeps_table_rows`, `test_read_one_section_by_name`,
+- [x] Tests: `test_search_returns_titles_and_urls`, `test_read_keeps_table_rows`, `test_read_one_section_by_name`,
   `test_missing_page_is_an_error_with_reason`, `test_network_down_is_retryable`, `test_unknown_source_is_refused`,
   `test_result_is_marked_as_information`, `test_second_read_uses_cache`
-- [ ] umsetzen, beide Agenten anbinden, je eine echte Abfrage von Hand
-- [ ] `bash scripts/check.sh --quick`, Commit, Push, CI ansehen
+- [x] umsetzen, beide Agenten anbinden, je eine echte Abfrage von Hand
+- [x] `bash scripts/check.sh --quick`, Commit, Push, CI ansehen
 
 ## Danach (eigene Plaene)
 
