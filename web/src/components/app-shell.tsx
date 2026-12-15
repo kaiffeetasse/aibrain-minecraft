@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bot, Boxes, ExternalLink, ListTree, Map, Search, Terminal } from "lucide-react";
+import { Bot, Boxes, ExternalLink, ListTree, Map, Search } from "lucide-react";
 
 import { CommandPalette } from "@/components/command-palette";
 import { LegalFooter } from "@/components/legal-footer";
@@ -11,7 +11,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/cn";
 
 const NAV = [
-  { href: "/", label: "Agent", icon: Terminal, hint: "Server verbinden, Aufgabe geben, live zusehen" },
   { href: "/agents", label: "Agenten", icon: Bot, hint: "Alle verfügbaren Agenten und ihre Details" },
   { href: "/karte", label: "Karte", icon: Map, hint: "Was steht: Haus, Farm, Weg des Bots" },
   { href: "/logs", label: "Log", icon: ListTree, hint: "LLM, Tools, Positionen, RCON — live" },

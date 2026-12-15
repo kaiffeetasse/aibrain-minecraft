@@ -1,20 +1,19 @@
-import { AgentsView } from "@/components/agents-view";
+import { AgentsList } from "@/components/agents-list";
 import { Card, CardBody, CardHead } from "@/components/ui/card";
 
 /**
- * Alle verfügbaren Agenten (Rollen-Presets) mit ihren Werkzeugen und Grenzen,
- * dazu der Live-Zustand der laufenden Instanz. Auswählen zeigt Details und
- * setzt den Agenten auf Wunsch als aktiven.
+ * Agenten: Liste der Instanzen (nur Name + Status) mit Button für eine neue
+ * Instanz. Server-Adresse und Spezialisierung stehen erst in der Detailansicht.
  */
 export default function AgentsPage() {
   return (
     <Card>
       <CardHead
         title="Agenten"
-        hint="Verfügbare Agenten-Profile — auswählen für Details, Werkzeuge und Grenzen."
+        hint="Laufende Instanzen — eine auswählen für Server, Spezialisierung und Live-Zustand."
       />
       <CardBody>
-        <AgentsView />
+        <AgentsList />
       </CardBody>
     </Card>
   );
