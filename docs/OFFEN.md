@@ -3986,6 +3986,8 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Die 09:00-Behauptung „geschlossen" gilt also nicht mehr; Ursache/Zeitpunkt unbelegt (weder Commit noch Lauf-Protokoll;
       welt-bau/Kern ohne Zusammenfassung). Offen bleibt ein `/use` auf `677/64/-488` von `676/64/-487` aus.
 
+      **Nachtrag 15.12. 14:45 (Cron-Lauf, Mod-API + RCON):** per `/goto 677 64 -491` (nach `/stop` wegen Hängens im Wasser bei 689/-511; Bot danach 677/63/-486.7) + `/use 677/64/-488` geschlossen. RCON: `execute if block 677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*, `…[open=true]` → *Test failed*, oberer Teil `677 65 -488 minecraft:jungle_door[open=false]` → *Test passed*.
+
 - [ ] **F-175** (P1, 14.12. 06:08) **Das Beet ist leer und zur Hälfte zertrampelt: auf
       x675…679 / z−481…−477 / y63 sind nur noch **15 von 24** Zellen `farmland`, **8 Zellen
       `grass_block`** (675/−478, 675/−477, 676/−477, 678/−481, 679/−481, 679/−480, 678/−478,
@@ -4020,6 +4022,8 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Weizen gesamt nur 2/25. Offen bleibt: übrige Beet-Zellen sind weiter `water` (Quelle 677/63/-479
       nicht geschlossen, kein Dirt/Eimer verfügbar: Dirt 1 nach Füllungen), Saat für die restlichen
       Zellen fehlt. F-175 bleibt offen (Teil-Erfolg), F-176 Portal unberührt.
+
+      **Nachtrag 15.12. 14:45 (Cron-Lauf, Mod-API + RCON): F-175 Schritt 1 erledigt** — Wasserquelle per `/place?x=677&y=63&z=-479&item=minecraft:dirt` geschlossen (Dirt 12→10). Nach ~30 s RCON: `execute if block 677 63 -479 minecraft:dirt` → *Test passed*, `… minecraft:water` → *Test failed*; Tür danach weiter `677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*. Bot per `/stop` gehalten. F-175 bleibt offen (Entwässerung/Eggen/Pflanzen der übrigen Zellen offen).
 
 - [ ] **F-176** (P1, 14.12. 06:12) **Nether-Portal: Rahmen 1/14 Obsidian, 0 `nether_portal`-Blöcke —
       und der Nachtlauf (13.12. 22:27 → 14.12. 04:27) hat am Portal **nichts** gebaut: die Commits
