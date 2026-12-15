@@ -3987,6 +3987,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       welt-bau/Kern ohne Zusammenfassung). Offen bleibt ein `/use` auf `677/64/-488` von `676/64/-487` aus.
 
       **Nachtrag 15.12. 14:45 (Cron-Lauf, Mod-API + RCON):** per `/goto 677 64 -491` (nach `/stop` wegen Hängens im Wasser bei 689/-511; Bot danach 677/63/-486.7) + `/use 677/64/-488` geschlossen. RCON: `execute if block 677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*, `…[open=true]` → *Test failed*, oberer Teil `677 65 -488 minecraft:jungle_door[open=false]` → *Test passed*.
+      **Nachtrag 15.12. 15:35 (Cron-Lauf, nur geprüft, keine Aktion nötig):** Tür war bereits geschlossen (Bot stand 678/64/-478.6 am Beet, `path=0`), daher kein `/goto`/`/use` (hätte Tür nur wieder geöffnet). Nach `/stop` RCON erneut: `677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*, `…[open=true]` → *Test failed*; F-175-Schritt-1-Zelle `677 63 -479 minecraft:dirt` → *Test passed*, `… minecraft:water` → *Test failed* (bereits 14:45 belegt). F-175-Rest (Entwässerung/Eggen/Pflanzen) offen, F-176/F-177 nicht angefangen.
 
 - [ ] **F-175** (P1, 14.12. 06:08) **Das Beet ist leer und zur Hälfte zertrampelt: auf
       x675…679 / z−481…−477 / y63 sind nur noch **15 von 24** Zellen `farmland`, **8 Zellen
