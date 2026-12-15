@@ -9,6 +9,9 @@ das Ergebnis als JSON zurueckgegeben. Kein Regex, keine Sonderfaelle.
 from __future__ import annotations
 
 import json
+import re
+import subprocess
+import sys
 import time
 from pathlib import Path
 import urllib.parse
@@ -51,23 +54,141 @@ def inv() -> dict:
     return call("/inventory").get("items", {})
 
 
+# ------------------------------------------------------- Vertrag + RCON-Beweis
+ENV_FILE = Path.home() / ".secrets" / "aibrain-mc.env"
+_RCON = {}
+
+
+def _rcon_settings() -> tuple[str, str, str]:
+    if _RCON:
+        return _RCON["host"], _RCON["port"], _RCON["pw"]
+    host, port, pw = "100.72.111.97", "25575", ""
+    try:
+        for line in ENV_FILE.read_text().splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                key, val = (part.strip().strip('"') for part in line.split("=", 1))
+                if key == "AIBRAIN_MC_RCON_PASSWORD":
+                    pw = val
+                elif key == "AIBRAIN_MC_RCON_HOST":
+                    host = val
+                elif key == "AIBRAIN_MC_RCON_PORT":
+                    port = val
+    except OSError:
+        pass
+    _RCON.update(host=host, port=port, pw=pw)
+    return host, port, pw
+
+
+def rcon(command: str, timeout: int = 20) -> str:
+    """RCON-Kommando ueber scripts/rcon.py; letzte Ausgabezeile oder ''."""
+    host, port, pw = _rcon_settings()
+    if not pw:
+        return ""
+    script = Path(__file__).resolve().parent / "rcon.py"
+    try:
+        done = subprocess.run(
+            [sys.executable, str(script), "--host", host, "--port", port, "--password", pw, command],
+            capture_output=True, text=True, timeout=timeout)
+    except Exception:  # noqa: BLE001
+        return ""
+    text = (done.stdout or done.stderr or "").strip()
+    return text.splitlines()[-1] if text else ""
+
+
+def rcon_pos() -> list[float] | None:
+    line = rcon("data get entity SuperAnii Pos")
+    match = re.search(r"\[(-?[\d.]+)d?,\s*(-?[\d.]+)d?,\s*(-?[\d.]+)d?\]", line)
+    if not match:
+        return None
+    return [float(match.group(i)) for i in (1, 2, 3)]
+
+
+def wait_path_done(timeout: float = 90.0) -> dict:
+    end = time.time() + timeout
+    state = call("/state")
+    while time.time() < end and (state.get("path") or 0) > 0:
+        time.sleep(1.0)
+        state = call("/state")
+    return state
+
+
+_ERROR_PATTERNS = (
+    ("unbekanntes Tool", "unknown_tool"),
+    ("falsche Argumente", "bad_args"),
+    ("nicht angekommen", "not_arrived"),
+    ("komme nicht", "unreachable"),
+    ("keine Tür", "not_found"),
+    ("kein ", "not_found"),
+    ("nicht gefunden", "not_found"),
+    ("timeout", "timeout"),
+    ("Zeit", "timeout"),
+)
+_CONTRACT_KEYS = {"ok", "value", "evidence", "error", "retryable"}
+
+
+def normalize(name: str, raw) -> dict:
+    """Einheitlicher Tool-Vertrag: ok/value/evidence/error/retryable.
+
+    Zusaetzliche Felder des Handlers bleiben erhalten (Rueckwaertskompatibilitaet).
+    """
+    if not isinstance(raw, dict):
+        raw = {"ok": bool(raw), "value": raw}
+    ok = bool(raw.get("ok"))
+    detail = str(raw.get("detail") or "")
+    err = str(raw.get("error") or "")
+    if not ok and not err:
+        low = detail.lower()
+        err = next((code for needle, code in _ERROR_PATTERNS if needle.lower() in low), "failed")
+    evidence = raw.get("evidence") or detail or f"{name}: ok={ok}"
+    value = raw.get("value")
+    if value is None:
+        value = {k: v for k, v in raw.items() if k not in _CONTRACT_KEYS | {"detail"}} or None
+    out = dict(raw)
+    out.update({"ok": ok, "value": value, "evidence": evidence,
+                "error": "" if ok else err, "retryable": bool(raw.get("retryable", False))})
+    return out
+
+
 # ---------------------------------------------------------------- Tool-Handler
 def t_state() -> dict:
-    s = call("/state")
-    return {"pos": [round(v, 1) for v in s.get("pos", [])], "hp": s.get("health"),
-            "dimension": s.get("dimension"), "detail": s.get("detail")}
+    state = call("/state")
+    p = [round(v, 1) for v in state.get("pos", [])]
+    evidence = f"/state pos={p} hp={state.get('health')} dim={state.get('dimension')}"
+    return {"ok": bool(state.get("inGame", True)), "pos": p, "hp": state.get("health"),
+            "dimension": state.get("dimension"), "detail": state.get("detail"),
+            "evidence": evidence}
 
 
 def t_inventory() -> dict:
-    return {"items": {k.split(":")[-1]: v for k, v in inv().items()}}
+    items = {k.split(":")[-1]: v for k, v in inv().items()}
+    return {"ok": True, "items": items,
+            "evidence": f"/inventory {sum(items.values())} Items in {len(items)} Stapeln"}
 
 
 def t_scan(block: str, radius: int = 24, limit: int = 5) -> dict:
-    return call("/scan", block=resolve(block), radius=radius, limit=limit)
+    result = call("/scan", block=resolve(block), radius=radius, limit=limit)
+    hits = result.get("pos") or []
+    result["evidence"] = f"/scan {resolve(block)} radius={radius} -> {len(hits)} Treffer"
+    return result
 
 
 def t_move(x: int, z: int, y: int | None = None) -> dict:
-    return call("/move", x=x, y=y if y is not None else int(pos()[1]), z=z)
+    result = call("/move", x=x, y=y if y is not None else int(pos()[1]), z=z)
+    if not result.get("ok"):
+        return result
+    wait_path_done()
+    verified = rcon_pos()
+    if verified is None:
+        result["evidence"] = f"/state pos={[round(v, 1) for v in pos()]} (RCON nicht verfuegbar)"
+        return result
+    dist = ((verified[0] - x) ** 2 + (verified[2] - z) ** 2) ** 0.5
+    result["evidence"] = (f"rcon Pos=({verified[0]:.1f},{verified[1]:.1f},{verified[2]:.1f}) "
+                          f"Abstand={dist:.1f} zu Ziel ({x},{z})")
+    if dist > 2.5:
+        result["ok"] = False
+        result["error"] = "not_arrived"
+        result["retryable"] = True
+    return result
 
 
 def t_goto(x: int, y: int, z: int) -> dict:
@@ -170,7 +291,8 @@ def t_mine(block: str, count: int = 1, radius: int = 32) -> dict:
                 detail = status.get("detail", detail)
                 gained = inv().get(block_id, 0) - before
                 if gained >= count:
-                    return {"ok": True, "gained": gained, "wanted": count, "block": block_id}
+                    return {"ok": True, "gained": gained, "wanted": count, "block": block_id,
+                            "evidence": f"inventory {block_id}: {before} -> {inv().get(block_id, 0)}"}
                 if "Standplatz" not in str(status.get("lastError", "")) and "kein " not in str(detail):
                     break  # abgebrochen aus anderem Grund (Hazard/HP)
             else:
@@ -184,7 +306,8 @@ def t_mine(block: str, count: int = 1, radius: int = 32) -> dict:
         here = pos()
         approach(here[0] + dx, here[1], here[2] + dz, tolerance=4, timeout=60)
     return {"ok": False, "gained": inv().get(block_id, 0) - before, "wanted": count,
-            "block": block_id, "detail": detail}
+            "block": block_id, "detail": detail,
+            "evidence": f"inventory {block_id}: {before} -> {inv().get(block_id, 0)}; detail={detail}"}
 
 
 def t_mine_block_at(x: int, y: int, z: int) -> dict:
@@ -237,17 +360,23 @@ def t_craft(item: str, count: int = 1) -> dict:
     item = resolve(item)
     if item == "minecraft:oak_planks":
         item = available_planks()
+    before = inv().get(item, 0)
     result = call("/craft", item=item, count=count)
-    if result.get("detail") != "crafting_table_noetig":
-        return result
-    if not ensure_table_here():
-        return {"ok": False, "detail": "kein Tisch verfügbar"}
-    # Tisch auch wirklich oeffnen — sonst bleibt der Craft bei "crafting_table_noetig".
-    spot = (call("/scan", block="minecraft:crafting_table", radius=4, limit=1).get("pos") or [None])[0]
-    if spot:
-        t_use(spot[0], spot[1], spot[2])
-        time.sleep(0.8)
-    result = call("/craft", item=item, count=count)
+    if result.get("detail") == "crafting_table_noetig":
+        if not ensure_table_here():
+            return {"ok": False, "detail": "kein Tisch verfügbar"}
+        # Tisch auch wirklich oeffnen — sonst bleibt der Craft bei "crafting_table_noetig".
+        spot = (call("/scan", block="minecraft:crafting_table", radius=4, limit=1).get("pos") or [None])[0]
+        if spot:
+            t_use(spot[0], spot[1], spot[2])
+            time.sleep(0.8)
+        result = call("/craft", item=item, count=count)
+    after = inv().get(item, 0)
+    result["evidence"] = f"inventory {item}: {before} -> {after} (Zuwachs {after - before})"
+    if result.get("ok") and after - before < count:
+        result["ok"] = False
+        result["error"] = "inventory_unchanged"
+        result["retryable"] = True
     return result
 
 
@@ -793,12 +922,13 @@ def tools_for(role: str) -> list:
 
 
 def execute(name: str, args: dict) -> dict:
+    """Fuehrt ein Tool aus und liefert immer den Vertrag ok/value/evidence/error/retryable."""
     handler = HANDLERS.get(name)
     if handler is None:
-        return {"ok": False, "detail": f"unbekanntes Tool {name}"}
+        return normalize(name, {"ok": False, "detail": f"unbekanntes Tool {name}"})
     try:
-        return handler(**(args or {}))
+        return normalize(name, handler(**(args or {})))
     except TypeError as error:
-        return {"ok": False, "detail": f"falsche Argumente: {error}"}
+        return normalize(name, {"ok": False, "detail": f"falsche Argumente: {error}"})
     except Exception as error:  # noqa: BLE001
-        return {"ok": False, "detail": str(error)[:160]}
+        return normalize(name, {"ok": False, "detail": str(error)[:160], "retryable": True})
