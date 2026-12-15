@@ -5,8 +5,9 @@ Quelle aller Zahlen: eigene RCON-Proben 17:00 (`execute if block …`), `data ge
 
 ## Geprüft 17:00 (Abweichungen zu 15:35)
 
-- **Tür `677/64/-488` ist OFFEN** (`[open=true]` *Test passed*, `[open=false]` *Test failed*, obere Hälfte ebenfalls offen).
-  Der 15:35-Nachtrag „geschlossen" gilt nicht mehr. Bot: `pos [662.11,63.00,-551.61]`, `onGround:true`, `path:0`, hp 20.
+- **Tür `677/64/-488` war 17:00 OFFEN, ist seit 17:37 wieder ZU** — Cron-Lauf hat sie per `/use` geschlossen;
+  RCON 17:37: `jungle_door[open=false]` 64/-488 und 65/-488 je *Test passed*, `[open=true]` *Test failed* (OFFEN F-174 Nachtrag 17:37).
+  Vor dem nächsten Beet-Lauf erneut prüfen; offen stehen lassen ist verboten.
 - F-175 Quelle: `677/63/-479` = `dirt` *passed*, `water` *failed* — Quelle bleibt zu.
 - Beet y63: **8 `farmland`** (nicht 9; `678/-481` ist `grass_block`), **14 `water`**, 1 `dirt`, 1 `air` (`679/-477`).
   y64: **2 `wheat`** (`676/-477` `age=7`, `679/-480`) + `vine` auf `675/64/-481` und `679/64/-481`.
