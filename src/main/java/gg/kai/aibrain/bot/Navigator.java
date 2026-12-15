@@ -53,10 +53,14 @@ public final class Navigator {
 	 *
 	 * <p>Pathfinding runs synchronously on the server tick thread. The ladder
 	 * may try up to a dozen plans, so without a ceiling a hopeless goal could
-	 * stall the server for seconds. 240 000 nodes is roughly the cost of two
-	 * full retry searches and still bounded.</p>
+	 * stall the server for seconds. 360 000 nodes is roughly the cost of three
+	 * full retry searches and still bounded. Raised from 240 000 on 2026-12-15:
+	 * direct (30k) + budget_retry (120k) alone crossed the old walk limit
+	 * (240k − 120k reserve), so the waypoints stage — the one that bridges
+	 * natural terrain in hops — never ran on long goals (live t264, leg from
+	 * 960,90,895 toward 895,69,837 exhausted after 90 000 digout nodes).</p>
 	 */
-	static final int LADDER_MAX_EXPANDED = 240000;
+	static final int LADDER_MAX_EXPANDED = 360000;
 
 	/**
 	 * Nodes the ladder keeps free for the dig-out stage.
@@ -237,7 +241,12 @@ public final class Navigator {
 		tried.add("direct");
 
 		if (spent < walkLimit) {
-			List<Step> retry = plan(terrain, start, goal, Math.max(baseBudget * 4, RETRY_NODES), allowDig);
+			// Cap the retry so at least one waypoint hop (SHORT_NODES) still
+			// fits under the walk limit: an uncapped retry can burn the whole
+			// slice on the identical search and starve the hop stage.
+			int retryBudget = Math.min(Math.max(baseBudget * 4, RETRY_NODES),
+					Math.max(baseBudget, walkLimit - spent - SHORT_NODES));
+			List<Step> retry = plan(terrain, start, goal, retryBudget, allowDig);
 			spent += lastExpanded;
 			tried.add("budget_retry");
 			if (retry != null) {

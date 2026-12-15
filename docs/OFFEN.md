@@ -4091,7 +4091,8 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       → 86-Knoten-Pfad, `setze Bruecke bei 725,62,-516`, Blockprobe `/block?x=725&y=62&z=-516` = `minecraft:dirt`,
       Ende `arrived at BlockPos{x=687, y=63, z=-512}` (Ufer), Bot `onGround:true`, hp 20.
 
-- [ ] **F-184** (P1, 15.12. 14:08, Kern-Track) **`GatherWoodTask`-Waldreise bricht nach der ersten Etappe ab: `legGoal` sucht den Standplatz nur in ±24 Blöcken um die Biom-Y.**
+- [x] **F-184** (P1, 15.12. 14:08, Kern-Track) — **Erledigt 15.12. 16:11 (Kern-Track):** `legGoal` ist jetzt eine echte Säulen-Suche (`standInColumn`: Fenster `targetY-64…+32`, Blätter/Stämme kein Boden, Wasser/Gefahr an Füßen/Kopf gesperrt, Spiral-Radius 3 um die Etappen-Säule, kein `isLoaded`-Guard) + `LegGoalColumnTest` 3/3. Live-Gegenprobe (Arena-Auftrag, Mauer s. F-186 entfernt): Etappen 1+2 gelaufen (1008,90,937 → 960,90,895), danach per Waypoints bis 952,90,889 — Abbruch erst an der Klippe westlich der Arena (→ F-186), nicht mehr an der Säulen-Suche.
+       **`GatherWoodTask`-Waldreise bricht nach der ersten Etappe ab: `legGoal` sucht den Standplatz nur in ±24 Blöcken um die Biom-Y.**
       Live auf `t264` (RCON 25577, Welt `world-survival`): Bot in der AC3-Arena (1080,90,1000), Auftrag
       `gather_wood {count:10, log_type:"minecraft:spruce_log"}` → Wissensstufe (`guide hits []`, `biome_tag is_taiga`,
       Ziel 824,90,776), Etappe 1 per Leiter gelaufen (`WalkTask arrived at 1032, 90, 958`), dann `BLOCKED` mit Beleg
@@ -4100,9 +4101,12 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       **Auftrag:** `legGoal` auf eine echte Säulen-Suche umstellen (höchster fester Block in der Zielsäule mit zwei Luftzellen
       darüber, Fenster z. B. `targetY-64 … targetY+32`), statt Offsets um eine geratene Höhe; Gegenprobe = gleicher Arena-Auftrag
       bis zum Taiga-Ziel. Quelle: Kern-Track 15.12. 14:08 (Log `testserver-264/logs/console-20261215-ac4.out`).
-- [ ] **F-185** (P2, 15.12. 14:16/14:26, Kern-Track) **Der t264-Laborserver wurde zweimal vom OOM-Killer im `hermes-webui.service`-Cgroup abgeschossen (Exit 137) — dabei ging das Bot-Inventar des Live-Beweises verloren.**
+- [x] **F-185** (P2, 15.12. 14:16/14:26, Kern-Track) — **Erledigt 15.12. 16:04–16:16:** t264 lief als eigene User-Unit (`systemd-run --user --unit=aibrain-t264-f184* --property=MemoryMax=3200M`, `-Xmx1200M`); Peak 961M, Prod-Client (`aibrain-client`) blieb aktiv. Lehre: `MemoryMax=2200M` tötete den Server nach 4 s (SIGKILL) — Cap muss deutlich über dem Heap liegen (RSS inkl. Native/Meta > Heap). Vor jedem Live-Lauf `save-all flush` + Inventar per RCON (hier: 0 `spruce_log` vor, 32 danach).
+       **Der t264-Laborserver wurde zweimal vom OOM-Killer im `hermes-webui.service`-Cgroup abgeschossen (Exit 137) — dabei ging das Bot-Inventar des Live-Beweises verloren.**
       Kernel: `Memory cgroup out of memory: Killed process … (java)`; zur selben Zeit liefen Connector-Client (~1,6 GB RSS),
       WebUI (~1,3 GB) und Gradle-Daemon (~1,1 GB) auf 15,8 GB RAM. Der Server lief als Kind des WebUI-Cgroups und war das größte Opfer.
       **Auftrag:** t264 künftig als eigene User-Unit außerhalb des WebUI-Cgroups starten (`systemd-run --user`) und/oder mit
       `-Xmx1200M`; vor langen Live-Läufen per RCON `save-all flush` + Inventar-Abfrage, damit ein Kill den Beleg nicht löscht.
       Quelle: Kern-Track 15.12. 14:16–14:27 (`journalctl -k`, `process_manage` Exit 137).
+
+- [ ] **F-186** (P1, 15.12. 16:12, Kern-Track) **Der Abstieg von der AC3-Arena nach Westen (y90 → y≈49–69) scheitert walk-only: alle Leiter-Stufen inkl. Waypoints + `digout` finden keinen Weg.** Live auf `t264` (RCON 25577): Bot bei 952,90,889 (Arena-Westrand), Etappenziele (895,69,837) Befehl `aibrain goto` → `BLOCKED … no plan after direct, budget_retry, digout: search budget exhausted after 90000 nodes (90 blocks)`; Gelände fällt steil ab (920,860: Stein y48; 895,837: Schnee y68). Zwei Störgrößen desselben Laufs, hiermit getrennt: (a) die AC3-Testmauer x1010 (Bedrock y90–93, versiegelt) lag quer zur Etappe 2 — im Labor per `/fill … air` entfernt (1436 Blöcke, RCON `Test passed`); (b) Schnee auf der Zielsäule (959,90,895 = `snow`, kein `air`) — die alte `isAir`-Prüfung verwarf sie, die neue Säulen-Suche nimmt Schnee als Boden. **Auftrag:** Abstieg als eigene Kante (Schacht abwärts/graben wie im Client-Pfadfinder F-183, oder Etappenziele an Geländehöhe statt Biom-Y klammern) + Gegenprobe Arena→Taiga bis `gather_wood` fällen kann. Quelle: Kern-Track 15.12. 16:09–16:12 (`testserver-264/logs/console-20261215-f184d.out`).

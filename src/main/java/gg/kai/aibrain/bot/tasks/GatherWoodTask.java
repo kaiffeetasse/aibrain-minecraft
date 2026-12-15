@@ -417,19 +417,67 @@ public final class GatherWoodTask implements BotTask {
 		double len = Math.sqrt(dx * dx + dz * dz);
 		int x = len <= step ? target.getX() : (int) Math.round(from.getX() + dx / len * step);
 		int z = len <= step ? target.getZ() : (int) Math.round(from.getZ() + dz / len * step);
-		for (int offset = 0; offset <= 24; offset++) {
-			for (int direction : new int[] {1, -1}) {
-				BlockPos candidate = new BlockPos(x, target.getY() + offset * direction, z);
-				if (!level.isLoaded(candidate)) {
-					continue;
-				}
-				if (level.getBlockState(candidate).isAir() && level.getBlockState(candidate.above()).isAir()
-					&& !level.getBlockState(candidate.below()).isAir()) {
-					return candidate;
-				}
+		// F-184: echte Säulen-Suche statt Offsets um die geratene Biom-Y (±24
+		// passte nicht auf natürliches Gelände). Fenster nur als grobe Klammer;
+		// Blätter/Stämme sind kein Boden (sonst landet das Ziel im Blätterdach),
+		// Wasser/Gefahr an Füßen oder Kopf sperrt die Zelle.
+		gg.kai.aibrain.bot.NavTerrain terrain = gg.kai.aibrain.bot.NavTerrain.of(level, null);
+		Predicate<BlockPos> ground = pos -> terrain.solid(pos)
+				&& !level.getBlockState(pos).is(BlockTags.LEAVES)
+				&& !level.getBlockState(pos).is(BlockTags.LOGS);
+		Predicate<BlockPos> blocked = pos -> terrain.water(pos) || terrain.dangerous(pos);
+		int lo = Math.max(target.getY() - 64, level.getMinY() + 1);
+		int hi = Math.min(target.getY() + 32, level.getMaxY() - 2);
+		for (BlockPos column : legColumns(x, z, 3)) {
+			// Kein isLoaded-Guard: Etappenziele liegen regelmäßig in noch
+			// ungeladenen Chunks (Arena-Rand, 2026-12-15 live belegt) — die
+			// Säulen-Suche lädt/generiert sie wie der Navigator selbst.
+			BlockPos stand = standInColumn(column.getX(), column.getZ(), lo, hi,
+					terrain::passable, ground, blocked);
+			if (stand != null) {
+				return stand;
 			}
 		}
 		return new BlockPos(x, target.getY(), z);
+	}
+
+	/** Säulen um (x,z) im Radius, nächste zuerst (die Etappen-Säule selbst zuerst). */
+	static List<BlockPos> legColumns(int x, int z, int radius) {
+		List<BlockPos> columns = new ArrayList<>();
+		for (int dz = -radius; dz <= radius; dz++) {
+			for (int dx = -radius; dx <= radius; dx++) {
+				columns.add(new BlockPos(x + dx, 0, z + dz));
+			}
+		}
+		columns.sort((a, b) -> {
+			int da = (a.getX() - x) * (a.getX() - x) + (a.getZ() - z) * (a.getZ() - z);
+			int db = (b.getX() - x) * (b.getX() - x) + (b.getZ() - z) * (b.getZ() - z);
+			int byDist = Integer.compare(da, db);
+			if (byDist != 0) {
+				return byDist;
+			}
+			int byDx = Integer.compare(a.getX(), b.getX());
+			return byDx != 0 ? byDx : Integer.compare(a.getZ(), b.getZ());
+		});
+		return columns;
+	}
+
+	/**
+	 * Höchste Standzelle der Säule (x,z) in [lo,hi]: frei an Füßen+Kopf, kein
+	 * Wasser/Gefahr dort, Boden {@code ground} darunter. Null, wenn keine.
+	 * Die Prädikate halten den Kern ohne ServerLevel testbar (F-184).
+	 */
+	static BlockPos standInColumn(int x, int z, int lo, int hi, Predicate<BlockPos> passable,
+			Predicate<BlockPos> ground, Predicate<BlockPos> blocked) {
+		for (int y = hi; y >= lo; y--) {
+			BlockPos feet = new BlockPos(x, y, z);
+			if (passable.test(feet) && passable.test(feet.above())
+					&& !blocked.test(feet) && !blocked.test(feet.above())
+					&& ground.test(feet.below())) {
+				return feet;
+			}
+		}
+		return null;
 	}
 
 	/** Logs of the tree that are still standing — the honest "floating" number. */

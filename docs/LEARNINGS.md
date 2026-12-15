@@ -2531,3 +2531,15 @@ Erster Live-Anlauf: Mauer x=1010 (Bedrock, y90–93) endete bei z=1170, die Peri
 ## 2026-12-15 — Etappenziele brauchen eine echte Säulen-Suche, keine Höhe um eine geratene Biom-Y (F-184)
 
 Die Waldreise von `GatherWoodTask` lief die erste 96er-Etappe per Leiter sauber (Arena, ebener Bedrock), brach an der zweiten ab: `legGoal` suchte die Standzelle nur in ±24 um die Y des Biom-Treffers (90). Natürliches Gelände passt nicht in ein Fenster um eine geratene Höhe — und eine Zelle im Blätterdach ist auch keine Standzelle. Regel: ein Reiseziel wird aus der **Säule selbst** bestimmt (höchster fester Block mit zwei freien Zellen darüber in einem großzügigen Fenster), nie aus Offsets um eine Ziel-Y. Bis dahin endet die Reise ehrlich mit `BLOCKED` + Beleg (Strategien, gescannte Radien) — das ist der BOT-12-Pfad, aber kein Erfolg.
+
+## 2026-12-15 — Der Retry darf den Waypoints kein Budget stehlen (Ladder-Budget, t264 live)
+
+`Navigator.ladder` (walk-only): `direct` (30k) + identischer `budget_retry` (120k) sprengten das Walk-Limit (120k = 240k − 120k `DIG_RESERVE`) — die Waypoints-Stufe lief bei langen Zielen nie, obwohl sie genau für natürliches Gelände in Hops existiert (Live: `goto 895 69 837` ab 960,90,895 → `exhausted after 90000 nodes`). Regel: Stufen-Budgets so kappen, dass jede spätere Stufe noch einen Hop (`SHORT_NODES`) vorfindet; Deckel 240k→360k bei gleicher Reserve (Basin-Test-Invarianten bleiben wahr). Beleg nach dem Fix: Etappen per Waypoints bis 952,90,889 statt Abbruch bei 1032,90,958 (`console-20261215-f184d.out`).
+
+## 2026-12-15 — Ein Live-Blocker kann drei Ursachen haben: Mauer, Schnee, `isLoaded` (F-184/F-186)
+
+Der Arena→Taiga-Abbruch sah wie ein `legGoal`-Y-Problem aus, waren aber: (1) die versiegelte AC3-Bedrock-Mauer x1010 quer zur Etappe 2 (erst nach `/fill air` liefen die Etappen 1+2), (2) Schnee (`snow`, kein `air`) auf der Zielsäule — alte Prüfung `isAir()` verwarf sie, Säulen-Suche mit Kollisionsform nimmt sie als Boden, (3) der `isLoaded`-Guard verwarf alle Säulen westlich des Arena-Rands (geladene Chunks = nur forceloadete Arena), obwohl `getBlockState` die Säule generiert. Regel: bei einem Live-`BLOCKED` erst die Zellen um Start, Ziel und Linienmitte einzeln per RCON proben (Mauer? Schneedecke? Chunk-Grenze?), bevor eine Stufe als Ursache gilt.
+
+## 2026-12-15 — `MemoryMax` muss über dem Java-Heap liegen, sonst SIGKILL nach Sekunden (F-185)
+
+t264 als eigene User-Unit mit `-Xmx1200M` + `MemoryMax=2200M` starb 4 s nach dem `gather_wood`-Start (SIGKILL, kein OOM im Kernel-Log sichtbar, Unit-Journal `status=9/KILL`). Mit 3200M lief derselbe Lauf stabil (Peak 961M). RSS = Heap + Metaspace/Native/Direct-Buffer — Cap ≥ Heap + ~2G oder gar kein Cap; Heap klein halten schützt die Nachbarn, der Cap schützt nur vor dem eigenen Wachstum. Vorher immer `save-all flush` + Inventar-Probe, damit ein Kill den Beleg nicht löscht.

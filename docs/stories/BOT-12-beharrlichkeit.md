@@ -91,8 +91,11 @@ Zusatzregeln:
       (`grep spruce guides/` → nur Erwähnung in `building/shelter.md`) — ehrliche Nullmessung statt erfundener Treffer.
       Phase B Taiga 568/101/568: 8/10 Fichten gefällt (Status-Polls), zwei Bäume komplett (Stämme per RCON `Test failed`
       auf `spruce_log` = Luft), danach OOM-Kill des Labors (**F-185**, Inventar verloren). Phase C: 2→7/12 Logs,
-      Playerdata (14:22) enthält `spruce_log` und **keinen** anderen Stamm — Exaktfilter live gehalten. Offen für AC4 `[x]`:
-      ein Durchlauf ohne OOM bis `gained:10` im Ergebnis-JSON, ideal als LLM-Auftrag auf `mc.kai.gg`.
+      Playerdata (14:22) enthält `spruce_log` und **keinen** anderen Stamm — Exaktfilter live gehalten. **Durchlauf
+      `gained:10` erledigt 2026-12-15 16:15 (Kern-Track):** t264 als eigene User-Unit (`-Xmx1200M`), Auftrag
+      `gather_wood {count:10, log_type:spruce_log}` ab 568,101,568 → `gained:32/10, ok:true` (JSON, 3561 Ticks),
+      Inventar per RCON: 32× `spruce_log`, kein anderer Stamm. Offen bleibt nur der LLM-Auftrag auf `mc.kai.gg` und
+      die Arena→Taiga-Reise über den Klippenabstieg (**F-186**).
 - [x] AC5 **BLOCKED mit Beleg:** Live 2026-12-10 16:50:05, Felsschlucht bei 568,78,602:
       `{"arrived":false,"blocked":true,"pos":[568,78,602],"goal":[440,101,620],"distance":131.3,
       "strategies":["direct","budget_retry","waypoints","detour"],…}` — kein Freitext-„no path" mehr.

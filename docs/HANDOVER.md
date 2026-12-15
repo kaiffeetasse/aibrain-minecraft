@@ -12,6 +12,7 @@
 > **AC3-Live-Beleg 2026-12-15 12:11** (`t264`, RCON 25577): versiegelte Bedrock-Mauer x=1010 bis an die
 > Perimeterwaende, Start 1000,90,1000 → Ziel 1200,90,1000: `leg 1 to 1000, 90, 1012 (13 waypoints, 0 to dig,
 > strategies [direct, budget_retry, waypoints, digout, detour])`, Bot-Pos z≈1024 per RCON, Mauer intakt.
+"> **Update 2026-12-15 16:16 (Kern-Track):** F-184 erledigt (`legGoal`-Säulen-Suche + `LegGoalColumnTest` 3/3; Arena→Taiga-Etappen 1+2 + Waypoints bis 952,90,889 gelaufen), Ladder-Deckel 240k→360k + Retry-Cap (Waypoints liefen vorher nie), F-185 erledigt (t264 als eigene User-Unit, `-Xmx1200M`, `MemoryMax=3200M`); AC4-`gained:10` live belegt: `gained:32/10 ok:true`, RCON-Inventar 32x `spruce_log` ohne Fremdstamm. Offen: Klippenabstieg Arena→Taiga (**F-186**), dann LLM-Auftrag auf `mc.kai.gg`.
 > **AC4 (Wissensstufe) umgesetzt 2026-12-15:** `GatherWoodTask` filtert jetzt den benannten Holztyp an Scan,
 > Baum-Sammlung und Queue (vorher nur der Inventarzähler), fragt vor der Reise einmalig die Guide-Bibliothek
 > (`knowledge.guide_hits` im Ergebnis-JSON; live `[]` für Fichte — die Bibliothek kennt keinen Fichten-Fundort),
