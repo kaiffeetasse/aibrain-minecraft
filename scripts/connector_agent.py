@@ -279,7 +279,20 @@ def do_mine(x: int, y: int, z: int) -> dict:
         current = state()
         target = block(x, y, z)
         if target.get("id") == "minecraft:air":
-            return {"ok": True, "state": current, "block": target}
+            # F-184: Drop einsammeln. Aus 1-2 Bloecken Entfernung bleibt er sonst
+            # liegen und der Agent denkt, der Abbau haette nichts gebracht.
+            try:
+                call("/goto", x=x, y=y, z=z)
+                pickup_end = time.time() + 8
+                while time.time() < pickup_end:
+                    detail = str(state().get("detail", ""))
+                    if detail.startswith("arrived") or "stopped short" in detail or "stuck" in detail or "no path" in detail:
+                        break
+                    time.sleep(0.4)
+                time.sleep(0.6)
+            except Exception:  # noqa: BLE001 - Aufsammeln ist best effort
+                pass
+            return {"ok": True, "state": state(), "block": target}
         if "stuck" in current.get("detail", ""):
             return {"ok": False, "state": current, "block": target}
         time.sleep(1.5)
