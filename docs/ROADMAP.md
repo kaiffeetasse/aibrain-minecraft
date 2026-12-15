@@ -140,32 +140,13 @@ Beweis; jeder neue Fehler wird ein dauerhafter Test.
 Definition: jede Zeile hat eine deterministische Bench-Aufgabe; 3 volle Bench-Laeufe
 hintereinander gruen; kein manueller Admin-TP noetig.
 
-## Naechster Schritt (Welt) — Stand 15.12. 21:47
+## Naechster Schritt (Welt) — Stand 15.12. 15.12. 21:57
+**F-175 Beet (P1) — Quelle geschlossen, Fuellung offen.** Stand 15.12. 15.12. 21:57 (RCON/field_map): Beet y63 x675..679/z-481..-477 leer gelaufen: 8 `farmland`, 1 `dirt` (677/-479), 1 `grass_block` (678/-481), 15 `air`, 0 `water` (21:47 noch 14 `water`); y64 0 `wheat`.
 
-<!-- next-task:start -->
-**F-175 Beet (P1).** Stand 15.12. 21:47 (RCON): Beet ist geflutet — y63 x675..679/z-481..-477:
-14 `water`, 8 `farmland`, 1 `dirt` (677/-479), 1 `grass_block` (678/-481), 1 `air` (679/-477);
-y64 0 `wheat`. Quelle: `676/64/-483` = `minecraft:water[level=0]` (Test passed, RCON).
+Erledigt: Wasserquelle `676/64/-483` geschlossen. Direktes `/place` auf y64 scheiterte (kein Auflageblock — darunter Wasser y62/y63, Boden `dirt` y61) → bottom-up `dirt` auf `676/62/-483`, `676/63/-483`, `676/64/-483` gesetzt (Inventar dirt 39→36). Beweis: `execute if block 676 64 -483 minecraft:dirt` = Test passed UND `… minecraft:water[level=0]` = Test failed; Tuer `677/64/-488 minecraft:jungle_door[open=false]` = Test passed (unangetastet).
 
-1. Quelle schliessen: `dirt` auf `676/64/-483` setzen (`/place 676 64 -483 item=minecraft:dirt`)
-   oder mit Eimer aufnehmen. Inventar 21:46 nur `jungle_log:1`, `stick:4` (Bench-Lauf) →
-   erst 15 `dirt` ausserhalb des Beets abbauen + einsammeln.
-2. 15 Zellen auf y63 mit `dirt` fuellen: 676/-481, 677/-481, 675/-480, 676/-480, 677/-480,
-   678/-480, 675/-479, 676/-479, 678/-479, 679/-479, 676/-478, 677/-478, 677/-477, 678/-477,
-   679/-477. 677/-479 (schon dirt) muss ebenfalls farmland werden.
-3. Ranken auf 675/64/-481 und 679/64/-481 entfernen; von Beet-Mitte 677/63/-479 eggen
-   (`wooden_hoe` per `/hotbar`); nicht auf Farmland `/goto`en (zertrampelt).
-4. Reifen Weizen 676/64/-477 (`age=7`) ernten, Samen auf Farmland pflanzen.
-
-Beweis: 25x `execute if block <x> 63 <z> minecraft:farmland` = Test passed; `wheat` je
-bepflanzter Zelle; Tuer bleibt zu (21:46 RCON: `jungle_door[open=false]` Test passed).
-Danach: **F-176 Portal** (641/-54/-493 freimachen, 4 Roheisen 656/-59/-512 · 657/-60/-512 ·
-656/-59/-513, schmelzen am Ofen 679/64/-492, Eimer + Feuerzeug, 13 Guesse, anzuenden).
-Nebenher offen: **F-178/F-179** (Ertrinkungstod 04:19, Inventar weg; Wasser-Rettung).
-<!-- next-task:end -->
-
-## Offene Befunde (aus OFFEN.md, Stand 15.12.)
-- F-174 (15.12. 21:46 RCON): Tür ZU — `execute if block 677 64 -488 minecraft:jungle_door[open=false]` = Test passed, `[open=true]` = Test failed; `677/65/-488 minecraft:jungle_door` = Test passed. Erledigt.
+Naechster Schritt (Folgelauf): 15 Zellen auf y63 mit `dirt` fuellen: 676/-481, 677/-481, 675/-480, 676/-480, 677/-480, 678/-480, 675/-479, 676/-479, 678/-479, 679/-479, 676/-478, 677/-478, 677/-477, 678/-477, 679/-477 (677/-479 ist schon `dirt`). Dann Ranken auf 675/64/-481 und 679/64/-481 entfernen, von Beet-Mitte 677/63/-479 eggen (`wooden_hoe` per `/hotbar`), nicht auf Farmland `/goto`en; reifen Weizen 676/64/-477 (`age=7`) ernten, Samen pflanzen. Beweis: 25x farmland = Test passed; `wheat` je bepflanzter Zelle.
+- F-175 (15.12. 15.12. 21:57 RCON): Wasserquelle `676/64/-483` geschlossen (bottom-up `dirt` y62+y63+y64, Inventar dirt 39→36); `execute if block 676 64 -483 minecraft:dirt` = Test passed, `… minecraft:water[level=0]` = Test failed; Beet y63 danach 0 `water` (field_map: 8 farmland / 1 dirt / 1 grass_block / 15 air statt 14 water um 21:47). Beet-Fuellung (15 Zellen) + Eggen/Pflanzen offen. Tuer zu (Test passed).
 - F-175 (15.12. 21:47 RCON): Beet geflutet — y63 x675..679/z-481..-477: 14 `water`, 8 `farmland`, 1 `dirt` (677/-479), 1 `grass_block`, 1 `air`; y64 0 `wheat`; Quelle `676/64/-483` = `water[level=0]` (Test passed). Inventar 21:46 nur `jungle_log:1`, `stick:4` (Bench-Lauf).
 - F-174 (15.12. 20:45 Lauf, Kern): Tür weiterhin OFFEN — `execute if block 677 64 -488 minecraft:jungle_door[open=true]` = Test passed, `[open=false]` = Test failed (auch 677/65 offen). `/goto 677 64 -491` brachte Bot von 677.7/37/-484.5 nur bis 681.3/61/-494 bzw. 681.69/61/-493.62; dort Path-Loop `path 1/2 (0.9 blocks)` Richtung 680.5/62/-494.5, `/stop`+erneutes `/goto 677 63 -491` und `/goto 679 63 -490` ohne Fortschritt, `/use 677 64 -488` = `zu weit weg` (Distanz ~7.3). Türschließen offen, sobald Bot-Aufstieg 681/61/-494 → Haus wieder läuft.
 - F-175 Wasserzelle (15.12. 20:45 RCON): `execute if block 677 63 -479 minecraft:dirt` = Test passed UND `… minecraft:water` = Test failed — Schritt 2 (Wasserquelle schließen) war bereits erledigt. Farmland weiterhin nur 8/25 (fehlend u.a. 676/-481, 677/-481, 675/-480, 677/-479, 678/-477, 679/-479, 679/-477), Beet-Füllung offen.
