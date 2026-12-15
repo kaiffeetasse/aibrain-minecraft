@@ -38,8 +38,11 @@ def task_mine_sand() -> tuple[bool, str]:
     return gained >= 3, f"{gained}/3 Sand ({r.get('detail', '')})"
 
 
+WOOD_SPECIES = tuple(x.replace("_log", "") for x in tb.LOGS)
+
+
 def task_mine_wood() -> tuple[bool, str]:
-    zones = ("oak_log", "jungle_log", "birch_log", "spruce_log")
+    zones = tuple(x + "_log" for x in WOOD_SPECIES)
     before = sum(count(x) for x in zones)
     species = next((z for z in zones if tb.call("/scan", block=z, radius=32, limit=1).get("pos")), "oak_log")
     r = tb.t_mine(species, 2)
@@ -48,9 +51,10 @@ def task_mine_wood() -> tuple[bool, str]:
 
 
 def task_craft_planks() -> tuple[bool, str]:
-    before = sum(count(x) for x in ("oak_planks", "jungle_planks", "birch_planks", "spruce_planks"))
+    planks = tuple(x + "_planks" for x in WOOD_SPECIES)
+    before = sum(count(x) for x in planks)
     r = tb.t_craft("oak_planks", 1)
-    after = sum(count(x) for x in ("oak_planks", "jungle_planks", "birch_planks", "spruce_planks"))
+    after = sum(count(x) for x in planks)
     return after > before, f"Planks {before}->{after} ({r.get('detail', '')})"
 
 

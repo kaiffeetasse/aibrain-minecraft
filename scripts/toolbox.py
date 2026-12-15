@@ -418,7 +418,11 @@ def available_planks() -> str:
 def t_craft(item: str, count: int = 1) -> dict:
     item = resolve(item)
     if item == "minecraft:oak_planks":
-        item = available_planks()
+        # Nur auf eine vorhandene Stamm-Sorte umbiegen; sonst meldet der Mod korrekt
+        # "fehlt: oak_log" statt eine Sorte ohne Stamm zu waehlen (mangrove_planks-Bug).
+        log = next((l for l in LOGS if inv().get("minecraft:" + l)), None)
+        if log:
+            item = "minecraft:" + log.replace("_log", "_planks")
     before = inv().get(item, 0)
     result: dict = {}
     table_opens = 0
