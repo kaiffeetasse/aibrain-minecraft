@@ -1,6 +1,6 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-15, 10:04 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-15, 12:11 · letzter Commit siehe `git log -1`
 > **BOT-12 (P0) in Arbeit:** `Navigator.ladder` + `MoveToTask` eskalieren direkter Plan → Budget-Retry
 > → Etappen → **Befreiungsstufe `digout`** → Umweg und enden mit `blocked:true` + Beleg statt „no path".
 > Die Walk-Stufen dürfen nur 120 000 der 240 000 Leiter-Knoten verbrauchen (`Navigator.walkLimit`),
@@ -9,8 +9,11 @@
 > beide Randblöcke per RCON als `air` geprüft. **AC3 Unit-Beleg 2026-12-15:**
 > `RouteLadderTest.detourStepsAsideWhenAWallSealsEveryOtherStage` grün (versiegelte 1-Block-Mauer →
 > `detour`-Bein `0,1,12`, `rest=[goal]`, 0 Grabungen; `./gradlew build` + `check.sh --quick` grün).
-> Offen: AC3 live (Mauer-Test auf `t264`), AC4 (10 Fichten mit
-> `guide_search`), und die schwebende Spawn-Plattform (Bot kann dort gar nicht loslaufen). Details in
+> **AC3-Live-Beleg 2026-12-15 12:11** (`t264`, RCON 25577): versiegelte Bedrock-Mauer x=1010 bis an die
+> Perimeterwaende, Start 1000,90,1000 → Ziel 1200,90,1000: `leg 1 to 1000, 90, 1012 (13 waypoints, 0 to dig,
+> strategies [direct, budget_retry, waypoints, digout, detour])`, Bot-Pos z≈1024 per RCON, Mauer intakt.
+> Offen: AC4 (10 Fichten mit `guide_search`), und die schwebende Spawn-Plattform (Bot kann dort gar nicht
+> loslaufen). Details in
 > `docs/stories/BOT-12-beharrlichkeit.md`.
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende
 > Obsidian-Plattform, s. BACKLOG 22) — `aibrain spawn` landet auf `602,101,603`.

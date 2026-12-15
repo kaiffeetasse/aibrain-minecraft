@@ -19,7 +19,6 @@ import re
 import statistics
 import sys
 import time
-import urllib.request
 
 import requests
 

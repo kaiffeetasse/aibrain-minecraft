@@ -4066,3 +4066,5 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       `/goto?x=677&y=64&z=-491` aus dem Wasser in das Haus gelaufen; `/state` → `pos [677.51,64.0,-489.15]`,
       `onGround:true`, `detail: arrived at BlockPos{x=677, y=64, z=-491}`, path 0. Bot lebt (hp 20).
       Hinweis: F-178/179 lagen auf Branch `mc-26.4-fix` (vom Morgenbericht), nicht auf main.
+
+- [x] **F-180** (P2, 15.12. 12:01, erledigt 15.12. 12:02) **`scripts/sync_repo.sh` rot nach dem Pull: `ruff check --select F` meldete F401 (`urllib.request` ungenutzt) in `scripts/decision_bench.py:22` — jeder Kern-Lauf brach in Schritt 0b ab, obwohl die 380 Unit-Tests grün waren.** Fix: Import entfernt; `bash scripts/sync_repo.sh --branch main` danach Exit 0 (`HEAD b694e7f -> b694e7f`, Stash-Pop sauber). Lehre: zuerst den ruff-Block im Sync-Log lesen, nicht die Testzeile (s. LEARNINGS 2026-12-07).

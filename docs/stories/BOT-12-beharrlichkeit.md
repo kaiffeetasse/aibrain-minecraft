@@ -8,7 +8,7 @@
 | **Aufwand** | M (2–3 Tage) |
 | **Abhängig von** | BOT-5 (weite Ziele), TOK-2 (Skills), CMP-13 (Wissensquelle) |
 | **Quelle** | Projektinhaber 2026-12-08: „bei 'no path … budget exhausted' soll er länger strategischer suchen … der Agent MUSS die Aufgaben erfüllen" |
-| **Status** | **in Arbeit (2026-12-10 18:15)** — Eskalationsleiter Stufe 1–3 + Befreiungsstufe (`digout`) in `Navigator.ladder`, Etappen-Budget für das Graben reserviert; 223 Unit-Tests grün; live auf 26.4 (RCON 25577): Bot in einem 118×118-Becken (6 Blöcke hoher Rand) → `strategies [direct,budget_retry,waypoints,digout]`, 2 Randblöcke gegraben (per RCON als `air` geprüft), `arrived:true` bei 620,90,500. AC1/AC2/AC5 belegt; AC3 (Mauer-Test), AC4 (10 Fichten live) offen. Neu gefunden: auf der schwebenden Spawn-Plattform (600,101,600) kann der Bot gar nicht loslaufen — jede Kante ist ein >3-Block-Fall, `digout` hilft dort nicht (eigener Punkt, s. HANDOVER). |
+| **Status** | **in Arbeit (2026-12-10 18:15)** — Eskalationsleiter Stufe 1–3 + Befreiungsstufe (`digout`) in `Navigator.ladder`, Etappen-Budget für das Graben reserviert; 223 Unit-Tests grün; live auf 26.4 (RCON 25577): Bot in einem 118×118-Becken (6 Blöcke hoher Rand) → `strategies [direct,budget_retry,waypoints,digout]`, 2 Randblöcke gegraben (per RCON als `air` geprüft), `arrived:true` bei 620,90,500. AC1/AC2/AC3/AC5 belegt (AC3 live 2026-12-15, s. u.); AC4 (10 Fichten live) offen. Neu gefunden: auf der schwebenden Spawn-Plattform (600,101,600) kann der Bot gar nicht loslaufen — jede Kante ist ein >3-Block-Fall, `digout` hilft dort nicht (eigener Punkt, s. HANDOVER). |
 
 ## User Story
 
@@ -70,14 +70,13 @@ Zusatzregeln:
       letztes Ziel exakt), `MoveToTask` läuft Etappe für Etappe und plant nach jeder Etappe neu vom
       echten Standort. Unit-Beleg: `waypointsSplitAGoalBeyondThePlannerRange` (Ziel 200 Blöcke, 4 Hops).
       Live 2026-12-10 16:48–16:50 auf `t264`: 6 Etappen, 640,115,620 → 568,78,602 (72 Blöcke).
-- [~] AC3 **Umweg:** `sideways()` tritt 12/24 Blöcke senkrecht zur Ziellinie (erst eine Seite, dann die
-      andere) und plant von dort neu. Wird live genommen (Strategie `detour` in jeder Etappe), aber ein
-      sauberer Mauer-Test steht aus. **Unit-Beleg 2026-12-15:** `RouteLadderTest.detourStepsAsideWhenAWallSealsEveryOtherStage`
+- [x] AC3 **Umweg:** `sideways()` tritt 12/24 Blöcke senkrecht zur Ziellinie (erst eine Seite, dann die
+      andere) und plant von dort neu. Wird live genommen (Strategie `detour` in jeder Etappe); sauberer Mauer-Test s. u. **Unit-Beleg 2026-12-15:** `RouteLadderTest.detourStepsAsideWhenAWallSealsEveryOtherStage`
       — 1-Block-Mauer bei x=10, unzerbrechlich, versiegelt den Korridor (|z| ≤ 400); Ziel 200 Blöcke östlich
       (außerhalb `MAX_RANGE`, daher `direct`/`budget_retry` per Reichweite abgelehnt, alle Wegpunkt-Erstpunkte
       östlich der Mauer unerreichbar, `digout` wirkungslos). Ergebnis: Route mit `detour`, Bein `0,1,12`
       (+12 senkrecht, Seite +1 zuerst), `rest=[goal]`, 0 Grabungen. Lehre in `docs/LEARNINGS.md` (2026-12-15):
-      eine finite Mauer beweist nur `direct` (A* läuft ums Ende). **Live-Mauer-Test auf `t264` bleibt offen.**
+      eine finite Mauer beweist nur `direct` (A* läuft ums Ende). **Live-Beleg 2026-12-15 12:11 auf `t264` (RCON 25577):** Arena x940–1220/z820–1180, Bedrock-Boden, 1-Block-Bedrock-Mauer x=1010 (y90–93) bis an beide Perimeterwaende versiegelt (z821–1179), Start 1000,90,1000, Ziel 1200,90,1000 (200 = ausserhalb `MAX_RANGE`): `MoveToTask: leg 1 to 1000, 90, 1012 (13 waypoints, 0 to dig, strategies [direct, budget_retry, waypoints, digout, detour])` — `detour`-Bein +12 senkrecht wie im Unit-Test, Bot-Pos danach per RCON z≈1024 (zweite Seitenschritt-Etappe), Mauer/Boden per RCON `Test passed` intakt. Gegenprobe davor: Mauer mit 9-Zellen-Luecke am Perimeterende → Bot lief ums Ende (`leg 1 to 1024 … 345 waypoints, strategies [direct, budget_retry, waypoints]`, 0 Grabungen) — genau die Lehre von 2026-12-15; erst die bis an die Perimeterwaende gefuehrte Mauer loest `detour` aus.
 - [ ] AC4 **Wissen:** wie unten — offen (LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg`).
 - [x] AC5 **BLOCKED mit Beleg:** Live 2026-12-10 16:50:05, Felsschlucht bei 568,78,602:
       `{"arrived":false,"blocked":true,"pos":[568,78,602],"goal":[440,101,620],"distance":131.3,
@@ -117,8 +116,7 @@ Retry-Budget hat (`Navigator.walkLimit`). Unit-Beleg: `RouteLadderTest.aWideBasi
 `digOutIsRefusedWhenTheTunnelWouldBeTooLong`, `neverStepsDiagonallyUp`.
 
 Offen bleibt:
-- **AC3 Live-Mauer-Test:** `detour` live gegen eine 1-Block-Mauer belegen (Unit-Beleg steht seit 2026-12-15,
-  s. AC3; bisher nur im Gelände beobachtet).
+- ~~**AC3 Live-Mauer-Test:**~~ erledigt 2026-12-15 12:11 (Live-Beleg s. AC3 oben).
 - **AC4:** LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg` mit `guide_search`/`scan_blocks` (Stufe 4)
   — die Wissensstufe ist noch nicht in `MoveToTask` verdrahtet.
 - **Spawn-Plattform:** `aibrain spawn` setzt den Bot auf eine schwebende 1-Block-Plattform bei
