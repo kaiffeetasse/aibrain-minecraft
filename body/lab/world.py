@@ -1,6 +1,6 @@
 """Testwelt: startet Server und Client aus build/lab.json und beendet beide immer wieder.
 
-Flache Wegwerfwelt auf 127.0.0.1. Serverbefehle sind hier erlaubt, im echten Lauf nie.
+Wegwerfwelt auf 127.0.0.1: flach fuers Labor (Serverbefehle erlaubt), normal fuer echte Laeufe (nur lesen).
 """
 from __future__ import annotations
 
@@ -25,10 +25,10 @@ rcon.port={rcon}
 rcon.password={password}
 online-mode=false
 enforce-secure-profile=false
-level-type=minecraft\\:flat
-generate-structures=false
+level-type=minecraft\\:{world}
+generate-structures={structures}
 spawn-protection=0
-view-distance=6
+view-distance={view}
 simulation-distance=6
 difficulty=easy
 """
@@ -78,6 +78,9 @@ class Rcon:
 
 
 class Lab:
+    def __init__(self, flat: bool = True) -> None:
+        self.flat = flat
+
     def __enter__(self) -> Lab:
         self.started: list[subprocess.Popen] = []
         commands = json.loads((BODY / "build/lab.json").read_text())
@@ -92,15 +95,18 @@ class Lab:
         (self.client / "altoclef").mkdir(parents=True, exist_ok=True)
         password = secrets.token_hex(12)
         (self.server / "eula.txt").write_text("eula=true\n")
-        (self.server / "server.properties").write_text(PROPERTIES.format(port=PORT, rcon=RCON_PORT, password=password))
+        (self.server / "server.properties").write_text(PROPERTIES.format(
+            port=PORT, rcon=RCON_PORT, password=password, world="flat" if self.flat else "normal",
+            structures=str(not self.flat).lower(), view=6 if self.flat else 10))
         (self.client / "options.txt").write_text(OPTIONS)
         (self.client / "altoclef/command.txt").write_text("@idle")
         try:
             self._start(commands["server"], self.server_log)
-            self.wait(lambda: "RCON running" in self.server_log.read_text(errors="replace"), 180, "Server startet nicht")
+            self.wait(lambda: "RCON running" in self.server_log.read_text(errors="replace"), 300, "Server startet nicht")
             self.rcon = Rcon(RCON_PORT, password)
-            self.rc("gamerule doMobSpawning false", "gamerule doDaylightCycle false", "gamerule keepInventory true",
-                    "setworldspawn 0 -60 0")
+            if self.flat:
+                self.rc("gamerule doMobSpawning false", "gamerule doDaylightCycle false",
+                        "gamerule keepInventory true", "setworldspawn 0 -60 0")
             self._start(commands["client"], self.client_log)
             self.wait(lambda: "[lab] Befehl @idle" in self.client_log.read_text(errors="replace"), 300,
                       "Client kommt nicht ins Spiel")

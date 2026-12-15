@@ -38,6 +38,7 @@ loom {
         labServer {
             server()
             runDir 'run/server'
+            vmArgs '-Xmx2G'
         }
         labClient {
             client()
