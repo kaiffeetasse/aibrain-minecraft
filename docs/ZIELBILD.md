@@ -1,5 +1,7 @@
 # ZIELBILD — Jede Aufgabe, einmal geplant, deterministisch ausgeführt
 
+Aufgaben + Reihenfolge: **[ROADMAP.md](ROADMAP.md)**.
+
 Das absolute Ziel: **Jeder erdenkliche Task** kann als Aufgabe gegeben werden.
 Er wird **einmal am Anfang** (LLM) in Subtasks zerlegt — auf Tool-Call-Ebene,
 optional mit Entscheidungsknoten (System-One-/Decision-Modelle) für Verzweigungen

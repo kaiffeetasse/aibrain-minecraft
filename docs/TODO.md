@@ -1,5 +1,8 @@
 # TODO und Ideen
 
+> **Aktuelle, priorisierte Aufgabenliste: [ROADMAP.md](ROADMAP.md)** (Stand 15.12.).
+> Dieses Dokument ist Historie (PO-Plan 08.12.).
+
 > **Aktueller PO-Plan (vom CEO genehmigt am 2026-12-08, 15:57).** Reihenfolge nach
 > Wirkung, nicht nach Liste:
 > 0. **BOT-12 (P0, CEO 2026-12-08)** — Beharrlichkeit: „no path“ ist kein Ergebnis. Budget-Retry,
