@@ -128,9 +128,13 @@ class PathfinderTest {
 	}
 
 	@Test
-	void unbreakableBlocks() {
+	void unbreakableBlocksEndShortInsteadOfNoPath() {
+		// F-183: unueberwindbare Wand -> ehrlicher Teilweg bis vor die Wand statt null.
 		FakeTerrain terrain = new FakeTerrain(2).wall(5, 3, -1.0);
-		assertNull(Pathfinder.find(terrain, START, new BlockPos(10, 1, 0), 256));
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, new BlockPos(10, 1, 0), 256);
+		assertNotNull(path, "Teilweg bis an die Wand");
+		assertTrue(path.stream().allMatch(step -> step.feet().getX() <= 4));
+		assertEquals(new BlockPos(4, 1, 0), path.get(path.size() - 1).feet());
 	}
 
 	/**
@@ -207,6 +211,23 @@ class PathfinderTest {
 			String edge = i + ": " + from.toShortString() + " -> " + to.toShortString();
 			int dx = Math.abs(to.getX() - from.getX());
 			int dz = Math.abs(to.getZ() - from.getZ());
+			if (dx + dz != 1 && dx == 0 && dz == 0 && to.getY() < from.getY() && to.getY() >= from.getY() - 4) {
+				// F-183: senkrechter Abstieg (Schacht graben/fallen) — Boden/Zwischenzellen pruefen.
+				boolean shaftOk = true;
+				for (BlockPos block : step.dig()) {
+					dug.add(block);
+				}
+				for (int y = from.getY(); y > to.getY(); y--) {
+					BlockPos cell = new BlockPos(to.getX(), y, to.getZ());
+					if (!free.test(cell)) {
+						shaftOk = false;
+					}
+				}
+				if (!shaftOk || !free.test(to.above()) || !floor.test(to.below())) {
+					problems.add(edge + ": dig-shaft not executable");
+				}
+				continue;
+			}
 			if (dx + dz != 1) {
 				problems.add(edge + ": not a single horizontal move");
 				continue;
@@ -282,7 +303,9 @@ class PathfinderTest {
 		}
 		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, new BlockPos(10, 1, 0), 256);
 
-		assertNull(path, "a step up needs head room above the start block");
+		// F-183: statt null ein Teilweg bis vor die niedrige Decke (ehrlich "stopped short").
+		assertNotNull(path);
+		assertTrue(path.stream().allMatch(step -> step.feet().getX() <= 4), "bleibt vor der Stufe");
 	}
 
 	@Test
@@ -356,4 +379,140 @@ class PathfinderTest {
 		assertFalse(Terrain.waterCrossable(true, false, false, true, false), "kein Ausstieg = verboten");
 		assertFalse(Terrain.waterCrossable(false, false, false, true, true), "keine Wasserzelle");
 	}
+
+	// ---- F-183: Baritone-artige Erweiterungen (Ziel-Toleranz, Graben, Bruecke) ----
+
+	/** Sumpf-Fall: Ziel ist Luft ueber Wasser — der Planer endet am naechsten Ufer. */
+	@Test
+	void goalAboveWaterFindsNearbyShore() {
+		FakeTerrain terrain = new FakeTerrain(4);
+		for (int x = 8; x <= 12; x++) {
+			for (int z = -4; z <= 4; z++) {
+				terrain.water(x, 0, z); // Wasser statt Boden: Zelle ist Ueber-Wasser-Luft
+			}
+		}
+		BlockPos goal = new BlockPos(10, 1, 0);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, goal, 256);
+
+		assertNotNull(path, "kein 'no path' fuer ein Ziel ueber Wasser");
+		BlockPos end = path.get(path.size() - 1).feet();
+		assertTrue(end.distManhattan(goal) <= 4, "endet am Ufer, war " + end);
+	}
+
+	/** Auch ein Ziel mitten im See liefert einen ehrlichen Teilweg statt null. */
+	@Test
+	void goalInWideWaterReturnsPartialPath() {
+		FakeTerrain terrain = new FakeTerrain(4);
+		for (int x = 4; x <= 40; x++) {
+			for (int z = -4; z <= 4; z++) {
+				terrain.water(x, 0, z);
+			}
+		}
+		BlockPos goal = new BlockPos(25, 1, 0);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, goal, 256);
+
+		assertNotNull(path, "Teilweg bis ans Ufer statt 'no path'");
+		BlockPos end = path.get(path.size() - 1).feet();
+		assertTrue(end.distManhattan(goal) <= 4, "endet nah am Ziel (Schwimmzelle/Teilweg), war " + end);
+	}
+
+	/** Steinwelt: Luft nur wo eingetragen, alles andere ist grabbarer Stein. */
+	private static final class DigTerrain implements Terrain {
+		private final java.util.Set<BlockPos> air = new java.util.HashSet<>();
+
+		DigTerrain air(int x1, int x2, int y1, int y2, int z) {
+			for (int x = x1; x <= x2; x++) {
+				for (int y = y1; y <= y2; y++) {
+					air.add(new BlockPos(x, y, z));
+				}
+			}
+			return this;
+		}
+
+		@Override
+		public boolean passable(BlockPos p) {
+			return air.contains(p);
+		}
+
+		@Override
+		public boolean supported(BlockPos p) {
+			return !air.contains(p);
+		}
+
+		@Override
+		public double breakCost(BlockPos p) {
+			return air.contains(p) ? 0.0 : 5.0;
+		}
+	}
+
+	/** Zwei Raeume uebereinander: der Weg nach unten geht nur durch den Boden. */
+	@Test
+	void digsDownIntoLowerRoom() {
+		DigTerrain terrain = new DigTerrain().air(0, 3, 1, 2, 0).air(0, 3, -2, -1, 0);
+		BlockPos goal = new BlockPos(2, -2, 0);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, goal, 256);
+
+		assertNotNull(path, "senkrechter Abstieg muss grabbar sein");
+		assertEquals(goal, path.get(path.size() - 1).feet());
+		assertTrue(digSteps(path) >= 1, "mindestens eine Decke aufgraben");
+		assertTrue(path.stream().anyMatch(step -> step.dig().contains(new BlockPos(0, 0, 0)) || step.dig().contains(new BlockPos(1, 0, 0))
+			|| step.dig().contains(new BlockPos(2, 0, 0)) || step.dig().contains(new BlockPos(3, 0, 0))), "Boden y=0 gehoert zum Abstieg");
+	}
+
+	/** Zwei Etagen, dazwischen eine Wand: der Weg nach oben wird als Treppe gegraben. */
+	@Test
+	void digsStaircaseUp() {
+		DigTerrain terrain = new DigTerrain().air(0, 2, 1, 2, 0).air(3, 6, 3, 4, 0);
+		BlockPos goal = new BlockPos(5, 3, 0);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, START, goal, 256);
+
+		assertNotNull(path, "Treppe nach oben muss grabbar sein");
+		assertEquals(goal, path.get(path.size() - 1).feet());
+		assertTrue(digSteps(path) >= 1);
+		assertTrue(path.stream().anyMatch(step -> step.feet().equals(new BlockPos(3, 2, 0))), "Absatz auf der Wand");
+	}
+
+	/** Luecke ohne Boden: mit Baubloecken im Inventar plant der A* eine Bruecke. */
+	private static final class GapTerrain implements Terrain {
+		@Override
+		public boolean passable(BlockPos p) {
+			return p.getY() >= 1;
+		}
+
+		@Override
+		public boolean supported(BlockPos p) {
+			return p.getY() == 0 && (p.getX() <= 1 || p.getX() >= 9) && Math.abs(p.getZ()) <= 2;
+		}
+
+		@Override
+		public double breakCost(BlockPos p) {
+			return -1.0;
+		}
+
+		@Override
+		public boolean canPlace() {
+			return true;
+		}
+
+		@Override
+		public boolean replaceable(BlockPos p) {
+			return p.getY() == 0 && p.getX() >= 2 && p.getX() <= 8 && Math.abs(p.getZ()) <= 2;
+		}
+	}
+
+	@Test
+	void bridgesOverGapWithBlocks() {
+		GapTerrain terrain = new GapTerrain();
+		BlockPos start = new BlockPos(1, 1, 0);
+		BlockPos goal = new BlockPos(9, 1, 0);
+		List<Pathfinder.Step> path = Pathfinder.find(terrain, start, goal, 256);
+
+		assertNotNull(path, "Bruecke statt 'no path'");
+		assertEquals(goal, path.get(path.size() - 1).feet());
+		long placeSteps = path.stream().filter(Pathfinder.Step::needsPlace).count();
+		assertEquals(7, placeSteps, "sieben Stuetzbloecke fuer x=2..8");
+		assertTrue(path.stream().filter(Pathfinder.Step::needsPlace).allMatch(step -> step.place().equals(List.of(step.feet().below()))));
+		assertEquals(0, digSteps(path));
+	}
+
 }

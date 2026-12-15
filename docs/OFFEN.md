@@ -4068,3 +4068,20 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Hinweis: F-178/179 lagen auf Branch `mc-26.4-fix` (vom Morgenbericht), nicht auf main.
 
 - [x] **F-180** (P2, 15.12. 12:01, erledigt 15.12. 12:02) **`scripts/sync_repo.sh` rot nach dem Pull: `ruff check --select F` meldete F401 (`urllib.request` ungenutzt) in `scripts/decision_bench.py:22` — jeder Kern-Lauf brach in Schritt 0b ab, obwohl die 380 Unit-Tests grün waren.** Fix: Import entfernt; `bash scripts/sync_repo.sh --branch main` danach Exit 0 (`HEAD b694e7f -> b694e7f`, Stash-Pop sauber). Lehre: zuerst den ruff-Block im Sync-Log lesen, nicht die Testzeile (s. LEARNINGS 2026-12-07).
+
+- [x] **F-183** (P1, 15.12. 14:24, erledigt 15.12. 14:30) **„no path to BlockPos{x=689, y=63, z=-508}" — der
+      A*-Pfadfinder des Connectors fand keinen Weg über eine Sumpf-Fläche, obwohl ein begehbarer Standplatz
+      wenige Blöcke daneben lag; außerdem konnte er weder graben noch bauen noch wirklich nach oben/unten
+      steigen.** Ursache: (1) ein Ziel, das selbst nicht begehbar ist (Luft über Wasser), wurde nur bis
+      Manhattan-Abstand 1 akzeptiert; (2) kein senkrechter Abstieg, keine Grab-Treppe nach oben; (3) keine
+      Brücken (Baublöcke); (4) 12k Knoten-Budget zu klein für Sumpf-Umwege; (5) bei nicht erreichbarem Ziel
+      kam `null` statt eines Teilwegs. Fix (`connector/mod/.../{Pathfinder,Terrain,ConnectorClient}.java`):
+      Ziel-Toleranz (Chebyshev 2) + `nearestWalkable` Radius 6 mit Höhenreihenfolge 0/±1/±2, senkrechter
+      Schacht-Abstieg (grabbarer Boden, bis 4 Ebenen), Grab-Treppe nach oben (Wand + Decke über dem Kopf),
+      Brücken-Planung (`Step.place`, `Terrain.canPlace/replaceable`, Baublock-Auswahl aus dem Inventar) und
+      Ausführung im Tick (`bridgeStep`: 2 Ticks schleichen, `supportHit`, Klick, Confirm, Block schützen),
+      40k Knoten, Partialweg statt `null` als letzter Ausweg. Tests: `PathfinderTest` 24/24 grün
+      (`./gradlew -p connector/mod test --offline`; neue Fälle: Ziel über Wasser, weiter See, Schacht
+      abwärts, Treppe aufwärts, Brücke). **Live-Beweis:** Client neu gebaut/gestartet, `/goto?x=689&y=63&z=-508`
+      → 86-Knoten-Pfad, `setze Bruecke bei 725,62,-516`, Blockprobe `/block?x=725&y=62&z=-516` = `minecraft:dirt`,
+      Ende `arrived at BlockPos{x=687, y=63, z=-512}` (Ufer), Bot `onGround:true`, hp 20.

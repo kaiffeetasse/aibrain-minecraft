@@ -101,6 +101,9 @@ public final class ConnectorClient implements ClientModInitializer {
 	/** Block the path follower is breaking right now, and for how many ticks. */
 	private static BlockPos digTarget;
 	private static int digTicks;
+	/** F-183: Brueckenbau — Stuetzblock, auf den gerade gewartet wird, und Tickzaehler. */
+	private static BlockPos bridgeTarget;
+	private static int bridgeTicks;
 	private static final DigGuard digGuard = new DigGuard();
 	private static BlockPos mineTarget;
 	private static BlockPos placeTarget;
@@ -602,6 +605,11 @@ public final class ConnectorClient implements ClientModInitializer {
 				Map<String, String> query = query(exchange);
 				Minecraft client = Minecraft.getInstance();
 				client.execute(() -> {
+					if (client.player != null && client.player.isInWater()) {
+						// Erst ans Ufer (Wasser-Rettung), danach gilt wieder /move.
+						lastDetail = "move verworfen: im Wasser";
+						return;
+					}
 					walkTarget = new Vec3(num(query, "x"), num(query, "y"), num(query, "z"));
 					goal = null;
 					path = null;
@@ -617,6 +625,13 @@ public final class ConnectorClient implements ClientModInitializer {
 				lastDetail = "goto " + coords(target);
 				trace("goto", coords(target));
 				client.execute(() -> {
+					if (client.player != null && client.player.isInWater()) {
+						// Deterministisch: Wasser hat Vorrang. Der Tick setzt walkTarget auf den
+						// naechsten trockenen Standplatz; ein /goto wuerde das sofort loeschen
+						// und der Bot bleibt im Sumpf stehen (Anfaengerfehler).
+						lastDetail = "goto verworfen: im Wasser (erst ans Ufer)";
+						return;
+					}
 					goal = target;
 					path = null;
 					walkTarget = null;
@@ -2659,6 +2674,8 @@ public final class ConnectorClient implements ClientModInitializer {
 					placeTarget = pendingPlace;
 					pendingPlace = null;
 				}
+			} else if (bridgeStep(client, player, path.get(pathIndex))) {
+				// F-183: setzt einen Stuetzblock (Bruecke), danach wird weitergegangen.
 			} else if (digStep(client, player, path.get(pathIndex))) {
 				// Breaking the way open; steering resumes on a fresh path.
 			} else {
@@ -2720,7 +2737,7 @@ public final class ConnectorClient implements ClientModInitializer {
 			}
 			if (goal == null && path == null && walkTarget == null) {
 				BlockPos dry = Pathfinder.nearestDry(Terrain.of(client.level, player),
-					player.blockPosition(), 5);
+					player.blockPosition(), 8);
 				if (dry != null) {
 					// Geradeaus-Steuerung statt A*: aus dem Wasser heraus findet der
 					// Planer keinen Pfad (Startzelle nicht begehbar), aber ein Schritt
@@ -2739,7 +2756,8 @@ public final class ConnectorClient implements ClientModInitializer {
 		Vec3 position = player.position();
 		double movedX = position.x - lastPosition.x;
 		double movedZ = position.z - lastPosition.z;
-		if (digTarget == null && movedX * movedX + movedZ * movedZ < STUCK_DISTANCE * STUCK_DISTANCE
+		boolean bridging = path != null && pathIndex < path.size() && path.get(pathIndex).needsPlace();
+		if (digTarget == null && !bridging && movedX * movedX + movedZ * movedZ < STUCK_DISTANCE * STUCK_DISTANCE
 			&& (path != null || walkTarget != null)) {
 			stuckTicks++;
 			if (stuckTicks > STUCK_TICKS) {
@@ -2809,6 +2827,104 @@ public final class ConnectorClient implements ClientModInitializer {
 	 * aim, keep destroying. Returns false once the step is clear and can be walked into.
 	 * A finished dig drops the path so the next tick plans again from the opened terrain.
 	 */
+	/**
+	 * F-183: Bruecke ueber Wasser oder Abgrund — setzt den im Pfad geplanten
+	 * Stuetzblock unter die naechste Zelle. Wie bei /place: zwei Ticks schleichen,
+	 * dann mit einem echten Auflageblock-Klick (supportHit) setzen und CONFIRM_TICKS
+	 * spaeter pruefen, ob der Block noch steht. Erst danach geht der Pfad weiter.
+	 */
+	private static int bridgeStage; // 0 = schleichen, 1 = Klick, 2 = warten/pruefen
+	private static int bridgeStageTicks;
+
+	private static boolean bridgeStep(Minecraft client, LocalPlayer player, Pathfinder.Step step) {
+		if (!step.needsPlace() || client.level == null) return false;
+		BlockPos target = null;
+		for (BlockPos candidate : step.place()) {
+			if (client.level.getBlockState(candidate).getCollisionShape(client.level, candidate).isEmpty()) {
+				target = candidate;
+				break;
+			}
+		}
+		if (target == null) {
+			if (bridgeTarget != null) {
+				Terrain.protect(bridgeTarget);
+			}
+			keyShift.setDown(false);
+			bridgeTarget = null;
+			bridgeTicks = 0;
+			bridgeStage = 0;
+			bridgeStageTicks = 0;
+			return false;
+		}
+		if (!target.equals(bridgeTarget)) {
+			bridgeTarget = target;
+			bridgeTicks = 0;
+			bridgeStage = 0;
+			bridgeStageTicks = 0;
+		}
+		releaseKeys(client);
+		String item = Terrain.bridgeItem(player);
+		if (item == null) {
+			keyShift.setDown(false);
+			giveUpPath(client, "keine Baubloecke fuer Bruecke bei " + coords(target));
+			return true;
+		}
+		if (!"selected".equals(selectHotbar(client, item))) {
+			moveToHotbar(item, -1);
+			bridgeTicks++;
+			lastDetail = "hole " + item + " fuer Bruecke";
+			if (bridgeTicks > 60) {
+				giveUpPath(client, "Baublock nicht in der Hotbar");
+			}
+			return true;
+		}
+		bridgeTicks++;
+		if (bridgeTicks > 160) {
+			keyShift.setDown(false);
+			giveUpPath(client, "Bruecke bei " + coords(target) + " nicht gesetzt");
+			return true;
+		}
+		if (bridgeStage == 0) {
+			keyShift.setDown(true);
+			lastDetail = "setze Bruecke bei " + coords(target);
+			if (++bridgeStageTicks >= SNEAK_TICKS) {
+				bridgeStage = 1;
+				bridgeStageTicks = 0;
+			}
+			return true;
+		}
+		if (bridgeStage == 1) {
+			keyShift.setDown(false);
+			BlockHitResult hit = supportHit(client.level, target, Vec3.atCenterOf(target));
+			if (hit == null) {
+				giveUpPath(client, "kein Auflageblock fuer Bruecke bei " + coords(target));
+				return true;
+			}
+			lookAt(player, Vec3.atCenterOf(target));
+			client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+			lastDetail = "setze Bruecke bei " + coords(target);
+			bridgeStage = 2;
+			bridgeStageTicks = 0;
+			return true;
+		}
+		// Stage 2: nach CONFIRM_TICKS pruefen, ob der Server den Block behaelt.
+		if (++bridgeStageTicks >= CONFIRM_TICKS) {
+			if (!client.level.getBlockState(target).getCollisionShape(client.level, target).isEmpty()) {
+				Terrain.protect(target);
+				lastDetail = "Bruecke gesetzt bei " + coords(target);
+				bridgeTarget = null;
+				bridgeTicks = 0;
+				bridgeStage = 0;
+				bridgeStageTicks = 0;
+				return false;
+			}
+			bridgeStage = 0;
+			bridgeStageTicks = 0;
+			bridgeTicks += 10; // neuer Versuch erst nach kurzer Pause
+		}
+		return true;
+	}
+
 	private static boolean digStep(Minecraft client, LocalPlayer player, Pathfinder.Step step) {
 		Terrain terrain = Terrain.of(client.level, player);
 		BlockPos block = null;
@@ -2887,6 +3003,10 @@ public final class ConnectorClient implements ClientModInitializer {
 		lastDetail = detail;
 		goal = null;
 		path = null;
+		bridgeTarget = null;
+		bridgeTicks = 0;
+		bridgeStage = 0;
+		bridgeStageTicks = 0;
 		digGuard.reset();
 	}
 
@@ -2900,6 +3020,10 @@ public final class ConnectorClient implements ClientModInitializer {
 		resetMineAndPlace();
 		goal = null;
 		path = null;
+		bridgeTarget = null;
+		bridgeTicks = 0;
+		bridgeStage = 0;
+		bridgeStageTicks = 0;
 		digGuard.reset();
 	}
 
@@ -3039,7 +3163,7 @@ public final class ConnectorClient implements ClientModInitializer {
 		Vec3 delta = walkTarget.subtract(player.position());
 		double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
 		double vertical = Math.abs(delta.y);
-		if (horizontal < 1.2 && vertical > 1.2) {
+		if (horizontal < 1.2 && vertical > 0.5 && !player.isInWater()) {
 			// F-135: /move lief geradeaus und meldete "arrived", sobald nur die
 			// Horizontale stimmte — live stand der Bot 4 Bloecke ueber der
 			// Standzelle im Schacht (14:41) und der Schacht kam nicht weiter.
@@ -3051,7 +3175,10 @@ public final class ConnectorClient implements ClientModInitializer {
 			goal = asGoal;
 			path = null;
 			lastDetail = "move: Ziel auf anderer Hoehe (" + coords(asGoal) + ") — Pfad statt gerade";
-		} else if (horizontal < 1.2) {
+		} else if (horizontal < 1.2 && player.onGround() && vertical <= 0.5) {
+			// "Angekommen" heisst: auf dem Boden und auf der Zielhoehe. Vorher galt
+			// auch ein Schwimmer im Wasser 0.9 hoeher schon als angekommen (Sumpf-
+			// Oszillation: arrived -> Sprung ins Wasser -> raus zu -> arrived ...).
 			releaseKeys(client);
 			lastDetail = "arrived at " + walkTarget;
 			walkTarget = null;

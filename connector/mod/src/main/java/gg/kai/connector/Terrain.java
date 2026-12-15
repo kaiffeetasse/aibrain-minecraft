@@ -95,6 +95,16 @@ interface Terrain {
 	/** A player standing on top of this position does not fall. */
 	boolean supported(BlockPos p);
 
+	/** F-183: darf der Planer eine Stuetz-Zelle setzen (Bruecke)? */
+	default boolean canPlace() {
+		return false;
+	}
+
+	/** F-183: Zelle ist ersetzbar (Luft, Wasser, Pflanzen) — Kandidat fuer eine Bruecke. */
+	default boolean replaceable(BlockPos p) {
+		return false;
+	}
+
 	/**
 	 * Cost of breaking the block at {@code p}; negative means it must not be broken.
 	 * Only consulted for positions that are not {@link #passable passable}.
@@ -188,6 +198,20 @@ interface Terrain {
 		}
 
 		@Override
+		public boolean canPlace() {
+			return player != null && bridgeItem(player) != null;
+		}
+
+		@Override
+		public boolean replaceable(BlockPos p) {
+			if (isProtected(p)) return false;
+			BlockState state = level.getBlockState(p);
+			// Lava ist kein Brueckenboden: darueber wird nicht gebaut.
+			if (state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) return false;
+			return state.getCollisionShape(level, p).isEmpty();
+		}
+
+		@Override
 		public double breakCost(BlockPos p) {
 			if (passable(p)) {
 				return 0.0;
@@ -204,6 +228,10 @@ interface Terrain {
 				return -1.0;
 			}
 			return DIG_COST;
+		}
+
+		private static String bridgeItem(LocalPlayer player) {
+			return Terrain.bridgeItem(player);
 		}
 
 		private static boolean hazard(Block block) {
@@ -235,4 +263,31 @@ interface Terrain {
 				|| block == Blocks.WALL_TORCH;
 		}
 	}
+
+	/** F-183: Welcher Baublock aus dem Inventar taugt fuer eine Bruecke? */
+	static String bridgeItem(LocalPlayer player) {
+		if (player == null) return null;
+		String[] prefs = {"minecraft:dirt", "minecraft:cobblestone", "minecraft:stone",
+			"minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:sand",
+			"minecraft:gravel", "minecraft:andesite", "minecraft:diorite", "minecraft:granite",
+			"minecraft:tuff", "minecraft:mud", "minecraft:netherrack"};
+		var inv = player.getInventory();
+		for (String wanted : prefs) {
+			for (int slot = 0; slot < 36; slot++) {
+				var stack = inv.getItem(slot);
+				if (!stack.isEmpty()
+					&& net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(wanted)) {
+					return wanted;
+				}
+			}
+		}
+		for (int slot = 0; slot < 36; slot++) {
+			var stack = inv.getItem(slot);
+			if (stack.isEmpty()) continue;
+			String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+			if (id.endsWith("_planks")) return id;
+		}
+		return null;
+	}
+
 }

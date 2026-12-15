@@ -30,15 +30,34 @@ import net.minecraft.world.level.Level;
  * dug free (both blocks are at most one above the feet) before the fall.</p>
  */
 final class Pathfinder {
-	private static final int MAX_NODES = 12000;
+	// F-183: 12k Knoten reichten im Sumpf/Urwald nicht (viele Wasser- und Dig-Kanten);
+	// 40k bleiben im Millisekundenbereich und finden auch lange Umwege.
+	private static final int MAX_NODES = 40000;
+	/** Zusatzkosten für eine Bruecken-Zelle (Block setzen). */
+	private static final double PLACE_COST = 2.0;
+	/** Toleranz, wenn das Ziel selbst nicht begehbar ist (Luft ueber Wasser, Block im Boden). */
+	private static final int GOAL_TOLERANCE = 2;
 	// F-038: the tunnel approach at 701/-435 is a clear 1-wide shaft (air y57..y62,
 	// solid floor at y56) — the "staircase" cells have no support blocks, so the way
 	// down is a 4-block fall. Three was too shallow and left the tunnel unreachable.
 	private static final int MAX_DROP = 4;
 	private static final List<BlockPos> NO_DIG = List.of();
+	/** Hoehen-Reihenfolge der Standplatzsuche: gleiche Ebene zuerst, dann oben/unten. */
+	private static final int[] NEAR_DY = {0, 1, -1, 2, -2};
 
-	/** One path node: where the feet go, and which blocks to break first (head, then feet). */
-	record Step(BlockPos feet, List<BlockPos> dig) {
+	/**
+	 * One path node: where the feet go, which blocks to break first (head, then
+	 * feet) and which support blocks to place before entering (bridge over water
+	 * or a gap). Both lists are empty for a normal walking step.
+	 */
+	record Step(BlockPos feet, List<BlockPos> dig, List<BlockPos> place) {
+		Step(BlockPos feet, List<BlockPos> dig) {
+			this(feet, dig, NO_DIG);
+		}
+
+		boolean needsPlace() {
+			return !place.isEmpty();
+		}
 	}
 
 	private Pathfinder() {
@@ -66,7 +85,9 @@ final class Pathfinder {
 		BlockPos requested = goal;
 		boolean goalInBlock = !walkable(terrain, goal);
 		if (goalInBlock) {
-			BlockPos nearby = nearestWalkable(terrain, goal, 4);
+			// F-183: Ziel ueber Wasser/unter der Oberflaeche — einen begehbaren Platz
+			// im weiteren Umfeld suchen und notfalls in Toleranz-Naehe ankommen.
+			BlockPos nearby = nearestWalkable(terrain, goal, 6);
 			if (nearby != null) {
 				goal = nearby;
 			}
@@ -84,6 +105,8 @@ final class Pathfinder {
 		cost.put(start, 0.0);
 		open.add(new Node(start, start.distManhattan(goal)));
 		BlockPos fallback = null;
+		BlockPos closest = start;
+		int closestDistance = start.distManhattan(requested);
 		int expanded = 0;
 
 		while (!open.isEmpty() && expanded++ < MAX_NODES) {
@@ -91,11 +114,20 @@ final class Pathfinder {
 			if (closed.contains(current.pos)) {
 				continue;
 			}
-			if (current.pos.equals(goal) || (goalInBlock && current.pos.distManhattan(requested) <= 1)) {
+			boolean goalAccept = current.pos.equals(goal)
+				|| (goalInBlock && (goal.equals(requested)
+					? withinGoal(current.pos, requested)
+					: current.pos.distManhattan(requested) <= 1));
+			if (goalAccept) {
 				return rebuild(reachedBy, cameFrom, current.pos);
 			}
 			if (fallback == null && current.pos.distManhattan(goal) <= 1) {
 				fallback = current.pos;
+			}
+			int goalDistance = current.pos.distManhattan(requested);
+			if (goalDistance < closestDistance) {
+				closestDistance = goalDistance;
+				closest = current.pos;
 			}
 			closed.add(current.pos);
 
@@ -104,7 +136,7 @@ final class Pathfinder {
 					continue;
 				}
 				double nextCost = cost.get(current.pos) + terrain.enterCost(next.feet())
-					+ digCost(terrain, next.dig());
+					+ digCost(terrain, next.dig()) + (next.needsPlace() ? PLACE_COST : 0.0);
 				if (nextCost >= cost.getOrDefault(next.feet(), Double.MAX_VALUE)) {
 					continue;
 				}
@@ -115,7 +147,21 @@ final class Pathfinder {
 			}
 		}
 		// Goal itself unreachable (or search budget spent): settle for a node next to it.
-		return fallback == null ? null : rebuild(reachedBy, cameFrom, fallback);
+		if (fallback != null) {
+			return rebuild(reachedBy, cameFrom, fallback);
+		}
+		// F-183: lieber ein Teilweg, der wirklich naeher heranfuehrt, als "no path".
+		if (closestDistance < start.distManhattan(requested)) {
+			return rebuild(reachedBy, cameFrom, closest);
+		}
+		return null;
+	}
+
+	/** Naehe zum urspruenglichen Ziel, wenn das Ziel selbst nicht begehbar ist. */
+	private static boolean withinGoal(BlockPos pos, BlockPos requested) {
+		return Math.abs(pos.getX() - requested.getX()) <= GOAL_TOLERANCE
+			&& Math.abs(pos.getZ() - requested.getZ()) <= GOAL_TOLERANCE
+			&& Math.abs(pos.getY() - requested.getY()) <= GOAL_TOLERANCE;
 	}
 
 	private static double digCost(Terrain terrain, List<BlockPos> dig) {
@@ -140,6 +186,21 @@ final class Pathfinder {
 
 	private static List<Step> neighbours(Terrain terrain, BlockPos pos) {
 		List<Step> result = new ArrayList<>(8);
+		// F-183: senkrecht hinab — Boden aufgraben, bis ein Standplatz mit tragendem
+		// Boden erreicht ist (bis MAX_DROP Ebenen). Einmal je Knoten, nicht je Richtung.
+		List<BlockPos> shaftDig = new ArrayList<>(2);
+		for (int depth = 1; depth <= MAX_DROP; depth++) {
+			BlockPos cell = pos.below(depth);
+			if (!terrain.passable(cell)) {
+				if (terrain.breakCost(cell) < 0) break;
+				shaftDig.add(cell);
+			}
+			BlockPos floor = cell.below();
+			if (terrain.supported(floor) && !shaftDig.contains(floor)) {
+				result.add(new Step(cell, shaftDig.isEmpty() ? NO_DIG : List.copyOf(shaftDig)));
+				break;
+			}
+		}
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			BlockPos side = pos.relative(direction);
 			if (walkable(terrain, side)) {
@@ -163,6 +224,26 @@ final class Pathfinder {
 					result.add(new Step(up, List.of(headroom)));
 					continue;
 				}
+			}
+			// F-183: Treppe nach oben graben — die Wandzelle voraus auf Kopf- und
+			// Fusshoehe abbauen (und die Decke ueber dem Kopf fuer den Sprung) und
+			// oben auf dem Absatz stehen (Baritone "mine up").
+			BlockPos headroom = pos.above(2);
+			if (terrain.supported(side) && (terrain.passable(headroom) || terrain.breakCost(headroom) >= 0)) {
+				List<BlockPos> carve = clearance(terrain, up);
+				if (carve != null && !carve.isEmpty()) {
+					List<BlockPos> stairDig = new ArrayList<>(carve);
+					if (!terrain.passable(headroom)) {
+						stairDig.add(0, headroom);
+					}
+					result.add(new Step(up, List.copyOf(stairDig)));
+				}
+			}
+			// F-183: Bruecke — Zelle voraus ist frei, aber ohne Boden (Wasser/Abgrund):
+			// Stuetzblock darunter setzen ("bridge"), wenn der Bot Baubloecke hat.
+			if (terrain.passable(side) && terrain.passable(side.above()) && !terrain.supported(side.below())
+				&& terrain.replaceable(side.below()) && terrain.canPlace()) {
+				result.add(new Step(side, NO_DIG, List.of(side.below())));
 			}
 			// Drop: the body first moves into the side column at the current height (feet and
 			// head there must be free, or dug free from here), then falls onto a walkable node.
@@ -235,7 +316,7 @@ final class Pathfinder {
 					if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
 						continue;
 					}
-					for (int dy = 1; dy >= -2; dy--) {
+					for (int dy : NEAR_DY) {
 						BlockPos candidate = center.offset(dx, dy, dz);
 						if (walkable(terrain, candidate)) {
 							return candidate;
