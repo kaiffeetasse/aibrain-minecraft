@@ -1,12 +1,15 @@
 # Übergabe — AIBrain (Minecraft 26.3)
 
-> **Stand:** 2026-12-10, 20:05 · letzter Commit siehe `git log -1`
+> **Stand:** 2026-12-15, 10:04 · letzter Commit siehe `git log -1`
 > **BOT-12 (P0) in Arbeit:** `Navigator.ladder` + `MoveToTask` eskalieren direkter Plan → Budget-Retry
 > → Etappen → **Befreiungsstufe `digout`** → Umweg und enden mit `blocked:true` + Beleg statt „no path".
 > Die Walk-Stufen dürfen nur 120 000 der 240 000 Leiter-Knoten verbrauchen (`Navigator.walkLimit`),
 > damit das Graben immer ein volles Retry-Budget behält. Live auf `t264` (26.4, RCON 25577) belegt:
 > 118×118-Becken mit 6 Blöcken Rand, Bot bei 557,89,500 → `2 to dig`, `arrived:true` bei 620,90,500,
-> beide Randblöcke per RCON als `air` geprüft. Offen: AC3 (Mauer-Test), AC4 (10 Fichten mit
+> beide Randblöcke per RCON als `air` geprüft. **AC3 Unit-Beleg 2026-12-15:**
+> `RouteLadderTest.detourStepsAsideWhenAWallSealsEveryOtherStage` grün (versiegelte 1-Block-Mauer →
+> `detour`-Bein `0,1,12`, `rest=[goal]`, 0 Grabungen; `./gradlew build` + `check.sh --quick` grün).
+> Offen: AC3 live (Mauer-Test auf `t264`), AC4 (10 Fichten mit
 > `guide_search`), und die schwebende Spawn-Plattform (Bot kann dort gar nicht loslaufen). Details in
 > `docs/stories/BOT-12-beharrlichkeit.md`.
 > **Laborwelt:** Weltspawn seit 2026-12-07 auf `600,101,600` (alter Spawn war eine schwebende

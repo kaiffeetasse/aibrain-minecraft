@@ -135,6 +135,32 @@ class RouteLadderTest {
 		assertNotNull(Navigator.lastFailure());
 	}
 
+	@Test
+	void detourStepsAsideWhenAWallSealsEveryOtherStage() {
+		// BOT-12 AC3 (unit proof, 2026-12-15): a 1-block-thick unbreakable
+		// wall at x=10 seals the whole corridor (|z| <= 400), and the goal
+		// 200 blocks east is beyond MAX_RANGE, so direct and budget_retry
+		// are rejected on range alone, every waypoint first point lies east
+		// of the wall and is unreachable, and digout cannot break the wall.
+		// Only the sideways detour can still return a walkable leg: 12
+		// blocks perpendicular to the start-goal line, on the near side.
+		// A finite wall would NOT prove this stage — A* simply walks
+		// around its end and reports "direct".
+		Flat terrain = new Flat(210, 400).wall(10, 4);
+		BlockPos goal = new BlockPos(200, 1, 0);
+
+		Navigator.Route route = Navigator.ladder(terrain, START, goal, false, Navigator.DEFAULT_NODES);
+
+		assertNotNull(route, "the detour stage must return a leg instead of giving up");
+		assertTrue(route.strategies().contains("detour"), route.strategies().toString());
+		assertTrue(route.strategies().contains("direct"), route.strategies().toString());
+		assertEquals(new BlockPos(0, 1, 12), route.leg(),
+			"first detour tries +12 perpendicular (side +1, DETOURS[0])");
+		assertEquals(List.of(goal), route.rest(), "the real goal stays queued after the aside leg");
+		assertEquals(0, Navigator.digs(route.steps()), "the aside leg must not dig through the wall");
+		assertEquals(route.leg(), route.steps().get(route.steps().size() - 1).feet());
+	}
+
 	/**
 	 * Ground everywhere at y=0 plus a wall ring around the start cell: the body
 	 * stands in a hole two blocks deep, so no plain step leaves it.

@@ -72,7 +72,12 @@ Zusatzregeln:
       Live 2026-12-10 16:48–16:50 auf `t264`: 6 Etappen, 640,115,620 → 568,78,602 (72 Blöcke).
 - [~] AC3 **Umweg:** `sideways()` tritt 12/24 Blöcke senkrecht zur Ziellinie (erst eine Seite, dann die
       andere) und plant von dort neu. Wird live genommen (Strategie `detour` in jeder Etappe), aber ein
-      sauberer Mauer-Test steht aus.
+      sauberer Mauer-Test steht aus. **Unit-Beleg 2026-12-15:** `RouteLadderTest.detourStepsAsideWhenAWallSealsEveryOtherStage`
+      — 1-Block-Mauer bei x=10, unzerbrechlich, versiegelt den Korridor (|z| ≤ 400); Ziel 200 Blöcke östlich
+      (außerhalb `MAX_RANGE`, daher `direct`/`budget_retry` per Reichweite abgelehnt, alle Wegpunkt-Erstpunkte
+      östlich der Mauer unerreichbar, `digout` wirkungslos). Ergebnis: Route mit `detour`, Bein `0,1,12`
+      (+12 senkrecht, Seite +1 zuerst), `rest=[goal]`, 0 Grabungen. Lehre in `docs/LEARNINGS.md` (2026-12-15):
+      eine finite Mauer beweist nur `direct` (A* läuft ums Ende). **Live-Mauer-Test auf `t264` bleibt offen.**
 - [ ] AC4 **Wissen:** wie unten — offen (LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg`).
 - [x] AC5 **BLOCKED mit Beleg:** Live 2026-12-10 16:50:05, Felsschlucht bei 568,78,602:
       `{"arrived":false,"blocked":true,"pos":[568,78,602],"goal":[440,101,620],"distance":131.3,
@@ -112,7 +117,8 @@ Retry-Budget hat (`Navigator.walkLimit`). Unit-Beleg: `RouteLadderTest.aWideBasi
 `digOutIsRefusedWhenTheTunnelWouldBeTooLong`, `neverStepsDiagonallyUp`.
 
 Offen bleibt:
-- **AC3 Mauer-Test:** `detour` sauber gegen eine 1-Block-Mauer belegen (bisher nur im Gelände beobachtet).
+- **AC3 Live-Mauer-Test:** `detour` live gegen eine 1-Block-Mauer belegen (Unit-Beleg steht seit 2026-12-15,
+  s. AC3; bisher nur im Gelände beobachtet).
 - **AC4:** LLM-Auftrag „fäll 10 Fichten" auf `mc.kai.gg` mit `guide_search`/`scan_blocks` (Stufe 4)
   — die Wissensstufe ist noch nicht in `MoveToTask` verdrahtet.
 - **Spawn-Plattform:** `aibrain spawn` setzt den Bot auf eine schwebende 1-Block-Plattform bei
