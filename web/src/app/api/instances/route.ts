@@ -20,13 +20,38 @@ function noStore(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
 }
 
-async function clientAlive(): Promise<boolean> {
+async function clientState(): Promise<{ alive: boolean; detail: string | null }> {
   try {
     const res = await fetch(`http://127.0.0.1:${PORT}/state`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
-    return res.ok;
+    if (!res.ok) return { alive: false, detail: null };
+    const body = (await res.json()) as { inGame?: boolean; detail?: string };
+    return { alive: true, detail: typeof body.detail === "string" ? body.detail : null };
   } catch {
-    return false;
+    return { alive: false, detail: null };
   }
+}
+
+/** Knappe Aktivitätszeile für die Liste: Art (fürs Icon) + kurzer Text. */
+function activityOf(detail: string | null): { kind: string; text: string } | null {
+  const raw = (detail ?? "").trim();
+  if (!raw) return null;
+  let kind = "misc";
+  let text = raw;
+  if (/^digging/i.test(raw)) {
+    kind = "dig";
+    text = `gräbt ${raw.replace(/^digging\s*/i, "")}`;
+  } else if (/^goto\b/i.test(raw)) {
+    kind = "walk";
+    text = `geht zu ${raw.replace(/^goto\s*/i, "")}`;
+  } else if (/^arrived\b/i.test(raw)) {
+    kind = "idle";
+    text = "angekommen";
+  } else if (/^path\b/i.test(raw)) {
+    kind = "walk";
+  } else if (/^(halt|im wasser|no path)/i.test(raw)) {
+    kind = "warn";
+  }
+  return { kind, text: text.length > 40 ? `${text.slice(0, 38)}…` : text };
 }
 
 export async function GET(request: Request) {
@@ -34,12 +59,18 @@ export async function GET(request: Request) {
   if (limited) return limited;
   await connection();
   const run = readRun();
-  const alive = await clientAlive();
-  const instances = loadInstances().map((instance) => ({
-    id: instance.id,
-    name: instance.name,
-    status: alive && run?.server === instance.server ? "running" : "stopped",
-  }));
+  const live = await clientState();
+  const instances = loadInstances().map((instance) => {
+    const running = live.alive && run?.server === instance.server;
+    return {
+      id: instance.id,
+      name: instance.name,
+      status: running ? "running" : "stopped",
+      activity: running ? activityOf(live.detail) : null,
+      task: running && run?.task ? { text: run.task.text, status: run.task.status } : null,
+      queued: running ? run?.queue?.length ?? 0 : 0,
+    };
+  });
   return noStore({ ok: true, instances });
 }
 

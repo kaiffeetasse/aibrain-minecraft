@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 
+import { RoleIcon } from "@/components/role-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type RoleOption = { id: string; displayName: string; icon: string; priceTier: string };
+type RoleOption = { id: string; displayName: string; priceTier: string };
 
-/** Neue Instanz: Server-Adresse und Spezialisierung (oder Alleskönner). */
+const FALLBACK: RoleOption[] = [{ id: "allrounder", displayName: "Alleskönner", priceTier: "allrounder" }];
+
+/** Neuer Agent: Server-Adresse und Spezialisierung (oder Alleskönner). */
 export function NewInstanceForm() {
   const router = useRouter();
   const [roles, setRoles] = useState<RoleOption[]>([]);
@@ -54,6 +57,8 @@ export function NewInstanceForm() {
     }
   }
 
+  const options = roles.length ? roles : FALLBACK;
+
   return (
     <form
       className="flex max-w-[520px] flex-col gap-4"
@@ -75,22 +80,32 @@ export function NewInstanceForm() {
         />
       </label>
 
-      <label className="flex flex-col gap-1.5">
-        <span className="eyebrow">Spezialisierung</span>
-        <select
-          value={role}
-          onChange={(event) => setRole(event.target.value)}
-          className="h-9 w-full rounded-[8px] border border-line bg-surface px-2.5 text-[13px] text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
-          data-testid="instance-role"
-        >
-          {(roles.length ? roles : [{ id: "allrounder", displayName: "Alleskönner", icon: "✳︎", priceTier: "allrounder" }]).map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.icon ? `${option.icon} ` : ""}
-              {option.displayName}
-            </option>
-          ))}
-        </select>
-      </label>
+      <fieldset className="flex flex-col gap-1.5" data-testid="instance-role">
+        <legend className="eyebrow mb-1.5">Spezialisierung</legend>
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+          {options.map((option) => {
+            const active = role === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => setRole(option.id)}
+                aria-pressed={active}
+                className={`flex items-center gap-2 rounded-[8px] border px-2.5 py-2 text-left text-[12.5px] transition-colors ${
+                  active
+                    ? "border-accent bg-accent-soft text-fg"
+                    : "border-line bg-surface text-muted hover:bg-surface-2 hover:text-fg"
+                }`}
+                data-testid={`instance-role-${option.id}`}
+              >
+                <RoleIcon role={option.id} size={16} className={active ? "text-accent" : "text-muted"} />
+                <span className="min-w-0 flex-1 truncate">{option.displayName}</span>
+                {active ? <Check size={14} strokeWidth={1.5} className="flex-none text-accent" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
 
       {error ? (
         <p className="text-[12px] leading-snug text-danger" role="alert" data-testid="instance-error">
@@ -99,7 +114,7 @@ export function NewInstanceForm() {
       ) : null}
 
       <div className="flex items-center gap-2">
-        <Button type="submit" variant="primary" size="md" disabled={busy !== null || !server.trim()} data-testid="instance-submit">
+        <Button type="submit" variant="primary" size="md" disabled={busy || !server.trim()} data-testid="instance-submit">
           {busy ? <Loader2 size={14} className="animate-spin" /> : null}
           Agent erstellen
         </Button>

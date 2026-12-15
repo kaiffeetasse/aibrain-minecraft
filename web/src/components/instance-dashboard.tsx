@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Droplet, Heart, Loader2, MapPin, Globe2 } from "lucide-react";
 
 import { LogStream } from "@/components/log-stream";
+import { RoleIcon } from "@/components/role-icon";
 import { McInventory } from "@/components/mc-inventory";
 import { WorldMap } from "@/components/world-map";
 import { Badge } from "@/components/ui/badge";
@@ -49,16 +50,14 @@ const TASK_STATUS: Record<string, { label: string; tone: "accent" | "warn" | "ok
   failed: { label: "fehlgeschlagen", tone: "danger" },
 };
 
-function Kpi({
-  icon, label, value, sub, subClass,
-}: { icon: React.ReactNode; label: string; value: string; sub?: string; subClass?: string }) {
+function Kpi({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
   return (
     <div className="flex items-start gap-2.5 rounded-[10px] border border-line bg-surface px-3 py-2.5">
       <span className="mt-0.5 text-muted" aria-hidden>{icon}</span>
       <div className="min-w-0">
         <p className="eyebrow leading-none">{label}</p>
         <p className="mt-1 truncate font-mono text-[13px] text-fg" title={value}>{value}</p>
-        {sub ? <p className={`truncate text-[11px] ${subClass ?? "text-muted"}`}>{sub}</p> : null}
+        {sub ? <p className="truncate text-[11px] text-muted">{sub}</p> : null}
       </div>
     </div>
   );
@@ -180,8 +179,8 @@ export function InstanceDashboard({ id }: { id: string }) {
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 flex-none place-items-center rounded-[10px] bg-surface-2 text-[24px]" aria-hidden>
-          {role.icon || "•"}
+        <span className="grid h-11 w-11 flex-none place-items-center rounded-[10px] bg-surface-2 text-fg" aria-hidden>
+          <RoleIcon role={role.id} size={22} />
         </span>
         <div className="min-w-0">
           <h2 className="truncate text-[15px] font-semibold">{instance.name}</h2>
@@ -207,15 +206,11 @@ export function InstanceDashboard({ id }: { id: string }) {
             icon={<Heart size={15} />}
             label="Leben"
             value={`${state.health ?? "?"} / 20`}
-            sub={typeof state.health === "number" ? `${"♥".repeat(Math.ceil(state.health / 2))}${"♡".repeat(Math.max(0, 10 - Math.ceil(state.health / 2)))}` : undefined}
-            subClass="text-[13px] tracking-[0.08em] text-[#e5484d]"
           />
           <Kpi
             icon={<Droplet size={15} />}
             label="Hunger"
             value={`${state.food ?? "?"} / 20`}
-            sub={typeof state.food === "number" ? `${"●".repeat(Math.ceil(state.food / 2))}${"○".repeat(Math.max(0, 10 - Math.ceil(state.food / 2)))}` : undefined}
-            subClass="text-[12px] tracking-[0.08em] text-[#d99a4e]"
           />
           <Kpi
             icon={<Globe2 size={15} />}
@@ -285,7 +280,10 @@ export function InstanceDashboard({ id }: { id: string }) {
               <dd className="truncate font-mono" title={instance.server}>{instance.server}</dd>
               <dt className="text-muted">Spezialisierung</dt>
               <dd>
-                {role.icon} {role.displayName}
+                <span className="inline-flex items-center gap-1.5">
+                  <RoleIcon role={role.id} size={14} className="text-muted" />
+                  {role.displayName}
+                </span>
                 {role.priceTier === "allrounder" ? null : <span className="text-muted"> ({role.id})</span>}
               </dd>
               <dt className="text-muted">Angelegt</dt>
