@@ -1018,11 +1018,13 @@ def t_make_farm(plots: int = 2) -> dict:
         return {"ok": False, "detail": "Ackern hat nicht gewirkt"}
     # F-184b: Samen-Bestand mit der Anzahl der Ackerflaechen vergleichen, nicht nur
     # "irgendein Samen da". Vorher blieb 1 Samen fuer 2 Felder liegen -> nur 1 gepflanzt.
+    detail = ""
     if inv().get("minecraft:wheat_seeds", 0) < len(tilled):
         got = t_get_seeds(len(tilled))
-        if inv().get("minecraft:wheat_seeds", 0) < len(tilled):
-            return {"ok": False, "detail": f"keine Samen: {got.get('detail')}",
-                    "farmland": len(tilled), "planted": 0, "seeds": inv().get("minecraft:wheat_seeds", 0)}
+        detail = got.get("detail", "")
+        if inv().get("minecraft:wheat_seeds", 0) == 0:
+            return {"ok": False, "detail": f"keine Samen: {detail}",
+                    "farmland": len(tilled), "planted": 0, "seeds": 0}
     call("/hotbar", item="minecraft:wheat_seeds")
     planted = 0
     for x, y, z in tilled:
@@ -1031,68 +1033,127 @@ def t_make_farm(plots: int = 2) -> dict:
             call("/use", x=x, y=y, z=z)
         if call("/block", x=x, y=y + 1, z=z).get("id") == "minecraft:wheat":
             planted += 1
-    return {"ok": planted > 0, "farmland": len(tilled), "planted": planted}
+    out = {"ok": planted > 0, "farmland": len(tilled), "planted": planted}
+    if detail:
+        out["detail"] = detail
+    return out
 
 
-def t_get_seeds(need: int = 2, max_blocks: int = 32) -> dict:
-    """Samen von kurzem/hohem Gras holen: abbauen, Drops einsammeln, zaehlen."""
-    if inv().get("minecraft:wheat_seeds", 0) >= need:
-        return {"ok": True, "seeds": inv().get("minecraft:wheat_seeds", 0)}
+def t_get_seeds(need: int = 2, max_blocks: int = 64) -> dict:
+    """Samen holen: erst Gras abbauen (Bueschel in Griffweite in einem Halt),
+    dann stehenden Weizen ernten (liefert sicher Samen). Am Inventar geprueft."""
+    def seeds() -> int:
+        return inv().get("minecraft:wheat_seeds", 0)
+
+    if seeds() >= need:
+        return {"ok": True, "seeds": seeds(), "mined": 0, "harvested": 0}
     mined = 0
-    tried: set[tuple[int, int, int]] = set()
+    harvested = 0
     end = time.time() + 120
     kinds = ("minecraft:short_grass", "minecraft:tall_grass")
-    while mined < max_blocks and time.time() < end and inv().get("minecraft:wheat_seeds", 0) < need:
+
+    def fetch(x: int, y: int, z: int) -> bool:
+        """An den Block heran und in Griffweite kommen (auch bergauf/bergab)."""
+        if in_reach(x, y, z):
+            return True
         here = pos()
-        cands: list[tuple[int, int, int]] = []
-        for kind in kinds:
-            for s in (call("/scan", block=kind, radius=48, limit=64).get("pos") or []):
-                spot = (int(s[0]), int(s[1]), int(s[2]))
-                if spot not in tried:
-                    cands.append(spot)
-        if not cands:
-            break
-        # Naechste unversuchte Kandidaten; unerreichbare (Wand/Wasser) nicht ewig anlaufen.
-        cands.sort(key=lambda s: abs(s[0] - here[0]) + abs(s[1] - here[1]) * 2 + abs(s[2] - here[2]))
-        for x, y, z in cands[:12]:
-            if mined >= max_blocks or time.time() >= end or inv().get("minecraft:wheat_seeds", 0) >= need:
-                break
-            tried.add((x, y, z))
-            if call("/block", x=x, y=y, z=z).get("id") not in kinds:
-                continue
-            if not approach(x, y, z, tolerance=2.5, timeout=8) or not in_reach(x, y, z):
-                continue
-            call("/mine", x=x, y=y, z=z)
-            mined += 1
-            time.sleep(0.8)
-            # Drop liegt an der Graszelle (oft 1-2 Bloecke weg) — gezielt hinlaufen
-            # statt alle Entities im Umkreis (auch unerreichbare Drops) anzulaufen.
-            approach(x, y, z, tolerance=1.5, timeout=4)
-    if inv().get("minecraft:wheat_seeds", 0) < need:
-        # Ersatzquelle: reife Weizenpflanzen abbrechen liefern Samen.
-        end = time.time() + 45
-        for _ in range(4):
-            if inv().get("minecraft:wheat_seeds", 0) >= need or time.time() >= end:
-                break
-            spots = call("/scan", block="minecraft:wheat", radius=24, limit=4).get("pos") or []
-            if not spots:
-                break
+        dist = ((x - here[0]) ** 2 + (y - here[1]) ** 2 + (z - here[2]) ** 2) ** 0.5
+        # F-188: 8s reichten fuer 20 Bloecke nicht — jeder Halm kostete einen Timeout.
+        timeout = max(8.0, min(25.0, 4.0 + dist * 0.5))
+        return approach(x, y, z, tolerance=2.5, timeout=timeout) and in_reach(x, y, z)
+
+    def harvest_grass(stop_at: float) -> None:
+        nonlocal mined
+        tried: set[tuple[int, int, int]] = set()
+        fails = 0
+        while time.time() < stop_at and seeds() < need and mined < max_blocks:
             here = pos()
-            spots.sort(key=lambda s: abs(s[0] - here[0]) + abs(s[2] - here[2]))
-            hit = False
-            for x, y, z in spots:
-                if not approach(x, y, z, tolerance=2.5, timeout=10) or not in_reach(x, y, z):
+            cands: list[tuple[int, int, int]] = []
+            for kind in kinds:
+                for s in (call("/scan", block=kind, radius=48, limit=32).get("pos") or []):
+                    spot = (int(s[0]), int(s[1]), int(s[2]))
+                    if spot not in tried:
+                        cands.append(spot)
+            if not cands:
+                return
+            cands.sort(key=lambda s: (s[0] - here[0]) ** 2 + (s[1] - here[1]) ** 2 + (s[2] - here[2]) ** 2)
+            moved = False
+            for x, y, z in cands:
+                if time.time() >= stop_at or seeds() >= need or mined >= max_blocks:
+                    return
+                if call("/block", x=x, y=y, z=z).get("id") not in kinds:
+                    tried.add((x, y, z))
                     continue
+                if not fetch(x, y, z):
+                    tried.add((x, y, z))
+                    fails += 1
+                    if fails >= 4:
+                        return
+                    continue
+                fails = 0
+                # Alle Bueschel in Griffweite in einem Halt abraeumen, statt fuer jeden
+                # einzelnen Halm durch die Gegend zu laufen.
+                batch: list[tuple[int, int, int]] = []
+                for kind in kinds:
+                    for s in (call("/scan", block=kind, radius=6, limit=32).get("pos") or []):
+                        spot = (int(s[0]), int(s[1]), int(s[2]))
+                        if spot not in tried and spot not in batch and in_reach(*spot):
+                            batch.append(spot)
+                if (x, y, z) not in batch:
+                    batch.append((x, y, z))
+                done: list[tuple[int, int, int]] = []
+                for bx, by, bz in batch:
+                    if seeds() >= need or mined >= max_blocks:
+                        break
+                    if call("/block", x=bx, y=by, z=bz).get("id") not in kinds:
+                        tried.add((bx, by, bz))
+                        continue
+                    call("/mine", x=bx, y=by, z=bz)
+                    mined += 1
+                    tried.add((bx, by, bz))
+                    done.append((bx, by, bz))
+                    time.sleep(0.35)
+                # Drops gehoeren an die abgebauten Zellen — gezielt abholen.
+                for bx, by, bz in done:
+                    _goto_drop(bx, by, bz, timeout=2.5)
+                moved = True
+                break
+            if not moved:
+                return
+
+    def harvest_wheat(stop_at: float) -> None:
+        nonlocal harvested
+        tried: set[tuple[int, int, int]] = set()
+        while time.time() < stop_at and seeds() < need:
+            here = pos()
+            spots = [(int(s[0]), int(s[1]), int(s[2]))
+                     for s in (call("/scan", block="minecraft:wheat", radius=48, limit=32).get("pos") or [])
+                     if (int(s[0]), int(s[1]), int(s[2])) not in tried]
+            spots.sort(key=lambda s: (s[0] - here[0]) ** 2 + (s[1] - here[1]) ** 2 + (s[2] - here[2]) ** 2)
+            for x, y, z in spots:
+                if time.time() >= stop_at or seeds() >= need:
+                    return
+                if call("/block", x=x, y=y, z=z).get("id") != "minecraft:wheat":
+                    tried.add((x, y, z))
+                    continue
+                if not fetch(x, y, z):
+                    tried.add((x, y, z))
+                    continue
+                tried.add((x, y, z))
                 call("/mine", x=x, y=y, z=z)
-                time.sleep(0.8)
+                harvested += 1
+                time.sleep(0.6)
                 approach(x, y, z, tolerance=1.5, timeout=4)
-                hit = True
                 break
-            if not hit:
-                break
-    have = inv().get("minecraft:wheat_seeds", 0)
-    return {"ok": have >= need, "seeds": have, "mined": mined,
-            "detail": f"{mined} Gras -> {have} Samen"}
+            else:
+                return
+
+    harvest_grass(min(end, time.time() + 60))
+    if seeds() < need:
+        harvest_wheat(end)
+    have = seeds()
+    return {"ok": have >= need, "seeds": have, "mined": mined, "harvested": harvested,
+            "detail": f"{mined} Gras, {harvested} Weizen -> {have} Samen"}
 
 # ------------------------------------------------- Erz-Suche tiefer
 def mine_block_wait(x: int, y: int, z: int, timeout: float = 30) -> bool:
