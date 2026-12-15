@@ -84,16 +84,17 @@ const TASK_STATUS: Record<string, { label: string; tone: "accent" | "warn" | "ok
   cancelled: { label: "abgebrochen", tone: "warn" },
 };
 
-function Kpi({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
+function InlineStat({ icon, label, value, title }: { icon: React.ReactNode; label: string; value: string; title?: string }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-[10px] border border-line bg-surface px-3 py-2.5">
-      <span className="mt-0.5 text-muted" aria-hidden>{icon}</span>
-      <div className="min-w-0">
-        <p className="eyebrow leading-none">{label}</p>
-        <p className="mt-1 truncate font-mono text-[13px] text-fg" title={value}>{value}</p>
-        {sub ? <p className="truncate text-[11px] text-muted">{sub}</p> : null}
-      </div>
-    </div>
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap"
+      title={title ?? `${label}: ${value}`}
+      aria-label={`${label}: ${value}`}
+      data-testid={`instance-stat-${label.toLowerCase()}`}
+    >
+      <span className="text-muted" aria-hidden>{icon}</span>
+      <span className="font-mono text-[11.5px] leading-none text-fg">{value}</span>
+    </span>
   );
 }
 
@@ -470,16 +471,38 @@ export function InstanceDashboard({ id }: { id: string }) {
               </span>
             </p>
           </div>
-          <div className="ml-auto flex items-center gap-2">
-            {running ? null : (
-              <Button variant="primary" size="sm" onClick={() => void start()} disabled={busy !== null} data-testid="instance-start">
-                {busy === "start" ? <Loader2 size={13} className="animate-spin" /> : null}
-                Starten
+          <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+            {running && live?.state ? (
+              <div
+                className="flex flex-wrap items-center gap-x-3.5 gap-y-1"
+                data-testid="instance-live"
+                title={state.detail || undefined}
+              >
+                <InlineStat
+                  icon={<MapPin size={13} />}
+                  label="Position"
+                  value={(state.pos ?? []).map((v) => Math.round(v)).join(" / ") || "—"}
+                />
+                <InlineStat icon={<Heart size={13} />} label="Leben" value={`${state.health ?? "?"}/20`} />
+                <InlineStat icon={<Drumstick size={13} />} label="Hunger" value={`${state.food ?? "?"}/20`} />
+                <InlineStat
+                  icon={<Globe2 size={13} />}
+                  label="Welt"
+                  value={(state.dimension ?? "").replace("minecraft:", "") || "—"}
+                />
+              </div>
+            ) : null}
+            <div className="flex items-center gap-2">
+              {running ? null : (
+                <Button variant="primary" size="sm" onClick={() => void start()} disabled={busy !== null} data-testid="instance-start">
+                  {busy === "start" ? <Loader2 size={13} className="animate-spin" /> : null}
+                  Starten
+                </Button>
+              )}
+              <Button variant="danger" size="sm" onClick={() => void remove()} disabled={busy !== null} data-testid="instance-delete">
+                Löschen
               </Button>
-            )}
-            <Button variant="danger" size="sm" onClick={() => void remove()} disabled={busy !== null} data-testid="instance-delete">
-              Löschen
-            </Button>
+            </div>
           </div>
         </div>
         {message ? <p className="text-[12px] text-warn" role="status">{message}</p> : null}
@@ -514,24 +537,6 @@ export function InstanceDashboard({ id }: { id: string }) {
       {/* Übersicht */}
       {tab === "overview" ? (
         <div className="flex flex-col gap-4" role="tabpanel">
-          {running && live?.state ? (
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="instance-live">
-              <Kpi
-                icon={<MapPin size={15} />}
-                label="Position"
-                value={(state.pos ?? []).map((v) => Math.round(v)).join(" / ") || "—"}
-                sub={state.detail}
-              />
-              <Kpi icon={<Heart size={15} />} label="Leben" value={`${state.health ?? "?"} / 20`} />
-              <Kpi icon={<Drumstick size={15} />} label="Hunger" value={`${state.food ?? "?"} / 20`} />
-              <Kpi
-                icon={<Globe2 size={15} />}
-                label="Welt"
-                value={(state.dimension ?? "").replace("minecraft:", "") || "—"}
-              />
-            </div>
-          ) : null}
-
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
             <Panel data-testid="instance-task" className="flex flex-col">
               <div className="flex items-start justify-between gap-3">
