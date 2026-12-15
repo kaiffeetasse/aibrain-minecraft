@@ -1,14 +1,15 @@
 {
-  "when": "2026-12-15 10:15",
+  "when": "2026-12-15 11:10",
   "passed": 1,
   "total": 1,
   "results": [
     {
-      "task": "torch",
-      "title": "2 Fackeln craften",
+      "task": "info",
+      "title": "Zustand und Inventar lesen",
+      "index": 1,
       "ok": true,
-      "seconds": 2.5,
-      "detail": "Fackeln 4->12 (2x minecraft:torch (Inventar +8 belegt))"
+      "seconds": 0.0,
+      "detail": "pos=[950.8, 70.0, -634.5] hp=20.0"
     }
   ]
 }

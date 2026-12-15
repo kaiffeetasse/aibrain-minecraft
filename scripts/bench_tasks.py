@@ -147,9 +147,10 @@ def main() -> int:
             ok, detail = fn()
         except Exception as error:  # noqa: BLE001
             ok, detail = False, f"Ausnahme: {str(error)[:100]}"
-        results.append({"task": name, "title": title, "ok": bool(ok),
+        index = next(i for i, t in enumerate(TASKS, 1) if t[0] == name)
+        results.append({"task": name, "title": title, "index": index, "ok": bool(ok),
                         "seconds": round(time.time() - started, 1), "detail": detail})
-        print(f"{'OK  ' if ok else 'FAIL'} {title:28} {results[-1]['seconds']:6.1f}s  {detail[:70]}", flush=True)
+        print(f"{index:2d} {'OK  ' if ok else 'FAIL'} {title:28} {results[-1]['seconds']:6.1f}s  {detail[:70]}", flush=True)
 
     passed = sum(r["ok"] for r in results)
     RESULTS.write_text(json.dumps({"when": time.strftime("%Y-%m-%d %H:%M"), "passed": passed,

@@ -1,7 +1,7 @@
-# Bench 2026-12-15 10:15
+# Bench 2026-12-15 11:10
 
 **1/1 bestanden**
 
 | Aufgabe | ok | Dauer | Detail |
 |---|---|---|---|
-| 2 Fackeln craften | ✅ | 2.5s | Fackeln 4->12 (2x minecraft:torch (Inventar +8 belegt)) |
+| Zustand und Inventar lesen | ✅ | 0.0s | pos=[950.8, 70.0, -634.5] hp=20.0 |
