@@ -39,6 +39,8 @@ export type TaskRecord = {
   pid?: number;
   startedAt?: number;
   finishedAt?: number;
+  /** Grund fuer Ende/Abbruch, sichtbar in der Oberflaeche (z.B. "Vom Bediener gestoppt"). */
+  detail?: string;
   /** Erste Log-Zeile dieser Aufgabe (damit die Oberfläche nicht alles neu zeigt). */
   firstLine: number;
 };
@@ -144,7 +146,12 @@ export function markPlanCancelled(pid?: number | null): void {
     if (raw?.pid !== pid) return;
     const next: TaskPlan = {
       ...(raw as TaskPlan),
-      current: "abgebrochen",
+      // Kein haengender Spinner: offene/in_progress Schritte gelten nach dem
+      // Abbruch als offen, nicht als "laeuft noch".
+      todos: (Array.isArray(raw.todos) ? raw.todos : []).map((todo) =>
+        todo && todo.status === "in_progress" ? { ...todo, status: "pending" as const } : todo,
+      ),
+      current: "abgebrochen — vom Bediener gestoppt",
       updatedAt: Date.now(),
     };
     const tmp = `${PLAN_FILE}.${process.pid}.tmp`;
@@ -307,12 +314,16 @@ export function startTaskProcess(run: ClientRun, text: string): number | null {
     },
   );
   let buffer = "";
+  let lastLine = "";
   const take = (chunk: Buffer) => {
     buffer += chunk.toString("utf8");
     const parts = buffer.split("\n");
     buffer = parts.pop() ?? "";
     const lines = parts.map((line) => line.trimEnd()).filter((line) => line.length > 0);
-    if (lines.length > 0) appendTaskLog(lines);
+    if (lines.length > 0) {
+      appendTaskLog(lines);
+      lastLine = lines[lines.length - 1] ?? lastLine;
+    }
   };
   child.stdout?.on("data", take);
   child.stderr?.on("data", take);
@@ -326,6 +337,10 @@ export function startTaskProcess(run: ClientRun, text: string): number | null {
       task: {
         ...current.task,
         status: code === 0 ? "done" : "failed",
+        detail: code === 0
+          ? undefined
+          : lastLine.startsWith("FAIL: ") ? lastLine.slice(6).slice(0, 240)
+            : `Prozess endete mit Code ${code ?? "?"} — siehe Log.`,
         finishedAt: Date.now(),
       },
     });
@@ -377,11 +392,11 @@ export async function pumpQueue(): Promise<string | null> {
     if (run.task) {
       if (run.task.status === "queued" && !pidAlive(run.task.pid)) {
         const pid = startTaskProcess(run, run.task.text);
-        if (!pid) writeRun({ ...run, task: { ...run.task, status: "failed", finishedAt: Date.now() } });
+        if (!pid) writeRun({ ...run, task: { ...run.task, status: "failed", detail: "Agent-Prozess konnte nicht gestartet werden.", finishedAt: Date.now() } });
         return pid ? run.task.text : null;
       }
       if (run.task.status === "running" && !pidAlive(run.task.pid)) {
-        writeRun({ ...run, task: { ...run.task, status: "failed", finishedAt: Date.now() } });
+        writeRun({ ...run, task: { ...run.task, status: "failed", detail: "Prozess ist nicht mehr aktiv (unerwartet beendet).", finishedAt: Date.now() } });
       }
     }
 

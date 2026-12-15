@@ -53,6 +53,8 @@ export async function GET(request: Request) {
           status: current.task.status,
           active: pidAlive(current.task.pid),
           startedAt: current.task.startedAt ?? null,
+          finishedAt: current.task.finishedAt ?? null,
+          detail: current.task.detail ?? null,
           plan: readTaskPlan(current.task.pid),
         }
       : null,

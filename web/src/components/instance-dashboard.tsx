@@ -41,6 +41,7 @@ type Task = {
   status: string;
   startedAt: number | null;
   finishedAt: number | null;
+  detail?: string | null;
   plan: TaskPlan | null;
 };
 
@@ -739,6 +740,14 @@ export function InstanceDashboard({ id }: { id: string }) {
                   ) : null}
                 </div>
               </div>
+              {task?.detail ? (
+                <p
+                  className="mt-1.5 break-words rounded-sm border border-line bg-surface-2 px-2 py-1 text-[11.5px] leading-snug text-muted"
+                  data-testid="instance-task-detail"
+                >
+                  {task.detail}
+                </p>
+              ) : null}
               {task ? (
                 <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-muted">
                   {task.startedAt ? <span>gestartet {new Date(task.startedAt).toLocaleTimeString("de-DE", { hour12: false })}</span> : null}
@@ -761,7 +770,7 @@ export function InstanceDashboard({ id }: { id: string }) {
                         className={`flex items-start gap-2 text-[12.5px] leading-snug ${
                           todo.status === "done"
                             ? "text-muted"
-                            : todo.status === "in_progress"
+                            : todo.status === "in_progress" && task.status === "running"
                               ? "text-fg"
                               : "text-muted"
                         }`}
@@ -771,7 +780,7 @@ export function InstanceDashboard({ id }: { id: string }) {
                         <span className="mt-[1px] flex-none" aria-hidden>
                           {todo.status === "done" ? (
                             <Check size={13} strokeWidth={2} className="text-ok" />
-                          ) : todo.status === "in_progress" ? (
+                          ) : todo.status === "in_progress" && task.status === "running" ? (
                             <Loader2 size={13} strokeWidth={2} className="animate-spin text-accent" />
                           ) : (
                             <Circle size={13} strokeWidth={1.5} className="text-muted" />

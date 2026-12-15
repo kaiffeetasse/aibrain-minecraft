@@ -35,7 +35,7 @@ export async function POST(request: Request) {
       if (typeof task.pid === "number" && pidAlive(task.pid)) killGroup(task.pid, "SIGTERM");
       appendTaskLog(["[stop] Aufgabe abgebrochen"]);
       markPlanCancelled(task.pid);
-      writeRun({ ...run, task: { ...task, status: "cancelled", finishedAt: Date.now() } });
+      writeRun({ ...run, task: { ...task, status: "cancelled", detail: "Vom Bediener gestoppt.", finishedAt: Date.now() } });
     }
     // „Stopp" heißt alles anhalten: ohne das würde die Warteschlange (UX-4)
     // in der nächsten Sekunde die nächste Aufgabe starten.
