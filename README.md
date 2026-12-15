@@ -1,11 +1,15 @@
-# AIBrain — an LLM-driven virtual player for Minecraft 26.3
+# AIBrain — an LLM-driven virtual player for Minecraft
+
+**Vision:** a companion ("Blockmate") you invite to your own server. It plays alongside you,
+takes over chores ("farm the field", "get me 1000 wood") and can beat the game on its own.
+Vanilla first, modded servers later. Details and decisions: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Server-side Fabric mod that spawns a **real `ServerPlayer`** and lets a language model control it
 through deterministic tools. No screen, no keystrokes, no vision model: the agent reads the world
 through the server API and acts through game methods, one tick at a time.
 
 > **New to this repo?** Read exactly two files:
-> **[docs/ROADMAP.md](docs/ROADMAP.md)** — goal (task → one plan → deterministic execution),
+> **[docs/ROADMAP.md](docs/ROADMAP.md)** — vision, decisions, goal (stages → plan per stage → deterministic execution),
 > prioritized tasks (P0/P1/P2), Simple-Things checklist, open findings, next step.
 > **[docs/HANDBUCH.md](docs/HANDBUCH.md)** — architecture, API/ports, tools contract,
 > commands, benchmarks, cron jobs, world coordinates, hard rules.

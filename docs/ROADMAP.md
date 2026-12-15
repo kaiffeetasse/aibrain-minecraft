@@ -5,23 +5,47 @@ wurde am 15.12. geloescht (Altlasten/Dopplungen; Historie in `git log`).
 Maschinen-Dateien bleiben: `docs/BENCH.md`, `docs/bench.json` (vom Bench erzeugt),
 `docs/waypoints.json`, `docs/decisions-bench.json`, `docs/schemas/`.
 
-## Ziel (ZIELBILD)
+## Vision (Kai, 15.12.2026)
 
-Jede erdenkliche Aufgabe wird **einmal am Anfang** (LLM) in Subtasks auf Tool-Call-Ebene
-zerlegt (optional Entscheidungsknoten via Decision-Modelle) und danach **ohne weitere
-LLM-Intervention** ausgefuehrt:
+**Blockmate: ein Mitspieler, den man auf seinen Server einlaedt.** Er spielt mit und
+uebernimmt, worauf man keine Lust hat („bewirtschafte das Feld", „farm mir 1000 Holz").
+Er muss das Spiel auch allein durchspielen koennen; das ist eine Faehigkeit, nicht der Zweck.
 
-    Aufgabe -> Planner (LLM, EINMAL) -> Plan v2 (DAG: Tool-Calls, pre/verify, branch/loop)
+- **Spielt wie ein echter Spieler:** keine Cheats. Guides, Wikis und Handbuecher lesen ist erlaubt.
+- **Reihenfolge:** erst Vanilla. **Mods spaeter** (Mekanism, IndustrialCraft, BuildCraft;
+  Beispiel „baue einen Atomreaktor" mit Recherche in Mod-Wiki, Reddit und Mod-Quellcode).
+  Entscheidungen fuer Vanilla sollen diesen Weg nicht verbauen.
+
+### Entschieden
+
+| Thema | Entscheidung |
+|---|---|
+| Faehigkeiten | Viele kleine, einzeln testbare Faehigkeiten („Baum faellen", „Eimer craften") als Skilltree. Das LLM setzt daraus grosse Aufgaben zusammen |
+| Planung | Das LLM plant **pro Etappe neu**. Innerhalb einer Etappe laufen die Schritte deterministisch |
+| Tests | Low-Level-Tools deterministisch testen, moeglichst ohne grosses Client-/Server-Setup |
+| Fortschrittsbalken (README) | Eine Faehigkeit zaehlt ueber **Test + echten Lauf** in einer frischen Welt |
+| 100 % Vanilla | Frische Welt, Auftrag „besiege den Enderdrachen", in einem Run geschafft |
+| Version und Welt | Minecraft-Version frei waehlbar; die Welt auf `mc.kai.gg` darf neu generiert werden |
+
+### Noch offen
+
+- **Unterbau:** AltoClef (Vanilla-Aufgaben bis zum Drachen, MIT) wird gegen den eigenen
+  Client-Mod geprueft. Bis zur Entscheidung keine grossen Umbauten an Client-Mod und Toolbox.
+- **Skilltree, Balken, Testaufbau:** Entwurf folgt nach diesem Test.
+
+## Ziel (ZIELBILD der Ausfuehrung)
+
+    Auftrag -> Etappen (LLM) -> je Etappe: Plan v2 (LLM, schema-validiert)
             -> mcdo.py (0 LLM): pre-check -> tun -> verify -> bei Fehler retry/detour/repair
-            -> Replan (LLM) nur wenn nichts anderes geht
+            -> Etappe fertig oder festgefahren: naechste Etappe neu planen (LLM)
 
-**Geschafft heisst:** beliebige Aufgabe -> schema-gueltiger Plan v2 -> Ausfuehrung mit
-0 LLM-Zwischenrufen; jeder Tool-Call mit Vorbedingung, Nachbedingung, Beweis;
-jeder neue Fehler wird ein dauerhafter Test.
+**Geschafft heisst:** beliebiger Auftrag -> Etappen -> schema-gueltiger Plan v2 je Etappe ->
+innerhalb der Etappe 0 LLM-Zwischenrufe; jeder Tool-Call mit Vorbedingung, Nachbedingung,
+Beweis; jeder neue Fehler wird ein dauerhafter Test.
 
 ## Priorisierte Aufgaben
 
-### P0 — Jetzt: Fundament „jede Aufgabe, einmal geplant, ohne LLM"
+### P0 — Jetzt: Fundament „jede Aufgabe, pro Etappe geplant, dazwischen ohne LLM"
 
 | ID | Aufgabe | Fertig-Beweis | Stand |
 |---|---|---|---|
@@ -29,7 +53,7 @@ jeder neue Fehler wird ein dauerhafter Test.
 | R-2 | **Zerleger `obtain(item, n)`** — Rezept-/Voraussetzungsgraph (planks→stick→table→pickaxe, smelt, mine) | `obtain("minecraft:torch",2)`, `obtain("minecraft:bread",2)` erzeugen gueltigen Plan v2 (offline) | offen |
 | R-3 | **Executor-Eskalation** `retry → detour → repair → replan` (Replan = einziger LLM-Zugriff) | Journal `mcdo.jsonl` zeigt Kette, Test: Fehler → detour greift ohne LLM | offen |
 | R-4 | **Task-Bench** (Grossaufgaben) + Zaehler „LLM-Aufrufe nach Plan" | 30-50 Tasks (Sand … Haus mit Bett/Ofen), Erfolg/Dauer/LLM-Aufrufe | offen |
-| R-5 | **Planner (einmalig)** Aufgabe → Plan v2, schema-validiert | 5 Beispiel-Aufgaben → gueltige Plaene, Ausfuehrung mit 0 LLM-Aufrufen | offen |
+| R-5 | **Planner (pro Etappe)** Aufgabe → Etappen → Plan v2, schema-validiert | 5 Beispiel-Aufgaben → gueltige Plaene, Ausfuehrung mit 0 LLM-Aufrufen | offen |
 | R-6 | **100 % einfache Dinge** (Tabelle unten) — Cron fixt stuendlich 1 Aufgabe | 3 volle Bench-Laeufe in Folge gruen | 9/13 (rot: 2 Fackeln/Kohle, 2 Weizen, 2 Brot, Brot in Kiste, Hausweg) |
 | R-7 | **Selbstverbesserer-Cron** (stuendlich): jeder Fehler → erst Test, dann Fix | laeuft; 1 Fix + 1 Test + Commit je Lauf | laeuft |
 
