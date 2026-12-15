@@ -8,7 +8,7 @@ export default async function InstancePage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   return (
     <Card>
-      <CardHead title="Agent" hint="Auftrag, Log, Karte und Inventar — live aus dem Client." />
+      <CardHead title="Agent" hint="Übersicht, Karte, Log und Einstellungen." />
       <CardBody>
         <InstanceDashboard id={decodeURIComponent(id)} />
       </CardBody>

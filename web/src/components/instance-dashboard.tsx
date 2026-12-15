@@ -3,7 +3,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Droplet, Heart, Loader2, MapPin, Globe2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Drumstick,
+  Globe2,
+  Heart,
+  LayoutGrid,
+  Loader2,
+  Map as MapIcon,
+  MapPin,
+  ScrollText,
+  SlidersHorizontal,
+  type LucideIcon,
+} from "lucide-react";
 
 import { LogStream } from "@/components/log-stream";
 import { RoleIcon } from "@/components/role-icon";
@@ -31,6 +43,15 @@ type Detail = {
   queued: number;
   live: { state: Record<string, unknown> | null; inventory: Record<string, number> } | null;
 };
+
+type TabId = "overview" | "map" | "log" | "settings";
+
+const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
+  { id: "overview", label: "Übersicht", icon: LayoutGrid },
+  { id: "map", label: "Karte", icon: MapIcon },
+  { id: "log", label: "Log", icon: ScrollText },
+  { id: "settings", label: "Einstellungen", icon: SlidersHorizontal },
+];
 
 function fmtDate(ts: number): string {
   return new Date(ts).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
@@ -63,7 +84,15 @@ function Kpi({ icon, label, value, sub }: { icon: React.ReactNode; label: string
   );
 }
 
-/** Detailseite: Auftrag, Log, Karte, Inventar, Einstellungen — ein Dashboard. */
+function Panel({ children, className, ...rest }: React.HTMLAttributes<HTMLElement>) {
+  return (
+    <section className={`rounded-[10px] border border-line bg-surface p-4 ${className ?? ""}`} {...rest}>
+      {children}
+    </section>
+  );
+}
+
+/** Detailseite: Kopf, Tabs (Übersicht · Karte · Log · Einstellungen), ruhige Panels. */
 export function InstanceDashboard({ id }: { id: string }) {
   const router = useRouter();
   const [data, setData] = useState<Detail | null>(null);
@@ -71,6 +100,22 @@ export function InstanceDashboard({ id }: { id: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [tab, setTab] = useState<TabId>("overview");
+
+  useEffect(() => {
+    const readHash = () => {
+      const candidate = window.location.hash.replace("#", "") as TabId;
+      if (TABS.some((entry) => entry.id === candidate)) setTab(candidate);
+    };
+    readHash();
+    window.addEventListener("hashchange", readHash);
+    return () => window.removeEventListener("hashchange", readHash);
+  }, []);
+
+  function selectTab(next: TabId) {
+    setTab(next);
+    window.history.replaceState(null, "", `#${next}`);
+  }
 
   const load = useCallback(() => {
     void fetch(`/api/instances/${encodeURIComponent(id)}`, { cache: "no-store" })
@@ -160,122 +205,168 @@ export function InstanceDashboard({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Kopfzeile */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/agents" className="flex items-center gap-1.5 text-[12.5px] text-muted hover:text-fg">
+      {/* Kopf: Titel, Status, Aktionen */}
+      <div className="flex flex-col gap-3">
+        <Link href="/agents" className="flex w-fit items-center gap-1.5 text-[12.5px] text-muted hover:text-fg">
           <ArrowLeft size={14} /> Agenten
         </Link>
-        <div className="flex items-center gap-2">
-          {running ? null : (
-            <Button variant="primary" size="sm" onClick={() => void start()} disabled={busy !== null} data-testid="instance-start">
-              {busy === "start" ? <Loader2 size={13} className="animate-spin" /> : null}
-              Starten
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="grid h-10 w-10 flex-none place-items-center rounded-[10px] bg-surface-2 text-fg" aria-hidden>
+            <RoleIcon role={role.id} size={20} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 truncate text-[15px] font-semibold">
+              {instance.name}
+              <Badge tone={running ? "ok" : "neutral"}>{running ? "läuft" : "gestoppt"}</Badge>
+            </h2>
+            <p className="truncate text-[12px] text-muted">
+              <span className="font-mono">{instance.server}</span>
+              <span className="mx-1.5 text-line-strong">·</span>
+              <span className="inline-flex items-center gap-1 align-middle">
+                <RoleIcon role={role.id} size={12} />
+                {role.displayName}
+              </span>
+            </p>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            {running ? null : (
+              <Button variant="primary" size="sm" onClick={() => void start()} disabled={busy !== null} data-testid="instance-start">
+                {busy === "start" ? <Loader2 size={13} className="animate-spin" /> : null}
+                Starten
+              </Button>
+            )}
+            <Button variant="danger" size="sm" onClick={() => void remove()} disabled={busy !== null} data-testid="instance-delete">
+              Löschen
             </Button>
-          )}
-          <Button variant="danger" size="sm" onClick={() => void remove()} disabled={busy !== null} data-testid="instance-delete">
-            Löschen
-          </Button>
+          </div>
         </div>
+        {message ? <p className="text-[12px] text-warn" role="status">{message}</p> : null}
       </div>
 
-      <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 flex-none place-items-center rounded-[10px] bg-surface-2 text-fg" aria-hidden>
-          <RoleIcon role={role.id} size={22} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="truncate text-[15px] font-semibold">{instance.name}</h2>
-          <p className="text-[12px] text-muted">{instance.server}</p>
-        </div>
-        <Badge tone={running ? "ok" : "neutral"} className="ml-auto">
-          {running ? "läuft" : "gestoppt"}
-        </Badge>
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-line" role="tablist" aria-label="Agent-Ansichten">
+        {TABS.map((entry) => {
+          const Icon = entry.icon;
+          const active = tab === entry.id;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => selectTab(entry.id)}
+              className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-[12.5px] transition-colors ${
+                active
+                  ? "border-accent text-fg"
+                  : "border-transparent text-muted hover:text-fg"
+              }`}
+              data-testid={`tab-${entry.id}`}
+            >
+              <Icon size={14} strokeWidth={1.5} aria-hidden />
+              {entry.label}
+            </button>
+          );
+        })}
       </div>
 
-      {message ? <p className="text-[12px] text-warn" role="status">{message}</p> : null}
+      {/* Übersicht */}
+      {tab === "overview" ? (
+        <div className="flex flex-col gap-4" role="tabpanel">
+          {running && live?.state ? (
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="instance-live">
+              <Kpi
+                icon={<MapPin size={15} />}
+                label="Position"
+                value={(state.pos ?? []).map((v) => Math.round(v)).join(" / ") || "—"}
+                sub={state.detail}
+              />
+              <Kpi icon={<Heart size={15} />} label="Leben" value={`${state.health ?? "?"} / 20`} />
+              <Kpi icon={<Drumstick size={15} />} label="Hunger" value={`${state.food ?? "?"} / 20`} />
+              <Kpi
+                icon={<Globe2 size={15} />}
+                label="Welt"
+                value={(state.dimension ?? "").replace("minecraft:", "") || "—"}
+              />
+            </div>
+          ) : null}
 
-      {/* Live-Kennzahlen */}
-      {running && live?.state ? (
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="instance-live">
-          <Kpi
-            icon={<MapPin size={15} />}
-            label="Position"
-            value={(state.pos ?? []).map((v) => Math.round(v)).join(" / ") || "—"}
-            sub={state.detail}
-          />
-          <Kpi
-            icon={<Heart size={15} />}
-            label="Leben"
-            value={`${state.health ?? "?"} / 20`}
-          />
-          <Kpi
-            icon={<Droplet size={15} />}
-            label="Hunger"
-            value={`${state.food ?? "?"} / 20`}
-          />
-          <Kpi
-            icon={<Globe2 size={15} />}
-            label="Welt"
-            value={(state.dimension ?? "").replace("minecraft:", "") || "—"}
-          />
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
+            <Panel data-testid="instance-task" className="flex flex-col">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="eyebrow">Aktuelle Aufgabe</p>
+                  {task ? (
+                    <p className="mt-1 break-words text-[13.5px] font-medium leading-snug">{task.text || "(ohne Text)"}</p>
+                  ) : (
+                    <p className="mt-1 text-[12.5px] text-muted">Keine Aufgabe — der Agent wartet auf einen Auftrag.</p>
+                  )}
+                </div>
+                {taskBadge ? <Badge tone={taskBadge.tone}>{taskBadge.label}</Badge> : null}
+              </div>
+              {task ? (
+                <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-muted">
+                  {task.startedAt ? <span>gestartet {new Date(task.startedAt).toLocaleTimeString("de-DE", { hour12: false })}</span> : null}
+                  {taskDuration !== null ? <span>Dauer {fmtDuration(taskDuration)}</span> : null}
+                  {queued > 0 ? <span>+{queued} in der Warteschlange</span> : null}
+                </p>
+              ) : null}
+              {state.detail ? (
+                <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-[12px] text-muted">
+                  <MapPin size={13} strokeWidth={1.5} aria-hidden />
+                  <span className="truncate">{state.detail}</span>
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => selectTab("log")}
+                className="flex w-fit items-center gap-1.5 border-t border-line pt-3 text-[12px] text-accent hover:underline"
+              >
+                <ScrollText size={13} strokeWidth={1.5} aria-hidden /> Log ansehen
+              </button>
+            </Panel>
+
+            <Panel data-testid="instance-inventory">
+              <p className="eyebrow mb-2.5">Inventar</p>
+              {running && live ? (
+                <McInventory items={live.inventory ?? {}} />
+              ) : (
+                <p className="text-[12.5px] text-muted">Keine Live-Daten — der Agent läuft nicht.</p>
+              )}
+            </Panel>
+          </div>
         </div>
       ) : null}
 
-      {/* Hauptbereich */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,1fr)]">
-        {/* Links: Auftrag + Log, darunter Karte */}
-        <div className="flex min-w-0 flex-col gap-4">
-          <section className="rounded-[10px] border border-line bg-surface p-4" data-testid="instance-task">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="eyebrow">Aktuelle Aufgabe</p>
-                {task ? (
-                  <p className="mt-1 break-words text-[13.5px] font-medium leading-snug">{task.text || "(ohne Text)"}</p>
-                ) : (
-                  <p className="mt-1 text-[12.5px] text-muted">Keine Aufgabe — der Agent wartet auf einen Auftrag.</p>
-                )}
-              </div>
-              {taskBadge ? <Badge tone={taskBadge.tone}>{taskBadge.label}</Badge> : null}
-            </div>
-            {task ? (
-              <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-muted">
-                {task.startedAt ? <span>gestartet {new Date(task.startedAt).toLocaleTimeString("de-DE", { hour12: false })}</span> : null}
-                {taskDuration !== null ? <span>Dauer {fmtDuration(taskDuration)}</span> : null}
-                {queued > 0 ? <span>+{queued} in der Warteschlange</span> : null}
-              </p>
-            ) : null}
-
-            <div className="mt-3 border-t border-line pt-3">
-              <p className="eyebrow mb-2">Log</p>
-              <LogStream compact />
-            </div>
-          </section>
-
-          <section className="rounded-[10px] border border-line bg-surface p-4" data-testid="instance-map">
-            <p className="eyebrow mb-2">Karte</p>
+      {/* Karte */}
+      {tab === "map" ? (
+        <div className="w-full" role="tabpanel">
+          <Panel data-testid="instance-map">
             {running ? (
-              <WorldMap compact />
+              <WorldMap />
             ) : (
               <p className="rounded-lg border border-dashed border-line p-6 text-center text-[12.5px] text-muted">
                 Karte erscheint, sobald der Agent läuft.
               </p>
             )}
-          </section>
+          </Panel>
         </div>
+      ) : null}
 
-        {/* Rechts: Inventar, Einstellungen, Fähigkeiten */}
-        <div className="flex min-w-0 flex-col gap-4">
-          <section className="rounded-[10px] border border-line bg-surface p-4" data-testid="instance-inventory">
-            <p className="eyebrow mb-2.5">Inventar</p>
-            {running && live ? (
-              <McInventory items={live.inventory ?? {}} />
-            ) : (
-              <p className="text-[12.5px] text-muted">Keine Live-Daten — der Agent läuft nicht.</p>
-            )}
-          </section>
+      {/* Log */}
+      {tab === "log" ? (
+        <div role="tabpanel">
+          <Panel data-testid="instance-log">
+            <LogStream />
+          </Panel>
+        </div>
+      ) : null}
 
-          <section className="rounded-[10px] border border-line bg-surface p-4" data-testid="instance-settings">
-            <p className="eyebrow mb-2">Einstellungen</p>
-            <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[12.5px]">
+      {/* Einstellungen */}
+      {tab === "settings" ? (
+        <div className="grid gap-4 xl:grid-cols-2" role="tabpanel">
+          <Panel data-testid="instance-settings">
+            <p className="eyebrow mb-2.5">Einstellungen</p>
+            <dl className="grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[12.5px]">
               <dt className="text-muted">Server</dt>
               <dd className="truncate font-mono" title={instance.server}>{instance.server}</dd>
               <dt className="text-muted">Spezialisierung</dt>
@@ -291,16 +382,16 @@ export function InstanceDashboard({ id }: { id: string }) {
               <dt className="text-muted">Schritte</dt>
               <dd>{role.limits.maxSteps ? `max. ${role.limits.maxSteps} pro Aufgabe` : "unbegrenzt"}</dd>
             </dl>
-          </section>
+          </Panel>
 
-          <section className="rounded-[10px] border border-line bg-surface p-4">
+          <Panel>
             <p className="eyebrow mb-2">Was {role.displayName} kann</p>
             <ul className="flex flex-col gap-1 text-[12px] text-muted">
               {role.capabilities.can.length ? role.capabilities.can.map((item) => <li key={item}>• {item}</li>) : <li>—</li>}
             </ul>
             <p className="mt-2 text-[12px] text-muted">
               <span className="text-[11px]">Kann nicht: </span>
-              {role.capabilities.cannot.length ? role.capabilities.cannot.join(" · ") : "nichts eingeschränkt"}
+              {role.capabilities.cannot.length ? role.capabilities.cannot.join(" · ") : "keine"}
             </p>
             {role.tools.length ? (
               <details className="mt-3">
@@ -314,9 +405,9 @@ export function InstanceDashboard({ id }: { id: string }) {
                 </p>
               </details>
             ) : null}
-          </section>
+          </Panel>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

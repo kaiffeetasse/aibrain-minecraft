@@ -89,7 +89,7 @@ export function McInventory({ items }: { items: Record<string, number> }) {
                 {count > 1 ? (
                   <span
                     className="pointer-events-none absolute bottom-[1px] right-[3px] font-mono text-[11px] font-bold leading-none text-white"
-                    style={{ textShadow: "1px 1px 0 #3e3e3e, -1px 0 0 #3e3e3e" }}
+                    style={{ textShadow: "1px 1px 0 #3e3e3e, -1px 0 0 #3e3e3e, 0 1px 3px rgba(0,0,0,0.85)" }}
                   >
                     {count}
                   </span>
