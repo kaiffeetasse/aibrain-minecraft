@@ -144,21 +144,12 @@ class Recherche(unittest.TestCase):
         self.assertIn("9 Stimmen", value["text"])
 
 
-class Agents(unittest.TestCase):
-    def test_both_agents_know_the_tools(self):
-        import connector_agent
-        import toolbox
-        for name in ("wiki_search", "wiki_read"):
-            self.assertIn(name, toolbox.HANDLERS)
-            self.assertIn(name, connector_agent.TOOL_IMPLS)
-            self.assertIn(name, [t["function"]["name"] for t in connector_agent.TOOLS])
-            for role in toolbox.ROLES:
-                self.assertIn(name, [t["function"]["name"] for t in toolbox.tools_for(role)], role)
+class Tools(unittest.TestCase):
+    def test_every_described_tool_exists(self):
+        self.assertEqual({recherche.SEARCH_SPEC[0], recherche.READ_SPEC[0]}, set(recherche.TOOL_IMPLS))
 
     def test_tool_call_never_raises(self):
-        import toolbox
-        result = toolbox.execute("wiki_read", {"title": "x", "source": "reddit"})
-        self.assertFalse(result["ok"])
+        self.assertFalse(recherche.TOOL_IMPLS["wiki_read"](title="x", source="reddit")["ok"])
 
 
 if __name__ == "__main__":

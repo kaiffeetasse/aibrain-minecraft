@@ -1,0 +1,102 @@
+# Hermes umstellen
+
+Der Text im Kasten ist der Auftrag an den Hermes-Agenten auf dem Linux-Rechner. Er schaltet die alten Zeitpläne ab,
+übernimmt den neuen Stand nach `main` und startet zwei neue. Danach gelten die [Arbeitsregeln](../AGENTS.md).
+
+| Vorher | Nachher |
+|---|---|
+| 7 Zeitpläne, zwei davon stündlich mit LLM | 2 Zeitpläne, einer davon ohne LLM |
+| Bot spielt auf dem echten Server | Bot spielt in eigenen Testwelten auf dem Linux-Rechner |
+| eigener Mod für 26.x | AltoClef für 1.21.1 |
+
+**Bis Schritt 5 der [ROADMAP](ROADMAP.md) ist kein Bot auf dem echten Server**, weil dort noch eine andere
+Minecraft-Version läuft.
+
+````text
+Stell das Minecraft-Projekt auf die neue Version um. Repo: github.com/kaiffeetasse/aibrain-minecraft, Branch "neuanfang".
+
+REGELN
+- Arbeite die Schritte der Reihe nach ab. Weicht etwas ab, halte an und frag mich.
+- Gib nie Tokens, Passwoerter oder Inhalte von .env-Dateien aus.
+- Nichts loeschen: alte Zeitplaene pausieren, Dienste stoppen, der alte Ordner bleibt liegen.
+- Fass den Minecraft-Server und dessen Welt nicht an. Brauchst du sudo, nenn mir den Befehl und warte.
+
+1. ANSEHEN
+   Alter Ordner: /home/kai/workspace/minecraft-aibrain
+   Zeig mir kurz: `hermes cron list`, `systemctl list-units --all 'aibrain*' 'mclogin*'` (auch mit --user),
+   `git status -sb` im alten Ordner, `free -g`, `df -h /home`.
+
+2. ALTES ANHALTEN, in dieser Reihenfolge
+   a) Zeitplan 985e71246af6 (aibrain-client-waechter) pausieren. Er beendet fremde Minecraft-Prozesse
+      und wuerde die neuen Tests abschiessen.
+   b) 361abe754d5c, 1ae55c6da1d5, c7e74029ef87, 39ce7d747605, 67cde043508a, 79a75ab2e1e1 pausieren,
+      dazu jeden weiteren, der mit dem alten Ordner arbeitet.
+   c) Warten, bis kein alter Lauf mehr aktiv ist. Dann aibrain-client und aibrain-chat stoppen und deaktivieren.
+      aibrain-web darf aus dem alten Ordner weiterlaufen.
+   d) Liegt im alten Ordner etwas Ungepushtes: auf einen neuen Branch "alt-rest" committen (Dateien einzeln
+      nennen, keine Geheimnisse) und pushen, nicht auf main.
+   e) Damit von dort nichts mehr auf main landet:
+      git -C /home/kai/workspace/minecraft-aibrain remote set-url --push origin gesperrt
+
+3. NEUER ORDNER
+   cd /home/kai/workspace
+   git clone "$(git -C minecraft-aibrain remote get-url origin)" blockmate && cd blockmate
+   git config user.name kaiffeetasse && git config user.email qyp@web.de
+   Lies AGENTS.md und docs/ERKENNTNISSE.md. Ab jetzt gelten diese Regeln.
+
+4. NEUEN STAND NACH MAIN UEBERNEHMEN
+   Erst pruefen, ob seit dem Tag jemand am neuen Teil gearbeitet hat. Diese Ausgabe muss leer sein, sonst frag mich:
+   git diff --stat altes-projekt origin/main -- body docs/skilltree docs/superpowers scripts/recherche.py scripts/skilltree.py
+   Dann:
+   git tag -a altes-projekt-ende -m "main direkt vor dem Neuanfang" origin/main
+   git switch neuanfang
+   git merge -s ours origin/main -m "merge: Neuanfang ersetzt den alten Stand"
+   git switch main && git merge --ff-only neuanfang
+   git push origin main altes-projekt-ende
+   "-s ours" ist Absicht: Der Inhalt von neuanfang gilt, die alte Historie bleibt erhalten. Kein Force-Push.
+
+5. RECHNER VORBEREITEN
+   - Java 21 nach ~/.local/jdk-21 (Temurin oder Microsoft, offizielle Quelle, Pruefsumme vergleichen).
+     Das vorhandene Java 25 bleibt. Vor jedem Befehl: export JAVA_HOME=$HOME/.local/jdk-21
+   - Vorhanden sein muessen: python3 ab 3.10, ruff, xvfb-run, Mesa (libgl1-mesa-dri, libglx-mesa0).
+
+6. PRUEFEN
+   scripts/check.sh --labor U1.2
+   Erwartet: "U1.2: 16 von 16" und am Ende "ALLES GRUEN". Beim ersten Mal dauert das Herunterladen einige Minuten.
+   python3 body/lab/lauf.py --minutes 5
+   Erwartet: Exit 0 und mindestens "Erreicht: E1".
+   python3 scripts/modelle.py probe
+   Kostet unter 0,001 USD. Zeig mir die Tabelle. Liegt das kostenlose Modell bei mindestens 2 von 3 falsch, nimm es in
+   MODELS (scripts/modelle.py) heraus und halte das Ergebnis in docs/MODELLE.md fest.
+
+7. ZWEI NEUE ZEITPLAENE
+   a) Nachtlauf, 01:30, ohne LLM, dauert bis zu 3 Stunden, deshalb als Dienst und nicht als Hermes-Zeitplan:
+      mkdir -p ~/.config/systemd/user && cp deploy/blockmate-nachtlauf.* ~/.config/systemd/user/
+      systemctl --user daemon-reload && systemctl --user enable --now blockmate-nachtlauf.timer
+      Damit er ohne Anmeldung laeuft, muss "loginctl show-user $USER -p Linger" yes sein.
+   b) Hermes-Zeitplan "blockmate-bauen", taeglich 09:00, mit dem Modell, das fuer Code am besten ist, und einem
+      guenstigeren als Ersatz. Prompt:
+
+      "Arbeite in /home/kai/workspace/blockmate, mit JAVA_HOME=$HOME/.local/jdk-21. Lies AGENTS.md.
+      Schick mir zuerst ~/.cache/blockmate/nachtlauf.txt als Nachricht, hoechstens 12 Zeilen.
+      Endet `python3 scripts/nachtlauf.py --frei` nicht mit 0, hoer hier auf.
+      git pull --rebase, dann scripts/check.sh. Ist etwas rot oder die CI auf main rot, repariere nur das.
+      Sonst nimm genau eine offene Faehigkeit, die vorderste unter 'Als Naechstes' in der README, und geh nach
+      'So entsteht eine Faehigkeit' in AGENTS.md vor. Test zuerst, er muss rot sein.
+      Hoechstens drei Versuche und 60 Werkzeugaufrufe. Lies nie ganze Protokolle, nur passende Zeilen.
+      Am Ende ist das Verzeichnis sauber: gepusht oder zurueckgenommen, sonst faellt der Nachtlauf aus.
+      Melde in drei Saetzen: was jetzt geht, womit es bewiesen ist, was offen ist."
+
+   Mehr Zeitplaene nicht. Was sich ohne Modell pruefen laesst, prueft die CI.
+
+8. STARTEN
+   systemctl --user start --no-block blockmate-nachtlauf.service
+   Nach 10 Minuten nachsehen, ob body/run/lauf/timeline.jsonl waechst.
+
+9. MELDEN, hoechstens 10 Zeilen
+   Was ist pausiert, was laeuft neu, Ergebnis von Schritt 6, wann kommt der erste Bericht, was brauchst du von mir.
+
+ZURUECK
+Neue Zeitplaene anhalten, die alten fortsetzen, aibrain-client und aibrain-chat wieder aktivieren, im alten Ordner
+"git remote set-url --delete --push origin gesperrt". Der alte Stand ist der Tag altes-projekt-ende.
+````

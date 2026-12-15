@@ -42,7 +42,7 @@ Beweis im echten Spiel: Diamantspitzhacke im Inventar
 
 Punkte: **2.3 von 10**, geschafft in 2 der letzten 5 Läufe (2 gelaufen)
 
-- ⬜ `E4.1` T2 sicher bis Höhe -58 graben
+- ⬜ `E4.1` T2 sicher bis Höhe -54 graben, darunter sind Höhlen voll Lava
 - ⬜ `E4.2` T2 Diamanten neben Lava abbauen, ohne sie zu verlieren
 - ⬜ `E4.3` T1 Reihenfolge: Spitzhacke, Schwert, Rüstung
 

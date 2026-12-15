@@ -33,6 +33,7 @@ Warum: Tod 2 in Lauf 1, alle Enderaugen verloren
 
 - ⬜ `U4.1` T1 Ausweichweg führt nie an Lava entlang
 - ⬜ `U4.2` T2 Kampf auf einer Insel im Lavasee ohne Sturz
+- ⬜ `U4.3` T2 Block neben Lava abbauen: Loch sofort zusetzen, kein Schaden
 
 ### U5 Nach dem Tod die Sachen holen
 
@@ -83,6 +84,7 @@ Warum: Lauf 2: 8 Schäden durch Lava und Stürze im End
 - ⬜ `U11.1` T2 rechtzeitig auftauchen
 - ⬜ `U11.2` T2 brennend zum Wasser oder Wassereimer nutzen
 - ⬜ `U11.3` T2 Sturz aus 30 Blöcken mit dem Wassereimer abfangen
+- ⬜ `U11.4` T2 aus tiefem Wasser mit steilem Ufer herauskommen
 
 ### U12 Rüstung und Werkzeug rechtzeitig ersetzen
 
@@ -90,6 +92,7 @@ Warum: nach dem Tod in Lauf 2 hatte er nur noch Steinwerkzeug
 
 - ⬜ `U12.1` T1 ersetzen, wenn weniger als 10 % Haltbarkeit übrig ist
 - ⬜ `U12.2` T2 beste Rüstung wird immer angezogen
+- ⬜ `U12.3` T1 Werkzeugbedarf vor dem Graben ausrechnen
 
 ### U13 Endermen nicht reizen
 

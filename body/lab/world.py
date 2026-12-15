@@ -13,6 +13,7 @@ import signal
 import socket
 import struct
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -77,6 +78,15 @@ class Rcon:
         return self._send(2, command)[1]
 
 
+def headless(command: list[str]) -> list[str]:
+    """Linux ohne Bildschirm: der Client bekommt einen virtuellen, gerechnet wird ohne Grafikkarte."""
+    if not sys.platform.startswith("linux") or os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        return command
+    if not shutil.which("xvfb-run"):
+        raise LabError("xvfb-run fehlt: sudo apt install xvfb libgl1-mesa-dri libglx-mesa0")
+    return ["env", "LIBGL_ALWAYS_SOFTWARE=1", "xvfb-run", "-a", "-s", "-screen 0 1280x720x24", *command]
+
+
 class Lab:
     def __init__(self, flat: bool = True) -> None:
         self.flat = flat
@@ -109,7 +119,7 @@ class Lab:
             if self.flat:
                 self.rc("gamerule doMobSpawning false", "gamerule doDaylightCycle false",
                         "gamerule keepInventory true", "setworldspawn 0 -60 0")
-            self._start(commands["client"], self.client_log)
+            self._start({**commands["client"], "command": headless(commands["client"]["command"])}, self.client_log)
             self.wait(lambda: "[lab] Befehl @idle" in self.client_log.read_text(errors="replace"), 300,
                       "Client kommt nicht ins Spiel")
         except BaseException:

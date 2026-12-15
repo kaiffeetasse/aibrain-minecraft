@@ -113,6 +113,7 @@ Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 - ⬜ `B11.1` T1 Materialliste und Reihenfolge aus dem Bauplan
 - ⬜ `B11.2` T2 5x5-Hütte mit Dach und Tür, Gerüst wieder weg
+- ⬜ `B11.3` T1 Hausprüfung: Boden, Wände, Dach, Tür, Licht, nichts schwebt
 
 ### B12 Nach Beschreibung bauen
 
@@ -169,6 +170,7 @@ Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 - ⬜ `B17.1` T1 ohne Beweis kein Haken
 - ⬜ `B17.2` T2 unmöglicher Auftrag wird mit Grund gemeldet
+- ⬜ `B17.3` T1 nach 3 Runden ohne messbare Änderung abbrechen
 
 ### B18 Erinnern
 

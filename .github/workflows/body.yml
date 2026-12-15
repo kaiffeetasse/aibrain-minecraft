@@ -1,5 +1,5 @@
 # Der Koerper (body/, AltoClef-Fork): Build mit Logik-Tests, danach ein echtes Spiel im Testlabor.
-# Eigener Workflow wegen des Pfadfilters: die stuendlichen Pushes sollen kein Minecraft starten.
+# Eigener Workflow wegen des Pfadfilters: Doku und Laufergebnisse sollen kein Minecraft starten.
 
 name: body
 on:
@@ -46,14 +46,12 @@ jobs:
           java-version: '21'
           distribution: 'microsoft'
       - uses: gradle/actions/setup-gradle@v6
-      - name: virtual screen with software rendering
+      - name: virtual screen with software rendering (the lab uses it by itself)
         run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0
       - name: prepare server and client
         run: ./gradlew labCommands
       - name: eat under fire (T2, U1.2)
-        run: xvfb-run -a -s '-screen 0 1280x720x24' python3 lab/lab.py U1.2
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: python3 lab/lab.py U1.2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

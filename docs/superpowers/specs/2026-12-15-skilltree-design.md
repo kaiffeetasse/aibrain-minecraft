@@ -3,6 +3,9 @@
 Stand 15.12.2026. **Freigegeben von Kai am 15.12.2026** (Weg A, mit mehr Etappen und Recherche). Vision und Entscheidungen stehen in
 [ROADMAP.md](../../ROADMAP.md).
 
+**Nachtrag 16.12.2026:** Das alte System (eigene Mods, Toolbox, Web-Konsole) ist entfernt und liegt im Tag `altes-projekt`.
+Wo unten „heute“ steht, ist dieser alte Stand gemeint.
+
 ## Worum es geht
 
 Blockmate ist ein Mitspieler, den man auf seinen Server einlaedt. Er uebernimmt laestige Aufgaben
@@ -254,7 +257,7 @@ Die Tabelle „Simple Things" aus der ROADMAP geht im Skilltree auf.
 1. Skilltree-Dateien, Skript und README-Balken, Recherche-Werkzeug
 2. AltoClef-Fork mit Ess-Fix, Testgeruest fuer T1 und T2, Labor in der CI
 3. Drachenkampf (M1, E9, U8), dann U2 bis U13, jeweils erst der Test, dann der Fix
-4. HTTP-Schnittstelle zwischen Gehirn und Koerper, `mcdo.py` darauf umstellen, gemeinsames Auftragsbuch fuer Web und Chat
+4. HTTP-Schnittstelle zwischen Gehirn und Koerper, gemeinsames Auftragsbuch fuer Web und Chat
 5. `mc.kai.gg` auf 1.21.1 mit neuer Welt. Vorher Backup, die stuendlichen Cronjobs pausieren
 6. Laeufe bis zum Drachen, daneben die ersten Blockmate-Aufgaben und Meisterstuecke
 7. Zweiter Bot
@@ -276,4 +279,4 @@ Nach jeder Stufe schauen wir auf den Balken und planen neu.
 - die Auswahl M1 bis M16, U9 bis U13 und B1 bis B24
 - der AltoClef-Fork kommt als Ordner in dieses Repo (`body/`), ein eigenes Repo ist jederzeit moeglich
 - `skills.json` als Quelle statt handgepflegter Markdown-Tabellen
-- eigener Client-Mod und Server-Mod bleiben unveraendert liegen, bis der neue Weg sie ueberholt hat
+- ~~eigener Client-Mod und Server-Mod bleiben liegen~~ am 16.12. entfernt

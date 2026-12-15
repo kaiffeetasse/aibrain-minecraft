@@ -62,7 +62,7 @@ per RCON her und wertet die Protokollzeilen des Clients aus.
 
 **Files:** Create `.github/workflows/body.yml` (eigener Workflow, weil der Pfadfilter nur je Workflow gilt).
 
-- [ ] Job `build`: `./gradlew build` mit Java 21, Jar als Artefakt
-- [ ] Job `lab`: U1.2 mit `xvfb-run`, Protokolle als Artefakt bei Fehler
-- [ ] Beide nur, wenn sich `body/` oder der Workflow geaendert hat: stuendliche Cron-Pushes sollen kein Spiel starten
-- [ ] Push, beide Jobs gruen, `tests.json` und Skilltree aktualisieren
+- [x] Job `build`: `./gradlew build` mit Java 21, Jar als Artefakt
+- [x] Job `lab`: U1.2 mit `xvfb-run`, Protokolle als Artefakt bei Fehler
+- [x] Beide nur, wenn sich `body/` oder der Workflow geaendert hat: stuendliche Cron-Pushes sollen kein Spiel starten
+- [x] Push, beide Jobs gruen, `tests.json` und Skilltree aktualisieren

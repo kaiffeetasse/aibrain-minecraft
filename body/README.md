@@ -26,18 +26,17 @@ Das Jar liegt danach in `body/build/libs/`. Es enthält [Baritone](https://githu
 | Stufe | Was | Befehl |
 |---|---|---|
 | T1 | Entscheidungen als reine Funktionen (`gg.kai.body.decide`), ohne Minecraft | `./gradlew test` |
-| T2 | echtes Spiel in einer flachen Testwelt, jede Lage 8-mal | siehe unten |
+| T2 | echtes Spiel in einer flachen Testwelt, jede Lage 8-mal | `python3 lab/lab.py U1.2` |
+| T3 | echter Lauf in frischer Welt, Auftrag „spiel durch“, keine Befehle | `python3 lab/lauf.py` |
+
+Vor T2 und T3 einmal, und nach jeder Änderung am Mod:
 
 ```bash
 ./gradlew labCommands
 ```
 
-```bash
-python3 lab/lab.py U1.2
-```
-
 Das Labor startet Server und Client selbst, stellt die Lage her, bewertet jeden Durchgang und beendet beide wieder.
-Es öffnet ein Minecraft-Fenster. Grün ist nur 8 von 8 in jeder Lage. `--write` trägt das Ergebnis in den
+Es öffnet ein Minecraft-Fenster, auf Linux ohne Bildschirm ein unsichtbares. Grün ist nur 8 von 8 in jeder Lage. `--write` trägt das Ergebnis in den
 [Skilltree](../docs/skilltree/ueberleben.md) ein. Protokolle: `run/client/lab.log` und `run/server/lab.log`.
 
 In der CI läuft beides bei jeder Änderung an `body/`.

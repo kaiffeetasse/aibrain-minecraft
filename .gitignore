@@ -1,128 +1,27 @@
-# gradle
-
+# Bauen und Laufen
 .gradle/
 build/
-out/
-classes/
-
-# eclipse
-
-*.launch
-
-# idea
-
-.idea/
-*.iml
-*.ipr
-*.iws
-
-# vscode
-
-.settings/
-.vscode/
-bin/
-.classpath
-.project
-
-# macos
-
-*.DS_Store
-
-# fabric
-
 run/
-
-# java
-
-hs_err_*.log
-replay_*.log
-*.hprof
-*.jfr
-
-# local test server runtime (jars, world, logs)
-testserver/
-
-# python
-__pycache__/
-*.pyc
-testserver-survival/logs/
-testserver-survival/world*/
-testserver-survival/usercache.json
-testserver-survival/config/aibrain.json
-testserver-survival/crash-reports/
-survivalserver/
-testserver/*.jar
-
-# hourly lab run logs (state/runs.jsonl is the tracked evidence)
-state/*.log
-# legacy pid lock (replaced by testserver*/aibrain-lab.lock, OPS-6 step 2)
-state/lab.lock
-# F-126: flock-Datei der RCON-Serialisierung (Laufzeit, kein Inhalt)
-state/rcon.lock
-state/*.out
-
-# headless connector runtime (client jar, libraries, assets) - rebuilt by scripts/connector_spike.py
-connector/libraries/
-connector/assets/
-connector/natives/
-connector/versions/
-connector/client/
-connector/*.jar
-connector/*.log
-connector/mod/.gradle/
-
-# via test server runtime
-testserver-via/
-fabricloader.log
 logs/
-connector/launch.sh
+__pycache__/
+.ruff_cache/
+*.log
 
-# local test servers are runtime only (jars, libraries, worlds); recreate from docs/HANDBUCH.md
-testserver-survival/
-survivalserver/
-
-# local machine state (truststores, secrets)
-.local/
+# Rechner und Geheimnisse
 .env
-docker-compose.override.yml
-docker/mc-data/
+.local/
 .superpowers/
+.idea/
+.vscode/
+*.iml
+.DS_Store
 
-# cron lock (runtime only)
-state/cron.lock
-
-# Device-Code des laufenden Logins (kurzlebig, kein Beleg; F-048)
-state/login-code.json
-state/login-code.json.tmp
-
-# RCON-Kommando-Log: haengt scripts/rcon.py bei JEDEM Aufruf an, tracked macht es
-# `git pull --rebase` unmoeglich (F-054, belegt 12.12. 00:00). Laufzeitdaten, kein Beleg.
-state/rcon.jsonl
-
-# Wegwerf-Proben aus Nachtlaeufen (kein Repo-Inhalt)
-scratch/
-
-# watchdog dedupe state (runtime only, F-017)
-state/watch_client.json
-
-# local LAN server (world + jar + password)
-lanserver/
-
-# runtime output
-web/live/
-connector/bots/
-web/data/
-aibrain-web-release/
-
-t264/
-t263test/
-# second lab server dir (testserver-264), never part of the repo
-testserver-2*/
-
-# Die Web-Seite /logs ist Quellcode, kein Laufzeit-Log:
-!web/src/app/logs/
-!web/src/app/logs/**
-!web/src/app/api/logs/
-!web/src/app/api/logs/**
-state/decisions.jsonl
-state/bench_partial.json
+# Reste des alten Systems auf Entwicklungsrechnern (Tag altes-projekt)
+/connector/
+/docker/
+/docker-compose.override.yml
+/scratch/
+/testserver*/
+/lanserver/
+/state/
+/web/

@@ -1,7 +1,0 @@
-{
-  "name": "SuperAnii",
-  "uuid": "2e744f06-d736-3d01-9430-fcdc5e1a7a54",
-  "mode": "offline",
-  "pinned": "2026-12-13",
-  "note": "Server laeuft online-mode=false (mc.kai.gg); Offline-UUID ist der einzige Weg ohne MS-Token (F-048). Online-UUID e406b8b1-8dfa-4ef9-8fac-ef69ffcfde5b ist stillgelegt, ihr Inventar wurde am 13.12. 13:18 in diese playerdata uebernommen (scripts/merge_playerdata.py)."
-}

@@ -1,0 +1,18 @@
+# Bei jedem Push: Python-Tests, Ruff, und ob Balken und Skilltree-Seiten aktuell sind.
+name: pruefen
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  schnell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install ruff
+      - run: bash scripts/check.sh
