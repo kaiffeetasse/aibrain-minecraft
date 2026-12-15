@@ -2689,8 +2689,10 @@ public final class ConnectorClient implements ClientModInitializer {
 				} else {
 					float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x))) - 90.0f;
 					player.setYRot(yaw);
-					// Right over the node but at the wrong height: stop pushing and let it settle.
-					keyForward.setDown(horizontal >= 0.3);
+					// Right over the node but at the wrong height (e.g. standing on the edge of a block
+					// above a 1-deep hole, 0.2 blocks from the centre): keep pushing forward so the
+					// player actually drops into the node instead of hovering above it forever.
+					keyForward.setDown(horizontal >= 0.3 || !atHeight);
 					// A one-block step-up does not always collide: the player box can end exactly
 					// on the block edge, then horizontalCollision stays false and the bot never
 					// jumps (F-004: stairway stayed at y57 for three nodes). Jump whenever the

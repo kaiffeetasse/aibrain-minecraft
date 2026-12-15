@@ -13,4 +13,5 @@ if ! git diff --quiet docs/BENCH.md docs/bench.json 2>/dev/null; then
   git commit -q -m "bench: $(echo "$OUT" | tail -1)" || true
 fi
 echo "$OUT" | grep -E "FAIL|ERGEBNIS"
+echo "REFERENZEN (zuerst lesen): docs/TOOLS.md (50-Tool-Mapping + offene W2/W3-Punkte), docs/PORTAL-SCHRITTE.md (F-176a..g), docs/NEXT-TASK.md (Prioritaet + Verbote), docs/DECISION-GATE.md (Jev/Schwellen), docs/TOOLSTRATEGIE.md (Vertrag + Testpflicht)."
 exit 0
