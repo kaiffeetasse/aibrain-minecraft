@@ -14,7 +14,23 @@ import { enqueue, type QueuedTask, shift } from "./task-queue";
 
 const DATA_DIR = process.env.AIBRAIN_DATA_DIR ?? join(process.cwd(), "data");
 const RUN_FILE = join(DATA_DIR, "client-run.json");
+const PLAN_FILE = join(DATA_DIR, "task-plan.json");
 export const TASK_LOG = join(DATA_DIR, "client-task.log");
+
+export type PlanTodo = { text: string; status: "pending" | "in_progress" | "done" };
+
+/**
+ * Live-Plan einer Aufgabe (Titel, Checkliste, „was gerade getan wird“), den der
+ * Agent (`scripts/connector_agent.py`) in `task-plan.json` schreibt. Gehört nur
+ * zur Aufgabe mit derselben pid — sonst ist es der Rest eines alten Laufs.
+ */
+export type TaskPlan = {
+  pid: number;
+  title: string | null;
+  todos: PlanTodo[];
+  current: string;
+  updatedAt?: number;
+};
 
 export type TaskRecord = {
   text: string;
@@ -117,6 +133,32 @@ export function clearRun(): void {
     writeFileSync(RUN_FILE, "null");
   } catch {
     /* ohne Datei ist auch kein Lauf da */
+  }
+}
+
+export function readTaskPlan(pid?: number | null): TaskPlan | null {
+  if (!pid) return null;
+  try {
+    const raw = JSON.parse(readFileSync(PLAN_FILE, "utf8")) as Partial<TaskPlan>;
+    if (raw?.pid !== pid) return null;
+    const todos: PlanTodo[] = Array.isArray(raw.todos)
+      ? raw.todos
+          .filter((todo): todo is PlanTodo => Boolean(todo && typeof todo.text === "string" && todo.text.trim()))
+          .slice(0, 12)
+          .map((todo) => ({
+            text: todo.text.trim().slice(0, 140),
+            status: todo.status === "done" ? "done" : todo.status === "in_progress" ? "in_progress" : "pending",
+          }))
+      : [];
+    return {
+      pid: pid,
+      title: typeof raw.title === "string" && raw.title.trim() ? raw.title.trim().slice(0, 80) : null,
+      todos,
+      current: typeof raw.current === "string" ? raw.current.trim().slice(0, 180) : "",
+      updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : undefined,
+    };
+  } catch {
+    return null;
   }
 }
 

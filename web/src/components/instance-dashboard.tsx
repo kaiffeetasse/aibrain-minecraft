@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
+  Activity,
   ArrowLeft,
+  Check,
+  Circle,
   Drumstick,
   Globe2,
   Heart,
@@ -26,11 +29,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+type PlanTodo = { text: string; status: "pending" | "in_progress" | "done" };
+type TaskPlan = { title: string | null; todos: PlanTodo[]; current: string; updatedAt?: number };
 type Task = {
   text: string;
   status: string;
   startedAt: number | null;
   finishedAt: number | null;
+  plan: TaskPlan | null;
 };
 
 type Detail = {
@@ -134,11 +140,13 @@ export function InstanceDashboard({ id }: { id: string }) {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "konnte Agent nicht laden"));
   }, [id]);
 
+  const taskRunning = data?.task?.status === "running";
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 4000);
+    // Live-Tracking: solange eine Aufgabe läuft, pollt die Seite schneller.
+    const timer = window.setInterval(load, taskRunning ? 1500 : 4000);
     return () => window.clearInterval(timer);
-  }, [load]);
+  }, [load, taskRunning]);
 
   async function start() {
     if (!data) return;
@@ -332,10 +340,31 @@ export function InstanceDashboard({ id }: { id: string }) {
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
             <Panel data-testid="instance-task" className="flex flex-col">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="eyebrow">Aktuelle Aufgabe</p>
                   {task ? (
-                    <p className="mt-1 break-words text-[13.5px] font-medium leading-snug">{task.text || "(ohne Text)"}</p>
+                    task.plan?.title ? (
+                      <>
+                        <p
+                          className="mt-1 break-words text-[13.5px] font-medium leading-snug"
+                          data-testid="instance-task-title"
+                        >
+                          {task.plan.title}
+                        </p>
+                        {task.plan.title !== task.text ? (
+                          <p className="mt-0.5 break-words text-[11.5px] leading-snug text-muted" title={task.text}>
+                            {task.text}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : task.status === "running" ? (
+                      <div className="mt-1.5 flex flex-col gap-1.5" data-testid="instance-task-skeleton" aria-label="Aufgabe wird noch benannt">
+                        <span className="skeleton block h-[15px] w-[62%]" />
+                        <span className="skeleton block h-[10px] w-[38%]" />
+                      </div>
+                    ) : (
+                      <p className="mt-1 break-words text-[13.5px] font-medium leading-snug">{task.text || "(ohne Text)"}</p>
+                    )
                   ) : (
                     <p className="mt-1 text-[12.5px] text-muted">Keine Aufgabe — der Agent wartet auf einen Auftrag.</p>
                   )}
@@ -349,7 +378,60 @@ export function InstanceDashboard({ id }: { id: string }) {
                   {queued > 0 ? <span>+{queued} in der Warteschlange</span> : null}
                 </p>
               ) : null}
-              {state.detail ? (
+              {task?.plan && task.plan.todos.length > 0 ? (
+                <div className="mt-3 border-t border-line pt-3" data-testid="instance-task-todos">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="eyebrow">Schritte</p>
+                    <span className="text-[11px] tabular-nums text-muted">
+                      {task.plan.todos.filter((todo) => todo.status === "done").length}/{task.plan.todos.length}
+                    </span>
+                  </div>
+                  <ul className="mt-2 flex flex-col gap-1.5">
+                    {task.plan.todos.map((todo, index) => (
+                      <li
+                        key={`${index}-${todo.text}`}
+                        className={`flex items-start gap-2 text-[12.5px] leading-snug ${
+                          todo.status === "done"
+                            ? "text-muted"
+                            : todo.status === "in_progress"
+                              ? "text-fg"
+                              : "text-muted"
+                        }`}
+                        data-testid={`instance-task-todo-${index}`}
+                        data-status={todo.status}
+                      >
+                        <span className="mt-[1px] flex-none" aria-hidden>
+                          {todo.status === "done" ? (
+                            <Check size={13} strokeWidth={2} className="text-ok" />
+                          ) : todo.status === "in_progress" ? (
+                            <Loader2 size={13} strokeWidth={2} className="animate-spin text-accent" />
+                          ) : (
+                            <Circle size={13} strokeWidth={1.5} className="text-muted" />
+                          )}
+                        </span>
+                        <span className={todo.status === "done" ? "line-through decoration-line-strong" : ""}>
+                          {todo.text}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : task?.status === "running" && !task.plan?.title ? (
+                <div className="mt-3 flex flex-col gap-1.5 border-t border-line pt-3" data-testid="instance-task-todos-skeleton">
+                  <span className="skeleton block h-[11px] w-[28%]" />
+                  <span className="skeleton block h-[11px] w-[72%]" />
+                  <span className="skeleton block h-[11px] w-[54%]" />
+                </div>
+              ) : null}
+              {task?.plan?.current ? (
+                <p
+                  className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-[12px] text-muted"
+                  data-testid="instance-task-current"
+                >
+                  <Activity size={13} strokeWidth={1.5} className="flex-none text-accent" aria-hidden />
+                  <span className="truncate">{task.plan.current}</span>
+                </p>
+              ) : state.detail ? (
                 <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-[12px] text-muted">
                   <MapPin size={13} strokeWidth={1.5} aria-hidden />
                   <span className="truncate">{state.detail}</span>

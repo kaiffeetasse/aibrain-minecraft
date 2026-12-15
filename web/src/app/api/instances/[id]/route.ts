@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { currentTask, resolveRun } from "@/lib/agent-run";
+import { currentTask, readTaskPlan, resolveRun } from "@/lib/agent-run";
 import { guard, throttle } from "@/lib/guard";
 import { getInstance } from "@/lib/instances";
 import { ALLROUNDER, loadRoles } from "@/lib/roles";
@@ -106,6 +106,7 @@ export async function GET(request: Request, { params }: Context) {
           status: task.status,
           startedAt: task.startedAt ?? null,
           finishedAt: task.finishedAt ?? null,
+          plan: readTaskPlan(task.pid),
         }
       : null,
     queued: run?.queue?.length ?? 0,

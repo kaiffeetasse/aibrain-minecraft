@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { clientApi, pidAlive, pumpQueue, readRun, readTaskLog, resolveRun } from "@/lib/agent-run";
+import { clientApi, pidAlive, pumpQueue, readRun, readTaskLog, readTaskPlan, resolveRun } from "@/lib/agent-run";
 import { guardRead } from "@/lib/guard";
 
 function noStore(body: unknown, status = 200) {
@@ -53,6 +53,7 @@ export async function GET(request: Request) {
           status: current.task.status,
           active: pidAlive(current.task.pid),
           startedAt: current.task.startedAt ?? null,
+          plan: readTaskPlan(current.task.pid),
         }
       : null,
     lines: log.lines,

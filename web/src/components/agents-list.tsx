@@ -23,7 +23,7 @@ type Row = {
   name: string;
   status: "running" | "stopped";
   activity: { kind: string; text: string } | null;
-  task: { text: string; status: string } | null;
+  task: { text: string; title?: string | null; status: string } | null;
   queued: number;
 };
 
@@ -114,7 +114,7 @@ export function AgentsList() {
               const Icon = ACTIVITY_ICONS[row.activity?.kind ?? ""] ?? Activity;
               const running = row.status === "running";
               const taskText = row.task
-                ? `${row.task.text || "(ohne Text)"}${row.task.status ? ` · ${TASK_LABEL[row.task.status] ?? row.task.status}` : ""}`
+                ? `${row.task.title || row.task.text || "(ohne Text)"}${row.task.status ? ` · ${TASK_LABEL[row.task.status] ?? row.task.status}` : ""}`
                 : "kein Auftrag";
               return (
                 <li key={row.id}>

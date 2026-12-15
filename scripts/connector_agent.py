@@ -34,6 +34,86 @@ API = os.environ.get("CONNECTOR_API", "http://127.0.0.1:18799")
 MODEL = os.environ.get("CONNECTOR_MODEL", "deepseek-chat")
 ENDPOINT = os.environ.get("CONNECTOR_ENDPOINT", "https://api.deepseek.com/v1/chat/completions")
 
+# --------------------------------------------------------------------- Plan
+# Live-Plan der laufenden Aufgabe fuer die Weboberflaeche: Titel, Checkliste
+# (todos) und "was gerade getan wird". Der Web-Prozess liest die Datei alle
+# 1,5 s und zeigt sie an; pid schuetzt vor Resten einer alten Aufgabe.
+DATA_DIR = Path(os.environ.get("AIBRAIN_DATA_DIR") or Path(__file__).resolve().parent.parent / "web" / "data")
+PLAN_FILE = DATA_DIR / "task-plan.json"
+PLAN: dict = {"pid": os.getpid(), "title": None, "todos": [], "current": "", "updatedAt": None}
+
+
+def _save_plan() -> None:
+    try:
+        PLAN["pid"] = os.getpid()
+        PLAN["updatedAt"] = int(time.time() * 1000)
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = PLAN_FILE.with_name(f"task-plan.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(PLAN, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, PLAN_FILE)
+    except Exception:  # Plan ist Deko fuer die UI, darf nie den Lauf stoppen
+        pass
+
+
+def plan_set(title=None, todos=None, current=None) -> None:
+    if title is not None and str(title).strip():
+        PLAN["title"] = " ".join(str(title).split())[:70]
+    if todos is not None:
+        clean = []
+        for item in list(todos)[:10]:
+            if isinstance(item, str):
+                clean.append({"text": " ".join(item.split())[:120], "status": "pending"})
+            elif isinstance(item, dict) and str(item.get("text", "")).strip():
+                status = item.get("status") if item.get("status") in ("pending", "in_progress", "done") else "pending"
+                clean.append({"text": " ".join(str(item["text"]).split())[:120], "status": status})
+        PLAN["todos"] = [entry for entry in clean if entry["text"]]
+    if current is not None:
+        PLAN["current"] = " ".join(str(current).split())[:160]
+    _save_plan()
+
+
+def plan_mark(index: int, status: str) -> None:
+    todos = PLAN.get("todos") or []
+    if 0 <= index < len(todos):
+        todos[index]["status"] = status
+        _save_plan()
+
+
+def auto_title(task: str) -> str:
+    text = " ".join(task.strip().split()).rstrip(".!?")
+    if not text:
+        return "Neue Aufgabe"
+    if len(text) > 60:
+        text = text[:57].rstrip() + "…"
+    return text[0].upper() + text[1:]
+
+
+def describe_tool(name: str, arguments: dict) -> str:
+    def coords() -> str:
+        return f"{arguments.get('x', '?')}/{arguments.get('y', '?')}/{arguments.get('z', '?')}"
+    if name == "goto":
+        return f"läuft zu {coords()}"
+    if name == "mine":
+        return f"gräbt bei {coords()}"
+    if name == "place":
+        return f"setzt einen Block bei {coords()}"
+    if name == "scan":
+        return f"sucht {arguments.get('block', 'Blöcke')} in der Nähe"
+    if name == "get_block":
+        return f"schaut nach dem Block bei {coords()}"
+    if name == "chat":
+        return "schreibt in den Chat"
+    if name == "inventory":
+        return "prüft das Inventar"
+    if name == "get_state":
+        return "prüft Position und Status"
+    return f"ruft {name} auf"
+
+
+def update_plan_tool(title=None, todos=None, current=None, **_kw) -> dict:
+    plan_set(title=title, todos=todos, current=current)
+    return {"ok": True, "title": PLAN.get("title"), "todos": len(PLAN.get("todos") or [])}
+
 
 def load_env() -> None:
     env_file = Path.home() / ".hermes" / ".env"
@@ -139,6 +219,7 @@ def do_inventory() -> dict:
 
 
 TOOL_IMPLS = {
+    "update_plan": update_plan_tool,
     "get_state": lambda **kw: state(),
     "get_block": lambda x, y, z, **kw: block(int(x), int(y), int(z)),
     "goto": lambda x, y, z, **kw: do_goto(int(x), int(y), int(z)),
@@ -150,6 +231,21 @@ TOOL_IMPLS = {
 }
 
 TOOLS = [
+    {"type": "function", "function": {
+        "name": "update_plan",
+        "description": "Set or update the visible plan of this task: a short single-line title (<= 60 chars, same language as the user, "
+                       "imperative like 'Sammle 10 Holz') and 2-6 concrete subtodos. Call this FIRST before any other tool, and call it "
+                       "again whenever a step starts or finishes (status pending/in_progress/done). `current` is one short line saying "
+                       "what you are doing right now.",
+        "parameters": {"type": "object", "properties": {
+            "title": {"type": "string"},
+            "todos": {"type": "array", "items": {"type": "object", "properties": {
+                "text": {"type": "string"},
+                "status": {"type": "string", "enum": ["pending", "in_progress", "done"]}},
+                "required": ["text", "status"]}},
+            "current": {"type": "string"}},
+            "required": ["title", "todos"]},
+    }},
     {"type": "function", "function": {
         "name": "get_state",
         "description": "Current player position, health, dimension and what the client is doing.",
@@ -256,12 +352,30 @@ def run_simple(task: str):
     if match:
         count, material = int(match.group(1)), match.group(2)
         block_id = MATERIALS.get(material, f"minecraft:{material}")
+        plan_set(title=auto_title(task), todos=[
+            {"text": "Inventar und Ziel prüfen", "status": "done"},
+            {"text": f"{count} {material} in der Nähe suchen", "status": "in_progress"},
+            {"text": f"{count} {material} abbauen", "status": "pending"},
+            {"text": "Sammelergebnis prüfen", "status": "pending"},
+        ], current=f"sucht {material} in der Nähe …")
         # Ein Job statt Pingpong pro Block: der Client entscheidet im Tick,
         # welcher Block dran ist, haelt das Werkzeug und graebt ohne Pause.
         started = call("/job", block=block_id, count=count, radius=32)
         if not started.get("ok"):
+            plan_set(todos=[
+                {"text": "Inventar und Ziel prüfen", "status": "done"},
+                {"text": f"{count} {material} in der Nähe suchen", "status": "done"},
+                {"text": f"{count} {material} abbauen", "status": "pending"},
+                {"text": "Sammelergebnis prüfen", "status": "done"},
+            ], current=f"kein {material} in Reichweite")
             call("/chat", text=f"Ich finde kein {material} in der Naehe.")
             return (False, f"kein {material} in Reichweite")
+        plan_set(todos=[
+            {"text": "Inventar und Ziel prüfen", "status": "done"},
+            {"text": f"{count} {material} in der Nähe suchen", "status": "done"},
+            {"text": f"{count} {material} abbauen", "status": "in_progress"},
+            {"text": "Sammelergebnis prüfen", "status": "pending"},
+        ], current=f"baut ab: 0/{count} {material}")
         print(f"[agent] Job: {count} {block_id}, {started.get('targets')} Ziele", flush=True)
         last = -1
         while True:
@@ -270,9 +384,13 @@ def run_simple(task: str):
             if mined != last:
                 last = mined
                 print(f"[agent] {mined}/{count} {block_id}", flush=True)
+                plan_set(current=f"baut ab: {mined}/{count} {material}")
             if not status.get("active"):
                 done = int(status.get("have") or 0) - int(status.get("baseline") or 0)
                 detail = f"{done}/{count} {block_id} gesammelt"
+                plan_mark(2, "done" if done >= count else "in_progress")
+                plan_mark(3, "done")
+                plan_set(current=f"fertig: {done}/{count} {material} gesammelt" if done >= count else f"nur {done}/{count} {material} gefunden")
                 call("/chat", text=("Fertig: " if done >= count else "Nur ") + detail)
                 return (done >= count, detail)
             time.sleep(1)
@@ -280,12 +398,25 @@ def run_simple(task: str):
     match = re.search(r"(?:geh|goto|lauf)\D*(-?\d+)\D+(-?\d+)\D+(-?\d+)", text)
     if match:
         x, y, z = (int(match.group(i)) for i in (1, 2, 3))
+        plan_set(title=auto_title(task), todos=[
+            {"text": f"Weg zu {x}/{y}/{z} planen und laufen", "status": "in_progress"},
+            {"text": "Ankunft prüfen", "status": "pending"},
+        ], current=f"läuft zu {x}/{y}/{z}")
         do_goto(x, y, z)
+        plan_set(todos=[
+            {"text": f"Weg zu {x}/{y}/{z} planen und laufen", "status": "done"},
+            {"text": "Ankunft prüfen", "status": "done"},
+        ], current=f"angekommen bei {x}/{y}/{z}")
         return (True, f"bei {x},{y},{z} angekommen")
 
     match = re.search(r"(?:sag|say|schreib)\s+(.+)", task, re.IGNORECASE)
     if match:
+        plan_set(title=auto_title(task), todos=[
+            {"text": "Chatnachricht senden", "status": "in_progress"},
+        ], current="schreibt in den Chat")
         call("/chat", text=match.group(1))
+        plan_mark(0, "done")
+        plan_set(current="Chat gesendet")
         return (True, "Chat gesendet")
     return None
 
@@ -377,9 +508,15 @@ def main() -> int:
 
     agent_trace.emit("run_start", task=args.task, verify=args.verify, model=MODEL,
                      state=state(), inventory=call("/inventory"))
+    # Skelett in der UI, bis der Agent Titel und Schritte gesetzt hat.
+    plan_set(current="plant die Aufgabe …")
     messages = [
         {"role": "system", "content": (
             "You control a real Minecraft player through tools. Work strictly step by step.\n"
+            "FIRST call update_plan with a short German title (<= 60 chars, imperative, e.g. 'Sammle 10 Sand') "
+            "and 2-6 concrete subtodos; mark the first one in_progress. Call update_plan again whenever a "
+            "subtodo starts (in_progress) or is proven done (done), and keep `current` as one short line "
+            "about what you are doing right now.\n"
             "COLLECT TASKS (\"hole/mine/collect N <material>\"):\n"
             "1. inventory -> remember the count of that material.\n"
             "2. scan(block=<material>, radius=24) -> nearest positions.\n"
@@ -393,11 +530,20 @@ def main() -> int:
     ]
 
     for step in range(args.max_steps):
+        if step > 0:
+            plan_set(current="überlegt den nächsten Schritt …")
         response = llm(messages)
         message = response["choices"][0]["message"]
         messages.append(message)
         calls = message.get("tool_calls") or []
+        if step == 0 and not PLAN.get("title"):
+            # Modell hat den Plan nicht gesetzt: kein ewiges Skelett, aber ein
+            # ehrlicher Fallback-Titel (das Modell darf ihn spaeter ersetzen).
+            plan_set(title=auto_title(args.task), todos=[
+                {"text": " ".join(args.task.split())[:120], "status": "in_progress"},
+            ], current="legt los …")
         if not calls:
+            plan_set(current="fertig")
             print(f"[agent] final: {message.get('content')}")
             break
         if not is_current():
@@ -406,6 +552,8 @@ def main() -> int:
         for tool_call in calls:
             name = tool_call["function"]["name"]
             arguments = json.loads(tool_call["function"].get("arguments") or "{}")
+            if name != "update_plan":
+                plan_set(current=describe_tool(name, arguments))
             tool_started = time.time()
             implementation = TOOL_IMPLS.get(name)
             if implementation is None:
@@ -425,6 +573,7 @@ def main() -> int:
             })
 
     ok, detail = verify(args.verify)
+    plan_set(current="fertig" if ok else f"beendet: {detail}")
     agent_trace.emit("run_end", ok=ok, detail=detail, steps=args.max_steps)
     print(("PASS" if ok else "FAIL") + f": {detail}")
     return 0 if ok else 1

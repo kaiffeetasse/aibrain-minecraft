@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { currentTask, resolveRun } from "@/lib/agent-run";
+import { currentTask, readTaskPlan, resolveRun } from "@/lib/agent-run";
 import { appendAudit, shortIp } from "@/lib/audit";
 import { parseEntryAddress } from "@/lib/entry";
 import { guard, throttle } from "@/lib/guard";
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
       name: instance.name,
       status: running ? "running" : "stopped",
       activity: running ? activityOf(live.detail) : null,
-      task: running && task ? { text: task.text, status: task.status } : null,
+      task: running && task ? { text: task.text, title: readTaskPlan(task.pid)?.title ?? null, status: task.status } : null,
       queued: running ? run?.queue?.length ?? 0 : 0,
     };
   });
