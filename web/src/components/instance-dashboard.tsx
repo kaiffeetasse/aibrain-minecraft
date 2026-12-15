@@ -19,6 +19,7 @@ import {
   Send,
   SlidersHorizontal,
   Square,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 
@@ -53,11 +54,12 @@ type Detail = {
   live: { state: Record<string, unknown> | null; inventory: Record<string, number> } | null;
 };
 
-type TabId = "overview" | "map" | "log" | "settings";
+type TabId = "overview" | "map" | "live" | "log" | "settings";
 
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Übersicht", icon: LayoutGrid },
   { id: "map", label: "Karte", icon: MapIcon },
+  { id: "live", label: "Live", icon: Video },
   { id: "log", label: "Log", icon: ScrollText },
   { id: "settings", label: "Einstellungen", icon: SlidersHorizontal },
 ];
@@ -102,7 +104,61 @@ function Panel({ children, className, ...rest }: React.HTMLAttributes<HTMLElemen
   );
 }
 
-/** Detailseite: Kopf, Tabs (Übersicht · Karte · Log · Einstellungen), ruhige Panels. */
+/** Live-Bild des Clients: MJPEG-Strom vom Xvfb-Fenster (`/api/stream`). */
+function LiveStreamPanel({ running }: { running: boolean }) {
+  const [nonce, setNonce] = useState(0);
+  const [failed, setFailed] = useState(false);
+  if (!running) {
+    return (
+      <Panel data-testid="instance-live-stream">
+        <p className="rounded-lg border border-dashed border-line p-6 text-center text-[12.5px] text-muted">
+          Live-Bild erscheint, sobald der Agent läuft.
+        </p>
+      </Panel>
+    );
+  }
+  return (
+    <Panel data-testid="instance-live-stream" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <p className="eyebrow">Live-Bild</p>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-chip-danger-line bg-chip-danger-bg px-2 py-0.5 text-[10.5px] text-danger">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-danger" /> live
+          </span>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setFailed(false);
+            setNonce((value) => value + 1);
+          }}
+          data-testid="instance-stream-reload"
+        >
+          Neu verbinden
+        </Button>
+      </div>
+      <div className="overflow-hidden rounded-[8px] border border-line bg-black">
+        <img
+          key={nonce}
+          src={`/api/stream?v=${nonce}`}
+          alt="Live-Bild des Minecraft-Agenten"
+          className="block h-auto w-full"
+          data-testid="instance-stream-image"
+          onError={() => setFailed(true)}
+          onLoad={() => setFailed(false)}
+        />
+      </div>
+      {failed ? (
+        <p className="text-[12px] text-warn">Das Live-Bild konnte nicht geladen werden — läuft der Client?</p>
+      ) : (
+        <p className="text-[11.5px] text-muted">Fenster des Minecraft-Clients, ca. 4 Bilder pro Sekunde.</p>
+      )}
+    </Panel>
+  );
+}
+
+/** Detailseite: Kopf, Tabs (Übersicht · Karte · Live · Log · Einstellungen), ruhige Panels. */
 export function InstanceDashboard({ id }: { id: string }) {
   const router = useRouter();
   const [data, setData] = useState<Detail | null>(null);
@@ -549,6 +605,13 @@ export function InstanceDashboard({ id }: { id: string }) {
               </p>
             )}
           </Panel>
+        </div>
+      ) : null}
+
+      {/* Live */}
+      {tab === "live" ? (
+        <div role="tabpanel">
+          <LiveStreamPanel running={running} />
         </div>
       ) : null}
 
