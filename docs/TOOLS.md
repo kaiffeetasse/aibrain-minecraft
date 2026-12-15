@@ -91,6 +91,12 @@ konkret W2: `check_area_safety`, `obtain_flint`, `ensure_workstation` (Ofen),
   Feuerresistenz gegen Lohen ist praktisch Pflicht → `brew_fire_resistance` als nice-to-have.
 - **Fackeln/Licht** in Stollen und Basis (Spawn-Schutz) fehlt in beiden Listen.
 
+## Tests (W3)
+`make test-tools` → `scripts/test_toolbox_contract.py` + `scripts/test_toolbox_w2.py`.
+Die W2-Tools haben je Erfolg- und Fehlerfall: `check_area_safety` (sicher / Lava / Fall / Mob),
+`obtain_flint` (Treffer / keine Quelle), `ensure_workstation` (vorhanden / platziert / nicht craftbar),
+`eat` (isst / kein Essen / ohne Wirkung), `t_place` (Hotbar-Retry). Offline mit Fake-Client, plus Live-Check.
+
 ## Reihenfolge
 1. **W2 (jetzt):** `check_area_safety`, `obtain_flint`, `ensure_workstation`, `find_portal_site`,
    `build_and_ignite_portal` + `eat`-Stub fixen.

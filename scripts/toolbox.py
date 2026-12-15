@@ -9,6 +9,7 @@ das Ergebnis als JSON zurueckgegeben. Kein Regex, keine Sonderfaelle.
 from __future__ import annotations
 
 import json
+import math
 import re
 import subprocess
 import sys
@@ -681,31 +682,36 @@ def best_building_block() -> str | None:
     return ranked[0][1] if ranked and ranked[0][0] > 0 else None
 
 
-def _base_fits(pattern: list[tuple[int, int, int]], x: int, y: int, z: int) -> bool:
-    """Alle Blueprint-Zellen sind Luft und die untere Reihe hat festen Boden."""
-    bottom = 0
+def _base_fits(pattern: list[tuple[int, int, int]], x: int, y: int, z: int, body: set | None = None) -> bool:
+    """Alle Blueprint-Zellen sind Luft, haben Auflage und keine liegt in der eigenen Koerperzelle."""
+    if body is None:
+        here = pos()
+        fx, fy, fz = math.floor(here[0]), math.floor(here[1]), math.floor(here[2])
+        body = {(fx, fy, fz), (fx, fy + 1, fz)}
+    for dx, dy, dz in pattern:
+        cell = (x + dx, y + dy, z + dz)
+        if cell in body:
+            return False
+        if not call("/block", x=cell[0], y=cell[1], z=cell[2]).get("passable"):
+            return False
     for dx, dy, dz in pattern:
         if dy != 0:
             continue
-        if not call("/block", x=x + dx, y=y + dy, z=z + dz).get("passable"):
-            return False
-        if not call("/block", x=x + dx, y=y - 1, z=z + dz).get("passable"):
-            bottom += 1
-    if bottom == 0:
-        return False
-    for dx, dy, dz in pattern:
-        if dy != 0 and not call("/block", x=x + dx, y=y + dy, z=z + dz).get("passable"):
+        if call("/block", x=x + dx, y=y - 1, z=z + dz).get("passable"):
             return False
     return True
 
 
 def find_build_base(pattern: list[tuple[int, int, int]], x: int, y: int, z: int, radius: int = 6) -> tuple[int, int, int] | None:
     """Freie Bauflaeche in der Naehe suchen (Terrain ist oft schon belegt)."""
+    here = pos()
+    fx, fy, fz = math.floor(here[0]), math.floor(here[1]), math.floor(here[2])
+    body = {(fx, fy, fz), (fx, fy + 1, fz)}
     offsets = sorted((dx * dx + dz * dz, dx, dz) for dx in range(-radius, radius + 1)
                      for dz in range(-radius, radius + 1))
     for _, dx, dz in offsets:
         for dy in (0, 1, -1):
-            if _base_fits(pattern, x + dx, y + dy, z + dz):
+            if _base_fits(pattern, x + dx, y + dy, z + dz, body):
                 return x + dx, y + dy, z + dz
     return None
 
@@ -718,10 +724,13 @@ def t_build_structure(blueprint: str, x: int, y: int, z: int, item: str | None =
     if not item:
         return {"ok": False, "detail": "kein Baumaterial im Inventar"}
     if not _base_fits(pattern, x, y, z):
-        spot = find_build_base(pattern, x, y, z)
+        spot = find_build_base(pattern, x, y, z, radius=4)
         if not spot:
             return {"ok": False, "detail": "keine freie Bauflaeche in der Naehe", "placed": 0, "planned": len(pattern)}
         x, y, z = spot
+    here = pos()
+    if ((here[0] - x) ** 2 + (here[2] - z) ** 2) ** 0.5 > 4.0:
+        approach(x, y, z, tolerance=3, timeout=60)
     call("/hotbar", item=resolve(item))
     placed = 0
     for dx, dy, dz in pattern:
