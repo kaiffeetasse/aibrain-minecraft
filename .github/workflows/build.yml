@@ -28,3 +28,41 @@ jobs:
         with:
           name: Artifacts
           path: build/libs/
+
+  # The connector mod (the headless client that actually plays) is its own Gradle
+  # build and not part of the root project, so `./gradlew build` never touched it.
+  connector-mod:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: build and test connector mod
+        run: ./gradlew -p connector/mod build
+      - name: upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: connector-test-reports
+          path: |
+            connector/mod/build/reports/
+            connector/mod/build/test-results/
+
+  # Same gate as before a push: ruff (F rules) + all offline scripts/test_*.py.
+  python-tools:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: install ruff
+        run: pip install ruff
+      - name: ruff and unit tests
+        run: bash scripts/check.sh --quick
