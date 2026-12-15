@@ -3988,6 +3988,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
 
       **Nachtrag 15.12. 14:45 (Cron-Lauf, Mod-API + RCON):** per `/goto 677 64 -491` (nach `/stop` wegen Hängens im Wasser bei 689/-511; Bot danach 677/63/-486.7) + `/use 677/64/-488` geschlossen. RCON: `execute if block 677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*, `…[open=true]` → *Test failed*, oberer Teil `677 65 -488 minecraft:jungle_door[open=false]` → *Test passed*.
       **Nachtrag 15.12. 15:35 (Cron-Lauf, nur geprüft, keine Aktion nötig):** Tür war bereits geschlossen (Bot stand 678/64/-478.6 am Beet, `path=0`), daher kein `/goto`/`/use` (hätte Tür nur wieder geöffnet). Nach `/stop` RCON erneut: `677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*, `…[open=true]` → *Test failed*; F-175-Schritt-1-Zelle `677 63 -479 minecraft:dirt` → *Test passed*, `… minecraft:water` → *Test failed* (bereits 14:45 belegt). F-175-Rest (Entwässerung/Eggen/Pflanzen) offen, F-176/F-177 nicht angefangen.
+      **Nachtrag 15.12. 17:00 (Planer, nur RCON + `/state`):** Tür ist **wieder offen** — `execute if block 677 64 -488 minecraft:jungle_door[open=true]` → *Test passed*, `…[open=false]` → *Test failed*, `…[facing=north,open=true]` → *Test passed*; obere Hälfte `677 65 -488 minecraft:jungle_door[open=false]` → *Test failed*. Bot dabei nicht am Haus: `/state` `pos [662.11,63.00,-551.61]`, `onGround:true`, `path:0`, `detail:"hotbar swap 9->0"` (Quelle des Öffnens unbelegt, zwischen 15:35 und 17:00 gelaufen). F-174 bleibt offen.
 
 - [ ] **F-175** (P1, 14.12. 06:08) **Das Beet ist leer und zur Hälfte zertrampelt: auf
       x675…679 / z−481…−477 / y63 sind nur noch **15 von 24** Zellen `farmland`, **8 Zellen
@@ -4025,6 +4026,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       Zellen fehlt. F-175 bleibt offen (Teil-Erfolg), F-176 Portal unberührt.
 
       **Nachtrag 15.12. 14:45 (Cron-Lauf, Mod-API + RCON): F-175 Schritt 1 erledigt** — Wasserquelle per `/place?x=677&y=63&z=-479&item=minecraft:dirt` geschlossen (Dirt 12→10). Nach ~30 s RCON: `execute if block 677 63 -479 minecraft:dirt` → *Test passed*, `… minecraft:water` → *Test failed*; Tür danach weiter `677 64 -488 minecraft:jungle_door[open=false]` → *Test passed*. Bot per `/stop` gehalten. F-175 bleibt offen (Entwässerung/Eggen/Pflanzen der übrigen Zellen offen).
+      **Nachtrag 15.12. 17:00 (Planer, RCON + `field_map.py` + `/inventory`):** Ist-Messung weicht von 15:43 ab — y63: **8 `farmland`** (nicht 9), **14 `water`**, 1 `dirt` (`677/-479`), 1 `air` (`679/-477`), **1 `grass_block`** (`678/-481`, umgewandelt/zertrampelt); y64: **2 `wheat`** (`676/-477` `age=7` ausgereift, `679/-480`), je **`vine`** auf `675/64/-481` und `679/64/-481` (die 15:43 genannte Weizen-Zelle `675/-481` ist Ranke, Weizen liegt auf `679/-480`). Inventar 17:00: **`dirt: 0`**, `wheat_seeds: 1`, `wheat: 3`, `coal: 0`, `iron_ingot: 0`, `bucket: 0` ⇒ **Blockierender Engpass ist Dirt: 15 Zellen (14 Wasser + `679/63/-477`) brauchen 15 Dirt**, vorhanden 0. F-175 bleibt offen.
 
 - [ ] **F-176** (P1, 14.12. 06:12) **Nether-Portal: Rahmen 1/14 Obsidian, 0 `nether_portal`-Blöcke —
       und der Nachtlauf (13.12. 22:27 → 14.12. 04:27) hat am Portal **nichts** gebaut: die Commits
@@ -4049,6 +4051,7 @@ Sand ist damit nur außerhalb des 64er-Radius zu holen (weiter weg als ein Lauf 
       ⇒ `pour_test.py --dry-run` meldet **5/6** („Rahmenzelle ist offen (ausgehoben)" fehlt). Inventar (RCON):
       0 `iron_ingot`, 0 `raw_iron`, 0 `bucket`, 0 `flint_and_steel`; vorhanden 1 `flint`, 9 `gravel`.
       Vor dem ersten Guss: Zelle `641/-54/-493` freimachen, 4 Eisen für Eimer (3) + Feuerzeug (1) besorgen.
+      **Nachtrag 15.12. 17:00 (Planer, RCON):** unverändert — `execute if block 640 -54 -493 minecraft:obsidian` → *Test passed* (1/14), `641 -54 -493 minecraft:cobblestone` → *Test passed*, `… minecraft:air` → *Test failed*, `640 -50 -492 minecraft:nether_portal` → *Test failed*. Kein Portalblock. F-176 bleibt offen.
 
 - [ ] **F-177** (P2, 14.12. 06:15) **Die neue generische Werkzeugschicht hat den Bench nicht besser
       gemacht: 13 Aufgaben, 6/13 (02:26) → 5/13 (04:27).** Rot sind weiter „2 Holz abbauen" (kein Baum),
