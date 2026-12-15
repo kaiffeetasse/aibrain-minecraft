@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { readRun } from "@/lib/agent-run";
+import { currentTask, readRun } from "@/lib/agent-run";
 import { guard, throttle } from "@/lib/guard";
 import { getInstance } from "@/lib/instances";
 import { ALLROUNDER, loadRoles } from "@/lib/roles";
@@ -88,6 +88,7 @@ export async function GET(request: Request, { params }: Context) {
   if (!instance) return noStore({ ok: false, error: "not_found", detail: "Diesen Agenten gibt es nicht." }, 404);
 
   const run = readRun();
+  const task = currentTask(run);
   const info = await roleInfo(instance.role);
   const live = await liveState();
   const running = live.reachable && run?.server === instance.server;
@@ -99,12 +100,12 @@ export async function GET(request: Request, { params }: Context) {
     },
     role: info,
     run: run ? { server: run.server, account: run.account, startedAt: run.startedAt, mode: run.mode ?? "spawn" } : null,
-    task: run?.task
+    task: task
       ? {
-          text: run.task.text,
-          status: run.task.status,
-          startedAt: run.task.startedAt ?? null,
-          finishedAt: run.task.finishedAt ?? null,
+          text: task.text,
+          status: task.status,
+          startedAt: task.startedAt ?? null,
+          finishedAt: task.finishedAt ?? null,
         }
       : null,
     queued: run?.queue?.length ?? 0,

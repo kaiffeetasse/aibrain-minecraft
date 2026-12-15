@@ -87,6 +87,25 @@ export function pidAlive(pid: number | undefined | null): boolean {
   }
 }
 
+/** Wie lange ein abgeschlossener Auftrag noch als „aktuelle Aufgabe“ stehen darf. */
+const FINISHED_TASK_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * Auftrag, der wirklich noch zum laufenden Client gehört: Ein Eintrag aus einer
+ * beendeten Sitzung (Prozess tot) oder ein längst abgeschlossener Auftrag ist
+ * Geschichte und keine „aktuelle Aufgabe“ mehr.
+ */
+export function currentTask(run: ClientRun | null, now = Date.now()): TaskRecord | null {
+  const task = run?.task;
+  if (!task) return null;
+  const alive = pidAlive(run?.pid);
+  if (task.status === "queued") return alive || run?.mode === "service" ? task : null;
+  if (task.status === "running") return alive ? task : null;
+  if (!alive) return null;
+  const ended = task.finishedAt ?? task.startedAt ?? 0;
+  return now - ended <= FINISHED_TASK_TTL_MS ? task : null;
+}
+
 /** Beendet den Client samt Java-Kind (eigene Prozessgruppe aus `spawn(…, {detached})`). */
 export function killGroup(pid: number, signal: NodeJS.Signals = "SIGTERM"): void {
   try {

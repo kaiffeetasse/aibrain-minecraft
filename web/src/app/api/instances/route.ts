@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { readRun } from "@/lib/agent-run";
+import { currentTask, readRun } from "@/lib/agent-run";
 import { appendAudit, shortIp } from "@/lib/audit";
 import { parseEntryAddress } from "@/lib/entry";
 import { guard, throttle } from "@/lib/guard";
@@ -59,6 +59,7 @@ export async function GET(request: Request) {
   if (limited) return limited;
   await connection();
   const run = readRun();
+  const task = currentTask(run);
   const live = await clientState();
   const instances = loadInstances().map((instance) => {
     const running = live.alive && run?.server === instance.server;
@@ -67,7 +68,7 @@ export async function GET(request: Request) {
       name: instance.name,
       status: running ? "running" : "stopped",
       activity: running ? activityOf(live.detail) : null,
-      task: running && run?.task ? { text: run.task.text, status: run.task.status } : null,
+      task: running && task ? { text: task.text, status: task.status } : null,
       queued: running ? run?.queue?.length ?? 0 : 0,
     };
   });
