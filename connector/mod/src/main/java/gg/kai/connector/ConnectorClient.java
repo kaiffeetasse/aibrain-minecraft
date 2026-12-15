@@ -321,12 +321,26 @@ public final class ConnectorClient implements ClientModInitializer {
 			server.createContext("/inventory", exchange -> respond(exchange, onClientThread(() -> {
 				Minecraft c = client();
 				if (c.player == null) return "{\"ok\":false,\"detail\":\"no player\"}";
+				var inv = c.player.getInventory();
+				int size = inv.getContainerSize();
 				Map<String, Integer> counts = new java.util.LinkedHashMap<>();
-				for (ItemStack stack : c.player.getInventory()) {
-					if (stack.isEmpty()) continue;
-					counts.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum);
+				StringBuilder slots = new StringBuilder("[");
+				// Vanilla-Reihenfolge: 0..8 Hotbar, 9..35 Rucksack, 36..39 Ruestung
+				// (Stiefel, Hose, Brust, Helm), 40 Schildhand. Die UI ordnet das.
+				for (int slot = 0; slot < size; slot++) {
+					if (slot > 0) slots.append(',');
+					ItemStack stack = inv.getItem(slot);
+					if (stack.isEmpty()) {
+						slots.append("null");
+						continue;
+					}
+					String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+					slots.append("{\"id\":\"").append(id).append("\",\"count\":").append(stack.getCount()).append('}');
+					counts.merge(id, stack.getCount(), Integer::sum);
 				}
-				StringBuilder sb = new StringBuilder("{\"ok\":true,\"items\":{");
+				slots.append(']');
+				StringBuilder sb = new StringBuilder("{\"ok\":true,\"selected\":").append(inv.getSelectedSlot())
+					.append(",\"size\":").append(size).append(",\"slots\":").append(slots).append(",\"items\":{");
 				boolean first = true;
 				for (Map.Entry<String, Integer> entry : counts.entrySet()) {
 					if (!first) sb.append(',');

@@ -25,7 +25,7 @@ import {
 
 import { LogStream } from "@/components/log-stream";
 import { RoleIcon } from "@/components/role-icon";
-import { McInventory } from "@/components/mc-inventory";
+import { McInventory, type InventoryData } from "@/components/mc-inventory";
 import { WorldMap } from "@/components/world-map";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ type Detail = {
   };
   task: Task | null;
   queued: number;
-  live: { state: Record<string, unknown> | null; inventory: Record<string, number> } | null;
+  live: { state: Record<string, unknown> | null; inventory: InventoryData | null } | null;
 };
 
 type TabId = "overview" | "map" | "live" | "log" | "settings";
@@ -584,7 +584,7 @@ export function InstanceDashboard({ id }: { id: string }) {
             <Panel data-testid="instance-inventory">
               <p className="eyebrow mb-2.5">Inventar</p>
               {running && live ? (
-                <McInventory items={live.inventory ?? {}} />
+                <McInventory inventory={live.inventory ?? null} />
               ) : (
                 <p className="text-[12.5px] text-muted">Keine Live-Daten — der Agent läuft nicht.</p>
               )}

@@ -54,19 +54,40 @@ async function roleInfo(roleId: string): Promise<RoleInfo> {
   };
 }
 
-async function liveState(): Promise<{ reachable: boolean; state?: Record<string, unknown>; inventory?: Record<string, number> }> {
+type InventorySlot = { id: string; count: number } | null;
+type InventoryData = { items: Record<string, number>; slots: InventorySlot[]; selected: number };
+
+function stripNamespace(id: string): string {
+  return id.replace(/^minecraft:/, "");
+}
+
+async function liveState(): Promise<{ reachable: boolean; state?: Record<string, unknown>; inventory?: InventoryData }> {
   try {
     const res = await fetch(`http://127.0.0.1:${PORT}/state`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
     if (!res.ok) return { reachable: false };
     const state = (await res.json()) as Record<string, unknown>;
-    let inventory: Record<string, number> = {};
+    let inventory: InventoryData = { items: {}, slots: [], selected: 0 };
     try {
       const invRes = await fetch(`http://127.0.0.1:${PORT}/inventory`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
       if (invRes.ok) {
-        const inv = (await invRes.json()) as { items?: Record<string, number> };
-        inventory = Object.fromEntries(
-          Object.entries(inv.items ?? {}).map(([key, value]) => [key.replace(/^minecraft:/, ""), value]),
-        );
+        const inv = (await invRes.json()) as {
+          items?: Record<string, number>;
+          slots?: ({ id?: string; count?: number } | null)[];
+          selected?: number;
+        };
+        inventory = {
+          items: Object.fromEntries(
+            Object.entries(inv.items ?? {}).map(([key, value]) => [stripNamespace(key), value]),
+          ),
+          slots: Array.isArray(inv.slots)
+            ? inv.slots.map((slot) =>
+                slot && typeof slot.id === "string"
+                  ? { id: stripNamespace(slot.id), count: Number(slot.count) || 0 }
+                  : null,
+              )
+            : [],
+          selected: typeof inv.selected === "number" ? inv.selected : 0,
+        };
       }
     } catch {
       /* Inventar optional */
@@ -110,7 +131,7 @@ export async function GET(request: Request, { params }: Context) {
         }
       : null,
     queued: run?.queue?.length ?? 0,
-    live: running ? { state: live.state ?? null, inventory: live.inventory ?? {} } : null,
+    live: running ? { state: live.state ?? null, inventory: live.inventory ?? { items: {}, slots: [], selected: 0 } } : null,
   });
 }
 
