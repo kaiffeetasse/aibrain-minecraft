@@ -40,13 +40,18 @@ def judge(track: list[tuple[str, list[float]]]) -> dict:
     return {"ok": arrived and distance > FAR, "arrived": arrived, "distance": distance}
 
 
-def own_portal(lab) -> dict:
-    send(lab, "@stop")
+def room(lab) -> list[str]:
     low, high = TARGET - 32, TARGET + 32
-    lab.rc("difficulty peaceful", f"clear {BOT}", f"{NETHER}forceload add {low} {low} {high} {high}")
+    lab.rc(f"{NETHER}forceload add {low} {low} {high} {high}")
     lab.wait(lambda: "passed" in lab.rc(f"{NETHER}execute if loaded {low} 64 {low} if loaded {high} 64 {high}")[0],
              60, "Nether lädt nicht")
-    answers = lab.rc(*ROOM)
+    return lab.rc(*ROOM)
+
+
+def own_portal(lab) -> dict:
+    send(lab, "@stop")
+    lab.rc("difficulty peaceful", f"clear {BOT}")
+    answers = room(lab)
     lab.rc(f"{NETHER}tp {BOT} {TARGET + 5} {FLOOR + 1} {TARGET}", f"give {BOT} minecraft:obsidian 10",
            f"give {BOT} minecraft:flint_and_steel", f"give {BOT} minecraft:diamond_pickaxe")
     lab.wait(lambda: where(lab)[0] == "the_nether", 20, f"Bot kommt nicht in den Nether: {answers}")

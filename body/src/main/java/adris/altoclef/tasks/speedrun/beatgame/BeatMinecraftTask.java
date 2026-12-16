@@ -353,6 +353,11 @@ public class BeatMinecraftTask extends Task {
         }
     }
 
+    /** Worn pieces do not count as inventory: without the second check a spare one is "equipped" forever. */
+    private static boolean canEquip(ItemStorageTracker itemStorage, Item armor) {
+        return itemStorage.hasItem(armor) && !StorageHelper.isArmorEquipped(armor);
+    }
+
     public static boolean hasItem(AltoClef mod, Item item) {
         ClientPlayerEntity player = mod.getPlayer();
         PlayerInventory inv = player.getInventory();
@@ -1338,24 +1343,24 @@ public class BeatMinecraftTask extends Task {
         }
 
         if (WorldHelper.getCurrentDimension() == Dimension.NETHER) {
-            if (itemStorage.hasItem(Items.GOLDEN_HELMET)) {
+            if (canEquip(itemStorage, Items.GOLDEN_HELMET)) {
                 return new EquipArmorTask(Items.GOLDEN_HELMET);
-            } else if (itemStorage.hasItem(Items.DIAMOND_HELMET) && !hasItem(mod, Items.GOLDEN_HELMET)) {
+            } else if (canEquip(itemStorage, Items.DIAMOND_HELMET) && !hasItem(mod, Items.GOLDEN_HELMET)) {
                 return new EquipArmorTask(Items.DIAMOND_HELMET);
             }
         } else {
-            if (itemStorage.hasItem(Items.DIAMOND_HELMET)) {
+            if (canEquip(itemStorage, Items.DIAMOND_HELMET)) {
                 return new EquipArmorTask(Items.DIAMOND_HELMET);
             }
         }
 
-        if (itemStorage.hasItem(Items.DIAMOND_CHESTPLATE)) {
+        if (canEquip(itemStorage, Items.DIAMOND_CHESTPLATE)) {
             return new EquipArmorTask(Items.DIAMOND_CHESTPLATE);
         }
-        if (itemStorage.hasItem(Items.DIAMOND_LEGGINGS)) {
+        if (canEquip(itemStorage, Items.DIAMOND_LEGGINGS)) {
             return new EquipArmorTask(Items.DIAMOND_LEGGINGS);
         }
-        if (itemStorage.hasItem(Items.DIAMOND_BOOTS)) {
+        if (canEquip(itemStorage, Items.DIAMOND_BOOTS)) {
             return new EquipArmorTask(Items.DIAMOND_BOOTS);
         }
 

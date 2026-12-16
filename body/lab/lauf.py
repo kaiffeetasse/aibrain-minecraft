@@ -31,8 +31,8 @@ EVERY = 10          # Sekunden zwischen zwei Messungen
 STILL = 600         # Sekunden auf der Stelle, dann ist Schluss
 MAX_DEATHS = 3
 TOOLS = {"E1": "wooden_pickaxe", "E2": "stone_pickaxe", "E3": "iron_pickaxe", "E4": "diamond_pickaxe"}
-DEATH = re.compile(rf"\]: {BOT} ((?:was|died|drowned|burned|fell|hit the|tried to|starved|suffocated|went up|blew up|"
-                   r"walked into|experienced|froze|discovered|withered|didn't want|left the confines).*)")
+DEATH = re.compile(rf"\](?::| \(\w+\)) {BOT} ((?:was|died|drowned|burned|fell|hit the|tried to|starved|suffocated|"
+                   r"went up|blew up|walked into|experienced|froze|discovered|withered|didn't want|left the confines).*)")
 
 
 def stages(timeline: list[dict], dragon_dead: bool) -> dict[str, int]:

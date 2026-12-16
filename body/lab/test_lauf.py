@@ -58,8 +58,15 @@ class Deaths(unittest.TestCase):
     def test_reads_the_cause(self):
         self.assertEqual(lauf.deaths(self.LOG), ["was slain by Zombie", "tried to swim in lava"])
 
+    def test_reads_the_format_of_our_server(self):
+        log = ["[10:49:20] [Server thread/INFO] (Minecraft) LabBot joined the game",
+               "[10:56:12] [Server thread/INFO] (Minecraft) LabBot was shot by Pillager"]  # aus Lauf 5
+        self.assertEqual(lauf.deaths(log), ["was shot by Pillager"])
+
     def test_chat_is_no_death(self):
-        self.assertEqual(lauf.deaths(["[12:00:00] [Server thread/INFO]: <LabBot> LabBot was slain by Zombie"]), [])
+        for source in ("]:", "] (Minecraft)"):
+            line = f"[12:00:00] [Server thread/INFO{source} <LabBot> LabBot was slain by Zombie"
+            self.assertEqual(lauf.deaths([line]), [])
 
 
 class Entry(unittest.TestCase):

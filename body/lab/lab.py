@@ -14,11 +14,12 @@ import signal
 import subprocess
 import sys
 
+import armor
 import eat
 import portal
 from world import BODY, Lab, LabError
 
-CHECKS = {"U1.2": eat.SCENES, "E8.4": portal.SCENES}
+CHECKS = {"U1.2": eat.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES}
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 
 

@@ -11,8 +11,8 @@ model only plans. Docs are in German.*
 
 <!-- skilltree:start -->
 ```
-Drachen-Run     ██████░░░░░░░░░░░░░░  32 %
-Vanilla gesamt  ██░░░░░░░░░░░░░░░░░░  12 %
+Drachen-Run     ████████░░░░░░░░░░░░  38 %
+Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  14 %
 Blockmate       █░░░░░░░░░░░░░░░░░░░   2 %
 Mods            später
 ```
@@ -22,7 +22,7 @@ Mods            später
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 1 von 79 | 8 von 26 |
-| [Überleben](docs/skilltree/ueberleben.md) | 2 von 31 | zählt bei jedem Drachen-Run mit |
+| [Überleben](docs/skilltree/ueberleben.md) | 3 von 32 | zählt bei jedem Drachen-Run mit |
 | [Blockmate](docs/skilltree/blockmate.md) | 2 von 51 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |
 <!-- skilltree:end -->

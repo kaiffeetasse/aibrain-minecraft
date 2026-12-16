@@ -93,6 +93,7 @@ Warum: nach dem Tod in Lauf 2 hatte er nur noch Steinwerkzeug
 - ⬜ `U12.1` T1 ersetzen, wenn weniger als 10 % Haltbarkeit übrig ist
 - ⬜ `U12.2` T2 beste Rüstung wird immer angezogen
 - ⬜ `U12.3` T1 Werkzeugbedarf vor dem Graben ausrechnen
+- ✅ `U12.4` T2 mit einem zweiten, gleichen Rüstungsteil im Inventar weiterspielen (16 von 16, 2026-12-16)
 
 ### U13 Endermen nicht reizen
 
