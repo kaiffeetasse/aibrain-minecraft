@@ -29,7 +29,8 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 - [x] **4. Gehirn:** HTTP-Schnittstelle zum Körper, ein Auftragsbuch für Web und Chat, neue schlanke Web-Oberfläche
   ([Plan](superpowers/plans/2026-12-16-gehirn-und-mitspielen.md)). Einladen: [README](../README.md#mitspielen)
 - [x] **5. `mc.kai.gg` auf 1.21.1**, neue Welt. Der Bot war am 16.12. drauf und hat Holz geholt
-- [x] **Dauerbetrieb:** Oberfläche mit Anmeldung, „Beitreten“ und „Verlassen“ ([Anleitung](BETRIEB.md))
+- [x] **Dauerbetrieb:** Oberfläche mit Anmeldung, „Beitreten“ und „Verlassen“ ([Anleitung](BETRIEB.md)). Läuft seit dem 16.12. auf dem
+  Linux-Rechner, die alte Konsole ist abgeschaltet
 - [ ] **3. Drachenkampf und Überleben:** M1 Bogen, E9 Kristalle, U8 Essen, dann U2 bis U13. Läuft nach und nach nebenher
 - [ ] **6. Läufe bis zum Drachen**, daneben erste Blockmate-Aufgaben
 - [ ] **7. Zweiter Bot**

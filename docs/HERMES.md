@@ -12,6 +12,9 @@ Der Text im Kasten ist der Auftrag an den Hermes-Agenten auf dem Linux-Rechner. 
 `mc.kai.gg` läuft seit dem 16.12.2026 auf 1.21.1 mit neuer Welt. **Der alte Client (26.x) kommt dort nicht mehr
 hinein.** Wer den Bot dort mitspielen lassen will, nimmt [`scripts/mitspielen.py`](../README.md#mitspielen).
 
+Die alte Konsole (`aibrain-web`) ist seit dem 16.12.2026 aus. Dafür läuft der Dienst `blockmate` aus
+`~/workspace/blockmate-dienst` ([Dauerbetrieb](BETRIEB.md)). Spielt der Bot um 01:30, fällt der Nachtlauf aus.
+
 ````text
 Stell das Minecraft-Projekt auf die neue Version um. Repo: github.com/kaiffeetasse/aibrain-minecraft, Branch "neuanfang".
 
