@@ -26,9 +26,10 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
   16 von 16, ohne den Fix 0 von 6
 - [x] **Aufräumen.** Altes System entfernt, [Erkenntnisse](ERKENNTNISSE.md) übernommen, echter Lauf mit einem Befehl
 - [ ] **Hermes umstellen** mit dem [Auftrag](HERMES.md)
-- [ ] **3. Drachenkampf und Überleben:** M1 Bogen, E9 Kristalle, U8 Essen, dann U2 bis U13
 - [ ] **4. Gehirn:** HTTP-Schnittstelle zum Körper, ein Auftragsbuch für Web und Chat, neue schlanke Web-Oberfläche
+  ([Plan](superpowers/plans/2026-12-16-gehirn-und-mitspielen.md), seit 16.12. vorgezogen)
 - [ ] **5. `mc.kai.gg` auf 1.21.1**, neue Welt, vorher Backup. Danach spielt der Bot dort wieder mit
+- [ ] **3. Drachenkampf und Überleben:** M1 Bogen, E9 Kristalle, U8 Essen, dann U2 bis U13. Läuft nach und nach nebenher
 - [ ] **6. Läufe bis zum Drachen**, daneben erste Blockmate-Aufgaben
 - [ ] **7. Zweiter Bot**
 
