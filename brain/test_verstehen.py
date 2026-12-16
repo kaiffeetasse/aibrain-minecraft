@@ -100,5 +100,42 @@ class Vollstaendig(unittest.TestCase):
         self.assertEqual([holen("log", 128)], verstehe("hol 2 Stacks Holz", "Kai", KATALOG).etappen)
 
 
+class Sets(unittest.TestCase):
+    """Eine Rüstung sind vier Teile, Werkzeuge sind fünf. Niemand zählt die einzeln auf."""
+    RUESTUNG = [f"iron_{teil}" for teil in ("helmet", "chestplate", "leggings", "boots")]
+    WERKZEUGE = [f"iron_{teil}" for teil in ("pickaxe", "axe", "shovel", "sword", "hoe")]
+    ALLES = KATALOG | {name: [name] for name in RUESTUNG + WERKZEUGE}
+
+    def test_armor_and_tools(self):
+        beides = self.RUESTUNG + self.WERKZEUGE
+        for satz, teile in {"hol mir full eisen rüstung und werkzeuge": beides,
+                            "hol mir eine komplette Eisenrüstung und Eisenwerkzeuge": beides,
+                            "besorg mir Rüstung aus Eisen": self.RUESTUNG,
+                            "mach mir Eisenwerkzeug": self.WERKZEUGE}.items():
+            with self.subTest(satz):
+                self.assertEqual([holen(teil, 1) for teil in teile] + [bringen(teil, 1) for teil in teile],
+                                 verstehe(satz, "Kai", self.ALLES).etappen)
+
+    def test_never_half_a_set_and_never_a_guessed_material(self):
+        ohne_helm = {name: ids for name, ids in self.ALLES.items() if name != "iron_helmet"}
+        self.assertEqual("unklar", verstehe("hol mir Eisenrüstung", "Kai", ohne_helm).art)
+        for satz in ("hol mir Werkzeuge", "hol mir Steinrüstung", "hol 5 Holz und Werkzeuge", "hol mir rote Eisenrüstung"):
+            with self.subTest(satz):
+                self.assertEqual("unklar", verstehe(satz, "Kai", self.ALLES).art)
+
+
+class Spieler(unittest.TestCase):
+    def test_a_known_player_is_a_target(self):
+        for satz, art, ziel in (("geh zu karottenbunker", "kommen", "Karottenbunker"),
+                                ("lauf bitte mal zu Karottenbunker!", "kommen", "Karottenbunker"),
+                                ("folge karottenbunker", "folgen", "Karottenbunker"), ("geh zu mir", "kommen", "Kai")):
+            with self.subTest(satz):
+                self.assertEqual([Etappe(art, ziel=ziel)],
+                                 verstehe(satz, "Kai", KATALOG, ["Kai", "Karottenbunker"]).etappen)
+
+    def test_an_unknown_name_is_not_guessed(self):
+        self.assertEqual("unklar", verstehe("geh zu karottenbunker", "Kai", KATALOG, ["Kai"]).art)
+
+
 if __name__ == "__main__":
     unittest.main()

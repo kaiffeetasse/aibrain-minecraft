@@ -17,10 +17,11 @@ import sys
 import threading
 import urllib.error
 import urllib.request
+from collections import Counter
 from pathlib import Path
 from typing import Callable
 
-from verstehen import HOECHSTENS, WOERTER, Etappe
+from verstehen import HOECHSTENS, SETS, WOERTER, Etappe
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import modelle  # noqa: E402  Schluessel kommt von dort
@@ -40,6 +41,8 @@ AUFTRAG = """Du planst für einen Minecraft-Bot (Vanilla 1.21.1, Überleben). Ze
 {"art":"folgen"}  dem Spieler folgen, bis er stopp sagt, nur als letzte Etappe
 {"art":"gehen","ziel":[x,y,z]}  nur mit Koordinaten, die der Spieler genannt hat
 <Gegenstand> ist die englische Minecraft-ID ohne "minecraft:", für beliebiges Holz "log", für Bretter "planks".
+Ganze Sätze gehen in einer Etappe: "iron_armor" (4 Rüstungsteile), "iron_tools" (5 Werkzeuge mit Schwert), ebenso mit \
+golden_ und diamond_, dazu "wooden_tools" und "stone_tools".
 Zutaten nicht einzeln holen, wenn das Ergebnis craftbar ist. Will der Spieler etwas haben, endet der Plan mit "bringen".
 Fehlt nur die Menge oder die genaue Sorte, wähle selbst etwas Übliches und frag nicht nach.
 Bauen, Felder bestellen, Truhen einräumen, kämpfen und Tiere halten kann der Bot noch nicht. Verlangt der Wunsch so \
@@ -74,17 +77,32 @@ def reihenfolge() -> tuple[str, ...]:
     return bezahlt + (KOSTENLOS if _kostenlos_schluessel() else ())
 
 
-def lesen(text: str, katalog: dict) -> tuple[list[Etappe], str]:
+def lesen(text: str, katalog: dict, inventar: dict | None = None) -> tuple[list[Etappe], str]:
     """(Etappen, Antwort). Genau eines von beiden ist gefuellt."""
     try:
         plan = json.loads(text[text.index("{"):text.rindex("}") + 1])
         roh, antwort = plan["etappen"] or [], plan.get("antwort") or ""
-        etappen = [_etappe(e, katalog) for e in roh]
+        etappen = [_etappe(teil, katalog) for e in roh for teil in _teile(e)]
+        _pruefe_bringen(etappen, katalog, inventar or {})
     except (ValueError, KeyError, TypeError, AttributeError):
         return [], NICHT_VERSTANDEN
-    if not etappen or len(etappen) > 8:
+    if not etappen or len(roh) > 8:
         return [], str(antwort)[:180] or NICHT_VERSTANDEN
     return etappen, ""
+
+
+def _teile(roh: dict) -> list[dict]:
+    return [{**roh, "was": teil} for teil in SETS.get(roh.get("was"), [])] or [roh]
+
+
+def _pruefe_bringen(etappen: list[Etappe], katalog: dict, inventar: dict) -> None:
+    """Was er weder hat noch holt, kann er nicht bringen. Die Messung saehe nie einen Erfolg."""
+    da = Counter(inventar)
+    for etappe in etappen:
+        if etappe.art == "holen":
+            da[katalog[etappe.was][0]] += etappe.anzahl
+        elif etappe.art == "bringen" and sum(da[name] for name in katalog[etappe.was]) < etappe.anzahl:
+            raise ValueError("bringen ohne holen")
 
 
 def _etappe(roh: dict, katalog: dict) -> Etappe:
@@ -134,7 +152,8 @@ def _merke_kosten(verbrauch: dict) -> None:
 def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | None = None) -> tuple[list[Etappe], str]:
     for modell in reihenfolge() if modelle_ is None else modelle_:
         try:
-            etappen, antwort = lesen(_frage(modell, satz, zustand.get("inventar", {})), katalog)
+            inventar = zustand.get("inventar", {})
+            etappen, antwort = lesen(_frage(modell, satz, inventar), katalog, inventar)
         except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
             print(f"[planer] {modell}: {fehler}", file=sys.stderr, flush=True)
             continue

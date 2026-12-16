@@ -65,6 +65,9 @@ Server mit Anmeldung (`online-mode=true`) brauchen ein eigenes Minecraft-Konto f
 | komm her · folge mir · geh nach 100 64 -20 | sich Orte wie „Zuhause“ merken |
 | was machst du? · stopp | zu dir finden, wenn er dich noch nie gesehen hat |
 
+Ganze Sets gehen auch: „hol mir full Eisenrüstung und Werkzeuge“. Zu anderen Spielern geht er mit „geh zu <Name>“, wenn
+er sie sieht.
+
 > **Noch kein Schutz für Gebautes.** Er baut auf dem Weg auch fremde Wände ab und nimmt Holz aus Häusern
 > ([B19](docs/skilltree/blockmate.md)). Lass ihn vorerst nur auf Welten, von denen es ein Backup gibt.
 

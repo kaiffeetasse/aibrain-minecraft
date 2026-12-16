@@ -100,7 +100,9 @@ class Arbeiter:
                 self._sag("Aufträge nehme ich nur von freigegebenen Spielern an.", von, weg)
             return
         luecke = self.offen.pop(von, "")
-        verstanden = verstehe(text, von, self.katalog)
+        # Wen er sieht, zuletzt: dort steht der Name so, wie der Koerper ihn braucht.
+        bekannte = [*self.chefs, *((self.zustand or {}).get("spieler") or {})]
+        verstanden = verstehe(text, von, self.katalog, bekannte)
         if luecke and verstanden.art == "unklar":
             ergaenzt = verstehe(luecke.format(text.strip(" .!")), von, self.katalog)
             verstanden = ergaenzt if ergaenzt.art != "unklar" else verstanden
@@ -210,7 +212,9 @@ class Arbeiter:
 
     def _etappe(self, auftrag: dict, etappe: dict) -> None:
         if etappe["art"] == "kommen" and etappe["ziel"] not in self.zustand["spieler"]:
-            self._ende(auftrag, "gescheitert", "Ich sehe dich nicht. Sag mir, wo du bist, etwa „geh zu 100 64 -20“.")
+            grund = ("Ich sehe dich nicht. Sag mir, wo du bist" if etappe["ziel"] == auftrag["von"] else
+                     f"Ich sehe {etappe['ziel']} nicht. Sag mir, wo das ist")
+            self._ende(auftrag, "gescheitert", grund + ", etwa „geh zu 100 64 -20“.")
             return
         if etappe["basis"] is None:
             etappe["basis"] = 0 if etappe["vorhanden"] else self._bestand(etappe)

@@ -301,6 +301,19 @@ class Wege(Fall):
         self.assertEqual("gescheitert", self.letzter["status"])
         self.assertIn("sehe", self.letzter["grund"])
 
+    def test_go_to_another_player_by_name(self):
+        self.k.spieler = {"Kai": [30.0, 64.0, 0.0], "Karottenbunker": [90.0, 70.0, 5.0]}
+        self.sagt("geh zu karottenbunker")
+        self.weiter()
+        self.assertEqual(["goto 90 70 5"], self.k.befehle)
+
+    def test_go_to_a_player_he_does_not_see(self):
+        self.a.chefs.append("Karottenbunker")
+        self.sagt("geh zu karottenbunker")
+        self.weiter()
+        self.assertEqual("gescheitert", self.letzter["status"])
+        self.assertIn("Karottenbunker", self.letzter["grund"])
+
     def test_following_ends_with_the_next_order(self):
         self.sagt("folge mir")
         self.weiter(STILL * 5)

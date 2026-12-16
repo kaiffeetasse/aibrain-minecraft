@@ -48,6 +48,23 @@ class Lesen(unittest.TestCase):
     def test_too_many_steps(self):
         self.assertEqual([], lesen(antwort(etappen=[{"art": "kommen"}] * 9), KATALOG)[0])
 
+    def test_a_set_is_one_step_for_the_model(self):
+        teile = [f"iron_{teil}" for teil in ("helmet", "chestplate", "leggings", "boots")]
+        plan = antwort(etappen=[{"art": "holen", "was": "iron_armor", "anzahl": 1},
+                                {"art": "bringen", "was": "iron_armor", "anzahl": 1}])
+        self.assertEqual([Etappe("holen", teil, 1) for teil in teile] + [Etappe("bringen", teil, 1, "Spieler") for teil in teile],
+                         lesen(plan, {teil: [teil] for teil in teile})[0])
+        self.assertEqual([], lesen(plan, KATALOG)[0])
+
+    def test_he_can_only_bring_what_he_has(self):
+        """Sonst stellt der Koerper es dreimal her und die Messung sieht trotzdem nie einen Erfolg."""
+        bringen = {"art": "bringen", "was": "log", "anzahl": 8}
+        for holen, inventar, gut in (([], {}, False), ([], {"oak_log": 8}, True), ([], {"oak_log": 7}, False),
+                                     ([{"art": "holen", "was": "torch", "anzahl": 8}], {}, False),
+                                     ([{"art": "holen", "was": "log", "anzahl": 5}], {"oak_log": 3}, True)):
+            with self.subTest(holen=holen, inventar=inventar):
+                self.assertEqual(gut, bool(lesen(antwort(etappen=[*holen, bringen]), KATALOG, inventar)[0]))
+
 
 class Fragen(unittest.TestCase):
     def test_always_answers(self):
