@@ -1,5 +1,6 @@
 [
   {"id": "lauf-1", "date": "2026-12-15", "kind": "drache", "version": "1.21.1, AltoClef 0.19", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": ["Zombie beim Essen", "Lava im Nether", "Zombie bei wenig Leben"], "end": "nach 72 min beendet"},
   {"id": "lauf-2", "date": "2026-12-15", "kind": "drache", "version": "1.21.1, AltoClef 0.19 mit Ess-Fix", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"], "xray": true, "deaths": ["Drachenatem nach 108 min"], "end": "Stillstand nach 126 min"},
-  {"id": "lauf-3", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body ce4ab28", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": [], "end": "Stillstand nach 84 min"}
+  {"id": "lauf-3", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body ce4ab28", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": [], "end": "Stillstand nach 84 min"},
+  {"id": "lauf-4", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body 2bfe7b5", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": [], "end": "Stillstand nach 83 min"}
 ]
