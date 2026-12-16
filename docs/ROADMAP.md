@@ -15,7 +15,7 @@ Allein durchspielen zu können ist eine Fähigkeit, nicht der Zweck.
 | Planung | Das LLM plant je Etappe neu. Innerhalb einer Etappe läuft alles ohne LLM |
 | Fortschritt | Eine Fähigkeit zählt über Test **und** echten Lauf in frischer Welt |
 | 100 % Vanilla | Drachen-Run in einem Durchgang ohne X-Ray, dazu 16 Meisterstücke |
-| Welt | `mc.kai.gg` läuft auf 1.21.1, Welt vom 16.12.2026. Der alte Stand liegt als Backup auf dem Server |
+| Welt | `mc.kai.gg` läuft auf 1.21.1, Welt vom 16.12.2026. Die alte ist gelöscht, ein Backup der neuen gibt es noch nicht |
 
 Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 
@@ -28,7 +28,7 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 - [ ] **Hermes umstellen** mit dem [Auftrag](HERMES.md)
 - [x] **4. Gehirn:** HTTP-Schnittstelle zum Körper, ein Auftragsbuch für Web und Chat, neue schlanke Web-Oberfläche
   ([Plan](superpowers/plans/2026-12-16-gehirn-und-mitspielen.md)). Einladen: [README](../README.md#mitspielen)
-- [x] **5. `mc.kai.gg` auf 1.21.1**, neue Welt, alte Welt gesichert. Der Bot war am 16.12. drauf und hat Holz geholt
+- [x] **5. `mc.kai.gg` auf 1.21.1**, neue Welt. Der Bot war am 16.12. drauf und hat Holz geholt
 - [ ] **3. Drachenkampf und Überleben:** M1 Bogen, E9 Kristalle, U8 Essen, dann U2 bis U13. Läuft nach und nach nebenher
 - [ ] **6. Läufe bis zum Drachen**, daneben erste Blockmate-Aufgaben
 - [ ] **7. Zweiter Bot**
