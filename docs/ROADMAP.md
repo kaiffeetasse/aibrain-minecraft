@@ -39,5 +39,7 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 - **Drachenkampf vom Turm** (Lauf 6): Der Bot wartet auf einem selbst gebauten Turm bis Höhe 105 auf den Drachen und
   stürzt ab, einmal nach einem Drachentreffer, einmal tödlich mit unbekanntem Auslöser. Kein Kristall zerstört,
   keins der 10 Betten benutzt. Gehört zu E9 und U11.3.
+- **Essen unter Beschuss, seltener Tod** (U1.2, „2 Schützen“): am 16.12. einmal gestorben, danach 30 von 30, mit dem
+  Stand davor ebenfalls 30 von 30. Ursache unbekannt.
 - **X-Ray:** Der Bot findet Erze durch Wände. Läufe sind markiert, abgeschaltet wird es nach dem ersten Drachen.
 - **Wenig Daten:** Der Balken beruht auf einer Handvoll Läufen. Jeder Nachtlauf macht ihn verlässlicher.

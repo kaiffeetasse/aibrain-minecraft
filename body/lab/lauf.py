@@ -4,6 +4,7 @@
   cd body && ./gradlew labCommands
   python3 lab/lauf.py                  # bis 150 Minuten, Bericht in run/lauf/bericht.md
   python3 lab/lauf.py --write          # zusaetzlich in den Skilltree eintragen
+  python3 lab/lauf.py --enter          # nur eintragen: den letzten ganzen Lauf aus run/lauf/eintrag.json
   python3 lab/lauf.py --minutes 5      # kurzer Probelauf (zaehlt nicht, geht nicht mit --write)
 
 Exit 0: der Lauf wurde gemessen, egal wie weit er kam. Exit 2: Server oder Client liefen nicht.
@@ -93,6 +94,24 @@ def entry(runs: list[dict], reached: dict[str, int], died: list[str], end: str, 
             "deaths": died, "end": end}
 
 
+def enter() -> str:
+    """Traegt den gemessenen Lauf ein. Die Nummer entsteht erst hier, ein anderer Rechner kann schneller gewesen sein."""
+    run = json.loads((OUT / "eintrag.json").read_text(encoding="utf-8"))
+    runs = json.loads(RUNS.read_text(encoding="utf-8"))
+    old, run["id"] = run["id"], entry(runs, {}, [], "", "")["id"]
+    text = (OUT / "bericht.md").read_text(encoding="utf-8")
+    (OUT / "bericht.md").write_text(text.replace(old, run["id"], 1), encoding="utf-8")
+    rows = ",\n".join("  " + json.dumps(r, ensure_ascii=False) for r in [*runs, run])
+    RUNS.write_text(f"[\n{rows}\n]\n", encoding="utf-8")
+    subprocess.run([sys.executable, REPO / "scripts/skilltree.py"], check=True, stdout=subprocess.DEVNULL)
+    return summary(run)
+
+
+def summary(run: dict) -> str:
+    return (f"{run['id']}: {run['end']}. Erreicht: {', '.join(run['reached']) or 'nichts'}. "
+            f"Tode: {'; '.join(run['deaths']) or 'keine'}")
+
+
 def measure(lab: Lab, second: int) -> dict:
     position = re.findall(r"(-?[\d.]+)d", lab.rc(f"data get entity {BOT} Pos")[0])
     dimension = re.search(r'"minecraft:(\w+)"', lab.rc(f"data get entity {BOT} Dimension")[0])
@@ -149,7 +168,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--minutes", type=float, default=FULL)
     parser.add_argument("--write", action="store_true", help="in docs/skilltree/runs.json eintragen")
+    parser.add_argument("--enter", action="store_true", help="nicht spielen, nur den letzten ganzen Lauf eintragen")
     args = parser.parse_args()
+    if args.enter:
+        print(enter())
+        return 0
     if args.write and args.minutes < FULL:
         parser.error(f"--write nur mit vollen {FULL} Minuten, sonst verfaelscht der Lauf den Balken")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # damit Lab aufraeumt
@@ -167,11 +190,10 @@ def main() -> int:
     reached = stages(timeline, dragon)
     run = entry(runs, reached, died, end, commit)
     (OUT / "bericht.md").write_text(report(timeline, run, reached, client_log), encoding="utf-8")
-    print(f"{run['id']}: {end}. Erreicht: {', '.join(run['reached']) or 'nichts'}. Tode: {'; '.join(died) or 'keine'}")
-    if args.write:
-        rows = ",\n".join("  " + json.dumps(r, ensure_ascii=False) for r in [*runs, run])
-        RUNS.write_text(f"[\n{rows}\n]\n", encoding="utf-8")
-        subprocess.run([sys.executable, REPO / "scripts/skilltree.py"], check=True, stdout=subprocess.DEVNULL)
+    (OUT / "eintrag.json").unlink(missing_ok=True)
+    if args.minutes >= FULL:  # kurze Probelaeufe zaehlen nicht
+        (OUT / "eintrag.json").write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+    print(enter() if args.write else summary(run))
     return 0
 
 

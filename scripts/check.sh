@@ -4,6 +4,7 @@
 #   scripts/check.sh                  Sekunden: Ruff, Python-Tests, Skilltree aktuell
 #   scripts/check.sh --java           dazu Mod bauen und Logik-Tests (T1), braucht Java 21
 #   scripts/check.sh --labor U1.2     dazu ein Test im echten Spiel (T2)
+#   scripts/check.sh --labor gruen    dazu alle Labortests, die schon gruen waren, je 3 Durchgaenge
 #
 # Alle Stufen laufen durch, damit ein Aufruf alles Kaputte zeigt. Exit 1, sobald eine rot ist.
 set -uo pipefail
@@ -31,7 +32,8 @@ if [ -n "$mode" ]; then
   step "Mod und Logik-Tests (T1)" ./body/gradlew -p body build labCommands --console=plain -q
 fi
 if [ "$mode" = --labor ]; then
-  step "Labor $2 (T2)" python3 body/lab/lab.py "$2"
+  runs=8; [ "$2" = gruen ] && runs=3
+  step "Labor $2 (T2)" python3 body/lab/lab.py "$2" --runs "$runs"
 fi
 
 if [ "${#red[@]}" -gt 0 ]; then

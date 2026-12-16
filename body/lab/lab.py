@@ -4,6 +4,7 @@
   cd body && ./gradlew labCommands
   python3 lab/lab.py U1.2              # 8 Durchgaenge je Lage
   python3 lab/lab.py U1.2 --write      # Ergebnis in den Skilltree eintragen
+  python3 lab/lab.py gruen --runs 3    # alles, was schon gruen war, noch einmal
 """
 from __future__ import annotations
 
@@ -21,7 +22,39 @@ import wounded
 from world import BODY, Lab, LabError
 
 CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES}
+FULL = 8              # so viele Durchgaenge je Lage braucht ein gruener Test
 TESTS = BODY.parent / "docs/skilltree/tests.json"
+
+
+def green(tests: dict) -> list[str]:
+    """Labortests, die laut Skilltree bestanden sind. Sie duerfen nicht wieder rot werden."""
+    return [check for check in CHECKS if check in tests and tests[check]["passed"] == tests[check]["of"]]
+
+
+def play(check: str, runs: int) -> int:
+    """Jeder Test bekommt eine frische Welt, sonst stoert der eine den naechsten."""
+    passed = 0
+    with Lab() as lab:
+        for name, scene in CHECKS[check].items():
+            for number in range(1, runs + 1):
+                result = scene(lab)
+                passed += result["ok"]
+                print(f"{'ok ' if result['ok'] else 'ROT'} {name} {number}/{runs} "
+                      + json.dumps(result, ensure_ascii=False), flush=True)
+    return passed
+
+
+def still_green(check: str, runs: int) -> bool:
+    """Ein Kampf geht selten auch mal schief. Nach einem Ausfall muss der Test mit vollen 8 Durchgaengen sauber sein."""
+    for number in (runs, FULL):
+        total = number * len(CHECKS[check])
+        passed = play(check, number)
+        print(f"{check}: {passed} von {total}", flush=True)
+        if passed == total:
+            return True
+        if number == runs:
+            print(f"WACKLIG: {check}, noch einmal mit {FULL} Durchgaengen je Lage", flush=True)
+    return False
 
 
 def write(check: str, passed: int, total: int, scenes: list[str]) -> None:
@@ -34,30 +67,28 @@ def write(check: str, passed: int, total: int, scenes: list[str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("check", choices=CHECKS)
-    parser.add_argument("--runs", type=int, default=8)
+    parser.add_argument("check", choices=[*CHECKS, "gruen"])
+    parser.add_argument("--runs", type=int, default=FULL)
     parser.add_argument("--write", action="store_true", help="Ergebnis in docs/skilltree/tests.json eintragen")
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("--runs muss mindestens 1 sein")
+    if args.write and args.check == "gruen":
+        parser.error("--write nur mit einem einzelnen Test")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # damit Lab aufraeumt
-    scenes = CHECKS[args.check]
-    passed = 0
     try:
-        with Lab() as lab:
-            for name, scene in scenes.items():
-                for number in range(1, args.runs + 1):
-                    result = scene(lab)
-                    passed += result["ok"]
-                    print(f"{'ok ' if result['ok'] else 'ROT'} {name} {number}/{args.runs} "
-                          + json.dumps(result, ensure_ascii=False), flush=True)
+        if args.check == "gruen":
+            checks = green(json.loads(TESTS.read_text(encoding="utf-8")))
+            red = [check for check in checks if not still_green(check, args.runs)]
+            print(f"ROT: {', '.join(red)}" if red else f"Alle gruen: {', '.join(checks)}")
+            return 1 if red else 0
+        passed, total = play(args.check, args.runs), args.runs * len(CHECKS[args.check])
     except LabError as error:
         print(f"Labor abgebrochen: {error}", file=sys.stderr)
         return 2
-    total = args.runs * len(scenes)
     print(f"{args.check}: {passed} von {total}")
     if args.write:
-        write(args.check, passed, total, list(scenes))
+        write(args.check, passed, total, list(CHECKS[args.check]))
     return 0 if passed == total else 1
 
 

@@ -80,11 +80,16 @@ REGELN
       "Arbeite in /home/kai/workspace/blockmate, mit JAVA_HOME=$HOME/.local/jdk-21. Lies AGENTS.md.
       Schick mir zuerst ~/.cache/blockmate/nachtlauf.txt als Nachricht, hoechstens 12 Zeilen.
       Endet `python3 scripts/nachtlauf.py --frei` nicht mit 0, hoer hier auf.
-      git pull --rebase, dann scripts/check.sh. Ist etwas rot oder die CI auf main rot, repariere nur das.
-      Sonst nimm genau eine offene Faehigkeit, die vorderste unter 'Als Naechstes' in der README, und geh nach
-      'So entsteht eine Faehigkeit' in AGENTS.md vor. Test zuerst, er muss rot sein.
+      Arbeite direkt auf main, ohne Branches. git pull --rebase, dann scripts/check.sh.
+      Ist etwas rot oder die CI auf main rot, repariere nur das.
+      Sonst nimm genau eine offene Faehigkeit, die vorderste unter 'Als Naechstes' in der README, die nicht in
+      docs/IN_ARBEIT.md vergeben ist. Trag sie dort mit 'Hermes' und Datum ein und push das sofort. Geh dann nach
+      'So entsteht eine Faehigkeit' in AGENTS.md vor. Test zuerst, er muss rot sein. Bestehende Tests aenderst du nie.
+      Code in body/ pushst du nur, wenn scripts/check.sh --labor gruen mit ALLES GRUEN endet. Sieh dir danach die CI
+      an. Ist sie durch deinen Commit rot und nicht schnell zu reparieren: git revert und pushen.
       Hoechstens drei Versuche und 60 Werkzeugaufrufe. Lies nie ganze Protokolle, nur passende Zeilen.
       Am Ende ist das Verzeichnis sauber: gepusht oder zurueckgenommen, sonst faellt der Nachtlauf aus.
+      Deine Zeile in docs/IN_ARBEIT.md ist dann wieder weg.
       Melde in drei Saetzen: was jetzt geht, womit es bewiesen ist, was offen ist."
 
    Mehr Zeitplaene nicht. Was sich ohne Modell pruefen laesst, prueft die CI.

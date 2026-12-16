@@ -60,6 +60,23 @@ def suggestion(report: str) -> str:
     return f"{found[0]} {found[1]}" if found else "unklar, Bericht lesen"
 
 
+def publish() -> str:
+    """Erst holen, dann eintragen: So gibt es keinen Konflikt, wenn inzwischen ein anderer Rechner gepusht hat."""
+    for attempt in range(3):
+        run("git", "pull", "--rebase")
+        result = run(sys.executable, "body/lab/lauf.py", "--enter")
+        run("git", "add", *RESULT)
+        run("git", "commit", "-m", f"run: {result.split('. Tode:')[0]}")
+        try:
+            run("git", "push")
+            return result
+        except Stop:
+            run("git", "reset", "--keep", "HEAD~1")  # nur der eigene Eintrag von eben
+            if attempt == 2:
+                raise
+    raise AssertionError("unerreichbar")
+
+
 def night() -> str:
     branch = run("git", "branch", "--show-current")
     if branch != "main":
@@ -68,13 +85,9 @@ def night() -> str:
         raise Stop("Verzeichnis ist nicht sauber, jemand arbeitet noch")
     run("git", "pull", "--ff-only")
     run("./body/gradlew", "-p", "body", "build", "labCommands", "--console=plain", "-q")
-    result = run(sys.executable, "body/lab/lauf.py", "--write", code=2)
-    report = REPORT.read_text(encoding="utf-8")
-    run("git", "add", *RESULT)
-    run("git", "commit", "-m", f"run: {result.split('. Tode:')[0]}")
-    run("git", "pull", "--rebase")
-    run("git", "push")
-    return f"{result}\n\n{bars()}\n\nVermutliche Ursache: {suggestion(report)}"
+    run(sys.executable, "body/lab/lauf.py", code=2)
+    result = publish()
+    return f"{result}\n\n{bars()}\n\nVermutliche Ursache: {suggestion(REPORT.read_text(encoding='utf-8'))}"
 
 
 def main(argv: list[str]) -> int:

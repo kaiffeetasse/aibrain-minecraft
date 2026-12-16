@@ -50,8 +50,8 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0
       - name: prepare server and client
         run: ./gradlew labCommands
-      - name: eat under fire (T2, U1.2)
-        run: python3 lab/lab.py U1.2
+      - name: every lab test that was green before (T2)
+        run: python3 lab/lab.py gruen --runs 3
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
