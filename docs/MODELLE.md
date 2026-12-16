@@ -17,12 +17,16 @@ Reihenfolge, das nächste nur, wenn das vorige nicht antwortet:
 
 | Modell | Gemessen am 15.12.2026 |
 |---|---|
-| `perplexity/pplx-decider-flash-v1.3:free` | kostenlos, 0,2 s, gut bei Spielphasen, schwach bei „jetzt essen?“ |
 | `morph/reflex` | 0,6 s, etwa 0,00002 USD, insgesamt am besten |
 | `liquid/d1.3-ultra` | 0,3 s, zweite Wahl |
 
-Nicht geeignet waren `antdigital/lingdt-decision-fast-1.0:free` (wollte bei 2 Herzen weiterarbeiten) und
-`perplexity/pplx-decider-v1.3:free`.
+Am 16.12.2026 mit `python3 scripts/modelle.py probe` (zweimal) geprüft: `perplexity/pplx-decider-flash-v1.3:free`
+antwortete nur bei U4 richtig, bei U3 und E9 nur „unsicher" (1 von 3). Damit fiel es bei 2 von 3 durch und
+wurde aus `MODELS` in `scripts/modelle.py` entfernt. Erster Versuch ist jetzt `morph/reflex` (0,000014 USD),
+danach `liquid/d1.3-ultra`.
+
+Nicht geeignet waren `antdigital/lingdt-decision-fast-1.0:free` (wollte bei 2 Herzen weiterarbeiten),
+`perplexity/pplx-decider-v1.3:free` und `perplexity/pplx-decider-flash-v1.3:free` (16.12.2026).
 
 - **Unsicher heißt keine Antwort.** Unter 60 % oder bei knappem Abstand kommt `None` zurück. Es wird nie geraten.
 - **Tagesbudget 0,05 USD**, danach ist Schluss. Ändern mit `BLOCKMATE_BUDGET_USD`.

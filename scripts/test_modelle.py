@@ -25,16 +25,16 @@ class Models(unittest.TestCase):
     def post(self, *results):
         return self.enterContext(mock.patch.object(modelle, "_post", side_effect=results))
 
-    def test_first_model_is_free_and_enough(self):
+    def test_first_model_is_enough(self):
         post = self.post(answer())
         self.assertEqual(modelle.choose("x", "?", {"U3": "wehren"}), "U3")
         self.assertEqual(post.call_count, 1)
-        self.assertTrue(post.call_args.args[0].endswith(":free"))
+        self.assertEqual(post.call_args.args[0], modelle.MODELS[0])
 
-    def test_falls_back_when_the_free_one_is_busy(self):
+    def test_falls_back_when_the_first_one_is_busy(self):
         post = self.post(urllib.error.HTTPError("u", 429, "busy", {}, None), answer())
         self.assertEqual(modelle.choose("x", "?", {"U3": "wehren"}), "U3")
-        self.assertEqual(post.call_args.args[0], "morph/reflex")
+        self.assertEqual(post.call_args.args[0], modelle.MODELS[1])
 
     def test_unsure_or_unknown_answers_are_none(self):
         for result in (answer(top=0.5), answer(confidence=0.1), answer(choice="X9")):
@@ -59,11 +59,12 @@ class Models(unittest.TestCase):
         self.assertGreater(modelle.spent(), 0)
 
     def test_probe_asks_every_model_about_every_sample(self):
-        post = self.post(*[answer()] * 9)
+        n = len(modelle.MODELS) * len(modelle.SAMPLES)
+        post = self.post(*[answer()] * n)
         with mock.patch("builtins.print") as out:
             self.assertEqual(modelle.probe(), 0)
         self.assertEqual({call.args[0] for call in post.call_args_list}, set(modelle.MODELS))
-        self.assertIn("3 von 9 richtig", out.call_args.args[0])
+        self.assertIn(f"{len(modelle.MODELS)} von {n} richtig", out.call_args.args[0])
 
     def test_classify_uses_the_skilltree(self):
         post = self.post(answer())

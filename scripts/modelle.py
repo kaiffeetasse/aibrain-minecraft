@@ -23,7 +23,7 @@ import urllib.request
 from pathlib import Path
 
 API = "https://openrouter.ai/api/v1/decisions"
-MODELS = ("perplexity/pplx-decider-flash-v1.3:free", "morph/reflex", "liquid/d1.3-ultra")
+MODELS = ("morph/reflex", "liquid/d1.3-ultra")
 BUDGET = float(os.environ.get("BLOCKMATE_BUDGET_USD", "0.05"))  # je Tag
 LEDGER = Path.home() / ".cache/blockmate/kosten.jsonl"
 SURE_TOP, SURE_GAP = 0.6, 0.35  # gemessen am 15.12.2026
