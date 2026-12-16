@@ -19,6 +19,7 @@ Warum: Lauf 1: 90 Sekunden mit 8,5 Leben herumgestanden, dann tot
 
 - ⬜ `U2.1` T1 ab wann zurückziehen, je nach Gegnern und Essen
 - ⬜ `U2.2` T2 Rückzug, einmauern, heilen, weitermachen
+- ✅ `U2.3` T2 verletzt weitermachen, solange kein Gegner in Sicht ist (24 von 24, 2026-12-16)
 
 ### U3 Sich wehren, auch wenn er essen will
 

@@ -34,5 +34,11 @@
     "of": 16,
     "date": "2026-12-16",
     "note": "body/lab, Lagen: zwei Goldhelme im Nether, zwei Diamantbrustplatten"
+  },
+  "U2.3": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: ohne Schild, mit Schild, Zombie hinter Mauern"
   }
 }

@@ -1,6 +1,7 @@
 package adris.altoclef.chains;
 
 import gg.kai.body.decide.Shield;
+import gg.kai.body.decide.Wounded;
 
 import adris.altoclef.AltoClef;
 import adris.altoclef.Debug;
@@ -218,9 +219,10 @@ public class MobDefenseChain extends SingleTaskChain {
                 return 50 + blowingUp.getClientFuseTime(1) * 50;
             }
         }
+        boolean projectileClose;
         synchronized (BaritoneHelper.MINECRAFT_LOCK) {
             // Block projectiles with shield
-            boolean projectileClose = isProjectileClose(mod);
+            projectileClose = isProjectileClose(mod);
             if (Shield.raise(new Shield.Situation(
                     mod.getModSettings().isDodgeProjectiles(),
                     hasShield(mod),
@@ -253,10 +255,10 @@ public class MobDefenseChain extends SingleTaskChain {
         doForceField(mod);
 
         // Dodge projectiles
-        if (mod.getPlayer().getHealth() <= 10 && !hasShield(mod)) {
+        if (Wounded.dodge(mod.getPlayer().getHealth(), hasShield(mod), projectileClose)) {
 
             if (StorageHelper.getNumberOfThrowawayBlocks(mod) > 0 && !mod.getFoodChain().needsToEat()
-                    && mod.getModSettings().isDodgeProjectiles() && isProjectileClose(mod)) {
+                    && mod.getModSettings().isDodgeProjectiles() && projectileClose) {
                 doingFunkyStuff = true;
                 setTask(new ProjectileProtectionWallTask(mod));
                 return 65;
@@ -577,7 +579,7 @@ public class MobDefenseChain extends SingleTaskChain {
         boolean witchNearby = mod.getEntityTracker().entityFound(WitchEntity.class);
 
         float health = mod.getPlayer().getHealth();
-        if (health <= 10 && !witchNearby) {
+        if (Wounded.flee(health, !mod.getEntityTracker().getHostiles().isEmpty()) && !witchNearby) {
             return true;
         }
         if (mod.getPlayer().hasStatusEffect(StatusEffects.WITHER) ||

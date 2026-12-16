@@ -17,9 +17,10 @@ import sys
 import armor
 import eat
 import portal
+import wounded
 from world import BODY, Lab, LabError
 
-CHECKS = {"U1.2": eat.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES}
+CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES}
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 
 

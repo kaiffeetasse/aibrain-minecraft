@@ -34,6 +34,10 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 
 ## Offen
 
-- **Stillstand nach Tod im End** (Lauf 2): 10 Minuten auf der Stelle bei 5 Leben, Ursache unbekannt. Gehört zu U7.
+- **Stillstand nach Tod im End** (Lauf 2 und 6): Mit 10 Leben oder weniger wich der Bot dauernd Pfeilen aus oder floh,
+  auch wenn nichts da war. Behoben (U2.3). Für Lauf 2 ist das die wahrscheinliche Ursache, belegt ist sie für Lauf 6.
+- **Drachenkampf vom Turm** (Lauf 6): Der Bot wartet auf einem selbst gebauten Turm bis Höhe 105 auf den Drachen und
+  stürzt ab, einmal nach einem Drachentreffer, einmal tödlich mit unbekanntem Auslöser. Kein Kristall zerstört,
+  keins der 10 Betten benutzt. Gehört zu E9 und U11.3.
 - **X-Ray:** Der Bot findet Erze durch Wände. Läufe sind markiert, abgeschaltet wird es nach dem ersten Drachen.
 - **Wenig Daten:** Der Balken beruht auf einer Handvoll Läufen. Jeder Nachtlauf macht ihn verlässlicher.
