@@ -16,12 +16,14 @@ import subprocess
 import sys
 
 import armor
+import crystal
 import eat
 import portal
 import wounded
 from world import BODY, Lab, LabError
 
-CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES}
+CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES,
+          "E9.3": crystal.SHOOT, "E9.4": crystal.CLIMB}
 FULL = 8              # so viele Durchgaenge je Lage braucht ein gruener Test
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 

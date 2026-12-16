@@ -14,7 +14,7 @@ scripts/check.sh
 | `scripts/check.sh` | Ruff, Python-Tests, Skilltree aktuell | Sekunden |
 | `scripts/check.sh --java` | dazu Mod bauen und Logik-Tests (T1) | 1 Minute, beim ersten Mal 10 |
 | `scripts/check.sh --labor U1.2` | dazu ein Test im echten Spiel (T2) | 5 Minuten |
-| `scripts/check.sh --labor gruen` | dazu alle Labortests, die schon grün waren | 10 Minuten |
+| `scripts/check.sh --labor gruen` | dazu alle Labortests, die schon grün waren | 20 Minuten |
 | `python3 body/lab/lauf.py --minutes 5` | kurzer Probelauf in frischer Welt, zählt nicht | 8 Minuten |
 | `python3 scripts/nachtlauf.py` | ganzer Lauf (T3), wird eingetragen und gepusht, geht auch am Tag | bis 3 Stunden |
 

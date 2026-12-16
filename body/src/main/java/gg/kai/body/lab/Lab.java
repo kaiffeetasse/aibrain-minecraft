@@ -3,6 +3,7 @@ package gg.kai.body.lab;
 import adris.altoclef.AltoClef;
 import adris.altoclef.multiversion.item.ItemVer;
 import adris.altoclef.tasks.movement.FastTravelTask;
+import adris.altoclef.tasks.speedrun.KillEnderDragonTask;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,6 +49,7 @@ public final class Lab {
             Files.delete(COMMAND);
             System.out.println("[lab] Befehl " + command);
             if (command.startsWith("schnellreise ")) fastTravel(command.split(" "));
+            else if (command.equals("drache")) AltoClef.getInstance().runUserTask(new KillEnderDragonTask());
             else AltoClef.getCommandExecutor().execute(command);
         } catch (IOException e) {
             System.out.println("[lab] Befehl nicht lesbar: " + e);

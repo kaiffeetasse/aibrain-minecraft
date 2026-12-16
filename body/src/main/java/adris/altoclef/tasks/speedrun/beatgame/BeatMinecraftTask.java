@@ -99,6 +99,7 @@ public class BeatMinecraftTask extends Task {
     private final Task getOneBedTask = TaskCatalogue.getItemTask("bed", 1);
     private final Task sleepThroughNightTask = new SleepThroughNightTask();
     private final Task killDragonBedStratsTask = new KillEnderDragonWithBedsTask();
+    private final Task destroyCrystalsTask = new DestroyCrystalsTask();
     // End specific dragon breath avoidance
     private final DragonBreathTracker dragonBreathTracker = new DragonBreathTracker();
     private final TimerGame timer1 = new TimerGame(5);
@@ -1501,6 +1502,11 @@ public class BeatMinecraftTask extends Task {
                     mod.getExtraBaritoneSettings().canWalkOnEndPortal(true);
                 }
                 return new DoToClosestBlockTask(blockPos -> new GetToBlockTask(blockPos.up()), (pos) -> Math.abs(pos.getX()) + Math.abs(pos.getZ()) <= 1, Blocks.END_PORTAL);
+            }
+            // Crystals heal the dragon, so they go first, whatever we fight it with.
+            if (!destroyCrystalsTask.isFinished()) {
+                setDebugState("Destroying crystals");
+                return destroyCrystalsTask;
             }
             if (itemStorage.hasItem(ItemHelper.BED) || mod.getBlockScanner().anyFound(ItemHelper.itemsToBlocks(ItemHelper.BED))) {
                 setDebugState("Bed strats");

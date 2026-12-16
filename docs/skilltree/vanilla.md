@@ -91,12 +91,12 @@ Punkte: **2.7 von 10**, geschafft in 2 der letzten 5 Läufe (5 gelaufen)
 
 Beweis im echten Spiel: kein Endkristall steht mehr
 
-Punkte: **0.5 von 10**, geschafft in 0 der letzten 5 Läufe (5 gelaufen)
+Punkte: **0.9 von 10**, geschafft in 0 der letzten 5 Läufe (5 gelaufen)
 
 - ⬜ `E9.1` T1 Ausrüstung prüfen: Bogen, 64 Pfeile, Essen, Blöcke, Wassereimer
-- ⬜ `E9.2` T1 welcher Kristall zuerst, von wo aus schießen
-- ⬜ `E9.3` T2 Kristall auf einem 30 Blöcke hohen Turm abschießen
-- ⬜ `E9.4` T2 Kristall im Käfig: hochbauen, zerstören, heil herunterkommen
+- ✅ `E9.2` T1 welcher Kristall zuerst, von wo aus schießen (1 von 1, 2026-12-16)
+- ✅ `E9.3` T2 Kristall auf einem 30 Blöcke hohen Turm abschießen (24 von 24, 2026-12-16)
+- ✅ `E9.4` T2 Kristall im Käfig: hochbauen, zerstören, heil herunterkommen (24 von 24, 2026-12-16)
 
 ### E10 Drache
 
@@ -115,9 +115,9 @@ Punkte: **0.5 von 10**, geschafft in 0 der letzten 5 Läufe (5 gelaufen)
 
 Beweis im echten Spiel: 8 von 10 Pfeilen treffen einen Zielblock aus 20 Blöcken Entfernung (Statistik target_hit)
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **1.7 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `M1.1` T1 Flugbahn: Winkel für Entfernung und Höhe
+- ✅ `M1.1` T1 Flugbahn: Winkel für Entfernung und Höhe (1 von 1, 2026-12-16)
 - ⬜ `M1.2` T2 stehendes Ziel auf 10, 20 und 30 Blöcke treffen
 - ⬜ `M1.3` T2 laufendes Skelett mit Vorhalt treffen
 

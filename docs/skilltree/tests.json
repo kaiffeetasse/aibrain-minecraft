@@ -40,5 +40,29 @@
     "of": 24,
     "date": "2026-12-16",
     "note": "body/lab, Lagen: ohne Schild, mit Schild, Zombie hinter Mauern"
+  },
+  "E9.3": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: offener Turm, 30 hoch, zu nah am Turm, aus einer Mulde, 50 hoch"
+  },
+  "E9.4": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: Käfig, 18 hoch, aus einer Mulde, ohne Baumaterial"
+  },
+  "E9.2": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "body, CrystalsTest"
+  },
+  "M1.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "body, BowTest"
   }
 }

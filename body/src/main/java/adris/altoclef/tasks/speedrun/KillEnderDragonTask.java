@@ -6,14 +6,11 @@ import adris.altoclef.multiversion.blockpos.BlockPosVer;
 import adris.altoclef.multiversion.OptionsVer;
 import adris.altoclef.tasks.DoToClosestBlockTask;
 import adris.altoclef.tasks.entity.AbstractKillEntityTask;
-import adris.altoclef.tasks.entity.DoToClosestEntityTask;
 import adris.altoclef.tasks.misc.EquipArmorTask;
 import adris.altoclef.tasks.movement.GetToBlockTask;
 import adris.altoclef.tasks.movement.PickupDroppedItemTask;
-import adris.altoclef.tasks.resources.CollectBlockByOneTask;
 import adris.altoclef.tasksystem.Task;
 import adris.altoclef.util.ItemTarget;
-import adris.altoclef.util.MiningRequirement;
 import adris.altoclef.util.helpers.ItemHelper;
 import adris.altoclef.util.helpers.StorageHelper;
 import adris.altoclef.util.helpers.WorldHelper;
@@ -28,7 +25,6 @@ import net.minecraft.entity.boss.dragon.EnderDragonEntity;
 import net.minecraft.entity.boss.dragon.EnderDragonPart;
 import net.minecraft.entity.boss.dragon.phase.Phase;
 import net.minecraft.entity.boss.dragon.phase.PhaseType;
-import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.mob.EndermanEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
@@ -52,8 +48,8 @@ public class KillEnderDragonTask extends Task {
     private static final String[] DIAMOND_ARMORS = new String[]{"diamond_chestplate", "diamond_leggings", "diamond_helmet", "diamond_boots"};
     // Don't accidentally anger endermen lol
     private final TimerGame lookDownTimer = new TimerGame(0.5);
-    private final Task collectBuildMaterialsTask = new CollectBlockByOneTask.CollectEndStoneTask(100);
     private final PunkEnderDragonTask punkTask = new PunkEnderDragonTask();
+    private final Task crystalsTask = new DestroyCrystalsTask();
     private BlockPos exitPortalTop;
 
     private static Task getPickupTaskIfAny(AltoClef mod, Item... itemsToPickup) {
@@ -131,33 +127,10 @@ public class KillEnderDragonTask extends Task {
             );
         }
 
-        // If we have no building materials (stone + cobble + end stone), get end stone
-        // If there are crystals, suicide blow em up.
-        // If there are no crystals, punk the dragon if it's close.
-        int MINIMUM_BUILDING_BLOCKS = 1;
-        if (mod.getEntityTracker().entityFound(EndCrystalEntity.class) && mod.getItemStorage().getItemCount(Items.DIRT, Items.COBBLESTONE, Items.NETHERRACK, Items.END_STONE) < MINIMUM_BUILDING_BLOCKS || (collectBuildMaterialsTask.isActive() && !collectBuildMaterialsTask.isFinished())) {
-            if (StorageHelper.miningRequirementMetInventory(MiningRequirement.WOOD)) {
-                mod.getBehaviour().addProtectedItems(Items.END_STONE);
-                setDebugState("Collecting building blocks to pillar to crystals");
-                return collectBuildMaterialsTask;
-            }
-        } else {
-            mod.getBehaviour().removeProtectedItems(Items.END_STONE);
-        }
-
-        // Blow up the nearest end crystal
-        if (mod.getEntityTracker().entityFound(EndCrystalEntity.class)) {
-            setDebugState("Kamakazeeing crystals");
-            return new DoToClosestEntityTask(
-                    (toDestroy) -> {
-                        if (toDestroy.isInRange(mod.getPlayer(), 7)) {
-                            mod.getControllerExtras().attack(toDestroy);
-                        }
-                        // Go next to the crystal, arbitrary where we just need to get close.
-                        return new GetToBlockTask(toDestroy.getBlockPos().add(1,0,0), false);
-                    },
-                    EndCrystalEntity.class
-            );
+        // Crystals heal the dragon, so they go first.
+        if (!crystalsTask.isFinished()) {
+            setDebugState("Destroying crystals");
+            return crystalsTask;
         }
 
         // Punk dragon

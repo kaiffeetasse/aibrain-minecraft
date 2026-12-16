@@ -36,9 +36,13 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 
 - **Stillstand nach Tod im End** (Lauf 2 und 6): Mit 10 Leben oder weniger wich der Bot dauernd Pfeilen aus oder floh,
   auch wenn nichts da war. Behoben (U2.3). Für Lauf 2 ist das die wahrscheinliche Ursache, belegt ist sie für Lauf 6.
-- **Drachenkampf vom Turm** (Lauf 6): Der Bot wartet auf einem selbst gebauten Turm bis Höhe 105 auf den Drachen und
-  stürzt ab, einmal nach einem Drachentreffer, einmal tödlich mit unbekanntem Auslöser. Kein Kristall zerstört,
-  keins der 10 Betten benutzt. Gehört zu E9 und U11.3.
+- **Drachenkampf** (Lauf 6): Der Bot wartet auf einem selbst gebauten Turm bis Höhe 105 auf den Drachen und stürzt ab,
+  einmal tödlich. Keins der 10 Betten benutzt. Gehört zu E10 und U11.3. Die Kristalle zerstört er jetzt vorher (E9),
+  Probe mit `python3 body/lab/ende.py`.
+- **Bogen besorgen** (E9.1): Mit Bogen fielen im End alle 10 Kristalle in 2 bis 3 Minuten, ohne Bogen dauert es gut
+  9 Minuten. Der Bot behält Bogen und Pfeile jetzt, besorgt sich aber noch keine.
+- **Weg auf die Insel:** In einer von 13 Proben fiel der Bot beim Weg von der Startplattform zur Insel ins Leere.
+- **Schläge durch Wände:** Beim Klettern trifft der Bot Kristalle durch Obsidian und Gitter. Ein Mensch kann das nicht.
 - **Essen unter Beschuss, seltener Tod** (U1.2, „2 Schützen“): am 16.12. einmal gestorben, danach 30 von 30, mit dem
   Stand davor ebenfalls 30 von 30. Ursache unbekannt.
 - **X-Ray:** Der Bot findet Erze durch Wände. Läufe sind markiert, abgeschaltet wird es nach dem ersten Drachen.

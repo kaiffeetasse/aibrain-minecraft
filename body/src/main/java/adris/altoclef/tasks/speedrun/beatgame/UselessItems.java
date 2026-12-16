@@ -70,7 +70,6 @@ public class UselessItems {
 
                 Items.MOSS_BLOCK,
                 Items.MOSS_CARPET,
-                Items.BOW,
 
                 Items.EMERALD,
                 Items.IRON_NUGGET,
@@ -107,7 +106,6 @@ public class UselessItems {
                 Items.SNOWBALL,
                 Items.DRIPSTONE_BLOCK,
                 Items.POINTED_DRIPSTONE,
-                Items.ARROW,
                 Items.YELLOW_TERRACOTTA,
                 Items.TUFF,
                 Items.SPRUCE_STAIRS,

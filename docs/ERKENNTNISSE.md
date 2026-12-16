@@ -21,6 +21,7 @@ Der alte Stand ist als Tag gesichert, siehe [unten](#wo-der-alte-code-liegt).
 | **Auf Familien prüfen** | Gefordert war Eichenholz, die Welt war ein Fichtenwald. Geprüft werden Endungen wie `_log` |
 | **Das Ergebnis prüfen, nicht die Form** | Ein Erdloch bestand als „Hütte“: Dach zu, Wände zu. Gebaut war nichts |
 | **Kann der Test überhaupt bestehen?** | Kampftests liefen auf `peaceful`. Dort erscheint kein Monster |
+| **Auf `peaceful` tut nichts weh** | Ein Bot sprengte sich neben einem Kristall und hatte danach volle 20 Leben. Auf `easy` waren es 15 |
 | **Testwelt immer frisch** | Die alte Testwelt war leer gefällt und ausgehöhlt. Auch die gemerkte Karte des Bots muss weg |
 | **Aufbaufehler getrennt zählen** | „Server war weg“ ist kein Fehlschlag des Bots |
 | **Zeiten und Belege nie formulieren lassen** | Ein Agent hat Uhrzeiten und einen Commit erfunden. Beides kommt aus Befehlsausgaben |
