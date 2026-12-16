@@ -2,10 +2,12 @@ package gg.kai.body.lab;
 
 import adris.altoclef.AltoClef;
 import adris.altoclef.multiversion.item.ItemVer;
+import adris.altoclef.tasks.movement.FastTravelTask;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Nur fuer Testlabor und Testlaeufe, eingeschaltet mit -Dbody.lab=true. Fuehrt Befehle aus altoclef/command.txt aus
@@ -45,10 +47,17 @@ public final class Lab {
             String command = Files.readString(COMMAND).trim();
             Files.delete(COMMAND);
             System.out.println("[lab] Befehl " + command);
-            AltoClef.getCommandExecutor().execute(command);
+            if (command.startsWith("schnellreise ")) fastTravel(command.split(" "));
+            else AltoClef.getCommandExecutor().execute(command);
         } catch (IOException e) {
             System.out.println("[lab] Befehl nicht lesbar: " + e);
         }
+    }
+
+    /** "schnellreise x z": durch den Nether zu diesem Ort in der Oberwelt, wie auf dem Weg zur Festung. */
+    private static void fastTravel(String[] words) {
+        BlockPos target = new BlockPos(Integer.parseInt(words[1]), 0, Integer.parseInt(words[2]));
+        AltoClef.getInstance().runUserTask(new FastTravelTask(target, true));
     }
 
     private static void damage(AltoClef mod, ClientPlayerEntity p) {

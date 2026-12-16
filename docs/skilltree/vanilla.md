@@ -80,11 +80,12 @@ Punkte: **3.3 von 10**, geschafft in 3 der letzten 5 Läufe (3 gelaufen)
 
 Beweis im echten Spiel: Dimension the_end betreten
 
-Punkte: **1.3 von 10**, geschafft in 1 der letzten 5 Läufe (3 gelaufen)
+Punkte: **1.4 von 10**, geschafft in 1 der letzten 5 Läufe (3 gelaufen)
 
 - ⬜ `E8.1` T1 Festung aus zwei Würfen berechnen
 - ⬜ `E8.2` T2 zur Festung graben und den Portalraum finden
 - ⬜ `E8.3` T2 Portal füllen und hineingehen
+- ✅ `E8.4` T2 Schnellreise: durch das selbst gebaute Netherportal gehen, auch wenn am Ziel kein Platz war (8 von 8, 2026-12-16)
 
 ### E9 Kristalle
 

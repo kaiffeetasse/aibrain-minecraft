@@ -22,5 +22,11 @@
     "of": 1,
     "date": "2026-12-15",
     "note": "scripts/test_recherche.py"
+  },
+  "E8.4": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: kein Platz am Ziel"
   }
 }

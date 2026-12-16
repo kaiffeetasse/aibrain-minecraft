@@ -97,6 +97,13 @@ public class ConstructNetherPortalObsidianTask extends Task {
         return checkOrigin;
     }
 
+    /** Whether this position is inside the portal this task has built (or is building). */
+    public boolean isInsideOurPortal(BlockPos pos) {
+        return origin != null && pos.getX() == origin.getX()
+                && pos.getY() >= origin.getY() && pos.getY() <= origin.getY() + 2
+                && pos.getZ() >= origin.getZ() && pos.getZ() <= origin.getZ() + 1;
+    }
+
     @Override
     protected void onStart() {
         AltoClef mod = AltoClef.getInstance();

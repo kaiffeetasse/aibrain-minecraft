@@ -23,6 +23,7 @@ public class EnterNetherPortalTask extends Task {
     private final TimeoutWanderTask wanderTask = new TimeoutWanderTask(5);
 
     private final Predicate<BlockPos> goodPortal;
+    private final ConstructNetherPortalObsidianTask buildTask = new ConstructNetherPortalObsidianTask();
 
     private boolean leftPortal;
 
@@ -31,7 +32,9 @@ public class EnterNetherPortalTask extends Task {
             throw new IllegalArgumentException("Can't build a nether portal to the end.");
         this.getPortalTask = getPortalTask;
         this.targetDimension = targetDimension;
-        this.goodPortal = goodPortal;
+        // Our own portal is always good. With no room at the target it ends up further away than goodPortal allows,
+        // and we would wait in front of it forever.
+        this.goodPortal = blockPos -> goodPortal.test(blockPos) || buildTask.isInsideOurPortal(blockPos);
     }
 
     public EnterNetherPortalTask(Dimension targetDimension, Predicate<BlockPos> goodPortal) {
@@ -111,7 +114,7 @@ public class EnterNetherPortalTask extends Task {
             if (WorldHelper.getCurrentDimension() == Dimension.OVERWORLD) {
                 return new ConstructNetherPortalBucketTask();
             } else {
-                return new ConstructNetherPortalObsidianTask();
+                return buildTask;
             }
         }
         setDebugState("Getting our portal");

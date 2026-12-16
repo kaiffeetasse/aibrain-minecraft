@@ -15,9 +15,10 @@ import subprocess
 import sys
 
 import eat
+import portal
 from world import BODY, Lab, LabError
 
-CHECKS = {"U1.2": eat.SCENES}
+CHECKS = {"U1.2": eat.SCENES, "E8.4": portal.SCENES}
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 
 
