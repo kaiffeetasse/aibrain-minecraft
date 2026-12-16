@@ -52,6 +52,8 @@ je 4-mal, darunter 6 Wünsche, die er ablehnen muss:
 - Ein Satz kostet etwa 430 Tokens rein und 300 raus, also höchstens 0,0005 USD.
 - Gezählt wird gegen dasselbe Tagesbudget wie oben. Ist es leer, kommen nur noch kostenlose Modelle dran.
 - Danach noch einmal gegen den echten Katalog des Körpers: 59 von 60. Einmal lehnte es ein Bett ab, statt es zu holen.
+- Seitdem darf es ganze Sets und Dimensionen planen, der Auftrag ist länger. Mit dem neuen Auftrag einmal geprüft: 12 von
+  12 Szenarien aus `brain/test_szenarien.py`, für 0,006 USD. Die 60 Läufe oben sind nicht wiederholt.
 - Die Verbindung hing zweimal bis zum Abbruch. Darum gibt es einen zweiten Versuch.
 - An DeepSeek gehen der Satz und das Inventar, keine Spielernamen und keine Serveradresse.
 

@@ -137,5 +137,44 @@ class Spieler(unittest.TestCase):
         self.assertEqual("unklar", verstehe("geh zu karottenbunker", "Kai", KATALOG, ["Kai"]).art)
 
 
+class Gemein(unittest.TestCase):
+    """Saetze, die fast wie ein Auftrag aussehen. Lieber nachfragen als das Falsche tun."""
+    ORTE = {"basis": [1, 2, 3, "OVERWORLD"]}
+    INVENTAR = {"iron_ingot": 3}
+
+    def art(self, satz):
+        return verstehe(satz, "Kai", KATALOG, ["Kai", "Gurkentruppe"], self.INVENTAR, self.ORTE).art
+
+    def test_almost_orders_are_not_guessed(self):
+        for satz in ("stopf die kiste voll", "nicht 5 sondern 10 holz", "egal was, hol 5 holz", "hol 5 holz kohle",
+                     "hol 5 holz und dann stopp", "hol mir das schwert von gurkentruppe", "vergiss nicht die fackeln",
+                     "geh sterben", "geh weg", "komm nicht her", "komm später her", "folge gurkentruppe und dann hol 5 holz",
+                     "hast du lust zu spielen?", "wo ist das nächste dorf", "merk dir 10 holz", "hier ist ein creeper",
+                     "gib mir alles gold der welt", "bring es mir", "hol 5 holz und bau ein haus"):
+            with self.subTest(satz):
+                self.assertEqual("unklar", self.art(satz))
+
+    def test_every_way_to_say_stop(self):
+        for satz in ("STOOOPPPP!!!!", "nein", "nein, lass das", "lass es sein", "schluss jetzt", "lieber nicht", "vergiss es",
+                     "genug", "aufhören"):
+            with self.subTest(satz):
+                self.assertEqual("stopp", self.art(satz))
+
+    def test_questions_never_start_work(self):
+        for satz, art in {"hast du eisen?": "wie_viel", "wo bin ich": "wo", "wo ist meine basis": "wo", "danke": "antwort",
+                          "hilfe": "hilfe", "wie viele leben hast du?": "befinden", "geh auf höhe 999": "antwort",
+                          "merk dir das": "antwort", "hol mir -5 holz": "frage"}.items():
+            with self.subTest(satz):
+                self.assertEqual(art, self.art(satz))
+
+    def test_for_someone_else(self):
+        def fuer(satz):
+            return verstehe(satz, "Kai", KATALOG, ["Kai", "Gurkentruppe"], self.INVENTAR, self.ORTE)
+        self.assertEqual([holen("log", 5), Etappe("bringen", "log", 5, "Gurkentruppe")],
+                         fuer("bring gurkentruppe 5 holz").etappen)
+        self.assertEqual([Etappe("bringen", "iron_ingot", 3, "Gurkentruppe")], fuer("gib gurkentruppe alles").etappen)
+        self.assertEqual("bring Gurkentruppe {} holz", fuer("bring gurkentruppe holz").offen)
+
+
 if __name__ == "__main__":
     unittest.main()

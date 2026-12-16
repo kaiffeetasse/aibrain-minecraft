@@ -86,6 +86,10 @@ Betten kommen.
 - **Haus bauen** (B11, B12): am 16.12. im Chat gewünscht („baue ein haus für 2 personen“), er lehnt es ehrlich ab.
 - **Nicht neu geplant:** Scheitert eine Etappe, wird der Auftrag mit Grund beendet. Das Modell bekommt keine zweite
   Chance mit dem neuen Stand.
+- **Wilde Aufträge, die noch am Körper scheitern:** bauen (B11, B12), Tiere zähmen (B7), kämpfen ohne Beute (B3). Dazu
+  Rüstung anziehen und schlafen: AltoClef kann beides, die Schnittstelle lässt es noch nicht durch und meldet nicht,
+  was er trägt.
+- **Vom Ende zurück in die Oberwelt** geht nicht, der Körper hat dafür keinen Weg. Er meldet es nach 9 Minuten.
 - **„bringen“ ist nur halb bewiesen:** Das Gehirn sieht, dass die Sachen weg sind, nicht dass sie ankamen. Im Labor
   zählt der Server nach (B15.3, 8 von 8).
 - **Suche ohne Ende:** In einer Wüste lief der Bot über 8 Minuten herum und fand nur 3 Stämme. Nach 15 Minuten ohne

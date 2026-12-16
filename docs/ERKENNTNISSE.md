@@ -44,6 +44,8 @@ Rechts steht, welcher Test aus dem [Skilltree](skilltree/ueberleben.md) die Rege
 | Wer sich umdreht und im selben Moment wirft, wirft in die alte Richtung. Erst schauen, ein paar Ticks warten, dann werfen | `B15.3` |
 | Der Server wirft Spieler raus, die zu schnell chatten: 20 Punkte je Nachricht, 1 Punkt je Tick zurück, Schluss bei 200 | `B16.2` |
 | Nach einem Rauswurf bleibt Minecraft im Menü stehen, und den Grund einer Abweisung schreibt es nicht ins Protokoll. Das Gehirn startet es neu und fragt den Server selbst | `test_spiel.py` |
+| Verschwinden Sachen beim Überbringen, kann der Bot auch gestorben sein. Springt sein Ort im selben Moment weit weg, zählt es nicht als geliefert | `test_arbeiter.py` |
+| „STOOOPPP“ und „nein, lass das“ sind auch Stopp. Was anhalten soll, darf nie erst ein Modell fragen | `B16.1` |
 | Bäume immer ganz fällen, Beute sofort einsammeln | `E1.2` |
 | Erde lässt sich nur hacken, wenn darüber Luft ist. Gras und Schnee vorher entfernen | `M4.2` |
 | Werkbank wiederverwenden. Werkzeug wird benutzt, nicht verbraucht, also einmal einplanen | `E1.3` |

@@ -118,5 +118,23 @@
     "of": 1,
     "date": "2026-12-16",
     "note": "body, TreesTest"
+  },
+  "B18.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "brain/test_arbeiter.py, Orte"
+  },
+  "B18.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: nach Neustart nach Hause"
+  },
+  "B15.4": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: Eisenset, drei Dinge in einem Satz, gib mir alles"
   }
 }

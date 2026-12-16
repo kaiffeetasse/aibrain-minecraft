@@ -13,7 +13,7 @@ model only plans. Docs are in German.*
 ```
 Drachen-Run     ████████░░░░░░░░░░░░  41 %
 Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  16 %
-Blockmate       ██░░░░░░░░░░░░░░░░░░   8 %
+Blockmate       ██░░░░░░░░░░░░░░░░░░  10 %
 Mods            später
 ```
 
@@ -23,7 +23,7 @@ Mods            später
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 6 von 79 | 8 von 26 |
 | [Überleben](docs/skilltree/ueberleben.md) | 4 von 33 | zählt bei jedem Drachen-Run mit |
-| [Blockmate](docs/skilltree/blockmate.md) | 10 von 52 | 0 von 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 13 von 53 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |
 <!-- skilltree:end -->
 
@@ -65,11 +65,20 @@ Soll er immer erreichbar sein, auch von unterwegs und mit Anmeldung: [Dauerbetri
 | Versteht er heute | Kann er noch nicht |
 |---|---|
 | hol mir 20 Eisen · bring mir 3 Brot · besorg dir Essen | bauen, Felder, Kisten, Tiere |
-| komm her · folge mir · geh nach 100 64 -20 | sich Orte wie „Zuhause“ merken |
-| was machst du? · stopp | zu dir finden, wenn er dich noch nie gesehen hat |
+| komm her · folge mir · geh nach 100 64 -20 | kämpfen auf Zuruf, schlafen, Rüstung anziehen |
+| hol 10 Holz, dann komm her · geh in den Nether | zu dir finden, wenn er dich noch nie gesehen hat |
+| was machst du? · stopp | |
 
-Ganze Sets gehen auch: „hol mir full Eisenrüstung und Werkzeuge“. Zu anderen Spielern geht er mit „geh zu <Name>“, wenn
-er sie sieht.
+Auch das geht, ohne Modell und damit kostenlos:
+
+- **Sets und Besitz:** „hol mir full Eisenrüstung und Werkzeuge“, „gib mir dein ganzes Eisen“, „bring Kai 5 Holz“
+- **Orte:** „merk dir das als Basis“, „geh zur Basis“, „geh 100 Blöcke nach Norden“, „geh auf Höhe 11“.
+  Orte gelten je Server
+- **Nachfassen:** „nochmal“, „mach weiter“, „lieber 20“
+- **Fragen:** „was hast du dabei?“, „wie viel Holz hast du?“, „wie geht’s dir?“, „wo ist Kai?“
+
+Zu anderen Spielern geht er nur, wenn er sie sieht. 50 wilde Aufträge zum Nachlesen und Durchspielen stehen in
+[`brain/test_szenarien.py`](brain/test_szenarien.py).
 
 > **Noch kein Schutz für Gebautes.** Er baut auf dem Weg auch fremde Wände ab und nimmt Holz aus Häusern
 > ([B19](docs/skilltree/blockmate.md)). Lass ihn vorerst nur auf Welten, von denen es ein Backup gibt.

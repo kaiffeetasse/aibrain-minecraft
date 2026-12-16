@@ -153,6 +153,7 @@ Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 - ✅ `B15.1` T1 Auftrag ist vollständig, sonst nachfragen (1 von 1, 2026-12-16)
 - ✅ `B15.2` T1 Liste aus 20 Beispielsätzen (1 von 1, 2026-12-16)
 - ✅ `B15.3` T2 geflüsterten Auftrag ausführen und beim Spieler abliefern (8 von 8, 2026-12-16)
+- ✅ `B15.4` T2 ganzes Eisenset, drei Dinge in einem Satz, „gib mir alles“ (24 von 24, 2026-12-16)
 
 ### B16 Sofort reagieren
 
@@ -177,10 +178,10 @@ Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: kennt Haus, Lager und Wünsche nach einem Neustart
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B18.1` T1 speichern, laden, Veraltetes ersetzen
-- ⬜ `B18.2` T2 nach Neustart „geh nach Hause“
+- ✅ `B18.1` T1 speichern, laden, Veraltetes ersetzen (1 von 1, 2026-12-16)
+- ✅ `B18.2` T2 nach Neustart „geh nach Hause“ (8 von 8, 2026-12-16)
 
 ## Rücksicht
 

@@ -27,6 +27,20 @@ WOERTER = {
     "cooked_beef": "steak steaks", "cooked_porkchop": "schweinefleisch", "cooked_chicken": "hähnchen",
     "paper": "papier", "book": "buch bücher", "hopper": "trichter", "rail": "schiene schienen", "minecart": "lore",
     "netherrack": "netherrack", "glowstone": "glowstone leuchtstein", "quartz": "quarz",
+    "egg": "ei eier", "milk": "milch", "cookie": "keks kekse", "cake": "kuchen", "pumpkin_pie": "kürbiskuchen",
+    "golden_apple": "goldapfel goldäpfel", "baked_potato": "ofenkartoffel ofenkartoffeln", "pumpkin": "kürbis kürbisse",
+    "rotten_flesh": "zombiefleisch", "slime_ball": "schleimball schleimbälle", "blaze_rod": "lohenrute lohenruten",
+    "ender_eye": "enderauge enderaugen", "cactus": "kaktus kakteen", "bamboo": "bambus",
+    "diamond_block": "diamantblock diamantblöcke", "iron_block": "eisenblock eisenblöcke", "gold_block": "goldblock goldblöcke",
+    "netherite_ingot": "netherit netheritbarren", "stone_bricks": "steinziegel", "glass_pane": "glasscheibe glasscheiben",
+    "glass_bottle": "glasflasche glasflaschen", "lantern": "laterne laternen", "campfire": "lagerfeuer",
+    "fishing_rod": "angel angeln", "crossbow": "armbrust", "compass": "kompass", "clock": "uhr", "map": "karte",
+    "lead": "leine leinen", "tnt": "tnt dynamit", "piston": "kolben", "sticky_piston": "klebekolben",
+    "observer": "beobachter", "dispenser": "werfer", "dropper": "spender", "lever": "hebel", "repeater": "verstärker",
+    "anvil": "amboss", "enchanting_table": "zaubertisch", "bookshelf": "bücherregal bücherregale",
+    "brewing_stand": "braustand", "ender_chest": "endertruhe", "barrel": "fass fässer", "smoker": "räucherofen",
+    "blast_furnace": "schmelzofen", "jukebox": "plattenspieler", "note_block": "notenblock", "painting": "gemälde bild",
+    "item_frame": "rahmen", "flower_pot": "blumentopf",
 }
 STOFFE = {"wooden": "holz", "stone": "stein", "iron": "eisen", "golden": "gold", "diamond": "diamant"}
 WERKZEUGE = {"pickaxe": "spitzhacke spitzhacken", "axe": "axt äxte", "shovel": "schaufel schaufeln",
@@ -39,26 +53,77 @@ for _stoff, _wort in STOFFE.items():
 # Ein Wort fuer mehrere Gegenstaende: "Eisenruestung" sind vier Teile. Jedes Teil wird einzeln geholt und gemessen.
 SETS = {f"{stoff}_{art}": [f"{stoff}_{teil}" for teil in teile] for stoff in STOFFE
         for art, teile in (("armor", RUESTUNG), ("tools", WERKZEUGE)) if art == "tools" or stoff not in ("wooden", "stone")}
+SLANG = {"dia": "diamant", "dias": "diamant", "diamanten": "diamant", "eiserne": "eisen", "goldene": "gold"}
 SET = re.compile(r"(?:(?:full|volle?|komplette?s?|ganze?s?|alle)\s+)*(?:(?P<stoff>" + "|".join(STOFFE.values()) + r")\s?)?"
                  r"(?:(?P<armor>rüstung(?:en)?)|(?P<tools>werkzeuge?))(?:\s+aus\s+(?P<aus>" + "|".join(STOFFE.values()) + "))?")
 NAME = {wort: name for name, woerter in WOERTER.items() for wort in woerter.split()}
 EINZELN = re.compile(r".*_(?:pickaxe|axe|shovel|sword|hoe|helmet|chestplate|leggings|boots)|crafting_table|furnace|bed|"
-                     r"shield|bow|boat|shears|flint_and_steel|(?:water_|lava_)?bucket")
+                     r"shield|bow|boat|shears|flint_and_steel|(?:water_|lava_)?bucket|fishing_rod|crossbow|compass|clock|"
+                     r"map|anvil|enchanting_table|brewing_stand|cake|smoker|blast_furnace|jukebox")
 ZAHLEN = {wort: zahl for zahl, woerter in enumerate(
-    ("null", "ein eine einen eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf",
+    ("null", "ein eine einen eins einem nen ne", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf",
      "zwölf")) for wort in woerter.split()} | {"zwanzig": 20, "dreißig": 30, "fünfzig": 50, "hundert": 100, "tausend": 1000}
+EINHEITEN = {"stack": 64, "stacks": 64, "dutzend": 12, "million": 10 ** 6, "millionen": 10 ** 6}
 VERBEN = set("hol hole holen bring bringe bringen besorg besorge besorgen sammel sammle sammeln gib geben craft crafte "
-             "craften mach mache machen farm farme farmen brauche brauch".split())
-FUELLWOERTER = set("bitte mal eben schnell kannst könntest du gerade jetzt doch dir stück stücke".split())
+             "craften mach mache machen farm farme farmen brauche brauch will möchte hätte "
+             "krieg kriege".split())
+FUELLWOERTER = set("bitte mal eben schnell kannst könntest du gerade jetzt doch dir stück stücke gern gerne pls "
+                   "please danke hey".split())
 FUER_SPIELER = {"mir", "uns", "ich", "wir"}
-STOPP = re.compile(r"(?:stopp?|halt|warte|hör auf|hoer auf|abbrechen|abbruch|brich ab|bleib(?: hier)?(?: stehen)?)\b")
-STATUS = re.compile(r"(?:was (?:machst|tust) du|status|wie weit bist du|wo bist du|was hast du)\b")
+STOPP = re.compile(r"(?:st+o+p+|halt|warte|hör auf|hoer auf|aufhören|abbrechen|abbruch|brich ab|"
+                   r"bleib(?: hier)?(?: stehen)?)\b|"
+                   r"(?:(?:nein|ach|och|ne)[, ]+)*(?:(?:lass|vergiss) (?:das|es)|schluss|genug|egal|nein|nicht|(?:doch )?(?:lieber )?nicht)"
+                   r"(?: sein| jetzt| damit| bleiben)*$")
+STATUS = re.compile(r"(?:was (?:machst|tust) du|status|wie weit bist du|wo bist du)\b")
+DANKE = re.compile(r"(?:vielen |ok |super )?(?:danke|dankeschön|thx)(?: schön| dir| sehr| blockmate)*")
+NOCHMAL = re.compile(r"(?:bitte )?(?:das (?:gleiche|selbe) )?(?:noch ?mal|noch ?einmal)(?: bitte| das gleiche| dasselbe)?")
+WEITER = re.compile(r"(?:mach(?:e)?|arbeite|und)? ?weiter(?: machen| so)?")
+# Fragen an ihn selbst. Beantwortet aus dem letzten Blick auf den Koerper.
+INVENTAR = re.compile(r"(?:was (?:hast|trägst) du(?: alles| noch| so)*(?: dabei| im inventar| bei dir| in der tasche)?|"
+                      r"(?:zeig(?: mir)? )?(?:dein )?inventar)")
+BEFINDEN = re.compile(r"wie geht(?:['’ ]?e?s)?(?: es)?(?: dir)?(?: so)?|alles (?:ok|okay|gut|klar)(?: bei dir)?|hast du hunger|"
+                      r"wie ?viele? (?:leben|herzen|hunger) hast du(?: noch)?|lebst du noch|bist du (?:ok|okay|verletzt)")
+WIE_VIEL = re.compile(r"wie ?viele? (.+?) hast du(?: noch| dabei| schon)*|"
+                      r"hast du (?:noch |schon |genug |etwas |ein(?:e|en)? )*(.+?)(?: dabei)?")
+WO = re.compile(r"wo (?:ist|steckt|liegt) (.+)|wo (bin ich)")
+HILFE = re.compile(r"was kannst du(?: alles| so| denn)*|hilfe|help|befehle")
+ORTE = re.compile(r"(?:welche orte|was für orte) kennst du(?: alles| so)*|(?:deine )?orte")
+# Orte, Richtungen und Dimensionen
+ZAHLEN_ORT = r"-?\d{1,7}[\s,/]+(?:-?\d{1,4}[\s,/]+)?-?\d{1,7}"
+MERKEN = re.compile(rf"(?:merke? dir|speichere?)\s+(?:(?P<ort>{ZAHLEN_ORT})|(?:das|die|den|diesen|diese|dir|hier|ort|stelle|platz|\s)+)"
+                    r"(?:\s*als\s+(?P<name>.+))?|(?:das )?hier ist (?P<ist>(?:mein|unser|die|der|das)\w* .+|(?:zuhause|zu hause|daheim))")
+VERGISS = re.compile(r"vergiss (?!das$|es$)(?:den ort )?(.+)")
+GEH = r"(?:geh|gehe|lauf|laufe|reise|komm)"
+ZUM_ORT = re.compile(GEH + r"\s+(?:zurück\s+)?(?:(?:zu|zur|zum|nach|an|in)\s+)?(.+)")
+DIMENSIONEN = {"NETHER": ("the_nether", "nether hölle"), "OVERWORLD": ("overworld", "oberwelt overworld"),
+               "END": ("the_end", "end ende")}
+WELT = {wort: name for name, (_, woerter) in DIMENSIONEN.items() for wort in woerter.split()}
+IN_DIMENSION = re.compile(GEH + r"\s+(?:zurück\s+)?(?:in\s+(?:den|die|das)|ins|zum|zur)\s+(" + "|".join(WELT) + r")(?: zurück)?")
+IM = re.compile(r"\s+(?:im|in der)\s+(" + "|".join(WELT) + ")$")
+HOEHE = re.compile(r"(?:" + GEH + r"|grab|grabe|buddel|buddle)\s+(?:(?:dich|runter|hoch|rauf|nach unten|nach oben)\s+)*"
+                   r"(?:auf|bis|zu)\s+(?:auf\s+)?(?:höhe|y|ebene|level)\s*=?\s*(-?\d{1,3})")
+RICHTUNGEN = {"norden": (0, -1), "süden": (0, 1), "osten": (1, 0), "westen": (-1, 0)}
+RICHTUNG = re.compile(GEH + r"\s+(\d{1,5})\s*(?:blöcke|block|schritte|meter|m)?\s*(?:weiter\s+)?(?:nach|richtung)\s+("
+                      + "|".join(RICHTUNGEN) + ")")
+# "hol 10 Holz, dann komm her": vor jedem neuen Verb faengt ein neuer Teil an
+TEILE = re.compile(r"\s*(?:[,;.]|\bund\b)?\s*\b(?:dann|danach|anschließend)\b\s*|"
+                   r"\s*(?:[,;]|\bund\b)\s+(?=(?:" + GEH + r"|folge?|hole?|bringe?|gib|besorge?|crafte?|mache?|samm(?:el|le))\b)")
+BRING_ES = re.compile(r"(?:bringe?|gib) (?:sie|es|das|ihn|die|alles)(?: (?:mir|uns|her|zu mir))*(?: zu (\w{1,16}))?")
+GIB = r"(?:gib|bringe?|schenke?)\s+(?:mir\s+|uns\s+)?"
+ALLES = re.compile(GIB + r"alles(?: was (?:du )?(?:dabei )?hast| aus deinem inventar| her)?")
+BESITZ = re.compile(GIB + r"(?:(?P<halb>(?:die )?hälfte)\s+(?:von\s+|vom\s+)?(?:deine[mnrs]?\s+|dem\s+|des\s+)?|"
+                    r"(?:all(?:e|es|en)?\s+|deine?n?\s+|das\s+|ganze[sn]?\s+|gesamte[sn]?\s+|restliche[sn]?\s+)+)(?P<was>.+?)"
+                    r"(?:\s+(?:das|die|was) (?:du )?(?:dabei )?hast)?")
+ARTIKEL = re.compile(r"^(?:(?:mein|dein|unser|der|die|das|dem|den|dir|ein)(?:e|er|es|em|en)?\s+)+")
+HEIM = {"hause", "zu hause", "heim", "daheim", "home", "nach hause", "haus"}
 ORT = re.compile(r"(?:geh|gehe|lauf|laufe|reise)\s+(?:zu|nach)?\s*(?:x\s*=\s*)?(-?\d{1,7})[\s,/]+(?:y\s*=\s*)?(-?\d{1,7})"
                  r"(?:[\s,/]+(?:z\s*=\s*)?(-?\d{1,7}))?")
 ORT_XZ = re.compile(r"(?:geh|gehe|lauf|laufe|reise)\s+(?:zu|nach)?\s*x\s*=?\s*(-?\d{1,7})[\s,/]+z\s*=?\s*(-?\d{1,7})")
 ZU_SPIELER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|komm)\s+(?:zu|nach)\s+(\w{1,16})")
 FOLGE_SPIELER = re.compile(r"(?:folge?|begleite)\s+(\w{1,16})")
-KANN = "Ich kann zum Beispiel: „hol mir 64 Holz“, „komm her“, „folge mir“, „geh zu 100 64 -20“, „was machst du?“, „stopp“."
+KANN = ("Ich kann zum Beispiel: „hol mir 64 Holz“, „komm her“, „folge mir“, „geh zu 100 64 -20“, „merk dir das als Basis“, "
+        "„geh in den Nether“, „was hast du dabei?“, „stopp“.")
+KEIN_ZUHAUSE = "Dein Zuhause kenne ich noch nicht. Stell dich hin und sag „merk dir das als Zuhause“."
 
 
 @dataclass
@@ -68,20 +133,40 @@ class Etappe:
     anzahl: int = 0
     ziel: str | list[int] | None = None
     vorhanden: bool = False  # "gib mir 3 Eisen": was er schon hat, zaehlt mit
+    dim: str = ""            # gehen: NETHER, OVERWORLD, END oder egal
+    relativ: bool = False    # gehen: ziel ist ein Abstand (x, z) von dort, wo er dann steht
 
     def text(self) -> str:
+        if self.art == "gehen":
+            return self._weg() + " gehen"
         was = f"{self.anzahl} {wort(self.was)}"
         return {"holen": f"{was} holen", "bringen": f"{was} zu {self.ziel} bringen", "kommen": f"zu {self.ziel} kommen",
-                "folgen": f"{self.ziel} folgen", "essen": "Essen besorgen",
-                "gehen": "zu " + " ".join(map(str, self.ziel if isinstance(self.ziel, list) else [])) + " gehen"}[self.art]
+                "folgen": f"{self.ziel} folgen", "essen": "Essen besorgen"}[self.art]
+
+    def _weg(self) -> str:
+        ziel = self.ziel if isinstance(self.ziel, list) else []
+        if self.relativ:
+            name = next(name for name, (x, z) in RICHTUNGEN.items() if (x * ziel[0] + z * ziel[1]) > 0)
+            return f"{abs(ziel[0] + ziel[1])} Blöcke nach {name.capitalize()}"
+        if self.was:
+            return f"zum Ort „{self.was.capitalize()}“"
+        wo = {"NETHER": " im Nether", "OVERWORLD": " in der Oberwelt", "END": " im Ende"}.get(self.dim, "")
+        if not ziel:
+            return {"NETHER": "in den Nether", "OVERWORLD": "in die Oberwelt", "END": "ins Ende"}[self.dim]
+        return (f"auf Höhe {ziel[0]}" if len(ziel) == 1 else "zu " + " ".join(map(str, ziel))) + wo
 
 
 @dataclass
 class Verstanden:
-    art: str  # auftrag, stopp, status, frage, unklar
+    art: str  # auftrag, stopp, status, frage, unklar, antwort, nochmal, weiter, menge, merken, vergessen und Fragen:
+    #           inventar, wie_viel, befinden, wo, hilfe, orte
     etappen: list[Etappe] = field(default_factory=list)
     antwort: str = ""
     offen: str = ""  # bei einer Rueckfrage: der Satz mit einer Luecke {} fuer die Zahl
+    was: str = ""  # Gegenstand oder Name, um den es geht
+    ort: list[int] | None = None
+    anzahl: int = 0
+    ersetzt: bool = False  # "lieber ...": was er gerade fuer den Spieler tut, gilt nicht mehr
 
 
 def wort(name: str) -> str:
@@ -90,6 +175,12 @@ def wort(name: str) -> str:
 
 
 def _gegenstand(worte: str, katalog: dict) -> str | None:
+    if aus := re.fullmatch(r"(\w+) aus (\w+)", worte):  # "Schwert aus Eisen"
+        worte = f"{aus[2]} {aus[1]}"
+    stoff, _, rest = worte.partition(" ")
+    zusammen = NAME.get(SLANG.get(stoff, stoff) + rest, "") if rest else ""
+    if EINZELN.fullmatch(zusammen) and zusammen in katalog:  # "Eisen Schwert", aber nicht "Holz Kohle"
+        return zusammen
     roh = worte.replace(" ", "_")
     for name in (NAME.get(worte), roh, roh.removesuffix("s"), NAME.get(worte.removesuffix("n"))):
         if name in katalog:
@@ -99,7 +190,7 @@ def _gegenstand(worte: str, katalog: dict) -> str | None:
 
 def _set(worte: str, stoff: str, katalog: dict) -> tuple[list[str], str]:
     """(Teile, Stoff). stoff: was davor galt, "Eisenruestung und Werkzeuge" meint beides aus Eisen."""
-    treffer = SET.fullmatch(worte)
+    treffer = SET.fullmatch(" ".join(SLANG.get(wort_, wort_) for wort_ in worte.split()))
     if not treffer:
         return [], ""
     stoff = treffer["stoff"] or treffer["aus"] or stoff
@@ -109,65 +200,210 @@ def _set(worte: str, stoff: str, katalog: dict) -> tuple[list[str], str]:
 
 
 def _zahl(text: str) -> int | None:
-    return int(text) if re.fullmatch(r"\d{1,6}", text) else ZAHLEN.get(text)
+    return int(text) if re.fullmatch(r"-?\d{1,9}", text) else ZAHLEN.get(text)
 
 
-def _holen(worte: list[str], spieler: str, katalog: dict) -> Verstanden:
+def _menge(stuecke: list[str]) -> tuple[int | None, list[str]]:
+    """(Anzahl, Rest). "2 Stacks Holz", "einen halben Stack Kohle", "64x Holz", "ein Dutzend Eier"."""
+    if not stuecke:
+        return None, []
+    anzahl = _zahl(re.sub(r"(?<=\d)x$", "", stuecke[0]))
+    rest = stuecke if anzahl is None else stuecke[1:]
+    halb = len(rest) > 1 and re.fullmatch(r"halbe[nrs]?", rest[0]) and rest[1] in EINHEITEN
+    rest = rest[1:] if halb else rest
+    if rest and rest[0] in EINHEITEN:
+        anzahl, rest = (1 if anzahl is None else anzahl) * EINHEITEN[rest[0]] // (2 if halb else 1), rest[1:]
+    return anzahl, rest
+
+
+def _name(text: str) -> str:
+    """Ein Ort, wie er im Buch steht: klein, ohne "mein" und "die". Leer, wenn es keiner sein kann."""
+    name = ARTIKEL.sub("", text.strip())
+    name = "zuhause" if name in HEIM or text.strip() in HEIM else name
+    return name if re.fullmatch(r"[\w-]+(?: [\w-]+){0,2}", name) and len(name) <= 30 else ""
+
+
+def _holen(worte: list[str], spieler: str, katalog: dict, namen: dict) -> Verstanden:
     verben = VERBEN.intersection(worte)
     if not verben:
         return Verstanden("unklar", antwort=KANN)
-    bringen = bool(FUER_SPIELER.intersection(worte) or verben & {"bring", "bringe", "bringen", "gib", "geben"})
+    fuer = len(worte) > 2 and worte[0] in VERBEN and worte[1] != "mir" and namen.get(worte[1])  # "bring Kai 5 Holz"
+    if fuer:
+        spieler, worte = fuer, [worte[0], *worte[2:]]
+    bringen = bool(fuer or FUER_SPIELER.intersection(worte) or verben & {"bring", "bringe", "bringen", "gib", "geben"})
     rest = [w for w in worte if w not in VERBEN and w not in FUER_SPIELER]
     teile = " ".join(rest).split(" und ")
     holen: list[Etappe] = []
     stoff = ""
     for teil in teile:
-        stuecke = teil.split()
-        anzahl = _zahl(stuecke[0]) if stuecke else None
-        if anzahl is not None:
-            stuecke = stuecke[1:]
-            if stuecke and stuecke[0] in ("stack", "stacks"):
-                anzahl, stuecke = anzahl * 64, stuecke[1:]
+        anzahl, stuecke = _menge(teil.split())
         was = " ".join(stuecke)
         if was in ("", "was", "etwas", "irgendwas"):
             return Verstanden("frage", antwort="Was genau, und wie viel davon?")
-        namen, stoff = _set(was, stoff, katalog)
-        if not namen and (einer := _gegenstand(was, katalog)):
-            namen = [einer]
-        if not namen:
+        dinge, stoff = _set(was, stoff, katalog)
+        if not dinge and (einer := _gegenstand(was, katalog)):
+            dinge = [einer]
+        if not dinge:
             return Verstanden("unklar", antwort=KANN)
-        name = namen[0]
+        name = dinge[0]
         if anzahl is None and EINZELN.fullmatch(name):
             anzahl = 1
+        # Die Luecke traegt auch den Empfaenger, sonst landet "bring Kai Holz" bei dem, der die Zahl nennt.
+        vorn = f"bring {fuer}" if fuer else ("gib" if "gib" in verben else "hol") + (" mir" if bringen else "")
+        luecke = f"{vorn} {{}} {was}" if len(teile) == 1 else ""
         if anzahl is None:
-            luecke = f"{'gib' if 'gib' in verben else 'hol'} {'mir ' if bringen else ''}{{}} {was}" if len(teile) == 1 else ""
             return Verstanden("frage", antwort=f"Wie viel {wort(name)}?", offen=luecke)
         if not 1 <= anzahl <= HOECHSTENS:
-            return Verstanden("frage", antwort=f"{anzahl} geht nicht auf einmal. Wie viel, 1 bis {HOECHSTENS}?",
-                              offen=f"hol {'mir ' if bringen else ''}{{}} {was}" if len(teile) == 1 else "")
-        holen += [Etappe("holen", einer, anzahl, vorhanden=bool(verben & {"gib", "geben"})) for einer in namen]
+            return Verstanden("frage", antwort=f"{anzahl} geht nicht auf einmal. Wie viel, 1 bis {HOECHSTENS}?", offen=luecke)
+        holen += [Etappe("holen", einer, anzahl, vorhanden=bool(verben & {"gib", "geben"})) for einer in dinge]
     return Verstanden("auftrag", holen + [Etappe("bringen", e.was, e.anzahl, spieler) for e in holen if bringen])
 
 
-def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: Iterable[str] = ()) -> Verstanden:
-    """spieler: wer spricht. katalog: was der Koerper besorgen kann, aus /gegenstaende. bekannte: Spieler, die es gibt."""
-    roh = " ".join(satz.lower().split()).strip(" !?.\"„“")
+def _besitz(satz: str, spieler: str, katalog: dict, inventar: dict) -> Verstanden | None:
+    """Was er schon hat: "gib mir alles", "gib mir dein Eisen", "die Haelfte von deinem Holz"."""
+    if ALLES.fullmatch(satz):
+        alles = [Etappe("bringen", name, zahl, spieler) for name, zahl in inventar.items() if name in katalog and zahl > 0]
+        return Verstanden("auftrag", alles) if alles else Verstanden("antwort", antwort="Ich habe nichts dabei.")
+    treffer = BESITZ.fullmatch(satz)
+    name = treffer and _gegenstand(treffer["was"], katalog)
+    if not name:
+        return None
+    zahl = bestand(name, katalog, inventar)
+    zahl = -(-zahl // 2) if treffer["halb"] else zahl
+    return (Verstanden("auftrag", [Etappe("bringen", name, zahl, spieler)]) if zahl else
+            Verstanden("antwort", antwort=f"Davon habe ich nichts: kein {wort(name)}."))
+
+
+def bestand(name: str, katalog: dict, inventar: dict) -> int:
+    return sum(inventar.get(einer, 0) for einer in katalog.get(name, []))
+
+
+def _frage(roh: str, katalog: dict, namen: dict, orte: dict) -> Verstanden | None:
+    """Fragen an ihn selbst, sie aendern nichts."""
+    for art, muster in (("inventar", INVENTAR), ("befinden", BEFINDEN), ("hilfe", HILFE), ("orte", ORTE)):
+        if muster.fullmatch(roh):
+            return Verstanden(art)
+    if treffer := WIE_VIEL.fullmatch(roh):
+        if name := _gegenstand(treffer[1] or treffer[2], katalog):
+            return Verstanden("wie_viel", was=name)
+    if treffer := WO.fullmatch(roh):
+        wer = "mir" if treffer[2] else treffer[1]
+        if wer in namen or _name(wer) in orte:
+            return Verstanden("wo", was=namen.get(wer) or _name(wer))
+    return None
+
+
+def _ort(roh: str, orte: dict) -> Verstanden | None:
+    """Einen Ort merken oder vergessen."""
+    if treffer := MERKEN.fullmatch(roh):
+        name = _name(treffer["name"] or treffer["ist"] or "")
+        if not name:
+            return Verstanden("antwort", antwort="Unter welchem Namen? Zum Beispiel: „merk dir das als Basis“.")
+        zahlen = [int(zahl) for zahl in re.findall(r"-?\d+", treffer["ort"] or "")]
+        return Verstanden("merken", was=name, ort=zahlen or None)
+    if (treffer := VERGISS.fullmatch(roh)) and (name := _name(treffer[1])) in orte:
+        return Verstanden("vergessen", was=name)
+    return None
+
+
+def _gehen(roh: str, namen: dict, orte: dict) -> Verstanden | None:
+    def los(**was) -> Verstanden:
+        return Verstanden("auftrag", [Etappe("gehen", **was)])
+
+    if treffer := IN_DIMENSION.fullmatch(roh):
+        return los(ziel=[], dim=WELT[treffer[1]])
+    if treffer := HOEHE.fullmatch(roh):
+        hoehe = int(treffer[1])
+        return los(ziel=[hoehe]) if -64 <= hoehe <= 320 else Verstanden("antwort", antwort="Höhen gibt es von -64 bis 320.")
+    if treffer := RICHTUNG.fullmatch(roh):
+        x, z = RICHTUNGEN[treffer[2]]
+        return los(ziel=[x * int(treffer[1]), z * int(treffer[1])], relativ=True) if int(treffer[1]) else None
+    im = IM.search(roh)
+    kern, dim = (roh[:im.start()], WELT[im[1]]) if im else (roh, "")
+    if ort := ORT_XZ.fullmatch(kern) or ORT.fullmatch(kern):
+        return los(ziel=[int(zahl) for zahl in ort.groups() if zahl], dim=dim)
+    if (treffer := ZUM_ORT.fullmatch(roh)) and treffer[1] not in namen:
+        name = _name(treffer[1])
+        if name in orte:
+            *ziel, dim = orte[name]
+            return los(ziel=ziel, dim=dim, was=name)
+        if name == "zuhause":
+            return Verstanden("antwort", antwort=KEIN_ZUHAUSE)
+    return None
+
+
+def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: Iterable[str] = (),
+             inventar: dict[str, int] | None = None, orte: dict[str, list] | None = None) -> Verstanden:
+    """spieler: wer spricht. katalog: was der Koerper besorgen kann, aus /gegenstaende. bekannte: Spieler, die es gibt.
+    orte: Name -> [x, y, z, Dimension]."""
+    roh = re.sub(r"(?<=\d)\.(?=\d{3}\b)", "", " ".join(satz.lower().split())).strip(" !?.\"„“")
     if STOPP.match(roh):
         return Verstanden("stopp")
     if STATUS.match(roh):
         return Verstanden("status")
-    if ort := ORT_XZ.fullmatch(roh) or ORT.fullmatch(roh):
-        return Verstanden("auftrag", [Etappe("gehen", ziel=[int(zahl) for zahl in ort.groups() if zahl])])
+    namen = {name.lower(): name for name in bekannte} | {"mir": spieler}
+    orte = orte or {}
+    kurz = " ".join(w for w in roh.split() if w.strip(",") not in FUELLWOERTER)
+    if DANKE.fullmatch(roh):
+        return Verstanden("antwort", antwort="Gern.")
+    if NOCHMAL.fullmatch(roh):
+        return Verstanden("nochmal")
+    if WEITER.fullmatch(kurz):
+        return Verstanden("weiter")
+    if sofort := _frage(roh, katalog, namen, orte) or _ort(roh, orte):
+        return sofort
+    ohne = re.sub(r"^(?:nein|ne|ach)[, ]+|\b(?:lieber|stattdessen)\b", " ", kurz)
+    if ersetzt := bool(re.search(r"\b(?:lieber|stattdessen)\b", kurz)):
+        roh = " ".join(ohne.split()).strip(" ,")
+        if (zahl := _zahl(roh)) is not None:
+            return Verstanden("menge", anzahl=zahl, ersetzt=True)
+        if roh and not VERBEN.intersection(roh.split()) and _menge(roh.split())[0]:  # "lieber 5 Eisen"
+            roh = "hol mir " + roh
+    verstanden = _kette(roh, spieler, katalog, namen, inventar or {}, orte)
+    verstanden.ersetzt = ersetzt and verstanden.art == "auftrag"
+    return verstanden
+
+
+def _kette(roh: str, spieler: str, katalog: dict, namen: dict, inventar: dict, orte: dict) -> Verstanden:
+    """Mehrere Auftraege in einem Satz. Ist ein Teil unklar, ist es der ganze."""
+    roh = re.sub(r"\b(?:zu)?erst(?:mal)?\b ?", "", re.sub(r"\b(\w+) (?:dann|danach) (?=her\b|zu\b|mit\b|zurück\b)", r"\1 ", roh))
+    teile = [teil.strip(" ,;.") for teil in TEILE.split(roh) if teil and teil.strip(" ,;.")]
+    etappen: list[Etappe] = []
+    for teil in teile:
+        if all(wort_ in FUELLWOERTER for wort_ in teil.split()):  # "danke, hol ..."
+            continue
+        if (es := BRING_ES.fullmatch(teil)) and (es[1] is None or es[1] in namen):
+            geholt = [e for e in etappen if e.art == "holen"]
+            schon = {e.was for e in etappen if e.art == "bringen"}
+            if not geholt or schon:
+                return Verstanden("unklar", antwort=KANN)
+            etappen += [Etappe("bringen", e.was, e.anzahl, namen[es[1] or "mir"]) for e in geholt]
+            continue
+        eins = _einzeln(teil, spieler, katalog, namen, inventar, orte)
+        if eins.art != "auftrag":
+            eins.offen = eins.offen if len(teile) == 1 else ""
+            return eins
+        etappen += eins.etappen
+    if not etappen or any(e.art == "folgen" for e in etappen[:-1]):  # folgen hoert nie auf
+        return Verstanden("unklar", antwort=KANN)
+    return Verstanden("auftrag", etappen)
+
+
+def _einzeln(roh: str, spieler: str, katalog: dict, namen: dict, inventar: dict, orte: dict) -> Verstanden:
     worte = [w for w in re.sub(r"[,;]", " und ", re.sub(r"[!?.:\"„“]", " ", roh)).split() if w not in FUELLWOERTER]
     kurz = " ".join(worte)
-    if re.fullmatch(r"komm(?: her| hierher| zu mir)?", kurz):
+    if weg := _gehen(" ".join(w for w in roh.split() if w not in FUELLWOERTER), namen, orte):
+        return weg
+    if re.fullmatch(r"komm(?: zurück| wieder)*(?: her| hierher| zu mir)?", kurz):
         return Verstanden("auftrag", [Etappe("kommen", ziel=spieler)])
     if re.fullmatch(r"komm mit(?: mir)?|folge?(?: mir)?|lauf mir nach|begleite mich", kurz):
         return Verstanden("auftrag", [Etappe("folgen", ziel=spieler)])
-    namen = {name.lower(): name for name in bekannte} | {"mir": spieler}
     for art, muster in (("kommen", ZU_SPIELER), ("folgen", FOLGE_SPIELER)):
         if (treffer := muster.fullmatch(kurz)) and treffer[1] in namen:
             return Verstanden("auftrag", [Etappe(art, ziel=namen[treffer[1]])])
     if re.fullmatch(r"(?:hole?|besorge?|samm(?:el|le)) (?:(?:et)?was zu )?essen", kurz):
         return Verstanden("auftrag", [Etappe("essen", anzahl=20)])
-    return _holen(worte, spieler, katalog)
+    if len(worte) > 2 and worte[1] != "mir" and worte[1] in namen:  # "gib Gurkentruppe dein Eisen"
+        if besitz := _besitz(" ".join([worte[0], *worte[2:]]), namen[worte[1]], katalog, inventar):
+            return besitz
+    return _besitz(kurz, spieler, katalog, inventar) or _holen(worte, spieler, katalog, namen)

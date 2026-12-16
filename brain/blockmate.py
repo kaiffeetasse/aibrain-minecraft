@@ -75,6 +75,8 @@ def main() -> int:
             print(f"Minecraft startet, das dauert etwa eine Minute. Protokoll: {spiel.log}", flush=True)
         while True:
             try:
+                if spiel:
+                    buch.server = spiel.server
                 arbeiter.schritt()
                 if spiel:
                     spiel.takt(bool(arbeiter.zustand and arbeiter.zustand["imSpiel"]))

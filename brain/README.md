@@ -50,6 +50,11 @@ Jede Anfrage braucht den Kopf `X-Blockmate-Token`.
 
 ```bash
 python3 -m unittest discover -s brain -p 'test_*.py'
+python3 brain/test_szenarien.py --modell
 ```
 
-Im echten Spiel: `python3 body/lab/lab.py B15.3` (ebenso `B16.2` und `B17.2`).
+`test_szenarien.py` spielt 50 wilde Aufträge in einer ausgedachten Welt bis zum Ende durch und prüft, was danach wirklich
+bei wem liegt. Im Check kommen die Antworten des Modells aus `szenarien_modell.json`. Mit `--modell` fragt es das echte
+Modell, für etwa 1 Cent, und zeichnet neu auf. Nötig, wenn sich der Auftrag in `planer.py` ändert.
+
+Im echten Spiel: `python3 body/lab/lab.py B15.3` (ebenso `B15.4`, `B16.2`, `B17.2` und `B18.2`).

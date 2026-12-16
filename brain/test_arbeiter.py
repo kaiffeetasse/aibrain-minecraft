@@ -331,6 +331,77 @@ class Wege(Fall):
         self.assertEqual("fertig", self.letzter["status"])
 
 
+class Orte(Fall):
+    """B18.1: speichern, laden, Veraltetes ersetzen."""
+
+    def test_saved_loaded_and_replaced(self):
+        self.sagt("merk dir das als Zuhause")
+        self.k.spieler = {"Kai": [-5.0, 70.0, 9.0]}
+        self.sagt("merk dir das als Zuhause")
+        self.neu()
+        self.assertEqual({"zuhause": [-5, 70, 9, "OVERWORLD"]}, self.buch.orte_fuer("Kai"))
+        self.sagt("geh nach Hause")
+        self.weiter()
+        self.assertEqual(["goto -5 70 9 OVERWORLD"], self.k.befehle)
+
+    def test_everyone_has_their_own_home(self):
+        self.a.chefs.append("Mia")
+        self.k.spieler["Mia"] = [7.0, 64.0, 7.0]
+        self.sagt("das hier ist mein zuhause")
+        self.sagt("das hier ist mein zuhause", von="Mia")
+        self.sagt("geh nach hause")
+        self.weiter()
+        self.assertEqual(["goto 30 64 0 OVERWORLD"], self.k.befehle)
+
+    def test_home_belongs_to_one_server(self):
+        self.buch.server = "a.example"
+        self.sagt("merk dir das als Zuhause")
+        self.sagt("geh nach Hause")
+        self.weiter()
+        self.buch.server = "b.example"
+        self.assertEqual({}, self.buch.orte_fuer("Kai"))
+        self.sagt("nochmal")  # auch nicht auf dem Umweg ueber den letzten Auftrag
+        self.assertIn("Was genau", self.k.gesagt[-1][1])
+        self.buch.server = "a.example"
+        self.assertIn("zuhause", self.buch.orte_fuer("Kai"))
+
+    def test_a_changed_order_survives_a_lost_body(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.k.weg = True
+        self.a.hoere("lieber 8")
+        self.assertEqual(8, self.letzter["etappen"][0]["anzahl"])
+
+    def test_an_old_book_has_no_places(self):
+        (Path(self.ordner.name) / "buch.json").write_text('{"auftraege": []}')
+        self.neu()
+        self.assertEqual({}, self.buch.orte_fuer("Kai"))
+
+
+class Tod(Fall):
+    def unterwegs(self):
+        self.sagt("hol mir 5 Holz")
+        self.weiter()
+        self.weiter(inventar={"oak_log": 5})
+        self.weiter()
+
+    def test_lost_is_not_delivered(self):
+        self.unterwegs()
+        self.weiter(inventar={}, pos=[500.0, 64.0, 0.0])
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.weiter()
+        self.assertEqual("get log 5", self.k.befehle[-1])
+        self.weiter(inventar={"oak_log": 5})
+        self.weiter()
+        self.weiter(inventar={}, pos=[0.0, 64.0, 0.0])
+        self.assertEqual("gescheitert", self.letzter["status"])
+
+    def test_a_slow_look_is_no_death(self):
+        self.unterwegs()
+        self.weiter(8, inventar={}, pos=[45.0, 64.0, 0.0])  # 8 Sekunden ohne Antwort, er ist nur gelaufen
+        self.assertEqual("fertig", self.letzter["status"])
+
+
 class Neustart(Fall):
     def test_order_goes_on_with_the_old_target(self):
         self.k.inventar = {"oak_log": 10}
