@@ -28,6 +28,7 @@ input { min-width: 0; font: inherit; color: inherit; background: var(--grund); b
   border-radius: 8px; padding: 10px 12px; }
 button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer;
   background: var(--gruen); color: light-dark(#fff, #10210f); }
+.leise { color: var(--leise); }
 .still { background: none; color: var(--text); border: 1px solid var(--linie); }
 button:disabled { opacity: .55; cursor: default; }
 .zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -72,6 +73,8 @@ dt { color: var(--leise); } dd { margin: 0; overflow-wrap: anywhere; }
       <button>Anmelden</button>
     </form>
     <p id="anmeldegrund" class="grund" role="alert"></p>
+    <p class="leise">Hier schickst du Blockmate auf einen Server und gibst ihm Aufträge. Das Kennwort steht auf dem
+      Rechner, auf dem er läuft, in den Einstellungen des Dienstes: BLOCKMATE_WEB_TOKEN.</p>
   </section>
   <div class="ganz spalte" id="alles" hidden>
   <section id="spiel" hidden>
@@ -175,7 +178,7 @@ function zeige(s) {
   $("abmelden").hidden = !s.anmeldung;
   $("lage").className = da ? "da" : "";
   $("lage").textContent = da ? `${z.name} ist im Spiel` : s.koerper ? "Minecraft läuft, aber nicht auf einem Server"
-    : unterwegs ? "Minecraft startet" : "Auf keinem Server";
+    : unterwegs ? "Minecraft startet" : "Auf keinem Server. Adresse prüfen und „Beitreten“ klicken.";
   if (unterwegs && !da) $("lage").textContent = "Minecraft startet";
   $("satz").disabled = !da; $("satz").placeholder = da ? "hol mir 64 Holz" : "Erst einem Server beitreten";
   $("auftraege").replaceChildren(...(s.auftraege.length ? s.auftraege.reverse().slice(0, 15).map(auftrag)

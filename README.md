@@ -17,7 +17,7 @@ Blockmate       ██░░░░░░░░░░░░░░░░░░   8
 Mods            später
 ```
 
-**Als Nächstes:** M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
+**Als Nächstes:** B19 Gebautes schützen, B18 Erinnern, M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
 
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|

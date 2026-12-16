@@ -31,14 +31,59 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 - [x] **5. `mc.kai.gg` auf 1.21.1**, neue Welt. Der Bot war am 16.12. drauf und hat Holz geholt
 - [x] **Dauerbetrieb:** Oberfläche mit Anmeldung, „Beitreten“ und „Verlassen“ ([Anleitung](BETRIEB.md)). Läuft seit dem 16.12. auf dem
   Linux-Rechner, die alte Konsole ist abgeschaltet
+- [ ] **Reif für einen bewohnten Server:** erst [Gebautes schützen](#b19-gebautes-schützen), dann
+  [Erinnern](#b18-erinnern)
 - [ ] **3. Drachenkampf und Überleben:** M1 Bogen, E9 Kristalle, U8 Essen, dann U2 bis U13. Läuft nach und nach nebenher
 - [ ] **6. Läufe bis zum Drachen**, daneben erste Blockmate-Aufgaben
 - [ ] **7. Zweiter Bot**
 
+## Als Nächstes zu vergeben
+
+Wer eine davon übernimmt, geht nach [So entsteht eine Fähigkeit](../AGENTS.md#so-entsteht-eine-fähigkeit) vor.
+
+### B19 Gebautes schützen
+
+**Problem:** Der Bot gräbt sich durch fremde Wände und nimmt Stämme aus Häusern. Er spielt aber schon auf `mc.kai.gg`.
+
+**Was es gibt:** AltoClef schont feste Bereiche, `areasToProtect` in `altoclef_settings.json`. Wegsuche und Abbau fragen
+beide `Settings.isPositionExplicitlyProtected`. Nur trägt niemand Bereiche ein, und getestet ist es bei uns nicht.
+
+**Vorschlag, in dieser Reihenfolge:**
+
+1. `B19.1` (T1): reine Funktion in `gg/kai/body/decide/`, Vorbild `Trees.java`: Darf dieser Block weg? Nein in einem
+   Schutzgebiet. Nein bei Blöcken, die nur Menschen setzen (Bretter, Glas, Türen, Betten, Truhen), und in deren Nähe.
+   Ja bei dem, was der Bot selbst gesetzt hat.
+2. `B19.2` (T2): Lage im Labor mit einem Haus zwischen Bot und Ziel. Vorher und nachher zählt der Server die Blöcke.
+3. Danach ein Satz im Chat: „hier nichts abbauen“ legt ein Schutzgebiet um den Spieler an.
+
+**Vorsicht:** Dörfer und Minen bestehen aus denselben Blöcken. Im Drachen-Run muss der Bot dort weiter an Holz und
+Betten kommen.
+
+### B18 Erinnern
+
+**Problem:** Aufträge überstehen einen Neustart, sonst merkt er sich nichts. „geh nach Hause“ versteht er nicht.
+
+**Vorschlag, in dieser Reihenfolge:**
+
+1. `B18.1` (T1): neue Datei `brain/gedaechtnis.py`, gespeichert wie `auftragsbuch.py`. Je Server ein eigenes Gedächtnis
+   mit Name, Ort, Dimension, von wem und wann. Derselbe Name ersetzt den alten Eintrag.
+2. Sätze in `brain/verstehen.py`, ohne Modell: „merk dir das hier als Zuhause“, „geh nach Hause“, „was weißt du?“,
+   „vergiss Zuhause“. Jeder Satz bekommt einen Test.
+3. `B18.2` (T2): im Labor merken, Gehirn neu starten, „geh nach Hause“, der Server misst den Ort.
+4. Danach in der Oberfläche anzeigen und löschen können, später auch Kisten und Wünsche.
+
+**Vorsicht:** Orte und Spielernamen gehen nicht an ein Modell.
+
 ## Offen
 
-- **Gebautes ist nicht geschützt** (B19, B20): Der Bot gräbt sich durch fremde Wände und nimmt Stämme aus Häusern.
-  Vor dem ersten Einsatz auf einem bewohnten Server nötig.
+- **Fremde Truhen** (B20): Er darf nur an freigegebene. Baut auf B19 auf.
+- **Kein Backup der neuen Welt** auf `mc.kai.gg`. Bis B19 fertig ist, lässt sich ein Schaden dort nicht zurücknehmen.
+- **Die Oberfläche zeigt nur ihren eigenen Bot.** Läuft er über `scripts/mitspielen.py` auf einem anderen Rechner,
+  meldet der Dienst „Auf keinem Server“.
+- **Minecraft-Konto des Bots abgelaufen:** Server mit Anmeldung gehen erst wieder nach `python3 scripts/ms_login.py`.
+  Das kann nur ein Mensch.
+- **Nachtlauf fällt aus, wenn der Bot um 01:30 spielt.** Er könnte dafür von allein kurz Pause machen.
+- **Haus bauen** (B11, B12): am 16.12. im Chat gewünscht („baue ein haus für 2 personen“), er lehnt es ehrlich ab.
 - **Nicht neu geplant:** Scheitert eine Etappe, wird der Auftrag mit Grund beendet. Das Modell bekommt keine zweite
   Chance mit dem neuen Stand.
 - **„bringen“ ist nur halb bewiesen:** Das Gehirn sieht, dass die Sachen weg sind, nicht dass sie ankamen. Im Labor
