@@ -43,6 +43,7 @@ Rechts steht, welcher Test aus dem [Skilltree](skilltree/ueberleben.md) die Rege
 | Pfeiler in Minen und Wracks sind auch Stämme. Liegen mehr als 3 Blöcke Boden oder Wasser darüber, ist es kein Baum. Im Nether gilt das nicht | `E1.1` |
 | Wer sich umdreht und im selben Moment wirft, wirft in die alte Richtung. Erst schauen, ein paar Ticks warten, dann werfen | `B15.3` |
 | Der Server wirft Spieler raus, die zu schnell chatten: 20 Punkte je Nachricht, 1 Punkt je Tick zurück, Schluss bei 200 | `B16.2` |
+| Nach einem Rauswurf bleibt Minecraft im Menü stehen, und den Grund einer Abweisung schreibt es nicht ins Protokoll. Das Gehirn startet es neu und fragt den Server selbst | `test_spiel.py` |
 | Bäume immer ganz fällen, Beute sofort einsammeln | `E1.2` |
 | Erde lässt sich nur hacken, wenn darüber Luft ist. Gras und Schnee vorher entfernen | `M4.2` |
 | Werkbank wiederverwenden. Werkzeug wird benutzt, nicht verbraucht, also einmal einplanen | `E1.3` |

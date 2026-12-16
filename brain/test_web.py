@@ -1,15 +1,18 @@
 import json
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
+from spiel import Geht_nicht
 from web import Oberflaeche
 
 
 class Arbeiter:
     def __init__(self):
-        self.gehoert, self.stopps = [], 0
+        self.gehoert, self.stopps, self.verlassen_ = [], 0, 0
 
     def stand(self):
         return {"koerper": False}
@@ -20,13 +23,33 @@ class Arbeiter:
     def stopp(self):
         self.stopps += 1
 
+    def verlassen(self):
+        self.verlassen_ += 1
+
+
+class Spiel:
+    def __init__(self):
+        self.ist = []
+
+    def stand(self):
+        return {"stand": "aus", "server": "mc.example", "grund": None}
+
+    def beitreten(self, server):
+        if server != "mc.example":
+            raise Geht_nicht("Diese Adresse geht nicht")
+        self.ist.append("bei " + server)
+
+    def verlassen(self):
+        self.ist.append("weg")
+
 
 class Web(unittest.TestCase):
     token = ""
 
     def setUp(self):
         self.arbeiter = Arbeiter()
-        self.server = Oberflaeche(self.arbeiter, "127.0.0.1", 0, self.token)
+        self.spiel = Spiel()
+        self.server = Oberflaeche(self.arbeiter, "127.0.0.1", 0, self.token, self.spiel)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -46,12 +69,23 @@ class Web(unittest.TestCase):
         code, seite = self.frage("/")
         self.assertEqual(200, code)
         self.assertIn("Blockmate", seite)
-        self.assertEqual((200, {"koerper": False}), (lambda c, t: (c, json.loads(t)))(*self.frage("/api/stand")))
+        code, stand = self.frage("/api/stand")
+        self.assertEqual((200, False, "aus"), (code, json.loads(stand)["koerper"], json.loads(stand)["spiel"]["stand"]))
 
     def test_order_and_stop(self):
         self.assertEqual(200, self.frage("/api/auftrag", {"text": "hol 5 Holz"})[0])
         self.assertEqual(200, self.frage("/api/stopp", {})[0])
         self.assertEqual((["hol 5 Holz"], 1), (self.arbeiter.gehoert, self.arbeiter.stopps))
+
+    def test_join_and_leave(self):
+        self.assertEqual(200, self.frage("/api/beitreten", {"server": "mc.example"})[0])
+        self.assertEqual(200, self.frage("/api/verlassen", {})[0])
+        self.assertEqual((["bei mc.example", "weg"], 1), (self.spiel.ist, self.arbeiter.verlassen_))
+        code, text = self.frage("/api/beitreten", {"server": "woanders"})
+        self.assertEqual((409, "Diese Adresse geht nicht"), (code, json.loads(text)["fehler"]))
+        self.assertEqual(409, self.frage("/api/beitreten", {})[0])
+        self.server.spiel = None  # im Labor startet jemand anders Minecraft
+        self.assertEqual(404, self.frage("/api/beitreten", {"server": "mc.example"})[0])
 
     def test_nonsense_is_refused(self):
         for daten in ({}, {"text": ""}, {"text": 5}, [], {"text": "x" * 301}):
@@ -81,6 +115,51 @@ class MitToken(Web):
         self.assertEqual(401, self.frage("/api/stand", X_Blockmate_Token="falsch")[0])
         self.assertEqual(401, self.frage("/api/stopp", {}, X_Blockmate_Token="")[0])
         self.assertEqual(200, self.frage("/", X_Blockmate_Token="")[0])
+
+
+class Anmelden(Web):
+    """Im Browser: einmal das Kennwort, danach ein Cookie, das kein Skript lesen kann."""
+    token = "geheim-geheim-geheim"
+    cookie = ""
+
+    def frage(self, pfad, daten=None, **kopf):
+        return super().frage(pfad, daten, **{**({"Cookie": self.cookie} if self.cookie else {}), **kopf})
+
+    def anmelden(self, kennwort, **kopf):
+        anfrage = urllib.request.Request(f"http://127.0.0.1:{self.server.server_port}/api/anmelden",
+                                         json.dumps({"kennwort": kennwort}).encode(), {"X-Blockmate": "1", **kopf})
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(anfrage, timeout=5) as antwort:
+            return antwort.headers["Set-Cookie"]
+
+    def setUp(self):
+        super().setUp()
+        self.cookie = self.anmelden(self.token).split(";")[0]
+
+    def test_other_websites_cannot_command(self):
+        self.assertEqual(403, self.frage("/api/stopp", {}, X_Blockmate="")[0])
+
+    def test_cookie_is_protected_and_holds_no_password(self):
+        cookie = self.anmelden(self.token, **{"X-Forwarded-Proto": "https"})
+        for teil in ("HttpOnly", "SameSite=Strict", "Secure", "Path=/"):
+            self.assertIn(teil, cookie)
+        self.assertNotIn(self.token, cookie)
+        self.assertNotIn("Secure", self.anmelden(self.token))  # im Haus-Netz ohne https
+
+    def test_wrong_password(self):
+        with mock.patch("web.BREMSE", 0.2):
+            start = time.monotonic()
+            for falsch in ("falsch", "", None, 5):
+                self.assertEqual(401, self.frage("/api/anmelden", {"kennwort": falsch})[0])
+            self.assertGreater(time.monotonic() - start, 0.8)  # Raten dauert
+
+    def test_without_or_with_a_wrong_cookie(self):
+        for cookie in ("x=1", "blockmate=", "blockmate=falsch", "blockmate=" + self.token):
+            with self.subTest(cookie):
+                self.assertEqual(401, self.frage("/api/stand", Cookie=cookie)[0])
+                self.assertEqual(401, self.frage("/api/beitreten", {"server": "mc.example"}, Cookie=cookie)[0])
+
+    def test_sign_out(self):
+        self.assertEqual(200, self.frage("/api/abmelden", {})[0])
 
 
 class Offen(unittest.TestCase):

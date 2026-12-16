@@ -10,9 +10,8 @@
   --gruen: light-dark(#2f7d32, #7fc97f); --rot: light-dark(#b3261e, #f2897f); --gelb: light-dark(#8a6100, #e6c05c); }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--grund); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
-header, .ganz { grid-column: 1 / -1; }
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+.zwei { display: grid; gap: 16px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
 header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 h1 { font-size: 1.4rem; margin: 0; }
 h2 { font-size: .95rem; margin: 0 0 10px; color: var(--leise); font-weight: 600; }
@@ -22,11 +21,19 @@ h2 { font-size: .95rem; margin: 0 0 10px; color: var(--leise); font-weight: 600;
 #lage.da::before { background: var(--gruen); }
 section { background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 16px; }
 .spalte { display: grid; gap: 16px; min-width: 0; }
-form { display: flex; gap: 8px; }
-input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--grund); border: 1px solid var(--linie);
+form { display: flex; gap: 8px; flex-wrap: wrap; }
+form input { flex: 1 1 14rem; }
+[hidden] { display: none !important; }
+input { min-width: 0; font: inherit; color: inherit; background: var(--grund); border: 1px solid var(--linie);
   border-radius: 8px; padding: 10px 12px; }
 button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer;
   background: var(--gruen); color: light-dark(#fff, #10210f); }
+.still { background: none; color: var(--text); border: 1px solid var(--linie); }
+button:disabled { opacity: .55; cursor: default; }
+.zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.zeile p { margin: 0; overflow-wrap: anywhere; }
+#anmelden { max-width: 420px; }
+#anmelden p, #spielgrund { margin: 10px 0 0; }
 #stopp { background: var(--rot); color: light-dark(#fff, #2c0a07); }
 :focus-visible { outline: 3px solid var(--gelb); outline-offset: 2px; }
 ul { list-style: none; margin: 0; padding: 0; }
@@ -46,7 +53,7 @@ dt { color: var(--leise); } dd { margin: 0; overflow-wrap: anywhere; }
 #inventar li { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
 #gespraech { max-height: 320px; overflow-y: auto; }
 .leer { color: var(--leise); margin: 0; }
-@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .zwei { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -54,14 +61,37 @@ dt { color: var(--leise); } dd { margin: 0; overflow-wrap: anywhere; }
   <header>
     <h1>Blockmate</h1>
     <span id="lage" role="status">Verbinde</span>
-    <button id="stopp" type="button">Stopp</button>
+    <button id="stopp" type="button" hidden>Stopp</button>
+    <button id="abmelden" type="button" class="still" hidden>Abmelden</button>
   </header>
-  <section class="ganz">
+  <section class="ganz" id="anmelden" hidden>
+    <h2>Anmelden</h2>
+    <form id="anmeldung">
+      <input type="text" name="username" value="blockmate" autocomplete="username" hidden>
+      <input id="kennwort" type="password" autocomplete="current-password" aria-label="Kennwort" placeholder="Kennwort">
+      <button>Anmelden</button>
+    </form>
+    <p id="anmeldegrund" class="grund" role="alert"></p>
+  </section>
+  <div class="ganz spalte" id="alles" hidden>
+  <section id="spiel" hidden>
+    <h2>Server</h2>
+    <form id="beitritt">
+      <input id="server" maxlength="260" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Serveradresse"
+        placeholder="mc.example.de">
+      <button>Beitreten</button>
+    </form>
+    <div id="dort" class="zeile" hidden><p id="wo"></p><button id="verlassen" type="button" class="still">Verlassen</button></div>
+    <p id="spielgrund" class="grund" role="alert" hidden></p>
+  </section>
+  <section>
     <form id="eingabe">
       <input id="satz" maxlength="300" autocomplete="off" aria-label="Auftrag" placeholder="hol mir 64 Holz">
       <button>Los</button>
     </form>
+    <p id="fehler" class="grund" role="alert" hidden></p>
   </section>
+  <div class="zwei">
   <div class="spalte">
     <section><h2>Aufträge</h2><ul id="auftraege"></ul></section>
     <section><h2>Gespräch</h2><ul id="gespraech"></ul></section>
@@ -69,6 +99,8 @@ dt { color: var(--leise); } dd { margin: 0; overflow-wrap: anywhere; }
   <div class="spalte">
     <section><h2>Gerade</h2><dl id="gerade"></dl></section>
     <section><h2>Inventar</h2><ul id="inventar"></ul></section>
+  </div>
+  </div>
   </div>
 </main>
 <script>
@@ -89,16 +121,33 @@ function el(art, klasse, ...inhalt) {
 function leer(text) { return el("li", "leer", text); }
 
 async function ruf(pfad, daten) {
-  const kopf = {"X-Blockmate": "1", "Content-Type": "application/json",
-    "X-Blockmate-Token": localStorage.getItem("token") || ""};
+  const kopf = {"X-Blockmate": "1", "Content-Type": "application/json"};
   const antwort = await fetch(pfad, {method: daten ? "POST" : "GET", headers: kopf,
     body: daten ? JSON.stringify(daten) : undefined});
-  if (antwort.status === 401) {
-    const token = prompt("Token für Blockmate");
-    if (token) { localStorage.setItem("token", token.trim()); return ruf(pfad, daten); }
-  }
-  if (!antwort.ok) throw new Error((await antwort.json()).fehler);
+  if (antwort.status === 401) angemeldet(false);
+  if (!antwort.ok) throw new Error((await antwort.json().catch(() => ({}))).fehler || `Fehler ${antwort.status}`);
   return antwort.json();
+}
+
+let drinnen = null, beschaeftigt = false;
+function angemeldet(ja) {
+  if (drinnen === ja) return;
+  drinnen = ja;
+  $("anmelden").hidden = ja; $("alles").hidden = !ja; $("stopp").hidden = !ja;
+  if (!ja) { $("abmelden").hidden = true; $("lage").className = ""; $("lage").textContent = "Nicht angemeldet"; $("kennwort").focus(); }
+}
+function melde(id, text) { $(id).textContent = text || ""; $(id).hidden = !text; }
+
+const SPIEL = {startet: s => `Verbinde mit ${s}. Das dauert etwa eine Minute.`, drin: s => `Verbunden mit ${s}`,
+  wartet: s => `Will zu ${s}, wartet aber noch.`};
+function zeigeSpiel(s) {
+  $("spiel").hidden = !s;
+  if (!s) return;
+  const weg = s.stand === "aus" || s.stand === "fehler";
+  $("beitritt").hidden = !weg; $("dort").hidden = weg;
+  if (weg && !$("server").value && document.activeElement !== $("server")) $("server").value = s.server;
+  if (!weg) $("wo").textContent = SPIEL[s.stand](s.server);
+  if (!beschaeftigt) melde("spielgrund", s.grund);
 }
 
 function auftrag(a) {
@@ -121,10 +170,14 @@ function auftrag(a) {
 }
 
 function zeige(s) {
-  const z = s.zustand, da = s.koerper && z.imSpiel;
+  const z = s.zustand, da = s.koerper && z.imSpiel, unterwegs = s.spiel && ["startet", "wartet"].includes(s.spiel.stand);
+  zeigeSpiel(s.spiel);
+  $("abmelden").hidden = !s.anmeldung;
   $("lage").className = da ? "da" : "";
   $("lage").textContent = da ? `${z.name} ist im Spiel` : s.koerper ? "Minecraft läuft, aber nicht auf einem Server"
-    : "Minecraft läuft nicht";
+    : unterwegs ? "Minecraft startet" : "Auf keinem Server";
+  if (unterwegs && !da) $("lage").textContent = "Minecraft startet";
+  $("satz").disabled = !da; $("satz").placeholder = da ? "hol mir 64 Holz" : "Erst einem Server beitreten";
   $("auftraege").replaceChildren(...(s.auftraege.length ? s.auftraege.reverse().slice(0, 15).map(auftrag)
     : [leer("Noch kein Auftrag. Versuch „hol mir 64 Holz“.")]));
 
@@ -145,18 +198,43 @@ function zeige(s) {
 }
 
 async function takt() {
-  try { zeige(await ruf("/api/stand")); }
-  catch (f) { $("lage").className = ""; $("lage").textContent = "Blockmate antwortet nicht: " + f.message; }
+  if (drinnen === false) return setTimeout(takt, 1000);  // erst anmelden
+  try { const s = await ruf("/api/stand"); angemeldet(true); zeige(s); }
+  catch (f) { if (drinnen !== false) { $("lage").className = ""; $("lage").textContent = "Blockmate antwortet nicht: " + f.message; } }
   setTimeout(takt, 1000);
 }
 $("eingabe").addEventListener("submit", async e => {
   e.preventDefault();
   const satz = $("satz").value.trim();
   if (!satz) return;
-  try { await ruf("/api/auftrag", {text: satz}); $("satz").value = ""; }
-  catch (f) { $("lage").textContent = f.message; }
+  try { await ruf("/api/auftrag", {text: satz}); $("satz").value = ""; melde("fehler"); }
+  catch (f) { melde("fehler", f.message); }
 });
-$("stopp").addEventListener("click", () => ruf("/api/stopp", {}).catch(f => { $("lage").textContent = f.message; }));
+$("stopp").addEventListener("click", () => ruf("/api/stopp", {}).catch(f => melde("fehler", f.message)));
+
+async function klick(knopf, pfad, daten) {
+  beschaeftigt = knopf.disabled = true; melde("spielgrund");
+  let fehler = "";
+  try { await ruf(pfad, daten); zeige(await ruf("/api/stand")); }
+  catch (f) { fehler = f.message; }
+  knopf.disabled = false;
+  melde("spielgrund", fehler);
+  setTimeout(() => { beschaeftigt = false; }, fehler ? 8000 : 0);
+}
+$("beitritt").addEventListener("submit", e => {
+  e.preventDefault();
+  klick(e.submitter || $("beitritt").querySelector("button"), "/api/beitreten", {server: $("server").value.trim()});
+});
+$("verlassen").addEventListener("click", () => klick($("verlassen"), "/api/verlassen", {}));
+$("anmeldung").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    await ruf("/api/anmelden", {kennwort: $("kennwort").value.trim()});
+    $("kennwort").value = ""; melde("anmeldegrund");
+    const s = await ruf("/api/stand"); angemeldet(true); zeige(s);
+  } catch (f) { melde("anmeldegrund", f.message); }
+});
+$("abmelden").addEventListener("click", () => ruf("/api/abmelden", {}).then(() => angemeldet(false)));
 takt();
 </script>
 </body>

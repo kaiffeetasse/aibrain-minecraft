@@ -1,0 +1,21 @@
+# Benutzerdienst: Gehirn und Oberflaeche im Dauerbetrieb. Minecraft startet er selbst bei "Beitreten".
+# Einrichten: docs/BETRIEB.md. Eigener Ordner, damit der Nachtlauf (~/workspace/blockmate) unabhaengig baut.
+[Unit]
+Description=Blockmate (Gehirn, Oberflaeche und Minecraft)
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/workspace/blockmate-dienst
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=%h/.secrets/blockmate.env
+ExecStart=/usr/bin/python3 brain/blockmate.py
+Restart=always
+RestartSec=10
+# Erst das Gehirn, es beendet Minecraft. Was danach noch lebt, raeumt systemd weg.
+KillMode=mixed
+TimeoutStopSec=45
+# Wird nur Minecraft wegen Speichermangel beendet, laeuft die Oberflaeche weiter.
+OOMPolicy=continue
+
+[Install]
+WantedBy=default.target

@@ -376,5 +376,20 @@ class Planen(Fall):
         self.assertIn("Häuser", self.k.gesagt[-1][1])
 
 
+class Draussen(Fall):
+    def test_no_orders_while_he_is_on_no_server(self):
+        self.k.weg = True
+        self.a.schritt()
+        self.a.hoere("hol 5 Holz")
+        self.assertIsNone(self.buch.aktuell())
+        self.assertIn("Beitreten", self.a.stand()["protokoll"][-1]["text"])
+
+    def test_leaving_ends_open_orders(self):
+        self.sagt("hol 5 Holz")
+        self.a.verlassen()
+        self.assertIsNone(self.buch.aktuell())
+        self.assertEqual("abgebrochen", self.buch.liste()[-1]["status"])
+
+
 if __name__ == "__main__":
     unittest.main()

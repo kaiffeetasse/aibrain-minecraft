@@ -104,10 +104,16 @@ class Modellwahl(unittest.TestCase):
         self.assertAlmostEqual(0.0015, planer.modelle.spent())
 
     def test_second_try_then_the_free_ones(self):
-        self.kaputt = {"deepseek-flash"}
+        self.kaputt = {"deepseek-flash", planer.DEEPSEEK_OPENROUTER}
         self.assertTrue(planer.planen("x", KATALOG, {})[0])
-        self.assertEqual(["deepseek-flash", "deepseek-flash", planer.KOSTENLOS[0]], [a[2] for a in self.anfragen])
+        self.assertEqual(["deepseek-flash", "deepseek-flash", planer.DEEPSEEK_OPENROUTER, planer.KOSTENLOS[0]], [a[2] for a in self.anfragen])
         self.assertEqual(("openrouter.ai", "frei"), self.anfragen[-1][:2])
+
+    def test_deepseek_over_openrouter_without_its_own_key(self):
+        with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": ""}):
+            self.assertTrue(planer.planen("x", KATALOG, {})[0])
+        self.assertEqual([("openrouter.ai", "frei", planer.DEEPSEEK_OPENROUTER)], self.anfragen)
+        self.assertGreater(planer.modelle.spent(), 0)
 
     def test_no_paid_model_once_the_budget_is_gone(self):
         with mock.patch.object(planer.modelle, "BUDGET", 0.0):

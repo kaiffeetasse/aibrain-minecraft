@@ -1,7 +1,7 @@
 # brain: das Gehirn von Blockmate
 
 Nimmt Aufträge aus Chat und Browser an, teilt sie in Etappen, gibt sie dem Körper und prüft nach. Nur Python, keine
-Pakete. Gestartet wird es von [`scripts/mitspielen.py`](../scripts/mitspielen.py).
+Pakete. Gestartet wird es von [`scripts/mitspielen.py`](../scripts/mitspielen.py) oder als [Dienst](../docs/BETRIEB.md).
 
 | Datei | Aufgabe |
 |---|---|
@@ -10,7 +10,8 @@ Pakete. Gestartet wird es von [`scripts/mitspielen.py`](../scripts/mitspielen.py
 | `auftragsbuch.py` | ein Buch für alle Aufträge, übersteht einen Neustart |
 | `arbeiter.py` | arbeitet ab, misst den Zuwachs, bricht nach 3 Runden ohne Änderung mit Grund ab |
 | `koerper.py` | spricht mit dem Mod |
-| `web.py`, `index.html` | die Oberfläche |
+| `spiel.py` | startet und beendet Minecraft, verbindet nach einer Unterbrechung neu |
+| `web.py`, `index.html` | die Oberfläche, mit Anmeldung, sobald ein Kennwort gesetzt ist |
 
 ## Einstellungen
 
@@ -18,9 +19,13 @@ Pakete. Gestartet wird es von [`scripts/mitspielen.py`](../scripts/mitspielen.py
 |---|---|
 | `BLOCKMATE_CHEFS` | Spieler, die Aufträge geben dürfen, mit Komma getrennt. Andere werden ignoriert |
 | `BLOCKMATE_WEB` | Adresse der Oberfläche, Standard `127.0.0.1:8421` |
-| `BLOCKMATE_WEB_TOKEN` | nötig, sobald die Oberfläche nicht nur auf diesem Rechner erreichbar ist |
+| `BLOCKMATE_WEB_TOKEN` | das Kennwort, mindestens 16 Zeichen. Nötig, sobald die Oberfläche nicht nur auf diesem Rechner erreichbar ist |
+| `BLOCKMATE_NAME` | Name des Bots auf Servern ohne Anmeldung, Standard `Blockmate` |
+| `BLOCKMATE_KONTO` | Konto-Datei für Server mit Anmeldung, aus `scripts/ms_login.py`. Der Name kommt dann vom Konto |
+| `BLOCKMATE_SERVER` | Vorschlag im Adressfeld |
+| `BLOCKMATE_ORDNER` | Spielordner, Standard `~/.local/share/blockmate/spiel` |
 | `DEEPSEEK_API_KEY` | Schlüssel für DeepSeek. Fehlt er, gilt der aus opencode (`~/.local/share/opencode/auth.json`) |
-| `OPENROUTER_API_KEY` | Schlüssel für die kostenlosen Modelle |
+| `OPENROUTER_API_KEY` | Schlüssel für die kostenlosen Modelle, und für DeepSeek Flash, wenn dessen eigener fehlt |
 | `BLOCKMATE_BUDGET_USD` | Höchstens so viel am Tag, Standard 0,05. Danach nur noch kostenlose Modelle |
 | `BLOCKMATE_MODELL=aus` | nie ein Modell fragen |
 

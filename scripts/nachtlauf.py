@@ -44,7 +44,7 @@ def lock():
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         handle.close()
-        raise Stop("Es läuft schon ein Nachtlauf", 3) from None
+        raise Stop("Es läuft schon ein Testlauf, oder der Bot spielt gerade auf einem Server", 3) from None
     return handle
 
 

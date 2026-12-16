@@ -57,7 +57,10 @@ Server mit Anmeldung (`online-mode=true`) brauchen ein eigenes Minecraft-Konto f
 `python3 scripts/ms_login.py`, danach zusätzlich `--konto ~/.secrets/aibrain-account.json`.
 
 - **Im Spiel:** `/msg Blockmate hol mir 64 Holz`, oder im Chat `Blockmate, komm her`
-- **Im Browser:** <http://127.0.0.1:8421>, mit Aufträgen, Gespräch, Inventar und Stopp
+- **Im Browser:** <http://127.0.0.1:8421>, mit Aufträgen, Gespräch, Inventar und Stopp. „Verlassen“ holt ihn vom
+  Server, „Beitreten“ schickt ihn auf den nächsten
+
+Soll er immer erreichbar sein, auch von unterwegs und mit Anmeldung: [Dauerbetrieb](docs/BETRIEB.md).
 
 | Versteht er heute | Kann er noch nicht |
 |---|---|
@@ -108,6 +111,7 @@ python3 body/lab/lauf.py --minutes 5
 | [docs/ERKENNTNISSE.md](docs/ERKENNTNISSE.md) | was wir aus dem ersten Anlauf gelernt haben |
 | [docs/SPIELWISSEN.md](docs/SPIELWISSEN.md) | Erze, Licht, Bauen, Redstone, Tränke |
 | [docs/MODELLE.md](docs/MODELLE.md) | welches Modell wofür, und wie wir Tokens sparen |
+| [docs/BETRIEB.md](docs/BETRIEB.md) | Blockmate dauerhaft laufen lassen, mit Anmeldung im Browser |
 | [docs/HERMES.md](docs/HERMES.md) | Betrieb auf dem Linux-Rechner |
 | [body/](body/README.md) | der Mod und das Testlabor |
 | [brain/](brain/README.md) | das Gehirn: verstehen, Auftragsbuch, Prüfen, Oberfläche |

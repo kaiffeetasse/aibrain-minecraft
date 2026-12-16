@@ -3,8 +3,8 @@
 
 Es darf nur waehlen, was der Koerper kann, und alles wird geprueft. Ein falscher Schritt verwirft den ganzen Plan.
 Ans Modell gehen der Satz und das Inventar, keine Spielernamen und keine Serveradresse.
-Zuerst DeepSeek Flash (DEEPSEEK_API_KEY oder der Schluessel aus opencode), bis zum Tagesbudget aus scripts/modelle.py.
-Danach kostenlose Modelle ueber OpenRouter.
+Zuerst DeepSeek Flash, direkt (DEEPSEEK_API_KEY oder der Schluessel aus opencode) oder ueber OpenRouter, bis zum
+Tagesbudget aus scripts/modelle.py. Danach kostenlose Modelle ueber OpenRouter.
 
   python3 brain/planer.py "ich brauche Licht für meine Höhle"    # ausprobieren, ohne Minecraft
 """
@@ -28,9 +28,10 @@ import modelle  # noqa: E402  Schluessel kommt von dort
 
 DEEPSEEK = "deepseek-flash"
 DEEPSEEK_API = "https://api.deepseek.com/chat/completions"
+DEEPSEEK_OPENROUTER = "deepseek/deepseek-v4.1-flash-1214"  # dieselbe Version wie am 16.12.2026 gemessen
 DEEPSEEK_PREIS = (0.3e-6, 1.2e-6)  # USD je Token rein und raus, teuerste Tageszeit, Stand 16.12.2026
 OPENCODE = Path.home() / ".local/share/opencode/auth.json"
-KOSTENLOS_API = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_API = "https://openrouter.ai/api/v1/chat/completions"
 KOSTENLOS = ("z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "google/gemma-4-31b-it:free")
 NICHT_VERSTANDEN = "Das habe ich nicht verstanden. Sag es bitte einfacher, zum Beispiel „hol mir 64 Holz“."
 AUFTRAG = """Du planst für einen Minecraft-Bot (Vanilla 1.21.1, Überleben). Zerlege den Wunsch des Spielers in höchstens \
@@ -60,7 +61,7 @@ def deepseek_schluessel() -> str:
         return ""
 
 
-def _kostenlos_schluessel() -> str:
+def _openrouter_schluessel() -> str:
     try:
         return modelle._key()
     except modelle.NoModel:
@@ -68,13 +69,16 @@ def _kostenlos_schluessel() -> str:
 
 
 def bereit() -> bool:
-    return bool(deepseek_schluessel() or _kostenlos_schluessel())
+    return bool(deepseek_schluessel() or _openrouter_schluessel())
 
 
 def reihenfolge() -> tuple[str, ...]:
     """DeepSeek zweimal, weil die Verbindung manchmal haengt."""
-    bezahlt = (DEEPSEEK, DEEPSEEK) if deepseek_schluessel() and modelle.spent() < modelle.BUDGET else ()
-    return bezahlt + (KOSTENLOS if _kostenlos_schluessel() else ())
+    openrouter = bool(_openrouter_schluessel())
+    bezahlt = ()
+    if modelle.spent() < modelle.BUDGET:
+        bezahlt = (DEEPSEEK, DEEPSEEK) * bool(deepseek_schluessel()) + (DEEPSEEK_OPENROUTER,) * openrouter
+    return bezahlt + KOSTENLOS * openrouter
 
 
 def lesen(text: str, katalog: dict, inventar: dict | None = None) -> tuple[list[Etappe], str]:
@@ -126,10 +130,11 @@ def _frage(modell: str, satz: str, inventar: dict) -> str:
         {"role": "system", "content": AUFTRAG},
         {"role": "user", "content": f"Inventar: {json.dumps(inventar)}\nWunsch: {satz}"}]}
     if modell != DEEPSEEK:
-        antwort = _post(KOSTENLOS_API, modelle._key(), daten)
+        antwort = _post(OPENROUTER_API, modelle._key(), daten)
     else:
         antwort = _post(DEEPSEEK_API, deepseek_schluessel(), daten)
-        _merke_kosten(antwort.get("usage") or {})
+    if modell in (DEEPSEEK, DEEPSEEK_OPENROUTER):
+        _merke_kosten(modell, antwort.get("usage") or {})
     return antwort["choices"][0]["message"]["content"] or ""
 
 
@@ -140,12 +145,12 @@ def _post(api: str, schluessel: str, daten: dict) -> dict:
         return json.loads(antwort.read())
 
 
-def _merke_kosten(verbrauch: dict) -> None:
+def _merke_kosten(modell: str, verbrauch: dict) -> None:
     """Ohne Angabe wird das Hoechste angenommen: unbekannt ist nicht kostenlos."""
     rein, raus = verbrauch.get("prompt_tokens", 2000), verbrauch.get("completion_tokens", 3000)
     modelle.LEDGER.parent.mkdir(parents=True, exist_ok=True)
     with modelle.LEDGER.open("a") as buch:
-        buch.write(json.dumps({"day": datetime.date.today().isoformat(), "model": DEEPSEEK,
+        buch.write(json.dumps({"day": datetime.date.today().isoformat(), "model": modell,
                                "usd": rein * DEEPSEEK_PREIS[0] + raus * DEEPSEEK_PREIS[1]}) + "\n")
 
 

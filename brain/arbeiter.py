@@ -113,8 +113,8 @@ class Arbeiter:
         elif verstanden.art == "frage":
             self.offen[von] = verstanden.offen
             self._sag(verstanden.antwort, von, weg)
-        elif not self.katalog:
-            self._sag("Minecraft läuft gerade nicht, ich kann nichts annehmen.", von, weg)
+        elif self.zustand is None or not self.katalog:
+            self._sag("Ich bin auf keinem Server. Im Browser geht das mit „Beitreten“.", von, weg)
         elif verstanden.art == "auftrag":
             auftrag = self.buch.neu(text, von, weg, verstanden.etappen)
             self._sag("Mache ich: " + self._plan(auftrag), von, weg)
@@ -128,6 +128,12 @@ class Arbeiter:
     def stopp(self) -> None:
         with self.lock:
             self._stopp("Web", "web")
+
+    def verlassen(self) -> None:
+        """Offenes gilt nur fuer diesen Server."""
+        with self.lock:
+            self.buch.abbrechen("Server verlassen")
+            self.zustand = None
 
     def _stopp(self, von: str, weg: str) -> None:
         anzahl = self.buch.abbrechen(f"Stopp von {von}")
