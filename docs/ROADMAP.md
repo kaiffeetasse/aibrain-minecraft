@@ -37,8 +37,8 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 
 - **Gebautes ist nicht geschützt** (B19, B20): Der Bot gräbt sich durch fremde Wände und nimmt Stämme aus Häusern.
   Vor dem ersten Einsatz auf einem bewohnten Server nötig.
-- **Freie Sätze** gehen an kostenlose Modelle (`brain/planer.py`). Mit echten Modellen ist das noch nicht erprobt.
-  Scheitert eine Etappe, wird der Auftrag mit Grund beendet und nicht neu geplant.
+- **Nicht neu geplant:** Scheitert eine Etappe, wird der Auftrag mit Grund beendet. Das Modell bekommt keine zweite
+  Chance mit dem neuen Stand.
 - **„bringen“ ist nur halb bewiesen:** Das Gehirn sieht, dass die Sachen weg sind, nicht dass sie ankamen. Im Labor
   zählt der Server nach (B15.3, 8 von 8).
 - **Suche ohne Ende:** In einer Wüste lief der Bot über 8 Minuten herum und fand nur 3 Stämme. Nach 15 Minuten ohne

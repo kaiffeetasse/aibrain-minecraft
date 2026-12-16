@@ -1,6 +1,9 @@
 import json
+import os
+import tempfile
 import threading
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import planer
@@ -54,6 +57,60 @@ class Fragen(unittest.TestCase):
             self.assertTrue(da.wait(5))
         self.assertEqual([], ergebnis[0])
         self.assertTrue(ergebnis[1])
+
+
+class Modellwahl(unittest.TestCase):
+    """DeepSeek zuerst, hoechstens bis zum Tagesbudget, sonst die kostenlosen."""
+
+    def setUp(self):
+        self.ordner = Path(tempfile.mkdtemp())
+        self.anfragen = []
+        self.kaputt = set()
+        for was in (mock.patch.object(planer.modelle, "LEDGER", self.ordner / "kosten.jsonl"),
+                    mock.patch.object(planer, "OPENCODE", self.ordner / "auth.json"),
+                    mock.patch.object(planer.modelle, "_key", return_value="frei"),
+                    mock.patch.object(planer, "_post", self.post),
+                    mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": "tief"})):
+            was.start()
+            self.addCleanup(was.stop)
+
+    def post(self, api, schluessel, daten):
+        self.anfragen.append((api.split("/")[2], schluessel, daten["model"]))
+        if daten["model"] in self.kaputt:
+            raise OSError("keine Verbindung")
+        return {"choices": [{"message": {"content": antwort(etappen=[{"art": "kommen"}])}}],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 1000}}
+
+    def test_deepseek_first_and_its_cost_is_written_down(self):
+        self.assertEqual([Etappe("kommen", ziel="Spieler")], planer.planen("x", KATALOG, {})[0])
+        self.assertEqual([("api.deepseek.com", "tief", "deepseek-flash")], self.anfragen)
+        self.assertAlmostEqual(0.0015, planer.modelle.spent())
+
+    def test_second_try_then_the_free_ones(self):
+        self.kaputt = {"deepseek-flash"}
+        self.assertTrue(planer.planen("x", KATALOG, {})[0])
+        self.assertEqual(["deepseek-flash", "deepseek-flash", planer.KOSTENLOS[0]], [a[2] for a in self.anfragen])
+        self.assertEqual(("openrouter.ai", "frei"), self.anfragen[-1][:2])
+
+    def test_no_paid_model_once_the_budget_is_gone(self):
+        with mock.patch.object(planer.modelle, "BUDGET", 0.0):
+            planer.planen("x", KATALOG, {})
+        self.assertEqual([planer.KOSTENLOS[0]], [a[2] for a in self.anfragen])
+
+    def test_key_from_opencode(self):
+        with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": ""}):
+            self.assertEqual("", planer.deepseek_schluessel())
+            planer.OPENCODE.write_text(json.dumps({"deepseek": {"type": "api", "key": "aus-opencode"}}))
+            self.assertEqual("aus-opencode", planer.deepseek_schluessel())
+            planer.OPENCODE.write_text("kaputt")
+            self.assertEqual("", planer.deepseek_schluessel())
+
+    def test_ready_with_either_key(self):
+        self.assertTrue(planer.bereit())
+        with mock.patch.object(planer.modelle, "_key", side_effect=planer.modelle.NoModel):
+            self.assertTrue(planer.bereit())
+            with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": ""}):
+                self.assertFalse(planer.bereit())
 
 
 if __name__ == "__main__":

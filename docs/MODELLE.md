@@ -5,6 +5,7 @@ Grundsatz: Der Bot spielt ohne LLM. Modelle planen, lesen und urteilen, sie steu
 | Aufgabe | Womit | Kosten |
 |---|---|---|
 | Laufen, graben, kämpfen, essen | Code im Körper | 0 |
+| Freie Sätze in Etappen zerlegen | `deepseek-flash`, nur wenn die Regeln nicht reichen | unter 0,001 USD |
 | Testen: T1, T2, echte Läufe, Balken | `scripts/check.sh`, `body/lab/` | 0 |
 | Urteil mit festen Antworten, etwa „woran ist der Lauf gescheitert?“ | Decision-Modell über `scripts/modelle.py` | 0 bis 0,00002 USD |
 | Texte lesen, zusammenfassen, kleine Doku | kostenloses Chat-Modell (`:free`) | 0 |
@@ -37,6 +38,22 @@ Ob die Modelle mit unseren Fragen zurechtkommen, zeigt dieser Befehl (braucht `O
 ```bash
 python3 scripts/modelle.py probe
 ```
+
+## Freie Sätze verstehen: DeepSeek Flash
+
+`brain/planer.py` zerlegt Sätze, die die festen Regeln nicht verstehen. Gemessen am 16.12.2026 mit 15 solchen Sätzen,
+je 4-mal, darunter 6 Wünsche, die er ablehnen muss:
+
+| `deepseek-flash` | Richtig | Zeit (Mitte) | Längste |
+|---|---|---|---|
+| **mit Denken** (so benutzt) | 60 von 60 | 1,5 s | 7,2 s |
+| ohne Denken | 53 von 59 | 0,7 s | 17,1 s |
+
+- Ein Satz kostet etwa 430 Tokens rein und 300 raus, also höchstens 0,0005 USD.
+- Gezählt wird gegen dasselbe Tagesbudget wie oben. Ist es leer, kommen nur noch kostenlose Modelle dran.
+- Danach noch einmal gegen den echten Katalog des Körpers: 59 von 60. Einmal lehnte es ein Bett ab, statt es zu holen.
+- Die Verbindung hing zweimal bis zum Abbruch. Darum gibt es einen zweiten Versuch.
+- An DeepSeek gehen der Satz und das Inventar, keine Spielernamen und keine Serveradresse.
 
 ## Kostenlose Chat-Modelle
 

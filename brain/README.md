@@ -6,7 +6,7 @@ Pakete. Gestartet wird es von [`scripts/mitspielen.py`](../scripts/mitspielen.py
 | Datei | Aufgabe |
 |---|---|
 | `verstehen.py` | Satz in Etappen, mit festen Regeln. Ein unbekanntes Wort heißt nachfragen, nie raten |
-| `planer.py` | nur wenn die Regeln nicht reichen und `OPENROUTER_API_KEY` gesetzt ist: ein kostenloses Modell |
+| `planer.py` | nur wenn die Regeln nicht reichen: DeepSeek Flash, danach kostenlose Modelle über OpenRouter |
 | `auftragsbuch.py` | ein Buch für alle Aufträge, übersteht einen Neustart |
 | `arbeiter.py` | arbeitet ab, misst den Zuwachs, bricht nach 3 Runden ohne Änderung mit Grund ab |
 | `koerper.py` | spricht mit dem Mod |
@@ -19,6 +19,9 @@ Pakete. Gestartet wird es von [`scripts/mitspielen.py`](../scripts/mitspielen.py
 | `BLOCKMATE_CHEFS` | Spieler, die Aufträge geben dürfen, mit Komma getrennt. Andere werden ignoriert |
 | `BLOCKMATE_WEB` | Adresse der Oberfläche, Standard `127.0.0.1:8421` |
 | `BLOCKMATE_WEB_TOKEN` | nötig, sobald die Oberfläche nicht nur auf diesem Rechner erreichbar ist |
+| `DEEPSEEK_API_KEY` | Schlüssel für DeepSeek. Fehlt er, gilt der aus opencode (`~/.local/share/opencode/auth.json`) |
+| `OPENROUTER_API_KEY` | Schlüssel für die kostenlosen Modelle |
+| `BLOCKMATE_BUDGET_USD` | Höchstens so viel am Tag, Standard 0,05. Danach nur noch kostenlose Modelle |
 | `BLOCKMATE_MODELL=aus` | nie ein Modell fragen |
 
 An ein Modell gehen nur der Satz und das Inventar, keine Spielernamen und keine Serveradressen. Wer selbst einen

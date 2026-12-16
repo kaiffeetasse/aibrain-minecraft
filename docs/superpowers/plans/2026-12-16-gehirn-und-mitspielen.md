@@ -60,7 +60,7 @@ Browser ───────┘   Auftragsbuch, Verstehen, Prüfung   └─ Mi
 3. [x] Auftragsbuch und Arbeiter (`B16.1`, `B17.1`, `B17.3`)
 4. [x] Oberfläche
 5. [x] Labor: Chat rein, Holz raus, Stopp beim Graben (`B16.2`), Unmögliches mit Grund melden (`B17.2`)
-6. [x] Planer mit Modell (mit echten Modellen noch nicht erprobt)
+6. [x] Planer mit Modell
 7. [x] `scripts/mitspielen.py`, Anmeldung mit Konto aus dem Tag `altes-projekt`
 8. [x] `mc.kai.gg`: ansehen, Backup, 1.21.1, neue Welt
 

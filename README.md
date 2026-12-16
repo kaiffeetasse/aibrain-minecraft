@@ -34,7 +34,7 @@ Den Balken rechnet [ein Skript](scripts/skilltree.py) aus Tests und echten Läuf
 
 ```
 Du:      "hol mir 64 Holz"                            im Spiel geflüstert oder im Browser
-Gehirn:  teilt in Etappen und prüft das Ergebnis      brain/, Regeln zuerst, sonst ein kostenloses Modell
+Gehirn:  teilt in Etappen und prüft das Ergebnis      brain/, Regeln zuerst, sonst DeepSeek Flash
 Körper:  läuft, gräbt, baut, kämpft, isst             body/, 0 Tokens
 ```
 
@@ -68,8 +68,9 @@ Server mit Anmeldung (`online-mode=true`) brauchen ein eigenes Minecraft-Konto f
 > **Noch kein Schutz für Gebautes.** Er baut auf dem Weg auch fremde Wände ab und nimmt Holz aus Häusern
 > ([B19](docs/skilltree/blockmate.md)). Lass ihn vorerst nur auf Welten, von denen es ein Backup gibt.
 
-Andere Sätze beantwortet er mit einer Rückfrage. Mit `OPENROUTER_API_KEY` versucht zuerst ein kostenloses Modell,
-sie in Etappen zu zerlegen. Das ist mit echten Modellen noch ungetestet.
+Freie Sätze wie „mach mir ne ordentliche Spitzhacke, eine aus Stein reicht“ zerlegt DeepSeek Flash in Etappen, für
+höchstens 0,1 Cent je Satz. Dafür `DEEPSEEK_API_KEY` setzen, oder der Schlüssel aus opencode wird benutzt. Ohne
+Schlüssel fragt er nach. Was er noch nicht kann, lehnt er ab.
 
 ## Ausprobieren und testen
 

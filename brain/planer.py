@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Letzter Ausweg, wenn die Regeln einen Satz nicht verstehen: ein kostenloses Modell zerlegt ihn in Etappen.
+"""Letzter Ausweg, wenn die Regeln einen Satz nicht verstehen: ein Modell zerlegt ihn in Etappen.
 
 Es darf nur waehlen, was der Koerper kann, und alles wird geprueft. Ein falscher Schritt verwirft den ganzen Plan.
 Ans Modell gehen der Satz und das Inventar, keine Spielernamen und keine Serveradresse.
+Zuerst DeepSeek Flash (DEEPSEEK_API_KEY oder der Schluessel aus opencode), bis zum Tagesbudget aus scripts/modelle.py.
+Danach kostenlose Modelle ueber OpenRouter.
 
   python3 brain/planer.py "ich brauche Licht für meine Höhle"    # ausprobieren, ohne Minecraft
 """
 from __future__ import annotations
 
+import datetime
 import json
+import os
 import sys
 import threading
 import urllib.error
@@ -21,8 +25,12 @@ from verstehen import HOECHSTENS, WOERTER, Etappe
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import modelle  # noqa: E402  Schluessel kommt von dort
 
-API = "https://openrouter.ai/api/v1/chat/completions"
-MODELLE = ("z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "google/gemma-4-31b-it:free")
+DEEPSEEK = "deepseek-flash"
+DEEPSEEK_API = "https://api.deepseek.com/chat/completions"
+DEEPSEEK_PREIS = (0.3e-6, 1.2e-6)  # USD je Token rein und raus, teuerste Tageszeit, Stand 16.12.2026
+OPENCODE = Path.home() / ".local/share/opencode/auth.json"
+KOSTENLOS_API = "https://openrouter.ai/api/v1/chat/completions"
+KOSTENLOS = ("z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "google/gemma-4-31b-it:free")
 NICHT_VERSTANDEN = "Das habe ich nicht verstanden. Sag es bitte einfacher, zum Beispiel „hol mir 64 Holz“."
 AUFTRAG = """Du planst für einen Minecraft-Bot (Vanilla 1.21.1, Überleben). Zerlege den Wunsch des Spielers in höchstens \
 8 Etappen. Es gibt nur diese Arten:
@@ -33,17 +41,37 @@ AUFTRAG = """Du planst für einen Minecraft-Bot (Vanilla 1.21.1, Überleben). Ze
 {"art":"gehen","ziel":[x,y,z]}  nur mit Koordinaten, die der Spieler genannt hat
 <Gegenstand> ist die englische Minecraft-ID ohne "minecraft:", für beliebiges Holz "log", für Bretter "planks".
 Zutaten nicht einzeln holen, wenn das Ergebnis craftbar ist. Will der Spieler etwas haben, endet der Plan mit "bringen".
+Fehlt nur die Menge oder die genaue Sorte, wähle selbst etwas Übliches und frag nicht nach.
 Bauen, Felder bestellen, Truhen einräumen, kämpfen und Tiere halten kann der Bot noch nicht. Verlangt der Wunsch so \
 etwas, oder ist er unklar, gib keine Etappen zurück, sondern in "antwort" einen kurzen Satz auf Deutsch: was nicht geht \
 oder was du wissen musst. Tu nie so, als ginge es.
 Antworte nur mit JSON: {"etappen":[...],"antwort":""}"""
 
 
-def bereit() -> bool:
+def deepseek_schluessel() -> str:
+    if schluessel := os.environ.get("DEEPSEEK_API_KEY", ""):
+        return schluessel
     try:
-        return bool(modelle._key())
+        return json.loads(OPENCODE.read_text())["deepseek"]["key"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+
+
+def _kostenlos_schluessel() -> str:
+    try:
+        return modelle._key()
     except modelle.NoModel:
-        return False
+        return ""
+
+
+def bereit() -> bool:
+    return bool(deepseek_schluessel() or _kostenlos_schluessel())
+
+
+def reihenfolge() -> tuple[str, ...]:
+    """DeepSeek zweimal, weil die Verbindung manchmal haengt."""
+    bezahlt = (DEEPSEEK, DEEPSEEK) if deepseek_schluessel() and modelle.spent() < modelle.BUDGET else ()
+    return bezahlt + (KOSTENLOS if _kostenlos_schluessel() else ())
 
 
 def lesen(text: str, katalog: dict) -> tuple[list[Etappe], str]:
@@ -79,14 +107,32 @@ def _frage(modell: str, satz: str, inventar: dict) -> str:
     daten = {"model": modell, "temperature": 0, "max_tokens": 3000, "messages": [
         {"role": "system", "content": AUFTRAG},
         {"role": "user", "content": f"Inventar: {json.dumps(inventar)}\nWunsch: {satz}"}]}
-    anfrage = urllib.request.Request(API, json.dumps(daten).encode(), {
-        "Authorization": f"Bearer {modelle._key()}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(anfrage, timeout=45) as antwort:
-        return json.loads(antwort.read())["choices"][0]["message"]["content"] or ""
+    if modell != DEEPSEEK:
+        antwort = _post(KOSTENLOS_API, modelle._key(), daten)
+    else:
+        antwort = _post(DEEPSEEK_API, deepseek_schluessel(), daten)
+        _merke_kosten(antwort.get("usage") or {})
+    return antwort["choices"][0]["message"]["content"] or ""
 
 
-def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] = MODELLE) -> tuple[list[Etappe], str]:
-    for modell in modelle_:
+def _post(api: str, schluessel: str, daten: dict) -> dict:
+    anfrage = urllib.request.Request(api, json.dumps(daten).encode(), {
+        "Authorization": f"Bearer {schluessel}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(anfrage, timeout=30) as antwort:
+        return json.loads(antwort.read())
+
+
+def _merke_kosten(verbrauch: dict) -> None:
+    """Ohne Angabe wird das Hoechste angenommen: unbekannt ist nicht kostenlos."""
+    rein, raus = verbrauch.get("prompt_tokens", 2000), verbrauch.get("completion_tokens", 3000)
+    modelle.LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    with modelle.LEDGER.open("a") as buch:
+        buch.write(json.dumps({"day": datetime.date.today().isoformat(), "model": DEEPSEEK,
+                               "usd": rein * DEEPSEEK_PREIS[0] + raus * DEEPSEEK_PREIS[1]}) + "\n")
+
+
+def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | None = None) -> tuple[list[Etappe], str]:
+    for modell in reihenfolge() if modelle_ is None else modelle_:
         try:
             etappen, antwort = lesen(_frage(modell, satz, zustand.get("inventar", {})), katalog)
         except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
@@ -112,6 +158,6 @@ def fragen(satz: str, katalog: dict, zustand: dict, fertig: Callable[[list[Etapp
 
 if __name__ == "__main__":
     if not bereit():
-        raise SystemExit("OPENROUTER_API_KEY fehlt")
-    for _modell in MODELLE:
+        raise SystemExit("Kein Schlüssel: DEEPSEEK_API_KEY oder OPENROUTER_API_KEY setzen")
+    for _modell in dict.fromkeys(reihenfolge()):
         print(_modell, *planen(" ".join(sys.argv[1:]), {name: [name] for name in WOERTER}, {}, (_modell,)), sep="\n  ")
