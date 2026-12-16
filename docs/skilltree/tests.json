@@ -64,5 +64,59 @@
     "of": 1,
     "date": "2026-12-16",
     "note": "body, BowTest"
+  },
+  "B15.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "brain/test_verstehen.py"
+  },
+  "B15.2": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "brain/test_verstehen.py"
+  },
+  "B16.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "brain/test_arbeiter.py"
+  },
+  "B17.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "brain/test_arbeiter.py"
+  },
+  "B17.3": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "brain/test_arbeiter.py"
+  },
+  "B15.3": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: 5 Erde bringen"
+  },
+  "B16.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: beim Graben"
+  },
+  "B17.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-16",
+    "note": "body/lab, Lagen: Spieler zu weit weg"
+  },
+  "E1.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-16",
+    "note": "body, TreesTest"
   }
 }

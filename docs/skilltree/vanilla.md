@@ -10,9 +10,9 @@
 
 Beweis im echten Spiel: Holzspitzhacke im Inventar
 
-Punkte: **5.6 von 10**, geschafft in 5 der letzten 5 Läufe (5 gelaufen)
+Punkte: **5.7 von 10**, geschafft in 5 der letzten 5 Läufe (5 gelaufen)
 
-- ⬜ `E1.1` T1 nächsten erreichbaren Baum auswählen
+- ✅ `E1.1` T1 nächsten erreichbaren Baum auswählen (1 von 1, 2026-12-16)
 - ⬜ `E1.2` T2 Baum ganz fällen, nichts bleibt in der Luft
 - ⬜ `E1.3` T2 Bretter, Stöcke, Werkbank und Holzspitzhacke herstellen
 

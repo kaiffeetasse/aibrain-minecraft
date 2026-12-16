@@ -1,7 +1,7 @@
 # body: der Körper von Blockmate
 
 Fabric-Mod für Minecraft 1.21.1 (Client). Er läuft, gräbt, baut, kämpft und isst selbständig.
-Was zu tun ist, entscheidet das Gehirn (Python, `scripts/`).
+Was zu tun ist, entscheidet das Gehirn ([`brain/`](../brain/README.md)), über eine Schnittstelle in `gg.kai.body.api`.
 
 **Herkunft:** [MiranCZ/altoclef](https://github.com/MiranCZ/altoclef), Commit
 `1f8e038befeaed44b8a053402c69127866c46a4e` (MIT, siehe [LICENSE](LICENSE)). Der erste Commit in diesem Ordner

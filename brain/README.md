@@ -1,0 +1,47 @@
+# brain: das Gehirn von Blockmate
+
+Nimmt Aufträge aus Chat und Browser an, teilt sie in Etappen, gibt sie dem Körper und prüft nach. Nur Python, keine
+Pakete. Gestartet wird es von [`scripts/mitspielen.py`](../scripts/mitspielen.py).
+
+| Datei | Aufgabe |
+|---|---|
+| `verstehen.py` | Satz in Etappen, mit festen Regeln. Ein unbekanntes Wort heißt nachfragen, nie raten |
+| `planer.py` | nur wenn die Regeln nicht reichen und `OPENROUTER_API_KEY` gesetzt ist: ein kostenloses Modell |
+| `auftragsbuch.py` | ein Buch für alle Aufträge, übersteht einen Neustart |
+| `arbeiter.py` | arbeitet ab, misst den Zuwachs, bricht nach 3 Runden ohne Änderung mit Grund ab |
+| `koerper.py` | spricht mit dem Mod |
+| `web.py`, `index.html` | die Oberfläche |
+
+## Einstellungen
+
+| Variable | Bedeutung |
+|---|---|
+| `BLOCKMATE_CHEFS` | Spieler, die Aufträge geben dürfen, mit Komma getrennt. Andere werden ignoriert |
+| `BLOCKMATE_WEB` | Adresse der Oberfläche, Standard `127.0.0.1:8421` |
+| `BLOCKMATE_WEB_TOKEN` | nötig, sobald die Oberfläche nicht nur auf diesem Rechner erreichbar ist |
+| `BLOCKMATE_MODELL=aus` | nie ein Modell fragen |
+
+An ein Modell gehen nur der Satz und das Inventar, keine Spielernamen und keine Serveradressen. Wer selbst einen
+Namen in den Satz schreibt, schickt ihn mit.
+
+## Schnittstelle des Körpers
+
+Der Mod öffnet sie nur, wenn `BODY_API_PORT` und `BODY_API_TOKEN` gesetzt sind, und nur auf `127.0.0.1`.
+Jede Anfrage braucht den Kopf `X-Blockmate-Token`.
+
+| Anfrage | Was |
+|---|---|
+| `GET /zustand` | Ort, Leben, Hunger, Inventar, Spieler in Sicht, laufender Auftrag |
+| `GET /gegenstaende` | alles, was er besorgen kann |
+| `GET /ereignisse?seit=N` | Chat und Meldungen ab Nummer N |
+| `POST /auftrag` | `{"id": …, "befehl": "get oak_log 10"}`, erlaubt sind get, give, goto, follow, food |
+| `POST /stopp` | sofort aufhören |
+| `POST /chat` | `{"text": …, "an": Spieler}` |
+
+## Testen
+
+```bash
+python3 -m unittest discover -s brain -p 'test_*.py'
+```
+
+Im echten Spiel: `python3 body/lab/lab.py B15.3` (ebenso `B16.2` und `B17.2`).

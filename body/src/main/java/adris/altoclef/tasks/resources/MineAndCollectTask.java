@@ -17,16 +17,21 @@ import adris.altoclef.util.progresscheck.MovementProgressChecker;
 import adris.altoclef.util.slots.CursorSlot;
 import adris.altoclef.util.slots.PlayerSlot;
 import adris.altoclef.util.time.TimerGame;
+import gg.kai.body.decide.Trees;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.MiningToolItem;
+import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.util.Pair;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
 
 import java.util.*;
 
@@ -215,6 +220,7 @@ public class MineAndCollectTask extends ResourceTask {
             Optional<BlockPos> closestBlock = mod.getBlockScanner().getNearestBlock(pos, check -> {
 
                 if (mod.getBlockScanner().isUnreachable(check)) return false;
+                if (isBuriedLog(mod, check)) return false;
                 return WorldHelper.canBreak(check);
             }, blocks);
 
@@ -222,6 +228,18 @@ public class MineAndCollectTask extends ResourceTask {
                     closestBlock.map(blockPos -> BlockPosVer.getSquaredDistance(blockPos, pos)).orElse(Double.POSITIVE_INFINITY),
                     closestBlock
             );
+        }
+
+        /** Only where there is a sky: in the nether every stem is below the ceiling. */
+        private static boolean isBuriedLog(AltoClef mod, BlockPos pos) {
+            ClientWorld world = mod.getWorld();
+            if (!world.getDimension().hasSkyLight() || !world.getBlockState(pos).isIn(BlockTags.LOGS)) return false;
+            int top = world.getTopY(Heightmap.Type.WORLD_SURFACE, pos.getX(), pos.getZ());
+            return Trees.buried(pos.getY(), top, y -> {
+                BlockState above = world.getBlockState(new BlockPos(pos.getX(), y, pos.getZ()));
+                if (above.isIn(BlockTags.LOGS) || above.isIn(BlockTags.LEAVES)) return false;
+                return above.blocksMovement() || !above.getFluidState().isEmpty();
+            });
         }
 
         @Override

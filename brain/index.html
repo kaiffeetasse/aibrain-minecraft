@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blockmate</title>
+<style>
+:root { color-scheme: light dark; --grund: light-dark(#f4f5f2, #161815); --karte: light-dark(#fff, #1f221e);
+  --text: light-dark(#1c211a, #e8ebe4); --leise: light-dark(#5d6658, #9aa394); --linie: light-dark(#dfe3da, #33382f);
+  --gruen: light-dark(#2f7d32, #7fc97f); --rot: light-dark(#b3261e, #f2897f); --gelb: light-dark(#8a6100, #e6c05c); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+header, .ganz { grid-column: 1 / -1; }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: .95rem; margin: 0 0 10px; color: var(--leise); font-weight: 600; }
+#lage { color: var(--leise); flex: 1; min-width: 12rem; }
+#lage::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px;
+  background: var(--rot); }
+#lage.da::before { background: var(--gruen); }
+section { background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 16px; }
+.spalte { display: grid; gap: 16px; min-width: 0; }
+form { display: flex; gap: 8px; }
+input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--grund); border: 1px solid var(--linie);
+  border-radius: 8px; padding: 10px 12px; }
+button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer;
+  background: var(--gruen); color: light-dark(#fff, #10210f); }
+#stopp { background: var(--rot); color: light-dark(#fff, #2c0a07); }
+:focus-visible { outline: 3px solid var(--gelb); outline-offset: 2px; }
+ul { list-style: none; margin: 0; padding: 0; }
+#auftraege > li { padding: 12px 0; border-top: 1px solid var(--linie); }
+#auftraege > li:first-child { border-top: 0; padding-top: 0; }
+.kopf { display: flex; justify-content: space-between; gap: 12px; }
+.kopf b, #gespraech li { overflow-wrap: anywhere; }
+.marke { font-size: .85rem; white-space: nowrap; color: var(--leise); }
+.laeuft .marke, .plant .marke { color: var(--gelb); } .fertig > .kopf .marke { color: var(--gruen); }
+.gescheitert > .kopf .marke, .grund { color: var(--rot); }
+.etappen li { color: var(--leise); padding-left: 1.6em; text-indent: -1.6em; }
+.etappen li.laeuft { color: var(--text); }
+progress { width: 100%; height: 8px; accent-color: var(--gruen); display: block; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
+dt { color: var(--leise); } dd { margin: 0; overflow-wrap: anywhere; }
+#inventar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 2px 16px; }
+#inventar li { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+#gespraech { max-height: 320px; overflow-y: auto; }
+.leer { color: var(--leise); margin: 0; }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Blockmate</h1>
+    <span id="lage" role="status">Verbinde</span>
+    <button id="stopp" type="button">Stopp</button>
+  </header>
+  <section class="ganz">
+    <form id="eingabe">
+      <input id="satz" maxlength="300" autocomplete="off" aria-label="Auftrag" placeholder="hol mir 64 Holz">
+      <button>Los</button>
+    </form>
+  </section>
+  <div class="spalte">
+    <section><h2>Aufträge</h2><ul id="auftraege"></ul></section>
+    <section><h2>Gespräch</h2><ul id="gespraech"></ul></section>
+  </div>
+  <div class="spalte">
+    <section><h2>Gerade</h2><dl id="gerade"></dl></section>
+    <section><h2>Inventar</h2><ul id="inventar"></ul></section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const WELT = {overworld: "Oberwelt", the_nether: "Nether", the_end: "Ende"};
+const STATUS = {plant: "überlegt", wartet: "wartet", laeuft: "läuft", fertig: "fertig", gescheitert: "nicht geschafft",
+  abgebrochen: "gestoppt"};
+const ZEICHEN = {offen: "○", laeuft: "◐", fertig: "✓", gescheitert: "✗"};
+
+// Chat und Namen kommen von Fremden: immer als Text einsetzen, nie als HTML.
+function el(art, klasse, ...inhalt) {
+  const e = document.createElement(art);
+  if (klasse) e.className = klasse;
+  e.append(...inhalt);
+  return e;
+}
+function leer(text) { return el("li", "leer", text); }
+
+async function ruf(pfad, daten) {
+  const kopf = {"X-Blockmate": "1", "Content-Type": "application/json",
+    "X-Blockmate-Token": localStorage.getItem("token") || ""};
+  const antwort = await fetch(pfad, {method: daten ? "POST" : "GET", headers: kopf,
+    body: daten ? JSON.stringify(daten) : undefined});
+  if (antwort.status === 401) {
+    const token = prompt("Token für Blockmate");
+    if (token) { localStorage.setItem("token", token.trim()); return ruf(pfad, daten); }
+  }
+  if (!antwort.ok) throw new Error((await antwort.json()).fehler);
+  return antwort.json();
+}
+
+function auftrag(a) {
+  const li = el("li", a.status, el("div", "kopf", el("b", "", a.text), el("span", "marke", STATUS[a.status])));
+  const liste = el("ul", "etappen");
+  for (const e of a.etappen) {
+    const zahl = ["holen", "bringen"].includes(e.art);
+    const zeile = el("li", e.status, `${ZEICHEN[e.status]} ${e.text}`);
+    if (zahl && e.status === "laeuft") {
+      zeile.append(` (${e.ist || 0} von ${e.anzahl})`);
+      const balken = el("progress");
+      balken.max = e.anzahl; balken.value = e.ist || 0; balken.setAttribute("aria-label", e.text);
+      zeile.append(balken);
+    }
+    liste.append(zeile);
+  }
+  li.append(liste);
+  if (a.grund && a.status !== "fertig") li.append(el("div", a.status === "gescheitert" ? "grund" : "marke", a.grund));
+  return li;
+}
+
+function zeige(s) {
+  const z = s.zustand, da = s.koerper && z.imSpiel;
+  $("lage").className = da ? "da" : "";
+  $("lage").textContent = da ? `${z.name} ist im Spiel` : s.koerper ? "Minecraft läuft, aber nicht auf einem Server"
+    : "Minecraft läuft nicht";
+  $("auftraege").replaceChildren(...(s.auftraege.length ? s.auftraege.reverse().slice(0, 15).map(auftrag)
+    : [leer("Noch kein Auftrag. Versuch „hol mir 64 Holz“.")]));
+
+  const werte = da ? [["Leben", `${z.leben} von 20`], ["Hunger", `${z.hunger} von 20`],
+    ["Ort", `${z.pos.map(Math.round).join(" ")}, ${WELT[z.dimension] || z.dimension}`],
+    ["Spieler in der Nähe", Object.keys(z.spieler).join(", ") || "keine"],
+    ["Tut", z.kette.at(-1) || "nichts"]] : [["Stand", "nicht im Spiel"]];
+  $("gerade").replaceChildren(...werte.flatMap(([k, v]) => [el("dt", "", k), el("dd", "", String(v))]));
+
+  const dinge = da ? Object.entries(z.inventar).sort((a, b) => b[1] - a[1]) : [];
+  $("inventar").replaceChildren(...(dinge.length
+    ? dinge.map(([name, n]) => el("li", "", el("span", "", name.replaceAll("_", " ")), String(n))) : [leer("leer")]));
+
+  const g = $("gespraech"), unten = g.scrollHeight - g.scrollTop - g.clientHeight < 40;
+  g.replaceChildren(...(s.protokoll.length
+    ? s.protokoll.map(p => el("li", "", el("b", "", p.von + ": "), p.text)) : [leer("Noch nichts gesagt.")]));
+  if (unten) g.scrollTop = g.scrollHeight;
+}
+
+async function takt() {
+  try { zeige(await ruf("/api/stand")); }
+  catch (f) { $("lage").className = ""; $("lage").textContent = "Blockmate antwortet nicht: " + f.message; }
+  setTimeout(takt, 1000);
+}
+$("eingabe").addEventListener("submit", async e => {
+  e.preventDefault();
+  const satz = $("satz").value.trim();
+  if (!satz) return;
+  try { await ruf("/api/auftrag", {text: satz}); $("satz").value = ""; }
+  catch (f) { $("lage").textContent = f.message; }
+});
+$("stopp").addEventListener("click", () => ruf("/api/stopp", {}).catch(f => { $("lage").textContent = f.message; }));
+takt();
+</script>
+</body>
+</html>

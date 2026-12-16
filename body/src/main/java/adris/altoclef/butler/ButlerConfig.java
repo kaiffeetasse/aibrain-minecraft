@@ -17,7 +17,7 @@ public class ButlerConfig {
     /**
      * If true, will use whitelist to only accept users from said whitelist.
      */
-    public boolean useButlerWhitelist = false;
+    public boolean useButlerWhitelist = true; // sonst darf jeder auf dem Server den Bot steuern
     /**
      * Servers have different messaging plugins that change the way messages are displayed.
      * Rather than attempt to implement all of them and introduce a big security risk,

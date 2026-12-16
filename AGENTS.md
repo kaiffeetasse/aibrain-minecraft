@@ -45,6 +45,8 @@ ROADMAP notieren, was beobachtet wurde, und fertig.
 - **Erst Code, dann Modell.** Welches Modell wofür: [MODELLE.md](docs/MODELLE.md). Gefahr entscheidet immer der Körper.
 - **Nicht bauen, während ein Lauf läuft:** `python3 scripts/nachtlauf.py --frei` muss mit 0 enden.
 - **Nur selbst gestartete Programme beenden.** Labor und Lauf räumen von allein auf.
+- **Das Gehirn hakt nur ab, was gemessen ist** (`brain/arbeiter.py`), und kostet ohne Modell 0 Tokens. Verstehen erst
+  mit Regeln (`brain/verstehen.py`), jeder neue Satz bekommt dort einen Test.
 - **Geheimnisse nie ausgeben oder committen.** Das Repo ist öffentlich. Keine Adressen, Tokens, Zugangsdaten.
 - Bekannte Fallen vorher lesen: [ERKENNTNISSE.md](docs/ERKENNTNISSE.md).
 

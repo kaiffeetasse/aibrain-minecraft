@@ -6,6 +6,7 @@ import adris.altoclef.eventbus.EventBus;
 import adris.altoclef.eventbus.events.ChatMessageEvent;
 import adris.altoclef.eventbus.events.TaskFinishedEvent;
 import adris.altoclef.ui.MessagePriority;
+import gg.kai.body.api.Api;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.network.message.MessageType;
 import net.minecraft.world.World;
@@ -49,12 +50,13 @@ public class Butler {
 
         // Receive system events
         EventBus.subscribe(ChatMessageEvent.class, evt -> {
+            if (Api.isOn()) return; // das Gehirn hoert selbst zu
             boolean debug = ButlerConfig.getInstance().whisperFormatDebug;
             String message = evt.messageContent();
             String sender = evt.senderName();
             MessageType messageType = evt.messageType();
             String receiver = mod.getPlayer().getName().getString();
-            if (sender != null && !Objects.equals(sender, receiver) && shouldAccept(messageType)) {
+            if (sender != null && !Objects.equals(sender, receiver) && isWhisper(messageType)) {
                 String wholeMessage = sender + " " + receiver + " " + message;
                 if (debug) {
                     Debug.logMessage("RECEIVED WHISPER: \"" + wholeMessage + "\".");
@@ -64,7 +66,7 @@ public class Butler {
         });
     }
 
-    private static boolean shouldAccept(MessageType messageType) {
+    public static boolean isWhisper(MessageType messageType) {
         //#if MC >= 11904
         return messageType.chat().style().isItalic()
                 && messageType.chat().style().getColor() != null

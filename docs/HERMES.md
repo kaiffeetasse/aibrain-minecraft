@@ -9,8 +9,8 @@ Der Text im Kasten ist der Auftrag an den Hermes-Agenten auf dem Linux-Rechner. 
 | Bot spielt auf dem echten Server | Bot spielt in eigenen Testwelten auf dem Linux-Rechner |
 | eigener Mod für 26.x | AltoClef für 1.21.1 |
 
-**Bis Schritt 5 der [ROADMAP](ROADMAP.md) ist kein Bot auf dem echten Server**, weil dort noch eine andere
-Minecraft-Version läuft.
+`mc.kai.gg` läuft seit dem 16.12.2026 auf 1.21.1 mit neuer Welt. **Der alte Client (26.x) kommt dort nicht mehr
+hinein.** Wer den Bot dort mitspielen lassen will, nimmt [`scripts/mitspielen.py`](../README.md#mitspielen).
 
 ````text
 Stell das Minecraft-Projekt auf die neue Version um. Repo: github.com/kaiffeetasse/aibrain-minecraft, Branch "neuanfang".

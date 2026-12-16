@@ -1,0 +1,367 @@
+"""B16, B17: sofort reagieren und ehrlich berichten. Der Koerper ist hier ausgedacht."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from arbeiter import OHNE_ZUWACHS, STILL, Arbeiter
+from auftragsbuch import Auftragsbuch
+from koerper import KoerperWeg
+from verstehen import Etappe
+
+
+class Attrappe:
+    """Tut nur, was der Test sagt. So laesst sich pruefen, was das Gehirn aus einer falschen Meldung macht."""
+
+    def __init__(self):
+        self.inventar, self.pos, self.spieler = {}, [0.0, 64.0, 0.0], {"Kai": [30.0, 64.0, 0.0]}
+        self.im_spiel, self.weg, self.start = True, False, "a"
+        self.auftrag_, self.zeilen, self.befehle, self.gesagt, self.stopps = {"status": "frei", "id": None}, [], [], [], 0
+        self.essen = 0
+
+    def _da(self):
+        if self.weg:
+            raise KoerperWeg("weg")
+
+    def zustand(self):
+        self._da()
+        return {"imSpiel": self.im_spiel, "name": "Blockmate", "auftrag": dict(self.auftrag_), "pos": list(self.pos),
+                "dimension": "overworld", "leben": 20, "hunger": 20, "essen": self.essen,
+                "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"]}
+
+    def gegenstaende(self):
+        self._da()
+        return {"log": ["oak_log", "spruce_log"], "dirt": ["dirt"]}
+
+    def ereignisse(self, seit):
+        self._da()
+        return {"start": self.start, "naechstes": len(self.zeilen),
+                "ereignisse": [z for z in self.zeilen if z["nr"] >= seit]}
+
+    def auftrag(self, nummer, befehl):
+        self._da()
+        self.befehle.append(befehl)
+        self.auftrag_ = {"id": nummer, "befehl": befehl, "status": "laeuft", "grund": None}
+
+    def stopp(self):
+        self._da()
+        self.stopps += 1
+        if self.auftrag_["status"] == "laeuft":
+            self.auftrag_["status"] = "gestoppt"
+
+    def chat(self, text, an=None):
+        self._da()
+        self.gesagt.append((an, text))
+
+    def sagt(self, von, text, fluestern=True):
+        self.zeilen.append({"nr": len(self.zeilen), "von": von, "text": text, "fluestern": fluestern})
+
+
+class Fall(unittest.TestCase):
+    def setUp(self):
+        self.ordner = tempfile.TemporaryDirectory()
+        self.addCleanup(self.ordner.cleanup)
+        self.k, self.zeit, self.planer = Attrappe(), 0.0, None
+        self.neu()
+
+    def neu(self, planer=None):
+        """Wie ein Neustart des Gehirns: gleiche Datei, gleicher Koerper."""
+        self.buch = Auftragsbuch(Path(self.ordner.name) / "buch.json")
+        self.a = Arbeiter(self.k, self.buch, ["Kai"], planer=planer, uhr=lambda: self.zeit)
+        self.a.schritt()
+
+    def sagt(self, text, von="Kai", fluestern=True):
+        self.k.sagt(von, text, fluestern)
+        self.a.schritt()
+
+    def weiter(self, sekunden=1, **werte):
+        for name, wert in werte.items():
+            setattr(self.k, name, wert)
+        self.zeit += sekunden
+        self.a.schritt()
+
+    @property
+    def letzter(self):
+        return self.buch.liste()[-1]
+
+
+class Beweis(Fall):
+    """B17.1: ohne Beweis kein Haken."""
+
+    def test_growth_counts_not_stock(self):
+        self.k.inventar = {"oak_log": 10}
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.assertEqual(["get log 15"], self.k.befehle)
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.weiter(inventar={"oak_log": 12, "spruce_log": 3})
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("Fertig", self.k.gesagt[-1][1])
+
+    def test_a_claim_is_no_proof(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertNotEqual("fertig", self.letzter["status"])
+        self.assertEqual(2, len(self.k.befehle))
+
+    def test_delivery_is_measured_too(self):
+        self.sagt("hol mir 5 Holz")
+        self.weiter()
+        self.weiter(inventar={"oak_log": 5})
+        self.weiter()
+        self.assertEqual("give Kai log 5", self.k.befehle[-1])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.weiter(inventar={})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_death_on_the_way_does_not_tick_the_box(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.weiter(inventar={"oak_log": 4})
+        self.weiter(inventar={})
+        self.weiter(inventar={"oak_log": 1})
+        self.assertEqual("laeuft", self.letzter["status"])
+
+    def test_body_error_is_reported_with_its_reason(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.k.auftrag_.update(status="fehler", grund="kaputt")
+        self.weiter()
+        self.assertEqual("gescheitert", self.letzter["status"])
+        self.assertIn("kaputt", self.letzter["grund"])
+        self.assertIn("kaputt", self.k.gesagt[-1][1])
+
+
+class Stillstand(Fall):
+    """B17.3: nach 3 Runden ohne messbare Aenderung abbrechen."""
+
+    def test_three_rounds_without_change(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        for _ in range(3):
+            self.assertEqual("laeuft", self.letzter["status"])
+            self.weiter(STILL + 1)
+            self.weiter()
+        self.assertEqual("gescheitert", self.letzter["status"])
+        self.assertEqual(3, len(self.k.befehle))
+        self.assertIn("3", self.letzter["grund"])
+
+    def test_claiming_done_three_times(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        for _ in range(3):
+            self.k.auftrag_["status"] = "fertig"
+            self.weiter()
+            self.weiter()
+        self.assertEqual("gescheitert", self.letzter["status"])
+
+    def test_moving_is_a_change(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        for i in range(5):  # zusammen unter OHNE_ZUWACHS
+            self.weiter(STILL - 5, pos=[i * 10.0, 64.0, 0.0])
+        self.assertEqual(1, len(self.k.befehle))
+
+    def test_walking_around_forever_is_none(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        for i in range(3 * OHNE_ZUWACHS // 60 + 9):
+            self.weiter(60, pos=[i * 10.0, 64.0, 0.0])
+        self.assertEqual("gescheitert", self.letzter["status"])
+
+    def test_waiting_outside_the_game_does_not_count(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.weiter(im_spiel=False)
+        self.weiter(STILL * 9)
+        self.weiter(im_spiel=True)
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.assertEqual(1, len(self.k.befehle))
+
+
+class Stopp(Fall):
+    """B16.1: Stopp geht immer vor."""
+
+    def test_stop_ends_everything(self):
+        self.sagt("hol 5 Holz")
+        self.sagt("hol 7 Erde")
+        self.sagt("stopp")
+        self.assertEqual({"abgebrochen"}, {a["status"] for a in self.buch.liste()})
+        self.assertGreaterEqual(self.k.stopps, 1)
+        befehle = len(self.k.befehle)
+        self.weiter(100)
+        self.assertEqual(befehle, len(self.k.befehle))
+
+    def test_stop_in_the_same_moment_as_orders(self):
+        self.k.sagt("Kai", "hol 5 Holz")
+        self.k.sagt("Kai", "stopp")
+        self.k.sagt("Kai", "hol 7 Erde")
+        self.a.schritt()
+        self.weiter()
+        self.assertEqual(["abgebrochen", "laeuft"], [a["status"] for a in self.buch.liste()])
+        self.assertEqual(["get dirt 7"], self.k.befehle)
+
+    def test_answer_of_the_model_after_stop_is_dropped(self):
+        wartend = []
+        self.neu(planer=lambda satz, katalog, zustand, fertig: wartend.append(fertig))
+        self.sagt("mach was Schönes mit Holz")
+        self.assertEqual("plant", self.letzter["status"])
+        self.sagt("stopp")
+        wartend[0]([Etappe("holen", was="log", anzahl=3)], None)
+        self.weiter()
+        self.assertEqual("abgebrochen", self.letzter["status"])
+        self.assertEqual([], self.k.befehle)
+
+    def test_stop_also_works_when_nothing_is_open(self):
+        self.sagt("stopp")
+        self.assertEqual(1, self.k.stopps)
+
+
+class Wer(Fall):
+    def test_strangers_cannot_command(self):
+        self.sagt("hol 5 Holz", von="Fremder")
+        self.sagt("hol 5 Holz")
+        self.sagt("stopp", von="Fremder")
+        self.assertEqual(1, len(self.buch.liste()))
+        self.assertNotEqual("abgebrochen", self.letzter["status"])
+        self.assertEqual(1, sum(an == "Fremder" for an, _ in self.k.gesagt))
+
+    def test_open_chat_needs_the_name(self):
+        self.sagt("hol 5 Holz", fluestern=False)
+        self.assertEqual([], self.buch.liste())
+        self.sagt("Blockmate, hol 5 Holz", fluestern=False)
+        self.assertEqual(1, len(self.buch.liste()))
+
+    def test_old_chat_is_not_executed_after_a_restart(self):
+        self.sagt("hol 5 Holz")
+        self.sagt("stopp")
+        self.neu()
+        self.weiter()
+        self.assertEqual(1, len(self.buch.liste()))
+
+    def test_chat_goes_on_when_minecraft_restarts(self):
+        for _ in range(5):
+            self.sagt("was machst du?")
+        self.k.start, self.k.zeilen = "b", []
+        self.weiter()
+        self.sagt("hol 5 Holz")
+        self.assertEqual(1, len(self.buch.liste()))
+
+
+class Reden(Fall):
+    def test_question_then_number(self):
+        self.sagt("hol Holz")
+        self.assertIn("Wie viel", self.k.gesagt[-1][1])
+        self.sagt("12")
+        self.weiter()
+        self.assertEqual(["get log 12"], self.k.befehle)
+
+    def test_number_without_question_is_no_order(self):
+        self.sagt("12")
+        self.assertEqual([], self.buch.liste())
+
+    def test_status_names_the_order(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.sagt("was machst du?")
+        self.assertIn("5 Holz", self.k.gesagt[-1][1])
+
+    def test_answers_are_allowed_in_chat(self):
+        self.sagt("@get " + "x" * 300)
+        self.assertTrue(self.k.gesagt)
+        for _, text in self.k.gesagt:
+            self.assertLessEqual(len(text), 200)
+            self.assertNotIn(text[0], "@/#")
+
+
+class Wege(Fall):
+    def test_come_here(self):
+        self.sagt("komm her")
+        self.weiter()
+        self.assertEqual(["goto 30 64 0"], self.k.befehle)
+        self.weiter(pos=[28.0, 64.0, 1.0])
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_come_here_while_the_player_walks_on(self):
+        self.sagt("komm her")
+        self.weiter()
+        for i in range(1, 6):
+            self.k.auftrag_["status"] = "fertig"
+            self.weiter(pos=[i * 30.0, 64.0, 0.0], spieler={"Kai": [i * 30.0 + 30, 64.0, 0.0]})
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.assertEqual("goto 180 64 0", self.k.befehle[-1])
+
+    def test_come_here_without_seeing_the_player(self):
+        self.k.spieler = {}
+        self.sagt("komm her")
+        self.weiter()
+        self.assertEqual("gescheitert", self.letzter["status"])
+        self.assertIn("sehe", self.letzter["grund"])
+
+    def test_following_ends_with_the_next_order(self):
+        self.sagt("folge mir")
+        self.weiter(STILL * 5)
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.weiter()
+        self.assertEqual(["follow Kai", "get log 5"], self.k.befehle)
+
+    def test_go_to_place_without_height(self):
+        self.sagt("geh zu 100 -20")
+        self.weiter()
+        self.assertEqual(["goto 100 -20"], self.k.befehle)
+        self.weiter(pos=[99.0, 80.0, -20.0])
+        self.assertEqual("fertig", self.letzter["status"])
+
+
+class Neustart(Fall):
+    def test_order_goes_on_with_the_old_target(self):
+        self.k.inventar = {"oak_log": 10}
+        self.sagt("hol 5 Holz")
+        self.weiter(inventar={"oak_log": 13})
+        self.neu()
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.assertEqual({"get log 15"}, set(self.k.befehle))
+        self.weiter(inventar={"oak_log": 15})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_body_away(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.weiter(weg=True)
+        self.weiter(STILL * 9)
+        self.assertFalse(self.a.stand()["koerper"])
+        self.weiter(weg=False, auftrag_={"status": "frei", "id": None})
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.assertEqual(2, len(self.k.befehle))
+
+    def test_broken_file_is_kept_aside(self):
+        pfad = Path(self.ordner.name) / "buch.json"
+        pfad.write_text("{kaputt")
+        self.assertEqual([], Auftragsbuch(pfad).liste())
+        self.assertTrue(pfad.with_suffix(".kaputt").exists())
+
+
+class Planen(Fall):
+    def test_model_plans_what_the_rules_do_not_know(self):
+        self.neu(planer=lambda satz, katalog, zustand, fertig: fertig([Etappe("holen", was="log", anzahl=3)], None))
+        self.sagt("ich brauche Material für einen Zaun")
+        self.weiter()
+        self.assertEqual(["get log 3"], self.k.befehle)
+
+    def test_model_says_no(self):
+        self.neu(planer=lambda satz, katalog, zustand, fertig: fertig([], "Häuser kann ich noch nicht bauen."))
+        self.sagt("bau mir ein Haus")
+        self.weiter()
+        self.assertEqual("gescheitert", self.letzter["status"])
+        self.assertIn("Häuser", self.k.gesagt[-1][1])
+
+
+if __name__ == "__main__":
+    unittest.main()

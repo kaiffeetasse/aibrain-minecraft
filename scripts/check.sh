@@ -24,8 +24,9 @@ step() {
   "$@" || red+=("$name")
 }
 
-step "Ruff" ruff check --select F scripts body/lab
+step "Ruff" ruff check --select F scripts body/lab brain
 step "Python-Tests" python3 -m unittest discover -s scripts -p 'test_*.py'
+step "Gehirn" python3 -m unittest discover -s brain -p 'test_*.py'
 step "Labor-Tests ohne Minecraft" python3 -m unittest discover -s body/lab -p 'test_*.py'
 step "Skilltree aktuell" python3 scripts/skilltree.py --check
 if [ -n "$mode" ]; then

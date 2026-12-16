@@ -13,7 +13,7 @@ model only plans. Docs are in German.*
 ```
 Drachen-Run     ████████░░░░░░░░░░░░  41 %
 Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  16 %
-Blockmate       █░░░░░░░░░░░░░░░░░░░   2 %
+Blockmate       ██░░░░░░░░░░░░░░░░░░   8 %
 Mods            später
 ```
 
@@ -21,9 +21,9 @@ Mods            später
 
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|
-| [Vanilla](docs/skilltree/vanilla.md) | 5 von 79 | 8 von 26 |
+| [Vanilla](docs/skilltree/vanilla.md) | 6 von 79 | 8 von 26 |
 | [Überleben](docs/skilltree/ueberleben.md) | 4 von 33 | zählt bei jedem Drachen-Run mit |
-| [Blockmate](docs/skilltree/blockmate.md) | 2 von 51 | 0 von 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 10 von 52 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |
 <!-- skilltree:end -->
 
@@ -33,12 +33,45 @@ Den Balken rechnet [ein Skript](scripts/skilltree.py) aus Tests und echten Läuf
 ## Wie es funktioniert
 
 ```
-Du:      "Bau mir ein Netherportal neben das Haus"
-Gehirn:  teilt in Etappen und prüft das Ergebnis      Python, LLM     (kommt in Schritt 4)
-Körper:  läuft, gräbt, baut, kämpft, isst             body/, 0 Tokens (spielt heute schon)
+Du:      "hol mir 64 Holz"                            im Spiel geflüstert oder im Browser
+Gehirn:  teilt in Etappen und prüft das Ergebnis      brain/, Regeln zuerst, sonst ein kostenloses Modell
+Körper:  läuft, gräbt, baut, kämpft, isst             body/, 0 Tokens
 ```
 
-## Ausprobieren
+## Mitspielen
+
+Blockmate kommt auf jeden Server mit **Minecraft 1.21.1**. Der Server braucht keine Mods, dein Rechner braucht
+Python 3.10 und Java 21. Einmal bauen, und nach jeder Änderung am Mod:
+
+```bash
+cd body && ./gradlew labCommands
+```
+
+Dann einladen. `--chef` ist dein Spielername, nur diese Spieler dürfen Aufträge geben:
+
+```bash
+python3 scripts/mitspielen.py --server 192.168.1.5 --chef DeinName
+```
+
+Server mit Anmeldung (`online-mode=true`) brauchen ein eigenes Minecraft-Konto für den Bot: einmal
+`python3 scripts/ms_login.py`, danach zusätzlich `--konto ~/.secrets/aibrain-account.json`.
+
+- **Im Spiel:** `/msg Blockmate hol mir 64 Holz`, oder im Chat `Blockmate, komm her`
+- **Im Browser:** <http://127.0.0.1:8421>, mit Aufträgen, Gespräch, Inventar und Stopp
+
+| Versteht er heute | Kann er noch nicht |
+|---|---|
+| hol mir 20 Eisen · bring mir 3 Brot · besorg dir Essen | bauen, Felder, Kisten, Tiere |
+| komm her · folge mir · geh nach 100 64 -20 | sich Orte wie „Zuhause“ merken |
+| was machst du? · stopp | zu dir finden, wenn er dich noch nie gesehen hat |
+
+> **Noch kein Schutz für Gebautes.** Er baut auf dem Weg auch fremde Wände ab und nimmt Holz aus Häusern
+> ([B19](docs/skilltree/blockmate.md)). Lass ihn vorerst nur auf Welten, von denen es ein Backup gibt.
+
+Andere Sätze beantwortet er mit einer Rückfrage. Mit `OPENROUTER_API_KEY` versucht zuerst ein kostenloses Modell,
+sie in Etappen zu zerlegen. Das ist mit echten Modellen noch ungetestet.
+
+## Ausprobieren und testen
 
 Braucht Python 3.10, [ruff](https://docs.astral.sh/ruff/), Java 21 und etwa 6 GB freien Arbeitsspeicher.
 Auf Linux ohne Bildschirm zusätzlich `xvfb`. Ein Minecraft-Konto ist nicht nötig, alles läuft lokal.
@@ -73,6 +106,7 @@ python3 body/lab/lauf.py --minutes 5
 | [docs/MODELLE.md](docs/MODELLE.md) | welches Modell wofür, und wie wir Tokens sparen |
 | [docs/HERMES.md](docs/HERMES.md) | Betrieb auf dem Linux-Rechner |
 | [body/](body/README.md) | der Mod und das Testlabor |
+| [brain/](brain/README.md) | das Gehirn: verstehen, Auftragsbuch, Prüfen, Oberfläche |
 
 Der erste Anlauf (eigener Server-Mod, eigener Client, Web-Konsole) liegt im Tag `altes-projekt`.
 

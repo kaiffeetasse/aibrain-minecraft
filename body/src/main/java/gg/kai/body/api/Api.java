@@ -1,0 +1,252 @@
+package gg.kai.body.api;
+
+import adris.altoclef.AltoClef;
+import adris.altoclef.TaskCatalogue;
+import adris.altoclef.butler.Butler;
+import adris.altoclef.eventbus.EventBus;
+import adris.altoclef.eventbus.events.ChatMessageEvent;
+import adris.altoclef.ui.MessagePriority;
+import adris.altoclef.util.helpers.StorageHelper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * Schnittstelle fuers Gehirn, nur auf 127.0.0.1. Eingeschaltet mit BODY_API_PORT und BODY_API_TOKEN.
+ * GET /zustand, /gegenstaende, /ereignisse?seit=N. POST /auftrag {id, befehl}, /stopp, /chat {text, an}.
+ * Alles, was das Spiel beruehrt, laeuft im Spiel-Thread.
+ */
+public final class Api {
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final int MAX_BODY = 10_000;
+    private static boolean on;
+
+    private final AltoClef mod;
+    private final byte[] token;
+    private final String run = Long.toString(System.currentTimeMillis(), 36);
+    private final Order order = new Order();
+    private final Events events = new Events(200);
+
+    private record Answer(int code, Object body) {
+    }
+
+    private Api(AltoClef mod, String token) {
+        this.mod = mod;
+        this.token = token.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Solange das Gehirn zuhoert, schweigt der Butler. Sonst antworten zwei auf dieselbe Nachricht. */
+    public static boolean isOn() {
+        return on;
+    }
+
+    public static void start(AltoClef mod) {
+        String port = System.getenv("BODY_API_PORT");
+        String token = System.getenv("BODY_API_TOKEN");
+        if (port == null || port.isBlank()) return;
+        if (token == null || token.length() < 16) {
+            System.out.println("[api] aus: BODY_API_TOKEN fehlt oder ist kuerzer als 16 Zeichen");
+            return;
+        }
+        Api api = new Api(mod, token);
+        EventBus.subscribe(ChatMessageEvent.class, api::heard);
+        // Der Server-Thread erbt "daemon" von dem, der ihn startet. Sonst haelt er Minecraft beim Beenden offen.
+        Thread starter = new Thread(() -> api.listen(Integer.parseInt(port.trim())), "body-api");
+        starter.setDaemon(true);
+        starter.start();
+        on = true;
+    }
+
+    private void listen(int port) {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
+            server.setExecutor(Executors.newFixedThreadPool(4, work -> {
+                Thread thread = new Thread(work, "body-api-worker");
+                thread.setDaemon(true);
+                return thread;
+            }));
+            server.createContext("/", this::handle);
+            server.start();
+            System.out.println("[api] bereit auf Port " + port);
+        } catch (IOException e) {
+            System.out.println("[api] startet nicht: " + e);
+        }
+    }
+
+    private void heard(ChatMessageEvent event) {
+        String self = MinecraftClient.getInstance().getSession().getUsername();
+        if (event.senderName() == null || event.senderName().equals(self)) return;
+        events.add(event.senderName(), event.messageContent(), Butler.isWhisper(event.messageType()));
+    }
+
+    private void handle(HttpExchange http) throws IOException {
+        Answer answer;
+        try {
+            answer = route(http);
+        } catch (IllegalArgumentException | IOException e) {
+            answer = error(400, "Anfrage nicht lesbar");
+        } catch (TimeoutException e) {
+            answer = error(503, "Das Spiel antwortet nicht");
+        } catch (Exception e) {
+            e.printStackTrace();
+            answer = error(500, String.valueOf(e));
+        }
+        byte[] body = JSON.writeValueAsBytes(answer.body());
+        http.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+        http.sendResponseHeaders(answer.code(), body.length);
+        try (var out = http.getResponseBody()) {
+            out.write(body);
+        }
+    }
+
+    private Answer route(HttpExchange http) throws Exception {
+        String given = http.getRequestHeaders().getFirst("X-Blockmate-Token");
+        if (given == null || !MessageDigest.isEqual(given.getBytes(StandardCharsets.UTF_8), token)) {
+            return error(401, "Token fehlt oder ist falsch");
+        }
+        String request = http.getRequestMethod() + " " + http.getRequestURI().getPath();
+        return switch (request) {
+            case "GET /zustand" -> ok(inGameThread(this::state));
+            case "GET /gegenstaende" -> ok(inGameThread(Api::catalogue));
+            case "GET /ereignisse" -> news(http.getRequestURI().getQuery());
+            case "POST /auftrag" -> command(read(http));
+            case "POST /stopp" -> stop();
+            case "POST /chat" -> say(read(http));
+            default -> error(404, "Gibt es nicht: " + request);
+        };
+    }
+
+    private Answer news(String query) {
+        long since = query != null && query.matches("seit=\\d{1,18}") ? Long.parseLong(query.substring(5)) : 0;
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("start", run); // nach einem Neustart des Spiels beginnt die Zaehlung wieder bei 0
+        body.put("naechstes", events.next());
+        body.put("ereignisse", events.since(since));
+        return ok(body);
+    }
+
+    private Answer command(JsonNode body) throws Exception {
+        String id = body.path("id").asText();
+        String command = body.path("befehl").asText();
+        if (!id.matches("[\\w-]{1,40}") || !Commands.allowed(command)) return error(400, "Befehl nicht erlaubt");
+        return inGameThread(() -> {
+            if (!AltoClef.inGame()) return error(409, "Nicht im Spiel");
+            mod.stopTasks(); // sonst haengt der alte Befehl am neuen
+            order.start(id, command);
+            AltoClef.getCommandExecutor().execute(mod.getModSettings().getCommandPrefix() + command,
+                    () -> order.finish(id), problem -> order.fail(id, problem.getMessage()));
+            return ok(order.view());
+        });
+    }
+
+    private Answer stop() throws Exception {
+        return inGameThread(() -> {
+            order.stop();
+            mod.stopTasks();
+            return ok(order.view());
+        });
+    }
+
+    private Answer say(JsonNode body) throws Exception {
+        String text = body.path("text").asText();
+        String to = body.path("an").asText("");
+        if (!Commands.chatOk(text) || !(to.isEmpty() || Commands.nameOk(to))) return error(400, "Text nicht erlaubt");
+        return inGameThread(() -> {
+            if (!AltoClef.inGame()) return error(409, "Nicht im Spiel");
+            if (to.isEmpty()) mod.getMessageSender().enqueueChat(text, MessagePriority.TIMELY);
+            else mod.getMessageSender().enqueueWhisper(to, text, MessagePriority.TIMELY);
+            return ok(Map.of("ok", true));
+        });
+    }
+
+    private Map<String, Object> state() {
+        Map<String, Object> state = new LinkedHashMap<>();
+        state.put("imSpiel", AltoClef.inGame());
+        state.put("name", MinecraftClient.getInstance().getSession().getUsername());
+        state.put("auftrag", order.view());
+        if (!AltoClef.inGame()) return state;
+        ClientPlayerEntity player = mod.getPlayer();
+        state.put("pos", position(player.getPos()));
+        state.put("dimension", mod.getWorld().getRegistryKey().getValue().getPath());
+        state.put("leben", Math.round(player.getHealth() * 10) / 10.0);
+        state.put("hunger", player.getHungerManager().getFoodLevel());
+        state.put("essen", StorageHelper.calculateInventoryFoodScore());
+        Map<String, Integer> inventory = new TreeMap<>();
+        for (int i = 0; i < player.getInventory().size(); i++) count(inventory, player.getInventory().getStack(i));
+        count(inventory, player.currentScreenHandler.getCursorStack()); // gerade mit der Maus gehalten
+        state.put("inventar", inventory);
+        Map<String, Object> nearby = new TreeMap<>();
+        mod.getWorld().getPlayers().stream().filter(other -> other != player)
+                .forEach(other -> nearby.put(other.getGameProfile().getName(), position(other.getPos())));
+        state.put("spieler", nearby);
+        List<String> tasks = new ArrayList<>();
+        var chain = mod.getTaskRunner().getCurrentTaskChain();
+        if (chain != null) chain.getTasks().forEach(task -> tasks.add(task.toString()));
+        state.put("kette", tasks);
+        return state;
+    }
+
+    private static void count(Map<String, Integer> inventory, ItemStack stack) {
+        if (!stack.isEmpty()) {
+            inventory.merge(Registries.ITEM.getId(stack.getItem()).getPath(), stack.getCount(), Integer::sum);
+        }
+    }
+
+    private static List<Double> position(Vec3d pos) {
+        return List.of(Math.round(pos.x * 10) / 10.0, Math.round(pos.y * 10) / 10.0, Math.round(pos.z * 10) / 10.0);
+    }
+
+    /** Was der Koerper besorgen kann und welche Gegenstaende dabei zaehlen: "log" sind alle Holzarten. */
+    private static Map<String, List<String>> catalogue() {
+        Map<String, List<String>> names = new TreeMap<>();
+        for (String name : TaskCatalogue.resourceNames()) {
+            names.put(name, Arrays.stream(TaskCatalogue.getItemMatches(name))
+                    .map(item -> Registries.ITEM.getId(item).getPath()).toList());
+        }
+        return names;
+    }
+
+    private static <T> T inGameThread(Supplier<T> work) throws Exception {
+        try {
+            return MinecraftClient.getInstance().submit(work).get(5, TimeUnit.SECONDS);
+        } catch (ExecutionException e) {
+            throw e.getCause() instanceof Exception cause ? cause : e;
+        }
+    }
+
+    private static JsonNode read(HttpExchange http) throws IOException {
+        byte[] body = http.getRequestBody().readNBytes(MAX_BODY + 1);
+        if (body.length > MAX_BODY) throw new IOException("zu lang");
+        return JSON.readTree(body);
+    }
+
+    private static Answer ok(Object body) {
+        return new Answer(200, body);
+    }
+
+    private static Answer error(int code, String problem) {
+        return new Answer(code, Map.of("fehler", problem));
+    }
+}

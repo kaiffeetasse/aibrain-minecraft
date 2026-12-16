@@ -1,0 +1,40 @@
+package gg.kai.body.api;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class CommandsTest {
+    @Test
+    void knowsTheCommandsOfTheBrain() {
+        assertTrue(Commands.allowed("get log 64"));
+        assertTrue(Commands.allowed("give Kai_1 oak_log 3"));
+        assertTrue(Commands.allowed("goto 1 -60 3"));
+        assertTrue(Commands.allowed("follow Kai"));
+        assertTrue(Commands.allowed("food 20"));
+    }
+
+    @Test
+    void refusesEverythingElse() {
+        assertFalse(Commands.allowed("gamer"));
+        assertFalse(Commands.allowed("get log 1; gamer")); // mehrere Befehle in einem
+        assertFalse(Commands.allowed("get log\ngamer"));
+        assertFalse(Commands.allowed("@get log"));
+        assertFalse(Commands.allowed(""));
+        assertFalse(Commands.allowed(null));
+    }
+
+    @Test
+    void chatCannotBecomeACommand() {
+        assertTrue(Commands.chatOk("Fertig: 3 Holz."));
+        assertFalse(Commands.chatOk("@get log 3")); // AltoClef faengt eigene Chatzeilen mit @ ab
+        assertFalse(Commands.chatOk("/op Kai"));
+        assertFalse(Commands.chatOk("a\nb"));
+        assertFalse(Commands.chatOk("x".repeat(201)));
+        assertFalse(Commands.chatOk(" "));
+        assertTrue(Commands.nameOk("Kai_1"));
+        assertFalse(Commands.nameOk("Kai x"));
+        assertFalse(Commands.nameOk("@a"));
+    }
+}

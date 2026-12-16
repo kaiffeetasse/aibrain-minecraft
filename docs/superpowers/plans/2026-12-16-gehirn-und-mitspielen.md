@@ -55,14 +55,14 @@ Browser ───────┘   Auftragsbuch, Verstehen, Prüfung   └─ Mi
 
 ## Reihenfolge
 
-1. [ ] `Order` und `Events` mit Test, dann `Api`, Butler schweigt bei eingeschalteter Schnittstelle
-2. [ ] `verstehen.py` mit 20 Beispielsätzen (`B15.1`, `B15.2`)
-3. [ ] Auftragsbuch und Arbeiter (`B16.1`, `B17.1`, `B17.3`)
-4. [ ] Oberfläche
-5. [ ] Labor: Chat rein, Holz raus, Stopp beim Graben (`B16.2`), Unmögliches mit Grund melden (`B17.2`)
-6. [ ] Planer mit Modell
-7. [ ] `scripts/mitspielen.py`, Anmeldung mit Konto aus dem Tag `altes-projekt`
-8. [ ] `mc.kai.gg`: ansehen, Backup, 1.21.1, neue Welt
+1. [x] `Order` und `Events` mit Test, dann `Api`, Butler schweigt bei eingeschalteter Schnittstelle
+2. [x] `verstehen.py` mit 20 Beispielsätzen (`B15.1`, `B15.2`)
+3. [x] Auftragsbuch und Arbeiter (`B16.1`, `B17.1`, `B17.3`)
+4. [x] Oberfläche
+5. [x] Labor: Chat rein, Holz raus, Stopp beim Graben (`B16.2`), Unmögliches mit Grund melden (`B17.2`)
+6. [x] Planer mit Modell (mit echten Modellen noch nicht erprobt)
+7. [x] `scripts/mitspielen.py`, Anmeldung mit Konto aus dem Tag `altes-projekt`
+8. [x] `mc.kai.gg`: ansehen, Backup, 1.21.1, neue Welt
 
 ## Worauf beim Prüfen zu achten ist
 

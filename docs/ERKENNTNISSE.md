@@ -23,6 +23,7 @@ Der alte Stand ist als Tag gesichert, siehe [unten](#wo-der-alte-code-liegt).
 | **Kann der Test überhaupt bestehen?** | Kampftests liefen auf `peaceful`. Dort erscheint kein Monster |
 | **Auf `peaceful` tut nichts weh** | Ein Bot sprengte sich neben einem Kristall und hatte danach volle 20 Leben. Auf `easy` waren es 15 |
 | **Testwelt immer frisch** | Die alte Testwelt war leer gefällt und ausgehöhlt. Auch die gemerkte Karte des Bots muss weg |
+| **Auch die Übergabe beim Empfänger messen** | „5 Erde gebracht“, aber der Spieler hatte 0: zu weit weg und in die falsche Richtung geworfen |
 | **Aufbaufehler getrennt zählen** | „Server war weg“ ist kein Fehlschlag des Bots |
 | **Zeiten und Belege nie formulieren lassen** | Ein Agent hat Uhrzeiten und einen Commit erfunden. Beides kommt aus Befehlsausgaben |
 
@@ -39,6 +40,9 @@ Rechts steht, welcher Test aus dem [Skilltree](skilltree/ueberleben.md) die Rege
 | Obsidian entsteht nur aus Lava**quellen**. Ein Becken mit 25 Lavablöcken hatte genau eine | `E5.1` |
 | Beim Gießen mindestens 3 Blöcke Abstand halten, hinter einer Ecke. Vorher die Sichtlinie prüfen, nicht nur die Entfernung | `E5.2` |
 | Der nächste Treffer einer Suche ist oft der unerreichbare, etwa unter Stein oder Wasser | `E1.1` |
+| Pfeiler in Minen und Wracks sind auch Stämme. Liegen mehr als 3 Blöcke Boden oder Wasser darüber, ist es kein Baum. Im Nether gilt das nicht | `E1.1` |
+| Wer sich umdreht und im selben Moment wirft, wirft in die alte Richtung. Erst schauen, ein paar Ticks warten, dann werfen | `B15.3` |
+| Der Server wirft Spieler raus, die zu schnell chatten: 20 Punkte je Nachricht, 1 Punkt je Tick zurück, Schluss bei 200 | `B16.2` |
 | Bäume immer ganz fällen, Beute sofort einsammeln | `E1.2` |
 | Erde lässt sich nur hacken, wenn darüber Luft ist. Gras und Schnee vorher entfernen | `M4.2` |
 | Werkbank wiederverwenden. Werkzeug wird benutzt, nicht verbraucht, also einmal einplanen | `E1.3` |

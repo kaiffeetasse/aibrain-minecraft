@@ -2,8 +2,7 @@ package adris.altoclef.ui;
 
 import adris.altoclef.Debug;
 import adris.altoclef.multiversion.entity.PlayerVer;
-import adris.altoclef.util.time.BaseTimer;
-import adris.altoclef.util.time.TimerReal;
+import gg.kai.body.decide.ChatPace;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 
@@ -16,31 +15,24 @@ import java.util.PriorityQueue;
  */
 public class MessageSender {
 
-    // How many messages can we send quickly before giving a little pause?
-    private static final int FAST_LIMIT = 6;
-    private static final int SLOW_LIMIT = 3;
-
     private final PriorityQueue<BaseMessage> whisperQueue = new PriorityQueue<>(
             Comparator.comparingInt((BaseMessage msg) -> msg.priority.getImportance())
                     .thenComparingInt(msg -> msg.index)
     );
     //private final Queue<Whisper> _whisperQueue = new ArrayDeque<>();
 
-    private final BaseTimer fastSendTimer = new TimerReal(0.3f);
-    private final BaseTimer bigSendTimer = new TimerReal(3.5);
-    private final BaseTimer bigBigSendTimer = new TimerReal(10);
+    private final ChatPace pace = new ChatPace();
 
     private int messageCounter = 0;
 
-    private int fastCount;
-    private int slowCount;
-
     public void tick() {
+        pace.tick();
         if (canSendMessage()) {
             if (!whisperQueue.isEmpty()) {
                 BaseMessage msg = whisperQueue.poll();
                 assert msg != null;
-                sendChatUpdateTimers(msg);
+                sendChatInstant(msg.getChatInput(), msg instanceof Whisper);
+                pace.sent();
             }
         }
     }
@@ -54,22 +46,7 @@ public class MessageSender {
     }
 
     private boolean canSendMessage() {
-        return bigBigSendTimer.elapsed() && bigSendTimer.elapsed() && fastSendTimer.elapsed();
-    }
-
-    private void sendChatUpdateTimers(BaseMessage message) {
-        sendChatInstant(message.getChatInput(), message instanceof Whisper);
-        fastSendTimer.reset();
-        fastCount++;
-        if (fastCount >= FAST_LIMIT) {
-            bigSendTimer.reset();
-            fastCount = 0;
-            slowCount++;
-            if (slowCount >= SLOW_LIMIT) {
-                bigBigSendTimer.reset();
-                slowCount = 0;
-            }
-        }
+        return pace.maySend();
     }
 
     private void sendChatInstant(String message, boolean command) {

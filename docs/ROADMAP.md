@@ -15,7 +15,7 @@ Allein durchspielen zu können ist eine Fähigkeit, nicht der Zweck.
 | Planung | Das LLM plant je Etappe neu. Innerhalb einer Etappe läuft alles ohne LLM |
 | Fortschritt | Eine Fähigkeit zählt über Test **und** echten Lauf in frischer Welt |
 | 100 % Vanilla | Drachen-Run in einem Durchgang ohne X-Ray, dazu 16 Meisterstücke |
-| Welt | `mc.kai.gg` darf auf 1.21.1 umgestellt und neu erzeugt werden |
+| Welt | `mc.kai.gg` läuft auf 1.21.1, Welt vom 16.12.2026. Der alte Stand liegt als Backup auf dem Server |
 
 Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 
@@ -26,15 +26,23 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
   16 von 16, ohne den Fix 0 von 6
 - [x] **Aufräumen.** Altes System entfernt, [Erkenntnisse](ERKENNTNISSE.md) übernommen, echter Lauf mit einem Befehl
 - [ ] **Hermes umstellen** mit dem [Auftrag](HERMES.md)
-- [ ] **4. Gehirn:** HTTP-Schnittstelle zum Körper, ein Auftragsbuch für Web und Chat, neue schlanke Web-Oberfläche
-  ([Plan](superpowers/plans/2026-12-16-gehirn-und-mitspielen.md), seit 16.12. vorgezogen)
-- [ ] **5. `mc.kai.gg` auf 1.21.1**, neue Welt, vorher Backup. Danach spielt der Bot dort wieder mit
+- [x] **4. Gehirn:** HTTP-Schnittstelle zum Körper, ein Auftragsbuch für Web und Chat, neue schlanke Web-Oberfläche
+  ([Plan](superpowers/plans/2026-12-16-gehirn-und-mitspielen.md)). Einladen: [README](../README.md#mitspielen)
+- [x] **5. `mc.kai.gg` auf 1.21.1**, neue Welt, alte Welt gesichert. Der Bot war am 16.12. drauf und hat Holz geholt
 - [ ] **3. Drachenkampf und Überleben:** M1 Bogen, E9 Kristalle, U8 Essen, dann U2 bis U13. Läuft nach und nach nebenher
 - [ ] **6. Läufe bis zum Drachen**, daneben erste Blockmate-Aufgaben
 - [ ] **7. Zweiter Bot**
 
 ## Offen
 
+- **Gebautes ist nicht geschützt** (B19, B20): Der Bot gräbt sich durch fremde Wände und nimmt Stämme aus Häusern.
+  Vor dem ersten Einsatz auf einem bewohnten Server nötig.
+- **Freie Sätze** gehen an kostenlose Modelle (`brain/planer.py`). Mit echten Modellen ist das noch nicht erprobt.
+  Scheitert eine Etappe, wird der Auftrag mit Grund beendet und nicht neu geplant.
+- **„bringen“ ist nur halb bewiesen:** Das Gehirn sieht, dass die Sachen weg sind, nicht dass sie ankamen. Im Labor
+  zählt der Server nach (B15.3, 8 von 8).
+- **Suche ohne Ende:** In einer Wüste lief der Bot über 8 Minuten herum und fand nur 3 Stämme. Nach 15 Minuten ohne
+  Zuwachs gibt er auf. Er könnte vorher Bescheid sagen.
 - **Stillstand nach Tod im End** (Lauf 2 und 6): Mit 10 Leben oder weniger wich der Bot dauernd Pfeilen aus oder floh,
   auch wenn nichts da war. Behoben (U2.3). Für Lauf 2 ist das die wahrscheinliche Ursache, belegt ist sie für Lauf 6.
 - **Drachenkampf** (Lauf 6): Der Bot wartet auf einem selbst gebauten Turm bis Höhe 105 auf den Drachen und stürzt ab,

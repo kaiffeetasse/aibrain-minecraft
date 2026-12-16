@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 BODY = Path(__file__).resolve().parent.parent
-PORT, RCON_PORT = 25571, 25572
+PORT, RCON_PORT, API_PORT = 25571, 25572, 25573
 PROPERTIES = """server-ip=127.0.0.1
 server-port={port}
 enable-rcon=true
@@ -96,7 +96,7 @@ class Lab:
         commands = json.loads((BODY / "build/lab.json").read_text())
         self.server, self.client = Path(commands["server"]["dir"]), Path(commands["client"]["dir"])
         self.server_log, self.client_log = self.server / "lab.log", self.client / "lab.log"
-        for port in (PORT, RCON_PORT):
+        for port in (PORT, RCON_PORT, API_PORT):
             with socket.socket() as probe:
                 if probe.connect_ex(("127.0.0.1", port)) == 0:
                     raise LabError(f"Port {port} ist belegt, läuft noch ein Labor?")
@@ -105,7 +105,7 @@ class Lab:
         shutil.rmtree(self.client / "baritone" / f"127.0.0.1:{PORT}", ignore_errors=True)
         self.server.mkdir(parents=True, exist_ok=True)
         (self.client / "altoclef").mkdir(parents=True, exist_ok=True)
-        password = secrets.token_hex(12)
+        password, self.api_token = secrets.token_hex(12), secrets.token_hex(16)
         (self.server / "eula.txt").write_text("eula=true\n")
         (self.server / "server.properties").write_text(PROPERTIES.format(
             port=PORT, rcon=RCON_PORT, password=password, world="flat" if self.flat else "normal",
@@ -119,7 +119,8 @@ class Lab:
             if self.flat:
                 self.rc("gamerule doMobSpawning false", "gamerule doDaylightCycle false",
                         "gamerule keepInventory true", "setworldspawn 0 -60 0")
-            self._start({**commands["client"], "command": headless(commands["client"]["command"])}, self.client_log)
+            self._start({**commands["client"], "command": headless(commands["client"]["command"])}, self.client_log,
+                        {"BODY_API_PORT": str(API_PORT), "BODY_API_TOKEN": self.api_token})
             self.wait(lambda: "[lab] Befehl @idle" in self.client_log.read_text(errors="replace"), 300,
                       "Client kommt nicht ins Spiel")
         except BaseException:
@@ -137,10 +138,11 @@ class Lab:
                     except (ProcessLookupError, subprocess.TimeoutExpired):
                         pass
 
-    def _start(self, run: dict, log: Path) -> None:
+    def _start(self, run: dict, log: Path, env: dict[str, str] | None = None) -> None:
         with log.open("w") as out:
             self.started.append(subprocess.Popen(run["command"], cwd=run["dir"], stdout=out, stderr=subprocess.STDOUT,
-                                                 stdin=subprocess.DEVNULL, start_new_session=True))
+                                                 stdin=subprocess.DEVNULL, start_new_session=True,
+                                                 env={**os.environ, **(env or {})}))
 
     def wait(self, ready, seconds: float, problem: str) -> None:
         end = time.time() + seconds

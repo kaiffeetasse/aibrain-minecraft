@@ -22,6 +22,9 @@ import java.util.Optional;
 
 public class GiveItemToPlayerTask extends Task {
 
+    private static final double THROW_RANGE = 3;
+    private static final int LOOK_TICKS = 3;
+
     private final String playerName;
     private final ItemTarget[] targets;
 
@@ -29,6 +32,7 @@ public class GiveItemToPlayerTask extends Task {
     private final List<ItemTarget> throwTarget = new ArrayList<>();
     private Vec3d targetPos;
     private boolean droppingItems;
+    private int lookingTicks;
     private boolean atGoal;
     private GotoTarget cords = null;
 
@@ -49,9 +53,9 @@ public class GiveItemToPlayerTask extends Task {
 
     @Override
     protected void onStart() {
-        droppingItems = false;
+        // Also runs after every interruption (eating, fighting): what was already thrown stays thrown.
+        lookingTicks = 0;
         atGoal = false;
-        throwTarget.clear();
     }
 
     @Override
@@ -73,7 +77,7 @@ public class GiveItemToPlayerTask extends Task {
         }
 
 
-        if (!StorageHelper.itemTargetsMet(mod, targets)) {
+        if (!droppingItems && !StorageHelper.itemTargetsMet(mod, targets)) {
             setDebugState("Collecting resources...");
             return resourceTask;
         }
@@ -91,44 +95,48 @@ public class GiveItemToPlayerTask extends Task {
             targetPos = lastPos.get().add(0, 2f, 0);
         }
 
-        if (droppingItems) {
-            // For each target, pick up its stack and then throw it
-            for (ItemTarget target : throwTarget) {
-                if (target.getTargetCount() <= 0) continue;
-
-                // Find a slot with item
-                Optional<Slot> maybeSlot = mod.getItemStorage()
-                        .getSlotsWithItemPlayerInventory(false, target.getMatches())
-                        .stream()
-                        .findFirst();
-
-                if (maybeSlot.isEmpty()) continue;
-                Slot slot = maybeSlot.get();
-
-                // LOOK & DEBUG once per action
-                setDebugState("Throwing items");
-                LookHelper.lookAt(mod, targetPos);
-
-                //Throws entire stack of items
-                mod.getSlotHandler().clickSlot(slot, 1, SlotActionType.THROW);
-            }
-            mod.log("Finished giving items.");
-            stop();
-            return null;
-        }
-
-        if (targetPos.isInRange(mod.getPlayer().getPos(), 4)) {
+        if (targetPos.isInRange(mod.getPlayer().getPos(), THROW_RANGE)) {
             if (!mod.getEntityTracker().isPlayerLoaded(playerName)) {
                 mod.logWarning("Failed to get to player \"" + playerName + "\". We moved to where we last saw them but now have no idea where they are.");
                 stop();
                 return null;
             }
-            droppingItems = true;
-            throwTarget.addAll(Arrays.asList(targets));
+            if (!droppingItems) {
+                droppingItems = true;
+                throwTarget.addAll(Arrays.asList(targets));
+            }
+            setDebugState("Throwing items");
+            LookHelper.lookAt(mod, targetPos);
+            // The server only learns where we look at the end of the tick. Throwing right away goes anywhere.
+            if (++lookingTicks > LOOK_TICKS) throwNext(mod);
+            return null;
         }
+        lookingTicks = 0;
 
         setDebugState("Going to player...");
         return new FollowPlayerTask(playerName);
+    }
+
+    /** One click per call, the slot handler does not allow more. Throws exactly the requested amount. */
+    private void throwNext(AltoClef mod) {
+        if (!mod.getSlotHandler().canDoSlotAction()) return;
+        while (!throwTarget.isEmpty()) {
+            ItemTarget target = throwTarget.getFirst();
+            Optional<Slot> slot = mod.getItemStorage().getSlotsWithItemPlayerInventory(false, target.getMatches())
+                    .stream().findFirst();
+            int wanted = target.getTargetCount();
+            if (wanted <= 0 || slot.isEmpty()) {
+                throwTarget.removeFirst();
+                continue;
+            }
+            int there = StorageHelper.getItemStackInSlot(slot.get()).getCount();
+            boolean wholeStack = there <= wanted;
+            mod.getSlotHandler().clickSlot(slot.get(), wholeStack ? 1 : 0, SlotActionType.THROW);
+            throwTarget.set(0, new ItemTarget(target, wanted - (wholeStack ? there : 1)));
+            return;
+        }
+        mod.log("Finished giving items.");
+        stop();
     }
 
     @Override
