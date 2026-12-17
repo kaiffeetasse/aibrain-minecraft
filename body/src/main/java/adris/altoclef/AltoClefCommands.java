@@ -38,6 +38,7 @@ public class AltoClefCommands {
                 new MarvionCommand(),
                 new DummyTaskCommand(),
                 new FollowCommand(),
+                new BuildCommand(),
                 new ScanCommand(),
                 new GiveCommand()
         );

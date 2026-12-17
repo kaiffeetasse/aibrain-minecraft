@@ -109,11 +109,13 @@ Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: Haus aus einer Bauplandatei, jeder Block stimmt
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B11.1` T1 Materialliste und Reihenfolge aus dem Bauplan
-- ⬜ `B11.2` T2 5x5-Hütte mit Dach und Tür, Gerüst wieder weg
-- ⬜ `B11.3` T1 Hausprüfung: Boden, Wände, Dach, Tür, Licht, nichts schwebt
+- ✅ `B11.1` T1 Materialliste und Reihenfolge aus dem Bauplan (1 von 1, 2026-12-17)
+- ✅ `B11.2` T2 5x5-Hütte mit Dach und Tür, Gerüst wieder weg (8 von 8, 2026-12-17)
+- ✅ `B11.3` T1 Hausprüfung: Boden, Wände, Dach, Tür, Licht, nichts schwebt (1 von 1, 2026-12-17)
+- ✅ `B11.4` T2 Fachwerkhaus 9x11 mit Satteldach, jeder Block stimmt, Gerüst wieder weg (8 von 8, 2026-12-17)
+- ✅ `B11.5` T1 Bauplan erfüllt die messbaren Bauregeln aus SPIELWISSEN (1 von 1, 2026-12-17)
 
 ### B12 Nach Beschreibung bauen
 

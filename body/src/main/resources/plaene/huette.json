@@ -1,0 +1,60 @@
+{
+ "titel": "Hütte",
+ "vorne": "south",
+ "zeichen": {
+  "#": "cobblestone",
+  "D": "{holz}_door[facing=north,half=lower,hinge=left,open=false]",
+  "G": "glass_pane",
+  "I": "{holz}_log[axis=y]",
+  "P": "{holz}_planks",
+  "d": "{holz}_door[facing=north,half=upper,hinge=left,open=false]",
+  "t": "wall_torch[facing=south]"
+ },
+ "schichten": [
+  [
+   "       ",
+   " ##### ",
+   " ##### ",
+   " ##### ",
+   " ##### ",
+   " ##### ",
+   "       "
+  ],
+  [
+   "       ",
+   " IPPPI ",
+   " P...P ",
+   " P...P ",
+   " P...P ",
+   " IPDPI ",
+   "       "
+  ],
+  [
+   "       ",
+   " IPPPI ",
+   " P.t.P ",
+   " G...G ",
+   " P...P ",
+   " IPdPI ",
+   "       "
+  ],
+  [
+   "       ",
+   " IPPPI ",
+   " P...P ",
+   " P...P ",
+   " P...P ",
+   " IPPPI ",
+   "       "
+  ],
+  [
+   "PPPPPPP",
+   "PPPPPPP",
+   "PPPPPPP",
+   "PPPPPPP",
+   "PPPPPPP",
+   "PPPPPPP",
+   "PPPPPPP"
+  ]
+ ]
+}

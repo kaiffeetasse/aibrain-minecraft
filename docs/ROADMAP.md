@@ -83,10 +83,11 @@ Betten kommen.
 - **Minecraft-Konto des Bots abgelaufen:** Server mit Anmeldung gehen erst wieder nach `python3 scripts/ms_login.py`.
   Das kann nur ein Mensch.
 - **Nachtlauf fällt aus, wenn der Bot um 01:30 spielt.** Er könnte dafür von allein kurz Pause machen.
-- **Haus bauen** (B11, B12): am 16.12. im Chat gewünscht („baue ein haus für 2 personen“), er lehnt es ehrlich ab.
+- **Haus aus dem Chat** (B12): am 16.12. gewünscht („baue ein haus für 2 personen“). Nach Vorlage baut der Körper
+  jetzt (B11, Befehl `build huette|haus`, Holz aus der Umgebung), das Gehirn schickt ihn aber noch nicht hin.
 - **Nicht neu geplant:** Scheitert eine Etappe, wird der Auftrag mit Grund beendet. Das Modell bekommt keine zweite
   Chance mit dem neuen Stand.
-- **Wilde Aufträge, die noch am Körper scheitern:** bauen (B11, B12), Tiere zähmen (B7), kämpfen ohne Beute (B3). Dazu
+- **Wilde Aufträge, die noch am Körper scheitern:** nach Beschreibung bauen (B12), Tiere zähmen (B7), kämpfen ohne Beute (B3). Dazu
   Rüstung anziehen und schlafen: AltoClef kann beides, die Schnittstelle lässt es noch nicht durch und meldet nicht,
   was er trägt.
 - **Vom Ende zurück in die Oberwelt** geht nicht, der Körper hat dafür keinen Weg. Er meldet es nach 9 Minuten.

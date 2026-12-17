@@ -148,5 +148,35 @@
     "of": 1,
     "date": "2026-12-17",
     "note": "body, ProtectTest"
+  },
+  "B11.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-17",
+    "note": "body/lab, Lagen: Hütte"
+  },
+  "B11.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-17",
+    "note": "body, BlueprintTest, AttachTest"
+  },
+  "B11.3": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-17",
+    "note": "body, HouseCheckTest"
+  },
+  "B11.5": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-17",
+    "note": "body, BeautyTest"
+  },
+  "B11.4": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-17",
+    "note": "body/lab, Lagen: Fachwerkhaus"
   }
 }

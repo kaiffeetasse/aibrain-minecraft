@@ -23,6 +23,8 @@ import net.minecraft.util.math.BlockPos;
 public final class BuildGuard {
     private static final Set<BlockPos> OWN = ConcurrentHashMap.newKeySet();
     private static final Path FILE = Path.of("altoclef", "blockmate_built.txt");
+    /** B11: was gerade gebaut wird und schon richtig steht, bleibt stehen, auch wenn er es selbst gesetzt hat. */
+    private static volatile java.util.function.Predicate<BlockPos> building = pos -> false;
 
     static {
         load();
@@ -34,6 +36,20 @@ public final class BuildGuard {
 
     public static void placed(BlockPos pos) {
         if (OWN.add(pos.toImmutable())) save();
+    }
+
+    public static void building(java.util.function.Predicate<BlockPos> keep) {
+        building = keep != null ? keep : pos -> false;
+    }
+
+    /** B11: was er selbst gesetzt hat, in diesem Quader. Das Geruest beim Bauen. */
+    public static List<BlockPos> ownWithin(BlockPos from, BlockPos to) {
+        List<BlockPos> inside = new ArrayList<>();
+        for (BlockPos pos : OWN) {
+            if (pos.getX() >= from.getX() && pos.getY() >= from.getY() && pos.getZ() >= from.getZ()
+                    && pos.getX() <= to.getX() && pos.getY() <= to.getY() && pos.getZ() <= to.getZ()) inside.add(pos);
+        }
+        return inside;
     }
 
     public static void broken(BlockPos pos) {
@@ -49,6 +65,7 @@ public final class BuildGuard {
 
     /** @return true, wenn der Bot diesen Block abbrechen darf. */
     public static boolean mayBreak(AltoClef mod, BlockPos pos) {
+        if (building.test(pos)) return false;
         if (OWN.contains(pos)) return Protect.mayBreak(false, false, false, true);
         ClientWorld world = mod.getWorld();
         if (world == null) return true;

@@ -16,6 +16,13 @@ class CommandsTest {
     }
 
     @Test
+    void buildsFromAPlan() {
+        assertTrue(Commands.allowed("build huette 4 -60 -3"));
+        assertTrue(Commands.allowed("build haus 4 -60 -3 spruce"));
+        assertFalse(Commands.allowed("build haus 4 -60 -3; gamer"));
+    }
+
+    @Test
     void refusesEverythingElse() {
         assertFalse(Commands.allowed("gamer"));
         assertFalse(Commands.allowed("get log 1; gamer")); // mehrere Befehle in einem

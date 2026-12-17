@@ -50,6 +50,11 @@ Rechts steht, welcher Test aus dem [Skilltree](skilltree/ueberleben.md) die Rege
 | Erde lässt sich nur hacken, wenn darüber Luft ist. Gras und Schnee vorher entfernen | `M4.2` |
 | Werkbank wiederverwenden. Werkzeug wird benutzt, nicht verbraucht, also einmal einplanen | `E1.3` |
 | Ein Haus ist fertig, wenn Boden, Wände, Dach, Tür und Licht stimmen und nichts in der Luft hängt | `B11.3` |
+| Baritone setzt keine Türen und Wandfackeln („Missing materials“). Der Körper setzt sie selbst: Die Blickrichtung bestimmt, wohin Tür und Treppe zeigen, die angeklickte Fläche die Hälfte und die Achse von Stämmen | `B11.1` |
+| Beim Setzen prüft der Server nur die Reichweite, nicht die Sicht. Steht der Bot selbst im Zielfeld, schlägt es fehl | `B11.2` |
+| Vom eigenen Dach findet Baritone mitten im Bau keinen Weg hinunter, Ursache offen. Der Körper läuft zur nächsten Kante und springt | `B11.4` |
+| Gerüst nie in Felder des Plans und nie in den Innenraum: Baritone setzt es auf dem nächsten Weg wieder hin oder sperrt sich aus. Am Ende baut der Bot es selbst ab, vom Boden aus | `B11.4` |
+| Schutzregeln für Baritone gehören in den Grundzustand des Verhaltens. Nur in den Einstellungen gesetzt, sind sie nach dem ersten `pop()` weg | `B19.2` |
 | Fremde Bauten nie abbauen. Was der Bot selbst gebaut hat, muss er nach einem Neustart noch wissen | `B19.1` |
 | Gefahr geht vor Arbeit, im selben Moment. Das entscheidet Code im Körper, nie ein Modell im Netz | `U3.1` |
 
