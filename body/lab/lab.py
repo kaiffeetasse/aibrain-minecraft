@@ -19,13 +19,15 @@ import armor
 import crystal
 import eat
 import portal
+import protect
 import talk
 import wounded
 from world import BODY, Lab, LabError
 
 CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES,
           "E9.3": crystal.SHOOT, "E9.4": crystal.CLIMB,
-          "B15.3": talk.DELIVER, "B16.2": talk.STOP, "B17.2": talk.IMPOSSIBLE, "B15.4": talk.WILD, "B18.2": talk.HOME}
+          "B15.3": talk.DELIVER, "B16.2": talk.STOP, "B17.2": talk.IMPOSSIBLE, "B15.4": talk.WILD,
+          "B18.2": talk.HOME, "B19.2": protect.SCENES}
 FULL = 8              # so viele Durchgaenge je Lage braucht ein gruener Test
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 

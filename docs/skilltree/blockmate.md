@@ -189,10 +189,10 @@ Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: baut in Schutzgebieten und an fremden Blöcken nichts ab
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B19.1` T1 darf dieser Block weg?
-- ⬜ `B19.2` T2 Weg führt um das Haus herum, nicht hindurch
+- ✅ `B19.1` T1 darf dieser Block weg? (1 von 1, 2026-12-17)
+- ✅ `B19.2` T2 Weg führt um das Haus herum, nicht hindurch (8 von 8, 2026-12-17)
 
 ### B20 Fremde Truhen achten
 

@@ -1,0 +1,98 @@
+package gg.kai.body;
+
+import adris.altoclef.AltoClef;
+import adris.altoclef.eventbus.EventBus;
+import adris.altoclef.eventbus.events.BlockBrokenEvent;
+import gg.kai.body.decide.Protect;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.block.BlockState;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * B19: Fremde Bauten bleiben stehen. Was der Bot selbst gesetzt hat, steht in einer Datei und
+ * ueberlebt einen Neustart.
+ */
+public final class BuildGuard {
+    private static final Set<BlockPos> OWN = ConcurrentHashMap.newKeySet();
+    private static final Path FILE = Path.of("altoclef", "blockmate_built.txt");
+
+    static {
+        load();
+        EventBus.subscribe(BlockBrokenEvent.class, evt -> broken(evt.blockPos));
+    }
+
+    private BuildGuard() {
+    }
+
+    public static void placed(BlockPos pos) {
+        if (OWN.add(pos.toImmutable())) save();
+    }
+
+    public static void broken(BlockPos pos) {
+        if (OWN.remove(pos)) save();
+    }
+
+    /** Bretter, Glas, Tueren, Betten, Truhen. */
+    private static boolean human(BlockState state) {
+        String id = Registries.BLOCK.getId(state.getBlock()).getPath();
+        return id.endsWith("_planks") || id.equals("planks") || id.contains("glass")
+                || id.endsWith("_door") || id.endsWith("_bed") || id.endsWith("_chest");
+    }
+
+    /** @return true, wenn der Bot diesen Block abbrechen darf. */
+    public static boolean mayBreak(AltoClef mod, BlockPos pos) {
+        if (OWN.contains(pos)) return Protect.mayBreak(false, false, false, true);
+        ClientWorld world = mod.getWorld();
+        if (world == null) return true;
+        BlockState state = world.getBlockState(pos);
+        boolean human = human(state);
+        boolean nearby = false;
+        if (!human) {
+            for (int dx = -Protect.NEAR; dx <= Protect.NEAR && !nearby; dx++) {
+                for (int dy = -Protect.NEAR; dy <= Protect.NEAR && !nearby; dy++) {
+                    for (int dz = -Protect.NEAR; dz <= Protect.NEAR && !nearby; dz++) {
+                        if (dx == 0 && dy == 0 && dz == 0) continue;
+                        BlockPos near = pos.add(dx, dy, dz);
+                        if (!OWN.contains(near) && human(world.getBlockState(near))) nearby = true;
+                    }
+                }
+            }
+        }
+        boolean area = mod.getModSettings() != null && mod.getModSettings().isPositionExplicitlyProtected(pos);
+        return Protect.mayBreak(area, human, nearby, false);
+    }
+
+    private static void load() {
+        if (!Files.exists(FILE)) return;
+        try {
+            for (String line : Files.readAllLines(FILE)) {
+                String[] parts = line.trim().split(" ");
+                if (parts.length == 3) {
+                    OWN.add(new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
+                            Integer.parseInt(parts[2])));
+                }
+            }
+        } catch (IOException | NumberFormatException e) {
+            System.out.println("[bau] Liste nicht lesbar: " + e);
+        }
+    }
+
+    private static void save() {
+        List<String> lines = new ArrayList<>();
+        for (BlockPos pos : OWN) lines.add(pos.getX() + " " + pos.getY() + " " + pos.getZ());
+        try {
+            Files.createDirectories(FILE.getParent());
+            Files.write(FILE, lines);
+        } catch (IOException e) {
+            System.out.println("[bau] Liste nicht schreibbar: " + e);
+        }
+    }
+}
