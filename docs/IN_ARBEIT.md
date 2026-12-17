@@ -5,3 +5,4 @@ Fertig oder aufgegeben: Zeile wieder löschen. Eine Zeile, die älter als 2 Tage
 
 | Nummer | Wer | Seit |
 |---|---|---|
+| B19 | Hermes | 2026-12-17 |
