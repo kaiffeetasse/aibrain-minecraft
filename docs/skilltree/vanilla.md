@@ -91,7 +91,7 @@ Punkte: **2.7 von 10**, geschafft in 2 der letzten 5 Läufe (5 gelaufen)
 
 Beweis im echten Spiel: kein Endkristall steht mehr
 
-Punkte: **0.9 von 10**, geschafft in 0 der letzten 5 Läufe (5 gelaufen)
+Punkte: **1.9 von 10**, geschafft in 1 der letzten 5 Läufe (5 gelaufen)
 
 - ⬜ `E9.1` T1 Ausrüstung prüfen: Bogen, 64 Pfeile, Essen, Blöcke, Wassereimer
 - ✅ `E9.2` T1 welcher Kristall zuerst, von wo aus schießen (1 von 1, 2026-12-16)
@@ -102,7 +102,7 @@ Punkte: **0.9 von 10**, geschafft in 0 der letzten 5 Läufe (5 gelaufen)
 
 Beweis im echten Spiel: Fortschritt end/kill_dragon
 
-Punkte: **0.5 von 10**, geschafft in 0 der letzten 5 Läufe (5 gelaufen)
+Punkte: **1.5 von 10**, geschafft in 1 der letzten 5 Läufe (5 gelaufen)
 
 - ⬜ `E10.1` T1 Drachenphase erkennen: fliegen, landen, sitzen
 - ⬜ `E10.2` T1 erst angreifen, wenn kein Kristall mehr heilt
@@ -285,3 +285,4 @@ Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 | lauf-4 | 2026-12-16 | 1.21.1, body 2bfe7b5 | E1, E2, E3, E4, E5, E6, E7 | keine | ja | Stillstand nach 83 min |
 | lauf-5 | 2026-12-16 | 1.21.1, body 2bfe7b5 | E1, E2, E3, E4, E5 | was shot by Pillager | ja | Stillstand nach 53 min |
 | lauf-6 | 2026-12-16 | 1.21.1, body e19d075 | E1, E2, E3, E4, E5, E6, E7, E8 | fell from a high place; was shot by Skeleton | ja | Stillstand nach 107 min |
+| lauf-7 | 2026-12-17 | 1.21.1, body e0a99af | E1, E2, E3, E4, E5, E6, E7, E8, E9, E10 | keine | ja | Drache besiegt nach 71 min |
