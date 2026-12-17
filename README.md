@@ -56,7 +56,8 @@ python3 scripts/mitspielen.py --server 192.168.1.5 --chef DeinName
 Server mit Anmeldung (`online-mode=true`) brauchen ein eigenes Minecraft-Konto für den Bot: einmal
 `python3 scripts/ms_login.py`, danach zusätzlich `--konto ~/.secrets/aibrain-account.json`.
 
-- **Im Spiel:** `/msg Blockmate hol mir 64 Holz`, oder im Chat `Blockmate, komm her`
+- **Im Spiel:** `/msg Blockmate hol mir 64 Holz`, oder im Chat `komm her`. Wer nicht mit `--chef` freigegeben ist,
+  muss ihn im Chat mit Namen ansprechen: `Blockmate, komm her`
 - **Im Browser:** <http://127.0.0.1:8421>, mit Aufträgen, Gespräch, Inventar und Stopp. „Verlassen“ holt ihn vom
   Server, „Beitreten“ schickt ihn auf den nächsten
 

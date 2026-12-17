@@ -229,11 +229,18 @@ class Wer(Fall):
         self.assertNotEqual("abgebrochen", self.letzter["status"])
         self.assertEqual(1, sum(an == "Fremder" for an, _ in self.k.gesagt))
 
-    def test_open_chat_needs_the_name(self):
+    def test_a_chef_needs_no_name_in_open_chat(self):
         self.sagt("hol 5 Holz", fluestern=False)
-        self.assertEqual([], self.buch.liste())
-        self.sagt("Blockmate, hol 5 Holz", fluestern=False)
         self.assertEqual(1, len(self.buch.liste()))
+        self.sagt("Blockmate, stopp", fluestern=False)
+        self.assertEqual("abgebrochen", self.letzter["status"])
+
+    def test_others_need_the_name_in_open_chat(self):
+        self.sagt("hol 5 Holz", von="Fremder", fluestern=False)
+        self.assertEqual([], self.k.gesagt)
+        self.sagt("Blockmate, hol 5 Holz", von="Fremder", fluestern=False)
+        self.assertEqual([], self.buch.liste())
+        self.assertEqual(1, sum(an == "Fremder" for an, _ in self.k.gesagt))
 
     def test_old_chat_is_not_executed_after_a_restart(self):
         self.sagt("hol 5 Holz")

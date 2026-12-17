@@ -91,12 +91,13 @@ class Arbeiter:
         self.seit = post["naechstes"]
         for zeile in post["ereignisse"]:
             text = zeile["text"]
-            if not zeile["fluestern"]:
+            if not zeile["fluestern"]:  # offener Chat: Chefs brauchen den Namen nicht, alle anderen schon
                 name = re.escape(self.zustand["name"])
                 angesprochen = re.match(rf"\s*@?{name}\b[\s,:!]*", text, re.IGNORECASE)
-                if not angesprochen:
+                if angesprochen:
+                    text = text[angesprochen.end():]
+                elif zeile["von"].lower() not in (chef.lower() for chef in self.chefs):
                     continue
-                text = text[angesprochen.end():]
             self._hoere(text, zeile["von"], "chat")
 
     def hoere(self, text: str, weg: str = "web") -> None:
