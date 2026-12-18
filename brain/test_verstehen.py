@@ -60,7 +60,7 @@ class Saetze(unittest.TestCase):
 class Anleitung(unittest.TestCase):
     def test_every_example_in_the_readme_works(self):
         text = (Path(__file__).resolve().parent.parent / "README.md").read_text()
-        zeilen = text.split("| Versteht er heute |")[1].split("\n\n")[0].splitlines()[2:]
+        zeilen = text.split("| Understands today |")[1].split("\n\n")[0].splitlines()[2:]
         saetze = [satz.strip() for zeile in zeilen for satz in zeile.split("|")[1].split("·")]
         self.assertGreater(len(saetze), 5)
         for satz in saetze:

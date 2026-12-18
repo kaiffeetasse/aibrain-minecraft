@@ -1,46 +1,48 @@
-# body: der Körper von Blockmate
+# body: the body of Blockmate
 
-Fabric-Mod für Minecraft 1.21.1 (Client). Er läuft, gräbt, baut, kämpft und isst selbständig.
-Was zu tun ist, entscheidet das Gehirn ([`brain/`](../brain/README.md)), über eine Schnittstelle in `gg.kai.body.api`.
+Fabric mod for Minecraft 1.21.1 (client). It walks, digs, builds, fights and eats on its own.
+What to do is decided by the brain ([`brain/`](../brain/README.md)) through an interface in `gg.kai.body.api`.
 
-**Herkunft:** [MiranCZ/altoclef](https://github.com/MiranCZ/altoclef), Commit
-`1f8e038befeaed44b8a053402c69127866c46a4e` (MIT, siehe [LICENSE](LICENSE)). Der erste Commit in diesem Ordner
-enthält den unveränderten Quellcode, alles danach ist von uns:
+**Origin:** [MiranCZ/altoclef](https://github.com/MiranCZ/altoclef), commit
+`1f8e038befeaed44b8a053402c69127866c46a4e` (MIT, see [LICENSE](LICENSE)). The first commit in this folder
+contains the unchanged source code; everything after that is ours:
 
 ```bash
 git log --oneline -- body
 ```
 
-## Bauen
+## Building
 
-Braucht Java 21.
+Requires Java 21.
 
 ```bash
 cd body && ./gradlew build
 ```
 
-Das Jar liegt danach in `body/build/libs/`. Es enthält [Baritone](https://github.com/cabaletta/baritone) (LGPL-3.0).
+The jar is then in `body/build/libs/`. It contains [Baritone](https://github.com/cabaletta/baritone) (LGPL-3.0).
 
-## Testen
+## Testing
 
-| Stufe | Was | Befehl |
+| Level | What | Command |
 |---|---|---|
-| T1 | Entscheidungen als reine Funktionen (`gg.kai.body.decide`), ohne Minecraft | `./gradlew test` |
-| T2 | echtes Spiel in einer flachen Testwelt, jede Lage 8-mal | `python3 lab/lab.py U1.2` |
-| T3 | echter Lauf in frischer Welt, Auftrag „spiel durch“, keine Befehle | `python3 lab/lauf.py` |
+| T1 | decisions as pure functions (`gg.kai.body.decide`), without Minecraft | `./gradlew test` |
+| T2 | real game in a flat test world, each scenario 8 times | `python3 lab/lab.py U1.2` |
+| T3 | real run in a fresh world, order "play through", no commands | `python3 lab/lauf.py` |
 
-Vor T2 und T3 einmal, und nach jeder Änderung am Mod:
+Before T2 and T3 once, and after every change to the mod:
 
 ```bash
 ./gradlew labCommands
 ```
 
-Das Labor startet Server und Client selbst, stellt die Lage her, bewertet jeden Durchgang und beendet beide wieder.
-Es öffnet ein Minecraft-Fenster, auf Linux ohne Bildschirm ein unsichtbares. Grün ist nur 8 von 8 in jeder Lage. `--write` trägt das Ergebnis in den
-[Skilltree](../docs/skilltree/ueberleben.md) ein. Protokolle: `run/client/lab.log` und `run/server/lab.log`.
+The lab starts server and client itself, sets up the scenario, judges each run and stops both again.
+It opens a Minecraft window, on Linux without a display an invisible one. Green means 8 of 8 in every scenario.
+`--write` enters the result into the [skilltree](../docs/skilltree/ueberleben.md). Logs: `run/client/lab.log` and
+`run/server/lab.log`.
 
-In der CI läuft beides bei jeder Änderung an `body/`.
+In CI, the build and logic tests (T1) run on every change to `body/`; the full lab suite runs daily or on demand
+through the `body` workflow, not on every push.
 
-**Neuer Test:** Eine Lage ist eine Funktion `(lab) -> dict` mit `ok`, Vorbild ist [lab/eat.py](lab/eat.py). In
-[lab/lab.py](lab/lab.py) unter `CHECKS` mit der Nummer aus dem Skilltree eintragen. Serverbefehle wie `/give`
-sind nur hier erlaubt, nie in einem echten Lauf.
+**New test:** A scenario is a function `(lab) -> dict` with `ok`, model [lab/eat.py](lab/eat.py). Add it in
+[lab/lab.py](lab/lab.py) under `CHECKS` with the number from the skilltree. Server commands like `/give` are allowed
+only here, never in a real run.

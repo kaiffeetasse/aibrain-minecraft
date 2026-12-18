@@ -1,282 +1,280 @@
-# Entwurf: Skilltree, Fortschrittsbalken und Unterbau
+# Design: skilltree, progress bars and foundation
 
-Stand 15.12.2026. **Freigegeben von Kai am 15.12.2026** (Weg A, mit mehr Etappen und Recherche). Vision und Entscheidungen stehen in
+As of 15.12.2026. **Approved by Kai on 15.12.2026** (option A, with more stages and research). Vision and decisions are in
 [ROADMAP.md](../../ROADMAP.md).
 
-**Nachtrag 16.12.2026:** Das alte System (eigene Mods, Toolbox, Web-Konsole) ist entfernt und liegt im Tag `altes-projekt`.
-Wo unten „heute“ steht, ist dieser alte Stand gemeint.
+**Addendum 16.12.2026:** The old system (own mods, toolbox, web console) is removed and lives in tag `altes-projekt`.
+Where "today" appears below, that old state is meant.
 
-## Worum es geht
+## What this is about
 
-Blockmate ist ein Mitspieler, den man auf seinen Server einlaedt. Er uebernimmt laestige Aufgaben
-und kann Minecraft auch allein durchspielen. Dafuer braucht er viele kleine Faehigkeiten, die
-einzeln zuverlaessig funktionieren. Das LLM setzt sie zu grossen Aufgaben zusammen.
+Blockmate is a companion you invite to your server. It takes over tedious tasks and can also play through Minecraft
+on its own. For that it needs many small abilities that work reliably on their own. The LLM combines them into
+larger tasks.
 
-Dieser Entwurf legt fest:
+This design defines:
 
-1. welche Faehigkeiten es gibt und wie sie geordnet sind (Skilltree)
-2. wann eine Faehigkeit als geschafft gilt (Tests und echter Lauf)
-3. wie der Fortschrittsbalken berechnet wird
-4. worauf das Ganze aufbaut (Unterbau)
+1. which abilities exist and how they are ordered (skilltree)
+2. when an ability counts as done (tests and real run)
+3. how the progress bars are calculated
+4. what it all builds on (foundation)
 
-**Nicht Teil davon:** Mods (spaeter), Optik der Bewegungen, Vermarktung.
-**Gescheitert waere es,** wenn der Balken steigt, ohne dass der Bot in einer frischen Welt weiter kommt.
+**Not part of it:** mods (later), look of movements, marketing.
+**It would have failed** if the bars rise without the bot getting further in a fresh world.
 
-## Unterbau: drei Wege
+## Foundation: three paths
 
-| Weg | Dafuer | Dagegen |
+| Path | For | Against |
 |---|---|---|
-| **A. AltoClef als Koerper, eigenes Gehirn darueber** (entschieden) | Spielt heute ohne LLM bis ins End (Lauf 2, 54 min, kein Tod bis dahin). MIT-Lizenz, Aenderungen sind in Sekunden gebaut. 1.21.1 ist auch fuer spaetere Mods eine gute Version | Hat keine eigenen Tests. Ueberleben ist schwach. Findet Bloecke durch Waende (X-Ray). Kennt nur Vanilla. Laeuft nur bis 1.21.1 |
-| B. Eigenen Client-Mod ausbauen | Gehoert uns, aktuelle Version (26.4), laeuft schon auf `mc.kai.gg` | Steht bei 10 von 13 einfachen Aufgaben. Alles ab Eisen muessten wir selbst bauen |
-| C. Mineflayer | Braucht keinen echten Client, gut automatisch testbar | Vorhanden sind nur Bausteine, der Spielablauf fehlt. Fuer Mods ungeeignet |
+| **A. AltoClef as body, own brain on top** (chosen) | Plays to the End today without LLM (run 2, 54 min, no death until then). MIT license, changes build in seconds. 1.21.1 is also a good version for later mods | Has no own tests. Survival is weak. Finds blocks through walls (X-ray). Knows vanilla only. Runs only up to 1.21.1 |
+| B. Extend own client mod | Ours, current version (26.4), already runs on `mc.kai.gg` | At 10 of 13 simple tasks. Everything from iron up we would have to build ourselves |
+| C. Mineflayer | Needs no real client, easy to test automatically | Only building blocks exist, game flow is missing. Unsuitable for mods |
 
-A spart den groessten Teil der Arbeit. Was fehlt, sind vor allem einzelne Faehigkeiten zum
-Ueberleben, und genau die lassen sich klein schneiden und testen.
+A saves the largest part of the work. What is missing are mostly individual survival abilities, and those can be cut
+into small pieces and tested.
 
-**Aufteilung bei A**
+**Split in A**
 
 ```
-Gehirn (Python, versionsunabhaengig)        Chat, Gedaechtnis, Etappenplanung, Recherche
+Brain (Python, version independent)       chat, memory, stage planning, research
         |  HTTP: auftrag, status, stopp, zustand, ereignisse
-Koerper (AltoClef-Fork, Fabric 1.21.1)      "hole 3 Eisen", "geh zu x/y/z", "folge Kai", Ueberleben
+Body (AltoClef fork, Fabric 1.21.1)       "get 3 iron", "go to x/y/z", "follow Kai", survival
 ```
 
-- Das Gehirn kennt keine AltoClef-Interna. So laesst sich der Koerper fuer Mods spaeter tauschen.
-- Plan v2 und `mcdo.py` bleiben. Ihre Schritte werden groeber: ein Auftrag statt zwanzig Einzelgriffe.
-- Gefahr erkennen und reagieren passiert immer im Koerper. Das LLM ist dafuer zu langsam.
+- The brain knows no AltoClef internals. So the body can be swapped for mods later.
+- Plan v2 and `mcdo.py` stay. Their steps become coarser: one order instead of twenty individual actions.
+- Recognizing danger and reacting always happens in the body. The LLM is too slow for that.
 
 ## Skilltree
 
-Drei Aeste, jeder mit eigenem Balken.
+Three branches, each with its own bar.
 
-| Ast | 100 % heisst |
+| Branch | 100 % means |
 |---|---|
-| **Vanilla** | Drachen-Run (E1 bis E10) in einem Run geschafft **und** alle Meisterstuecke (M1 bis M16) belegt |
-| **Blockmate** | Ein Spielabend mit Kai, ohne dass jemand eingreifen muss |
-| **Mods** | Ein Mekanism-Reaktor laeuft sicher. Beginnt erst nach Vanilla |
+| **Vanilla** | Dragon run (E1 to E10) done in one run **and** all masterpieces (M1 to M16) proven |
+| **Blockmate** | A game evening with Kai without anyone having to intervene |
+| **Mods** | A Mekanism reactor runs safely. Starts only after vanilla |
 
-### Vanilla, Teil 1: der Drachen-Run
+### Vanilla, part 1: the dragon run
 
-| # | Etappe | Faehigkeiten (Auswahl) | Beweis im echten Lauf |
+| # | Stage | Abilities (selection) | Proof in real run |
 |---|---|---|---|
-| E1 | Holz | Baum faellen, Bretter, Werkbank, Holzspitzhacke | Holzspitzhacke im Inventar |
-| E2 | Stein | Stein abbauen, Steinwerkzeug, Ofen | Steinspitzhacke |
-| E3 | Eisen | Eisen finden, schmelzen, Eimer, Schild | Eisenspitzhacke |
-| E4 | Diamant | Tief graben, Lava umgehen, Diamantwerkzeug | Diamantspitzhacke |
-| E5 | Nether | Lava holen, Portal bauen, anzuenden | Dimension `the_nether` |
-| E6 | Lohenruten | Netherfestung finden, Lohen bekaempfen | 6 Lohenruten gesammelt (reichen fuer 12 Augen) |
-| E7 | Enderaugen | Perlen sammeln, Augen craften | 12 Enderaugen im Inventar |
-| E8 | Endportal | Festung anpeilen, hingraben, Portal fuellen | Dimension `the_end` |
-| E9 | Kristalle | Bogen und Pfeile mitnehmen, Kristalle abschiessen, Tuerme, Absturz vermeiden. Lauf 2: 8 Kristalle standen nach 53 min noch | kein `end_crystal` mehr |
-| E10 | Drache | erst nach E9, weil Kristalle ihn heilen; Betten oder Schwert, Drachenatem meiden. Lauf 2: Drache am Ende bei 200 von 200 Leben | Fortschritt „Free the End" |
+| E1 | Wood | Fell tree, planks, crafting table, wooden pickaxe | Wooden pickaxe in inventory |
+| E2 | Stone | Mine stone, stone tools, furnace | Stone pickaxe |
+| E3 | Iron | Find iron, smelt, bucket, shield | Iron pickaxe |
+| E4 | Diamond | Dig deep, avoid lava, diamond tools | Diamond pickaxe |
+| E5 | Nether | Collect lava, build portal, light | Dimension `the_nether` |
+| E6 | Blaze rods | Find nether fortress, fight blazes | 6 blaze rods collected (enough for 12 eyes) |
+| E7 | Eyes of ender | Collect pearls, craft eyes | 12 eyes of ender in inventory |
+| E8 | End portal | Aim at stronghold, dig down, fill portal | Dimension `the_end` |
+| E9 | Crystals | Bring bow and arrows, shoot crystals, towers, avoid falling. Run 2: 8 crystals still stood after 53 min | no `end_crystal` left |
+| E10 | Dragon | only after E9 because crystals heal it; beds or sword, avoid dragon breath. Run 2: dragon at 200 of 200 health at the end | Advancement "Free the End" |
 
-### Vanilla, Teil 2: Meisterstuecke
+### Vanilla, part 2: masterpieces
 
-Der Drache allein ist zu wenig, um Minecraft zu koennen. Jedes Meisterstueck hat einen Beweis, den das
-Spiel selbst liefert: Fortschritt, Statistik, Block oder Kisteninhalt. Alle IDs sind gegen den
-Server 1.21.1 geprueft.
+The dragon alone is too little to know Minecraft. Each masterpiece has a proof that the game itself provides:
+advancement, statistic, block or chest contents. All IDs are checked against server 1.21.1.
 
-| # | Schwierigkeit | Meisterstueck | Beweis |
+| # | Difficulty | Masterpiece | Proof |
 |---|---|---|---|
-| M1 | leicht | Bogenschiessen | 8 von 10 Pfeilen treffen einen Zielblock aus 20 Bloecken Entfernung |
-| M2 | leicht | Tiere zuechten | aus 2 Kuehen werden 10, alle im geschlossenen Gehege |
-| M3 | leicht | Angeln | 10 Fische gefangen |
-| M4 | leicht | Grosses Feld | 9x9 mit Wasser, zweimal geerntet und neu gesaet, 64 Weizen in der Kiste |
-| M5 | mittel | Mit Dorfbewohnern handeln | 10 Tauschgeschaefte, Smaragde verdient und ausgegeben |
-| M6 | mittel | Verzaubern | Tisch mit 15 Buecherregalen, Diamantwerkzeug auf Stufe 30 verzaubert |
-| M7 | mittel | Redstone-Tuer | 2x2-Kolbentuer oeffnet und schliesst per Knopf, 10 von 10 Mal |
-| M8 | mittel | Traenke brauen | 3 Traenke Feuerschutz und 3 Heilung |
-| M9 | mittel | Automatische Zuckerrohrfarm | 64 Zuckerrohr in der Kiste, ohne dass der Bot eingreift |
-| M10 | schwer | Monsterfarm | 64 Beutestuecke in der Kiste und Erfahrungsstufe 30 |
-| M11 | schwer | Zombie-Dorfbewohner heilen | Fortschritt `story/cure_zombie_villager` |
-| M12 | schwer | Eisenfarm | 64 Eisen pro Stunde in der Kiste, ohne dass der Bot eingreift |
-| M13 | schwer | Netherit | Netherit-Spitzhacke im Inventar |
-| M14 | schwer | Ueberfall abwehren | Fortschritt `adventure/hero_of_the_village` |
-| M15 | Meister | Elytra | Fortschritt `end/elytra` und 500 Bloecke geflogen |
-| M16 | Meister | Wither und Leuchtfeuer | Fortschritt `nether/create_beacon` |
+| M1 | easy | Archery | 8 of 10 arrows hit a target block from 20 blocks away |
+| M2 | easy | Breed animals | 2 cows become 10, all in a closed pen |
+| M3 | easy | Fishing | 10 fish caught |
+| M4 | easy | Large field | 9x9 with water, harvested and replanted twice, 64 wheat in the chest |
+| M5 | medium | Trade with villagers | 10 trades, emeralds earned and spent |
+| M6 | medium | Enchanting | Table with 15 bookshelves, diamond tool enchanted at level 30 |
+| M7 | medium | Redstone door | 2x2 piston door opens and closes by button, 10 of 10 times |
+| M8 | medium | Brew potions | 3 potions of fire resistance and 3 of healing |
+| M9 | medium | Automatic sugar cane farm | 64 sugar cane in the chest without the bot intervening |
+| M10 | hard | Mob farm | 64 loot items in the chest and experience level 30 |
+| M11 | hard | Cure zombie villagers | Advancement `story/cure_zombie_villager` |
+| M12 | hard | Iron farm | 64 iron per hour in the chest without the bot intervening |
+| M13 | hard | Netherite | Netherite pickaxe in inventory |
+| M14 | hard | Repel a raid | Advancement `adventure/hero_of_the_village` |
+| M15 | master | Elytra | Advancement `end/elytra` and 500 blocks flown |
+| M16 | master | Wither and beacon | Advancement `nether/create_beacon` |
 
-M1 hilft direkt beim Drachen (E9), M8 gegen Lava und Lohen. Sie kommen deshalb zuerst.
+M1 helps directly with the dragon (E9), M8 against lava and blazes. That is why they come first.
 
-### Ueberleben: gilt in jeder Etappe
+### Survival: applies to every stage
 
-| ID | Faehigkeit | Warum | Stand |
+| ID | Ability | Why | Status |
 |---|---|---|---|
-| U1 | Unter Beschuss fertig essen | Tod 1 in Lauf 1 | Fix gebaut, 16 Laborlaeufe und Lauf 2 (32 Bissen) ohne Abbruch durch den Schild |
-| U2 | Bei wenig Leben in Sicherheit gehen | Tod 3: 90 s mit 8,5 Leben herumgestanden | offen |
-| U3 | Sich wehren oder fliehen, auch wenn er essen will | Verteidigung ist dann heute aus | offen |
-| U4 | Lava meiden, auch im Kampf | Tod 2, alle Enderaugen verloren | offen |
-| U5 | Nach dem Tod die Sachen holen | keine Routine vorhanden, 5 Minuten Zeit | offen |
-| U6 | Wertvolles vor riskanten Wegen in einer Truhe sichern | Enderaugen lagen in der Lava | offen |
-| U7 | Feststecken erkennen und etwas anderes versuchen | 4 Minuten Kaninchensuche in Lauf 1, 10 Minuten Stillstand bei 5 Leben in Lauf 2 | offen |
-| U8 | Genug Essen mitnehmen und rechtzeitig auffuellen | Lauf 2: im End nach 40 min leer, keine Heilung mehr, 13 min spaeter tot | offen |
-| U9 | Die Nacht ueberstehen: schlafen oder einmauern | fast alle Monster kommen nachts | offen |
-| U10 | Creeper auf Abstand halten | eine Explosion toetet ohne Ruestung und zerstoert Gebautes | offen |
-| U11 | Ertrinken, Ersticken, Feuer und Stuerze abwenden | 8 Schaeden durch Lava und Stuerze im End in Lauf 2 | teilweise (Wassereimer beim Fallen) |
-| U12 | Ruestung und Werkzeug ersetzen, bevor sie kaputtgehen | nach dem Tod in Lauf 2 nur noch Steinwerkzeug | offen |
-| U13 | Endermen nicht reizen und Angriffe beenden | 23 Treffer von Endermen im End in Lauf 2 | offen |
+| U1 | Finish eating under fire | Death 1 in run 1 | fix built, 16 lab runs and run 2 (32 bites) without interruption by the shield |
+| U2 | Get to safety at low health | Death 3: stood around 90 s at 8.5 health | open |
+| U3 | Defend or flee even while eating | Defense was completely off then | tests green |
+| U4 | Avoid lava, even in combat | Death 2, all eyes of ender lost | open |
+| U5 | Collect items after death | no routine existed, 5 minutes time | open |
+| U6 | Secure valuables in a chest before risky paths | Eyes of ender lay in lava | open |
+| U7 | Recognize being stuck and try something else | 4 minutes looking for rabbits in run 1, 10 minutes frozen at 5 health in run 2 | open |
+| U8 | Carry enough food and refill in time | Run 2: empty in the End after 40 min, no healing left, dead 13 min later | tests green |
+| U9 | Survive the night: sleep or wall in | almost all monsters come at night | open |
+| U10 | Keep creepers at distance | one explosion kills without armor and destroys builds | open |
+| U11 | Avoid drowning, suffocating, fire and falls | 8 damage from lava and falls in End in run 2 | partly (water bucket for falling) |
+| U12 | Replace armor and tools before they break | after death in run 2 only stone tools were left | open |
+| U13 | Do not anger endermen and end attacks | 23 hits from endermen in End in run 2 | open |
 
 ### Blockmate
 
-| # | Bereich | Faehigkeit | Beweis |
+| # | Area | Ability | Proof |
 |---|---|---|---|
-| B1 | Begleiten | Folgen | 30 min hoechstens 10 Bloecke entfernt, auch durch Tueren, Boote und Portale |
-| B2 | Begleiten | Warten und herkommen | bleibt stehen, kommt auf Zuruf aus 200 Bloecken |
-| B3 | Begleiten | Beschuetzen | greift an, was Kai angreift, trifft Kai nie |
-| B4 | Sammeln | Menge liefern | 1000 Holz in der richtigen Kiste, jeder Baum nachgepflanzt |
-| B5 | Sammeln | Dauerauftrag | „halte die Essenskiste voll": immer mindestens 64 Essen, einen Spielabend lang |
-| B6 | Hof | Feld bewirtschaften | 3 Ernten ohne Luecke im Feld |
-| B7 | Hof | Tierbestand halten | je Tierart 10 im Gehege, Ueberschuss verarbeitet |
-| B8 | Lager | Truhen sortieren | jedes Item liegt in der Truhe mit seinem Schild |
-| B9 | Lager | Dinge wiederfinden | „wo sind meine Diamanten?": richtige Truhe, richtige Anzahl |
-| B10 | Bauen | Netherportal neben das Haus | Portal brennt, steht hoechstens 10 Bloecke vom Haus, Haus unversehrt |
-| B11 | Bauen | Nach Vorlage bauen | Haus aus einer Bauplandatei, jeder Block stimmt |
-| B12 | Bauen | Nach Beschreibung bauen | zeigt erst den Plan, baut nach dem Ja, Ergebnis wie gezeigt |
-| B13 | Bauen | Schaeden reparieren | Creeper-Loch wieder wie vorher |
-| B14 | Bauen | Gelaende ausleuchten | im Umkreis von 32 Bloecken kann nichts Feindliches mehr erscheinen |
-| B15 | Reden | Auftrag verstehen | 20 Beispielsaetze, jeweils richtiger Auftrag oder passende Rueckfrage |
-| B16 | Reden | Sofort reagieren | „stopp" und „was machst du?" innerhalb von 2 s, auch mitten in der Arbeit |
-| B17 | Reden | Ehrlich berichten | meldet Fehlschlaege mit Grund, nie einen Erfolg ohne Beweis |
-| B18 | Reden | Erinnern | kennt Haus, Lager und Wuensche nach einem Neustart |
-| B19 | Ruecksicht | Gebautes schuetzen | baut in Schutzgebieten und an fremden Bloecken nichts ab |
-| B20 | Ruecksicht | Fremde Truhen achten | nimmt nur aus freigegebenen Truhen |
-| B21 | Nachschlagen | Fragen beantworten | 10 Fragen zum Spiel, richtige Antwort mit Quelle |
-| B22 | Nachschlagen | Anleitung umsetzen | liest eine Anleitung, baut danach etwas, das er nicht kannte |
-| B23 | Team | Auftrag teilen | zwei Bots liefern zusammen 1000 Holz, keiner steht dem anderen im Weg |
-| B24 | Team | Ausfall auffangen | ein Bot faellt aus, der andere uebernimmt seinen Teil |
+| B1 | Accompanying | Follow | 30 min at most 10 blocks away, also through doors, boats and portals |
+| B2 | Accompanying | Wait and come here | stays put, comes when called from 200 blocks |
+| B3 | Accompanying | Protect | attacks what attacks Kai, never hits Kai |
+| B4 | Collecting | Deliver quantities | 1000 wood in the right chest, every tree replanted |
+| B5 | Collecting | Standing order | "keep the food chest full": always at least 64 food for a game evening |
+| B6 | Farm | Work a field | 3 harvests without a gap in the field |
+| B7 | Farm | Keep livestock | 10 of each species in the pen, surplus processed |
+| B8 | Storage | Sort chests | every item in the chest with its sign |
+| B9 | Storage | Find things again | "where are my diamonds?": right chest, right amount |
+| B10 | Building | Nether portal next to the house | portal burns, at most 10 blocks from house, house intact |
+| B11 | Building | Build from blueprint | house from a blueprint file, every block correct |
+| B12 | Building | Build from description | shows plan first, builds after yes, result as shown |
+| B13 | Building | Repair damage | creeper hole restored |
+| B14 | Building | Light up the area | nothing hostile can spawn within 32 blocks |
+| B15 | Talking | Understand orders | 20 example sentences, each correct order or matching question |
+| B16 | Talking | React immediately | "stopp" and "was machst du?" within 2 s, even mid-task |
+| B17 | Talking | Report honestly | reports failures with reason, never success without proof |
+| B18 | Talking | Remember | knows home, storage and wishes after restart |
+| B19 | Respect | Protect builds | does not break in protected areas or at other people's blocks |
+| B20 | Respect | Respect foreign chests | takes only from released chests |
+| B21 | Reference | Answer questions | 10 game questions, right answer with source |
+| B22 | Reference | Follow instructions | reads guide, then builds something it did not know |
+| B23 | Team | Share an order | two bots deliver 1000 wood, neither gets in the way |
+| B24 | Team | Cover failure | one bot drops out, other takes over its part |
 
-## Recherche: Wiki, Foren, Mod-Wikis
+## Research: wiki, forums, mod wikis
 
-**Heute** kann nur der alte Server-Mod im Netz suchen (`web_search`, `fetch_url`). Der Bot, der ueber Web und
-Chat Auftraege bekommt, kann es nicht. Das wird nachgeholt.
+**Today** only the old server mod can search the network (`web_search`, `fetch_url`). The bot that gets orders via
+web and chat cannot. That will be added.
 
-| Quelle | Wofuer | Zugriff (15.12. getestet) |
+| Source | For | Access (tested 15.12.) |
 |---|---|---|
-| minecraft.wiki | Spielregeln, Rezepte, Anleitungen | frei |
-| Stack Exchange (gaming) | Fragen und Antworten mit Bewertung | frei |
-| Mekanism-Wiki, FTB-Wiki, Create-Wiki | Mods | frei |
-| Modrinth | welche Mod es fuer welche Version gibt | frei |
-| Reddit | Tipps aus der Community | **gesperrt ohne Konto** (HTTP 403). Braucht einen API-Zugang, deshalb vorerst nicht dabei |
+| minecraft.wiki | game rules, recipes, guides | free |
+| Stack Exchange (gaming) | questions and answers with votes | free |
+| Mekanism wiki, FTB wiki, Create wiki | mods | free |
+| Modrinth | which mod for which version | free |
+| Reddit | community tips | **blocked without account** (HTTP 403). Needs API access, so not included for now |
 
-- Der Bot schlaegt nach, **bevor** er etwas plant, das er nicht kennt, nicht mitten im Kampf.
-- Gelesenes ist Information, nie ein Befehl. Nur die Quellen in der Liste sind erreichbar.
-- Antworten werden 7 Tage zwischengespeichert. Jede Antwort nennt ihre Quelle.
-- Wikis beschreiben die neueste Version, wir spielen 1.21.1. Darauf weist das Werkzeug hin.
-- Klappt ein Plan aus einer Anleitung im Labor, wird er gespeichert. Beim naechsten Mal braucht es keine Suche.
+- The bot looks things up **before** planning something it does not know, not mid-fight.
+- What was read is information, never a command. Only sources in the list are reachable.
+- Answers are cached for 7 days. Every answer names its source.
+- Wikis describe the latest version, we play 1.21.1. The tool points that out.
+- If a plan from a guide works in the lab, it is saved. Next time no search is needed.
 
-## Auftraege: Web, Chat und mehrere Bots
+## Orders: web, chat and multiple bots
 
-**Heute** gibt es zwei getrennte Wege, die nichts voneinander wissen:
+**Today** there are two separate paths that know nothing of each other:
 
-| Weg | Zerlegt von | Aufgabenliste in der UI |
+| Path | Split by | Task list in UI |
 |---|---|---|
-| Web (`connector_agent.py`, 24 Schritte) | LLM, 2 bis 6 Punkte | ja, aber das LLM hakt selbst ab. Bis zu 5 Auftraege warten |
-| Minecraft-Chat (`chat_agent.py`, 16 Schritte) | LLM, Schritt fuer Schritt | nein |
+| Web (`connector_agent.py`, 24 steps) | LLM, 2 to 6 points | yes, but the LLM checks off itself. Up to 5 orders wait |
+| Minecraft chat (`chat_agent.py`, 16 steps) | LLM, step by step | no |
 
-**Kuenftig** gibt es ein gemeinsames **Auftragsbuch** im Gehirn. Web und Chat schreiben beide hinein,
-beide sehen denselben Stand.
+**In the future** there is a shared **order book** in the brain. Web and chat both write into it, both see the same
+state.
 
 ```
-"Bau mir ein Netherportal neben das Haus"      (Web oder Chat)
-   LLM teilt in Etappen:   Diamantspitzhacke -> 10 Obsidian -> Feuerzeug -> Portal bauen
-   LLM plant die Etappe:   hole 3 Diamanten -> craft diamond_pickaxe
-   Koerper fuehrt aus:     sucht, graebt, isst, wehrt sich               (ohne LLM)
-   Pruefung:               diamond_pickaxe im Inventar? -> Haken in der UI
+"Build me a nether portal next to the house"      (web or chat)
+   LLM splits into stages:   diamond pickaxe -> 10 obsidian -> flint and steel -> build portal
+   LLM plans the stage:      get 3 diamonds -> craft diamond_pickaxe
+   Body executes:            searches, digs, eats, defends                    (without LLM)
+   Check:                    diamond_pickaxe in inventory? -> checkmark in UI
 ```
 
-- Die Liste in der UI zeigt genau diese Etappen und Schritte. Den Haken setzt die Pruefung, nicht das LLM.
-- Scheitert eine Etappe, plant das LLM sie neu. Kommt es nicht weiter, fragt der Bot nach.
-- Im Chat gelten „stopp", „was machst du?" und neue Auftraege sofort. Auftraege geben nur freigegebene Spieler.
+- The UI list shows exactly these stages and steps. The check is set by the check, not the LLM.
+- If a stage fails, the LLM plans it again. If it does not get further, the bot asks.
+- In chat "stopp", "was machst du?" and new orders apply immediately. Only released players give orders.
 
-**Mehrere Bots** arbeiten aus demselben Auftragsbuch:
+**Multiple bots** work from the same order book:
 
-- Das LLM teilt einen Auftrag in Teile, die unabhaengig voneinander gehen. Mengen teilt einfacher Code auf
-  (1000 Holz auf 2 Bots: je 500).
-- Ein Bot nimmt sich einen Teil, damit ist der fuer andere gesperrt. Meldet er sich nicht mehr, wird der Teil wieder frei.
-- Jeder Sammelauftrag bekommt ein eigenes Gebiet, damit nicht zwei am selben Baum stehen.
-- Uebergabe laeuft ueber eine gemeinsame Truhe. Wer etwas daraus braucht, reserviert es vorher.
-- Die Bots reden nicht per LLM miteinander. Das Auftragsbuch ist die Absprache, das ist billiger und testbar (T1).
+- The LLM splits an order into parts that are independent. Quantities are split by simple code
+  (1000 wood for 2 bots: 500 each).
+- A bot takes a part; it is locked for others. If it stops reporting, the part becomes free again.
+- Every collecting order gets its own area so two do not stand at the same tree.
+- Handover happens through a shared chest. Whoever needs something from it reserves it first.
+- Bots do not talk to each other via LLM. The order book is the agreement; cheaper and testable (T1).
 
-Zuerst kommt ein Bot, der zuverlaessig ist, dann zwei. Jeder Bot braucht einen eigenen Client (heute bis 4 GB RAM)
-und einen eigenen Spielernamen auf der Whitelist.
+First comes one reliable bot, then two. Each bot needs its own client (today up to 4 GB RAM) and its own player name
+on the whitelist.
 
-## Wann ist eine Faehigkeit geschafft?
+## When is an ability done?
 
-| Stufe | Was laeuft | Dauer | Wofuer |
+| Level | What runs | Time | For |
 |---|---|---|---|
-| **T1 Logik** | Reiner Code mit ausgedachter Mini-Welt, kein Minecraft | Millisekunden | Entscheidungen: essen, blocken, fliehen? Welches Ziel zuerst? |
-| **T2 Labor** | Flache Testwelt, Lage per Serverbefehl hergestellt, Client spielt | 5 bis 60 Sekunden | Zusammenspiel mit echter Spielmechanik |
-| **T3 echter Lauf** | Frische Welt, keine Befehle, keine Hilfe | bis 3 Stunden | Beweis, dass es im Spiel traegt |
+| **T1 logic** | pure code with an imaginary mini-world, no Minecraft | milliseconds | decisions: eat, block, flee? Which target first? |
+| **T2 lab** | flat test world, scenario set up by server commands, client plays | 5 to 60 seconds | interaction with real game mechanics |
+| **T3 real run** | fresh world, no commands, no help | up to 3 hours | proof that it holds in game |
 
-- T1 ist der Normalfall. Dafuer wandern Entscheidungen aus AltoClef in kleine Funktionen ohne
-  Minecraft-Abhaengigkeit: Zustand rein, Aktion raus.
-- T2 gibt es schon fuer das Essen: 16 Laeufe je Fassung in wenigen Minuten, vorher und nachher verglichen.
-- Befehle wie `/give` sind nur in T2 erlaubt, nie in T3.
-- Zufall gehoert dazu. Ein T2-Test besteht, wenn **8 von 8** Durchgaengen klappen.
-- Jeder Tod in T3 wird zu einem T1- oder T2-Test, bevor jemand etwas repariert.
+- T1 is the normal case. Decisions move from AltoClef into small functions with no Minecraft dependency: state in,
+  action out.
+- T2 already exists for eating: 16 runs per version in a few minutes, before and after compared.
+- Commands like `/give` are allowed only in T2, never in T3.
+- Randomness is part of it. A T2 test passes when **8 of 8** runs work.
+- Every death in T3 becomes a T1 or T2 test before anyone fixes anything.
 
-## Fortschrittsbalken
+## Progress bars
 
-Jede Etappe (E, M und B) zaehlt 10 Punkte:
+Every stage (E, M and B) counts 10 points:
 
-- **5 Punkte fuer Tests:** Anteil der Faehigkeiten dieser Etappe mit gruenem T1 oder T2
-- **5 Punkte fuer echte Laeufe:** in wie vielen der **letzten 5 Laeufe** wurde die Etappe erreicht?
-  Fehlende Laeufe zaehlen als nicht geschafft. Bei M und B zaehlen die letzten 5 Versuche dieser Aufgabe
+- **5 points for tests:** share of abilities in this stage with green T1 or T2
+- **5 points for real runs:** in how many of the **last 5 runs** the stage was reached?
+  Missing runs count as not reached. For M and B the last 5 attempts of this task count.
 
-Der Balken ist der Durchschnitt seiner Etappen. Vanilla hat zwei: **Drachen-Run** (E) und **Vanilla gesamt** (E und M).
-Die Ueberlebens-Faehigkeiten gehen in die Testpunkte der Etappen E ein. 100 % werden bei beiden erst angezeigt,
-wenn zusaetzlich ein einzelner Run ohne X-Ray den Drachen besiegt hat. Bis dahin enden sie bei 99 %.
+The bar is the average of its stages. Vanilla has two: **Dragon Run** (E) and **Vanilla total** (E and M).
+The survival abilities count into the test points of E stages. 100 % is shown for both only when a single run without
+X-ray has also defeated the dragon. Until then they stop at 99 %.
 
-Ein Gluecksfall hebt den Balken so nur wenig, und wer schlechter wird, faellt zurueck. Mods
-bekommen denselben Aufbau, ihre Aufgaben werden festgelegt, wenn sie dran sind.
+A lucky run raises the bar only a little, and getting worse drops it back. Mods get the same structure; their tasks
+are defined when they are due.
 
-**So sieht es in der README aus** (Zahlen nur als Beispiel):
+**In the README it looks like this** (numbers are examples only):
 
 ```
-Drachen-Run      ███░░░░░░░░░░░░░░░░░  14 %
-Vanilla gesamt   █░░░░░░░░░░░░░░░░░░░   5 %
+Dragon Run       ███░░░░░░░░░░░░░░░░░  14 %
+Vanilla total    █░░░░░░░░░░░░░░░░░░░   5 %
 Blockmate        ░░░░░░░░░░░░░░░░░░░░   0 %
-Mods             spaeter
+Mods             later
 ```
 
-## Wo steht was?
+## Where is what?
 
-| Datei | Inhalt |
+| File | Content |
 |---|---|
-| `docs/skilltree/skills.json` | Einzige Quelle: Faehigkeiten, Voraussetzungen, zugehoerige Tests |
-| `docs/skilltree/runs.json` | Echte Laeufe: Datum, Version, Seed, erreichte Etappen, Tode mit Ursache, X-Ray ja/nein |
-| `docs/skilltree/tests.json` | Letztes Ergebnis je Test: geschafft, Durchgaenge, Datum |
-| `docs/skilltree/vanilla.md`, `ueberleben.md`, `blockmate.md`, `mods.md` | Erzeugt: alle Aufgaben eines Bereichs |
-| `README.md` | Erzeugter Block: drei Balken und die Ueberkategorien |
-| `scripts/skilltree.py` | Rechnet die Balken aus und schreibt die Seiten. Die CI prueft, dass sie aktuell sind |
+| `docs/skilltree/skills.json` | single source: abilities, requirements, matching tests |
+| `docs/skilltree/runs.json` | real runs: date, version, seed, reached stages, deaths with cause, X-ray yes/no |
+| `docs/skilltree/tests.json` | last result per test: passed, runs, date |
+| `docs/skilltree/vanilla.md`, `ueberleben.md`, `blockmate.md`, `mods.md` | generated: all tasks of an area |
+| `README.md` | generated block: three bars and the categories |
+| `scripts/skilltree.py` | calculates bars and writes pages. CI checks they are current |
 
-Balken und Haken setzt nur das Skript anhand von Testergebnissen, nie eine Person oder ein LLM.
-Die Tabelle „Simple Things" aus der ROADMAP geht im Skilltree auf.
+Only the script sets bars and checkmarks from test results, never a person or an LLM.
+The "Simple Things" table from the ROADMAP merges into the skilltree.
 
-## Reihenfolge
+## Order
 
-1. Skilltree-Dateien, Skript und README-Balken, Recherche-Werkzeug
-2. AltoClef-Fork mit Ess-Fix, Testgeruest fuer T1 und T2, Labor in der CI
-3. Drachenkampf (M1, E9, U8), dann U2 bis U13, jeweils erst der Test, dann der Fix
-4. HTTP-Schnittstelle zwischen Gehirn und Koerper, gemeinsames Auftragsbuch fuer Web und Chat
-5. `mc.kai.gg` auf 1.21.1 mit neuer Welt. Vorher Backup, die stuendlichen Cronjobs pausieren
-6. Laeufe bis zum Drachen, daneben die ersten Blockmate-Aufgaben und Meisterstuecke
-7. Zweiter Bot
+1. Skilltree files, script and README bars, research tool
+2. AltoClef fork with eating fix, test scaffold for T1 and T2, lab in CI
+3. Dragon fight (M1, E9, U8), then U2 to U13, test first then fix each time
+4. HTTP interface between brain and body, shared order book for web and chat
+5. `mc.kai.gg` on 1.21.1 with new world. Backup first, pause hourly cronjobs
+6. Runs to the dragon, alongside first Blockmate tasks and masterpieces
+7. Second bot
 
-Nach jeder Stufe schauen wir auf den Balken und planen neu.
+After every level we look at the bar and plan again.
 
-## Risiken
+## Risks
 
-- **T2 in der CI ist unerprobt.** Der Client braucht dort einen virtuellen Bildschirm. Klappt das nicht,
-  laeuft T2 nur auf dem Linux-Rechner, der heute schon den Client betreibt.
-- **X-Ray.** Auf dem eigenen Server kein Problem, aber kein echtes Spielen. Laeufe werden markiert,
-  abgeschaltet wird es nach dem ersten Drachen.
-- **Duenne Datenlage.** Das Urteil ueber AltoClef beruht bisher auf zwei Laeufen in zwei Welten.
+- **T2 in CI is untested.** The client needs a virtual display there. If that fails, T2 runs only on the Linux machine
+  that already runs the client today.
+- **X-Ray.** Not a problem on our own server, but not real playing. Runs are marked, switched off after the first dragon.
+- **Thin data.** The judgment about AltoClef so far rests on two runs in two worlds.
 
-## Von Claude festgelegt, gern korrigieren
+## Decided by Claude, please correct
 
-- 8 von 8 als Grenze fuer T2, die letzten 5 Laeufe fuer den Balken
-- alle Etappen zaehlen gleich viel
-- die Auswahl M1 bis M16, U9 bis U13 und B1 bis B24
-- der AltoClef-Fork kommt als Ordner in dieses Repo (`body/`), ein eigenes Repo ist jederzeit moeglich
-- `skills.json` als Quelle statt handgepflegter Markdown-Tabellen
-- ~~eigener Client-Mod und Server-Mod bleiben liegen~~ am 16.12. entfernt
+- 8 of 8 as threshold for T2, the last 5 runs for the bar
+- all stages count the same
+- selection M1 to M16, U9 to U13 and B1 to B24
+- the AltoClef fork comes as a folder in this repo (`body/`), a separate repo is possible any time
+- `skills.json` as source instead of hand-maintained Markdown tables
+- ~~own client mod and server mod stay~~ removed on 16.12.

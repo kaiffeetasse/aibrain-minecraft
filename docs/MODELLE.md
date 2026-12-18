@@ -1,73 +1,73 @@
-# Welches Modell wofür
+# Which model for what
 
-Grundsatz: Der Bot spielt ohne LLM. Modelle planen, lesen und urteilen, sie steuern keine Schritte.
+Principle: The bot plays without an LLM. Models plan, read and judge; they do not control steps.
 
-| Aufgabe | Womit | Kosten |
+| Task | With | Cost |
 |---|---|---|
-| Laufen, graben, kämpfen, essen | Code im Körper | 0 |
-| Freie Sätze in Etappen zerlegen | `deepseek-flash`, nur wenn die Regeln nicht reichen | unter 0,001 USD |
-| Testen: T1, T2, echte Läufe, Balken | `scripts/check.sh`, `body/lab/` | 0 |
-| Urteil mit festen Antworten, etwa „woran ist der Lauf gescheitert?“ | Decision-Modell über `scripts/modelle.py` | 0 bis 0,00002 USD |
-| Texte lesen, zusammenfassen, kleine Doku | kostenloses Chat-Modell (`:free`) | 0 |
-| Java-Code schreiben, Fehler suchen | ein gutes Modell, **einmal am Tag**, eine Fähigkeit | größter Posten |
+| Walking, digging, fighting, eating | code in the body | 0 |
+| Split free sentences into stages | `deepseek-flash`, only when the rules are not enough | under 0.001 USD |
+| Testing: T1, T2, real runs, bars | `scripts/check.sh`, `body/lab/` | 0 |
+| Judgment with fixed answers, e.g. "why did the run fail?" | decision model via `scripts/modelle.py` | 0 to 0.00002 USD |
+| Read texts, summarize, small docs | free chat model (`:free`) | 0 |
+| Write Java code, find bugs | a good model, **once a day**, one ability | biggest cost |
 
-## Decision-Modelle
+## Decision models
 
-Sie wählen nur aus vorgegebenen Antworten und sagen, wie sicher sie sind. `scripts/modelle.py` fragt sie in dieser
-Reihenfolge, das nächste nur, wenn das vorige nicht antwortet:
+They only choose from given answers and report how sure they are. `scripts/modelle.py` asks them in this order,
+the next only if the previous one does not answer:
 
-| Modell | Gemessen am 15.12.2026 |
+| Model | Measured on 15.12.2026 |
 |---|---|
-| `morph/reflex` | 0,6 s, etwa 0,00002 USD, insgesamt am besten |
-| `liquid/d1.3-ultra` | 0,3 s, zweite Wahl |
+| `morph/reflex` | 0.6 s, about 0.00002 USD, best overall |
+| `liquid/d1.3-ultra` | 0.3 s, second choice |
 
-Am 16.12.2026 mit `python3 scripts/modelle.py probe` (zweimal) geprüft: `perplexity/pplx-decider-flash-v1.3:free`
-antwortete nur bei U4 richtig, bei U3 und E9 nur „unsicher" (1 von 3). Damit fiel es bei 2 von 3 durch und
-wurde aus `MODELS` in `scripts/modelle.py` entfernt. Erster Versuch ist jetzt `morph/reflex` (0,000014 USD),
-danach `liquid/d1.3-ultra`.
+Checked on 16.12.2026 with `python3 scripts/modelle.py probe` (twice): `perplexity/pplx-decider-flash-v1.3:free`
+answered right only for U4, for U3 and E9 only "unsafe" (1 of 3). So it failed 2 of 3 and was removed from
+`MODELS` in `scripts/modelle.py`. The first attempt is now `morph/reflex` (0.000014 USD), then
+`liquid/d1.3-ultra`.
 
-Nicht geeignet waren `antdigital/lingdt-decision-fast-1.0:free` (wollte bei 2 Herzen weiterarbeiten),
-`perplexity/pplx-decider-v1.3:free` und `perplexity/pplx-decider-flash-v1.3:free` (16.12.2026).
+Not suitable were `antdigital/lingdt-decision-fast-1.0:free` (wanted to keep working at 2 hearts),
+`perplexity/pplx-decider-v1.3:free` and `perplexity/pplx-decider-flash-v1.3:free` (16.12.2026).
 
-- **Unsicher heißt keine Antwort.** Unter 60 % oder bei knappem Abstand kommt `None` zurück. Es wird nie geraten.
-- **Tagesbudget 0,05 USD**, danach ist Schluss. Ändern mit `BLOCKMATE_BUDGET_USD`.
-- **Nie für Gefahr.** Ein Aufruf dauert so lange wie ein Treffer.
+- **Unsafe means no answer.** Below 60 % or with a narrow gap, `None` comes back. It never guesses.
+- **Daily budget 0.05 USD**, then it stops. Change with `BLOCKMATE_BUDGET_USD`.
+- **Never for danger.** A call takes as long as a hit.
 
-Ob die Modelle mit unseren Fragen zurechtkommen, zeigt dieser Befehl (braucht `OPENROUTER_API_KEY`):
+This command shows how the models handle our questions (needs `OPENROUTER_API_KEY`):
 
 ```bash
 python3 scripts/modelle.py probe
 ```
 
-## Freie Sätze verstehen: DeepSeek Flash
+## Understanding free sentences: DeepSeek Flash
 
-`brain/planer.py` zerlegt Sätze, die die festen Regeln nicht verstehen. Gemessen am 16.12.2026 mit 15 solchen Sätzen,
-je 4-mal, darunter 6 Wünsche, die er ablehnen muss:
+`brain/planer.py` splits sentences that the fixed rules do not understand. Measured on 16.12.2026 with 15 such
+sentences, 4 times each, including 6 wishes it has to decline:
 
-| `deepseek-flash` | Richtig | Zeit (Mitte) | Längste |
+| `deepseek-flash` | Correct | Time (median) | Longest |
 |---|---|---|---|
-| **mit Denken** (so benutzt) | 60 von 60 | 1,5 s | 7,2 s |
-| ohne Denken | 53 von 59 | 0,7 s | 17,1 s |
+| **with thinking** (used this way) | 60 of 60 | 1.5 s | 7.2 s |
+| without thinking | 53 of 59 | 0.7 s | 17.1 s |
 
-- Ein Satz kostet etwa 430 Tokens rein und 300 raus, also höchstens 0,0005 USD.
-- Gezählt wird gegen dasselbe Tagesbudget wie oben. Ist es leer, kommen nur noch kostenlose Modelle dran.
-- Danach noch einmal gegen den echten Katalog des Körpers: 59 von 60. Einmal lehnte es ein Bett ab, statt es zu holen.
-- Seitdem darf es ganze Sets und Dimensionen planen, der Auftrag ist länger. Mit dem neuen Auftrag einmal geprüft: 12 von
-  12 Szenarien aus `brain/test_szenarien.py`, für 0,006 USD. Die 60 Läufe oben sind nicht wiederholt.
-- Die Verbindung hing zweimal bis zum Abbruch. Darum gibt es einen zweiten Versuch.
-- An DeepSeek gehen der Satz und das Inventar, keine Spielernamen und keine Serveradresse.
+- One sentence costs about 430 input and 300 output tokens, so at most 0.0005 USD.
+- Counted against the same daily budget as above. When it is empty, only free models are used.
+- Then checked again against the body's real catalogue: 59 of 60. Once it declined a bed instead of fetching it.
+- Since then it may plan whole sets and dimensions, the prompt is longer. Checked once with the new prompt: 12 of
+  12 scenarios from `brain/test_szenarien.py`, for 0.006 USD. The 60 runs above were not repeated.
+- The connection hung twice until abort. That is why there is a second attempt.
+- Only the sentence and the inventory go to DeepSeek, no player names and no server address.
 
-## Kostenlose Chat-Modelle
+## Free chat models
 
-Am 16.12.2026 führte OpenRouter 14 davon, unter anderem `z-ai/glm-5.3:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`
-und `google/gemma-4-31b-it:free`. Alle melden Werkzeug-Unterstützung, **von uns getestet ist noch keines**.
+On 16.12.2026 OpenRouter listed 14 of them, including `z-ai/glm-5.3:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`
+and `google/gemma-4-31b-it:free`. All claim tool support, **none has been tested by us yet**.
 
-- Sie sind oft ausgelastet (HTTP 429). Immer ein zweites Modell angeben.
-- Anbieter dürfen Eingaben meist speichern. Nur Inhalte schicken, die ohnehin öffentlich sind.
+- They are often busy (HTTP 429). Always name a second model.
+- Providers may store input. Only send content that is public anyway.
 
-## Was Tokens spart
+## What saves tokens
 
-1. Dem Modell den kurzen Bericht geben (`body/run/lauf/bericht.md`), nie ganze Protokolle.
-2. Eine Aufgabe je Lauf, höchstens drei Versuche.
-3. Kein Modell wecken, wenn sich nichts geändert hat.
-4. Höchstens 15 Werkzeuge anbieten.
+1. Give the model the short report (`body/run/lauf/bericht.md`), never whole logs.
+2. One task per run, at most three attempts.
+3. Do not wake a model if nothing changed.
+4. Offer at most 15 tools.

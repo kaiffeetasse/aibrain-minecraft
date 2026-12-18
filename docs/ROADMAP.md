@@ -1,123 +1,119 @@
 # Roadmap
 
-Stand 16.12.2026. Einzige Aufgabenliste. Was der Bot kann und was nicht, steht im [Skilltree](skilltree/vanilla.md).
+As of 18.12.2026. The only task list. What the bot can and cannot do is in the [skilltree](skilltree/vanilla.md).
 
-## Ziel
+## Goal
 
-**Blockmate: ein Mitspieler, den man auf seinen Server einlädt.** Er übernimmt, worauf man keine Lust hat.
-Allein durchspielen zu können ist eine Fähigkeit, nicht der Zweck.
+**Blockmate: a companion you invite to your server.** It takes over what you do not feel like doing.
+Being able to play through on its own is an ability, not the purpose.
 
-| Thema | Entschieden |
+| Topic | Decided |
 |---|---|
-| Spielweise | wie ein echter Spieler, keine Cheats. Wikis und Anleitungen lesen ist erlaubt |
-| Reihenfolge | erst Vanilla, dann Mods (etwa „baue einen Atomreaktor“ mit Recherche im Mod-Wiki) |
-| Körper | AltoClef-Fork in [`body/`](../body/README.md), Minecraft 1.21.1 |
-| Planung | Das LLM plant je Etappe neu. Innerhalb einer Etappe läuft alles ohne LLM |
-| Fortschritt | Eine Fähigkeit zählt über Test **und** echten Lauf in frischer Welt |
-| 100 % Vanilla | Drachen-Run in einem Durchgang ohne X-Ray, dazu 16 Meisterstücke |
-| Welt | `mc.kai.gg` läuft auf 1.21.1, Welt vom 16.12.2026. Die alte ist gelöscht, ein Backup der neuen gibt es noch nicht |
+| Play style | like a real player, no cheats. Reading wikis and guides is allowed |
+| Order | vanilla first, then mods (e.g. "build a nuclear reactor" with mod wiki research) |
+| Body | AltoClef fork in [`body/`](../body/README.md), Minecraft 1.21.1 |
+| Planning | The LLM plans each stage anew. Within a stage everything runs without an LLM |
+| Progress | An ability counts through a test **and** a real run in a fresh world |
+| 100 % vanilla | Dragon run in one continuous run without X-ray, plus 16 masterpieces |
+| World | `mc.kai.gg` runs on 1.21.1, world from 16.12.2026. The old one is deleted, there is no backup of the new one yet |
 
-Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
+Reasons are in the [design](superpowers/specs/2026-12-15-skilltree-design.md).
 
-## Schritte
+## Steps
 
-- [x] **1. Skilltree und Recherche** ([Plan](superpowers/plans/2026-12-15-skilltree-und-recherche.md))
-- [x] **2. Körper und Testlabor** ([Plan](superpowers/plans/2026-12-16-koerper-und-labor.md)). Essen unter Beschuss:
-  16 von 16, ohne den Fix 0 von 6
-- [x] **Aufräumen.** Altes System entfernt, [Erkenntnisse](ERKENNTNISSE.md) übernommen, echter Lauf mit einem Befehl
-- [ ] **Hermes umstellen** mit dem [Auftrag](HERMES.md)
-- [x] **4. Gehirn:** HTTP-Schnittstelle zum Körper, ein Auftragsbuch für Web und Chat, neue schlanke Web-Oberfläche
-  ([Plan](superpowers/plans/2026-12-16-gehirn-und-mitspielen.md)). Einladen: [README](../README.md#mitspielen)
-- [x] **5. `mc.kai.gg` auf 1.21.1**, neue Welt. Der Bot war am 16.12. drauf und hat Holz geholt
-- [x] **Dauerbetrieb:** Oberfläche mit Anmeldung, „Beitreten“ und „Verlassen“ ([Anleitung](BETRIEB.md)). Läuft seit dem 16.12. auf dem
-  Linux-Rechner, die alte Konsole ist abgeschaltet
-- [x] **Oberfläche, Schritt 1:** wie ein Chat, links die Agenten, je einer auf einem Server. Aufträge als Liste,
-  die er abhakt, dazu Übersicht mit Karte und Inventar, Gedächtnis und Einstellungen. Es spielt immer nur einer
-- [ ] **Oberfläche, Schritt 2:** mehrere Agenten gleichzeitig. Je Agent ein eigenes Minecraft mit eigenem Port, so
-  viele, wie der Speicher hergibt (etwa 3 GB je Agent). Die Liste und `leitung.py` sind schon dafür gebaut
-- [ ] **Reif für einen bewohnten Server:** erst [Gebautes schützen](#b19-gebautes-schützen), dann
-  [Erinnern](#b18-erinnern)
-- [ ] **3. Drachenkampf und Überleben:** M1 Bogen, E9 Kristalle, U8 Essen, dann U2 bis U13. Läuft nach und nach nebenher
-- [ ] **6. Läufe bis zum Drachen**, daneben erste Blockmate-Aufgaben
-- [ ] **7. Zweiter Bot**
+- [x] **1. Skilltree and research** ([plan](superpowers/plans/2026-12-15-skilltree-und-recherche.md))
+- [x] **2. Body and test lab** ([plan](superpowers/plans/2026-12-16-koerper-und-labor.md)). Eating under fire:
+  16 of 16, without the fix 0 of 6
+- [x] **Cleanup.** Old system removed, [lessons](ERKENNTNISSE.md) carried over, real run with one command
+- [ ] **Switch Hermes over** with the [assignment](HERMES.md)
+- [x] **4. Brain:** HTTP interface to the body, an order book for web and chat, new lean web UI
+  ([plan](superpowers/plans/2026-12-16-gehirn-und-mitspielen.md)). Joining: [README](../README.md#join-in)
+- [x] **5. `mc.kai.gg` on 1.21.1**, new world. The bot was on it on 16.12. and collected wood
+- [x] **Continuous operation:** UI with sign-in, "Beitreten" and "Verlassen" ([guide](BETRIEB.md)). Running since 16.12. on the
+  Linux machine, the old console is switched off
+- [x] **UI, step 1:** like a chat, agents on the left, one per server. Orders as a list that it checks off, plus an
+  overview with map and inventory, memory and settings. Only one plays at a time
+- [ ] **UI, step 2:** multiple agents at the same time. One Minecraft per agent with its own port, as many as
+  memory allows (about 3 GB per agent). The list and `leitung.py` are already built for this
+- [ ] **Ready for an inhabited server:** [protecting builds](#b19-protect-builds) and [remembering](#b18-remember) are
+  done in tests; still worth reviewing in real play
+- [ ] **3. Dragon fight and survival:** M1 bow, E9 crystals, U8 food, U3 defense while eating are done; then U2 to U13.
+  Running alongside over time
+- [ ] **6. Runs to the dragon**, alongside first Blockmate tasks
+- [ ] **7. Second bot**
 
-## Als Nächstes zu vergeben
+## Next up
 
-Wer eine davon übernimmt, geht nach [So entsteht eine Fähigkeit](../AGENTS.md#so-entsteht-eine-fähigkeit) vor.
+Also see the generated **Next up** line in the [README](../README.md#progress) from `docs/skilltree/skills.json`.
 
-### B19 Gebautes schützen
+### B14 Light up the area (in progress, Hermes)
 
-**Problem:** Der Bot gräbt sich durch fremde Wände und nimmt Stämme aus Häusern. Er spielt aber schon auf `mc.kai.gg`.
+`B14.1` (T1) is green: as few torches as possible for an area. `B14.2` (T2) is still open: find dark spots and
+light them.
 
-**Was es gibt:** AltoClef schont feste Bereiche, `areasToProtect` in `altoclef_settings.json`. Wegsuche und Abbau fragen
-beide `Settings.isPositionExplicitlyProtected`. Nur trägt niemand Bereiche ein, und getestet ist es bei uns nicht.
+### U2 Get to safety at low health (free)
 
-**Vorschlag, in dieser Reihenfolge:**
+**Problem:** Run 1 stood around for 90 seconds with 8.5 health and then died. Run 3 died after 90 seconds with 8.5
+health. `U2.3` is green: continue while hurt as long as no enemy is in sight.
 
-1. `B19.1` (T1): reine Funktion in `gg/kai/body/decide/`, Vorbild `Trees.java`: Darf dieser Block weg? Nein in einem
-   Schutzgebiet. Nein bei Blöcken, die nur Menschen setzen (Bretter, Glas, Türen, Betten, Truhen), und in deren Nähe.
-   Ja bei dem, was der Bot selbst gesetzt hat.
-2. `B19.2` (T2): Lage im Labor mit einem Haus zwischen Bot und Ziel. Vorher und nachher zählt der Server die Blöcke.
-3. Danach ein Satz im Chat: „hier nichts abbauen“ legt ein Schutzgebiet um den Spieler an.
+**Suggestion, in this order:**
 
-**Vorsicht:** Dörfer und Minen bestehen aus denselben Blöcken. Im Drachen-Run muss der Bot dort weiter an Holz und
-Betten kommen.
+1. `U2.1` (T1): pure function in `gg/kai/body/decide/`, model `Wounded.java`: when to retreat, depending on health,
+   enemies and food.
+2. `U2.2` (T2): scenario in the lab: retreat, wall in, heal, continue.
 
-### B18 Erinnern
+## Longer-term proposals
 
-**Problem:** Aufträge überstehen einen Neustart, sonst merkt er sich nichts. „geh nach Hause“ versteht er nicht.
+### B19 Protect builds
 
-**Vorschlag, in dieser Reihenfolge:**
+Done in tests. `B19.1` and `B19.2` are green: paths go around the house, foreign builds and protected areas are left alone.
 
-1. `B18.1` (T1): neue Datei `brain/gedaechtnis.py`, gespeichert wie `auftragsbuch.py`. Je Server ein eigenes Gedächtnis
-   mit Name, Ort, Dimension, von wem und wann. Derselbe Name ersetzt den alten Eintrag.
-2. Sätze in `brain/verstehen.py`, ohne Modell: „merk dir das hier als Zuhause“, „geh nach Hause“, „was weißt du?“,
-   „vergiss Zuhause“. Jeder Satz bekommt einen Test.
-3. `B18.2` (T2): im Labor merken, Gehirn neu starten, „geh nach Hause“, der Server misst den Ort.
-4. ~~In der Oberfläche anzeigen und löschen~~: steht im Reiter Gedächtnis. Offen sind Kisten und Wünsche.
+### B18 Remember
 
-**Vorsicht:** Orte und Spielernamen gehen nicht an ein Modell.
+Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "geh nach Hause" works.
 
-## Offen
+## Open
 
-- **Warten und herkommen** (B2) geht: „warte hier“ hält die Stelle auf 2 Blöcke genau, „komm her“ aus der
-  Ferne fragt nach Koordinaten. Offen: Er sieht Spieler nur bis etwa 100 Blöcke weit. Weiter weg findet er niemanden,
-  der keine Koordinaten sagt.
-- **Fremde Truhen** (B20) gehen: Eine Truhe öffnet er nur, wenn er sie selbst gesetzt hat oder ein Chef „ja“ gesagt
-  hat. Offen: Freigaben gelten je Ort, nicht je Server. Freigeben und zurücknehmen geht im Reiter Gedächtnis, zurücknehmen noch nicht im Chat.
-- **Kein Backup der neuen Welt** auf `mc.kai.gg`. Bis B19 fertig ist, lässt sich ein Schaden dort nicht zurücknehmen.
-- **Karte von oben:** Die Oberfläche zeigt die Spur, Spieler und gemerkte Orte als Wegpunkte (anklicken, hingehen, auf der Karte anlegen). Für Gelände bräuchte der Körper
-  eine neue Abfrage, etwa `GET /karte` mit dem obersten Block je Feld, also eine Änderung in `body/` mit Labortest.
-- **Spezialisierung ist nur ein Etikett.** Was ein Agent kann, hängt noch nicht davon ab.
-- **Befehlspalette** (⌘K: Agent wechseln, stoppen) wie in der alten Oberfläche, wäre angenehm, ist nicht nötig.
-- **Die Oberfläche zeigt nur ihren eigenen Bot.** Läuft er über `scripts/mitspielen.py` auf einem anderen Rechner,
-  meldet der Dienst „Auf keinem Server“.
-- **Minecraft-Konto des Bots abgelaufen:** Server mit Anmeldung gehen erst wieder nach `python3 scripts/ms_login.py`.
-  Das kann nur ein Mensch.
-- **Nachtlauf fällt aus, wenn der Bot um 01:30 spielt.** Er könnte dafür von allein kurz Pause machen.
-- **Haus aus dem Chat** (B12) geht: „bau ein Haus für 2 Personen“ zeigt erst den Plan, gebaut wird nach „ja“. Es fehlen
-  noch **Betten**: Der Körper setzt sie nicht, dafür bräuchte er sie wie Türen von Hand. Ohne Personenzahl fragt er
-  nach, „bau mir ein Haus“ allein bleibt unklar.
-- **Nicht neu geplant:** Scheitert eine Etappe, wird der Auftrag mit Grund beendet. Das Modell bekommt keine zweite
-  Chance mit dem neuen Stand.
-- **Wilde Aufträge, die noch am Körper scheitern:** Tiere zähmen (B7), ein bestimmtes Tier auf Zuruf angreifen. Dazu
-  Rüstung anziehen und schlafen: AltoClef kann beides, die Schnittstelle lässt es noch nicht durch und meldet nicht,
-  was er trägt.
-- **Vom Ende zurück in die Oberwelt** geht nicht, der Körper hat dafür keinen Weg. Er meldet es nach 9 Minuten.
-- **„bringen“ ist nur halb bewiesen:** Das Gehirn sieht, dass die Sachen weg sind, nicht dass sie ankamen. Im Labor
-  zählt der Server nach (B15.3, 8 von 8).
-- **Suche ohne Ende:** In einer Wüste lief der Bot über 8 Minuten herum und fand nur 3 Stämme. Nach 15 Minuten ohne
-  Zuwachs gibt er auf. Er könnte vorher Bescheid sagen.
-- **Stillstand nach Tod im End** (Lauf 2 und 6): Mit 10 Leben oder weniger wich der Bot dauernd Pfeilen aus oder floh,
-  auch wenn nichts da war. Behoben (U2.3). Für Lauf 2 ist das die wahrscheinliche Ursache, belegt ist sie für Lauf 6.
-- **Drachenkampf** (Lauf 6): Der Bot wartet auf einem selbst gebauten Turm bis Höhe 105 auf den Drachen und stürzt ab,
-  einmal tödlich. Keins der 10 Betten benutzt. Gehört zu E10 und U11.3. Die Kristalle zerstört er jetzt vorher (E9),
-  Probe mit `python3 body/lab/ende.py`.
-- **Bogen besorgen** (E9.1): Mit Bogen fielen im End alle 10 Kristalle in 2 bis 3 Minuten, ohne Bogen dauert es gut
-  9 Minuten. Der Bot behält Bogen und Pfeile jetzt, besorgt sich aber noch keine.
-- **Weg auf die Insel:** In einer von 13 Proben fiel der Bot beim Weg von der Startplattform zur Insel ins Leere.
-- **Schläge durch Wände:** Beim Klettern trifft der Bot Kristalle durch Obsidian und Gitter. Ein Mensch kann das nicht.
-- **Essen unter Beschuss, seltener Tod** (U1.2, „2 Schützen“): am 16.12. einmal gestorben, danach 30 von 30, mit dem
-  Stand davor ebenfalls 30 von 30. Ursache unbekannt.
-- **X-Ray:** Der Bot findet Erze durch Wände. Läufe sind markiert, abgeschaltet wird es nach dem ersten Drachen.
-- **Wenig Daten:** Der Balken beruht auf einer Handvoll Läufen. Jeder Nachtlauf macht ihn verlässlicher.
+- **Waiting and coming** (B2) works: "warte hier" holds the spot within 2 blocks, "komm her" from far away asks for
+  coordinates. Open: it only sees players up to about 100 blocks away. Farther away it cannot find anyone who gives
+  no coordinates.
+- **Foreign chests** (B20) works: it only opens a chest it placed or a chef said "ja" to. Open: releases are per place,
+  not per server. Releasing and revoking works in the memory tab; revoking in chat does not yet.
+- **No backup of the new world** on `mc.kai.gg`. Damage there cannot be undone yet.
+- **Map from above:** The UI shows the trail, players and remembered places as waypoints (click to walk there, create
+  on the map). For terrain the body would need a new query, e.g. `GET /karte` with the top block per cell, i.e. a
+  change in `body/` with a lab test.
+- **Specialization is only a label.** What an agent can do does not depend on it yet.
+- **Command palette** (⌘K: switch agent, stop) like in the old UI would be nice, not necessary.
+- **The UI only shows its own bot.** If it runs through `scripts/mitspielen.py` on another machine, the service
+  reports "Auf keinem Server".
+- **Minecraft account of the bot expired:** servers with authentication require `python3 scripts/ms_login.py` again.
+  Only a human can do that.
+- **Night run is skipped if the bot plays at 01:30.** It could pause briefly by itself.
+- **House from chat** (B12) works: "bau ein Haus für 2 Personen" first shows the plan, builds after "ja". Still
+  missing: **beds**: the body does not place them, it would need to do that by hand like doors. Without a number of
+  people it asks; "bau mir ein Haus" alone remains unclear.
+- **Not planned again:** If a stage fails, the order ends with a reason. The model gets no second chance with the new
+  state.
+- **Wild orders that still fail at the body:** taming animals (B7), attacking a specific animal on command. Also
+  equipping armor and sleeping: AltoClef can do both, the interface does not pass them through yet and does not report
+  what it wears.
+- **From the End back to the overworld** does not work, the body has no way for it. It reports after 9 minutes.
+- **"Bring" is only half proven:** The brain sees that items are gone, not that they arrived. In the lab the server
+  checks (B15.3, 8 of 8).
+- **Search without end:** In a desert the bot ran around for 8 minutes and found only 3 logs. After 15 minutes without
+  growth it gives up. It could say so before.
+- **Stuck after death in the End** (runs 2 and 6): With 10 health or less the bot constantly dodged arrows or fled,
+  even when nothing was there. Fixed (U2.3). For run 2 that is the likely cause; for run 6 it is proven.
+- **Dragon fight** (run 6): The bot waits on a self-built tower up to height 105 for the dragon and falls off, once
+  fatally. It did not use any of the 10 beds. Belongs to E10 and U11.3. It now destroys the crystals beforehand (E9),
+  test with `python3 body/lab/ende.py`.
+- **Get a bow** (E9.1): With a bow all 10 crystals in the End fall in 2 to 3 minutes; without a bow it takes a good
+  9 minutes. The bot now keeps bow and arrows, but does not acquire one yet. The kit check (E9.1) is green.
+- **Path onto the island:** In one of 13 trials the bot fell into the void on the way from the start platform to the
+  island.
+- **Hits through walls:** While climbing, the bot hits crystals through obsidian and iron bars. A human cannot do that.
+- **Eating under fire, rare death** (U1.2, "2 archers"): died once on 16.12., then 30 of 30; with the state before
+  also 30 of 30. Cause unknown.
+- **X-Ray:** The bot finds ores through walls. Runs are marked; it will be switched off after the first dragon.
+- **Little data:** The bar is based on a handful of runs. Every night run makes it more reliable.

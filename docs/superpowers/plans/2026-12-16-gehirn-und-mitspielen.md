@@ -1,73 +1,72 @@
-# Plan: Gehirn, Chat, Web-Oberfläche und mitspielen (Schritt 4 und 5)
+# Plan: brain, chat, web UI and joining a game (steps 4 and 5)
 
-**Ziel:** Kai startet Blockmate mit einem Befehl auf einem Server, gibt ihm im Chat oder im Browser Aufträge und
-sieht im Browser, was er tut.
+**Goal:** Kai starts Blockmate with one command on a server, gives it orders in chat or browser, and sees in the
+browser what it is doing.
 
-**Entwurf:** [2026-12-15-skilltree-design.md](../specs/2026-12-15-skilltree-design.md), Abschnitt „Aufträge: Web, Chat
-und mehrere Bots“. Vorgezogen am 16.12.2026 auf Wunsch von Kai, Schritt 3 läuft danach nach und nach weiter.
+**Design:** [2026-12-15-skilltree-design.md](../specs/2026-12-15-skilltree-design.md), section "Orders: web, chat
+and multiple bots". Moved up on 16.12.2026 at Kai's request; step 3 continues alongside afterwards.
 
 ```
-Chat im Spiel ─┐                                      ┌─ Körper (Mod, HTTP nur auf 127.0.0.1)
-               ├─ Gehirn (brain/, Python ohne Pakete) ┤
-Browser ───────┘   Auftragsbuch, Verstehen, Prüfung   └─ Minecraft-Server
+In-game chat ──┐                                   ┌─ body (mod, HTTP only on 127.0.0.1)
+               ├─ brain (brain/, Python w/o packages) ┤
+Browser ───────┘  order book, understanding, checks └─ Minecraft server
 ```
 
-## Feste Entscheidungen
+## Fixed decisions
 
-- **Nur Standardbibliothek**, in Java (`com.sun.net.httpserver`) wie in Python. Die Oberfläche ist eine HTML-Datei
-  ohne Build.
-- **Regeln zuerst, Modell zuletzt.** Was die Regeln verstehen, kostet 0 Tokens. Erst sonst fragt das Gehirn einmal ein
-  Modell. Das Modell darf nur aus festen Etappen-Arten wählen, jede wird gegen die Liste des Körpers geprüft.
-- **Haken setzt nur die Messung** aus `/zustand`, nie eine Meldung. Gemessen wird der Zuwachs, nicht der Bestand.
-- **Stopp geht immer vor**, auch während ein Modell antwortet oder etwas in der Warteschlange steht.
-- **Aufträge geben nur freigegebene Spieler** (`BLOCKMATE_CHEFS`). Im offenen Chat nur, wenn der Satz mit dem Namen des
-  Bots beginnt, sonst per Flüstern.
-- **Schnittstelle des Körpers** nur auf `127.0.0.1` und nur mit Token. Ohne Token startet sie nicht.
-- **Text aus dem Chat ist fremd.** In der Oberfläche nur als Text, im Modell nur als Frage des Spielers.
-- An das Modell gehen weder Spielernamen noch Serveradressen.
+- **Standard library only**, in Java (`com.sun.net.httpserver`) as in Python. The UI is one HTML file without a build.
+- **Rules first, model last.** Whatever the rules understand costs 0 tokens. Only otherwise does the brain ask a
+  model. The model may only choose from fixed stage types, each checked against the body's catalogue.
+- **Only the measurement sets checkmarks**, from `/zustand`, never a report. It measures growth, not stock.
+- **Stop always takes priority**, even while a model answers or something waits in the queue.
+- **Only released players give orders** (`BLOCKMATE_CHEFS`). In open chat only when the sentence starts with the bot's
+  name, otherwise by whisper.
+- **Body interface** only on `127.0.0.1` and only with token. Without token it does not start.
+- **Text from chat is foreign.** In the UI only as text, in the model only as the player's question.
+- Neither player names nor server addresses go to the model.
 
-## Bausteine
+## Building blocks
 
-| Datei | Aufgabe |
+| File | Task |
 |---|---|
 | `body/.../gg/kai/body/api/Api.java` | HTTP: `GET /zustand`, `GET /gegenstaende`, `GET /ereignisse?seit=N`, `POST /auftrag {id, befehl}`, `POST /stopp`, `POST /chat {text, an}` |
-| `body/.../gg/kai/body/api/Order.java` | Zustand des laufenden Befehls ohne Minecraft: läuft, fertig, fehler, gestoppt. Die erste Meldung zählt |
-| `body/.../gg/kai/body/api/Events.java` | Ringpuffer mit fortlaufender Nummer |
-| `brain/koerper.py` | spricht mit dem Körper |
-| `brain/verstehen.py` | Satz wird zu Etappen, Rückfrage oder Absage (`B15`) |
-| `brain/planer.py` | Modell als letzter Ausweg, mit Tagesbudget aus `scripts/modelle.py` |
-| `brain/auftragsbuch.py` | Aufträge mit Etappen, gespeichert als JSON |
-| `brain/arbeiter.py` | arbeitet das Buch ab, misst, erkennt Stillstand (`B16.1`, `B17.1`, `B17.3`) |
-| `brain/web.py`, `brain/index.html` | Oberfläche |
-| `scripts/mitspielen.py` | startet Client, Gehirn und Oberfläche für einen Server |
-| `body/lab/kai.py` | Spieler ohne Client fürs Labor: meldet sich an, chattet, flüstert |
+| `body/.../gg/kai/body/api/Order.java` | state of the running command without Minecraft: running, done, error, stopped. First report counts |
+| `body/.../gg/kai/body/api/Events.java` | ring buffer with increasing number |
+| `brain/koerper.py` | talks to the body |
+| `brain/verstehen.py` | sentence into stages, question or refusal (`B15`) |
+| `brain/planer.py` | model as last resort, with daily budget from `scripts/modelle.py` |
+| `brain/auftragsbuch.py` | orders with stages, stored as JSON |
+| `brain/arbeiter.py` | works through the book, measures, detects stagnation (`B16.1`, `B17.1`, `B17.3`) |
+| `brain/web.py`, `brain/index.html` | UI |
+| `scripts/mitspielen.py` | starts client, brain and UI for a server |
+| `body/lab/kai.py` | player without client for the lab: logs in, chats, whispers |
 
-## Etappen
+## Stages
 
-| Art | Befehl an den Körper | Beweis |
+| Kind | Command to body | Proof |
 |---|---|---|
-| `holen` | `get <was> <vorher + anzahl>` | Bestand ist um `anzahl` gewachsen |
-| `bringen` | `give <spieler> <was> <rest>` in Runden | Bestand ist um `anzahl` gesunken |
-| `gehen` | `goto x y z` | höchstens 3 Blöcke entfernt |
-| `kommen` | `goto` zum Spieler | höchstens 5 Blöcke vom Spieler entfernt |
-| `folgen` | `follow <spieler>` | keiner, läuft bis „stopp“ |
-| `essen` | `food <punkte>` | Essensvorrat ist gewachsen |
+| `holen` | `get <what> <before + count>` | stock grew by `count` |
+| `bringen` | `give <player> <what> <rest>` in rounds | stock dropped by `count` |
+| `gehen` | `goto x y z` | at most 3 blocks away |
+| `kommen` | `goto` to player | at most 5 blocks from player |
+| `folgen` | `follow <player>` | none, runs until "stopp" |
+| `essen` | `food <points>` | food stock grew |
 
-## Reihenfolge
+## Order
 
-1. [x] `Order` und `Events` mit Test, dann `Api`, Butler schweigt bei eingeschalteter Schnittstelle
-2. [x] `verstehen.py` mit 20 Beispielsätzen (`B15.1`, `B15.2`)
-3. [x] Auftragsbuch und Arbeiter (`B16.1`, `B17.1`, `B17.3`)
-4. [x] Oberfläche
-5. [x] Labor: Chat rein, Holz raus, Stopp beim Graben (`B16.2`), Unmögliches mit Grund melden (`B17.2`)
-6. [x] Planer mit Modell
-7. [x] `scripts/mitspielen.py`, Anmeldung mit Konto aus dem Tag `altes-projekt`
-8. [x] `mc.kai.gg`: ansehen, Backup, 1.21.1, neue Welt
+1. [x] `Order` and `Events` with test, then `Api`, butler silent while interface is on
+2. [x] `verstehen.py` with 20 example sentences (`B15.1`, `B15.2`)
+3. [x] order book and worker (`B16.1`, `B17.1`, `B17.3`)
+4. [x] UI
+5. [x] lab: chat in, wood out, stop while digging (`B16.2`), impossible with reason (`B17.2`)
+6. [x] planner with model
+7. [x] `scripts/mitspielen.py`, sign-in with account from tag `altes-projekt`
+8. [x] `mc.kai.gg`: inspect, backup, 1.21.1, new world
 
-## Worauf beim Prüfen zu achten ist
+## What to watch when checking
 
-- Der Körper ist weg oder nicht im Spiel: Der Auftrag bleibt liegen und geht weiter, die Oberfläche sagt es.
-- Das Gehirn startet neu, während ein Auftrag läuft: Er wird neu gemessen, nicht als fertig geführt.
-- Ein alter Befehl meldet sich nach einem neuen: Seine Meldung zählt nicht.
-- Ein Unbefugter schreibt „stopp“ oder HTML in den Chat: nichts passiert.
-- Der Bot stirbt beim Sammeln: Der Bestand sinkt, der Haken bleibt aus.
+- The body is gone or not in game: the order stays and continues; the UI says so.
+- The brain restarts while an order runs: it is measured again, not treated as done.
+- An old command reports after a new one: its report does not count.
+- An unauthorized player writes "stopp" or HTML in chat: nothing happens.
+- The bot dies while collecting: stock drops, checkmark stays off.

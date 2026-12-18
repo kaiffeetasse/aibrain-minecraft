@@ -1,8 +1,8 @@
-# In Arbeit
+# Work in progress
 
-Wer eine Fähigkeit anfängt, trägt sie hier ein und pusht sofort, siehe [Arbeitsregeln](../AGENTS.md#so-entsteht-eine-fähigkeit).
-Fertig oder aufgegeben: Zeile wieder löschen. Eine Zeile, die älter als 2 Tage ist, gilt nicht mehr.
+Whoever starts an ability enters it here and pushes immediately, see [working rules](../AGENTS.md#how-an-ability-is-created).
+Finished or abandoned: delete the line again. A line older than 2 days is no longer valid.
 
-| Nummer | Wer | Seit |
+| Number | Who | Since |
 |---|---|---|
 | B14 | Hermes | 18.12.2026 |

@@ -101,7 +101,7 @@ class Validate(unittest.TestCase):
     def test_duplicate_and_wrong_prefix_are_reported(self):
         data = tree([stage("E1", "drache"), stage("E1", "drache"), stage("E2", "drache", {"E3.1": "T2 x", "E2.1": "x"})])
         problems = "\n".join(skilltree.validate(data))
-        self.assertIn("doppelt", problems)
+        self.assertIn("duplicate", problems)
         self.assertIn("E3.1", problems)
         self.assertIn("E2.1", problems)
 
@@ -130,7 +130,7 @@ class Evidence(unittest.TestCase):
         self.assertEqual(self.problems(B1_1="body, ShieldTest; brain/test_verstehen.py", B1_2="body/lab"), [])
 
     def test_t1_must_name_a_test(self):
-        self.assertIn("nennt keinen Test", self.problems(B1_1="von Hand geprueft")[0])
+        self.assertIn("names no test", self.problems(B1_1="von Hand geprueft")[0])
 
     def test_named_tests_must_exist(self):
         found = self.problems(B1_1="body, SwordTest; brain/test_fehlt.py")

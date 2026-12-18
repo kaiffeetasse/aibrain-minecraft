@@ -20,7 +20,8 @@ class Night(unittest.TestCase):
         (folder / "bericht.md").write_text("# lauf-9")
         self.enterContext(mock.patch.object(nachtlauf, "REPORT", folder / "bericht.md"))
         self.enterContext(mock.patch.object(nachtlauf, "LOCK", folder / "lock"))
-        self.classify = self.enterContext(mock.patch.object(modelle, "classify", return_value=("U3", "Sich wehren")))
+        self.classify = self.enterContext(mock.patch.object(modelle, "classify",
+                                                              return_value=("U3", "Defend yourself even when eating")))
         self.calls = []
 
     def fake(self, branch="main", status="", failing=None):
@@ -38,8 +39,8 @@ class Night(unittest.TestCase):
     def test_measures_commits_and_pushes(self):
         self.fake()
         text = nachtlauf.night()
-        self.assertIn("U3 Sich wehren", text)
-        self.assertIn("Drachen-Run", text)
+        self.assertIn("U3 Defend yourself even when eating", text)
+        self.assertIn("Dragon Run", text)
         self.assertEqual(self.calls[-1], "git push")
         self.assertIn("git add README.md docs/skilltree docs/laeufe/lauf-9.md", self.calls)
 

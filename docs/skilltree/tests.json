@@ -9,7 +9,7 @@
     "passed": 16,
     "of": 16,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: 1 Schütze, 2 Schützen"
+    "note": "body/lab, scenarios: 1 archer, 2 archers"
   },
   "B21.1": {
     "passed": 1,
@@ -27,31 +27,31 @@
     "passed": 8,
     "of": 8,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: kein Platz am Ziel"
+    "note": "body/lab, scenarios: no space at destination"
   },
   "U12.4": {
     "passed": 16,
     "of": 16,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: zwei Goldhelme im Nether, zwei Diamantbrustplatten"
+    "note": "body/lab, scenarios: two golden helmets in the Nether, two diamond chestplates"
   },
   "U2.3": {
     "passed": 24,
     "of": 24,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: ohne Schild, mit Schild, Zombie hinter Mauern"
+    "note": "body/lab, scenarios: without shield, with shield, zombie behind walls"
   },
   "E9.3": {
     "passed": 24,
     "of": 24,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: offener Turm, 30 hoch, zu nah am Turm, aus einer Mulde, 50 hoch"
+    "note": "body/lab, scenarios: open tower 30 high, too close to tower, from a hollow 50 high"
   },
   "E9.4": {
     "passed": 24,
     "of": 24,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: Käfig, 18 hoch, aus einer Mulde, ohne Baumaterial"
+    "note": "body/lab, scenarios: cage 18 high, from a hollow, without building material"
   },
   "E9.2": {
     "passed": 1,
@@ -99,19 +99,19 @@
     "passed": 8,
     "of": 8,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: 5 Erde bringen"
+    "note": "body/lab, scenarios: bring 5 dirt"
   },
   "B16.2": {
     "passed": 8,
     "of": 8,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: beim Graben"
+    "note": "body/lab, scenarios: while digging"
   },
   "B17.2": {
     "passed": 8,
     "of": 8,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: Spieler zu weit weg"
+    "note": "body/lab, scenarios: player too far away"
   },
   "E1.1": {
     "passed": 1,
@@ -123,25 +123,25 @@
     "passed": 1,
     "of": 1,
     "date": "2026-12-16",
-    "note": "brain/test_arbeiter.py, Orte"
+    "note": "brain/test_arbeiter.py, places"
   },
   "B18.2": {
     "passed": 8,
     "of": 8,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: nach Neustart nach Hause"
+    "note": "body/lab, scenarios: home after restart"
   },
   "B15.4": {
     "passed": 24,
     "of": 24,
     "date": "2026-12-16",
-    "note": "body/lab, Lagen: Eisenset, drei Dinge in einem Satz, gib mir alles"
+    "note": "body/lab, scenarios: iron set, three things in one sentence, give me everything"
   },
   "B19.2": {
     "passed": 8,
     "of": 8,
     "date": "2026-12-17",
-    "note": "body/lab, Lagen: Haus im Weg"
+    "note": "body/lab, scenarios: house in the way"
   },
   "B19.1": {
     "passed": 1,
@@ -153,7 +153,7 @@
     "passed": 8,
     "of": 8,
     "date": "2026-12-17",
-    "note": "body/lab, Lagen: Hütte"
+    "note": "body/lab, scenarios: hut"
   },
   "B11.1": {
     "passed": 1,
@@ -177,49 +177,49 @@
     "passed": 8,
     "of": 8,
     "date": "2026-12-17",
-    "note": "body/lab, Lagen: Fachwerkhaus"
+    "note": "body/lab, scenarios: half-timbered house"
   },
   "B12.2": {
     "passed": 24,
     "of": 24,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: ohne Antwort, nein, erst warten, dann ja"
+    "note": "body/lab, scenarios: no answer, no, wait first then yes"
   },
   "B12.1": {
     "passed": 1,
     "of": 1,
     "date": "2026-12-18",
-    "note": "body, DesignTest; brain/test_verstehen.py, test_arbeiter.py (Bauen)"
+    "note": "body, DesignTest; brain/test_verstehen.py, test_arbeiter.py (building)"
   },
   "B20.2": {
     "passed": 16,
     "of": 16,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: nein, ja"
+    "note": "body/lab, scenarios: no, yes"
   },
   "B20.1": {
     "passed": 1,
     "of": 1,
     "date": "2026-12-18",
-    "note": "body, ChestsTest; brain/test_verstehen.py, test_arbeiter.py (Truhe)"
+    "note": "body, ChestsTest; brain/test_verstehen.py, test_arbeiter.py (chest)"
   },
   "B2.1": {
     "passed": 16,
     "of": 16,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: Kai geht weg, weggeschoben"
+    "note": "body/lab, scenarios: Kai walks away, pushed away"
   },
   "B2.2": {
     "passed": 8,
     "of": 8,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: aus 200 Blöcken"
+    "note": "body/lab, scenarios: from 200 blocks away"
   },
   "B3.2": {
     "passed": 8,
     "of": 8,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: zwei Zombies"
+    "note": "body/lab, scenarios: two zombies"
   },
   "B3.1": {
     "passed": 1,
@@ -231,31 +231,31 @@
     "passed": 1,
     "of": 1,
     "date": "2026-12-18",
-    "note": "body, TorchesTest, Blocklicht 0 reicht"
+    "note": "body, TorchesTest, block light 0 is enough"
   },
   "B4.2": {
     "passed": 8,
     "of": 8,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: Birkenwald"
+    "note": "body/lab, scenarios: birch forest"
   },
   "B4.1": {
     "passed": 1,
     "of": 1,
     "date": "2026-12-18",
-    "note": "brain/test_arbeiter.py, Touren"
+    "note": "brain/test_arbeiter.py, trips"
   },
   "M1.2": {
     "passed": 24,
     "of": 24,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: 10 Blöcke, 20 Blöcke, 30 Blöcke"
+    "note": "body/lab, scenarios: 10 blocks, 20 blocks, 30 blocks"
   },
   "M1.3": {
     "passed": 8,
     "of": 8,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: laufendes Skelett"
+    "note": "body/lab, scenarios: moving skeleton"
   },
   "E9.1": {
     "passed": 1,
@@ -267,7 +267,7 @@
     "passed": 8,
     "of": 8,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: unter 8 auffüllen"
+    "note": "body/lab, scenarios: refill below 8"
   },
   "U8.1": {
     "passed": 1,
@@ -279,7 +279,7 @@
     "passed": 8,
     "of": 8,
     "date": "2026-12-18",
-    "note": "body/lab, Lagen: Zombie beim Essen"
+    "note": "body/lab, scenarios: zombie while eating"
   },
   "U3.1": {
     "passed": 1,

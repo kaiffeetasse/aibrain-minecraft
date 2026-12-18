@@ -1,86 +1,86 @@
-# Arbeitsregeln für Agenten
+# Working rules for agents
 
-Gilt für alle, die hier mitarbeiten: Hermes, Claude Code, Menschen. Ziel: **Blockmate**, ein Minecraft-Mitspieler.
-Was als Nächstes dran ist, steht in der [README](README.md#fortschritt) und in der [ROADMAP](docs/ROADMAP.md).
-Der Ablauf in sieben Schritten steht in [CONTRIBUTING.md](CONTRIBUTING.md), hier stehen die Regeln dazu.
+Applies to everyone working here: Hermes, Claude Code, humans. Goal: **Blockmate**, a Minecraft companion.
+What to do next is in [README](README.md#progress) and [ROADMAP](docs/ROADMAP.md).
+The seven-step workflow is in [CONTRIBUTING.md](CONTRIBUTING.md); the rules about it are here.
 
-## Prüfen
+## Checking
 
-Jeder Agent arbeitet in seinem eigenen Klon. Nach dem Klonen einmal:
+Each agent works in its own clone. Once after cloning:
 
 ```bash
 scripts/check.sh
 ```
 
-Das richtet auch den Autor und die Git-Hooks ein (`.githooks`, [scripts/wache.py](scripts/wache.py)).
+This also sets the author and the Git hooks (`.githooks`, [scripts/wache.py](scripts/wache.py)).
 
-| Befehl | Was | Dauer |
+| Command | What | Time |
 |---|---|---|
-| `scripts/check.sh` | Ruff, Skilltree aktuell und nur die Unit-Tests zu geänderten Dateien | Sekunden |
-| `scripts/check.sh --alles` | alle schnellen Python- und Java-Unit-Tests | 1 Minute |
-| `scripts/check.sh --java` | dazu Mod bauen und Logik-Tests (T1) | 1 Minute, beim ersten Mal 10 |
-| `scripts/check.sh --labor U1.2` | dazu ein Test im echten Spiel (T2) | 5 Minuten |
-| `scripts/check.sh --labor gruen` | ausdrücklich alle Labortests, die schon grün waren (nicht bei jedem Push) | 1 Stunde |
-| `python3 body/lab/lauf.py --minutes 5` | kurzer Probelauf in frischer Welt, zählt nicht | 8 Minuten |
-| `python3 scripts/nachtlauf.py` | ganzer Lauf (T3), wird eingetragen und gepusht, Bericht in `docs/laeufe/` | bis 3 Stunden |
+| `scripts/check.sh` | Ruff, skilltree current, and only unit tests for changed files | seconds |
+| `scripts/check.sh --alles` | all fast Python and Java unit tests | 1 minute |
+| `scripts/check.sh --java` | also build the mod and run logic tests (T1) | 1 minute, 10 the first time |
+| `scripts/check.sh --labor U1.2` | also one test in the real game (T2) | 5 minutes |
+| `scripts/check.sh --labor gruen` | explicitly all lab tests that were already green (not on every push) | 1 hour |
+| `python3 body/lab/lauf.py --minutes 5` | short trial run in a fresh world, does not count | 8 minutes |
+| `python3 scripts/nachtlauf.py` | full run (T3), entered and pushed, report in `docs/laeufe/` | up to 3 hours |
 
-Der volle Labortest läuft **nicht** mehr bei jedem Push. Die CI baut bei Änderungen an `body/` nur Mod und
-Logik-Tests (T1); der große Labortest (`gruen`) läuft täglich um 02:15 UTC oder von Hand per `workflow_dispatch`
-(auch für einen einzelnen Test wie `U1.2`). Lokal reichen nach kleinen Änderungen die gezielten schnellen Tests.
+The full lab suite no longer runs on every push. For changes to `body/`, CI builds the mod and runs logic tests
+(T1); the big lab suite (`gruen`) runs daily at 02:15 UTC or manually via `workflow_dispatch` (also a single test
+like `U1.2`). Locally, the targeted fast tests are enough after small changes.
 
-Nichts davon braucht ein LLM. Nötig sind Python 3.10 oder neuer, `ruff`, Java 21 und etwa 6 GB freier
-Arbeitsspeicher. Auf Linux ohne Bildschirm zusätzlich `xvfb`, das Labor benutzt es von selbst.
+None of this needs an LLM. It needs Python 3.10 or newer, `ruff`, Java 21 and about 6 GB of free memory.
+On Linux without a display, additionally `xvfb`; the lab uses it automatically.
 
-Was ohne Nachfragen geprüft wird:
+What is checked without asking:
 
-| Wann | Was |
+| When | What |
 |---|---|
-| Commit | Autor `kaiffeetasse`, keine Tokens, Schlüssel, `.env`, IP- oder Mailadressen, kein Firmenname |
-| Push | nur `main`, `scripts/check.sh` grün (gezielte schnelle Tests) |
-| CI | schnelle Tests, T1 bei `body/`, der große Labortest täglich oder von Hand, Commit-Regeln für jeden gepushten Commit (auch ohne Hooks), und jeder Eintrag in `tests.json` nennt einen Test, den es gibt |
+| Commit | Author `kaiffeetasse`, no tokens, keys, `.env`, IP or email addresses, no company name |
+| Push | only `main`, `scripts/check.sh` green (targeted fast tests) |
+| CI | fast tests, T1 for `body/`, the big lab suite daily or on demand, commit rules for every pushed commit (even without hooks), and every entry in `tests.json` names a test that exists |
 
-Weist ein Hook ab, den Grund beheben. `--no-verify` nur, wenn ein Mensch es ausdrücklich erlaubt.
+If a hook refuses, fix the reason. `--no-verify` only when a human explicitly allows it.
 
-## So entsteht eine Fähigkeit
+## How an ability is created
 
-1. Eine offene Fähigkeit nehmen, die unter „Als Nächstes“ vorne steht und nicht in
-   [IN_ARBEIT.md](docs/IN_ARBEIT.md) vergeben ist. **Nur eine.** Dort eintragen und sofort pushen, erst dann anfangen.
-   Wird dieser Push abgelehnt, war jemand schneller: `git reset --keep HEAD~1`, `git pull --rebase`, neu nachsehen.
-2. Den Test zuerst schreiben. Er muss **rot** sein, und zwar aus dem richtigen Grund.
-   - T1: Entscheidung als reine Funktion in `body/src/main/java/gg/kai/body/decide/`, Vorbild `Shield.java`
-   - T2: Lage im Labor, Vorbild [body/lab/eat.py](body/lab/eat.py), eintragen in `CHECKS` in [body/lab/lab.py](body/lab/lab.py)
-   - Spielregeln aus [SPIELWISSEN.md](docs/SPIELWISSEN.md) nehmen (Minecraft 1.21.1), nie aus dem Gedächtnis. Fehlt
-     eine, erst nachlesen und dort eintragen. B14.1 rechnete mit einer Regel von vor 1.18 und war trotzdem grün.
-   Bestehende Tests und Lagen bleiben, wie sie sind. Ist einer falsch, nicht ändern, sondern melden.
-3. So wenig ändern wie möglich, bis er grün ist. T2 heißt 8 von 8.
-4. Ergebnis eintragen: T2 mit `python3 body/lab/lab.py <Nummer> --write`, T1 von Hand in `docs/skilltree/tests.json`.
-5. Zeile in `IN_ARBEIT.md` löschen, `git pull --rebase --autostash`, `scripts/check.sh` (bei geändertem `body/`
-   zusätzlich der passende `--labor`-Test), dann committen und pushen. Den vollen Labortest übernimmt die tägliche CI.
+1. Pick one open ability that is first under "Next up" and not assigned in
+   [IN_ARBEIT.md](docs/IN_ARBEIT.md). **Only one.** Enter it there and push immediately, only then start.
+   If this push is rejected, someone was faster: `git reset --keep HEAD~1`, `git pull --rebase`, check again.
+2. Write the test first. It must be **red**, and for the right reason.
+   - T1: decision as a pure function in `body/src/main/java/gg/kai/body/decide/`, model `Shield.java`
+   - T2: scenario in the lab, model [body/lab/eat.py](body/lab/eat.py), add to `CHECKS` in [body/lab/lab.py](body/lab/lab.py)
+   - Game rules come from [SPIELWISSEN.md](docs/SPIELWISSEN.md) (Minecraft 1.21.1), never from memory. If one is
+     missing, look it up first and add it there. B14.1 calculated with a pre-1.18 rule and was still green.
+   Existing tests and scenarios stay as they are. If one is wrong, do not change it; report it.
+3. Change as little as possible until it is green. T2 means 8 of 8.
+4. Enter the result: T2 with `python3 body/lab/lab.py <number> --write`, T1 by hand in `docs/skilltree/tests.json`.
+5. Delete the line in `IN_ARBEIT.md`, run `git pull --rebase --autostash`, `scripts/check.sh` (for changed `body/`
+   additionally the matching `--labor` test), then commit and push. The full lab suite is handled by the daily CI.
 
-Nach drei erfolglosen Versuchen aufhören: Code zurücknehmen, Zeile in `IN_ARBEIT.md` löschen, unter „Offen“ in der
-ROADMAP notieren, was beobachtet wurde, und fertig.
+After three failed attempts, stop: revert the code, delete the line in `IN_ARBEIT.md`, note under "Open" in the
+ROADMAP what was observed, and finish.
 
-## Feste Regeln
+## Fixed rules
 
-- **Balken und Haken setzt nur `scripts/skilltree.py`** aus Messergebnissen. Nie einen Test abschwächen, damit er grün wird.
-- **Befehle wie `/give` nur im Labor.** In echten Läufen und auf echten Servern nie.
-- **Beweis ist der Zustand auf dem Server**, nicht die Meldung des Bots oder eines Agenten.
-- **Erst Code, dann Modell.** Welches Modell wofür: [MODELLE.md](docs/MODELLE.md). Gefahr entscheidet immer der Körper.
-- **Nicht bauen, während ein Lauf läuft:** `python3 scripts/nachtlauf.py --frei` muss mit 0 enden.
-- **Nur selbst gestartete Programme beenden.** Labor und Lauf räumen von allein auf.
-- **Das Gehirn hakt nur ab, was gemessen ist** (`brain/arbeiter.py`), und kostet ohne Modell 0 Tokens. Verstehen erst
-  mit Regeln (`brain/verstehen.py`), jeder neue Satz bekommt dort einen Test.
-- **Geheimnisse nie ausgeben oder committen.** Das Repo ist öffentlich. Keine Adressen, Tokens, Zugangsdaten.
-- Bekannte Fallen vorher lesen: [ERKENNTNISSE.md](docs/ERKENNTNISSE.md).
+- **Only `scripts/skilltree.py` sets bars and checkmarks** from measured results. Never weaken a test to make it green.
+- **Commands like `/give` only in the lab.** Never in real runs or on real servers.
+- **Proof is the state on the server**, not the report of the bot or an agent.
+- **Code first, model second.** Which model for what: [MODELLE.md](docs/MODELLE.md). Danger is always decided by the body.
+- **Do not build while a run is active:** `python3 scripts/nachtlauf.py --frei` must exit 0.
+- **Only stop programs you started yourself.** Lab and run clean up after themselves.
+- **The brain only checks off what is measured** (`brain/arbeiter.py`), and costs 0 tokens without a model. Understanding
+  first with rules (`brain/verstehen.py`); every new sentence gets a test there.
+- **Never print or commit secrets.** The repo is public. No addresses, tokens, credentials.
+- Read the known traps first: [ERKENNTNISSE.md](docs/ERKENNTNISSE.md).
 
 ## Git
 
-- Autor ist `kaiffeetasse <qyp@web.de>`, `scripts/check.sh` setzt ihn im Klon.
-- Alle arbeiten direkt auf `main`, ohne Branches und Pull Requests.
-- **Vor jedem Push läuft `scripts/check.sh` mit den gezielten Tests zu den geänderten Dateien.** Den vollen
-  Labortest spielt die CI täglich (und auf Wunsch per `workflow_dispatch`), nicht jeder Push.
-  Steht `WACKLIG` in der Ausgabe, gehört das in den Bericht, auch wenn am Ende alles grün ist.
-- Vorher `git pull --rebase`, danach `scripts/check.sh`. Auch ein Merge ohne Konflikt kann Code zerstören.
-- Nur genannte Dateien stagen, **nie `git add -A`**. Kein Force-Push auf `main`.
-- Nach dem Push das CI-Ergebnis ansehen. Rot auf `main` geht vor allem anderen. Lag es am eigenen
-  Commit und ist er nicht schnell zu reparieren: `git revert` und pushen.
+- Author is `kaiffeetasse <qyp@web.de>`; `scripts/check.sh` sets it in the clone.
+- Everyone works directly on `main`, without branches and pull requests.
+- **Before every push, `scripts/check.sh` runs with the targeted tests for changed files.** The full lab
+  test runs in CI daily (and on demand via `workflow_dispatch`), not on every push.
+  If `WACKLIG` appears in the output, it belongs in the report even if everything is green in the end.
+- Before: `git pull --rebase`, after: `scripts/check.sh`. A merge without conflicts can still break code.
+- Only stage named files, **never `git add -A`**. No force push to `main`.
+- After the push, look at the CI result. Red on `main` takes priority over everything else. If it was caused by your
+  commit and cannot be fixed quickly: `git revert` and push.

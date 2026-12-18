@@ -1,82 +1,82 @@
-# Skilltree und Recherche: Umsetzungsplan (Schritt 1 von 7)
+# Skilltree and research: implementation plan (step 1 of 7)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Der Fortschritt steht als berechneter Balken in der README, und der Bot kann im Wiki nachschlagen.
+**Goal:** Progress is a calculated bar in the README, and the bot can look things up in the wiki.
 
-**Architecture:** `docs/skilltree/*.json` sind die einzige Quelle. `scripts/skilltree.py` prueft sie, rechnet und
-schreibt die Seiten. `scripts/recherche.py` ist ein eigenstaendiges Modul mit fester Quellenliste; Chat- und
-Web-Agent binden es als zwei Tools ein.
+**Architecture:** `docs/skilltree/*.json` are the only source. `scripts/skilltree.py` checks them, calculates and
+writes the pages. `scripts/recherche.py` is a standalone module with a fixed source list; chat and web agent integrate
+it as two tools.
 
-**Tech Stack:** Python 3.12, nur Standardbibliothek, `unittest`.
+**Tech Stack:** Python 3.12, standard library only, `unittest`.
 
 **Spec:** [2026-12-15-skilltree-design.md](../specs/2026-12-15-skilltree-design.md)
 
 ## Global Constraints
 
-- Keine neuen Abhaengigkeiten. Tests laufen offline mit `bash scripts/check.sh --quick`.
-- Balken und Haken setzt nur das Skript.
-- Je Etappe 10 Punkte: 5 fuer gruene Tests, 5 fuer die letzten 5 Laeufe (M und B: die letzten 5 Versuche). Fehlende Laeufe zaehlen als nicht geschafft.
-- U-Tests zaehlen nur bei den E-Etappen mit. Ein T2-Test ist gruen ab 8 von 8, ein T1-Test ab 1 von 1.
-- „Drachen-Run" und „Vanilla gesamt" enden bei 99 %, bis ein Run ohne X-Ray E10 geschafft hat.
-- Recherche: nur Quellen aus der Liste, 7 Tage Zwischenspeicher, jede Antwort mit Quelle, keine persoenlichen Daten im User-Agent.
+- No new dependencies. Tests run offline with `bash scripts/check.sh --quick`.
+- Only the script sets bars and checkmarks.
+- Each stage 10 points: 5 for green tests, 5 for the last 5 runs (M and B: last 5 attempts). Missing runs count as not reached.
+- U tests count only with E stages. A T2 test is green from 8 of 8, a T1 test from 1 of 1.
+- "Dragon Run" and "Vanilla total" stop at 99 % until a run without X-ray reaches E10.
+- Research: only sources from the list, 7 days cache, every answer with source, no personal data in the user agent.
 
 ## Review Focus
 
-- Vertippte ID in `runs.json` oder `tests.json`: Abbruch mit Nennung der ID, nicht still 0 Punkte (Task 1).
-- Test mit 16 von 17: nicht gruen (Task 1).
-- README ohne Markierungen: Fehler statt ueberschriebener Datei (Task 2).
-- Wiki-Seite gibt es nicht oder Netz ist weg: `ok: false` mit Grund, der Agent laeuft weiter (Task 3).
-- Wiki-Text enthaelt Anweisungen: wird als Information gekennzeichnet ausgeliefert (Task 3).
+- Typo in ID in `runs.json` or `tests.json`: abort naming the ID, not silently 0 points (Task 1).
+- Test with 16 of 17: not green (Task 1).
+- README without markers: error instead of overwritten file (Task 2).
+- Wiki page missing or network down: `ok: false` with reason, agent keeps running (Task 3).
+- Wiki text contains instructions: delivered marked as information (Task 3).
 
-### Task 1: Daten und Rechnung
+### Task 1: Data and calculation
 
 **Files:** Create `docs/skilltree/skills.json`, `runs.json`, `tests.json`, `scripts/skilltree.py`. Test `scripts/test_skilltree.py`.
 
 **Produces:**
-- `load(folder: Path) -> dict` mit `skills`, `runs`, `tests`
-- `validate(data: dict) -> list[str]` (leer = in Ordnung)
+- `load(folder: Path) -> dict` with `skills`, `runs`, `tests`
+- `validate(data: dict) -> list[str]` (empty = ok)
 - `is_green(check_id: str, data: dict) -> bool`
-- `stage_points(stage_id: str, data: dict) -> float` (0 bis 10)
-- `bars(data: dict) -> dict[str, int]` mit `drache`, `vanilla`, `blockmate`
+- `stage_points(stage_id: str, data: dict) -> float` (0 to 10)
+- `bars(data: dict) -> dict[str, int]` with `drache`, `vanilla`, `blockmate`
 
-`skills.json`: `{"next": [ids], "stages": [{"id","branch","group","title","proof","checks": {"E1.1": "T1 Text"}}]}`,
-`branch` ist `drache`, `meister`, `ueberleben` oder `blockmate`. `runs.json`: `[{"id","date","kind": "drache"|"versuch",
+`skills.json`: `{"next": [ids], "stages": [{"id","branch","group","title","proof","checks": {"E1.1": "T1 text"}}]}`,
+`branch` is `drache`, `meister`, `ueberleben` or `blockmate`. `runs.json`: `[{"id","date","kind": "drache"|"versuch",
 "tried": [ids], "reached": [ids], "xray": bool, ...}]`. `tests.json`: `{"U1.2": {"passed","of","date","note"}}`.
 
-- [x] Tests schreiben: `test_empty_tree_is_zero`, `test_one_of_five_runs_gives_one_point`, `test_only_last_five_runs_count`,
+- [x] Write tests: `test_empty_tree_is_zero`, `test_one_of_five_runs_gives_one_point`, `test_only_last_five_runs_count`,
   `test_t2_needs_eight_of_eight`, `test_sixteen_of_seventeen_is_red`, `test_survival_checks_count_for_dragon_stages_only`,
   `test_capped_at_99_until_run_without_xray`, `test_attempts_count_only_for_tried_stage`, `test_unknown_id_is_reported`
-- [x] `python3 -m unittest discover -s scripts -p 'test_skilltree.py'` schlaegt fehl
-- [x] `skilltree.py` umsetzen, Tests gruen, JSON fuellen (E1-E10, M1-M16, U1-U13, B1-B24, Lauf 1 und 2)
-- [x] Commit
+- [x] `python3 -m unittest discover -s scripts -p 'test_skilltree.py'` fails
+- [x] implement `skilltree.py`, tests green, fill JSON (E1-E10, M1-M16, U1-U13, B1-B24, run 1 and 2)
+- [x] commit
 
-### Task 2: Seiten und README-Balken
+### Task 2: Pages and README bars
 
-**Files:** Modify `scripts/skilltree.py`, `README.md`, `docs/ROADMAP.md`. Create (erzeugt) `docs/skilltree/{vanilla,ueberleben,blockmate,mods}.md`.
+**Files:** Modify `scripts/skilltree.py`, `README.md`, `docs/ROADMAP.md`. Create (generated) `docs/skilltree/{vanilla,ueberleben,blockmate,mods}.md`.
 
-**Produces:** `python3 scripts/skilltree.py` schreibt; `--check` endet mit 1, wenn etwas veraltet ist.
-README-Block zwischen `<!-- skilltree:start -->` und `<!-- skilltree:end -->`.
+**Produces:** `python3 scripts/skilltree.py` writes; `--check` exits 1 when something is out of date.
+README block between `<!-- skilltree:start -->` and `<!-- skilltree:end -->`.
 
-- [x] Tests: `test_bar_has_twenty_cells`, `test_readme_without_markers_is_an_error`, `test_repo_pages_are_current` (laeuft gegen das echte Repo, damit prueft es auch die CI)
-- [x] umsetzen, erzeugen, „Simple Things" in der ROADMAP auf den Skilltree verweisen, Commit
+- [x] Tests: `test_bar_has_twenty_cells`, `test_readme_without_markers_is_an_error`, `test_repo_pages_are_current` (runs against the real repo, so CI checks it too)
+- [x] implement, generate, point "Simple Things" in ROADMAP to the skilltree, commit
 
-### Task 3: Recherche
+### Task 3: Research
 
 **Files:** Create `scripts/recherche.py`, `scripts/test_recherche.py`. Modify `scripts/toolbox.py`, `scripts/mc_agent.py`, `scripts/connector_agent.py`.
 
 **Produces:**
 - `search(query: str, source: str = "minecraft", limit: int = 5) -> dict`
 - `read(title: str, source: str = "minecraft", section: str = "", max_chars: int = 3500) -> dict`
-- beide: `{"ok", "value", "evidence", "detail"}`; Tools heissen `wiki_search` und `wiki_read`
-- `_get(url: str) -> dict` ist die einzige Netzstelle, Tests ersetzen sie
+- both: `{"ok", "value", "evidence", "detail"}`; tools are named `wiki_search` and `wiki_read`
+- `_get(url: str) -> dict` is the only network seam, tests replace it
 
 - [x] Tests: `test_search_returns_titles_and_urls`, `test_read_keeps_table_rows`, `test_read_one_section_by_name`,
   `test_missing_page_is_an_error_with_reason`, `test_network_down_is_retryable`, `test_unknown_source_is_refused`,
   `test_result_is_marked_as_information`, `test_second_read_uses_cache`
-- [x] umsetzen, beide Agenten anbinden, je eine echte Abfrage von Hand
-- [x] `bash scripts/check.sh --quick`, Commit, Push, CI ansehen
+- [x] implement, connect both agents, one real query by hand each
+- [x] `bash scripts/check.sh --quick`, commit, push, look at CI
 
-## Danach (eigene Plaene)
+## Afterwards (separate plans)
 
-Schritt 2 Koerper (`body/`, AltoClef-Fork mit Testgeruest), Schritt 3 Drachenkampf und Ueberleben, Schritt 4 Auftragsbuch.
+Step 2 body (`body/`, AltoClef fork with test scaffold), step 3 dragon fight and survival, step 4 order book.

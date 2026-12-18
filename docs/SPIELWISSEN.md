@@ -1,95 +1,94 @@
-# Spielwissen
+# Game knowledge
 
-Nachschlagewerk für neue Tests und später für das Gehirn. Zusammengetragen im Dezember 2026 aus minecraft.wiki und
-Bau-Foren, in eigenen Worten. **Wir spielen 1.21.1**, die Quellen beschreiben oft neuere Versionen.
-Was mit (?) markiert ist, erst im Labor prüfen. Mehr findet `python3 scripts/recherche.py suche "…"`.
+Reference for new tests and later for the brain. Collected in December 2026 from minecraft.wiki and building
+forums, in our own words. **We play 1.21.1**; the sources often describe newer versions.
+Anything marked (?) should first be tested in the lab. More at `python3 scripts/recherche.py suche "…"`.
 
-## Licht und Monster
+## Light and monsters
 
-- In der Oberwelt erscheinen Monster nur bei Blocklicht 0 und wenig Himmelslicht. Spawner und Phantome sind Ausnahmen.
-- Im Nether schützt Licht kaum: Piglins und Lohen erscheinen bis Licht 11, Skelette bis 7, Ghasts immer.
-- Fackel 14, Laterne und Leuchtstein 15. Licht fällt um 1 je Block. Auf unteren Halbstufen und Glas erscheint nichts.
-- Im Gang alle 10 bis 12 Blöcke eine Fackel. Beim Hineingehen immer links setzen, dann führt rechts zurück.
+- In the overworld monsters spawn only at block light 0 and low skylight. Spawners and phantoms are exceptions.
+- In the Nether light barely helps: piglins and blazes spawn up to light 11, skeletons up to 7, ghasts always.
+- Torch 14, lantern and glowstone 15. Light drops by 1 per block. Nothing spawns on lower slabs and glass.
+- In a corridor, one torch every 10 to 12 blocks. Always place on the left while walking in; the right side leads back.
 
-## Graben
+## Mining
 
-| Erz | Beste Höhe |
+| Ore | Best height |
 |---|---|
-| Kohle | 95 |
-| Kupfer | 48 |
-| Eisen | 16, in Bergen 232 |
+| Coal | 95 |
+| Copper | 48 |
+| Iron | 16, in mountains 232 |
 | Lapis | 0 |
 | Gold | -16 |
 | Redstone | -58 |
-| **Diamant** | -58, sicherer graben auf **-54**: darunter sind Höhlen voll Lava |
-| Smaragd | 232, nur in Bergen |
-| Antiker Schrott (Nether) | 15 |
+| **Diamond** | -58, safer to mine at **-54**: below are caves full of lava |
+| Emerald | 232, only in mountains |
+| Ancient debris (Nether) | 15 |
 
-- Nie senkrecht nach unten, sondern als Treppe.
-- Hauptgang mit Seitengängen. 5 bis 6 Blöcke Wand dazwischen bringen am meisten je gegrabenem Block.
-- Sand und Kies rutschen nach. Nicht darunter stehen.
-- Notfallpaket: Wassereimer, Bruchstein zum Zustopfen, Essen, Schild.
-- Glück III bringt im Schnitt 2,2 Diamanten statt 1. Glück und Behutsamkeit gehen nicht zusammen.
+- Never dig straight down, use stairs.
+- Main tunnel with side tunnels. 5 to 6 blocks of wall in between give the most per block mined.
+- Sand and gravel fall. Do not stand underneath.
+- Emergency kit: water bucket, cobblestone to plug holes, food, shield.
+- Fortune III yields about 2.2 diamonds instead of 1 on average. Fortune and Silk Touch do not go together.
 
-## Weg zum Drachen
+## Path to the dragon
 
-Holz, Stein, Eisen (Eimer, Schild, Rüstung), Bett, Essen, Diamant, Nether (Lohenruten, Perlen), Enderaugen,
-Festung, Kristalle, Drache.
+Wood, stone, iron (bucket, shield, armor), bed, food, diamond, Nether (blaze rods, pearls), eyes of ender,
+stronghold, crystals, dragon.
 
-- 1 Block im Nether sind 8 in der Oberwelt.
-- Ein Teil Goldrüstung hält Piglins friedlich.
-- Betten explodieren in Nether und End. Das ist Waffe und Gefahr zugleich.
-- Im End zuerst die Kristalle, zwei davon stehen in Käfigen.
-- Wither: 4 Seelensand und 3 Schädel. Unter halbem Leben prallen Pfeile ab.
+- 1 block in the Nether is 8 in the overworld.
+- One piece of gold armor keeps piglins peaceful.
+- Beds explode in the Nether and the End. That is weapon and danger at once.
+- In the End, crystals first; two of them stand in cages.
+- Wither: 4 soul sand and 3 skulls. Below half health arrows bounce off.
 
-## Verzaubern, Brauen, Handel
+## Enchanting, brewing, trading
 
-- 15 Bücherregale mit einem Block Luft zum Tisch ergeben Stufe 30.
-- Reparatur gibt es nicht am Zaubertisch, sondern beim Bibliothekar, beim Angeln und in Truhen.
-- Am Amboss erst Bücher zusammenlegen, dann aufs Werkzeug: Jede Runde verdoppelt den Aufpreis.
-- 1 Lohenstaub reicht für 20 Brauvorgänge. Fast jeder Trank beginnt mit Netherwarze.
-- Redstone verlängert, Leuchtstein verstärkt, Schwarzpulver macht einen Wurftrank.
-- Einen Arbeitsblock neu setzen würfelt die Angebote neu, solange noch nicht gehandelt wurde.
-- Zombie-Dorfbewohner mit Schwäche und goldenem Apfel heilen gibt dauerhaft Rabatt.
+- 15 bookshelves with one block of air between them and the table give level 30.
+- Repair is not at the enchanting table, but from librarians, fishing and chests.
+- At the anvil, combine books first, then apply them to the tool: every round doubles the extra cost.
+- 1 blaze powder is enough for 20 brewing operations. Almost every potion starts with nether wart.
+- Redstone extends, glowstone strengthens, gunpowder makes a splash potion.
+- Replacing a workstation rerolls the offers as long as no trade has been made yet.
+- Curing a zombie villager with weakness and a golden apple gives a permanent discount.
 
-## Bauen
+## Building
 
-Messbar, deshalb später als Test nutzbar:
+Measurable, so usable later as a test:
 
-| Merkmal | Ziel |
+| Feature | Target |
 |---|---|
-| Baustoffe außen | 3 bis 6 |
-| Verteilung | etwa 60 % Wand, 30 % Rahmen und Dach, 10 % Akzent |
-| Längste glatte Wand | 5 Blöcke |
-| Tiefe einer Wand | 3 Ebenen: Pfeiler vor, Fenster zurück |
-| Dach | mindestens 1 Block Überstand, 0,5- bis 1,5-mal so hoch wie die Wand |
-| Breite | ungerade, damit Tür und First mittig sitzen |
-| Fensteranteil | 10 bis 30 %, nicht an Ecken |
-| Innen | kein Feld mit Licht 0, Decke 3 bis 4 hoch |
-| Verboten in Wand und Boden | Erde, Gras, Sand |
+| Exterior materials | 3 to 6 |
+| Distribution | about 60 % wall, 30 % frame and roof, 10 % accent |
+| Longest smooth wall | 5 blocks |
+| Wall depth | 3 layers: pillars forward, windows back |
+| Roof | at least 1 block overhang, 0.5 to 1.5 times as high as the wall |
+| Width | odd, so door and ridge sit centered |
+| Window share | 10 to 30 %, not at corners |
+| Interior | no cell with light 0, ceiling 3 to 4 high |
+| Forbidden in wall and floor | dirt, grass, sand |
 
-Reihenfolge: Umriss, Boden, Wände mit Aussparungen, Fenster, Tür, aufräumen, Dach, Licht, prüfen.
+Order: outline, floor, walls with openings, windows, door, clean up, roof, light, check.
 
 ## Redstone
 
-- 1 Tick sind 0,05 s. Ein Signal reicht 15 Blöcke, ein Verstärker macht es wieder voll.
-- Verzögerung in Ticks: Verstärker 2 bis 8, Komparator, Fackel und Beobachter je 2, Spender 4.
-- Eine Fackel brennt durch, wenn sie in 60 Ticks mehr als 8-mal schaltet.
-- Kolben schieben höchstens 12 Blöcke. Obsidian, Truhen und Öfen bewegen sie nicht.
-- Kolben und Spender reagieren auch auf Strom am Block **über** sich, aber erst beim nächsten Blockwechsel daneben.
-- Dieselbe Schaltung kann sich gedreht anders verhalten.
+- 1 tick is 0.05 s. A signal reaches 15 blocks; a repeater makes it full again.
+- Delay in ticks: repeater 2 to 8, comparator, torch and observer 2 each, dispenser 4.
+- A torch burns out if it switches more than 8 times in 60 ticks.
+- Pistons push at most 12 blocks. They do not move obsidian, chests or furnaces.
+- Pistons and dispensers also react to power at the block **above** them, but only on the next block change next to them.
+- The same circuit can behave differently when rotated.
 
-**So testet man eine Schaltung im Labor:** Zeit mit `tick freeze` anhalten, Eingänge mit `setblock … redstone_block`
-setzen, mit `tick step <n>` weiterschalten, Ausgänge mit `execute if block …[lit=true]` lesen. Alle Kombinationen
-durchgehen, dann in allen vier Richtungen wiederholen.
+**How to test a circuit in the lab:** freeze time with `tick freeze`, set inputs with `setblock … redstone_block`,
+step with `tick step <n>`, read outputs with `execute if block …[lit=true]`. Try all combinations, then repeat in all
+four directions.
 
-**Reihenfolge zum Lernen:** Schalter und Lampe, Kolbentür, Takt und Impuls, Logik und Speicher, Trichter und
-Sortierer, Farmen, Rechnen.
+**Learning order:** switch and lamp, piston door, clock and pulse, logic and memory, hopper and sorter, farms, computing.
 
-## Farmen
+## Farms
 
-- Acker braucht Wasser höchstens 4 Blöcke entfernt und wird beim Springen zertrampelt.
-- Setzlinge brauchen Licht 9 und Platz nach oben.
-- Von jeder Tierart immer ein Paar übrig lassen.
-- Monster erscheinen 24 bis 128 Blöcke vom Spieler entfernt, höchstens 70 gleichzeitig.
-- Ein Trichter bewegt 1 Gegenstand je 8 Ticks (?).
+- Farmland needs water at most 4 blocks away and is trampled when jumping on it.
+- Saplings need light 9 and space above.
+- Always leave a pair of each animal species.
+- Monsters spawn 24 to 128 blocks from the player, at most 70 at once.
+- A hopper moves 1 item every 8 ticks (?).

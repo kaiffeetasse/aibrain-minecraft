@@ -1,127 +1,127 @@
 # Hermes
 
-Hermes ist der Agent auf dem Linux-Rechner. Dort laufen der Nachtlauf um 01:30 (ohne LLM) und einmal am Tag der
-Auftrag unten. Für ihn gelten dieselben [Arbeitsregeln](../AGENTS.md) wie für alle.
+Hermes is the agent on the Linux machine. The night run runs there at 01:30 (without LLM), and once a day the
+assignment below. The same [working rules](../AGENTS.md) apply to it as to everyone.
 
-| Vorher | Nachher |
+| Before | After |
 |---|---|
-| 7 Zeitpläne, zwei davon stündlich mit LLM | 2 Zeitpläne, einer davon ohne LLM |
-| Bot spielt auf dem echten Server | Bot spielt in eigenen Testwelten auf dem Linux-Rechner |
-| eigener Mod für 26.x | AltoClef für 1.21.1 |
+| 7 schedules, two of them hourly with LLM | 2 schedules, one of them without LLM |
+| Bot plays on the real server | Bot plays in its own test worlds on the Linux machine |
+| own mod for 26.x | AltoClef for 1.21.1 |
 
-`mc.kai.gg` läuft seit dem 16.12.2026 auf 1.21.1 mit neuer Welt. **Der alte Client (26.x) kommt dort nicht mehr
-hinein.** Wer den Bot dort mitspielen lassen will, nimmt [`scripts/mitspielen.py`](../README.md#mitspielen).
+`mc.kai.gg` has been running on 1.21.1 with a new world since 16.12.2026. **The old client (26.x) can no longer join.**
+Whoever wants the bot to play there uses [`scripts/mitspielen.py`](../README.md#join-in).
 
-Die alte Konsole (`aibrain-web`) ist seit dem 16.12.2026 aus. Dafür läuft der Dienst `blockmate` aus
-`~/workspace/blockmate-dienst` ([Dauerbetrieb](BETRIEB.md)). Spielt der Bot um 01:30, fällt der Nachtlauf aus.
+The old console (`aibrain-web`) has been off since 16.12.2026. Instead the `blockmate` service from
+`~/workspace/blockmate-dienst` runs ([continuous operation](BETRIEB.md)). If the bot plays at 01:30, the night run is skipped.
 
-## Täglicher Auftrag
+## Daily assignment
 
-Prompt des Hermes-Zeitplans `blockmate-bauen` (täglich 09:00). Die Regeln stehen im Repo, der Prompt verweist nur
-darauf. Ändern sich die Regeln, bleibt der Zeitplan, wie er ist.
+Prompt of the Hermes schedule `blockmate-bauen` (daily 09:00). The rules are in the repo, the prompt only points
+to them. If the rules change, the schedule stays as it is.
 
 ```text
-Arbeite in /home/kai/workspace/blockmate, mit JAVA_HOME=$HOME/.local/jdk-21. In docs/IN_ARBEIT.md heißt du "Hermes".
-Schick mir zuerst ~/.cache/blockmate/nachtlauf.txt als Nachricht, höchstens 12 Zeilen.
-Dann git pull --rebase und mach, was in CONTRIBUTING.md steht. Höchstens 60 Werkzeugaufrufe.
+Work in /home/kai/workspace/blockmate, with JAVA_HOME=$HOME/.local/jdk-21. In docs/IN_ARBEIT.md your name is "Hermes".
+First send me ~/.cache/blockmate/nachtlauf.txt as a message, at most 12 lines.
+Then git pull --rebase and do what is in CONTRIBUTING.md. At most 60 tool calls.
 ```
 
-## Umstellung (einmalig, 16.12.2026)
+## Migration (one time, 16.12.2026)
 
-Der Text im Kasten hat die alten Zeitpläne abgeschaltet, den neuen Stand nach `main` übernommen und die zwei neuen
-gestartet.
+The text in the box switched off the old schedules, brought the new state onto `main` and started the two new
+ones.
 
 ````text
-Stell das Minecraft-Projekt auf die neue Version um. Repo: github.com/kaiffeetasse/aibrain-minecraft, Branch "neuanfang".
+Move the Minecraft project to the new version. Repo: github.com/kaiffeetasse/aibrain-minecraft, branch "neuanfang".
 
-REGELN
-- Arbeite die Schritte der Reihe nach ab. Weicht etwas ab, halte an und frag mich.
-- Gib nie Tokens, Passwoerter oder Inhalte von .env-Dateien aus.
-- Nichts loeschen: alte Zeitplaene pausieren, Dienste stoppen, der alte Ordner bleibt liegen.
-- Fass den Minecraft-Server und dessen Welt nicht an. Brauchst du sudo, nenn mir den Befehl und warte.
+RULES
+- Work through the steps in order. If something differs, stop and ask me.
+- Never output tokens, passwords or contents of .env files.
+- Delete nothing: pause old schedules, stop services, leave the old folder in place.
+- Do not touch the Minecraft server or its world. If you need sudo, name the command and wait.
 
-1. ANSEHEN
-   Alter Ordner: /home/kai/workspace/minecraft-aibrain
-   Zeig mir kurz: `hermes cron list`, `systemctl list-units --all 'aibrain*' 'mclogin*'` (auch mit --user),
-   `git status -sb` im alten Ordner, `free -g`, `df -h /home`.
+1. LOOK
+   Old folder: /home/kai/workspace/minecraft-aibrain
+   Briefly show me: `hermes cron list`, `systemctl list-units --all 'aibrain*' 'mclogin*'` (also with --user),
+   `git status -sb` in the old folder, `free -g`, `df -h /home`.
 
-2. ALTES ANHALTEN, in dieser Reihenfolge
-   a) Zeitplan 985e71246af6 (aibrain-client-waechter) pausieren. Er beendet fremde Minecraft-Prozesse
-      und wuerde die neuen Tests abschiessen.
-   b) 361abe754d5c, 1ae55c6da1d5, c7e74029ef87, 39ce7d747605, 67cde043508a, 79a75ab2e1e1 pausieren,
-      dazu jeden weiteren, der mit dem alten Ordner arbeitet.
-   c) Warten, bis kein alter Lauf mehr aktiv ist. Dann aibrain-client und aibrain-chat stoppen und deaktivieren.
-      aibrain-web darf aus dem alten Ordner weiterlaufen.
-   d) Liegt im alten Ordner etwas Ungepushtes: auf einen neuen Branch "alt-rest" committen (Dateien einzeln
-      nennen, keine Geheimnisse) und pushen, nicht auf main.
-   e) Damit von dort nichts mehr auf main landet:
+2. STOP THE OLD ONE, in this order
+   a) Pause schedule 985e71246af6 (aibrain-client-waechter). It kills foreign Minecraft processes
+      and would shoot down the new tests.
+   b) Pause 361abe754d5c, 1ae55c6da1d5, c7e74029ef87, 39ce7d747605, 67cde043508a, 79a75ab2e1e1,
+      plus every other one that works with the old folder.
+   c) Wait until no old run is active. Then stop and disable aibrain-client and aibrain-chat. aibrain-web may
+      keep running from the old folder.
+   d) If something unpushed is in the old folder: commit on a new branch "alt-rest" (name files individually,
+      no secrets) and push, not to main.
+   e) So nothing lands on main from there anymore:
       git -C /home/kai/workspace/minecraft-aibrain remote set-url --push origin gesperrt
 
-3. NEUER ORDNER
+3. NEW FOLDER
    cd /home/kai/workspace
    git clone "$(git -C minecraft-aibrain remote get-url origin)" blockmate && cd blockmate
    git config user.name kaiffeetasse && git config user.email qyp@web.de
-   Lies AGENTS.md und docs/ERKENNTNISSE.md. Ab jetzt gelten diese Regeln.
+   Read AGENTS.md and docs/ERKENNTNISSE.md. From now on these rules apply.
 
-4. NEUEN STAND NACH MAIN UEBERNEHMEN
-   Erst pruefen, ob seit dem Tag jemand am neuen Teil gearbeitet hat. Diese Ausgabe muss leer sein, sonst frag mich:
+4. BRING THE NEW STATE ONTO MAIN
+   First check whether anyone has worked on the new part since the tag. This output must be empty, otherwise ask me:
    git diff --stat altes-projekt origin/main -- body docs/skilltree docs/superpowers scripts/recherche.py scripts/skilltree.py
-   Dann:
-   git tag -a altes-projekt-ende -m "main direkt vor dem Neuanfang" origin/main
+   Then:
+   git tag -a altes-projekt-ende -m "main directly before the new start" origin/main
    git switch neuanfang
-   git merge -s ours origin/main -m "merge: Neuanfang ersetzt den alten Stand"
+   git merge -s ours origin/main -m "merge: neuanfang replaces the old state"
    git switch main && git merge --ff-only neuanfang
    git push origin main altes-projekt-ende
-   "-s ours" ist Absicht: Der Inhalt von neuanfang gilt, die alte Historie bleibt erhalten. Kein Force-Push.
+   "-s ours" is intentional: the content of neuanfang counts, the old history stays. No force push.
 
-5. RECHNER VORBEREITEN
-   - Java 21 nach ~/.local/jdk-21 (Temurin oder Microsoft, offizielle Quelle, Pruefsumme vergleichen).
-     Das vorhandene Java 25 bleibt. Vor jedem Befehl: export JAVA_HOME=$HOME/.local/jdk-21
-   - Vorhanden sein muessen: python3 ab 3.10, ruff, xvfb-run, Mesa (libgl1-mesa-dri, libglx-mesa0).
+5. PREPARE THE MACHINE
+   - Java 21 to ~/.local/jdk-21 (Temurin or Microsoft, official source, compare checksum).
+     The existing Java 25 stays. Before every command: export JAVA_HOME=$HOME/.local/jdk-21
+   - Must be present: python3 from 3.10, ruff, xvfb-run, Mesa (libgl1-mesa-dri, libglx-mesa0).
 
-6. PRUEFEN
+6. CHECK
    scripts/check.sh --labor U1.2
-   Erwartet: "U1.2: 16 von 16" und am Ende "ALLES GRUEN". Beim ersten Mal dauert das Herunterladen einige Minuten.
+   Expected: "U1.2: 16 of 16" and "ALLES GRUEN" at the end. The first time the download takes a few minutes.
    python3 body/lab/lauf.py --minutes 5
-   Erwartet: Exit 0 und mindestens "Erreicht: E1".
+   Expected: exit 0 and at least "Erreicht: E1".
    python3 scripts/modelle.py probe
-   Kostet unter 0,001 USD. Zeig mir die Tabelle. Liegt das kostenlose Modell bei mindestens 2 von 3 falsch, nimm es in
-   MODELS (scripts/modelle.py) heraus und halte das Ergebnis in docs/MODELLE.md fest.
+   Costs under 0.001 USD. Show me the table. If the free model is wrong at least 2 of 3 times, remove it from
+   MODELS (scripts/modelle.py) and record the result in docs/MODELLE.md.
 
-7. ZWEI NEUE ZEITPLAENE
-   a) Nachtlauf, 01:30, ohne LLM, dauert bis zu 3 Stunden, deshalb als Dienst und nicht als Hermes-Zeitplan:
+7. TWO NEW SCHEDULES
+   a) Night run, 01:30, without LLM, lasts up to 3 hours, so as a service and not a Hermes schedule:
       mkdir -p ~/.config/systemd/user && cp deploy/blockmate-nachtlauf.* ~/.config/systemd/user/
       systemctl --user daemon-reload && systemctl --user enable --now blockmate-nachtlauf.timer
-      Damit er ohne Anmeldung laeuft, muss "loginctl show-user $USER -p Linger" yes sein.
-   b) Hermes-Zeitplan "blockmate-bauen", taeglich 09:00, mit dem Modell, das fuer Code am besten ist, und einem
-      guenstigeren als Ersatz. Prompt (seit 18.12. gilt der kurze unter "Taeglicher Auftrag" oben):
+      To run without login, "loginctl show-user $USER -p Linger" must be yes.
+   b) Hermes schedule "blockmate-bauen", daily 09:00, with the model that is best for code, and a
+      cheaper fallback. Prompt (since 18.12. the short one under "Daily assignment" above):
 
-      "Arbeite in /home/kai/workspace/blockmate, mit JAVA_HOME=$HOME/.local/jdk-21. Lies AGENTS.md.
-      Schick mir zuerst ~/.cache/blockmate/nachtlauf.txt als Nachricht, hoechstens 12 Zeilen.
-      Endet `python3 scripts/nachtlauf.py --frei` nicht mit 0, hoer hier auf.
-      Arbeite direkt auf main, ohne Branches. git pull --rebase, dann scripts/check.sh.
-      Ist etwas rot oder die CI auf main rot, repariere nur das.
-      Sonst nimm genau eine offene Faehigkeit, die vorderste unter 'Als Naechstes' in der README, die nicht in
-      docs/IN_ARBEIT.md vergeben ist. Trag sie dort mit 'Hermes' und Datum ein und push das sofort. Geh dann nach
-      'So entsteht eine Faehigkeit' in AGENTS.md vor. Test zuerst, er muss rot sein. Bestehende Tests aenderst du nie.
-      Vor dem Push lasse scripts/check.sh laufen; Code in body/ zusaetzlich mit dem passenden scripts/check.sh --labor TEST.
-      Der volle Labortest laeuft taeglich in der CI. Sieh dir danach die CI
-      an. Ist sie durch deinen Commit rot und nicht schnell zu reparieren: git revert und pushen.
-      Hoechstens drei Versuche und 60 Werkzeugaufrufe. Lies nie ganze Protokolle, nur passende Zeilen.
-      Am Ende ist das Verzeichnis sauber: gepusht oder zurueckgenommen, sonst faellt der Nachtlauf aus.
-      Deine Zeile in docs/IN_ARBEIT.md ist dann wieder weg.
-      Melde in drei Saetzen: was jetzt geht, womit es bewiesen ist, was offen ist."
+      "Work in /home/kai/workspace/blockmate, with JAVA_HOME=$HOME/.local/jdk-21. Read AGENTS.md.
+      First send me ~/.cache/blockmate/nachtlauf.txt as a message, at most 12 lines.
+      If `python3 scripts/nachtlauf.py --frei` does not exit 0, stop here.
+      Work directly on main, no branches. git pull --rebase, then scripts/check.sh.
+      If something is red or CI on main is red, fix only that.
+      Otherwise take exactly one open ability, the first under 'Next up' in the README that is not assigned in
+      docs/IN_ARBEIT.md. Enter it there with 'Hermes' and the date and push that immediately. Then follow
+      'How an ability is created' in AGENTS.md. Test first, it must be red. Never change existing tests.
+      Before pushing run scripts/check.sh; for code in body/ additionally the matching scripts/check.sh --labor TEST.
+      The full lab test runs daily in CI. Afterwards look at CI.
+      If it is red because of your commit and cannot be fixed quickly: git revert and push.
+      At most three attempts and 60 tool calls. Never read whole logs, only matching lines.
+      At the end the folder is clean: pushed or reverted, otherwise the night run is skipped.
+      Your line in docs/IN_ARBEIT.md is gone again.
+      Report in three sentences: what works now, what proves it, what is open."
 
-   Mehr Zeitplaene nicht. Was sich ohne Modell pruefen laesst, prueft die CI.
+   No more schedules. What can be checked without a model is checked by CI.
 
-8. STARTEN
+8. START
    systemctl --user start --no-block blockmate-nachtlauf.service
-   Nach 10 Minuten nachsehen, ob body/run/lauf/timeline.jsonl waechst.
+   After 10 minutes check whether body/run/lauf/timeline.jsonl is growing.
 
-9. MELDEN, hoechstens 10 Zeilen
-   Was ist pausiert, was laeuft neu, Ergebnis von Schritt 6, wann kommt der erste Bericht, was brauchst du von mir.
+9. REPORT, at most 10 lines
+   What is paused, what runs now, result of step 6, when the first report comes, what you need from me.
 
-ZURUECK
-Neue Zeitplaene anhalten, die alten fortsetzen, aibrain-client und aibrain-chat wieder aktivieren, im alten Ordner
-"git remote set-url --delete --push origin gesperrt". Der alte Stand ist der Tag altes-projekt-ende.
+ROLLBACK
+Stop the new schedules, resume the old ones, reactivate aibrain-client and aibrain-chat, in the old folder
+"git remote set-url --delete --push origin gesperrt". The old state is the tag altes-projekt-ende.
 ````
