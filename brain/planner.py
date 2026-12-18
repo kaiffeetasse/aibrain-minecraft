@@ -142,6 +142,26 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
     return Etappe(art, roh["was"], roh["anzahl"], "Spieler" if art == "bringen" else None)
 
 
+def freie_frage(system: str, user: str, max_tokens: int = 500) -> str:
+    """Small extra LLM call for scoring/choosing (short JSON answer). Empty string when no model is available."""
+    for modell in reihenfolge():
+        daten = {"model": modell, "temperature": 0, "max_tokens": max_tokens, "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user}]}
+        try:
+            if modell != DEEPSEEK:
+                antwort = _post(OPENROUTER_API, models._key(), daten)
+            else:
+                antwort = _post(DEEPSEEK_API, deepseek_schluessel(), daten)
+            if modell in (DEEPSEEK, DEEPSEEK_OPENROUTER):
+                _merke_kosten(modell, antwort.get("usage") or {})
+            return antwort["choices"][0]["message"]["content"] or ""
+        except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
+            print(f"[planner] {modell}: {fehler}", file=sys.stderr, flush=True)
+            continue
+    return ""
+
+
 def _frage(modell: str, satz: str, inventar: dict) -> str:
     return _frage_mit_verbrauch(modell, satz, inventar)[0]
 

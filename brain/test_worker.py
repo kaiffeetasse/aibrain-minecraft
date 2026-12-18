@@ -80,10 +80,10 @@ class Fall(unittest.TestCase):
         self.k, self.zeit, self.planer = Attrappe(), 0.0, None
         self.neu()
 
-    def neu(self, planer=None):
+    def neu(self, planer=None, sucher=None):
         """Wie ein Neustart des Gehirns: gleiche Datei, gleicher Koerper."""
         self.buch = Auftragsbuch(Path(self.ordner.name) / "buch.json")
-        self.a = Arbeiter(self.k, self.buch, ["Kai"], planer=planer, uhr=lambda: self.zeit)
+        self.a = Arbeiter(self.k, self.buch, ["Kai"], planer=planer, uhr=lambda: self.zeit, sucher=sucher)
         self.a.schritt()
 
     def sagt(self, text, von="Kai", fluestern=True):
@@ -866,3 +866,68 @@ class Herkommen(Fall):
         self.sagt("hallo")
         self.sagt("200 -60 0")
         self.assertNotIn("On it", self.k.gesagt[-1][1])
+
+
+class PlanSuche(Fall):
+    """Schematic search: async result, preview yes-flow and chat follow-up."""
+
+    def warte(self):
+        import time
+        for _ in range(100):
+            if self.a.bau_ergebnisse.empty() and not self.a.suche:
+                break
+            time.sleep(0.005)
+            self.weiter(0)
+
+    def test_build_wish_searches_and_builds_only_after_yes(self):
+        calls = []
+
+        def sucher(text):
+            calls.append(text)
+            return "abfielder_1", "Abfielder: Cottage", False
+
+        self.neu(planer=lambda *_: self.fail("planner must not run for a blueprint search"), sucher=sucher)
+        self.sagt("bau ein kleines mittelalterliches haus")
+        self.assertIn("Searching blueprint sources", "\n".join(text for _, text in self.k.gesagt))
+        self.warte()
+        self.assertIn("Found: Abfielder: Cottage", self.k.gesagt[-1][1])
+        self.assertIn("Plan:", self.k.gesagt[-1][1])
+        self.assertEqual([], self.buch.liste())
+        self.assertEqual([], self.k.befehle)
+        self.sagt("yes")
+        self.weiter()
+        self.assertEqual(["build abfielder_1 32 64 -4 spruce"], self.k.befehle)
+
+    def test_followup_question_is_remembered_and_combined(self):
+        seen = []
+        def sucher(text):
+            seen.append(text)
+            if len(seen) == 1:
+                return "", "Which style?", True
+            return "abfielder_2", "Abfielder: Castle", False
+
+        self.neu(sucher=sucher)
+        self.sagt("bau was schönes")
+        self.warte()
+        self.assertIn("Which style?", self.k.gesagt[-1][1])
+        self.assertEqual(["bau was schönes"], seen)
+        self.sagt("mittelalterlich")
+        self.warte()
+        self.assertEqual(["bau was schönes", "bau was schönes mittelalterlich"], seen)
+        self.assertIn("Found: Abfielder: Castle", self.k.gesagt[-1][1])
+
+    def test_stop_drops_running_search(self):
+        import threading
+        gate = threading.Event()
+
+        def sucher(text):
+            gate.wait(2)
+            return "abfielder_3", "Abfielder: Late", False
+
+        self.neu(sucher=sucher)
+        self.sagt("bau ein haus mit türmen")
+        self.sagt("stopp")
+        gate.set()
+        self.warte()
+        self.assertNotIn("Found:", self.k.gesagt[-1][1])
+        self.assertEqual([], self.buch.liste())

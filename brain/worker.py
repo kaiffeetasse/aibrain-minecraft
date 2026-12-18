@@ -7,6 +7,7 @@ from __future__ import annotations
 import math
 import queue
 import re
+import sys
 import threading
 import time
 from collections import deque
@@ -17,6 +18,7 @@ from orderbook import Auftragsbuch
 from body_client import Abgelehnt, KoerperWeg
 from telemetry import Spuren
 from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
+from plan_search import ist_bauwunsch
 
 RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu starten
 STILL = 180            # Sekunden ohne Bewegung und ohne neues Inventar. Ein Ofen braucht 10 je Barren
@@ -47,16 +49,22 @@ BAUSTOFFE = {"planks": "planks", "log": "logs", "cobblestone": "cobblestone", "g
 
 class Arbeiter:
     def __init__(self, koerper, buch: Auftragsbuch, chefs: list[str], planer: Callable | None = None,
-                 uhr: Callable[[], float] = time.monotonic, spuren: Spuren | None = None) -> None:
-        self.koerper, self.buch, self.chefs, self.planer, self.uhr, self.spuren = koerper, buch, chefs, planer, uhr, spuren
+                 uhr: Callable[[], float] = time.monotonic, spuren: Spuren | None = None,
+                 sucher: Callable | None = None) -> None:
+        self.koerper, self.buch, self.chefs, self.planer, self.uhr = koerper, buch, chefs, planer, uhr
+        self.spuren, self.sucher = spuren, sucher
         self.lock = threading.RLock()
         self.zustand: dict | None = None
         self.katalog: dict[str, list[str]] = {}
         self.protokoll: deque[dict] = deque(maxlen=200)
         self.spur: deque[list] = deque(maxlen=SPUR)  # [x, z, Dimension] fuer die Karte der Oberflaeche
         self.geplant: queue.Queue = queue.Queue()
+        self.bau_ergebnisse: queue.Queue = queue.Queue()
         self.start, self.seit = None, 0
         self.offen: dict[str, str] = {}      # Spieler -> Satz mit Luecke, nach einer Rueckfrage
+        self.plan_offen: dict[str, str] = {}  # Spieler -> Bauwunsch, nach einer Rueckfrage zur Planauswahl
+        self.suche: dict[str, int] = {}
+        self.suche_nr = 0
         self.vorschlaege: dict[str, Vorschlag] = {}  # Spieler -> Bauplan oder Frage, wartet aufs Ja
         self.abgewiesen: set[str] = set()
         self.geblickt, self.gestorben = uhr(), -math.inf  # wann zuletzt
@@ -76,6 +84,7 @@ class Arbeiter:
                     self.katalog = self.koerper.gegenstaende()
                 self._zuhoeren()
                 self._geplantes()
+                self._bauplaene_fertig()
                 if self.zustand["imSpiel"]:
                     self._arbeiten()
                 else:
@@ -158,6 +167,11 @@ class Arbeiter:
                 verstanden = ergaenzt
         vorschlag = self.vorschlaege.pop(von, None)  # jeder neue Satz beantwortet ihn, nur "ja" gilt
         geplant = False
+        if von in self.plan_offen and verstanden.art not in ("stopp", "status", "ja", "nein", "nochmal", "weiter", "menge"):
+            basis = self.plan_offen.pop(von)
+            self._suche_bauplan(f"{basis} {text}".strip(), von, weg)
+            self._metrik("rule", start)
+            return
         if vorschlag and verstanden.art in ("stopp", "nein") and self.buch.aktuell() is None:
             self._sag(vorschlag.nein, von, weg)
         elif verstanden.art == "stopp":
@@ -190,6 +204,8 @@ class Arbeiter:
             self._vorschlagen(text, verstanden, von, weg)
         elif verstanden.art == "truhe":
             self._truhe(text, verstanden, von, weg)
+        elif self.sucher and ist_bauwunsch(text):
+            self._suche_bauplan(text, von, weg)
         elif self.planer and len(text) > 3 and not text.isdigit():
             geplant = True
             self._unbekannt(text, "planner")
@@ -221,7 +237,38 @@ class Arbeiter:
         """B4: grosse Mengen in Touren, und wo Holz geschlagen wird, danach nachpflanzen."""
         return nachpflanzen(aufteilen(etappen, freie_plaetze((self.zustand or {}).get("inventar") or {})))
 
-    def _vorschlagen(self, text: str, verstanden: Verstanden, von: str, weg: str) -> None:
+    def _suche_bauplan(self, text: str, von: str, weg: str) -> None:
+        if not self.sucher:
+            return
+        self.suche_nr += 1
+        nr = self.suche_nr
+        self.suche[von] = nr
+        self._sag(f"Searching blueprint sources for \"{text[:120]}\"...", von, weg)
+
+        def arbeit() -> None:
+            try:
+                name, info, offen = self.sucher(text)
+            except Exception as fehler:  # network failure must still answer chat
+                print(f"[plans] {type(fehler).__name__}: {fehler}", file=sys.stderr, flush=True)
+                name, info, offen = "", f"Blueprint search failed: {fehler}", False
+            self.bau_ergebnisse.put((nr, von, weg, text, name, info, offen))
+
+        threading.Thread(target=arbeit, daemon=True).start()
+
+    def _bauplaene_fertig(self) -> None:
+        while not self.bau_ergebnisse.empty():
+            nr, von, weg, text, name, info, offen = self.bau_ergebnisse.get()
+            if self.suche.get(von) != nr:
+                continue
+            del self.suche[von]
+            if name:
+                self._vorschlagen(text, Verstanden("bauen", was=name), von, weg, hinweis=info)
+            else:
+                if offen:
+                    self.plan_offen[von] = text
+                self._sag(info or "I found no matching blueprint.", von, weg)
+
+    def _vorschlagen(self, text: str, verstanden: Verstanden, von: str, weg: str, hinweis: str = "") -> None:
         """B12: Erst den Plan zeigen. Ort, Groesse und Holz stehen dann fest und werden genau so gebaut."""
         if not self._im_spiel():
             self._sag(NICHT_IM_SPIEL, von, weg)
@@ -238,8 +285,9 @@ class Arbeiter:
         etappe = Etappe("bauen", verstanden.was, verstanden.anzahl, ecke, holz=plan["holz"], titel=plan["titel"])
         self.vorschlaege[von] = Vorschlag(text, [etappe], self.uhr(), "OK, I won't build it.")
         holz = plan["holz"].replace("_", " ").capitalize()
-        self._sag(f"Plan: {plan['titel']} made of {holz}, {plan['breite']} × {plan['laenge']} blocks, {plan['hoehe']} high, "
-                  f"at {' '.join(map(str, ecke))}. Needs {_baustoffe(plan['material'])}. "
+        gefunden = f"Found: {hinweis}. " if hinweis else ""
+        self._sag(gefunden + f"Plan: {plan['titel']} made of {holz}, {plan['breite']} × {plan['laenge']} blocks, "
+                  f"{plan['hoehe']} high, at {' '.join(map(str, ecke))}. Needs {_baustoffe(plan['material'])}. "
                   "Should I build it? Say yes or no.", von, weg)
 
     def _zusage(self, vorschlag: "Vorschlag", von: str, weg: str) -> None:
@@ -374,6 +422,8 @@ class Arbeiter:
 
     def _stopp(self, von: str, weg: str) -> None:
         anzahl = self.buch.abbrechen(f"Stop from {von}")
+        self.suche.pop(von, None)
+        self.plan_offen.pop(von, None)
         self._anhalten()
         self._sag("Stopped." if anzahl else "I am not doing anything.", von, weg)
 

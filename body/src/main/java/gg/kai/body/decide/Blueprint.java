@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -32,19 +34,29 @@ public final class Blueprint {
         this.cells = cells;
     }
 
-    /** A plan from plans/, or "for_2": a design for 2 people (B12). */
+    /** Folder for plans downloaded by the brain (same user, same machine). */
+    static Path planFolder() {
+        String configured = System.getenv("BLOCKMATE_PLANS");
+        if (configured != null && !configured.isBlank()) return Path.of(configured);
+        return Path.of(System.getProperty("user.home"), ".local/share/blockmate/plans");
+    }
+
+    /** A plan from plans/, an imported plan from the shared folder, or "for_2": a design for 2 people (B12). */
     public static Blueprint load(String name) {
         if (name.matches("for_\\d{1,2}")) return Design.house(Integer.parseInt(name.substring(4)));
-        if (!name.matches("[a-z_]{1,30}")) throw new IllegalArgumentException("Bauplan " + name);
+        if (!name.matches("[a-z][a-z0-9_]{0,29}")) throw new IllegalArgumentException("Bauplan " + name);
         try (InputStream in = Blueprint.class.getResourceAsStream("/plans/" + name + ".json")) {
-            if (in == null) throw new IllegalArgumentException("Bauplan " + name + " gibt es nicht");
-            return parse(new ObjectMapper().readTree(in));
+            if (in != null) return parse(new ObjectMapper().readTree(in));
+            Path imported = planFolder().resolve(name + ".json");
+            if (Files.isRegularFile(imported)) return parse(new ObjectMapper().readTree(imported.toFile()));
+            throw new IllegalArgumentException("Bauplan " + name + " gibt es nicht");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
     static Blueprint parse(JsonNode json) {
+        if (json.has("palette") && json.has("cells")) return parsePalette(json);
         Map<Character, String> signs = new HashMap<>();
         json.path("symbols").fields().forEachRemaining(sign -> signs.put(sign.getKey().charAt(0),
                 "minecraft:" + sign.getValue().asText()));
@@ -62,6 +74,38 @@ public final class Blueprint {
                     String block = sign == '.' ? AIR : signs.get(sign);
                     if (block == null) throw new IllegalArgumentException("Zeichen '" + sign + "' fehlt");
                     cells[y][z][x] = block;
+                }
+            }
+        }
+        return new Blueprint(json.path("title").asText(), cells);
+    }
+
+    /** Imported format: palette of block states and cells[y][z][x]: -1 = keep, -2 = air, >=0 palette. */
+    static Blueprint parsePalette(JsonNode json) {
+        JsonNode paletteNode = json.path("palette");
+        String[] palette = new String[paletteNode.size()];
+        for (int i = 0; i < palette.length; i++) {
+            String block = paletteNode.get(i).asText();
+            palette[i] = block.startsWith("minecraft:") ? block : "minecraft:" + block;
+        }
+        JsonNode layers = json.path("cells");
+        int length = layers.get(0).size();
+        int width = layers.get(0).get(0).size();
+        String[][][] cells = new String[layers.size()][length][width];
+        for (int y = 0; y < layers.size(); y++) {
+            for (int z = 0; z < length; z++) {
+                JsonNode row = layers.get(y).get(z);
+                if (row.size() != width) throw new IllegalArgumentException("Zeile " + y + "/" + z + " ist ungleich lang");
+                for (int x = 0; x < width; x++) {
+                    int value = row.get(x).asInt();
+                    if (value == -1) continue;
+                    if (value == -2) {
+                        cells[y][z][x] = AIR;
+                    } else if (value >= 0 && value < palette.length) {
+                        cells[y][z][x] = palette[value];
+                    } else {
+                        throw new IllegalArgumentException("Unbekannter Palettenindex " + value);
+                    }
                 }
             }
         }

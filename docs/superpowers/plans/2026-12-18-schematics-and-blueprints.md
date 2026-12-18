@@ -1,5 +1,10 @@
 # Plan: schematics and blueprint library for houses, farms and contraptions
 
+> **Status 18.12.2026:** Partly implemented. Working: `scripts/blueprints.py` (NBT, Litematica, Sponge, validation,
+> Abfielder/MineSchematic search and download fallback), palette/cells parsing and external plan folder in
+> `Blueprint.java`, `brain/plan_search.py` (scoring, small model calls, chat follow-ups), worker preview/yes flow.
+> Open: catalogue endpoint, imported-house T2 lab, phased water/crop/redstone placement, optional download-from-chat UI.
+
 > **For agentic workers:** Use `superpowers:subagent-driven-development` (recommended) or
 > `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

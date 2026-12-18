@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +61,22 @@ class BlueprintTest {
         }
         assertEquals(5, steps.size() - firstLate); // zwei Tuerhaelften, drei Fackeln
         assertTrue(steps.stream().noneMatch(step -> step.block().equals("minecraft:air")));
+    }
+
+    @Test
+    @DisplayName("Importierter Plan mit Palette: -1 bleibt, -2 ist Luft, Index zeigt auf Blockzustand")
+    void palettePlan() throws Exception {
+        Blueprint imported = Blueprint.parse(new ObjectMapper().readTree("""
+                {"title":"Imported","palette":["oak_planks","oak_stairs[facing=east,half=bottom]"],
+                 "cells":[[[-1,0],[-2,1]]]}"""));
+        assertEquals("Imported", imported.title());
+        assertEquals(2, imported.width());
+        assertEquals(2, imported.length());
+        assertNull(imported.at(0, 0, 0));
+        assertEquals("minecraft:oak_planks", imported.at(1, 0, 0));
+        assertEquals(Blueprint.AIR, imported.at(0, 0, 1));
+        assertEquals("minecraft:oak_stairs[facing=east,half=bottom]", imported.at(1, 0, 1));
+        assertEquals(Map.of("oak_planks", 1, "oak_stairs", 1), imported.materials());
     }
 
     @Test

@@ -60,6 +60,8 @@ def main() -> int:
         planer = (lambda satz, katalog, zustand, fertig: modell.fragen(satz, katalog, zustand, fertig, spuren)
                   ) if modell.bereit() else None
         kosten = lambda: {"heute": modell.models.spent(), "budget": modell.models.BUDGET}  # noqa: E731
+    import plan_search
+    sucher = None if setting("BLOCKMATE_MODEL", "BLOCKMATE_MODELL") in ("off", "aus") else plan_search.suche_und_waehle
     basis = Path.home() / ".local/share/blockmate"
     book_setting = setting("BLOCKMATE_BOOK", "BLOCKMATE_BUCH")
     if book_setting:
@@ -91,9 +93,9 @@ def main() -> int:
         if not agentdatei.exists() and buchpfad.with_name("agenten.json").exists():
             agentdatei = buchpfad.with_name("agenten.json")
         agenten = Agenten(agentdatei, {"name": name, "server": spiel.server, "chefs": chefs}, buchpfad)
-        leitung = Leitung(agenten, Koerper(port, token), spiel, planer, kosten, spuren)
+        leitung = Leitung(agenten, Koerper(port, token), spiel, planer, kosten, spuren, sucher)
     arbeiter = (leitung.vertreter() if leitung else
-                Arbeiter(Koerper(port, token), Auftragsbuch(buchpfad), chefs, planer, spuren=spuren))
+                Arbeiter(Koerper(port, token), Auftragsbuch(buchpfad), chefs, planer, spuren=spuren, sucher=sucher))
     adresse, web_port = umgebung.get("BLOCKMATE_WEB", "127.0.0.1:8421").rsplit(":", 1)
     try:
         seite = Oberflaeche(arbeiter, adresse, int(web_port), umgebung.get("BLOCKMATE_WEB_TOKEN", ""), None,

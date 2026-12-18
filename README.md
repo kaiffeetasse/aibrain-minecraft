@@ -83,6 +83,12 @@ All of this also works without a model and therefore for free:
   has to fetch it from the leaves. If the amount does not fit in the inventory, it delivers in several trips
 - **Building:** "build a house for 2 people out of spruce". It first shows the plan with size and materials and only builds
   after "yes". Without "yes" within 5 minutes it builds nothing
+- **Searched blueprints:** "build a two-story medieval house" or "build a tower" searches Abfielder and
+  MineSchematic, rates the candidates (rules plus at most two small model calls when a model is configured),
+  downloads a matching `.litematic`/`.schem` into `~/.local/share/blockmate/plans`, validates it for 1.21.1 and
+  then uses the same preview and "yes" flow. Ambiguous wishes get a chat follow-up. MineSchematic currently asks
+  for a browser CAPTCHA before download, so Abfielder is tried next; direct `.litematic`/`.schem` URLs also work.
+  Plans with water, crops, farmland or redstone are rejected for now because the body cannot place them yet
 - **Chests:** "get me 3 iron from the chest" takes exactly that many from the chest next to you. If it is not its own,
   it asks first
 - **Food and combat:** before a new order it tops up its provisions (at least 8 in the overworld, 16 in the Nether,
