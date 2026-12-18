@@ -187,13 +187,13 @@ class Bauen(unittest.TestCase):
         return verstehe(satz, "Kai", KATALOG)
 
     def test_house_for_persons(self):
-        for satz, plan, holz in (("baue ein haus für 2 personen", "fuer_2", ""),
-                                 ("bau mir eine Hütte", "fuer_1", ""),
-                                 ("bau uns ein haus für zwei personen", "fuer_2", ""),
-                                 ("kannst du ein Haus für vier Leute bauen?", "fuer_4", ""),
-                                 ("bau ein haus für 3 personen aus fichte", "fuer_3", "spruce"),
-                                 ("baue mir ein kleines Haus für eine Person aus Birke", "fuer_1", "birch"),
-                                 ("bau ein haus für mich", "fuer_1", "")):
+        for satz, plan, holz in (("baue ein haus für 2 personen", "for_2", ""),
+                                 ("bau mir eine Hütte", "for_1", ""),
+                                 ("bau uns ein haus für zwei personen", "for_2", ""),
+                                 ("kannst du ein Haus für vier Leute bauen?", "for_4", ""),
+                                 ("bau ein haus für 3 personen aus fichte", "for_3", "spruce"),
+                                 ("baue mir ein kleines Haus für eine Person aus Birke", "for_1", "birch"),
+                                 ("bau ein haus für mich", "for_1", "")):
             verstanden = self.bau(satz)
             self.assertEqual("bauen", verstanden.art, satz)
             self.assertEqual(plan, verstanden.was, satz)

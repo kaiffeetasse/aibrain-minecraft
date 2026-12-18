@@ -174,7 +174,7 @@ def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | 
             inventar = zustand.get("inventar", {})
             etappen, antwort = lesen(_frage(modell, satz, inventar), katalog, inventar)
         except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
-            print(f"[planer] {modell}: {fehler}", file=sys.stderr, flush=True)
+            print(f"[planner] {modell}: {fehler}", file=sys.stderr, flush=True)
             continue
         if etappen or antwort != NICHT_VERSTANDEN:
             return etappen, antwort
@@ -187,7 +187,7 @@ def fragen(satz: str, katalog: dict, zustand: dict, fertig: Callable[[list[Etapp
         try:
             ergebnis = planen(satz, katalog, zustand)
         except Exception as fehler:
-            print(f"[planer] {type(fehler).__name__}: {fehler}", file=sys.stderr, flush=True)
+            print(f"[planner] {type(fehler).__name__}: {fehler}", file=sys.stderr, flush=True)
             ergebnis = [], "Zum Planen fehlt mir gerade das Modell. " + NICHT_VERSTANDEN
         fertig(*ergebnis)
 
@@ -196,6 +196,6 @@ def fragen(satz: str, katalog: dict, zustand: dict, fertig: Callable[[list[Etapp
 
 if __name__ == "__main__":
     if not bereit():
-        raise SystemExit("Kein Schlüssel: DEEPSEEK_API_KEY oder OPENROUTER_API_KEY setzen")
+        raise SystemExit("No key: set DEEPSEEK_API_KEY or OPENROUTER_API_KEY")
     for _modell in dict.fromkeys(reihenfolge()):
         print(_modell, *planen(" ".join(sys.argv[1:]), {name: [name] for name in WOERTER}, {}, (_modell,)), sep="\n  ")

@@ -98,7 +98,7 @@ class Probleme(Fall):
 
     def test_refused_at_the_door(self):
         """Den Grund schreibt Minecraft hier nicht ins Protokoll, deshalb fragt das Gehirn den Server selbst."""
-        for antwort, wort in ((767, "Whitelist"), (None, "nicht erreichbar"), (765, "1.21.1")):
+        for antwort, wort in ((767, "whitelist"), (None, "not reachable"), (765, "1.21.1")):
             with self.subTest(antwort), mock.patch.object(game, "version", return_value=antwort):
                 self.s.beitreten("mc.example")
                 self.takt(sekunden=game.GEDULD + 1)

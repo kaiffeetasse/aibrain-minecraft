@@ -22,32 +22,32 @@ class HouseCheckTest {
     @Test
     @DisplayName("Huette und Haus bestehen")
     void plansPass() {
-        assertEquals(List.of(), check(BlueprintTest.plan("huette", "oak")));
-        assertEquals(List.of(), check(BlueprintTest.plan("haus", "spruce")));
+        assertEquals(List.of(), check(BlueprintTest.plan("hut", "oak")));
+        assertEquals(List.of(), check(BlueprintTest.plan("house", "spruce")));
     }
 
     @Test
     @DisplayName("Loch im Boden")
     void floor() {
-        assertProblem("Boden", check(BlueprintTest.plan("huette", "oak").with(3, 0, 3, AIR)));
+        assertProblem("Boden", check(BlueprintTest.plan("hut", "oak").with(3, 0, 3, AIR)));
     }
 
     @Test
     @DisplayName("Loch in der Wand")
     void wall() {
-        assertProblem("Wand", check(BlueprintTest.plan("haus", "oak").with(1, 2, 2, AIR)));
+        assertProblem("Wand", check(BlueprintTest.plan("house", "oak").with(1, 2, 2, AIR)));
     }
 
     @Test
     @DisplayName("Loch im Dach")
     void roof() {
-        assertProblem("Dach", check(BlueprintTest.plan("huette", "oak").with(3, 4, 3, AIR)));
+        assertProblem("Dach", check(BlueprintTest.plan("hut", "oak").with(3, 4, 3, AIR)));
     }
 
     @Test
     @DisplayName("ohne Tuer kommt keiner rein")
     void door() {
-        Blueprint plan = BlueprintTest.plan("huette", "oak").with(3, 1, 5, "minecraft:oak_planks")
+        Blueprint plan = BlueprintTest.plan("hut", "oak").with(3, 1, 5, "minecraft:oak_planks")
                 .with(3, 2, 5, "minecraft:oak_planks");
         assertProblem("Tür", check(plan));
     }
@@ -55,12 +55,12 @@ class HouseCheckTest {
     @Test
     @DisplayName("ohne Fackel ist es innen dunkel")
     void light() {
-        assertProblem("dunkel", check(BlueprintTest.plan("huette", "oak").with(3, 2, 2, AIR)));
+        assertProblem("dunkel", check(BlueprintTest.plan("hut", "oak").with(3, 2, 2, AIR)));
     }
 
     @Test
     @DisplayName("ein Block ohne Halt schwebt")
     void floating() {
-        assertProblem("schwebt", check(BlueprintTest.plan("haus", "oak").with(10, 2, 12, "minecraft:oak_planks")));
+        assertProblem("schwebt", check(BlueprintTest.plan("house", "oak").with(10, 2, 12, "minecraft:oak_planks")));
     }
 }

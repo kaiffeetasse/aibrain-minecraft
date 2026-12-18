@@ -1,7 +1,7 @@
 {
- "titel": "Fachwerkhaus",
- "vorne": "south",
- "zeichen": {
+ "title": "Timber-framed house",
+ "front": "south",
+ "symbols": {
   "#": "cobblestone",
   "D": "{holz}_door[facing=north,half=lower,hinge=left,open=false]",
   "E": "{holz}_stairs[facing=east,half=bottom]",
@@ -21,7 +21,7 @@
   "u": "{holz}_stairs[facing=west,half=top]",
   "w": "wall_torch[facing=west]"
  },
- "schichten": [
+ "layers": [
   [
    "           ",
    " ######### ",

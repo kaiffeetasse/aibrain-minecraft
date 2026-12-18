@@ -3,7 +3,7 @@
 As of 15.12.2026. **Approved by Kai on 15.12.2026** (option A, with more stages and research). Vision and decisions are in
 [ROADMAP.md](../../ROADMAP.md).
 
-**Addendum 16.12.2026:** The old system (own mods, toolbox, web console) is removed and lives in tag `altes-projekt`.
+**Addendum 16.12.2026:** The old system (own mods, toolbox, web console) is removed and lives in tag `old-project`.
 Where "today" appears below, that old state is meant.
 
 ## What this is about
@@ -37,7 +37,7 @@ into small pieces and tested.
 
 ```
 Brain (Python, version independent)       chat, memory, stage planning, research
-        |  HTTP: auftrag, status, stopp, zustand, ereignisse
+        |  HTTP: order, status, stop, state, events
 Body (AltoClef fork, Fabric 1.21.1)       "get 3 iron", "go to x/y/z", "follow Kai", survival
 ```
 

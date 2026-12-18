@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Minecraft-Token prüfen und ohne Menschen erneuern (F-048).
+"""Check the Minecraft token and renew it without a human (F-048).
 
-Der Client verbindet sich mit dem ``access_token`` aus
-``~/.secrets/blockmate-account.json``; Microsoft-Tokens gelten ~24 h. Bis 11.12.
-merkte das niemand: ``launch_fabric.py`` startete mit dem abgelaufenen Token,
-der Server antwortete ``Disconnected`` und der Dienst lief in eine
-Reconnect-Schleife. Dieses Modul prüft den Token gegen die Mojang-API und
-erneuert ihn aus dem ``refresh_token`` (MS → XBL → XSTS → Minecraft), ohne
-Azure-App und ohne Device-Code. Der Device-Code (``scripts/ms_login.py``) ist
-nur noch nötig, wenn der Refresh-Token selbst fehlt oder abgelaufen ist.
+The client connects with the ``access_token`` from
+``~/.secrets/blockmate-account.json``; Microsoft tokens last ~24 h. Until 11.12.
+nobody noticed: ``launch_fabric.py`` started with an expired token, the server
+answered ``Disconnected`` and the service entered a reconnect loop. This module
+checks the token against the Mojang API and renews it from the ``refresh_token``
+(MS → XBL → XSTS → Minecraft), without an Azure app and without a device code.
+The device code (``scripts/ms_login.py``) is only needed when the refresh token
+itself is missing or expired.
 
-Nur Standardbibliothek — läuft im System-Python des Dienstes.
+Standard library only — runs in the service's system Python.
 
 CLI:
-    python3 scripts/mc_token.py --check     # Token-Status, kein Schreibzugriff
-    python3 scripts/mc_token.py --ensure    # prüfen, bei 401 erneuern + speichern
-    python3 scripts/mc_token.py --refresh   # sofort erneuern
+    python3 scripts/mc_token.py --check     # token status, no writes
+    python3 scripts/mc_token.py --ensure    # check, renew on 401 + save
+    python3 scripts/mc_token.py --refresh   # renew immediately
 """
 
 from __future__ import annotations
@@ -31,10 +31,10 @@ import urllib.request
 from pathlib import Path
 
 DEFAULT_ACCOUNT = Path.home() / ".secrets" / "blockmate-account.json"
-DEFAULT_CLIENT_ID = "00000000402b5328"  # öffentliche Xbox-Live-App, kein Azure-Portal
+DEFAULT_CLIENT_ID = "00000000402b5328"  # public Xbox Live app, no Azure portal
 TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
-# Der öffentliche Xbox-Client (DEFAULT_CLIENT_ID) existiert nur am alten Live-Endpunkt;
-# refresh_tokens von dort werden an v2.0 mit AADSTS700016 abgewiesen (gemessen 11.12.).
+# The public Xbox client (DEFAULT_CLIENT_ID) only exists on the old Live endpoint;
+# refresh_tokens from there are rejected at v2.0 with AADSTS700016 (measured 11.12.).
 V1_TOKEN_URL = "https://login.live.com/oauth20_token.srf"
 XBL_URL = "https://user.auth.xboxlive.com/user/authenticate"
 XSTS_URL = "https://xsts.auth.xboxlive.com/xsts/authorize"
@@ -42,14 +42,14 @@ MC_LOGIN_URL = "https://api.minecraftservices.com/authentication/login_with_xbox
 PROFILE_URL = "https://api.minecraftservices.com/minecraft/profile"
 SCOPE = "XboxLive.signin offline_access"
 XSTS_HINTS = {
-    "2148916233": "kein Xbox-Konto an dieser Microsoft-ID",
-    "2148916235": "Xbox Live im Land nicht verfügbar",
-    "2148916238": "Konto ist als Kind markiert (Familie nötig)",
+    "2148916233": "no Xbox account for this Microsoft ID",
+    "2148916235": "Xbox Live not available in this country",
+    "2148916238": "account is marked as a child (family required)",
 }
 
 
 class TokenError(RuntimeError):
-    """Token fehlt, ist abgelaufen und lässt sich nicht erneuern."""
+    """Token missing, expired or cannot be renewed."""
 
 
 def _request(url: str, payload: dict | None, headers: dict | None = None, timeout: int = 20) -> dict:
@@ -65,13 +65,13 @@ def _request(url: str, payload: dict | None, headers: dict | None = None, timeou
             return json.loads(response.read() or b"{}")
     except urllib.error.HTTPError as error:
         body = error.read().decode("utf-8", "replace")[:300]
-        raise TokenError(f"HTTP {error.code} von {urllib.parse.urlsplit(url).netloc}: {body}") from error
+        raise TokenError(f"HTTP {error.code} from {urllib.parse.urlsplit(url).netloc}: {body}") from error
     except urllib.error.URLError as error:
-        raise TokenError(f"Netzwerkfehler zu {urllib.parse.urlsplit(url).netloc}: {error.reason}") from error
+        raise TokenError(f"Network error for {urllib.parse.urlsplit(url).netloc}: {error.reason}") from error
 
 
 def profile(token: str, request=_request) -> dict | None:
-    """Mojang-Profil zum Token — ``None`` heißt: Token abgelaufen/ungültig."""
+    """Mojang profile for the token — ``None`` means token expired/invalid."""
     try:
         data = request(PROFILE_URL, None, {"Authorization": f"Bearer {token}"})
     except TokenError as error:
@@ -96,9 +96,9 @@ def refresh_microsoft(refresh_token: str, client_id: str, request=_request, toke
             return json.loads(response.read())
     except urllib.error.HTTPError as error:
         body = error.read().decode("utf-8", "replace")[:300]
-        raise TokenError(f"Microsoft-Refresh abgelehnt (HTTP {error.code}): {body}") from error
+        raise TokenError(f"Microsoft refresh rejected (HTTP {error.code}): {body}") from error
     except urllib.error.URLError as error:
-        raise TokenError(f"Microsoft nicht erreichbar: {error.reason}") from error
+        raise TokenError(f"Microsoft not reachable: {error.reason}") from error
 
 
 def refresh_minecraft(ms_access_token: str, request=_request) -> dict:
@@ -114,7 +114,7 @@ def refresh_minecraft(ms_access_token: str, request=_request) -> dict:
     try:
         uhs = xbl["DisplayClaims"]["xui"][0]["uhs"]
     except (KeyError, IndexError, TypeError) as error:
-        raise TokenError(f"XBL-Antwort ohne uhs: {str(xbl)[:200]}") from error
+        raise TokenError(f"XBL response without uhs: {str(xbl)[:200]}") from error
     try:
         xsts = request(
             XSTS_URL,
@@ -126,14 +126,14 @@ def refresh_minecraft(ms_access_token: str, request=_request) -> dict:
         )
     except TokenError as error:
         hint = next((text for code, text in XSTS_HINTS.items() if code in str(error)), "")
-        raise TokenError(f"XSTS abgelehnt: {error}{' — ' + hint if hint else ''}") from error
+        raise TokenError(f"XSTS rejected: {error}{' — ' + hint if hint else ''}") from error
     mc = request(MC_LOGIN_URL, {"identityToken": f"XBL3.0 x={uhs};{xsts['Token']}"})
     token = mc.get("access_token")
     if not token:
-        raise TokenError(f"Minecraft-Login ohne access_token: {str(mc)[:200]}")
+        raise TokenError(f"Minecraft login without access_token: {str(mc)[:200]}")
     who = profile(token, request)
     if who is None:
-        raise TokenError("frisches Minecraft-Token wird von /minecraft/profile abgelehnt")
+        raise TokenError("fresh Minecraft token is rejected by /minecraft/profile")
     return {"access_token": token, "name": who.get("name"), "uuid": who.get("id"), "expires_in": mc.get("expires_in")}
 
 
@@ -141,9 +141,9 @@ def load(path: Path) -> dict:
     try:
         return json.loads(Path(path).expanduser().read_text())
     except FileNotFoundError as error:
-        raise TokenError(f"{path} fehlt — einmal python3 scripts/ms_login.py") from error
+        raise TokenError(f"{path} missing — run python3 scripts/ms_login.py once") from error
     except json.JSONDecodeError as error:
-        raise TokenError(f"{path} ist kein gültiges JSON: {error}") from error
+        raise TokenError(f"{path} is not valid JSON: {error}") from error
 
 
 def write(path: Path, account: dict) -> None:
@@ -156,7 +156,7 @@ def write(path: Path, account: dict) -> None:
 
 
 def ensure_account(path: Path = DEFAULT_ACCOUNT, force: bool = False, log=print, request=_request) -> dict:
-    """Token gültig? sonst per Refresh-Token erneuern und zurückschreiben."""
+    """Token valid? Otherwise renew with the refresh token and write it back."""
     account = load(path)
     token = account.get("access_token")
     if token and not force:
@@ -167,15 +167,15 @@ def ensure_account(path: Path = DEFAULT_ACCOUNT, force: bool = False, log=print,
     refresh_token = account.get("refresh_token")
     if not refresh_token:
         raise TokenError(
-            f"Access-Token abgelaufen und kein refresh_token in {path} — "
-            "einmal `python3 scripts/ms_login.py` (Device-Code, Mensch nötig)"
+            f"Access token expired and no refresh_token in {path} — "
+            "run `python3 scripts/ms_login.py` once (device code, human needed)"
         )
     client_id = account.get("client_id") or os.environ.get("MC_CLIENT_ID", DEFAULT_CLIENT_ID)
     token_url = account.get("token_url") or (V1_TOKEN_URL if client_id == DEFAULT_CLIENT_ID else TOKEN_URL)
-    log("Token abgelaufen — erneuere per refresh_token …")
+    log("Token expired — renewing with refresh_token …")
     ms = refresh_microsoft(refresh_token, client_id, request, token_url)
     if not ms.get("access_token"):
-        raise TokenError(f"Microsoft-Refresh ohne access_token: {str(ms)[:200]}")
+        raise TokenError(f"Microsoft refresh without access_token: {str(ms)[:200]}")
     fresh = refresh_minecraft(ms["access_token"], request)
     updated = {
         "name": fresh["name"] or account.get("name"),
@@ -188,7 +188,7 @@ def ensure_account(path: Path = DEFAULT_ACCOUNT, force: bool = False, log=print,
         "expires_in": fresh.get("expires_in"),
     }
     write(path, updated)
-    log(f"Token erneuert für {updated['name']} (UUID {updated['uuid']}), gespeichert in {path}")
+    log(f"Token renewed for {updated['name']} (UUID {updated['uuid']}), saved in {path}")
     return updated
 
 
@@ -196,9 +196,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--account-file", default=str(os.environ.get("MC_ACCOUNT_FILE", DEFAULT_ACCOUNT)))
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--check", action="store_true", help="nur prüfen, nichts schreiben")
-    group.add_argument("--ensure", action="store_true", help="prüfen, bei 401 erneuern")
-    group.add_argument("--refresh", action="store_true", help="sofort erneuern")
+    group.add_argument("--check", action="store_true", help="check only, do not write")
+    group.add_argument("--ensure", action="store_true", help="check, renew on 401")
+    group.add_argument("--refresh", action="store_true", help="renew immediately")
     args = parser.parse_args()
     path = Path(args.account_file).expanduser()
     try:
@@ -206,16 +206,16 @@ def main() -> int:
             account = load(path)
             who = profile(account.get("access_token") or "")
             if who is None:
-                print(f"ABGELAUFEN: access_token in {path} wird abgelehnt (401); "
-                      f"refresh_token: {'ja' if account.get('refresh_token') else 'NEIN'}")
+                print(f"EXPIRED: access_token in {path} is rejected (401); "
+                      f"refresh_token: {'yes' if account.get('refresh_token') else 'NO'}")
                 return 1
-            print(f"OK: {who['name']} ({who['id']}) — Token gültig")
+            print(f"OK: {who['name']} ({who['id']}) — token valid")
             return 0
         account = ensure_account(path, force=args.refresh)
         print(f"OK: {account['name']} ({account['uuid']})")
         return 0
     except TokenError as error:
-        print(f"FEHLER: {error}", file=sys.stderr)
+        print(f"ERROR: {error}", file=sys.stderr)
         return 1
 
 

@@ -172,7 +172,7 @@ class Arbeiter:
         elif verstanden.art in ANTWORTEN:
             self._sag(ANTWORTEN[verstanden.art](self, verstanden, von), von, weg)
         elif self.zustand is None or not self.katalog:
-            self._sag("Ich bin auf keinem Server. Im Browser geht das mit „Beitreten“.", von, weg)
+            self._sag("Ich bin auf keinem Server. Im Browser geht das mit „Join“.", von, weg)
         elif verstanden.art in ("nochmal", "weiter", "menge"):
             self._wieder(verstanden, von, weg)
         elif verstanden.art == "auftrag":

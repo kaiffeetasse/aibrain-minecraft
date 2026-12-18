@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Laedt Blockmate auf einen Server ein: startet Minecraft, das Gehirn und die Oberflaeche. Strg+C beendet alles.
+"""Invites Blockmate to a server: starts Minecraft, the brain and the UI. Ctrl+C stops everything.
 
-  cd body && ./gradlew labCommands                                          # einmal, und nach jeder Aenderung am Mod
-  python3 scripts/play.py --server 192.0.2.5 --chef Kai              # Server ohne Anmeldung (online-mode=false)
-  python3 scripts/play.py --server mc.example --chef Kai --konto ~/.secrets/blockmate-account.json
+  cd body && ./gradlew labCommands                                              # once, and after each change to the mod
+  python3 scripts/play.py --server 192.0.2.5 --owner Kai                       # server without authentication (online-mode=false)
+  python3 scripts/play.py --server mc.example --owner Kai --account ~/.secrets/blockmate-account.json
 
-Der Server braucht Minecraft 1.21.1, Mods braucht er nicht. Danach: http://127.0.0.1:8421, oder im Spiel
-"/msg Blockmate hol mir 64 Holz". Die Konto-Datei schreibt scripts/ms_login.py. Im Haus-Netz sichtbar machen:
---web 0.0.0.0:8421 und BLOCKMATE_WEB_TOKEN setzen.
+The server needs Minecraft 1.21.1, no mods. Afterwards: http://127.0.0.1:8421, or in game
+"/msg Blockmate hol mir 64 Holz". The account file is written by scripts/ms_login.py. Expose on the home network:
+--web 0.0.0.0:8421 and set BLOCKMATE_WEB_TOKEN.
 """
 from __future__ import annotations
 
@@ -26,16 +26,16 @@ ORDNER = REPO / "body/run/play"
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--server", required=True, help="Adresse, auch mit :Port")
-    parser.add_argument("--chef", required=True, action="append", help="Spieler, der Aufträge geben darf (mehrfach möglich)")
-    parser.add_argument("--name", default="Blockmate", help="Name des Bots ohne Konto")
-    parser.add_argument("--konto", type=Path, help="Konto-Datei für Server mit Anmeldung")
-    parser.add_argument("--web", default="127.0.0.1:8421", help="Adresse der Oberfläche")
+    parser.add_argument("--server", required=True, help="address, optionally with :port")
+    parser.add_argument("--owner", required=True, action="append", help="player allowed to give orders (repeatable)")
+    parser.add_argument("--name", default="Blockmate", help="bot name without an account")
+    parser.add_argument("--account", type=Path, help="account file for servers with authentication")
+    parser.add_argument("--web", default="127.0.0.1:8421", help="UI address")
     args = parser.parse_args()
-    os.environ.update({"BLOCKMATE_BEITRETEN": args.server, "BLOCKMATE_CHEFS": ",".join(args.chef), "BLOCKMATE_WEB": args.web,
-                       "BLOCKMATE_NAME": args.name, "BLOCKMATE_ORDNER": str(ORDNER)})
-    if args.konto:
-        os.environ["BLOCKMATE_KONTO"] = str(args.konto.expanduser())
+    os.environ.update({"BLOCKMATE_JOIN": args.server, "BLOCKMATE_OWNERS": ",".join(args.owner), "BLOCKMATE_WEB": args.web,
+                       "BLOCKMATE_NAME": args.name, "BLOCKMATE_FOLDER": str(ORDNER)})
+    if args.account:
+        os.environ["BLOCKMATE_ACCOUNT"] = str(args.account.expanduser())
     return blockmate.main()
 
 

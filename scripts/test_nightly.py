@@ -17,8 +17,8 @@ import nightly
 class Night(unittest.TestCase):
     def setUp(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        (folder / "bericht.md").write_text("# run-9")
-        self.enterContext(mock.patch.object(nightly, "REPORT", folder / "bericht.md"))
+        (folder / "report.md").write_text("# run-9")
+        self.enterContext(mock.patch.object(nightly, "REPORT", folder / "report.md"))
         self.enterContext(mock.patch.object(nightly, "LOCK", folder / "lock"))
         self.classify = self.enterContext(mock.patch.object(models, "classify",
                                                               return_value=("U3", "Defend yourself even when eating")))
@@ -33,7 +33,7 @@ class Night(unittest.TestCase):
                 return branch
             if "--porcelain" in command:
                 return status
-            return "run-9: 3 Tode. Erreicht: E1. Tode: fell" if "run.py" in self.calls[-1] else ""
+            return "run-9: 3 Deaths. Reached: E1. Deaths: fell" if "run.py" in self.calls[-1] else ""
         self.enterContext(mock.patch.object(nightly, "run", run))
 
     def test_measures_commits_and_pushes(self):
@@ -69,7 +69,7 @@ class Night(unittest.TestCase):
     def test_works_without_a_model(self):
         self.fake()
         self.classify.side_effect = models.NoModel("kein Schluessel")
-        self.assertIn("nicht eingeordnet", nightly.night())
+        self.assertIn("not classified", nightly.night())
 
     def test_only_one_at_a_time(self):
         with nightly.lock():
@@ -99,7 +99,7 @@ class TwoMachines(unittest.TestCase):
             self.git(clone, "config", "user.email", "test@example.invalid")
         self.before = len(self.runs(seed))
         self.enterContext(mock.patch.object(nightly, "REPO", self.mine))
-        self.enterContext(mock.patch.object(nightly, "REPORT", self.mine / "body/run/full/bericht.md"))
+        self.enterContext(mock.patch.object(nightly, "REPORT", self.mine / "body/run/full/report.md"))
         self.enterContext(mock.patch.object(models, "classify", return_value=None))
 
     @staticmethod
@@ -116,14 +116,14 @@ class TwoMachines(unittest.TestCase):
         out.mkdir(parents=True, exist_ok=True)
         last = self.runs(clone)[-1]
         number = int(last["id"].split("-")[1]) + 1
-        (out / "eintrag.json").write_text(json.dumps({**last, "id": f"run-{number}", "end": end}))
-        (out / "bericht.md").write_text(f"# run-{number}: {end}")
+        (out / "entry.json").write_text(json.dumps({**last, "id": f"run-{number}", "end": end}))
+        (out / "report.md").write_text(f"# run-{number}: {end}")
 
     def other_machine_pushes(self):
         self.git(self.other, "pull", "-q")
-        self.measured(self.other, "Lauf vom anderen Rechner")
+        self.measured(self.other, "Run from the other machine")
         subprocess.run(["python3", "body/lab/run.py", "--enter"], cwd=self.other, check=True, capture_output=True)
-        self.git(self.other, "commit", "-q", "-am", "run: anderer")
+        self.git(self.other, "commit", "-q", "-am", "run: other")
         self.git(self.other, "push", "-q")
 
     def night(self, before_push=lambda: None):
@@ -133,7 +133,7 @@ class TwoMachines(unittest.TestCase):
             if "gradlew" in command[0]:
                 return ""
             if "run.py" in " ".join(command) and "--enter" not in command:  # das Spiel selbst
-                self.measured(self.mine, "Nachtlauf")
+                self.measured(self.mine, "Nightly run")
                 self.other_machine_pushes()
                 return ""
             if command == ("git", "push"):
@@ -145,7 +145,7 @@ class TwoMachines(unittest.TestCase):
     def check(self, others):
         self.git(self.other, "pull", "-q")
         new = self.runs(self.other)[self.before:]
-        self.assertEqual([r["end"] for r in new], ["Lauf vom anderen Rechner"] * others + ["Nachtlauf"])
+        self.assertEqual([r["end"] for r in new], ["Run from the other machine"] * others + ["Nightly run"])
         self.assertEqual(len({r["id"] for r in self.runs(self.other)}), self.before + others + 1)
         self.assertEqual(self.git(self.mine, "status", "--porcelain", "--branch").strip(), "## main...origin/main")
         return new[-1]["id"]

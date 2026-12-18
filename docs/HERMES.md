@@ -25,7 +25,7 @@ systemctl --user enable --now blockmate-nightly.timer
 
 ## Daily assignment
 
-Prompt of the Hermes schedule `blockmate-bauen` (daily 09:00). The rules live in the repo; the prompt only points to
+Prompt of the daily Hermes schedule (09:00). The rules live in the repo; the prompt only points to
 them.
 
 ```text

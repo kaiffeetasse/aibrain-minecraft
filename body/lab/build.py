@@ -12,7 +12,7 @@ BOT = "LabBot"
 GROUND = -60
 X0, Z0 = 20, 20
 MARGIN = 4
-PLANS = BODY / "src/main/resources/plaene"
+PLANS = BODY / "src/main/resources/plans"
 # stellt das Spiel selbst ein, wie in PlanSchematic.IGNORED
 IGNORED = {"north", "south", "east", "west", "up", "shape", "waterlogged", "powered", "open", "distance", "persistent", "hinge"}
 
@@ -21,12 +21,12 @@ def load(name: str, wood: str) -> dict[tuple[int, int, int], str]:
     """Zelle -> Block mit den Eigenschaften, die zaehlen. "." wird Luft, " " fehlt."""
     plan = json.loads((PLANS / f"{name}.json").read_text(encoding="utf-8"))
     cells = {}
-    for y, layer in enumerate(plan["schichten"]):
+    for y, layer in enumerate(plan["layers"]):
         for z, row in enumerate(layer):
             for x, sign in enumerate(row):
                 if sign == " ":
                     continue
-                block = "air" if sign == "." else plan["zeichen"][sign].replace("{holz}", wood)
+                block = "air" if sign == "." else plan["symbols"][sign].replace("{holz}", wood)
                 cells[(x, y, z)] = strip(block)
     return cells
 
@@ -117,5 +117,5 @@ def build(name: str, wood: str, minutes: float):
     return run
 
 
-HUT = {"Hütte": build("huette", "oak", 10)}
-HOUSE = {"Fachwerkhaus": build("haus", "spruce", 30)}
+HUT = {"Hut": build("hut", "oak", 10)}
+HOUSE = {"Timber-framed house": build("house", "spruce", 30)}

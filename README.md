@@ -46,19 +46,19 @@ Python 3.10 and Java 21. Build once, and again after every change to the mod:
 cd body && ./gradlew labCommands
 ```
 
-Then invite it. `--chef` is your player name; only these players may give orders:
+Then invite it. `--owner` is your player name; only these players may give orders:
 
 ```bash
-python3 scripts/play.py --server 192.0.2.5 --chef YourName
+python3 scripts/play.py --server 192.0.2.5 --owner YourName
 ```
 
 Servers with authentication (`online-mode=true`) need their own Minecraft account for the bot: run
-`python3 scripts/ms_login.py` once, then add `--konto ~/.secrets/blockmate-account.json`.
+`python3 scripts/ms_login.py` once, then add `--account ~/.secrets/blockmate-account.json`.
 
-- **In game:** `/msg Blockmate hol mir 64 Holz`, or in chat `komm her`. Players not released with `--chef`
+- **In game:** `/msg Blockmate hol mir 64 Holz`, or in chat `komm her`. Players not released with `--owner`
   must address it by name in chat: `Blockmate, komm her`
-- **In the browser:** <http://127.0.0.1:8421> (hosted: <https://blockmate.kai.gg>), with orders, conversation, inventory and stop. "Verlassen"
-  takes it off the server, "Beitreten" sends it to the next one
+- **In the browser:** <http://127.0.0.1:8421> (hosted: <https://blockmate.kai.gg>), with orders, conversation, inventory and stop. "Leave"
+  takes it off the server, "Join" sends it to the next one
 
 To keep it available all the time, also remotely and with authentication: [continuous operation](docs/OPERATIONS.md).
 
@@ -90,7 +90,7 @@ All of this also works without a model and therefore for free:
 - **Questions:** "was hast du dabei?", "wie viel Holz hast du?", "wie geht’s dir?", "wo ist Kai?"
 
 It only walks to other players if it can see them. 50 wild orders to read and replay are in
-[`brain/test_szenarien.py`](brain/test_szenarien.py).
+[`brain/test_scenarios.py`](brain/test_scenarios.py).
 
 > **Respect:** It leaves other people's walls alone and walks around them ([B19](docs/skilltree/blockmate.md)). It
 > only opens a foreign chest after you say "ja" ([B20](docs/skilltree/blockmate.md)). A world backup is still a good idea.
@@ -135,10 +135,10 @@ python3 scripts/server.py --eula
 Connect with your own Minecraft 1.21.1 client on `localhost`. Then start the brain with your player name:
 
 ```bash
-BLOCKMATE_CHEFS=YourName python3 brain/blockmate.py
+BLOCKMATE_OWNERS=YourName python3 brain/blockmate.py
 ```
 
-In <http://127.0.0.1:8421> click "Neuer Agent", server `127.0.0.1`. It joins as its own Minecraft window and stands
+In <http://127.0.0.1:8421> click "New Agent", server `127.0.0.1`. It joins as its own Minecraft window and stands
 next to you shortly after. Together with your game and the server this needs 6 to 8 GB.
 
 ## Where is what?
@@ -157,7 +157,7 @@ next to you shortly after. Together with your game and the server this needs 6 t
 | [body/](body/README.md) | the mod and the test lab |
 | [brain/](brain/README.md) | the brain: understanding, order book, checking, UI |
 
-The first attempt (own server mod, own client, web console) is in the tag `altes-projekt`.
+The first attempt (own server mod, own client, web console) is in the tag `old-project`.
 
 ## License
 

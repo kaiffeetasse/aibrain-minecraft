@@ -21,8 +21,8 @@ class Secrets(unittest.TestCase):
         with mock.patch.object(hooks, "WORDS", word):
             found = hooks.secrets(self.diff("token = 'ghp_" + "a" * 36 + "'", "host = '192.168.1.20'",
                                             "mail = 'jemand@gmail.com'", "server = 'mc.Beispielfirma.de'"))
-        self.assertEqual(found, ["x.py: Adresse im Heimnetz", "x.py: E-Mail-Adresse", "x.py: Firmenname",
-                                 "x.py: GitHub-Token", "x.py: IP-Adresse"])
+        self.assertEqual(found, sorted(["x.py: email address", "x.py: company name", "x.py: GitHub token",
+                                        "x.py: home network address", "x.py: IP address"]))
 
     def test_leaves_normal_code_alone(self):
         self.assertEqual(hooks.secrets(self.diff(
@@ -76,7 +76,7 @@ class Repo(unittest.TestCase):
 class Commit(Repo):
     def test_wrong_author_is_refused(self):
         self.git("config", "user.email", "jemand@example.com")
-        with self.assertRaisesRegex(hooks.Refused, "Autor"):
+        with self.assertRaisesRegex(hooks.Refused, "Author"):
             hooks.commit()
 
     def test_env_file_is_refused(self):
@@ -88,7 +88,7 @@ class Commit(Repo):
     def test_secret_in_staged_line_is_refused(self):
         self.write("brain/x.py", "HOST = '10.0.0.7'\n")
         self.git("add", "brain/x.py")
-        with self.assertRaisesRegex(hooks.Refused, "Heimnetz"):
+        with self.assertRaisesRegex(hooks.Refused, "home network"):
             hooks.commit()
 
     def test_clean_commit_passes(self):
@@ -107,9 +107,9 @@ class Ci(Repo):
         self.write("brain/x.py", "HOST = '192.168.0.9'\n")
         self.write(".env", "KEY=1")
         found = hooks.ci(self.base, self.commit("ohne Hooks"))
-        self.assertTrue(any("Autor" in f for f in found), found)
+        self.assertTrue(any("author" in f for f in found), found)
         self.assertTrue(any(".env" in f for f in found), found)
-        self.assertTrue(any("Heimnetz" in f for f in found), found)
+        self.assertTrue(any("home network" in f for f in found), found)
 
     def test_unknown_before_checks_only_the_last_commit(self):
         self.write("brain/x.py", "x = 1\n")
@@ -118,8 +118,12 @@ class Ci(Repo):
 
 class Push(Repo):
     def test_only_main(self):
-        with self.assertRaisesRegex(hooks.Refused, "Nur main"):
+        with self.assertRaisesRegex(hooks.Refused, "Main only"):
             self.push(self.base, "refs/heads/test")
+
+    def test_tags_are_allowed(self):
+        hooks.push([f"refs/tags/old-project {self.base} refs/tags/old-project {hooks.ZERO}"], quick_check=lambda: None)
+        hooks.push([f"(delete) {hooks.ZERO} refs/tags/old-project {self.base}"], quick_check=lambda: None)
 
     def test_docs_need_no_lab(self):
         self.write("docs/x.md", "y")
@@ -132,8 +136,8 @@ class Push(Repo):
 
     def test_quick_check_failure_blocks_push(self):
         def fail():
-            raise hooks.Refused("scripts/check.sh ist rot")
-        with self.assertRaisesRegex(hooks.Refused, "rot"):
+            raise hooks.Refused("scripts/check.sh is red")
+        with self.assertRaisesRegex(hooks.Refused, "red"):
             hooks.push([f"refs/heads/main {self.base} refs/heads/main {self.base}"], quick_check=fail)
 
 

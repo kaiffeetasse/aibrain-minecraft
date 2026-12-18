@@ -496,7 +496,7 @@ class Draussen(Fall):
         self.a.schritt()
         self.a.hoere("hol 5 Holz")
         self.assertIsNone(self.buch.aktuell())
-        self.assertIn("Beitreten", self.a.stand()["protokoll"][-1]["text"])
+        self.assertIn("Join", self.a.stand()["protokoll"][-1]["text"])
 
     def test_leaving_ends_open_orders(self):
         self.sagt("hol 5 Holz")
@@ -529,7 +529,7 @@ class Bauen(Fall):
         self.plan_zeigen()
         self.sagt("ja")
         self.weiter()
-        self.assertEqual(["build fuer_2 32 64 -4 spruce"], self.k.befehle)
+        self.assertEqual(["build for_2 32 64 -4 spruce"], self.k.befehle)
         self.assertIn("Mache ich", self.k.gesagt[-1][1])
 
     def test_no_and_late_yes(self):

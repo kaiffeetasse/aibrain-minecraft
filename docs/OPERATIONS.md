@@ -1,7 +1,7 @@
 # Continuous operation
 
-The brain and UI run as a service on a Linux machine. Agents are created in the UI with "Neuer Agent".
-Minecraft starts only with "Beitreten" and stops with "Verlassen". After a service restart the bot returns to its
+The brain and UI run as a service on a Linux machine. Agents are created in the UI with "New Agent".
+Minecraft starts only with "Join" and stops with "Leave". After a service restart the bot returns to its
 server on its own and continues with the open order.
 
 ## Setup
@@ -21,7 +21,7 @@ Required: Python 3.10, Java 21, `xvfb` and about 3 GB of free memory while the b
    [brain](../brain/README.md#settings).
 
    ```
-   BLOCKMATE_CHEFS=YourName
+   BLOCKMATE_OWNERS=YourName
    BLOCKMATE_WEB=127.0.0.1:8421
    BLOCKMATE_WEB_TOKEN=<openssl rand -hex 16>
    ```
@@ -56,6 +56,6 @@ cd ~/workspace/blockmate-service/body && JAVA_HOME=~/.local/jdk-21 ./gradlew lab
 ## Good to know
 
 - **Bot and night run at the same time do not work**, memory is not enough. Whoever gets there first wins: if the bot
-  plays at 01:30, the night run is skipped. If the night run is active, "Beitreten" refuses with a reason.
+  plays at 01:30, the night run is skipped. If the night run is active, "Join" refuses with a reason.
 - **One account, one server.** If the same name logs in a second time, the first one is kicked.
-- Logs: `journalctl --user -u blockmate` and `~/.local/share/blockmate/spiel/minecraft.log`
+- Logs: `journalctl --user -u blockmate` and `~/.local/share/blockmate/game/minecraft.log`

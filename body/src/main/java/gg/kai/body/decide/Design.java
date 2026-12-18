@@ -50,9 +50,9 @@ public final class Design {
 
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode plan = mapper.createObjectNode();
-        plan.put("titel", persons == 1 ? "Hütte für 1 Person" : "Haus für " + persons + " Personen");
-        plan.put("vorne", "south");
-        ObjectNode signs = plan.putObject("zeichen");
+        plan.put("title", persons == 1 ? "Hut for 1 person" : "House for " + persons + " people");
+        plan.put("front", "south");
+        ObjectNode signs = plan.putObject("symbols");
         signs.put("#", "cobblestone");
         signs.put("D", "{holz}_door[facing=north,half=lower,hinge=left,open=false]");
         signs.put("G", "glass_pane");
@@ -61,7 +61,7 @@ public final class Design {
         signs.put("d", "{holz}_door[facing=north,half=upper,hinge=left,open=false]");
         signs.put("n", "wall_torch[facing=north]");
         signs.put("t", "wall_torch[facing=south]");
-        ArrayNode layers = plan.putArray("schichten");
+        ArrayNode layers = plan.putArray("layers");
         for (char[][] layer : cells) {
             ArrayNode rows = layers.addArray();
             for (char[] row : layer) rows.add(new String(row));

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Skilltree: rechnet den Fortschritt aus und schreibt die Seiten.
+"""Skilltree: calculates progress and writes the pages.
 
-Quelle sind drei Dateien in docs/skilltree/: skills.json (was es gibt),
-runs.json (echte Laeufe), tests.json (letztes Testergebnis). Balken und Haken
-setzt nur dieses Skript.
+The source is three files in docs/skilltree/: skills.json (what exists),
+runs.json (real runs), tests.json (last test result). Only this script sets
+bars and checkmarks.
 
-  python3 scripts/skilltree.py           # Seiten und README-Block schreiben
-  python3 scripts/skilltree.py --check   # Exit 1, wenn etwas veraltet ist
+  python3 scripts/skilltree.py           # write pages and README block
+  python3 scripts/skilltree.py --check   # exit 1 when something is outdated
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 START = "<!-- skilltree:start -->"
 END = "<!-- skilltree:end -->"
-LAST = 5  # so viele Laeufe zaehlen
+LAST = 5  # how many runs count
 NEEDED = {"T1": 1, "T2": 8}  # runs needed for a green test
 BRANCHES = ("drache", "meister", "ueberleben", "blockmate")
 PAGES = {
@@ -74,7 +74,7 @@ def validate(data: dict) -> list[str]:
 
 
 def evidence(data: dict, repo: Path) -> list[str]:
-    """Jeder Haken braucht einen Test, den es gibt: T1 nennt Testklassen oder test_*.py, T2 eine Lage in lab.py."""
+    """Every checkmark needs a test that exists: T1 names test classes or test_*.py, T2 a scenario in lab.py."""
     texts = {check: text for s in _stages(data) for check, text in s["checks"].items()}
     lab = (repo / "body/lab/lab.py").read_text(encoding="utf-8")
     problems = []
@@ -106,7 +106,7 @@ def is_green(check_id: str, data: dict) -> bool:
 
 
 def recent(stage: dict, data: dict) -> list[dict]:
-    """Die letzten Laeufe, in denen diese Etappe dran war (runs.json ist zeitlich sortiert)."""
+    """The last runs where this stage took part (runs.json is sorted by time)."""
     if stage["branch"] == "drache":
         runs = [r for r in data["runs"] if r["kind"] == "drache"]
     else:
@@ -137,7 +137,7 @@ def bars(data: dict) -> dict[str, int]:
 
 
 def draw(percent: int) -> str:
-    """20 Kaestchen. Voll nur bei 100 %, leer nur bei 0 %."""
+    """20 cells. Full only at 100 %, empty only at 0 %."""
     full = 20 if percent >= 100 else min(19, max(percent > 0, round(percent / 5)))
     return "█" * full + "░" * (20 - full)
 
@@ -209,7 +209,7 @@ def render(repo: Path) -> dict[Path, str]:
     data = load(folder)
     problems = validate(data)
     if problems:
-        raise ValueError("Skilltree fehlerhaft:\n  " + "\n  ".join(problems))
+        raise ValueError("Skilltree invalid:\n  " + "\n  ".join(problems))
     files = {folder / name: page(title, branches, data) for name, (title, branches) in PAGES.items()}
     files[folder / "mods.md"] = (f"# Skilltree: Mods\n\n{NOTE}\n\nStarts after vanilla. Goal: a Mekanism reactor "
                                  "runs safely. The tasks are defined when we get there.\n")

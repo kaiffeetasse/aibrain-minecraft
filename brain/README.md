@@ -11,14 +11,14 @@ no packages. Started by [`scripts/play.py`](../scripts/play.py) or as a [service
 | `worker.py` | works through orders, measures growth, aborts after 3 rounds without change with a reason |
 | `body_client.py` | talks to the mod |
 | `game.py` | starts and stops Minecraft, reconnects after an interruption |
-| `agents.py` | the agents: one each with name, server, role and chefs, each with its own order book |
+| `agents.py` | the agents: one each with name, server, role and owners, each with its own order book |
 | `manager.py` | connects agents, workers and Minecraft. Only one plays at a time, the others rest |
 | `web.py`, `index.html` | the UI, with sign-in as soon as a password is set |
 
 ## UI
 
 Like a chat: agents on the left, the selected one on the right with tabs Conversation, Overview, Memory and Settings.
-"Neuer Agent" asks for server, name, role and chefs, prefilled with the last used values, and joins right away.
+"New Agent" asks for server, name, role and owners, prefilled with the last used values, and joins right away.
 If another one is already playing, the page asks whether it should stop. In the conversation every order becomes a list
 of its stages that it checks off. The images in the inventory come from Minecraft on this machine; they do not belong
 in the repo. If missing, there is an abbreviation. The routes are at the top of `web.py`.
@@ -29,17 +29,17 @@ In the lab there is no list: someone else starts Minecraft there, and the brain 
 
 | Variable | Meaning |
 |---|---|
-| `BLOCKMATE_CHEFS` | players allowed to give orders, comma separated. Others are ignored. Without lab only the suggestion for the first agent; afterwards they are stored per agent in the UI |
+| `BLOCKMATE_OWNERS` | players allowed to give orders, comma separated. Others are ignored. Without lab only the suggestion for the first agent; afterwards they are stored per agent in the UI |
 | `BLOCKMATE_WEB` | address of the UI, default `127.0.0.1:8421` |
 | `BLOCKMATE_WEB_TOKEN` | the password, at least 16 characters. Required as soon as the UI is reachable from more than this machine |
 | `BLOCKMATE_NAME` | name of the first agent on servers without authentication, default `Blockmate` |
-| `BLOCKMATE_KONTO` | account file for servers with authentication, from `scripts/ms_login.py`. The name then comes from the account |
+| `BLOCKMATE_ACCOUNT` | account file for servers with authentication, from `scripts/ms_login.py`. The name then comes from the account |
 | `BLOCKMATE_SERVER` | suggestion in the address field |
-| `BLOCKMATE_ORDNER` | game folder, default `~/.local/share/blockmate/spiel` |
+| `BLOCKMATE_FOLDER` | game folder, default `~/.local/share/blockmate/game` |
 | `DEEPSEEK_API_KEY` | key for DeepSeek. If missing, the one from opencode is used (`~/.local/share/opencode/auth.json`) |
 | `OPENROUTER_API_KEY` | key for the free models, and for DeepSeek Flash if its own key is missing |
 | `BLOCKMATE_BUDGET_USD` | maximum per day, default 0.05. Afterwards only free models |
-| `BLOCKMATE_MODELL=aus` | never ask a model |
+| `BLOCKMATE_MODEL=off` | never ask a model |
 
 Only the sentence and the inventory go to a model, no player names and no server addresses. Whoever writes a name
 into the sentence sends it along.
@@ -53,7 +53,7 @@ Every request needs the header `X-Blockmate-Token`.
 |---|---|
 | `GET /zustand` | position, health, hunger, inventory, players in sight, current order |
 | `GET /gegenstaende` | everything it can fetch |
-| `GET /plan?name=fuer_2&holz=` | blueprint with size, materials and blocks, chooses wood when none is named |
+| `GET /plan?name=for_2&holz=` | blueprint with size, materials and blocks, chooses wood when none is named |
 | `GET /truhe?x=&y=&z=` | chest near the spot: `{"pos": [x, y, z], "frei": true}`, 404 without a chest |
 | `POST /truhe` | `{"x": …, "y": …, "z": …, "frei": true}` releases a chest or locks it again |
 | `GET /ereignisse?seit=N` | chat and messages from number N |
@@ -67,11 +67,11 @@ Before the body executes a new order it ensures a food minimum (8 in the overwor
 
 ```bash
 python3 -m unittest discover -s brain -p 'test_*.py'
-python3 brain/test_szenarien.py --modell
+python3 brain/test_scenarios.py --model
 ```
 
-`test_szenarien.py` plays 50 wild orders in an imaginary world to the end and checks what is really where afterwards.
-In the check, the model's answers come from `szenarien_modell.json`. With `--modell` it asks the real model, for
+`test_scenarios.py` plays 50 wild orders in an imaginary world to the end and checks what is really where afterwards.
+In the check, the model's answers come from `scenario_model.json`. With `--model` it asks the real model, for
 about 1 cent, and records again. Needed when the prompt in `planner.py` changes.
 
 In the real game: `python3 body/lab/lab.py B15.3` (likewise `B15.4`, `B16.2`, `B17.2` and `B18.2`).

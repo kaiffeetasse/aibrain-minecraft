@@ -138,7 +138,7 @@ class EnsureAccountTest(unittest.TestCase):
         with mock.patch("urllib.request.urlopen", opener):
             with self.assertRaises(mc_token.TokenError) as ctx:
                 mc_token.ensure_account(self.path, log=lambda *_: None)
-        self.assertIn("kein Xbox-Konto", str(ctx.exception))
+        self.assertIn("no Xbox account", str(ctx.exception))
 
 
 class ProfileTest(unittest.TestCase):

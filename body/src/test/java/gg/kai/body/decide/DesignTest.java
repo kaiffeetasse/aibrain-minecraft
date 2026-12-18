@@ -62,16 +62,16 @@ class DesignTest {
     @Test
     @DisplayName("der Name im Befehl laedt denselben Entwurf, Titel nennt die Personen")
     void byName() {
-        Blueprint plan = Blueprint.load("fuer_2");
-        assertEquals("Haus für 2 Personen", plan.title());
+        Blueprint plan = Blueprint.load("for_2");
+        assertEquals("House for 2 people", plan.title());
         assertEquals(Design.house(2).materials(), plan.materials());
-        assertEquals("Hütte für 1 Person", Blueprint.load("fuer_1").title());
+        assertEquals("Hut for 1 person", Blueprint.load("for_1").title());
     }
 
     @Test
     @DisplayName("0 oder 7 Personen gibt es nicht")
     void limits() {
         assertThrows(IllegalArgumentException.class, () -> Design.house(0));
-        assertThrows(IllegalArgumentException.class, () -> Blueprint.load("fuer_7"));
+        assertThrows(IllegalArgumentException.class, () -> Blueprint.load("for_7"));
     }
 }

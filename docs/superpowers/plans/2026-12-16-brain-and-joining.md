@@ -19,7 +19,7 @@ Browser ───────┘  order book, understanding, checks └─ Minec
   model. The model may only choose from fixed stage types, each checked against the body's catalogue.
 - **Only the measurement sets checkmarks**, from `/zustand`, never a report. It measures growth, not stock.
 - **Stop always takes priority**, even while a model answers or something waits in the queue.
-- **Only released players give orders** (`BLOCKMATE_CHEFS`). In open chat only when the sentence starts with the bot's
+- **Only released players give orders** (`BLOCKMATE_OWNERS`). In open chat only when the sentence starts with the bot's
   name, otherwise by whisper.
 - **Body interface** only on `127.0.0.1` and only with token. Without token it does not start.
 - **Text from chat is foreign.** In the UI only as text, in the model only as the player's question.
@@ -60,7 +60,7 @@ Browser ───────┘  order book, understanding, checks └─ Minec
 4. [x] UI
 5. [x] lab: chat in, wood out, stop while digging (`B16.2`), impossible with reason (`B17.2`)
 6. [x] planner with model
-7. [x] `scripts/play.py`, sign-in with account from tag `altes-projekt`
+7. [x] `scripts/play.py`, sign-in with account from tag `old-project`
 8. [x] `mc.kai.gg`: inspect, backup, 1.21.1, new world
 
 ## What to watch when checking

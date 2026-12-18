@@ -18,7 +18,7 @@ class BlueprintTest {
     @Test
     @DisplayName("Holz im Plan wird die gewaehlte Holzart")
     void wood() {
-        Blueprint hut = plan("huette", "spruce");
+        Blueprint hut = plan("hut", "spruce");
         assertEquals(7, hut.width());
         assertEquals(5, hut.height());
         assertEquals(7, hut.length());
@@ -31,13 +31,13 @@ class BlueprintTest {
     @DisplayName("Materialliste der Huette: Tuer zaehlt einmal, Wandfackel ist eine Fackel")
     void materials() {
         assertEquals(Map.of("spruce_planks", 81, "spruce_log", 12, "cobblestone", 25, "glass_pane", 2,
-                "spruce_door", 1, "torch", 1), plan("huette", "spruce").materials());
+                "spruce_door", 1, "torch", 1), plan("hut", "spruce").materials());
     }
 
     @Test
     @DisplayName("Materialliste des Hauses")
     void houseMaterials() {
-        Map<String, Integer> need = plan("haus", "oak").materials();
+        Map<String, Integer> need = plan("house", "oak").materials();
         assertEquals(1, need.get("oak_door"));
         assertEquals(3, need.get("torch"));
         assertEquals(26, need.get("glass_pane"));
@@ -48,7 +48,7 @@ class BlueprintTest {
     @Test
     @DisplayName("Reihenfolge: erst der Rohbau von unten nach oben, dann Tueren und Fackeln")
     void order() {
-        List<Blueprint.Step> steps = plan("haus", "oak").order();
+        List<Blueprint.Step> steps = plan("house", "oak").order();
         int firstLate = 0;
         while (!steps.get(firstLate).late()) firstLate++;
         for (int i = 0; i < steps.size(); i++) {

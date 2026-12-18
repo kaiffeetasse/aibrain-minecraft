@@ -14,7 +14,7 @@ it as two tools.
 
 ## Global Constraints
 
-- No new dependencies. Tests run offline with `bash scripts/check.sh --quick`.
+- No new dependencies. Tests run offline with `scripts/check.sh`.
 - Only the script sets bars and checkmarks.
 - Each stage 10 points: 5 for green tests, 5 for the last 5 runs (M and B: last 5 attempts). Missing runs count as not reached.
 - U tests count only with E stages. A T2 test is green from 8 of 8, a T1 test from 1 of 1.
@@ -75,7 +75,7 @@ README block between `<!-- skilltree:start -->` and `<!-- skilltree:end -->`.
   `test_missing_page_is_an_error_with_reason`, `test_network_down_is_retryable`, `test_unknown_source_is_refused`,
   `test_result_is_marked_as_information`, `test_second_read_uses_cache`
 - [x] implement, connect both agents, one real query by hand each
-- [x] `bash scripts/check.sh --quick`, commit, push, look at CI
+- [x] `scripts/check.sh`, commit, push, look at CI
 
 ## Afterwards (separate plans)
 

@@ -1,7 +1,7 @@
 """50 wilde Auftraege, von Anfang bis Ende durchgespielt. Das Spiel ist hier ausgedacht, das Gehirn ist echt.
 
-  python3 brain/test_szenarien.py             # wie im Check: Antworten des Modells sind aufgezeichnet, 0 Tokens
-  python3 brain/test_szenarien.py --modell    # das echte Modell fragen und alles noch einmal pruefen
+  python3 brain/test_scenarios.py             # wie im Check: Antworten des Modells sind aufgezeichnet, 0 Tokens
+  python3 brain/test_scenarios.py --model    # das echte Modell fragen und alles noch einmal pruefen
 
 Geprueft wird immer der Zustand der Welt, nie nur, was der Bot sagt. Was er nicht kann, muss er zugeben.
 """
@@ -19,7 +19,7 @@ from worker import Arbeiter
 from orderbook import Auftragsbuch
 from understand import SETS, WOERTER
 
-AUFZEICHNUNG = Path(__file__).with_name("szenarien_modell.json")
+AUFZEICHNUNG = Path(__file__).with_name("scenario_model.json")
 KATALOG = {name: [name] for name in (*WOERTER, *(teil for teile in SETS.values() for teil in teile), "rotten_flesh",
                                      "oak_log", "spruce_log", "oak_planks", "cooked_mutton", "golden_apple")}
 KATALOG |= {"log": ["oak_log", "spruce_log"], "planks": ["oak_planks"], "bed": ["white_bed"]}
@@ -281,10 +281,10 @@ SZENARIEN = {
 
 def aufgezeichnet(satz: str, katalog: dict, zustand: dict):
     """Wie planner.planen, nur kommt die Antwort aus der Datei. Geprueft wird sie mit dem echten Code."""
-    plaene = json.loads(AUFZEICHNUNG.read_text(encoding="utf-8"))
-    if satz not in plaene:
+    plans = json.loads(AUFZEICHNUNG.read_text(encoding="utf-8"))
+    if satz not in plans:
         raise AssertionError(f"Fuer das Modell nicht vorgesehen: {satz}")
-    return planner.lesen(plaene[satz], katalog, zustand.get("inventar"))
+    return planner.lesen(plans[satz], katalog, zustand.get("inventar"))
 
 
 def durchspielen(name: str, modell) -> Spiel:
@@ -305,7 +305,7 @@ class Szenarien(unittest.TestCase):
 
 def main() -> int:
     """Mit echtem Modell. Neue Antworten werden aufgezeichnet, wenn das Szenario damit klappt."""
-    plaene = json.loads(AUFZEICHNUNG.read_text(encoding="utf-8")) if AUFZEICHNUNG.exists() else {}
+    plans = json.loads(AUFZEICHNUNG.read_text(encoding="utf-8")) if AUFZEICHNUNG.exists() else {}
     rot = 0
     for name, (_, pruefung) in SZENARIEN.items():
         if "(modell)" not in name:
@@ -328,14 +328,14 @@ def main() -> int:
         spiel = durchspielen(name, modell)
         gut = pruefung(spiel)
         rot += not gut
-        print(f"{'ok ' if gut else 'ROT'} {name}: {roh} {spiel.welt.gesagt[-1:]}", flush=True)
+        print(f"{'ok ' if gut else 'RED'} {name}: {roh} {spiel.welt.gesagt[-1:]}", flush=True)
         if gut:
-            plaene |= roh
-    AUFZEICHNUNG.write_text(json.dumps(plaene, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            plans |= roh
+    AUFZEICHNUNG.write_text(json.dumps(plans, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return 1 if rot else 0
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--modell"]:
+    if sys.argv[1:] == ["--model"]:
         raise SystemExit(main())
     unittest.main()

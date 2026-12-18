@@ -17,7 +17,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
-/** B11: "build huette 10 64 -5 [holz]" baut einen Bauplan, die Ecke im Nordwesten unten liegt bei x y z. */
+/** B11: "build hut 10 64 -5 [wood]" baut einen Bauplan, die Ecke im Nordwesten unten liegt bei x y z. */
 public class BuildCommand extends Command {
     private static final int NEAR = 64;
 

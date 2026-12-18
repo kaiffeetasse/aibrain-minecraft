@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Echter Lauf (T3): frische Welt, Auftrag "spiel durch", keine Befehle, kein LLM, 0 Tokens.
+"""Real run (T3): fresh world, order "play through", no commands, no LLM, 0 tokens.
 
   cd body && ./gradlew labCommands
-  python3 lab/run.py                  # bis 150 Minuten, Bericht in run/full/bericht.md
-  python3 lab/run.py --write          # zusaetzlich in den Skilltree eintragen
-  python3 lab/run.py --enter          # nur eintragen: den letzten ganzen Lauf aus run/full/eintrag.json
-  python3 lab/run.py --minutes 5      # kurzer Probelauf (zaehlt nicht, geht nicht mit --write)
+  python3 lab/run.py                  # up to 150 minutes, report in run/full/report.md
+  python3 lab/run.py --write          # also enter it in the skilltree
+  python3 lab/run.py --enter          # only enter: the last full run from run/full/entry.json
+  python3 lab/run.py --minutes 5      # short trial run (does not count, not allowed with --write)
 
-Exit 0: der Lauf wurde gemessen, egal wie weit er kam. Exit 2: Server oder Client liefen nicht.
+Exit 0: the run was measured, regardless of how far it got. Exit 2: server or client did not run.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ DEATH = re.compile(rf"\](?::| \(\w+\)) {BOT} ((?:was|died|drowned|burned|fell|hi
 
 
 def stages(timeline: list[dict], dragon_dead: bool) -> dict[str, int]:
-    """Erreichte Etappen mit Sekunde. Die Beweise stehen in docs/skilltree/skills.json."""
+    """Reached stages with second. The proofs are in docs/skilltree/skills.json."""
     reached: dict[str, int] = {}
     saw_crystals = False
     for row in timeline:
@@ -68,7 +68,7 @@ def deaths(server_log: list[str]) -> list[str]:
 
 
 def inventory(answer: str) -> dict[str, int]:
-    """Gegenstaende der obersten Ebene; Inhalte von Beuteln und Verzauberungen stehen tiefer."""
+    """Top-level items; contents of bundles and enchantments are nested deeper."""
     items: dict[str, int] = {}
     depth, start = 0, 0
     for i, char in enumerate(answer):
@@ -90,17 +90,17 @@ def entry(runs: list[dict], reached: dict[str, int], died: list[str], end: str, 
     number = max([int(m[1]) for r in runs if (m := re.fullmatch(r"run-(\d+)", r["id"]))], default=0) + 1
     return {"id": f"run-{number}", "date": datetime.date.today().isoformat(), "kind": "drache",
             "version": f"1.21.1, body {commit}", "reached": sorted(reached, key=lambda s: int(s[1:])),
-            "xray": True,  # AltoClef kennt Erze, die es nicht sehen kann
+            "xray": True,  # AltoClef knows ores it cannot see
             "deaths": died, "end": end}
 
 
 def enter() -> str:
-    """Traegt den gemessenen Lauf ein. Die Nummer entsteht erst hier, ein anderer Rechner kann schneller gewesen sein."""
-    run = json.loads((OUT / "eintrag.json").read_text(encoding="utf-8"))
+    """Enters the measured run. The number is assigned here, another machine may have been faster."""
+    run = json.loads((OUT / "entry.json").read_text(encoding="utf-8"))
     runs = json.loads(RUNS.read_text(encoding="utf-8"))
     old, run["id"] = run["id"], entry(runs, {}, [], "", "")["id"]
-    text = (OUT / "bericht.md").read_text(encoding="utf-8")
-    (OUT / "bericht.md").write_text(text.replace(old, run["id"], 1), encoding="utf-8")
+    text = (OUT / "report.md").read_text(encoding="utf-8")
+    (OUT / "report.md").write_text(text.replace(old, run["id"], 1), encoding="utf-8")
     rows = ",\n".join("  " + json.dumps(r, ensure_ascii=False) for r in [*runs, run])
     RUNS.write_text(f"[\n{rows}\n]\n", encoding="utf-8")
     subprocess.run([sys.executable, REPO / "scripts/skilltree.py"], check=True, stdout=subprocess.DEVNULL)
@@ -108,15 +108,15 @@ def enter() -> str:
 
 
 def summary(run: dict) -> str:
-    return (f"{run['id']}: {run['end']}. Erreicht: {', '.join(run['reached']) or 'nichts'}. "
-            f"Tode: {'; '.join(run['deaths']) or 'keine'}")
+    return (f"{run['id']}: {run['end']}. Reached: {', '.join(run['reached']) or 'nothing'}. "
+            f"Deaths: {'; '.join(run['deaths']) or 'none'}")
 
 
 def measure(lab: Lab, second: int) -> dict:
     position = re.findall(r"(-?[\d.]+)d", lab.rc(f"data get entity {BOT} Pos")[0])
     dimension = re.search(r'"minecraft:(\w+)"', lab.rc(f"data get entity {BOT} Dimension")[0])
     if len(position) != 3 or not dimension:
-        raise LabError(f"{BOT} ist nicht im Spiel\n{lab.tail()}")
+        raise LabError(f"{BOT} is not in the game\n{lab.tail()}")
     crystals = None
     if dimension[1] == "the_end":
         answer = lab.rc("execute in minecraft:the_end if entity @e[type=minecraft:end_crystal]")[0]
@@ -129,7 +129,7 @@ def measure(lab: Lab, second: int) -> dict:
 
 def play(lab: Lab, minutes: float) -> tuple[list[dict], list[str], bool, str]:
     (lab.client / "altoclef/command.txt").write_text("@gamer")
-    lab.wait(lambda: "[lab] Befehl @gamer" in lab.client_log.read_text(errors="replace"), 60, "Auftrag kommt nicht an")
+    lab.wait(lambda: "[lab] Befehl @gamer" in lab.client_log.read_text(errors="replace"), 60, "order does not arrive")
     timeline: list[dict] = []
     start = time.time()
     with (OUT / "timeline.jsonl").open("w") as out:
@@ -140,41 +140,41 @@ def play(lab: Lab, minutes: float) -> tuple[list[dict], list[str], bool, str]:
             out.write(json.dumps(timeline[-1]) + "\n")
             out.flush()
             passed = round((time.time() - start) / 60)
-            for reason, stop in ((f"Drache besiegt nach {passed} min", dragon),
-                                 (f"{MAX_DEATHS} Tode, Schluss nach {passed} min", len(died) >= MAX_DEATHS),
-                                 (f"Stillstand nach {passed} min", stands_still(timeline)),
-                                 (f"nach {passed} min beendet", time.time() - start >= minutes * 60)):
+            for reason, stop in ((f"dragon defeated after {passed} min", dragon),
+                                 (f"{MAX_DEATHS} deaths, stopped after {passed} min", len(died) >= MAX_DEATHS),
+                                 (f"standstill after {passed} min", stands_still(timeline)),
+                                 (f"ended after {passed} min", time.time() - start >= minutes * 60)):
                 if stop:
                     return timeline, died, dragon, reason
             time.sleep(EVERY)
 
 
 def report(timeline: list[dict], run: dict, reached: dict[str, int], client_log: list[str]) -> str:
-    """Kurz genug fuer ein kleines Modell: was erreicht, woran gescheitert, was direkt davor geschah."""
+    """Short enough for a small model: what was reached, where it failed, what happened right before."""
     last = timeline[-1]
     lines = [f"# {run['id']}: {run['end']}", "", f"Version: {run['version']}", "",
-             "Erreicht: " + (", ".join(f"{s} ({t // 60} min)" for s, t in sorted(reached.items(), key=lambda x: x[1]))
-                             or "nichts"),
-             "Tode: " + ("; ".join(run["deaths"]) or "keine"),
-             f"Zuletzt: {last['dim']} {last['pos']}, Leben {last['hp']}, Hunger {last['food']}", "",
-             "Inventar: " + (", ".join(f"{n} {name}" for name, n in sorted(last["inv"].items())) or "leer"), ""]
+             "Reached: " + (", ".join(f"{s} ({t // 60} min)" for s, t in sorted(reached.items(), key=lambda x: x[1]))
+                             or "nothing"),
+             "Deaths: " + ("; ".join(run["deaths"]) or "none"),
+             f"Last: {last['dim']} {last['pos']}, health {last['hp']}, food {last['food']}", "",
+             "Inventory: " + (", ".join(f"{n} {name}" for name, n in sorted(last["inv"].items())) or "empty"), ""]
     damage = [line[line.index("[dmg]"):] for line in client_log if "[dmg]" in line][-15:]
-    # Die Aufgabenkette ist lang; vorn steht immer dasselbe, interessant ist das Ende.
+    # The task chain is long; the beginning is always the same, the end is what matters.
     tasks = list(dict.fromkeys("..." + line[-160:] for line in client_log if "[lab] Aufgabe" in line))[-5:]
-    return "\n".join(lines + ["## Letzte Treffer", "", *damage, "", "## Letzte Aufgaben", "", *tasks, ""])
+    return "\n".join(lines + ["## Last hits", "", *damage, "", "## Last tasks", "", *tasks, ""])
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--minutes", type=float, default=FULL)
-    parser.add_argument("--write", action="store_true", help="in docs/skilltree/runs.json eintragen")
-    parser.add_argument("--enter", action="store_true", help="nicht spielen, nur den letzten ganzen Lauf eintragen")
+    parser.add_argument("--write", action="store_true", help="enter into docs/skilltree/runs.json")
+    parser.add_argument("--enter", action="store_true", help="do not play, only enter the last full run")
     args = parser.parse_args()
     if args.enter:
         print(enter())
         return 0
     if args.write and args.minutes < FULL:
-        parser.error(f"--write nur mit vollen {FULL} Minuten, sonst verfaelscht der Lauf den Balken")
+        parser.error(f"--write only with a full {FULL} minutes, otherwise the run skews the bar")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # damit Lab aufraeumt
     OUT.mkdir(parents=True, exist_ok=True)
     commit = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
@@ -184,15 +184,15 @@ def main() -> int:
             timeline, died, dragon, end = play(lab, args.minutes)
             client_log = lab.client_log.read_text(errors="replace").splitlines()
     except LabError as error:
-        print(f"Lauf abgebrochen: {error}", file=sys.stderr)
+        print(f"Run aborted: {error}", file=sys.stderr)
         return 2
     runs = json.loads(RUNS.read_text(encoding="utf-8"))
     reached = stages(timeline, dragon)
     run = entry(runs, reached, died, end, commit)
-    (OUT / "bericht.md").write_text(report(timeline, run, reached, client_log), encoding="utf-8")
-    (OUT / "eintrag.json").unlink(missing_ok=True)
+    (OUT / "report.md").write_text(report(timeline, run, reached, client_log), encoding="utf-8")
+    (OUT / "entry.json").unlink(missing_ok=True)
     if args.minutes >= FULL:  # kurze Probelaeufe zaehlen nicht
-        (OUT / "eintrag.json").write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
+        (OUT / "entry.json").write_text(json.dumps(run, ensure_ascii=False), encoding="utf-8")
     print(enter() if args.write else summary(run))
     return 0
 

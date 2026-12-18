@@ -47,7 +47,7 @@ def client(start: list[str], server: str, konto: dict) -> list[str]:
 def startbefehl() -> list[str]:
     datei = world.BODY / "build/lab.json"
     if not datei.exists():
-        raise Geht_nicht("Der Mod ist noch nicht gebaut: cd body && ./gradlew labCommands")
+        raise Geht_nicht("The mod is not built yet: cd body && ./gradlew labCommands")
     return json.loads(datei.read_text())["client"]["command"]
 
 
@@ -94,7 +94,7 @@ def version(server: str) -> int | None:
 def pruefe(server) -> str:
     treffer = ADRESSE.fullmatch(server.strip()) if isinstance(server, str) else None
     if not treffer or (treffer[2] and not 1 <= int(treffer[2]) <= 65535):
-        raise Geht_nicht("Das ist keine Serveradresse. Beispiel: mc.example.de oder 192.0.2.5:25565")
+        raise Geht_nicht("That is not a server address. Example: mc.example.de or 192.0.2.5:25565")
     return server.strip()
 
 
@@ -125,7 +125,7 @@ class Spiel:
         server = pruefe(server)
         with self.lock:
             if self.soll:
-                raise Geht_nicht(f"Ich bin schon bei {self.server}. Erst verlassen.")
+                raise Geht_nicht(f"I am already on {self.server}. Leave first.")
             vorher, self.server = self.server, server
             try:
                 self._starten()
@@ -165,7 +165,7 @@ class Spiel:
             elif self.prozess.poll() is not None:
                 self.abstuerze += 1
                 if self.abstuerze >= VERSUCHE:
-                    self._aufgeben("Minecraft stürzt immer wieder ab. Mehr steht im Protokoll.")
+                    self._aufgeben("Minecraft keeps crashing. More is in the log.")
                     return
                 self.beenden()
                 self.takt(False)
@@ -191,14 +191,14 @@ class Spiel:
             try:
                 self.sperre = nightly.lock()
             except nightly.Stop:
-                raise Geht_nicht("Auf diesem Rechner läuft gerade ein Testrun. Danach geht es.") from None
+                raise Geht_nicht("A test run is running on this machine right now. Try again afterwards.") from None
         konto = {"name": self.name}
         if self.konto:
             import mc_token
             try:
                 konto = mc_token.ensure_account(self.konto)
             except mc_token.TokenError as fehler:
-                raise Geht_nicht(f"Anmeldung bei Minecraft klappt nicht: {str(fehler)[:120]}") from fehler
+                raise Geht_nicht(f"Minecraft sign-in failed: {str(fehler)[:120]}") from fehler
         if not (self.ordner / "options.txt").exists():
             (self.ordner / "options.txt").write_text(world.OPTIONS)
         try:
@@ -208,26 +208,26 @@ class Spiel:
                                                 stdin=subprocess.DEVNULL, stdout=ausgabe, stderr=subprocess.STDOUT,
                                                 start_new_session=True)
         except (OSError, world.LabError) as fehler:
-            raise Geht_nicht(f"Minecraft startet nicht: {fehler}") from fehler
+            raise Geht_nicht(f"Minecraft does not start: {fehler}") from fehler
         self.wie, self.grund, self.zuletzt, self.raus = "startet", None, self.uhr(), None
 
     def _aufgeben(self, grund: str) -> None:
         self._merken(False)
         self.beenden()
         self.wie, self.grund = "fehler", grund
-        print(f"[spiel] {grund}", file=sys.stderr, flush=True)
+        print(f"[game] {grund}", file=sys.stderr, flush=True)
 
     def _warum(self) -> str:
         treffer = GRUND.findall(self._protokoll())
         if treffer:
-            return f"Der Server sagt: {treffer[-1].strip()[:160]}"
+            return f"The server says: {treffer[-1].strip()[:160]}"
         protokoll = version(self.server)
         if protokoll is None:
-            return f"{self.server} ist nicht erreichbar."
+            return f"{self.server} is not reachable."
         if protokoll != PROTOKOLL:
-            return f"{self.server} läuft mit einer anderen Version. Ich spiele Minecraft 1.21.1."
-        return (f"{self.server} ist da, lässt mich aber nicht rein. Steht mein Name ({self.name}) auf der Whitelist? "
-                "Oder verlangt der Server ein gekauftes Konto?")
+            return f"{self.server} runs a different version. I play Minecraft 1.21.1."
+        return (f"{self.server} is there, but does not let me in. Is my name ({self.name}) on the whitelist? "
+                "Or does the server require a paid account?")
 
     def _protokoll(self) -> str:
         return self.log.read_text(errors="replace") if self.log.exists() else ""

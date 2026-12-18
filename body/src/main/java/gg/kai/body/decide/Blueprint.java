@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * B11: Ein Bauplan aus src/main/resources/plaene. Schichten von unten nach oben, Zeilen von Norden nach Sueden,
+ * B11: Ein Bauplan aus src/main/resources/plans. Schichten von unten nach oben, Zeilen von Norden nach Sueden,
  * Zeichen von Westen nach Osten. "." heisst leer und innen, " " heisst egal: dort bleibt, was schon steht.
  * "{holz}" wird die Holzart, die erst beim Bauen feststeht.
  */
@@ -32,11 +32,11 @@ public final class Blueprint {
         this.cells = cells;
     }
 
-    /** Ein Plan aus plaene/, oder "fuer_2": ein Entwurf fuer 2 Personen (B12). */
+    /** A plan from plans/, or "for_2": a design for 2 people (B12). */
     public static Blueprint load(String name) {
-        if (name.matches("fuer_\\d{1,2}")) return Design.house(Integer.parseInt(name.substring(5)));
+        if (name.matches("for_\\d{1,2}")) return Design.house(Integer.parseInt(name.substring(4)));
         if (!name.matches("[a-z_]{1,30}")) throw new IllegalArgumentException("Bauplan " + name);
-        try (InputStream in = Blueprint.class.getResourceAsStream("/plaene/" + name + ".json")) {
+        try (InputStream in = Blueprint.class.getResourceAsStream("/plans/" + name + ".json")) {
             if (in == null) throw new IllegalArgumentException("Bauplan " + name + " gibt es nicht");
             return parse(new ObjectMapper().readTree(in));
         } catch (IOException e) {
@@ -46,9 +46,9 @@ public final class Blueprint {
 
     static Blueprint parse(JsonNode json) {
         Map<Character, String> signs = new HashMap<>();
-        json.path("zeichen").fields().forEachRemaining(sign -> signs.put(sign.getKey().charAt(0),
+        json.path("symbols").fields().forEachRemaining(sign -> signs.put(sign.getKey().charAt(0),
                 "minecraft:" + sign.getValue().asText()));
-        JsonNode layers = json.path("schichten");
+        JsonNode layers = json.path("layers");
         int length = layers.get(0).size();
         int width = layers.get(0).get(0).asText().length();
         String[][][] cells = new String[layers.size()][length][width];
@@ -65,7 +65,7 @@ public final class Blueprint {
                 }
             }
         }
-        return new Blueprint(json.path("titel").asText(), cells);
+        return new Blueprint(json.path("title").asText(), cells);
     }
 
     public String title() {

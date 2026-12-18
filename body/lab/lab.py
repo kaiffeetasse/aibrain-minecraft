@@ -2,8 +2,8 @@
 """Test lab (T2): plays a scenario several times with a real server and client.
 
   cd body && ./gradlew labCommands
-  python3 lab/lab.py U1.2              # 8 Durchgaenge je Lage
-  python3 lab/lab.py U1.2 --write      # Ergebnis in den Skilltree eintragen
+  python3 lab/lab.py U1.2              # 8 runs per scenario
+  python3 lab/lab.py U1.2 --write      # enter the result in the skilltree
   python3 lab/lab.py all --runs 3      # replay all previously green lab tests
 """
 from __future__ import annotations
@@ -59,7 +59,7 @@ def play(check: str, runs: int) -> int:
             for number in range(1, runs + 1):
                 result = scene(lab)
                 passed += result["ok"]
-                print(f"{'ok ' if result['ok'] else 'ROT'} {name} {number}/{runs} "
+                print(f"{'ok ' if result['ok'] else 'RED'} {name} {number}/{runs} "
                       + json.dumps(result, ensure_ascii=False), flush=True)
     return passed
 
@@ -69,7 +69,7 @@ def still_green(check: str, runs: int) -> bool:
     for number in (runs, FULL):
         total = number * len(CHECKS[check])
         passed = play(check, number)
-        print(f"{check}: {passed} von {total}", flush=True)
+        print(f"{check}: {passed} of {total}", flush=True)
         if passed == total:
             return True
         if number == runs:
@@ -80,7 +80,7 @@ def still_green(check: str, runs: int) -> bool:
 def write(check: str, passed: int, total: int, scenes: list[str]) -> None:
     tests = json.loads(TESTS.read_text(encoding="utf-8"))
     tests[check] = {"passed": passed, "of": total, "date": datetime.date.today().isoformat(),
-                    "note": f"body/lab, Lagen: {', '.join(scenes)}"}
+                    "note": f"body/lab, scenarios: {', '.join(scenes)}"}
     TESTS.write_text(json.dumps(tests, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     subprocess.run([sys.executable, BODY.parent / "scripts/skilltree.py"], check=True, stdout=subprocess.DEVNULL)
 
@@ -89,12 +89,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("check", choices=[*CHECKS, "all"])
     parser.add_argument("--runs", type=int, default=FULL)
-    parser.add_argument("--write", action="store_true", help="Ergebnis in docs/skilltree/tests.json eintragen")
+    parser.add_argument("--write", action="store_true", help="enter the result in docs/skilltree/tests.json")
     args = parser.parse_args()
     if args.runs < 1:
-        parser.error("--runs muss mindestens 1 sein")
+        parser.error("--runs must be at least 1")
     if args.write and args.check == "all":
-        parser.error("--write nur mit einem einzelnen Test")
+        parser.error("--write only with a single test")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # damit Lab aufraeumt
     try:
         if args.check == "all":
@@ -104,9 +104,9 @@ def main() -> int:
             return 1 if red else 0
         passed, total = play(args.check, args.runs), args.runs * len(CHECKS[args.check])
     except LabError as error:
-        print(f"Labor abgebrochen: {error}", file=sys.stderr)
+        print(f"Lab aborted: {error}", file=sys.stderr)
         return 2
-    print(f"{args.check}: {passed} von {total}")
+    print(f"{args.check}: {passed} of {total}")
     if args.write:
         write(args.check, passed, total, list(CHECKS[args.check]))
     return 0 if passed == total else 1

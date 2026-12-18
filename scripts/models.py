@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Kleine Urteile von Decision-Modellen: kostenlos zuerst, mit hartem Tagesbudget.
+"""Small judgments from decision models: free first, with a hard daily budget.
 
-Nur fuer Fragen mit festen Antworten, die sich nicht als Regel schreiben lassen. Antwortet kein Modell
-oder ist es unsicher, kommt None zurueck: nie raten. Welches Modell wofuer: docs/MODELS.md
+Only for questions with fixed answers that cannot be written as a rule. If no model answers or it is unsure,
+None is returned: never guess. Which model for what: docs/MODELS.md
 
-  python3 scripts/models.py einordnen body/run/full/bericht.md   # woran ist der Lauf gescheitert?
-  python3 scripts/models.py probe                                # jedes Modell an drei bekannten Faellen
-  python3 scripts/models.py kosten                               # heute ausgegeben
+  python3 scripts/models.py classify body/run/full/report.md   # what made the run fail?
+  python3 scripts/models.py probe                              # every model on three known cases
+  python3 scripts/models.py spent                              # spent today
 
-Schluessel: OPENROUTER_API_KEY aus der Umgebung oder aus ~/.hermes/.env
+Key: OPENROUTER_API_KEY from the environment or from ~/.hermes/.env
 """
 from __future__ import annotations
 
@@ -25,19 +25,19 @@ from pathlib import Path
 API = "https://openrouter.ai/api/v1/decisions"
 MODELS = ("morph/reflex", "liquid/d1.3-ultra")
 BUDGET = float(os.environ.get("BLOCKMATE_BUDGET_USD", "0.05"))  # je Tag
-LEDGER = Path.home() / ".cache/blockmate/kosten.jsonl"
-SURE_TOP, SURE_GAP = 0.6, 0.35  # gemessen am 15.12.2026
-SAMPLES = {  # gekuerzte echte Faelle, Antwort bekannt
-    "U3": "Erreicht: Holz, Stein. Tode: was slain by Zombie; was slain by Zombie. "
-          "Letzte Treffer: Zombie 4.5 beim Essen, kein Gegenangriff.",
-    "U4": "Erreicht: alles bis Enderaugen. Tode: tried to swim in lava. Letzte Treffer: lava 4.0, lava 4.0.",
-    "E9": "Im End seit 53 min. Drache 200 von 200 Leben, 8 Endkristalle stehen noch und heilen ihn. Kein Tod.",
+LEDGER = Path.home() / ".cache/blockmate/cost.jsonl"
+SURE_TOP, SURE_GAP = 0.6, 0.35  # measured on 15.12.2026
+SAMPLES = {  # trimmed real cases, known answer
+    "U3": "Reached: wood, stone. Deaths: was slain by Zombie; was slain by Zombie. "
+          "Last hits: Zombie 4.5 while eating, no counterattack.",
+    "U4": "Reached: everything up to eyes of ender. Deaths: tried to swim in lava. Last hits: lava 4.0, lava 4.0.",
+    "E9": "In the End for 53 min. Dragon 200 of 200 health, 8 end crystals still stand and heal it. No death.",
 }
 SKILLS = Path(__file__).resolve().parent.parent / "docs/skilltree/skills.json"
 
 
 class NoModel(Exception):
-    """Kein Schluessel, Budget verbraucht oder kein Modell hat geantwortet."""
+    """No key, budget used up or no model answered."""
 
 
 def _key() -> str:
@@ -47,7 +47,7 @@ def _key() -> str:
         match = re.search(r"^OPENROUTER_API_KEY=[\"']?([^\s\"']+)", env.read_text(), re.M)
         key = match[1] if match else ""
     if not key:
-        raise NoModel("OPENROUTER_API_KEY fehlt")
+        raise NoModel("OPENROUTER_API_KEY missing")
     return key
 
 
@@ -70,7 +70,7 @@ def _post(model: str, state: dict, questions: dict) -> dict:
 def ask(state: dict, questions: dict, models: tuple[str, ...] = MODELS) -> tuple[str, dict]:
     """(Modell, Antworten) vom ersten Modell, das antwortet."""
     if spent() >= BUDGET:
-        raise NoModel(f"Tagesbudget von {BUDGET} USD verbraucht")
+        raise NoModel(f"daily budget of {BUDGET} USD used up")
     problems = []
     for model in models:
         try:
@@ -90,7 +90,7 @@ def ask(state: dict, questions: dict, models: tuple[str, ...] = MODELS) -> tuple
 
 
 def choose(text: str, question: str, options: dict[str, str], models: tuple[str, ...] = MODELS) -> str | None:
-    """Eine der Optionen, oder None, wenn das Modell unsicher ist."""
+    """One of the options, or None when the model is unsure."""
     _model, answers = ask({"text": text},
                           {"wahl": {"type": "choice", "instructions": question, "criteria": options}}, models)
     answer = answers.get("wahl") or {}
@@ -100,11 +100,11 @@ def choose(text: str, question: str, options: dict[str, str], models: tuple[str,
 
 
 def classify(report: str, models: tuple[str, ...] = MODELS) -> tuple[str, str] | None:
-    """Faehigkeit aus dem Skilltree, deren Fehlen den Lauf beendet hat."""
+    """Skilltree ability whose absence ended the run."""
     stages = json.loads(SKILLS.read_text(encoding="utf-8"))["stages"]
     options = {s["id"]: s["title"] for s in stages if s["branch"] == "ueberleben" or s["id"] in ("M1", "E9", "E10")}
-    choice = choose(report[:6000], "Ein Minecraft-Bot sollte den Enderdrachen besiegen. Welche fehlende Faehigkeit "
-                    "hat diesen Lauf beendet oder am meisten aufgehalten?", options, models)
+    choice = choose(report[:6000], "A Minecraft bot should defeat the Ender Dragon. Which missing ability "
+                    "ended this run or held it back the most?", options, models)
     return (choice, options[choice]) if choice else None
 
 
@@ -114,28 +114,28 @@ def probe() -> int:
         for expected, report in SAMPLES.items():
             start, before = time.time(), spent()
             try:
-                found = (classify(report, (model,)) or ("unsicher",))[0]
+                found = (classify(report, (model,)) or ("unsure",))[0]
             except NoModel as error:
                 found = str(error)
             good += found == expected
-            print(f"{model}: erwartet {expected}, Antwort {found}, {time.time() - start:.1f} s, {spent() - before:.6f} USD")
-    print(f"{good} von {len(MODELS) * len(SAMPLES)} richtig")
+            print(f"{model}: expected {expected}, answer {found}, {time.time() - start:.1f} s, {spent() - before:.6f} USD")
+    print(f"{good} of {len(MODELS) * len(SAMPLES)} correct")
     return 0 if good else 3
 
 
 def main(argv: list[str]) -> int:
     if argv == ["probe"]:
         return probe()
-    if argv == ["kosten"]:
-        print(f"heute {spent():.5f} von {BUDGET} USD")
+    if argv == ["spent"]:
+        print(f"today {spent():.5f} of {BUDGET} USD")
         return 0
-    if len(argv) == 2 and argv[0] == "einordnen":
+    if len(argv) == 2 and argv[0] == "classify":
         try:
             result = classify(Path(argv[1]).read_text(encoding="utf-8"))
         except NoModel as error:
-            print(f"kein Urteil: {error}", file=sys.stderr)
+            print(f"no judgment: {error}", file=sys.stderr)
             return 3
-        print(f"{result[0]} {result[1]}" if result else "unklar, Bericht selbst lesen")
+        print(f"{result[0]} {result[1]}" if result else "unclear, read the report")
         return 0
     print(__doc__, file=sys.stderr)
     return 2

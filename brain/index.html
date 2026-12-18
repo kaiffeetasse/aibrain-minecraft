@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -134,113 +134,113 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
   <h1>Blockmate</h1>
   <form id="anmeldung" class="felder">
     <input type="text" name="username" value="blockmate" autocomplete="username" hidden>
-    <label for="kennwort">Kennwort</label>
+    <label for="kennwort">Password</label>
     <input id="kennwort" type="password" autocomplete="current-password">
-    <div class="tasten"><button class="haupt">Anmelden</button></div>
+    <div class="tasten"><button class="haupt">Sign in</button></div>
   </form>
   <p id="anmeldegrund" class="grund" role="alert"></p>
-  <p class="leise klein">Das Kennwort steht auf dem Rechner, auf dem Blockmate läuft, in den Einstellungen des Dienstes:
+  <p class="leise klein">The password is on the machine running Blockmate, in the service settings:
     BLOCKMATE_WEB_TOKEN.</p>
 </section>
 
 <div id="app" hidden>
-<nav id="seitenleiste" aria-label="Agenten">
+<nav id="seitenleiste" aria-label="Agents">
   <h1>Blockmate</h1>
-  <button id="neu" type="button">+ Neuer Agent</button>
+  <button id="neu" type="button">+ New Agent</button>
   <ul id="liste"></ul>
-  <footer><span id="regel">Es spielt immer nur einer.</span><button id="abmelden" class="leise" type="button" hidden>Abmelden</button></footer>
+  <footer><span id="regel">Only one plays at a time.</span><button id="abmelden" class="leise" type="button" hidden>Sign out</button></footer>
 </nav>
 <main>
   <div class="mitte" id="leer" hidden><p class="leer" id="leertext"></p></div>
 
   <div class="mitte platte" id="neuseite" hidden>
     <form id="formular" class="felder" novalidate>
-      <h1>Neuer Agent</h1>
-      <p class="leise klein">Er tritt dem Server gleich bei. Vorausgefüllt ist, was du zuletzt benutzt hast.</p>
-      <label for="f-server">Server-Adresse</label>
+      <h1>New Agent</h1>
+      <p class="leise klein">It joins the server right away. Fields are prefilled with what you used last.</p>
+      <label for="f-server">Server address</label>
       <input id="f-server" maxlength="260" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="mc.example.de">
-      <label for="f-name">Name im Spiel</label>
+      <label for="f-name">In-game name</label>
       <input id="f-name" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Blockmate">
-      <p class="leise klein" id="f-namehinweis">Offline-Modus: Der Name ist frei wählbar, 3 bis 16 Buchstaben, Ziffern oder _.</p>
-      <label for="f-rolle">Spezialisierung</label>
+      <p class="leise klein" id="f-namehinweis">Offline mode: any name works, 3 to 16 letters, digits or _.</p>
+      <label for="f-rolle">Specialization</label>
       <select id="f-rolle"></select>
-      <p class="leise klein">Noch ein Etikett. Was er kann, hängt bisher nicht davon ab.</p>
-      <label for="f-chefs">Wer darf ihm Aufträge geben</label>
+      <p class="leise klein">Just a label for now. What it can do does not depend on it yet.</p>
+      <label for="f-chefs">Who may give it orders</label>
       <input id="f-chefs" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kai, Mia">
       <p id="f-fehler" class="grund klein" role="alert" hidden></p>
       <div class="frage" id="f-frage" hidden><p id="f-fragetext"></p>
-        <button type="button" class="haupt" id="f-wechseln">Ja, wechseln</button> <button type="button" id="f-nein">Abbrechen</button></div>
-      <div class="tasten"><button class="haupt" id="f-los">Beitreten</button><button type="button" id="f-abbrechen">Abbrechen</button></div>
+        <button type="button" class="haupt" id="f-wechseln">Yes, switch</button> <button type="button" id="f-nein">Cancel</button></div>
+      <div class="tasten"><button class="haupt" id="f-los">Join</button><button type="button" id="f-abbrechen">Cancel</button></div>
     </form>
   </div>
 
   <div id="detail" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
     <div class="mitte">
       <div id="kopf">
-        <button id="menue" type="button" class="leise" aria-label="Agenten zeigen">☰</button>
+        <button id="menue" type="button" class="leise" aria-label="Show agents">☰</button>
         <span class="name" id="d-name"></span><span class="leise klein" id="d-server"></span><span class="marke" id="d-rolle"></span>
         <span style="flex:1"></span>
-        <button id="d-beitreten" type="button">Beitreten</button>
-        <button id="d-verlassen" type="button">Verlassen</button>
-        <button id="d-stopp" type="button" class="rot">Stopp</button>
+        <button id="d-beitreten" type="button">Join</button>
+        <button id="d-verlassen" type="button">Leave</button>
+        <button id="d-stopp" type="button" class="rot">Stop</button>
       </div>
       <p id="lage" class="leise" role="status"></p>
       <div class="frage" id="d-frage" hidden><p id="d-fragetext"></p>
-        <button type="button" class="haupt" id="d-wechseln">Ja, wechseln</button> <button type="button" id="d-nein">Abbrechen</button></div>
+        <button type="button" class="haupt" id="d-wechseln">Yes, switch</button> <button type="button" id="d-nein">Cancel</button></div>
       <div id="werte"></div>
       <div id="reiter" role="tablist">
-        <button type="button" data-reiter="gespraech" class="an">Gespräch</button>
-        <button type="button" data-reiter="uebersicht">Übersicht</button>
-        <button type="button" data-reiter="gedaechtnis">Gedächtnis</button>
-        <button type="button" data-reiter="einstellungen">Einstellungen</button>
+        <button type="button" data-reiter="gespraech" class="an">Conversation</button>
+        <button type="button" data-reiter="uebersicht">Overview</button>
+        <button type="button" data-reiter="gedaechtnis">Memory</button>
+        <button type="button" data-reiter="einstellungen">Settings</button>
       </div>
     </div>
     <div class="platte" id="r-gespraech"><div class="mitte"><div id="gespraech"></div></div></div>
     <div class="mitte" id="r-eingabe">
-      <form id="eingabe"><input id="satz" maxlength="300" autocomplete="off" aria-label="Auftrag" placeholder="hol mir 64 Holz">
-        <button class="haupt">Senden</button></form>
+      <form id="eingabe"><input id="satz" maxlength="300" autocomplete="off" aria-label="Order" placeholder="hol mir 64 Holz">
+        <button class="haupt">Send</button></form>
       <p id="satzfehler" class="grund klein" role="alert" hidden></p>
     </div>
     <div class="platte" id="r-uebersicht" hidden><div class="mitte" id="u-leer"></div><div class="mitte zwei" id="u-inhalt">
-      <div class="kasten" id="karte"><h2>Karte</h2><div id="kartebild"></div>
+      <div class="kasten" id="karte"><h2>Map</h2><div id="kartebild"></div>
         <div id="wegpunkt" hidden></div>
-        <div class="knoepfe"><span class="leise klein" id="kartehilfe" title="Klick auf eine freie Stelle legt einen Wegpunkt an, Ziehen verschiebt die Karte">Klick: Wegpunkt · Ziehen: verschieben</span>
-          <button type="button" id="zumbot" hidden>Zum Bot</button>
-          <button type="button" id="naeher" aria-label="Näher heran">+</button>
-          <button type="button" id="weiter" aria-label="Weiter weg">−</button>
-          <button type="button" id="vollbild" aria-label="Karte groß" title="Karte groß (Esc schließt)">⛶</button></div></div>
+        <div class="knoepfe"><span class="leise klein" id="kartehilfe" title="Click an empty spot to place a waypoint, drag to move the map">Click: waypoint · Drag: pan</span>
+          <button type="button" id="zumbot" hidden>To bot</button>
+          <button type="button" id="naeher" aria-label="Zoom in">+</button>
+          <button type="button" id="weiter" aria-label="Zoom out">−</button>
+          <button type="button" id="vollbild" aria-label="Large map" title="Large map (Esc closes)">⛶</button></div></div>
       <div>
-        <div class="kasten"><h2>Gerade</h2><p id="gerade" style="margin:0"></p>
-          <h2>Spieler in der Nähe</h2><p id="spieler" style="margin:0"></p></div>
-        <div class="kasten" style="margin-top:16px"><h2>Inventar</h2><ul id="inventar"></ul></div>
+        <div class="kasten"><h2>Doing</h2><p id="gerade" style="margin:0"></p>
+          <h2>Nearby players</h2><p id="spieler" style="margin:0"></p></div>
+        <div class="kasten" style="margin-top:16px"><h2>Inventory</h2><ul id="inventar"></ul></div>
       </div>
     </div></div>
     <div class="platte" id="r-gedaechtnis" hidden><div class="mitte">
-      <h2>Orte</h2><div id="orte"></div>
-      <h2>Truhen, die er öffnen darf</h2><div id="truhen"></div>
-      <h2>Wer ihm Aufträge geben darf</h2><div id="chefs"></div>
-      <h2>Wünsche</h2><p class="leise klein">Kommt noch: „ich mag Birke lieber als Eiche“ merkt er sich bisher nicht.</p>
+      <h2>Places</h2><div id="orte"></div>
+      <h2>Chests it may open</h2><div id="truhen"></div>
+      <h2>Who may give it orders</h2><div id="chefs"></div>
+      <h2>Wishes</h2><p class="leise klein">Coming later: it does not yet remember "I prefer birch over oak".</p>
       <p id="gfehler" class="grund klein" role="alert" hidden></p>
     </div></div>
     <div class="platte" id="r-einstellungen" hidden><div class="mitte">
       <form id="einstellung" class="felder" novalidate style="max-width:460px">
-        <label for="e-name">Name im Spiel</label><input id="e-name" maxlength="16" autocomplete="off" spellcheck="false">
-        <label for="e-server">Server-Adresse</label><input id="e-server" maxlength="260" autocomplete="off" spellcheck="false">
-        <p class="leise klein">Spielt er gerade, verlässt er den Server und kommt mit dem neuen Namen wieder. Bei einem anderen Server bricht er die offenen Aufträge ab, die galten nur dort.</p>
-        <label for="e-rolle">Spezialisierung</label><select id="e-rolle"></select>
-        <label for="e-chefs">Wer darf ihm Aufträge geben</label><input id="e-chefs" maxlength="200" autocomplete="off" spellcheck="false">
+        <label for="e-name">In-game name</label><input id="e-name" maxlength="16" autocomplete="off" spellcheck="false">
+        <label for="e-server">Server address</label><input id="e-server" maxlength="260" autocomplete="off" spellcheck="false">
+        <p class="leise klein">If it is playing, it leaves the server and comes back with the new name. Changing server cancels open orders, they only applied there.</p>
+        <label for="e-rolle">Specialization</label><select id="e-rolle"></select>
+        <label for="e-chefs">Who may give it orders</label><input id="e-chefs" maxlength="200" autocomplete="off" spellcheck="false">
         <p id="e-fehler" class="grund klein" role="alert" hidden></p>
-        <div class="tasten"><button class="haupt">Speichern</button></div>
+        <div class="tasten"><button class="haupt">Save</button></div>
       </form>
-      <h2>Modell</h2><p id="kosten" class="klein" style="margin:0"></p>
-      <h2>Darstellung</h2>
-      <select id="design" style="max-width:220px" aria-label="Darstellung">
-        <option value="system">Wie das System</option><option value="hell">Hell</option><option value="dunkel">Dunkel</option></select>
-      <h2>Agent löschen</h2>
-      <p class="leise klein">Vergisst seine Aufträge, Orte und Truhen. Das lässt sich nicht rückgängig machen.</p>
-      <button type="button" class="rot" id="loeschen">Löschen</button>
+      <h2>Model</h2><p id="kosten" class="klein" style="margin:0"></p>
+      <h2>Appearance</h2>
+      <select id="design" style="max-width:220px" aria-label="Appearance">
+        <option value="system">System</option><option value="hell">Light</option><option value="dunkel">Dark</option></select>
+      <h2>Delete agent</h2>
+      <p class="leise klein">Forgets its orders, places and chests. This cannot be undone.</p>
+      <button type="button" class="rot" id="loeschen">Delete</button>
       <div class="frage" id="l-frage" hidden><p id="l-fragetext"></p>
-        <button type="button" class="rot" id="l-ja">Ja, löschen</button> <button type="button" id="l-nein">Abbrechen</button></div>
+        <button type="button" class="rot" id="l-ja">Yes, delete</button> <button type="button" id="l-nein">Cancel</button></div>
     </div></div>
   </div>
 </main>
@@ -248,11 +248,11 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const WELT = {overworld: "Oberwelt", the_nether: "Nether", the_end: "Ende"};
+const WELT = {overworld: "Overworld", the_nether: "Nether", the_end: "The End"};
 const ORTWELT = {OVERWORLD: "overworld", NETHER: "the_nether", END: "the_end"};  // so speichert das Gehirn Orte
-const STAND = {drin: "spielt", startet: "verbindet", wartet: "wartet", fehler: "Fehler", aus: "aus"};
-const STATUS = {plant: "überlegt …", wartet: "wartet", laeuft: "läuft", fertig: "fertig", gescheitert: "nicht geschafft",
-  abgebrochen: "gestoppt"};
+const STAND = {drin: "playing", startet: "connecting", wartet: "waiting", fehler: "error", aus: "off"};
+const STATUS = {plant: "thinking …", wartet: "waiting", laeuft: "running", fertig: "done", gescheitert: "failed",
+  abgebrochen: "stopped"};
 const ZEICHEN = {offen: "○", laeuft: "◐", fertig: "✓", gescheitert: "✗"};
 const SPANNEN = [32, 64, 128, 256, 512, 1024];
 const BODEN = {overworld: "grass_block_side", the_nether: "netherrack", the_end: "end_stone"};
@@ -270,9 +270,9 @@ function ort(pos) { return pos.slice(0, 3).map(Math.round).join(" · "); }
 const PAUSE = 300;
 function wann(sek) {
   const d = new Date(sek * 1000), heute = new Date().toDateString() === d.toDateString();
-  return heute ? uhr(sek) : d.toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "short"}) + ", " + uhr(sek);
+  return heute ? uhr(sek) : d.toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"}) + ", " + uhr(sek);
 }
-function uhr(sek) { return new Date(sek * 1000).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}); }
+function uhr(sek) { return new Date(sek * 1000).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"}); }
 
 class Belegt extends Error {}
 async function ruf(pfad, daten) {
@@ -281,7 +281,7 @@ async function ruf(pfad, daten) {
   if (antwort.status === 401) angemeldet(false);
   const inhalt = await antwort.json().catch(() => ({}));
   if (antwort.status === 409 && inhalt.belegt) throw new Belegt(inhalt.fehler);
-  if (!antwort.ok) throw Object.assign(new Error(inhalt.fehler || `Fehler ${antwort.status}`), {code: antwort.status});
+  if (!antwort.ok) throw Object.assign(new Error(inhalt.fehler || `Error ${antwort.status}`), {code: antwort.status});
   return inhalt;
 }
 
@@ -303,12 +303,12 @@ function zeigeListe() {
   ul.replaceChildren(...liste.agenten.map(a => {
     const b = el("button", a.id === gewaehlt && !formOffen ? "an" : "", el("span", "punkt " + a.stand),
       el("span", "", el("b", "", a.name), el("small", "", a.auftrag ? `${STAND[a.stand] || a.stand} · ${a.auftrag}` : `${a.server} · ${STAND[a.stand] || a.stand}`)));
-    b.type = "button"; b.title = `${a.rolle} auf ${a.server}` + (a.auftrag ? `\n${a.auftrag}` : "");
+    b.type = "button"; b.title = `${a.rolle} on ${a.server}` + (a.auftrag ? `\n${a.auftrag}` : "");
     b.onclick = () => { waehle(a.id); $("seitenleiste").classList.remove("offen"); };
     return el("li", "", b);
   }));
   $("neu").hidden = !liste.beitreten;
-  $("regel").textContent = liste.gleichzeitig === 1 ? "Gleichzeitig spielt nur einer. Mehrere kommen noch." : `Bis zu ${liste.gleichzeitig} spielen.`;
+  $("regel").textContent = liste.gleichzeitig === 1 ? "Only one plays at a time. More will come." : `Up to ${liste.gleichzeitig} play.`;
 }
 function waehle(id) {
   gewaehlt = id; formOffen = false; frage = null; stand = null;
@@ -325,8 +325,8 @@ function seite() {
   $("detail").hidden = formOffen || keiner;
   $("leer").hidden = formOffen || !keiner;
   if (keiner && !formOffen) {
-    $("leertext").textContent = liste && !liste.beitreten ? "Hier startet jemand anders Minecraft, etwa das Labor. Agenten gibt es dort nicht."
-      : "Noch kein Agent. Leg mit „Neuer Agent“ deinen ersten an.";
+    $("leertext").textContent = liste && !liste.beitreten ? "Someone else starts Minecraft here, for example the lab. There are no agents there."
+      : "No agents yet. Create your first with New Agent.";
     if (liste && liste.beitreten) oeffneForm();
   }
   if (liste) zeigeListe();
@@ -343,8 +343,8 @@ function oeffneForm() {
   const v = liste.vorschlag;
   $("f-server").value = v.server; $("f-name").value = v.name; $("f-chefs").value = v.chefs.join(", ");
   rollen($("f-rolle"), v.rolle);
-  $("f-namehinweis").textContent = liste.konto ? "Mit Minecraft-Konto: Der Name kommt vom Konto."
-    : "Offline-Modus: Der Name ist frei wählbar, 3 bis 16 Buchstaben, Ziffern oder _.";
+  $("f-namehinweis").textContent = liste.konto ? "With a Minecraft account: the name comes from the account."
+    : "Offline mode: any name works, 3 to 16 letters, digits or _.";
   melde("f-fehler"); $("f-frage").hidden = true; $("f-los").disabled = false;
   seite();
   $(v.server ? "f-name" : "f-server").focus();
@@ -355,7 +355,7 @@ function formDaten() {
 }
 async function anlegen(wechseln) {
   const daten = formDaten();
-  if (!daten.server || !daten.name || !daten.chefs.trim()) return melde("f-fehler", "Server, Name und mindestens ein Spieler fehlen noch.");
+  if (!daten.server || !daten.name || !daten.chefs.trim()) return melde("f-fehler", "Server, name and at least one player are still missing.");
   melde("f-fehler"); $("f-los").disabled = true;
   try {
     const {agent} = await ruf("/api/agenten", {...daten, wechseln});
@@ -395,16 +395,16 @@ $("menue").onclick = () => $("seitenleiste").classList.toggle("offen");
 
 function lage(s) {
   const sp = s.spiel, name = s.agent.name;
-  if (s.stand === "drin") return `${name} ist auf ${s.agent.server}.`;
-  if (s.stand === "startet") return `Verbinde mit ${s.agent.server}. Das dauert etwa eine Minute.`;
-  if (s.stand === "wartet") return `Will zu ${s.agent.server}, wartet aber noch: ${sp && sp.grund || ""}`;
-  if (s.stand === "fehler") return sp && sp.grund || "Es hat nicht geklappt.";
-  return liste.beitreten ? "Nicht auf dem Server." : "Hier startet jemand anders Minecraft.";
+  if (s.stand === "drin") return `${name} is on ${s.agent.server}.`;
+  if (s.stand === "startet") return `Connecting to ${s.agent.server}. This takes about a minute.`;
+  if (s.stand === "wartet") return `Wants to join ${s.agent.server}, but is still waiting: ${sp && sp.grund || ""}`;
+  if (s.stand === "fehler") return sp && sp.grund || "It did not work.";
+  return liste.beitreten ? "Not on the server." : "Someone else starts Minecraft here.";
 }
 
 function zeigeDetail() {
   const s = stand, a = s.agent, z = s.zustand, da = s.koerper && z && z.imSpiel;
-  $("d-name").textContent = a.name; $("d-server").textContent = "auf " + a.server; $("d-rolle").textContent = a.rolle;
+  $("d-name").textContent = a.name; $("d-server").textContent = "on " + a.server; $("d-rolle").textContent = a.rolle;
   const unterwegs = ["drin", "startet", "wartet"].includes(s.stand);
   $("d-beitreten").hidden = unterwegs || !liste.beitreten; $("d-verlassen").hidden = !unterwegs || !liste.beitreten;
   $("d-stopp").hidden = !da;
@@ -412,9 +412,9 @@ function zeigeDetail() {
   $("lage").className = s.stand === "fehler" ? "grund" : "leise";
   const auftrag = s.auftraege.filter(x => ["laeuft", "wartet", "plant"].includes(x.status)).at(-1);
   const werte = da ? [[BODEN[z.dimension] || "compass_00", WELT[z.dimension] || z.dimension, ort(z.pos)],
-    ["writable_book", "Auftrag", auftrag ? auftrag.titel || auftrag.text : "keiner"]] : [];
+    ["writable_book", "Order", auftrag ? auftrag.titel || auftrag.text : "none"]] : [];
   const schluessel = JSON.stringify([werte, da && Math.ceil(z.leben), da && z.hunger]);
-  if (schluessel !== letzteWerte) $("werte").replaceChildren(...(da ? [leiste("herz", "Leben", z.leben),
+  if (schluessel !== letzteWerte) $("werte").replaceChildren(...(da ? [leiste("herz", "Health", z.leben),
     leiste("hunger", "Hunger", z.hunger)] : []), ...werte.map(([bild, was, wert]) => {
     const img = symbol(bild, was), span = el("span", "", img, el("span", "lang", wert));
     span.title = `${was}: ${wert}`;
@@ -422,7 +422,7 @@ function zeigeDetail() {
   }));
   letzteWerte = schluessel;
   $("satz").disabled = !da; $("eingabe").querySelector("button").disabled = !da;
-  $("satz").placeholder = da ? "hol mir 64 Holz" : unterwegs ? "Gleich, er verbindet noch" : "Erst dem Server beitreten";
+  $("satz").placeholder = da ? "hol mir 64 Holz" : unterwegs ? "One moment, still connecting" : "Join a server first";
   if (reiter === "gespraech") zeigeGespraech();
   if (reiter === "uebersicht") zeigeUebersicht();
   if (reiter === "gedaechtnis") zeigeGedaechtnis();
@@ -445,27 +445,27 @@ function plan(a, z) {
     const zahl = ["holen", "bringen"].includes(e.art) && e.anzahl;
     const text = el("span", "", e.text);
     if (zahl && e.status === "laeuft") {
-      text.append(` (${e.ist || 0} von ${e.anzahl})`);
+      text.append(` (${e.ist || 0} of ${e.anzahl})`);
       const balken = el("progress"); balken.max = e.anzahl; balken.value = e.ist || 0; balken.setAttribute("aria-label", e.text);
       text.append(balken);
     }
     if (e.status === "laeuft" && a.status === "laeuft" && z && z.kette && z.kette.length)
-      text.append(el("span", "gerade", "gerade: " + z.kette.at(-1)));
+      text.append(el("span", "gerade", "now: " + z.kette.at(-1)));
     ol.append(el("li", e.status, el("span", "zeichen", ZEICHEN[e.status] || "○"), text));
   }
   const fertig = a.etappen.filter(e => e.status === "fertig").length;
   const fuss = el("div", "fuss", el("span", "", a.grund && a.status !== "fertig" ? a.grund : STATUS[a.status] || a.status),
-    a.etappen.length ? el("span", "", `${fertig} von ${a.etappen.length}`) : null);
-  return el("div", "plan " + a.status, el("b", "titel", a.titel || a.text), a.status === "plant" ? el("span", "leise", "Ich überlege, wie ich das mache …") : null,
+    a.etappen.length ? el("span", "", `${fertig} of ${a.etappen.length}`) : null);
+  return el("div", "plan " + a.status, el("b", "titel", a.titel || a.text), a.status === "plant" ? el("span", "leise", "Thinking about how to do that …") : null,
     a.etappen.length ? ol : null, fuss);
 }
 // Ruht der Agent, gibt es nichts zu zeigen ausser dem Weg zurueck ins Spiel.
 function leerstelle(text) {
   if (text) return el("p", "leer", text);
   const unterwegs = ["startet", "wartet"].includes(stand.stand);
-  return el("div", "leer", el("p", "", unterwegs ? `${stand.agent.name} verbindet gerade mit ${stand.agent.server}.`
-    : `${stand.agent.name} ist nicht auf dem Server.`),
-    !unterwegs && liste.beitreten ? knopf("Beitreten", "haupt", () => beitreten(false)) : null);
+  return el("div", "leer", el("p", "", unterwegs ? `${stand.agent.name} is connecting to ${stand.agent.server}.`
+    : `${stand.agent.name} is not on the server.`),
+    !unterwegs && liste.beitreten ? knopf("Join", "haupt", () => beitreten(false)) : null);
 }
 function zeigeGespraech() {
   const s = stand, chefs = s.chefs.map(c => c.toLowerCase());
@@ -493,7 +493,7 @@ function zeigeGespraech() {
   }
   const platte = $("r-gespraech"), unten = platte.scrollHeight - platte.scrollTop - platte.clientHeight < 60;
   $("gespraech").replaceChildren(...(teile.length ? teile : [leerstelle(stand.koerper
-    ? "Sag ihm, was er tun soll, etwa „hol mir 64 Holz“ oder „bau ein Haus für 2 Personen“." : null)]));
+    ? "Tell it what to do, for example \"hol mir 64 Holz\" or \"bau ein Haus für 2 Personen\"." : null)]));
   if (unten) platte.scrollTop = platte.scrollHeight;
 }
 $("eingabe").onsubmit = async e => {
@@ -516,11 +516,11 @@ let mitte = null, wahl = null, ziehe = false;  // mitte: [x, z] statt dem Bot. w
 function zeigeKarte() {
   const s = stand, z = s.zustand, voll = $("karte").classList.contains("voll");
   const B = voll ? Math.max(320, innerWidth - 32) : 320, H = voll ? Math.max(220, innerHeight - 150) : 220;
-  if (!z || !z.imSpiel) { $("kartebild").replaceChildren(el("p", "leise klein", "Er ist nicht im Spiel.")); return; }
+  if (!z || !z.imSpiel) { $("kartebild").replaceChildren(el("p", "leise klein", "It is not in the game.")); return; }
   const dim = z.dimension, bx = z.pos[0], bz = z.pos[2], [mx, mz] = mitte || [bx, bz];
   const f = 320 / SPANNEN[zoom], spanne = Math.round(B / f);  // groß: mehr Gegend, nicht größere Blöcke
   const x = wx => B / 2 + (wx - mx) * f, y = wz => H / 2 + (wz - mz) * f;
-  const bild = svg("svg", {viewBox: `0 0 ${B} ${H}`, role: "img", "aria-label": `Karte, ${spanne} Blöcke breit, Norden oben`});
+  const bild = svg("svg", {viewBox: `0 0 ${B} ${H}`, role: "img", "aria-label": `Map, ${spanne} blocks wide, north up`});
   const raster = spanne <= 128 ? 16 : spanne <= 512 ? 64 : 256, tief = H / 2 / f;
   for (let g = Math.ceil((mx - spanne / 2) / raster) * raster; g < mx + spanne / 2; g += raster)
     bild.append(svg("line", {x1: x(g), y1: 0, x2: x(g), y2: H, stroke: "var(--linie)", "stroke-width": 1}));
@@ -537,7 +537,7 @@ function zeigeKarte() {
   bild.append(svg("circle", {cx: x(bx), cy: y(bz), r: 6, fill: "var(--blau)", stroke: "var(--karte)", "stroke-width": 2}));
   for (const o of s.gedaechtnis.orte.filter(o => (ORTWELT[o.dim] || o.dim) === dim)) {  // Wegpunkte obenauf
     const gewaehlt = wahl && wahl.ort && wahl.ort.name === o.name && wahl.ort.von === o.von;
-    const g = svg("g", {class: "wegpunkt", tabindex: 0, role: "button", "aria-label": `Wegpunkt ${o.name}`});
+    const g = svg("g", {class: "wegpunkt", tabindex: 0, role: "button", "aria-label": `Waypoint ${o.name}`});
     const px = x(o.pos[0]), py = y(o.pos[2]), r = gewaehlt ? 8 : 6;
     g.append(svg("path", {d: `M${px} ${py - r} L${px + r} ${py} L${px} ${py + r} L${px - r} ${py} Z`, fill: "var(--gruen)",
       stroke: "var(--karte)", "stroke-width": 2}));
@@ -551,9 +551,9 @@ function zeigeKarte() {
     const [nx, nz] = wahl.neu;
     bild.append(svg("circle", {cx: x(nx), cy: y(nz), r: 6, fill: "none", stroke: "var(--gruen)", "stroke-width": 2, "stroke-dasharray": "3 2"}));
   }
-  for (const [t, px, py] of [["N", B / 2, 12], ["S", B / 2, H - 4], ["W", 6, H / 2 + 4], ["O", B - 12, H / 2 + 4]])
+  for (const [t, px, py] of [["N", B / 2, 12], ["S", B / 2, H - 4], ["W", 6, H / 2 + 4], ["E", B - 12, H / 2 + 4]])
     bild.append(svg("text", {x: px, y: py, "font-size": 11, fill: "var(--leise)", "text-anchor": t === "N" || t === "S" ? "middle" : "start"}, t));
-  bild.append(svg("text", {x: 6, y: H - 6, "font-size": 10, fill: "var(--leise)"}, `${spanne} Blöcke`));
+  bild.append(svg("text", {x: 6, y: H - 6, "font-size": 10, fill: "var(--leise)"}, `${spanne} blocks`));
   // Klick auf freie Stelle: Wegpunkt anlegen. Ziehen: Karte verschieben.
   let druck = null;  // waehrend des Ziehens wird nur der Ausschnitt verschoben, gezeichnet wird danach
   bild.addEventListener("pointerdown", e => {
@@ -588,25 +588,25 @@ function zeigeWegpunkt() {
   if (!wahl) { box.hidden = true; box.replaceChildren(); return; }
   box.hidden = false;
   const zu = knopf("✕", "leise", () => { wahl = null; zeigeWegpunkt(); zeigeKarte(); });
-  zu.setAttribute("aria-label", "Schließen");
+  zu.setAttribute("aria-label", "Close");
   const fehler = el("span", "grund klein");
   if (wahl.ort) {
     const o = wahl.ort, spielt = stand.stand === "drin";
     box.replaceChildren(el("div", "zeile", el("span", "", el("b", "", o.name),
-      el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[ORTWELT[o.dim]] || o.dim} · von ${o.von}`)), zu),
-      el("div", "tasten", Object.assign(knopf("Hingehen", "haupt", () => tun("auftrag", {text: `geh zu ${o.name}`})
+      el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[ORTWELT[o.dim]] || o.dim} · by ${o.von}`)), zu),
+      el("div", "tasten", Object.assign(knopf("Go there", "haupt", () => tun("auftrag", {text: `geh zu ${o.name}`})
         .then(() => { wahl = null; zeigeWegpunkt(); holeStand(); }).catch(f => { fehler.textContent = f.message; })),
-        {disabled: !spielt, title: spielt ? `„geh zu ${o.name}“` : "Geht nur, während er spielt"}),
-        knopf("Ändern", "", () => { const o2 = o; wahl = null; zeigeWegpunkt(); wechsleZu("gedaechtnis");
+        {disabled: !spielt, title: spielt ? `"geh zu ${o.name}"` : "Only while it is playing"}),
+        knopf("Edit", "", () => { const o2 = o; wahl = null; zeigeWegpunkt(); wechsleZu("gedaechtnis");
           const zeile = [...$("orte").querySelectorAll(".zeile")].find(r => r.dataset.ort === o2.name + "\n" + o2.von);
           if (zeile) ortFormular(o2, zeile); }),
-        knopf("Vergessen", "leise", () => tun("vergessen", {name: o.name, von: o.von})
+        knopf("Forget", "leise", () => tun("vergessen", {name: o.name, von: o.von})
           .then(() => { wahl = null; zeigeWegpunkt(); holeStand(); }).catch(f => { fehler.textContent = f.message; })), fehler));
   } else {
     const z = stand.zustand, [nx, nz] = wahl.neu;
-    const name = Object.assign(el("input", ""), {placeholder: "Name, etwa Mine", maxLength: 32, required: true});
-    const form = el("form", "inline reihe", el("span", "leise klein", `Neuer Wegpunkt bei ${nx} · ${nz}`), name,
-      Object.assign(el("button", "haupt", "Merken"), {type: "submit"}), zu, fehler);
+    const name = Object.assign(el("input", ""), {placeholder: "Name, e.g. Mine", maxLength: 32, required: true});
+    const form = el("form", "inline reihe", el("span", "leise klein", `New waypoint at ${nx} · ${nz}`), name,
+      Object.assign(el("button", "haupt", "Remember"), {type: "submit"}), zu, fehler);
     form.onsubmit = e => {
       e.preventDefault();
       const welt = Object.keys(ORTWELT).find(k => ORTWELT[k] === z.dimension) || "OVERWORLD";
@@ -625,7 +625,7 @@ function aufKarte(o) {
 function vollbild(an) {
   $("karte").classList.toggle("voll", an);
   $("vollbild").textContent = an ? "✕" : "⛶";
-  $("vollbild").setAttribute("aria-label", an ? "Karte schließen" : "Karte groß");
+  $("vollbild").setAttribute("aria-label", an ? "Close map" : "Large map");
   document.body.style.overflow = an ? "hidden" : "";
   zeigeKarte();
 }
@@ -655,7 +655,7 @@ function leiste(art, was, punkte) {
     img.onerror = () => { span.replaceChildren(`${was} ${voll}/20`); };
     return img;
   }));
-  span.title = `${was}: ${voll} von 20`; span.setAttribute("role", "img"); span.setAttribute("aria-label", span.title);
+  span.title = `${was}: ${voll} of 20`; span.setAttribute("role", "img"); span.setAttribute("aria-label", span.title);
   return span;
 }
 function kuerzel(name) { return name.split("_").map(t => t.slice(0, 4)).join(" "); }
@@ -665,9 +665,9 @@ function zeigeUebersicht() {
   $("u-leer").replaceChildren(...(da ? [] : [leerstelle(null)]));
   if (!da) return;
   if (!ziehe) zeigeKarte();
-  $("gerade").textContent = da ? (z.kette.length ? z.kette.join(" › ") : "nichts") : "nicht im Spiel";
+  $("gerade").textContent = da ? (z.kette.length ? z.kette.join(" › ") : "nothing") : "not in the game";
   $("spieler").textContent = da ? Object.entries(z.spieler).map(([n, p]) =>
-    `${n} (${Math.round(Math.hypot(p[0] - z.pos[0], p[2] - z.pos[2]))} m)`).join(", ") || "keiner" : "–";
+    `${n} (${Math.round(Math.hypot(p[0] - z.pos[0], p[2] - z.pos[2]))} m)`).join(", ") || "none" : "–";
   const dinge = da ? Object.entries(z.inventar).sort((a, b) => b[1] - a[1]) : [];
   $("inventar").replaceChildren(...(dinge.length ? dinge.map(([name, n]) => {
     const img = new Image(); img.alt = ""; img.src = `/bild/${encodeURIComponent(name)}.png`;
@@ -675,7 +675,7 @@ function zeigeUebersicht() {
     li.title = `${n} × ${name.replaceAll("_", " ")}`;
     img.onerror = () => img.replaceWith(kuerzel(name));
     return li;
-  }) : [el("p", "leise klein", da ? "leer" : "–")]));
+  }) : [el("p", "leise klein", da ? "empty" : "–")]));
 }
 
 // ------------------------------------------------------------------ Gedächtnis
@@ -689,25 +689,25 @@ function zeigeGedaechtnis() {
   letztesGedaechtnis = schluessel;
   $("orte").replaceChildren(...g.orte.map(o => {
     const zeile = el("div", "zeile",
-      el("span", "", o.name, el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[ORTWELT[o.dim]] || o.dim} · von ${o.von}`)));
+      el("span", "", o.name, el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[ORTWELT[o.dim]] || o.dim} · by ${o.von}`)));
     zeile.dataset.ort = o.name + "\n" + o.von;
-    zeile.append(knopf("Karte", "leise", () => aufKarte(o)), knopf("Ändern", "leise", () => ortFormular(o, zeile)),
-      knopf("Vergessen", "leise", () => tun("vergessen", {name: o.name, von: o.von}).then(holeStand)
+    zeile.append(knopf("Map", "leise", () => aufKarte(o)), knopf("Edit", "leise", () => ortFormular(o, zeile)),
+      knopf("Forget", "leise", () => tun("vergessen", {name: o.name, von: o.von}).then(holeStand)
         .catch(f => melde("gfehler", f.message))));
     return zeile;
   }),
-    ...(g.orte.length ? [] : [el("p", "leise klein", "Noch keine. Im Spiel: „merk dir das hier als Zuhause“, oder hier anlegen.")]),
-    knopf("+ Ort", "", () => ortFormular(null, $("orte").lastChild)));
+    ...(g.orte.length ? [] : [el("p", "leise klein", "None yet. In game: \"merk dir das hier als Zuhause\", or add one here.")]),
+    knopf("+ Place", "", () => ortFormular(null, $("orte").lastChild)));
   $("truhen").replaceChildren(...g.truhen.map(t => el("div", "zeile",
-    el("span", "", `Truhe bei ${ort(t.pos)}`, el("span", "leise klein", `  freigegeben von ${t.von}`)),
-    Object.assign(knopf("Zurücknehmen", "leise", () => tun("truhe", {pos: t.pos}).then(holeStand)
-      .catch(f => melde("gfehler", f.message))), {disabled: !spielt, title: spielt ? "" : "Geht nur, während er spielt"}))),
-    ...(g.truhen.length ? [] : [el("p", "leise klein", "Keine. Fremde Truhen öffnet er nur nach einem „ja“.")]),
-    Object.assign(knopf("+ Truhe freigeben", "", truhenFormular),
-      {disabled: !spielt, title: spielt ? "" : "Geht nur, während er spielt: die Freigabe merkt sich sein Körper"}));
+    el("span", "", `Chest at ${ort(t.pos)}`, el("span", "leise klein", `  released by ${t.von}`)),
+    Object.assign(knopf("Revoke", "leise", () => tun("truhe", {pos: t.pos}).then(holeStand)
+      .catch(f => melde("gfehler", f.message))), {disabled: !spielt, title: spielt ? "" : "Only while it is playing"}))),
+    ...(g.truhen.length ? [] : [el("p", "leise klein", "None. It only opens foreign chests after a \"ja\".")]),
+    Object.assign(knopf("+ Release chest", "", truhenFormular),
+      {disabled: !spielt, title: spielt ? "" : "Only while it is playing: its body remembers the release"}));
   $("chefs").replaceChildren(...g.chefs.map(c => el("div", "zeile", el("span", "", c),
-    Object.assign(knopf("Entfernen", "leise", () => chefs(g.chefs.filter(x => x !== c))), {disabled: g.chefs.length < 2,
-      title: g.chefs.length < 2 ? "Einer muss bleiben" : ""}))),
+    Object.assign(knopf("Remove", "leise", () => chefs(g.chefs.filter(x => x !== c))), {disabled: g.chefs.length < 2,
+      title: g.chefs.length < 2 ? "At least one must remain" : ""}))),
     chefFeld(g.chefs));
 }
 function zahlen(werte) {
@@ -724,8 +724,8 @@ function formular(ziel, felder, speichern) {
   offen = {agent: stand.agent.id};
   const fehler = el("p", "grund klein"); fehler.hidden = true;
   const form = el("form", "inline", ...felder,
-    el("div", "tasten", Object.assign(el("button", "haupt", "Speichern"), {type: "submit"}),
-      knopf("Abbrechen", "leise", () => { offen = null; letztesGedaechtnis = ""; zeigeGedaechtnis(); })), fehler);
+    el("div", "tasten", Object.assign(el("button", "haupt", "Save"), {type: "submit"}),
+      knopf("Cancel", "leise", () => { offen = null; letztesGedaechtnis = ""; zeigeGedaechtnis(); })), fehler);
   form.onsubmit = async e => {
     e.preventDefault();
     try { await speichern(); offen = null; letztesGedaechtnis = ""; await holeStand(); }
@@ -735,25 +735,25 @@ function formular(ziel, felder, speichern) {
   form.querySelector("input, select").focus();
 }
 function ortFormular(o, ziel) {
-  const name = Object.assign(el("input", ""), {value: o ? o.name : "", maxLength: 32, required: true, placeholder: "Name, etwa zuhause"});
+  const name = Object.assign(el("input", ""), {value: o ? o.name : "", maxLength: 32, required: true, placeholder: "Name, e.g. home"});
   const z = stand.zustand, jetzt = Object.keys(ORTWELT).find(k => z && ORTWELT[k] === z.dimension) || "OVERWORLD";
   const xyz = zahlen(o ? o.pos : hierPos());
   const welt = el("select", "", ...Object.keys(ORTWELT).map(k => Object.assign(el("option", "", WELT[ORTWELT[k]]), {value: k})));
   welt.value = o ? o.dim : jetzt;
   const von = el("select", "", ...stand.gedaechtnis.chefs.map(c => Object.assign(el("option", "", c), {value: c})));
   von.value = o ? o.von : stand.gedaechtnis.chefs[0];
-  formular(ziel, [el("label", "", "Name", name), el("div", "reihe", el("label", "", "Ort", ...xyz), el("label", "", "Welt", welt),
-    el("label", "", "Gehört", von))], () => tun("ort", {name: name.value, von: von.value, dim: welt.value,
+  formular(ziel, [el("label", "", "Name", name), el("div", "reihe", el("label", "", "Place", ...xyz), el("label", "", "World", welt),
+    el("label", "", "Owner", von))], () => tun("ort", {name: name.value, von: von.value, dim: welt.value,
       pos: xyz.map(f => Number(f.value)), ...(o ? {alt: {name: o.name, von: o.von}} : {})}));
 }
 function truhenFormular() {
   const xyz = zahlen(hierPos());
-  formular($("truhen").lastChild, [el("p", "leise klein", "Wo steht die Truhe? Vorausgefüllt: wo er gerade steht."),
-    el("div", "reihe", el("label", "", "Ort", ...xyz))], () => tun("freigeben", {pos: xyz.map(f => Number(f.value))}));
+  formular($("truhen").lastChild, [el("p", "leise klein", "Where is the chest? Prefilled: where it currently stands."),
+    el("div", "reihe", el("label", "", "Position", ...xyz))], () => tun("freigeben", {pos: xyz.map(f => Number(f.value))}));
 }
 function chefFeld(liste) {
-  const f = Object.assign(el("input", ""), {placeholder: "Spielername", maxLength: 16});
-  const form = el("form", "inline reihe", f, Object.assign(el("button", "", "+ Chef"), {type: "submit"}));
+  const f = Object.assign(el("input", ""), {placeholder: "Player name", maxLength: 16});
+  const form = el("form", "inline reihe", f, Object.assign(el("button", "", "+ Owner"), {type: "submit"}));
   f.onfocus = () => { offen = {agent: stand.agent.id}; };
   f.onblur = () => { if (!f.value) offen = null; };
   form.onsubmit = e => { e.preventDefault(); offen = null; if (f.value.trim()) chefs([...liste, f.value.trim()]); };
@@ -777,9 +777,9 @@ function zeigeEinstellungen() {
     rollen($("e-rolle"), a.rolle); melde("e-fehler");
   }
   const k = stand.kosten;
-  $("kosten").textContent = !stand.modell ? "Kein Modell: Er versteht nur feste Sätze und kostet nichts."
-    : k ? `Heute ${(k.heute * 100).toFixed(2).replace(".", ",")} Cent von ${(k.budget * 100).toFixed(0)} Cent am Tag.`
-    : "Ein Modell hilft, wenn feste Sätze nicht reichen.";
+  $("kosten").textContent = !stand.modell ? "No model: it only understands fixed phrases and costs nothing."
+    : k ? `Today ${(k.heute * 100).toFixed(2)} cents of ${(k.budget * 100).toFixed(0)} cents per day.`
+    : "A model helps when fixed phrases are not enough.";
 }
 $("einstellung").onsubmit = async e => {
   e.preventDefault();
@@ -790,7 +790,7 @@ $("einstellung").onsubmit = async e => {
   } catch (f) { melde("e-fehler", f.message); }
 };
 $("loeschen").onclick = () => {
-  $("l-fragetext").textContent = `${stand.agent.name} wirklich löschen?`; $("l-frage").hidden = false;
+  $("l-fragetext").textContent = `Really delete ${stand.agent.name}?`; $("l-frage").hidden = false;
 };
 $("l-nein").onclick = () => { $("l-frage").hidden = true; };
 $("l-ja").onclick = async () => {

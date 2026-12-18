@@ -448,7 +448,7 @@ def _bauen(bau: re.Match) -> Verstanden:
         return Verstanden("unklar", antwort="Für wie viele Personen? Sag etwa „bau ein Haus für 2 Personen“.")
     if personen is None or not 1 <= personen <= PERSONEN:
         return Verstanden("unklar", antwort=f"Ich baue Häuser für 1 bis {PERSONEN} Personen. Für wie viele?")
-    return Verstanden("bauen", was=f"fuer_{personen}", anzahl=personen, holz=holz)
+    return Verstanden("bauen", was=f"for_{personen}", anzahl=personen, holz=holz)
 
 
 def _kette(roh: str, spieler: str, katalog: dict, namen: dict, inventar: dict, orte: dict) -> Verstanden:

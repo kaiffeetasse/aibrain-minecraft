@@ -53,7 +53,7 @@ sentences, 4 times each, including 6 wishes it has to decline:
 - Counted against the same daily budget as above. When it is empty, only free models are used.
 - Then checked again against the body's real catalogue: 59 of 60. Once it declined a bed instead of fetching it.
 - Since then it may plan whole sets and dimensions, the prompt is longer. Checked once with the new prompt: 12 of
-  12 scenarios from `brain/test_szenarien.py`, for 0.006 USD. The 60 runs above were not repeated.
+  12 scenarios from `brain/test_scenarios.py`, for 0.006 USD. The 60 runs above were not repeated.
 - The connection hung twice until abort. That is why there is a second attempt.
 - Only the sentence and the inventory go to DeepSeek, no player names and no server address.
 

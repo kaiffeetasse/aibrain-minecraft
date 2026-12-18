@@ -14,15 +14,15 @@ class BeautyTest {
     }
 
     @Test
-    @DisplayName("das Fachwerkhaus erfuellt alle Regeln, mit jeder Holzart")
+    @DisplayName("the timber-framed house meets all rules with every wood type")
     void housePasses() {
-        for (String wood : Wood.KINDS) assertEquals(List.of(), Beauty.problems(BlueprintTest.plan("haus", wood)), wood);
+        for (String wood : Wood.KINDS) assertEquals(List.of(), Beauty.problems(BlueprintTest.plan("house", wood)), wood);
     }
 
     @Test
     @DisplayName("die Huette ist nur zum Ausprobieren: zu wenig Fenster, kein Tiefenspiel")
     void hutIsPlain() {
-        List<String> problems = Beauty.problems(BlueprintTest.plan("huette", "oak"));
+        List<String> problems = Beauty.problems(BlueprintTest.plan("hut", "oak"));
         assertProblem("Fenster", problems);
         assertProblem("Tiefe", problems);
     }
@@ -30,13 +30,13 @@ class BeautyTest {
     @Test
     @DisplayName("Erde, Gras und Sand gehoeren nicht in die Wand")
     void noDirt() {
-        assertProblem("Erde", Beauty.problems(BlueprintTest.plan("haus", "oak").with(1, 2, 2, "minecraft:dirt")));
+        assertProblem("Erde", Beauty.problems(BlueprintTest.plan("house", "oak").with(1, 2, 2, "minecraft:dirt")));
     }
 
     @Test
     @DisplayName("eine lange glatte Wand faellt auf")
     void smoothWall() {
-        Blueprint plan = BlueprintTest.plan("haus", "oak");
+        Blueprint plan = BlueprintTest.plan("house", "oak");
         for (int z = 1; z <= 11; z++) plan = plan.with(1, 2, z, "minecraft:oak_planks");
         assertProblem("glatt", Beauty.problems(plan));
     }
@@ -44,7 +44,7 @@ class BeautyTest {
     @Test
     @DisplayName("zu viele Baustoffe aussen sehen unruhig aus")
     void tooManyMaterials() {
-        Blueprint plan = BlueprintTest.plan("haus", "oak").with(1, 2, 2, "minecraft:bricks")
+        Blueprint plan = BlueprintTest.plan("house", "oak").with(1, 2, 2, "minecraft:bricks")
                 .with(1, 2, 3, "minecraft:mossy_cobblestone");
         assertProblem("Baustoffe", Beauty.problems(plan));
     }
@@ -52,7 +52,7 @@ class BeautyTest {
     @Test
     @DisplayName("Dach ohne Ueberstand")
     void overhang() {
-        Blueprint plan = BlueprintTest.plan("huette", "oak");
+        Blueprint plan = BlueprintTest.plan("hut", "oak");
         for (int i = 0; i < 7; i++) {
             plan = plan.with(i, 4, 0, null).with(i, 4, 6, null).with(0, 4, i, null).with(6, 4, i, null);
         }

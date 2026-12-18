@@ -16,7 +16,7 @@ from pathlib import Path
 
 from game import Geht_nicht, pruefe
 
-ROLLEN = ("Alleskönner", "Holzfäller", "Bauer", "Baumeister", "Wache", "Angler", "Alchemist")
+ROLLEN = ("All-rounder", "Forester", "Farmer", "Builder", "Guard", "Angler", "Alchemist")
 NAME = re.compile(r"[A-Za-z0-9_]{3,16}")
 
 
@@ -28,7 +28,7 @@ def _chefs(roh) -> list[str]:
     namen = roh.split(",") if isinstance(roh, str) else roh if isinstance(roh, list) else []
     namen = [n.strip() for n in namen if isinstance(n, str) and n.strip()]
     if not namen or not all(NAME.fullmatch(n) for n in namen):
-        raise Geht_nicht("Wer darf ihm Aufträge geben? Spielernamen mit Komma getrennt, je 3 bis 16 Zeichen.")
+        raise Geht_nicht("Who may give it orders? Player names separated by commas, 3 to 16 characters each.")
     return list(dict.fromkeys(namen))
 
 
@@ -62,16 +62,16 @@ class Agenten:
 
     def _pruefe(self, daten, ausser: str | None = None) -> dict:
         if not isinstance(daten, dict):
-            raise Geht_nicht("Name, Server und Chefs fehlen.")
+            raise Geht_nicht("Name, server and owners are missing.")
         name = daten.get("name")
         if not isinstance(name, str) or not NAME.fullmatch(name.strip()):
-            raise Geht_nicht("Der Name braucht 3 bis 16 Buchstaben, Ziffern oder _.")
+            raise Geht_nicht("The name needs 3 to 16 letters, digits or _.")
         server, rolle = pruefe(daten.get("server")), daten.get("rolle") or ROLLEN[0]
         if rolle not in ROLLEN:
-            raise Geht_nicht("Diese Rolle gibt es nicht.")
+            raise Geht_nicht("That role does not exist.")
         name = name.strip()
         if any(a["name"].lower() == name.lower() and a["server"] == server and a["id"] != ausser for a in self.agenten):
-            raise Geht_nicht(f"Auf {server} gibt es schon einen Agenten namens {name}.")
+            raise Geht_nicht(f"There is already an agent named {name} on {server}.")
         return {"name": name, "server": server, "rolle": rolle, "chefs": _chefs(daten.get("chefs"))}
 
     def neu(self, daten, buch: Path | None = None) -> dict:
@@ -79,7 +79,7 @@ class Agenten:
             werte = self._pruefe(daten)
             nummer = secrets.token_hex(4)
             agent = {"id": nummer, **werte, "angelegt": round(time.time()),
-                     "buch": str(buch or self.datei.parent / "agenten" / f"{nummer}.json")}
+                     "buch": str(buch or self.datei.parent / "agents" / f"{nummer}.json")}
             self.agenten.append(agent)
             self._zuletzt = dict(werte)
             self._sichern()
@@ -110,7 +110,7 @@ class Agenten:
     def _finde(self, nummer) -> dict:
         agent = next((a for a in self.agenten if a["id"] == nummer), None)
         if agent is None:
-            raise Geht_nicht("Diesen Agenten gibt es nicht mehr.")
+            raise Geht_nicht("This agent no longer exists.")
         return agent
 
     def finde(self, nummer) -> dict:
@@ -122,7 +122,7 @@ class Agenten:
             return copy.deepcopy(self.agenten)
 
     def zuletzt(self) -> dict:
-        """Fuer das Formular "Neuer Agent": was zuletzt benutzt wurde, mit einem Namen, den es dort noch nicht gibt."""
+        """For the "New Agent" form: what was used last, with a name that does not exist there yet."""
         with self.lock:
             werte = copy.deepcopy(self._zuletzt or {k: self.vorschlag[k] for k in ("name", "server", "rolle", "chefs")})
             basis, nummer = werte["name"], 1

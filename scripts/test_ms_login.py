@@ -75,7 +75,7 @@ class PollTest(unittest.TestCase):
                 "expires_in": 60, "interval": 2}
         with self.assertRaises(ms_login.LoginError) as caught:
             ms_login.wait_for_token(flow, request=fake, sleep=lambda s: None, log=lambda *a: None)
-        self.assertIn("abgelehnt", str(caught.exception))
+        self.assertIn("rejected", str(caught.exception))
 
 
 class AccountFileTest(unittest.TestCase):
@@ -162,7 +162,7 @@ class WatchTest(unittest.TestCase):
         with self.assertRaises(ms_login.LoginError) as caught:
             ms_login.watch(hours=0, start=start, wait=lambda *a, **k: None,
                            now=lambda: 1000.0, sleep=lambda s: None, log=lambda *a: None)
-        self.assertIn("kein Code bestätigt", str(caught.exception))
+        self.assertIn("no code confirmed", str(caught.exception))
         self.assertEqual(calls, [])
 
     def test_consent_denied_stops_the_watch(self):

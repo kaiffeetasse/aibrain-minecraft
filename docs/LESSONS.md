@@ -93,17 +93,18 @@ It follows:
 
 ## Where the old code lives
 
-Everything is in tag `altes-projekt`. View a file:
+Everything is in tag `old-project`. List and view a file:
 
 ```bash
-git show altes-projekt:scripts/bauabnahme.py
+git ls-tree --name-only old-project
+git show old-project:README.md
 ```
 
 | Needed for | Look there |
 |---|---|
 | Order book, web UI (step 4) | `web/src/components/` (map, inventory, log), `web/src/lib/live-hub.ts` |
 | Chat in game (B15 to B17) | `scripts/chat_agent.py`, `scripts/connector_agent.py` |
-| Check house (B11) | `scripts/bauabnahme.py` with tests |
+| Check house (B11) | old house acceptance script with tests |
 | Sign-in with Microsoft account (step 5) | `scripts/mc_token.py`, `scripts/launch_fabric.py` |
 | Services on Linux | `ops/`, `deploy/systemd/` |
 

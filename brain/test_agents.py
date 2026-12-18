@@ -32,7 +32,7 @@ class Spiel:
             self.wie = "drin"
 
 
-HOLZ = {"name": "Holzfaeller", "server": "mc.example", "rolle": "Holzfäller", "chefs": "Kai"}
+HOLZ = {"name": "Holzfaeller", "server": "mc.example", "rolle": "Forester", "chefs": "Kai"}
 
 
 class Liste(unittest.TestCase):
@@ -42,17 +42,17 @@ class Liste(unittest.TestCase):
 
     def test_create_and_keep_after_restart(self):
         agent = self.agenten.neu(HOLZ)
-        self.assertEqual(("Holzfaeller", "mc.example", "Holzfäller", ["Kai"]),
+        self.assertEqual(("Holzfaeller", "mc.example", "Forester", ["Kai"]),
                          (agent["name"], agent["server"], agent["rolle"], agent["chefs"]))
         wieder = Agenten(self.ordner / "agenten.json")
         self.assertEqual([agent], wieder.liste())
 
     def test_the_form_is_filled_with_what_was_used_last(self):
         leer = self.agenten.zuletzt()
-        self.assertEqual(("", "Alleskönner", []), (leer["server"], leer["rolle"], leer["chefs"]))
+        self.assertEqual(("", "All-rounder", []), (leer["server"], leer["rolle"], leer["chefs"]))
         self.agenten.neu(HOLZ)
         vorschlag = Agenten(self.ordner / "agenten.json").zuletzt()
-        self.assertEqual(("mc.example", "Holzfäller", ["Kai"]), (vorschlag["server"], vorschlag["rolle"], vorschlag["chefs"]))
+        self.assertEqual(("mc.example", "Forester", ["Kai"]), (vorschlag["server"], vorschlag["rolle"], vorschlag["chefs"]))
         self.assertEqual("Holzfaeller2", vorschlag["name"])  # derselbe Name waere auf demselben Server doppelt
 
     def test_nonsense_is_refused_with_a_sentence(self):
@@ -66,12 +66,12 @@ class Liste(unittest.TestCase):
             self.agenten.neu(HOLZ)  # gleicher Name auf demselben Server
         self.agenten.neu({**HOLZ, "server": "anders.example"})
         self.assertEqual(2, len(self.agenten.liste()))
-        self.assertIn("Alleskönner", ROLLEN)
+        self.assertIn("All-rounder", ROLLEN)
 
     def test_change_and_delete(self):
         agent = self.agenten.neu(HOLZ)
-        self.agenten.aendern(agent["id"], {**HOLZ, "chefs": ["Kai", "Mia"], "rolle": "Wache"})
-        self.assertEqual((["Kai", "Mia"], "Wache"), (self.agenten.finde(agent["id"])["chefs"],
+        self.agenten.aendern(agent["id"], {**HOLZ, "chefs": ["Kai", "Mia"], "rolle": "Guard"})
+        self.assertEqual((["Kai", "Mia"], "Guard"), (self.agenten.finde(agent["id"])["chefs"],
                                                      self.agenten.finde(agent["id"])["rolle"]))
         Path(agent["buch"]).parent.mkdir(parents=True)
         Path(agent["buch"]).write_text("{}")

@@ -36,7 +36,7 @@ class Spiel:
 
     def beitreten(self, server):
         if server != "mc.example":
-            raise Geht_nicht("Diese Adresse geht nicht")
+            raise Geht_nicht("This address does not work")
         self.ist.append("bei " + server)
 
     def verlassen(self):
@@ -82,7 +82,7 @@ class Web(unittest.TestCase):
         self.assertEqual(200, self.frage("/api/verlassen", {})[0])
         self.assertEqual((["bei mc.example", "weg"], 1), (self.spiel.ist, self.arbeiter.verlassen_))
         code, text = self.frage("/api/beitreten", {"server": "woanders"})
-        self.assertEqual((409, "Diese Adresse geht nicht"), (code, json.loads(text)["fehler"]))
+        self.assertEqual((409, "This address does not work"), (code, json.loads(text)["fehler"]))
         self.assertEqual(409, self.frage("/api/beitreten", {})[0])
         self.server.spiel = None  # im Labor startet jemand anders Minecraft
         self.assertEqual(404, self.frage("/api/beitreten", {"server": "mc.example"})[0])
@@ -198,17 +198,17 @@ class Agentenseite(unittest.TestCase):
     def test_list_and_form_suggestion(self):
         code, liste = self.json("/api/agenten")
         self.assertEqual((200, [], 1), (code, liste["agenten"], liste["gleichzeitig"]))
-        self.assertIn("Alleskönner", liste["rollen"])
+        self.assertIn("All-rounder", liste["rollen"])
         self.assertIn("name", liste["vorschlag"])
 
     def test_create_join_and_switch(self):
-        holz = {"name": "Holzfaeller", "server": "mc.example", "rolle": "Holzfäller", "chefs": "Kai"}
+        holz = {"name": "Holzfaeller", "server": "mc.example", "rolle": "Forester", "chefs": "Kai"}
         code, antwort = self.json("/api/agenten", holz)
         self.assertEqual(200, code)
         erster = antwort["agent"]["id"]
         code, antwort = self.json("/api/agenten", {**holz, "name": "Baumeister"})
         self.assertEqual((409, True), (code, antwort["belegt"]))
-        self.assertIn("Holzfaeller spielt gerade", antwort["fehler"])
+        self.assertIn("Holzfaeller is playing right now", antwort["fehler"])
         self.assertEqual(200, self.json("/api/agenten", {**holz, "name": "Baumeister", "wechseln": True})[0])
         staende = {a["name"]: a["stand"] for a in self.json("/api/agenten")[1]["agenten"]}
         self.assertEqual({"Holzfaeller": "aus", "Baumeister": "startet"}, staende)
@@ -219,7 +219,7 @@ class Agentenseite(unittest.TestCase):
     def test_refusals_say_why(self):
         code, antwort = self.json("/api/agenten", {"name": "x", "server": "mc.example", "chefs": "Kai"})
         self.assertEqual(409, code)
-        self.assertIn("3 bis 16", antwort["fehler"])
+        self.assertIn("3 to 16", antwort["fehler"])
         self.assertEqual(409, self.json("/api/stand?agent=gibtsnicht")[0])
         self.assertEqual(400, self.json("/api/agent", {"agent": "x", "tun": "fliegen"})[0])
         self.assertEqual(400, self.json("/api/agent", ["kein", "objekt"])[0])
@@ -250,7 +250,7 @@ class Agentenseite(unittest.TestCase):
         self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "stopp"})[0])
         self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "verlassen"})[0])
         self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "aendern", "name": "Holzfaeller",
-                                                       "server": "anders.example", "chefs": ["Kai"], "rolle": "Wache"})[0])
+                                                       "server": "anders.example", "chefs": ["Kai"], "rolle": "Guard"})[0])
         self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "loeschen"})[0])
         self.assertEqual([], self.json("/api/agenten")[1]["agenten"])
 

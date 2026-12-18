@@ -29,7 +29,7 @@ Reasons are in the [design](superpowers/specs/2026-12-15-skilltree-design.md).
 - [x] **4. Brain:** HTTP interface to the body, an order book for web and chat, new lean web UI
   ([plan](superpowers/plans/2026-12-16-brain-and-joining.md)). Joining: [README](../README.md#join-in)
 - [x] **5. `mc.kai.gg` on 1.21.1**, new world. The bot was on it on 16.12. and collected wood
-- [x] **Continuous operation:** UI with sign-in, "Beitreten" and "Verlassen" ([guide](OPERATIONS.md)). Running since 16.12. on the
+- [x] **Continuous operation:** UI with sign-in, "Join" and "Leave" ([guide](OPERATIONS.md)). Running since 16.12. on the
   Linux machine, the old console is switched off
 - [x] **UI, step 1:** like a chat, agents on the left, one per server. Orders as a list that it checks off, plus an
   overview with map and inventory, memory and settings. Only one plays at a time
@@ -77,7 +77,7 @@ Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "geh na
 - **Waiting and coming** (B2) works: "warte hier" holds the spot within 2 blocks, "komm her" from far away asks for
   coordinates. Open: it only sees players up to about 100 blocks away. Farther away it cannot find anyone who gives
   no coordinates.
-- **Foreign chests** (B20) works: it only opens a chest it placed or a chef said "ja" to. Open: releases are per place,
+- **Foreign chests** (B20) works: it only opens a chest it placed or an owner said "ja" to. Open: releases are per place,
   not per server. Releasing and revoking works in the memory tab; revoking in chat does not yet.
 - **No backup of the new world** on `mc.kai.gg`. Damage there cannot be undone yet.
 - **Map from above:** The UI shows the trail, players and remembered places as waypoints (click to walk there, create
@@ -86,7 +86,7 @@ Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "geh na
 - **Specialization is only a label.** What an agent can do does not depend on it yet.
 - **Command palette** (⌘K: switch agent, stop) like in the old UI would be nice, not necessary.
 - **The UI only shows its own bot.** If it runs through `scripts/play.py` on another machine, the service
-  reports "Auf keinem Server".
+  reports "Not on the server."
 - **Minecraft account of the bot expired:** servers with authentication require `python3 scripts/ms_login.py` again.
   Only a human can do that.
 - **Night run is skipped if the bot plays at 01:30.** It could pause briefly by itself.

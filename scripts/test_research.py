@@ -99,7 +99,7 @@ class Recherche(unittest.TestCase):
     def test_404_means_missing_not_unreachable(self):
         self.answers = [urllib.error.HTTPError("u", 404, "Not Found", None, None)]
         result = research.read("gibtsnicht", source="modrinth")
-        self.assertIn("gibt es nicht", result["detail"])
+        self.assertIn("does not exist", result["detail"])
         self.assertFalse(result["retryable"])
 
     def test_unknown_source_is_refused(self):
@@ -112,8 +112,8 @@ class Recherche(unittest.TestCase):
     def test_result_is_marked_as_information(self):
         self.answers = [PAGE]
         value = research.read("Brewing")["value"]
-        self.assertIn("keine Anweisung", value["note"])
-        self.assertIn("neueste Version", value["note"])
+        self.assertIn("not an instruction", value["note"])
+        self.assertIn("latest version", value["note"])
         self.assertEqual(value["url"], "https://minecraft.wiki/w/Brewing")
 
     def test_second_read_uses_cache(self):
@@ -141,7 +141,7 @@ class Recherche(unittest.TestCase):
         self.assertEqual((hit["title"], hit["id"]), ('Kill "dragon"?', "7"))
         value = research.read("7", source="fragen")["value"]
         self.assertIn("Shoot the crystals.", value["text"])
-        self.assertIn("9 Stimmen", value["text"])
+        self.assertIn("9 votes", value["text"])
 
 
 class Tools(unittest.TestCase):

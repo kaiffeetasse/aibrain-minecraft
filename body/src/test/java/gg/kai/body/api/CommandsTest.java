@@ -17,9 +17,9 @@ class CommandsTest {
 
     @Test
     void buildsFromAPlan() {
-        assertTrue(Commands.allowed("build huette 4 -60 -3"));
-        assertTrue(Commands.allowed("build haus 4 -60 -3 spruce"));
-        assertFalse(Commands.allowed("build haus 4 -60 -3; gamer"));
+        assertTrue(Commands.allowed("build hut 4 -60 -3"));
+        assertTrue(Commands.allowed("build house 4 -60 -3 spruce"));
+        assertFalse(Commands.allowed("build house 4 -60 -3; gamer"));
     }
 
     @Test

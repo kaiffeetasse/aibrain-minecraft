@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Nachtlauf: neuesten Stand holen, einen echten Lauf messen, Ergebnis eintragen und pushen. Ohne LLM.
+"""Nightly run: pull the latest state, measure a real run, enter the result and push. Without LLM.
 
-  python3 scripts/nightly.py           # bis zu 3 Stunden, pusht am Ende
-  python3 scripts/nightly.py --free    # Exit 0, wenn gerade keiner laeuft, sonst 3
+  python3 scripts/nightly.py           # up to 3 hours, pushes at the end
+  python3 scripts/nightly.py --free    # exit 0 when nothing is running right now, otherwise 3
 
-Ausgegeben wird nur der kurze Bericht, er kann direkt als Nachricht verschickt werden.
-Exit 1: Verzeichnis nicht sauber, Bauen oder Pushen fehlgeschlagen. Exit 2: Server oder Client liefen nicht.
+Only the short report is printed; it can be sent as a message directly.
+Exit 1: working tree not clean, build or push failed. Exit 2: server or client did not run.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import models
 
 REPO = Path(__file__).resolve().parent.parent
 LOCK = Path.home() / ".cache/blockmate/run.lock"
-REPORT = REPO / "body/run/full/bericht.md"
+REPORT = REPO / "body/run/full/report.md"
 RESULT = ("README.md", "docs/skilltree")
 
 
@@ -32,7 +32,7 @@ class Stop(Exception):
 def run(*command: str, code: int = 1) -> str:
     done = subprocess.run(command, cwd=REPO, capture_output=True, text=True)
     if done.returncode:
-        raise Stop(f"{' '.join(command[:4])} fehlgeschlagen:\n{(done.stdout + done.stderr)[-1500:]}", code)
+        raise Stop(f"{' '.join(command[:4])} failed:\n{(done.stdout + done.stderr)[-1500:]}", code)
     return done.stdout.strip()
 
 
@@ -44,7 +44,7 @@ def lock():
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         handle.close()
-        raise Stop("Es läuft schon ein Testlauf, oder der Bot spielt gerade auf einem Server", 3) from None
+        raise Stop("A test run is already running, or the bot is playing on a server", 3) from None
     return handle
 
 
@@ -56,42 +56,42 @@ def suggestion(report: str) -> str:
     try:
         found = models.classify(report)
     except models.NoModel:
-        return "nicht eingeordnet"
-    return f"{found[0]} {found[1]}" if found else "unklar, Bericht lesen"
+        return "not classified"
+    return f"{found[0]} {found[1]}" if found else "unclear, read the report"
 
 
 def publish() -> str:
-    """Erst holen, dann eintragen: So gibt es keinen Konflikt, wenn inzwischen ein anderer Rechner gepusht hat."""
+    """Pull first, then enter: no conflict if another machine pushed in the meantime."""
     for attempt in range(3):
         run("git", "pull", "--rebase")
         result = run(sys.executable, "body/lab/run.py", "--enter")
-        # Der Bericht kommt mit ins Repo, sonst liegt der Beweis nur auf dem Rechner, der gelaufen ist (run-8).
+        # The report is committed too, otherwise the proof only lives on the machine that ran it (run-8).
         kept = f"docs/runs/{result.split(':')[0]}.md"
         run("mkdir", "-p", "docs/runs")
         run("cp", str(REPORT), kept)
         run("git", "add", *RESULT, kept)
-        run("git", "commit", "-m", f"run: {result.split('. Tode:')[0]}")
+        run("git", "commit", "-m", f"run: {result.split('. Deaths:')[0]}")
         try:
             run("git", "push")
             return result
         except Stop:
-            run("git", "reset", "--keep", "HEAD~1")  # nur der eigene Eintrag von eben
+            run("git", "reset", "--keep", "HEAD~1")  # only our own entry from just now
             if attempt == 2:
                 raise
-    raise AssertionError("unerreichbar")
+    raise AssertionError("unreachable")
 
 
 def night() -> str:
     branch = run("git", "branch", "--show-current")
     if branch != "main":
-        raise Stop(f"Nur auf main, nicht auf {branch}")
+        raise Stop(f"Only on main, not on {branch}")
     if run("git", "status", "--porcelain"):
-        raise Stop("Verzeichnis ist nicht sauber, jemand arbeitet noch")
+        raise Stop("Working tree is not clean, someone is still working")
     run("git", "pull", "--ff-only")
     run("./body/gradlew", "-p", "body", "build", "labCommands", "--console=plain", "-q")
     run(sys.executable, "body/lab/run.py", code=2)
     result = publish()
-    return f"{result}\n\n{bars()}\n\nVermutliche Ursache: {suggestion(REPORT.read_text(encoding='utf-8'))}"
+    return f"{result}\n\n{bars()}\n\nLikely cause: {suggestion(REPORT.read_text(encoding='utf-8'))}"
 
 
 def main(argv: list[str]) -> int:

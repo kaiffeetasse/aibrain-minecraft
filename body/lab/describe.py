@@ -69,7 +69,7 @@ def plan_of(lab, name: str, wood: str) -> dict:
 def then_yes(lab) -> dict:
     """Erst warten wie oben, dann ja. Gebaut sein muss genau, was gezeigt wurde, an der gezeigten Stelle."""
     kai = prepare(lab)
-    plan = plan_of(lab, "fuer_2", "spruce")
+    plan = plan_of(lab, "for_2", "spruce")
     for item, count in {**plan["material"], "dirt": 64}.items():
         lab.rc(f"give {BOT} minecraft:{item} {count + 4}")
     time.sleep(1)

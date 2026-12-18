@@ -5,11 +5,11 @@
   python3 scripts/server.py             # afterwards. Ctrl+C or "stop" ends it, the world stays
 
 Then connect with your own Minecraft 1.21.1 client on the address printed at start. Invite Blockmate:
-  BLOCKMATE_CHEFS=YourName python3 brain/blockmate.py     and open http://127.0.0.1:8421 "Neuer Agent"
+  BLOCKMATE_OWNERS=YourName python3 brain/blockmate.py     and open http://127.0.0.1:8421 "New Agent"
 If 25565 is taken (for example by a server of another version), it picks the next free port.
 
 The server comes from the Gradle cache, otherwise once from Mojang (50 MB, checksum verified). Offline mode lets
-anyone join with any name, so it listens on this machine only. --offen exposes it to the home network.
+anyone join with any name, so it listens on this machine only. --open exposes it to the home network.
 Become op: in the server window type "op YourName".
 """
 from __future__ import annotations
@@ -47,18 +47,18 @@ def lese(datei: Path) -> dict[str, str]:
 
 
 def einstellen(ordner: Path, port: int, flach: bool, offen: bool) -> None:
-    """Nur was der Bot braucht. Alles andere bleibt, wie es in server.properties steht."""
+    """Only what the bot needs. Everything else stays as it is in server.properties."""
     werte = lese(ordner / "server.properties")
     werte.update({
-        "online-mode": "false",  # der Bot hat kein gekauftes Konto
+        "online-mode": "false",  # the bot has no paid account
         "enforce-secure-profile": "false",
-        "spawn-protection": "0",  # sonst darf er um den Spawn nichts abbauen
+        "spawn-protection": "0",  # otherwise it cannot break blocks around spawn
         "server-port": str(port),
         "server-ip": "" if offen else "127.0.0.1",
     })
     if not (ordner / "world").exists():
         werte["level-type"] = "minecraft\\:flat" if flach else "minecraft\\:normal"
-        werte.setdefault("motd", "Blockmate Testserver")
+        werte.setdefault("motd", "Blockmate test server")
         werte.setdefault("difficulty", "easy")
     (ordner / "server.properties").write_text("".join(f"{k}={v}\n" for k, v in werte.items()), encoding="utf-8")
 
@@ -72,20 +72,20 @@ LABOR = range(25571, 25574)  # body/lab/world.py
 
 
 def freier_port(ab: int) -> int:
-    """Der naechste freie Port nach ab, ohne die des Labors."""
+    """The next free port after start, skipping the lab ports."""
     for port in range(ab + 1, ab + 100):
         if port not in LABOR and not belegt(port):
             return port
-    sys.exit(f"Zwischen {ab} und {ab + 99} ist kein Port frei.")
+    sys.exit(f"No free port between {ab} and {ab + 99}.")
 
 
 def eula(ordner: Path, zugestimmt: bool) -> bool:
-    """Zustimmen darf nur der Mensch, mit --eula. Einmal reicht."""
+    """Only a human may accept, with --eula. Once is enough."""
     datei = ordner / "eula.txt"
     if lese(datei).get("eula") == "true":
         return True
     if zugestimmt:
-        datei.write_text(f"# Zugestimmt mit scripts/server.py --eula, siehe {EULA}\neula=true\n", encoding="utf-8")
+        datei.write_text(f"# Accepted with scripts/server.py --eula, see {EULA}\neula=true\n", encoding="utf-8")
     return zugestimmt
 
 
@@ -101,10 +101,10 @@ def besorgen(ordner: Path, caches: list[Path], sha1: str, laden: Callable[[], by
         if cache.exists() and _pruefsumme(cache.read_bytes()) == sha1:
             shutil.copyfile(cache, jar)
             return jar
-    print("Lade den Minecraft-Server 1.21.1 von Mojang (50 MB) ...", flush=True)
+    print("Downloading the Minecraft 1.21.1 server from Mojang (50 MB) ...", flush=True)
     daten = laden()
     if _pruefsumme(daten) != sha1:
-        sys.exit("Der Download hat die falsche Pruefsumme. Nichts gespeichert.")
+        sys.exit("The download has the wrong checksum. Nothing saved.")
     neu = jar.with_suffix(".neu")
     neu.write_bytes(daten)
     os.replace(neu, jar)
@@ -124,7 +124,7 @@ def hauptversion(ausgabe: str) -> int:
 
 
 def java() -> str:
-    """Java 21 oder neuer: JAVA_HOME, PATH, sonst das Java, mit dem body/ gebaut wurde."""
+    """Java 21 or newer: JAVA_HOME, PATH, otherwise the Java used to build body/."""
     kandidaten = [str(Path(os.environ["JAVA_HOME"]) / "bin/java")] if os.environ.get("JAVA_HOME") else []
     kandidaten.append(shutil.which("java") or "")
     try:
@@ -138,42 +138,42 @@ def java() -> str:
             continue
         if hauptversion(ausgabe) >= 21:
             return kandidat
-    sys.exit("Kein Java 21 gefunden. JAVA_HOME setzen oder Java 21 installieren.")
+    sys.exit("No Java 21 found. Set JAVA_HOME or install Java 21.")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--eula", action="store_true", help=f"Ich stimme der Minecraft-EULA zu ({EULA})")
-    parser.add_argument("--ordner", type=Path, default=ORDNER, help="Wo Server und Welt liegen")
-    parser.add_argument("--port", type=int, help="Sonst der vom letzten Mal oder 25565, ist er belegt, der naechste freie")
-    parser.add_argument("--flach", action="store_true", help="Flache Welt, nur wenn es noch keine gibt")
-    parser.add_argument("--offen", action="store_true", help="Auch fuer andere Rechner im Netz. Ohne Anmeldung!")
-    parser.add_argument("--speicher", default="2G", help="Arbeitsspeicher fuer den Server")
-    parser.add_argument("--nur-einrichten", action="store_true", help="Alles vorbereiten, aber nicht starten")
+    parser.add_argument("--eula", action="store_true", help=f"I accept the Minecraft EULA ({EULA})")
+    parser.add_argument("--folder", type=Path, default=ORDNER, help="where server and world live")
+    parser.add_argument("--port", type=int, help="otherwise last used or 25565, or the next free if taken")
+    parser.add_argument("--flat", action="store_true", help="flat world, only when none exists yet")
+    parser.add_argument("--open", action="store_true", help="also for other machines on the network. No authentication!")
+    parser.add_argument("--memory", default="2G", help="memory for the server")
+    parser.add_argument("--setup-only", action="store_true", help="prepare everything, but do not start")
     args = parser.parse_args()
-    ordner = args.ordner.expanduser().resolve()
+    ordner = args.folder.expanduser().resolve()
     ordner.mkdir(parents=True, exist_ok=True)
     jar = besorgen(ordner, CACHE, SHA1, herunterladen)
     port = args.port or int(lese(ordner / "server.properties").get("server-port") or 25565)
     if belegt(port):
         if args.port:
-            sys.exit(f"Port {port} ist belegt. Ein anderer Server? Anderen Port mit --port waehlen.")
+            sys.exit(f"Port {port} is taken. Another server? Choose a different port with --port.")
         frei = freier_port(port)
-        print(f"Auf Port {port} laeuft schon etwas, vielleicht ein anderer Minecraft-Server. Dieser nimmt {frei}.")
+        print(f"Something is already running on port {port}, maybe another Minecraft server. This one uses {frei}.")
         port = frei
-    einstellen(ordner, port, args.flach, args.offen)
+    einstellen(ordner, port, args.flat, args.open)
     if not eula(ordner, args.eula):
-        print(f"Minecraft-Server laufen nur nach Zustimmung zur EULA: {EULA}\n"
-              f"Gelesen und einverstanden? Dann: python3 scripts/server.py --eula", file=sys.stderr)
+        print(f"Minecraft servers only run after accepting the EULA: {EULA}\n"
+              f"Read and agree? Then: python3 scripts/server.py --eula", file=sys.stderr)
         return 2
-    if args.nur_einrichten:
-        print(f"Eingerichtet in {ordner}")
+    if args.setup_only:
+        print(f"Ready in {ordner}")
         return 0
-    print(f"Server startet in {ordner}. Beenden: stop oder Strg+C\n"
-          f"  Im eigenen Minecraft (1.21.1): localhost:{port}\n"
-          f"  Fuer den Agenten in der Oberflaeche: 127.0.0.1:{port}", flush=True)
+    print(f"Server starting in {ordner}. Stop: stop or Ctrl+C\n"
+          f"  In your own Minecraft (1.21.1): localhost:{port}\n"
+          f"  For the agent in the UI: 127.0.0.1:{port}", flush=True)
     try:
-        return subprocess.call([java(), f"-Xmx{args.speicher}", "-jar", str(jar), "nogui"], cwd=ordner)
+        return subprocess.call([java(), f"-Xmx{args.memory}", "-jar", str(jar), "nogui"], cwd=ordner)
     except KeyboardInterrupt:
         return 0
 
