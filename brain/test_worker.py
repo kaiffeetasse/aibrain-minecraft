@@ -838,6 +838,72 @@ class Touren(Fall):
         self.assertIn("bring 100 Wood to Kai", self.k.gesagt[-1][1])
 
 
+class Uebergabe(Fall):
+    """B2: Sieht er den Empfaenger nicht, wartet er wirklich dort, statt ihn mit dem Holz endlos zu suchen."""
+
+    def gesammelt(self, spieler):
+        self.k.spieler = spieler
+        self.sagt("hol mir 5 Holz")
+        self.weiter()
+        self.weiter(inventar={"oak_log": 5})
+        self.weiter()
+
+    def test_waits_on_the_spot_until_the_player_is_there(self):
+        self.k.pos = [-188.0, 119.0, -18.0]
+        self.gesammelt({})
+        self.assertIn("I will wait at -188 119 -18", self.k.gesagt[-1][1])
+        self.assertEqual("goto -188 119 -18", self.k.befehle[-1])
+        self.k.auftrag_["status"] = "fertig"
+        gesagt, befehle = len(self.k.gesagt), len(self.k.befehle)
+        for _ in range(5):
+            self.weiter(2000)
+        self.assertEqual((gesagt, befehle), (len(self.k.gesagt), len(self.k.befehle)))
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.weiter(spieler={"Kai": [-180.0, 119.0, -18.0]})
+        self.assertEqual("give Kai log 5", self.k.befehle[-1])
+        self.weiter(inventar={})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_stops_searching_when_the_player_leaves(self):
+        self.gesammelt({"Kai": [0.0, 64.0, 0.0]})
+        self.assertEqual("give Kai log 5", self.k.befehle[-1])
+        self.weiter(spieler={}, pos=[4.0, 64.0, 4.0])
+        self.assertEqual("goto 4 64 4", self.k.befehle[-1])
+
+    def test_goes_back_when_pushed_away(self):
+        self.k.pos = [0.0, 64.0, 0.0]
+        self.gesammelt({})
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(pos=[6.0, 64.0, 0.0])
+        self.assertEqual("goto 0 64 0", self.k.befehle[-1])
+        self.assertEqual("laeuft", self.k.auftrag_["status"])
+
+    def test_waiting_does_not_block_the_next_order(self):
+        self.gesammelt({})
+        self.sagt("geh zu 100 64 100")
+        self.weiter()
+        self.weiter()
+        erster, zweiter = self.buch.liste()[-2:]
+        self.assertEqual("gescheitert", erster["status"])
+        self.assertIn("still have", erster["grund"])
+        self.assertEqual("goto 100 64 100", self.k.befehle[-1])
+        self.assertEqual("laeuft", zweiter["status"])
+
+
+class TodBeimSammeln(Fall):
+    def test_says_that_the_collected_items_are_gone(self):
+        self.k.pos = [0.0, 64.0, 0.0]
+        self.sagt("hol 64 Holz")
+        self.weiter()
+        self.weiter(inventar={"oak_log": 20})
+        self.weiter(inventar={}, pos=[500.0, 64.0, 0.0])
+        self.assertIn("I died and lost 20 Wood", self.k.gesagt[-1][1])
+        gesagt = len(self.k.gesagt)
+        self.weiter()
+        self.assertEqual(gesagt, len(self.k.gesagt))
+        self.assertEqual("laeuft", self.letzter["status"])
+
+
 class Herkommen(Fall):
     """B2: Sieht er den Spieler nicht, fragt er nach den Koordinaten. Die Antwort allein reicht dann."""
 

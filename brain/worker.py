@@ -882,6 +882,11 @@ class Arbeiter:
         if vorher is not None and etappe["ist"] is not None and etappe["ist"] > vorher:
             etappe["runden"] = 0
             self.naeher = self.uhr()
+        if vorher and etappe["art"] == "holen" and etappe["ist"] < vorher and self.uhr() - self.gestorben <= 3:
+            self._sag(f"I died and lost {vorher - etappe['ist']} {wort(etappe['was'])}. I will go on collecting.",
+                      auftrag["von"], auftrag["weg"])
+        if etappe["art"] == "bringen" and self._empfaenger_fehlt(auftrag, etappe):
+            return
         koerper = self.zustand["auftrag"]
         if koerper["id"] != etappe["befehl"] or etappe["befehl"] is None:  # neu, oder Minecraft wurde neu gestartet
             self._befehl(auftrag, etappe)
@@ -901,6 +906,28 @@ class Arbeiter:
             self.koerper.stopp()
             self._neue_runde(auftrag, etappe)
 
+    def _empfaenger_fehlt(self, auftrag: dict, etappe: dict) -> bool:
+        """Ohne sichtbaren Empfaenger wuerde der Koerper ihn endlos suchen. Darum wartet er mit den Sachen am Ort."""
+        if etappe["ziel"] in self.zustand["spieler"]:
+            if etappe.get("wartet"):
+                etappe["wartet"] = False
+                self._befehl(auftrag, etappe)
+                return True
+            return False
+        if self.buch.wartet_jemand():
+            wen = "you" if etappe["ziel"] == auftrag["von"] else etappe["ziel"]
+            self._ende(auftrag, "gescheitert", f"I could not see {wen}. I still have the {wort(etappe['was'])}.")
+            return True
+        koerper = self.zustand["auftrag"]
+        if not etappe.get("wartet"):
+            etappe["wartet"], etappe["zu"] = True, [math.floor(zahl) for zahl in self.zustand["pos"]]
+            self._befehl(auftrag, etappe)
+        elif koerper["id"] != etappe["befehl"] or koerper["status"] != "laeuft" and math.dist(
+                self.zustand["pos"], [zahl + 0.5 for zahl in etappe["zu"]]) > HALTEN:
+            self._befehl(auftrag, etappe)
+        self._ruhe()  # Warten ist kein Stillstand
+        return True
+
     def _verloren(self, auftrag: dict) -> None:
         """Auf dem Weg zum Spieler gestorben. Dass die Sachen weg sind, heisst nicht, dass sie ankamen."""
         offen = {e["was"] for e in auftrag["etappen"] if e["art"] == "bringen" and e["status"] != "fertig"}
@@ -910,7 +937,7 @@ class Arbeiter:
             return
         auftrag["tode"] = 1
         for etappe in noch_mal:
-            etappe.update(status="offen", ist=None, basis=None, befehl=None, runden=0)
+            etappe.update(status="offen", ist=None, basis=None, befehl=None, runden=0, wartet=False)
         self._sag("I died and lost everything. I will get it again.", auftrag["von"], auftrag["weg"])
         self.buch.sichern()
 
@@ -974,7 +1001,8 @@ class Arbeiter:
             etappe["zu"] = self.zustand["spieler"][etappe["ziel"]]
             ziel = " ".join(str(math.floor(zahl)) for zahl in etappe["zu"])
         befehl = {"holen": lambda: f"get {was} {etappe['basis'] + etappe['anzahl']}",
-                  "bringen": lambda: f"give {etappe['ziel']} {was} {rest}",
+                  "bringen": lambda: (" ".join(["goto", *map(str, etappe["zu"])]) if etappe.get("wartet") else
+                                      f"give {etappe['ziel']} {was} {rest}"),
                   "gehen": lambda: " ".join(["goto", *map(str, etappe["zu"] if etappe.get("relativ") else etappe["ziel"]),
                                              *filter(None, [etappe.get("dim")])]),
                   "kommen": lambda: f"goto {ziel}",

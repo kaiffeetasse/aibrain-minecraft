@@ -97,6 +97,10 @@ the real chat, preview and yes flow 8 of 8 times (144 of 144 blocks each).
 
 ## Open
 
+- **Most chat tests in the lab still wait for German answers** ("Mache ich", "Fertig", "Gestoppt"), the bot has answered
+  in English since 18.12.2026. They go red although the bot does the job: `B15.3` was red while Kai got the dirt every time.
+- **Delivery to someone out of sight**: it now really waits on the spot with the items and hands them over when the player
+  comes (3 of 3 in the real game, player 900 blocks away). On the real server it had wandered off at night with 64 wood.
 - **Waiting and coming** (B2) works: "wait here" holds the spot within 2 blocks, "come here" from far away asks for
   coordinates. Open: it only sees players up to about 100 blocks away. Farther away it cannot find anyone who gives
   no coordinates.

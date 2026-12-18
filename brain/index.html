@@ -106,14 +106,14 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .plan progress::-webkit-progress-bar { background: var(--flaeche); }
 .plan progress::-webkit-progress-value { background: var(--blau); border-radius: 9px; }
 .plan progress::-moz-progress-bar { background: var(--blau); }
-.plan .fuss { font-size: 12px; color: var(--leise); margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.plan .fuss { font-size: 12px; color: var(--leise); margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; } .plan .fuss span + span { white-space: nowrap; }
 .plan.gescheitert .fuss, .plan.abgebrochen .fuss { color: var(--rot); }
 #eingabe { display: flex; gap: 8px; padding: 10px 0 18px; }
 #eingabe input { border-radius: 10px; padding: 11px 14px; } #eingabe button { border-radius: 10px; padding: 0 16px; }
 .leer { color: var(--leise); text-align: center; padding: 40px 0; }
 .leer p { margin: 0 0 12px; }
 .zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-.kasten { border: 1px solid var(--linie); background: var(--karte); border-radius: 10px; padding: 14px 16px; }
+.kasten { border: 1px solid var(--linie); background: var(--karte); border-radius: 10px; padding: 14px 16px; overflow-wrap: anywhere; }
 #karte svg { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--flaeche); }
 #karte .knoepfe { display: flex; gap: 4px; justify-content: flex-end; margin-top: 6px; }
 #karte .knoepfe button { padding: 2px 10px; }
@@ -824,7 +824,7 @@ function zeigeUebersicht() {
   $("u-leer").replaceChildren(...(da ? [] : [leerstelle(null)]));
   if (!da) return;
   if (!ziehe) zeigeKarte();
-  $("gerade").textContent = da ? (z.kette.length ? z.kette.join(" › ") : "nothing") : "not in the game";
+  $("gerade").textContent = da ? (z.kette.length ? z.kette.map(k => k.length > 80 ? k.slice(0, 79) + "…" : k).join(" › ") : "nothing") : "not in the game";
   $("spieler").textContent = da ? Object.entries(z.spieler).map(([n, p]) =>
     `${n} (${Math.round(Math.hypot(p[0] - z.pos[0], p[2] - z.pos[2]))} m)`).join(", ") || "none" : "–";
   const dinge = da ? Object.entries(z.inventar).sort((a, b) => b[1] - a[1]) : [];
