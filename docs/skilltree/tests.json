@@ -190,5 +190,17 @@
     "of": 1,
     "date": "2026-12-18",
     "note": "body, DesignTest; brain/test_verstehen.py, test_arbeiter.py (Bauen)"
+  },
+  "B20.2": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: nein, ja"
+  },
+  "B20.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-18",
+    "note": "body, ChestsTest; brain/test_verstehen.py, test_arbeiter.py (Truhe)"
   }
 }

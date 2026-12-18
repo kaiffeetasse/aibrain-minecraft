@@ -13,17 +13,17 @@ model only plans. Docs are in German.*
 ```
 Drachen-Run     ████████░░░░░░░░░░░░  41 %
 Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  16 %
-Blockmate       ███░░░░░░░░░░░░░░░░░  16 %
+Blockmate       ████░░░░░░░░░░░░░░░░  18 %
 Mods            später
 ```
 
-**Als Nächstes:** B20 Fremde Truhen achten, B2 Warten und herkommen, B3 Beschützen, B4 Menge liefern, B14 Gelände ausleuchten, M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
+**Als Nächstes:** B2 Warten und herkommen, B3 Beschützen, B4 Menge liefern, B14 Gelände ausleuchten, M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
 
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 6 von 79 | 10 von 26 |
 | [Überleben](docs/skilltree/ueberleben.md) | 4 von 33 | zählt bei jedem Drachen-Run mit |
-| [Blockmate](docs/skilltree/blockmate.md) | 22 von 55 | 0 von 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 24 von 55 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |
 <!-- skilltree:end -->
 
@@ -78,13 +78,15 @@ Auch das geht, ohne Modell und damit kostenlos:
 - **Nachfassen:** „nochmal“, „mach weiter“, „lieber 20“
 - **Bauen:** „bau ein Haus für 2 Personen aus Fichte“. Er zeigt erst den Plan mit Größe und Material und baut erst
   nach „ja“. Ohne „ja“ innerhalb von 5 Minuten baut er nichts
+- **Truhen:** „hol mir 3 Eisen aus der Truhe“ nimmt aus der Truhe neben dir genau so viele. Ist sie nicht seine, fragt
+  er erst
 - **Fragen:** „was hast du dabei?“, „wie viel Holz hast du?“, „wie geht’s dir?“, „wo ist Kai?“
 
 Zu anderen Spielern geht er nur, wenn er sie sieht. 50 wilde Aufträge zum Nachlesen und Durchspielen stehen in
 [`brain/test_szenarien.py`](brain/test_szenarien.py).
 
-> **Noch kein Schutz für Gebautes.** Er baut auf dem Weg auch fremde Wände ab und nimmt Holz aus Häusern
-> ([B19](docs/skilltree/blockmate.md)). Lass ihn vorerst nur auf Welten, von denen es ein Backup gibt.
+> **Rücksicht:** Fremde Wände lässt er stehen und geht außen herum ([B19](docs/skilltree/blockmate.md)). Eine fremde
+> Truhe öffnet er erst, wenn du „ja“ sagst ([B20](docs/skilltree/blockmate.md)). Ein Backup der Welt ist trotzdem gut.
 
 Freie Sätze wie „mach mir ne ordentliche Spitzhacke, eine aus Stein reicht“ zerlegt DeepSeek Flash in Etappen, für
 höchstens 0,1 Cent je Satz. Dafür `DEEPSEEK_API_KEY` setzen, oder der Schlüssel aus opencode wird benutzt. Ohne

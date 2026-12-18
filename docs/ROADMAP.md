@@ -76,7 +76,9 @@ Betten kommen.
 
 ## Offen
 
-- **Fremde Truhen** (B20): Er darf nur an freigegebene. Baut auf B19 auf.
+- **Fremde Truhen** (B20) gehen: Eine Truhe öffnet er nur, wenn er sie selbst gesetzt hat oder ein Chef „ja“ gesagt
+  hat. Offen: Freigaben gelten je Ort, nicht je Server, und zurücknehmen lässt sich eine Freigabe nur über
+  `POST /truhe`, noch nicht im Chat.
 - **Kein Backup der neuen Welt** auf `mc.kai.gg`. Bis B19 fertig ist, lässt sich ein Schaden dort nicht zurücknehmen.
 - **Die Oberfläche zeigt nur ihren eigenen Bot.** Läuft er über `scripts/mitspielen.py` auf einem anderen Rechner,
   meldet der Dienst „Auf keinem Server“.

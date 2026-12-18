@@ -27,6 +27,9 @@ public class PickupFromContainerTask extends AbstractDoToStorageContainerTask {
     private final ItemTarget[] _targets;
 
     private final EnsureFreeInventorySlotTask _freeInventoryTask = new EnsureFreeInventorySlotTask();
+    /** B20: genau so viele nehmen, den Rest zuruecklegen. Fremdes nimmt man nicht auf Vorrat. */
+    private boolean _exact;
+    private Slot _takenFrom;
 
     public PickupFromContainerTask(BlockPos targetContainer, ItemTarget... targets) {
         _targets = targets;
@@ -81,6 +84,12 @@ public class PickupFromContainerTask extends AbstractDoToStorageContainerTask {
         return "Picking up from container at (" + _targetContainer.toShortString() + "): " + Arrays.toString(_targets);
     }
 
+    /** B20: nicht mehr nehmen als verlangt. */
+    public PickupFromContainerTask exactly() {
+        _exact = true;
+        return this;
+    }
+
     @Override
     protected Optional<BlockPos> getContainerTarget() {
         return Optional.of(_targetContainer);
@@ -98,6 +107,7 @@ public class PickupFromContainerTask extends AbstractDoToStorageContainerTask {
 
     @Override
     public boolean isFinished() {
+        if (_exact && !StorageHelper.getItemStackInCursorSlot().isEmpty()) return false; // erst den Rest zuruecklegen
         return Arrays.stream(_targets).allMatch(target -> AltoClef.getInstance().getItemStorage().getItemCountInventoryOnly(target.getMatches()) >= target.getTargetCount());
     }
 
@@ -108,6 +118,21 @@ public class PickupFromContainerTask extends AbstractDoToStorageContainerTask {
             int count = mod.getItemStorage().getItemCountInventoryOnly(target.getMatches());
             if (target.matches(StorageHelper.getItemStackInCursorSlot().getItem()))
                 count -= StorageHelper.getItemStackInCursorSlot().getCount();
+            ItemStack held = StorageHelper.getItemStackInCursorSlot();
+            if (_exact && !held.isEmpty() && target.matches(held.getItem())) {
+                if (count < target.getTargetCount()) {
+                    // einzeln ins Inventar, bis es genau so viele sind
+                    Optional<Slot> one = mod.getItemStorage().getSlotThatCanFitInPlayerInventory(held, false);
+                    if (one.isPresent()) {
+                        mod.getSlotHandler().clickSlot(one.get(), 1, SlotActionType.PICKUP);
+                        return null;
+                    }
+                } else if (_takenFrom != null) {
+                    setDebugState("Putting the rest back");
+                    mod.getSlotHandler().clickSlot(_takenFrom, 0, SlotActionType.PICKUP);
+                    return null;
+                }
+            }
             if (count < target.getTargetCount()) {
                 setDebugState("Collecting " + target);
                 // Grab the item from the current chest that most closely matches our requirements
@@ -133,6 +158,7 @@ public class PickupFromContainerTask extends AbstractDoToStorageContainerTask {
                 }
                 if (bestPotential.isPresent()) {
                     // Just pick it up, it's now ours.
+                    _takenFrom = bestPotential.get();
                     mod.getSlotHandler().clickSlot(bestPotential.get(), 0, SlotActionType.PICKUP);
                     return null;
                 }

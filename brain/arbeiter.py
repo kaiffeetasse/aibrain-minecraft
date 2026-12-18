@@ -10,7 +10,7 @@ import re
 import threading
 import time
 from collections import deque
-from dataclasses import fields, replace
+from dataclasses import dataclass, fields, replace
 from typing import Callable
 
 from auftragsbuch import Auftragsbuch
@@ -24,7 +24,17 @@ OHNE_ZIEL = 3600       # Sekunden, in denen das Gesuchte nicht mehr wird, egal w
 ENDLOS = ("folgen",)
 SPRUNG, TEMPO = 16, 8  # Bloecke, dazu je Sekunde. Weiter kommt er zwischen zwei Blicken nur durch Tod oder ein Portal
 NICHT_IM_SPIEL = "Ich bin gerade nicht im Spiel."
-VORSCHLAG = 300        # Sekunden, so lange gilt ein gezeigter Bauplan. Danach baut ein "ja" nichts mehr
+
+
+@dataclass
+class Vorschlag:
+    """B12, B20: gezeigt oder gefragt, gilt nur nach "ja" vom selben Spieler."""
+    text: str
+    etappen: list[Etappe]
+    zeit: float
+    nein: str                       # Antwort auf "nein"
+    truhe: list[int] | None = None  # B20: diese Truhe wird mit dem Ja freigegeben
+VORSCHLAG = 300        # Sekunden, so lange gilt eine Frage wie ein gezeigter Bauplan. Danach zaehlt ein "ja" nicht mehr
 ABSTAND = 2            # Bloecke zwischen Spieler und der Westseite des Bauplans
 BAUSTOFFE = {"planks": "Bretter", "log": "Stämme", "cobblestone": "Bruchstein", "glass_pane": "Glasscheiben",
              "door": "Tür", "torch": "Fackeln"}
@@ -41,7 +51,7 @@ class Arbeiter:
         self.geplant: queue.Queue = queue.Queue()
         self.start, self.seit = None, 0
         self.offen: dict[str, str] = {}      # Spieler -> Satz mit Luecke, nach einer Rueckfrage
-        self.vorschlaege: dict[str, tuple[str, Etappe, float]] = {}  # Spieler -> gezeigter Bauplan, wartet aufs Ja
+        self.vorschlaege: dict[str, Vorschlag] = {}  # Spieler -> Bauplan oder Frage, wartet aufs Ja
         self.abgewiesen: set[str] = set()
         self.geblickt, self.gestorben = uhr(), -math.inf  # wann zuletzt
         self._ruhe()
@@ -126,18 +136,18 @@ class Arbeiter:
         if luecke and verstanden.art == "unklar":
             ergaenzt = verstehe(luecke.format(text.strip(" .!")), von, self.katalog, bekannte, **wissen)
             verstanden = ergaenzt if ergaenzt.art != "unklar" else verstanden
-        vorschlag = self.vorschlaege.pop(von, None)  # jeder neue Satz beantwortet ihn, nur "ja" baut
+        vorschlag = self.vorschlaege.pop(von, None)  # jeder neue Satz beantwortet ihn, nur "ja" gilt
         if vorschlag and verstanden.art in ("stopp", "nein") and self.buch.aktuell() is None:
-            self._sag("Gut, ich baue nicht.", von, weg)
+            self._sag(vorschlag.nein, von, weg)
         elif verstanden.art == "stopp":
             self._stopp(von, weg)
         elif verstanden.art in ("ja", "nein"):
-            if vorschlag and verstanden.art == "ja" and self.uhr() - vorschlag[2] <= VORSCHLAG:
-                self._annehmen(vorschlag[0], von, weg, [vorschlag[1]])
+            if vorschlag and verstanden.art == "ja" and self.uhr() - vorschlag.zeit <= VORSCHLAG:
+                self._zusage(vorschlag, von, weg)
             else:
                 self._sag("Gut." if verstanden.art == "nein" else
                           "Wozu ja? Ich habe dir gerade nichts vorgeschlagen." if not vorschlag else
-                          "Der Plan ist zu alt. Sag noch einmal, was ich bauen soll.", von, weg)
+                          "Das ist zu lange her. Sag es bitte noch einmal.", von, weg)
         elif verstanden.art == "status":
             self._sag(self.bericht(), von, weg)
         elif verstanden.art == "frage":
@@ -153,6 +163,8 @@ class Arbeiter:
             self._annehmen(text, von, weg, verstanden.etappen, verstanden.ersetzt)
         elif verstanden.art == "bauen":
             self._vorschlagen(text, verstanden, von, weg)
+        elif verstanden.art == "truhe":
+            self._truhe(text, verstanden, von, weg)
         elif self.planer and len(text) > 3 and not text.isdigit():
             auftrag = self.buch.neu(text, von, weg, None)
             self.planer(text, self.katalog, self.zustand or {},
@@ -183,11 +195,46 @@ class Arbeiter:
             return
         ecke = [math.floor(wo[0]) + ABSTAND, math.floor(wo[1]), math.floor(wo[2]) - plan["laenge"] // 2]
         etappe = Etappe("bauen", verstanden.was, verstanden.anzahl, ecke, holz=plan["holz"], titel=plan["titel"])
-        self.vorschlaege[von] = (text, etappe, self.uhr())
+        self.vorschlaege[von] = Vorschlag(text, [etappe], self.uhr(), "Gut, ich baue nicht.")
         holz = HOLZARTEN.get(plan["holz"], plan["holz"]).split(", ")[0].capitalize()
         self._sag(f"Plan: {plan['titel']} aus {holz}, {plan['breite']} × {plan['laenge']} Blöcke, {plan['hoehe']} hoch, "
                   f"bei {' '.join(map(str, ecke))}. Braucht {_baustoffe(plan['material'])}. "
                   "Soll ich bauen? Sag ja oder nein.", von, weg)
+
+    def _zusage(self, vorschlag: "Vorschlag", von: str, weg: str) -> None:
+        if vorschlag.truhe is not None:
+            try:
+                self.koerper.freigeben(vorschlag.truhe)
+            except (KoerperWeg, Abgelehnt) as fehler:
+                self._sag(f"Die Truhe kann ich nicht freigeben: {fehler}", von, weg)
+                return
+        self._annehmen(vorschlag.text, von, weg, vorschlag.etappen)
+
+    def _truhe(self, text: str, verstanden: Verstanden, von: str, weg: str) -> None:
+        """B20: aus der Truhe neben dem Spieler. Eine fremde oeffnet er erst nach „ja“."""
+        if not self._im_spiel():
+            self._sag(NICHT_IM_SPIEL, von, weg)
+            return
+        wo = self.zustand["spieler"].get(von)
+        if wo is None:
+            self._sag("Ich sehe dich nicht. Stell dich neben die Truhe und sag es noch einmal.", von, weg)
+            return
+        try:
+            truhe = self.koerper.truhe(*(math.floor(zahl) for zahl in wo))
+        except Abgelehnt:
+            self._sag("Neben dir sehe ich keine Truhe. Stell dich daneben und sag es noch einmal.", von, weg)
+            return
+        except KoerperWeg as fehler:
+            self._sag(f"Die Truhe kann ich gerade nicht ansehen: {fehler}", von, weg)
+            return
+        holen, *rest = verstanden.etappen
+        etappen = [replace(holen, ziel=truhe["pos"]), *rest]
+        if truhe["frei"]:
+            self._annehmen(text, von, weg, etappen)
+            return
+        self.vorschlaege[von] = Vorschlag(text, etappen, self.uhr(), "Gut, die Truhe bleibt zu.", truhe["pos"])
+        self._sag(f"Die Truhe bei {' '.join(map(str, truhe['pos']))} gehört nicht mir. Darf ich sie öffnen? "
+                  "Sag ja oder nein.", von, weg)
 
     def _wieder(self, verstanden: Verstanden, von: str, weg: str) -> None:
         """ "nochmal", "mach weiter" und "lieber 20" meinen den letzten Auftrag dieses Spielers."""
@@ -450,8 +497,11 @@ class Arbeiter:
     def _messen(self, etappe: dict) -> tuple[float | None, bool]:
         """(wie viel schon, geschafft?)"""
         art, pos = etappe["art"], self.zustand["pos"]
-        if art in ("holen", "essen"):
+        if art in ("holen", "essen", "truhe"):
             ist = max(0, self._bestand(etappe) - etappe["basis"])
+            if art == "truhe":  # B20: was er in der Hand haelt, legt er vielleicht gleich zurueck
+                koerper = self.zustand["auftrag"]
+                return ist, ist >= etappe["anzahl"] and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
             return ist, ist >= etappe["anzahl"]
         if art == "bringen":
             ist = max(0, etappe["basis"] - self._bestand(etappe))
@@ -481,7 +531,9 @@ class Arbeiter:
                   "kommen": lambda: f"goto {ziel}",
                   "folgen": lambda: f"follow {etappe['ziel']}",
                   "bauen": lambda: " ".join(["build", was, *map(str, etappe["ziel"]), etappe["holz"]]),
-                  "essen": lambda: f"food {etappe['basis'] + etappe['anzahl']}"}[art]()
+                  "essen": lambda: f"food {etappe['basis'] + etappe['anzahl']}",
+                  "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
+                                             str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
         etappe["befehl"] = f"{auftrag['nr']}-{auftrag['etappen'].index(etappe)}-{time.time_ns() // 1000}"
         self.koerper.auftrag(etappe["befehl"], befehl)

@@ -56,8 +56,13 @@ public final class BuildGuard {
         if (OWN.remove(pos)) save();
     }
 
+    /** B20: hat der Bot diesen Block selbst gesetzt? */
+    public static boolean isOwn(BlockPos pos) {
+        return OWN.contains(pos);
+    }
+
     /** Bretter, Glas, Tueren, Betten, Truhen. */
-    private static boolean human(BlockState state) {
+    static boolean human(BlockState state) {
         String id = Registries.BLOCK.getId(state.getBlock()).getPath();
         return id.endsWith("_planks") || id.equals("planks") || id.contains("glass")
                 || id.endsWith("_door") || id.endsWith("_bed") || id.endsWith("_chest");

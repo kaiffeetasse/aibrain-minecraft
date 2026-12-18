@@ -4,6 +4,9 @@ import adris.altoclef.AltoClef;
 import adris.altoclef.TaskCatalogue;
 import adris.altoclef.butler.Butler;
 import adris.altoclef.commands.BuildCommand;
+import gg.kai.body.ChestGuard;
+import java.util.Optional;
+import net.minecraft.util.math.BlockPos;
 import adris.altoclef.eventbus.EventBus;
 import adris.altoclef.eventbus.events.ChatMessageEvent;
 import adris.altoclef.ui.MessagePriority;
@@ -136,6 +139,8 @@ public final class Api {
             case "GET /gegenstaende" -> ok(inGameThread(Api::catalogue));
             case "GET /ereignisse" -> news(http.getRequestURI().getQuery());
             case "GET /plan" -> plan(http.getRequestURI().getQuery());
+            case "GET /truhe" -> chest(http.getRequestURI().getQuery());
+            case "POST /truhe" -> release(read(http));
             case "POST /auftrag" -> command(read(http));
             case "POST /stopp" -> stop();
             case "POST /chat" -> say(read(http));
@@ -190,6 +195,47 @@ public final class Api {
             body.put("material", built.materials());
             body.put("bloecke", blocks); // ohne die Felder, die egal sind
             return ok(body);
+        });
+    }
+
+    /** B20: Welche Truhe steht dort, und darf er sie oeffnen? */
+    private Answer chest(String query) throws Exception {
+        Map<String, String> args = new HashMap<>();
+        for (String part : (query == null ? "" : query).split("&")) {
+            int equals = part.indexOf('=');
+            if (equals > 0) args.put(part.substring(0, equals), part.substring(equals + 1));
+        }
+        BlockPos around;
+        try {
+            around = new BlockPos(Integer.parseInt(args.get("x")), Integer.parseInt(args.get("y")),
+                    Integer.parseInt(args.get("z")));
+        } catch (NumberFormatException e) {
+            return error(400, "x, y und z fehlen");
+        }
+        return inGameThread(() -> {
+            if (!AltoClef.inGame()) return error(409, "Nicht im Spiel");
+            Optional<BlockPos> found = ChestGuard.nearest(mod, around);
+            if (found.isEmpty()) return error(404, "Keine Truhe in der Nähe");
+            BlockPos pos = found.get();
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("pos", List.of(pos.getX(), pos.getY(), pos.getZ()));
+            body.put("frei", ChestGuard.mayOpen(mod, pos, false));
+            return ok(body);
+        });
+    }
+
+    /** B20: Ein Chef gibt eine Truhe frei oder sperrt sie wieder. */
+    private Answer release(JsonNode body) throws Exception {
+        if (!body.path("x").isInt() || !body.path("y").isInt() || !body.path("z").isInt() || !body.path("frei").isBoolean()) {
+            return error(400, "x, y, z und frei fehlen");
+        }
+        BlockPos pos = new BlockPos(body.path("x").asInt(), body.path("y").asInt(), body.path("z").asInt());
+        boolean released = body.path("frei").asBoolean();
+        return inGameThread(() -> {
+            if (!AltoClef.inGame()) return error(409, "Nicht im Spiel");
+            if (!ChestGuard.isChest(mod.getWorld(), pos)) return error(404, "Dort steht keine Truhe");
+            ChestGuard.release(mod, pos, released);
+            return ok(Map.of("frei", ChestGuard.mayOpen(mod, pos, false)));
         });
     }
 

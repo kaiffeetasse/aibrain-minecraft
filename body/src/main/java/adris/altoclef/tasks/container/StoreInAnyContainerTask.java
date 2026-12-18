@@ -78,6 +78,7 @@ public class StoreInAnyContainerTask extends Task {
             Optional<ContainerCache> data = mod.getItemStorage().getContainerAtPosition(containerPos);
 
             if (data.isPresent() && data.get().isFull()) return false;
+            if (!gg.kai.body.ChestGuard.mayOpen(mod, containerPos, false)) return false; // B20: nur eigene und freigegebene
 
             if (isChest && mod.getModSettings().shouldAvoidSearchingForDungeonChests()) {
                 boolean cachedDungeon = _dungeonChests.contains(containerPos) && !_nonDungeonChests.contains(containerPos);

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from arbeiter import OHNE_ZUWACHS, STILL, Arbeiter
 from auftragsbuch import Auftragsbuch
-from koerper import KoerperWeg
+from koerper import Abgelehnt, KoerperWeg
 from verstehen import Etappe
 
 
@@ -17,6 +17,7 @@ class Attrappe:
         self.im_spiel, self.weg, self.start = True, False, "a"
         self.auftrag_, self.zeilen, self.befehle, self.gesagt, self.stopps = {"status": "frei", "id": None}, [], [], [], 0
         self.essen = 0
+        self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
 
     def _da(self):
         if self.weg:
@@ -56,6 +57,17 @@ class Attrappe:
         self._da()
         return {"titel": "Haus für 2 Personen", "holz": holz or "spruce", "breite": 7, "hoehe": 5, "laenge": 9,
                 "material": {"spruce_planks": 90, "cobblestone": 35, "torch": 2}}
+
+    def truhe(self, x, y, z):
+        self._da()
+        if self.truhe_ is None:
+            raise Abgelehnt("Keine Truhe in der Nähe")
+        return {"pos": list(self.truhe_), "frei": self.truhe_frei}
+
+    def freigeben(self, pos, frei=True):
+        self._da()
+        self.freigaben.append((list(pos), frei))
+        self.truhe_frei = frei
 
     def sagt(self, von, text, fluestern=True):
         self.zeilen.append({"nr": len(self.zeilen), "von": von, "text": text, "fluestern": fluestern})
@@ -541,3 +553,70 @@ class Bauen(Fall):
         self.k.spieler = {}
         gesagt = self.plan_zeigen()
         self.assertIn("sehe dich nicht", gesagt)
+
+
+class Truhe(Fall):
+    """B20: Eine fremde Truhe bleibt zu, bis der Spieler „ja“ sagt."""
+
+    def fragen(self):
+        self.sagt("hol mir 3 Erde aus der Truhe")
+        self.weiter()
+        return self.k.gesagt[-1][1]
+
+    def test_foreign_chest_is_asked_first(self):
+        frage = self.fragen()
+        for wort_ in ("31 64 1", "Darf ich", "ja"):
+            self.assertIn(wort_, frage)
+        self.weiter(600)
+        self.assertEqual([], self.k.befehle)
+        self.assertEqual([], self.k.freigaben)
+
+    def test_yes_releases_and_takes(self):
+        self.fragen()
+        self.sagt("ja")
+        self.weiter()
+        self.assertEqual([([31, 64, 1], True)], self.k.freigaben)
+        self.assertEqual(["take 31 64 1 dirt 3"], self.k.befehle)
+
+    def test_no_keeps_it_closed(self):
+        self.fragen()
+        self.sagt("nein")
+        self.weiter()
+        self.assertIn("bleibt zu", self.k.gesagt[-1][1])
+        self.sagt("ja")
+        self.weiter()
+        self.assertEqual([], self.k.befehle)
+        self.assertEqual([], self.k.freigaben)
+
+    def test_released_chest_needs_no_question(self):
+        self.k.truhe_frei = True
+        self.sagt("hol mir 3 Erde aus der Truhe")
+        self.weiter()
+        self.assertEqual(["take 31 64 1 dirt 3"], self.k.befehle)
+        self.assertIn("Mache ich", self.k.gesagt[-1][1])
+
+    def test_then_brought_to_the_player(self):
+        self.k.truhe_frei = True
+        self.sagt("hol mir 3 Erde aus der Truhe")
+        self.weiter()
+        self.k.inventar = {"dirt": 3}
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.weiter()
+        self.assertEqual("give Kai dirt 3", self.k.befehle[-1])
+
+    def test_held_stack_is_not_done_yet(self):
+        """Er haelt den ganzen Stapel in der Hand und legt den Rest gleich zurueck. Erst der Koerper weiss, wann es passt."""
+        self.k.truhe_frei = True
+        self.sagt("hol mir 3 Erde aus der Truhe")
+        self.weiter()
+        self.k.inventar = {"dirt": 5}
+        self.weiter()
+        self.weiter()
+        self.assertEqual(["take 31 64 1 dirt 3"], self.k.befehle)
+        self.assertEqual(0, self.k.stopps)
+
+    def test_no_chest_nearby(self):
+        self.k.truhe_ = None
+        self.assertIn("keine Truhe", self.fragen())
+        self.assertEqual([], self.k.befehle)

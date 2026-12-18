@@ -1007,6 +1007,7 @@ public class BeatMinecraftTask extends Task {
         // Find the nearest tracking block position
         return mod.getBlockScanner().getNearestBlock(blockPos -> {
             if (blacklistedChests.contains(blockPos)) return false;
+            if (!gg.kai.body.ChestGuard.mayOpen(mod, blockPos, true)) return false; // B20: keine Truhen aus Haeusern
 
             boolean isUnopenedChest = WorldHelper.isUnopenedChest(blockPos);
             boolean isWithinDistance = mod.getPlayer().getBlockPos().isWithinDistance(blockPos, 150);

@@ -200,10 +200,10 @@ Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: nimmt nur aus freigegebenen Truhen
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B20.1` T1 Freigabe prüfen
-- ⬜ `B20.2` T2 fremde Truhe bleibt zu, Bot fragt
+- ✅ `B20.1` T1 Freigabe prüfen (1 von 1, 2026-12-18)
+- ✅ `B20.2` T2 fremde Truhe bleibt zu, Bot fragt (16 von 16, 2026-12-18)
 
 ## Nachschlagen
 

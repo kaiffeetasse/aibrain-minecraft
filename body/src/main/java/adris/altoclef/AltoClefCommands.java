@@ -40,7 +40,8 @@ public class AltoClefCommands {
                 new FollowCommand(),
                 new BuildCommand(),
                 new ScanCommand(),
-                new GiveCommand()
+                new GiveCommand(),
+                new TakeCommand()
         );
     }
 }

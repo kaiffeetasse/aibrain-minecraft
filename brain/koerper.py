@@ -49,6 +49,13 @@ class Koerper:
         """B12: Bauplan ansehen, bevor gebaut wird. Ist holz leer, waehlt der Koerper es jetzt, nicht erst beim Bauen."""
         return self._frage(f"/plan?name={name}&holz={holz}")
 
+    def truhe(self, x: int, y: int, z: int) -> dict:
+        """B20: die Truhe nahe x y z, und ob er sie oeffnen darf: {"pos": [x, y, z], "frei": bool}."""
+        return self._frage(f"/truhe?x={x}&y={y}&z={z}")
+
+    def freigeben(self, pos: list[int], frei: bool = True) -> dict:
+        return self._frage("/truhe", {"x": pos[0], "y": pos[1], "z": pos[2], "frei": frei})
+
     def auftrag(self, nummer: str, befehl: str) -> None:
         self._frage("/auftrag", {"id": nummer, "befehl": befehl})
 

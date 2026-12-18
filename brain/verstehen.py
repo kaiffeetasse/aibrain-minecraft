@@ -131,6 +131,7 @@ BAUEN = re.compile(r"(?:(?:kannst|könntest) du |bitte )*(?:(?P<verb>bau|baue|er
                    r"(?:ein|eine|einen)?\s*(?:kleine?s? |neue?s? |schöne?s? )*(?P<was>haus|hütte|huette|unterkunft)"
                    r"(?:\s+(?:für|fuer)\s+(?:(?P<wen>mich|uns)|(?P<zahl>\w+)\s+(?:personen|person|leute|spieler|menschen)))?"
                    r"(?:\s+aus\s+(?P<holz>[a-zäöü ]+?))?(?P<ende>\s+bauen)?(?: bitte)?")
+AUS_TRUHE = re.compile(r"(?P<rest>.+?) aus (?:der|dieser|deiner|meiner|einer) (?:truhe|kiste)(?: hier| da| neben mir)?")
 JA = re.compile(r"(?:ja|jo|jap|jep|jawohl|klar|ok|okay|gerne?|los|mach(?:e)? (?:das|es|mal)|bau(?:e)? (?:es|das|los))"
                 r"(?: bitte| gerne?| los| mach| klar)*")
 NEIN = re.compile(r"(?:nein|ne|nö|nee|lieber nicht|doch nicht|nicht bauen|lass (?:es|das)|bau (?:es|das) nicht)(?: danke| bitte)*")
@@ -141,7 +142,7 @@ KEIN_ZUHAUSE = "Dein Zuhause kenne ich noch nicht. Stell dich hin und sag „mer
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, essen
+    art: str  # holen, bringen, gehen, kommen, folgen, essen, bauen, truhe
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -157,6 +158,8 @@ class Etappe:
         if self.art == "bauen":
             return f"{self.titel or 'Haus'} bei {' '.join(map(str, self.ziel))} bauen"
         was = f"{self.anzahl} {wort(self.was)}"
+        if self.art == "truhe":
+            return f"{was} aus der Truhe" + (f" bei {' '.join(map(str, self.ziel))}" if self.ziel else "") + " holen"
         return {"holen": f"{was} holen", "bringen": f"{was} zu {self.ziel} bringen", "kommen": f"zu {self.ziel} kommen",
                 "folgen": f"{self.ziel} folgen", "essen": "Essen besorgen"}[self.art]
 
@@ -370,6 +373,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("nein")
     if (bau := BAUEN.fullmatch(roh)) and (bau["verb"] or bau["ende"]):
         return _bauen(bau)
+    if truhe := AUS_TRUHE.fullmatch(roh):
+        return _truhe(verstehe(truhe["rest"], spieler, katalog, bekannte, inventar, orte), spieler)
     if NOCHMAL.fullmatch(roh):
         return Verstanden("nochmal")
     if WEITER.fullmatch(kurz):
@@ -386,6 +391,15 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
     verstanden = _kette(roh, spieler, katalog, namen, inventar or {}, orte)
     verstanden.ersetzt = ersetzt and verstanden.art == "auftrag"
     return verstanden
+
+
+def _truhe(innen: Verstanden, spieler: str) -> Verstanden:
+    """B20: "hol mir 3 Eisen aus der Truhe". Welche Truhe, entscheidet das Gehirn: die neben dem Spieler."""
+    arten = [etappe.art for etappe in innen.etappen]
+    if innen.art != "auftrag" or arten != ["holen", "bringen"] or innen.etappen[1].ziel != spieler:
+        return Verstanden("unklar", antwort="Sag, was ich aus der Truhe holen soll, etwa „hol mir 3 Eisen aus der Truhe“.")
+    holen, bringen = innen.etappen
+    return Verstanden("truhe", etappen=[Etappe("truhe", was=holen.was, anzahl=holen.anzahl), bringen])
 
 
 def _bauen(bau: re.Match) -> Verstanden:

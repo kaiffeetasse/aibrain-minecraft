@@ -223,3 +223,21 @@ class Bauen(unittest.TestCase):
 
     def test_house_words_still_mean_home(self):
         self.assertNotEqual("bauen", self.bau("geh nach haus").art)
+
+
+class Truhe(unittest.TestCase):
+    """B20: „aus der Truhe“ heißt: aus der Truhe neben dem Spieler, und nur, wenn sie frei ist."""
+
+    def test_take_from_the_chest(self):
+        for satz, was, anzahl in (("hol mir 3 Eisen aus der Truhe", "iron_ingot", 3),
+                                  ("hol mir 10 Holz aus der Kiste hier", "log", 10),
+                                  ("bring mir 2 Brot aus dieser Truhe", "bread", 2)):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("truhe", verstanden.art)
+                self.assertEqual([Etappe("truhe", was=was, anzahl=anzahl), bringen(was, anzahl)], verstanden.etappen)
+
+    def test_which_chest_is_not_guessed(self):
+        for satz in ("hol mir 10 Holz aus der roten Kiste", "hol mir aus der Truhe", "hol mir 5 Quarks aus der Truhe"):
+            with self.subTest(satz):
+                self.assertEqual("unklar", verstehe(satz, "Kai", KATALOG).art)
