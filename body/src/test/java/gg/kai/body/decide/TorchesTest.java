@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 
 /** B14.1: Moeglichst wenige Fackeln fuer eine Flaeche. Eine Fackel gibt Licht 14, je Schritt eins weniger. */
 class TorchesTest {
-    private static final int BRIGHT = 8;
+    /** Seit 1.18 erscheinen Monster in der Oberwelt nur bei Blocklicht 0, Licht 1 reicht also. */
+    private static final int BRIGHT = 1;
 
     private static void covered(int width, int depth) {
         List<int[]> torches = Torches.place(width, depth);
@@ -38,10 +39,18 @@ class TorchesTest {
     }
 
     @Test
-    @DisplayName("kaum mehr als eine Fackel je 85 Felder, eine nahe Fackel reicht")
+    @DisplayName("kaum mehr als eine Fackel je 365 Felder, eine Fackel reicht 13 Schritte weit")
     void few() {
-        assertTrue(Torches.place(16, 16).size() <= 8, "16 x 16");
-        assertTrue(Torches.place(32, 32).size() <= 20, "32 x 32");
-        assertTrue(Torches.place(64, 64).size() <= 66, "64 x 64");
+        assertTrue(Torches.place(16, 16).size() <= 3, "16 x 16");
+        assertTrue(Torches.place(32, 32).size() <= 7, "32 x 32");
+        assertTrue(Torches.place(64, 64).size() <= 18, "64 x 64");
+    }
+
+    @Test
+    @DisplayName("eine Fackel in der Mitte reicht fuer 27 Felder in einer Reihe")
+    void reach() {
+        List<int[]> torches = Torches.place(27, 1);
+        assertEquals(1, torches.size());
+        assertEquals(1, Torches.light(torches, 0, 0));
     }
 }

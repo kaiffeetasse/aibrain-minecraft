@@ -48,6 +48,7 @@ Rechts steht, welcher Test aus dem [Skilltree](skilltree/ueberleben.md) die Rege
 | „STOOOPPP“ und „nein, lass das“ sind auch Stopp. Was anhalten soll, darf nie erst ein Modell fragen | `B16.1` |
 | Bäume immer ganz fällen, Beute sofort einsammeln | `E1.2` |
 | Erde lässt sich nur hacken, wenn darüber Luft ist. Gras und Schnee vorher entfernen | `M4.2` |
+| Seit 1.18 erscheinen Monster in der Oberwelt nur bei Blocklicht 0, nicht mehr bis 7. Eine Fackel schützt also 13 Schritte weit, nicht 6. Der erste Fackelplan setzte dreimal so viele wie nötig | `B14.1` |
 | Werkbank wiederverwenden. Werkzeug wird benutzt, nicht verbraucht, also einmal einplanen | `E1.3` |
 | Ein Haus ist fertig, wenn Boden, Wände, Dach, Tür und Licht stimmen und nichts in der Luft hängt | `B11.3` |
 | Baritone setzt keine Türen und Wandfackeln („Missing materials“). Der Körper setzt sie selbst: Die Blickrichtung bestimmt, wohin Tür und Treppe zeigen, die angeklickte Fläche die Hälfte und die Achse von Stämmen | `B11.1` |

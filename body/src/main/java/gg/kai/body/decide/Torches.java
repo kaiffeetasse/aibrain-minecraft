@@ -5,11 +5,14 @@ import java.util.List;
 
 /** B14: Moeglichst wenige Fackeln fuer eine Flaeche. Eine Fackel gibt Licht 14, je Schritt eins weniger. */
 public final class Torches {
-    /** Ab Licht 7 und weniger entstehen Monster, hell genug ist also 8. Von 14 bis 8 sind es 6 Schritte. */
-    public static final int REACH = 6;
+    /**
+     * Seit 1.18 entstehen Monster in der Oberwelt nur bei Blocklicht 0, hell genug ist also 1. Von 14 bis 1 sind es
+     * 13 Schritte.
+     */
+    public static final int REACH = 13;
 
-    /** Flaeche einer Raute: eine Fackel hellt 85 Felder auf, mehr geht mit einer nicht. */
-    private static final int TILE = 85;
+    /** Flaeche einer Raute: eine Fackel hellt 365 Felder auf, mehr geht mit einer nicht. */
+    private static final int TILE = REACH * REACH + (REACH + 1) * (REACH + 1);
 
     private Torches() {
     }
@@ -21,6 +24,7 @@ public final class Torches {
     public static List<int[]> place(int width, int depth) {
         List<int[]> best = null;
         int bestOutside = Integer.MAX_VALUE;
+        int bestDarkest = 0;
         for (int residue = 0; residue < TILE; residue++) {
             List<int[]> spots = tiling(width, depth, residue);
             if (spots.isEmpty()) continue;
@@ -39,9 +43,13 @@ public final class Torches {
             for (int[] spot : keep) {
                 if (spot[0] < 0 || spot[0] >= width || spot[1] < 0 || spot[1] >= depth) outside++;
             }
-            if (best == null || keep.size() < best.size() || (keep.size() == best.size() && outside < bestOutside)) {
+            // Bei gleich vielen Fackeln: weniger ausserhalb, dann das dunkelste Feld so hell wie moeglich.
+            int darkest = darkest(keep, width, depth);
+            if (best == null || keep.size() < best.size() || (keep.size() == best.size() && (outside < bestOutside
+                    || (outside == bestOutside && darkest > bestDarkest)))) {
                 best = keep;
                 bestOutside = outside;
+                bestDarkest = darkest;
             }
         }
         return best == null ? List.of() : best;
@@ -57,15 +65,25 @@ public final class Torches {
         return best;
     }
 
+    /** Licht am dunkelsten Feld der Flaeche. */
+    private static int darkest(List<int[]> torches, int width, int depth) {
+        int darkest = 14;
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < depth; z++) darkest = Math.min(darkest, light(torches, x, z));
+        }
+        return darkest;
+    }
+
     /**
-     * Fackeln im Rautenmuster: Versatz (6, 7) und (7, -6) kacheln die Ebene lueckenlos mit Rauten der Reichweite 6.
+     * Fackeln im Rautenmuster: Versatz (13, 14) und (14, -13) kacheln die Ebene lueckenlos mit Rauten der
+     * Reichweite 13.
      * residue waehlt, wo das Muster liegt.
      */
     private static List<int[]> tiling(int width, int depth, int residue) {
         List<int[]> spots = new ArrayList<>();
         for (int x = -REACH; x < width + REACH; x++) {
             for (int z = -REACH; z < depth + REACH; z++) {
-                if (Math.floorMod(6 * x + 7 * z, TILE) != residue) continue;
+                if (Math.floorMod(REACH * x + (REACH + 1) * z, TILE) != residue) continue;
                 if (distance(width, depth, x, z) <= REACH) spots.add(new int[]{x, z});
             }
         }
