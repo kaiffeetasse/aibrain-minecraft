@@ -70,6 +70,8 @@ VERBEN = set("hol hole holen bring bringe bringen besorg besorge besorgen sammel
 FUELLWOERTER = set("bitte mal eben schnell kannst könntest du gerade jetzt doch dir stück stücke gern gerne pls "
                    "please danke hey".split())
 FUER_SPIELER = {"mir", "uns", "ich", "wir"}
+# B2: steht vor STOPP. "warte" allein und "bleib stehen" bleiben Stopp.
+WARTEN = re.compile(r"(?:warte|bleib)(?: bitte| mal| kurz)* (?:(?:hier|da|dort)(?: bitte)?(?: auf mich)?|auf mich)(?: bitte)?")
 STOPP = re.compile(r"(?:st+o+p+|halt|warte|hör auf|hoer auf|aufhören|abbrechen|abbruch|brich ab|"
                    r"bleib(?: hier)?(?: stehen)?)\b|"
                    r"(?:(?:nein|ach|och|ne)[, ]+)*(?:(?:lass|vergiss) (?:das|es)|schluss|genug|egal|nein|nicht|(?:doch )?(?:lieber )?nicht)"
@@ -135,14 +137,14 @@ AUS_TRUHE = re.compile(r"(?P<rest>.+?) aus (?:der|dieser|deiner|meiner|einer) (?
 JA = re.compile(r"(?:ja|jo|jap|jep|jawohl|klar|ok|okay|gerne?|los|mach(?:e)? (?:das|es|mal)|bau(?:e)? (?:es|das|los))"
                 r"(?: bitte| gerne?| los| mach| klar)*")
 NEIN = re.compile(r"(?:nein|ne|nö|nee|lieber nicht|doch nicht|nicht bauen|lass (?:es|das)|bau (?:es|das) nicht)(?: danke| bitte)*")
-KANN = ("Ich kann zum Beispiel: „hol mir 64 Holz“, „komm her“, „folge mir“, „geh zu 100 64 -20“, „merk dir das als Basis“, "
+KANN = ("Ich kann zum Beispiel: „hol mir 64 Holz“, „komm her“, „folge mir“, „warte hier“, „geh zu 100 64 -20“, „merk dir das als Basis“, "
         "„geh in den Nether“, „bau ein Haus für 2 Personen“, „was hast du dabei?“, „stopp“.")
 KEIN_ZUHAUSE = "Dein Zuhause kenne ich noch nicht. Stell dich hin und sag „merk dir das als Zuhause“."
 
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, essen, bauen, truhe
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, essen, bauen, truhe
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -161,7 +163,7 @@ class Etappe:
         if self.art == "truhe":
             return f"{was} aus der Truhe" + (f" bei {' '.join(map(str, self.ziel))}" if self.ziel else "") + " holen"
         return {"holen": f"{was} holen", "bringen": f"{was} zu {self.ziel} bringen", "kommen": f"zu {self.ziel} kommen",
-                "folgen": f"{self.ziel} folgen", "essen": "Essen besorgen"}[self.art]
+                "folgen": f"{self.ziel} folgen", "warten": "hier warten", "essen": "Essen besorgen"}[self.art]
 
     def _weg(self) -> str:
         ziel = self.ziel if isinstance(self.ziel, list) else []
@@ -358,6 +360,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
     """spieler: wer spricht. katalog: was der Koerper besorgen kann, aus /gegenstaende. bekannte: Spieler, die es gibt.
     orte: Name -> [x, y, z, Dimension]."""
     roh = re.sub(r"(?<=\d)\.(?=\d{3}\b)", "", " ".join(satz.lower().split())).strip(" !?.\"„“")
+    if WARTEN.fullmatch(roh):
+        return Verstanden("auftrag", [Etappe("warten")], ersetzt=True)
     if STOPP.match(roh):
         return Verstanden("stopp")
     if STATUS.match(roh):

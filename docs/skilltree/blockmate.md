@@ -20,10 +20,10 @@ Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: bleibt stehen, kommt auf Zuruf aus 200 Blöcken
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B2.1` T2 warten, ohne wegzulaufen
-- ⬜ `B2.2` T2 aus 200 Blöcken herkommen
+- ✅ `B2.1` T2 warten, ohne wegzulaufen (16 von 16, 2026-12-18)
+- ✅ `B2.2` T2 aus 200 Blöcken herkommen (8 von 8, 2026-12-18)
 
 ### B3 Beschützen
 

@@ -21,7 +21,8 @@ RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu sta
 STILL = 180            # Sekunden ohne Bewegung und ohne neues Inventar. Ein Ofen braucht 10 je Barren
 OHNE_ZUWACHS = 900     # Sekunden ohne neues Inventar, auch wenn er herumlaeuft
 OHNE_ZIEL = 3600       # Sekunden, in denen das Gesuchte nicht mehr wird, egal was sonst passiert
-ENDLOS = ("folgen",)
+ENDLOS = ("folgen", "warten")
+HALTEN = 2             # B2: Bloecke, so weit darf er beim Warten von seiner Stelle weg sein
 SPRUNG, TEMPO = 16, 8  # Bloecke, dazu je Sekunde. Weiter kommt er zwischen zwei Blicken nur durch Tod oder ein Portal
 NICHT_IM_SPIEL = "Ich bin gerade nicht im Spiel."
 
@@ -408,13 +409,18 @@ class Arbeiter:
 
     def _etappe(self, auftrag: dict, etappe: dict) -> None:
         if etappe["art"] == "kommen" and etappe["ziel"] not in self.zustand["spieler"]:
-            grund = ("Ich sehe dich nicht. Sag mir, wo du bist" if etappe["ziel"] == auftrag["von"] else
-                     f"Ich sehe {etappe['ziel']} nicht. Sag mir, wo das ist")
-            self._ende(auftrag, "gescheitert", grund + ", etwa „geh zu 100 64 -20“.")
+            if etappe["ziel"] == auftrag["von"]:  # B2: die Antwort allein reicht, die Luecke macht den Satz ganz
+                self.offen[auftrag["von"]] = "geh zu {}, dann komm her"
+                grund = "Ich sehe dich nicht. Wo bist du? Sag mir deine Koordinaten, etwa „100 64 -20“."
+            else:
+                grund = f"Ich sehe {etappe['ziel']} nicht. Sag mir, wo das ist, etwa „geh zu 100 64 -20“."
+            self._ende(auftrag, "gescheitert", grund)
             return
         if etappe["basis"] is None:
             etappe["basis"] = 0 if etappe["vorhanden"] else self._bestand(etappe)
             etappe["status"] = "laeuft"
+            if etappe["art"] == "warten":
+                etappe["zu"] = [math.floor(zahl) for zahl in self.zustand["pos"]]
             if etappe.get("relativ"):
                 etappe["zu"] = [math.floor(self.zustand["pos"][0]) + etappe["ziel"][0],
                                 math.floor(self.zustand["pos"][2]) + etappe["ziel"][1]]
@@ -445,7 +451,10 @@ class Arbeiter:
         elif koerper["status"] == "fehler":
             self._ende(auftrag, "gescheitert", koerper["grund"] or "Der Körper meldet einen Fehler")
         elif koerper["status"] != "laeuft":
-            if etappe["art"] in ENDLOS:
+            if etappe["art"] == "warten":  # angekommen, oder weggeschoben: dann zurueck
+                if math.dist(self.zustand["pos"], [zahl + 0.5 for zahl in etappe["zu"]]) > HALTEN:
+                    self._befehl(auftrag, etappe)
+            elif etappe["art"] in ENDLOS:
                 self._ende(auftrag, "gescheitert", f"Ich habe {etappe['ziel']} verloren.")
             elif etappe["art"] == "kommen" and math.dist(etappe["zu"], self.zustand["spieler"][etappe["ziel"]]) > 5:
                 self._befehl(auftrag, etappe)  # der Spieler ist weitergelaufen, das ist kein Fehlversuch
@@ -530,6 +539,7 @@ class Arbeiter:
                                              *filter(None, [etappe.get("dim")])]),
                   "kommen": lambda: f"goto {ziel}",
                   "folgen": lambda: f"follow {etappe['ziel']}",
+                  "warten": lambda: " ".join(["goto", *map(str, etappe["zu"])]),
                   "bauen": lambda: " ".join(["build", was, *map(str, etappe["ziel"]), etappe["holz"]]),
                   "essen": lambda: f"food {etappe['basis'] + etappe['anzahl']}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,

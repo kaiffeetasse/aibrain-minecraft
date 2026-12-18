@@ -24,6 +24,7 @@ import eat
 import portal
 import protect
 import talk
+import wait
 import wounded
 from world import BODY, Lab, LabError
 
@@ -31,7 +32,8 @@ CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U1
           "E9.3": crystal.SHOOT, "E9.4": crystal.CLIMB,
           "B15.3": talk.DELIVER, "B16.2": talk.STOP, "B17.2": talk.IMPOSSIBLE, "B15.4": talk.WILD,
           "B18.2": talk.HOME, "B19.2": protect.SCENES,
-          "B11.2": build.HUT, "B11.4": build.HOUSE, "B12.2": describe.SCENES, "B20.2": chest.SCENES}
+          "B11.2": build.HUT, "B11.4": build.HOUSE, "B12.2": describe.SCENES, "B20.2": chest.SCENES,
+          "B2.1": wait.WAIT, "B2.2": wait.COME}
 FULL = 8              # so viele Durchgaenge je Lage braucht ein gruener Test
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 

@@ -76,6 +76,9 @@ Betten kommen.
 
 ## Offen
 
+- **Warten und herkommen** (B2) geht: „warte hier“ hält die Stelle auf 2 Blöcke genau, „komm her“ aus der
+  Ferne fragt nach Koordinaten. Offen: Er sieht Spieler nur bis etwa 100 Blöcke weit. Weiter weg findet er niemanden,
+  der keine Koordinaten sagt.
 - **Fremde Truhen** (B20) gehen: Eine Truhe öffnet er nur, wenn er sie selbst gesetzt hat oder ein Chef „ja“ gesagt
   hat. Offen: Freigaben gelten je Ort, nicht je Server, und zurücknehmen lässt sich eine Freigabe nur über
   `POST /truhe`, noch nicht im Chat.

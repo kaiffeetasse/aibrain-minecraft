@@ -620,3 +620,85 @@ class Truhe(Fall):
         self.k.truhe_ = None
         self.assertIn("keine Truhe", self.fragen())
         self.assertEqual([], self.k.befehle)
+
+
+class Warten(Fall):
+    """B2: Er bleibt, wo er ist. Wird er weggeschoben, geht er zurück. Ein neuer Auftrag beendet das Warten."""
+
+    def warten(self):
+        self.k.pos = [5.4, 64.0, -3.6]
+        self.sagt("warte hier")
+        self.weiter()
+        self.assertEqual(["goto 5 64 -4"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+
+    def test_stays_while_the_player_walks_away(self):
+        self.warten()
+        for i in range(1, 6):
+            self.weiter(STILL, spieler={"Kai": [i * 40.0, 64.0, 0.0]})
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.assertEqual(["goto 5 64 -4"], self.k.befehle)
+
+    def test_goes_back_when_pushed(self):
+        self.warten()
+        self.weiter(pos=[11.0, 64.0, -4.0])
+        self.assertEqual("goto 5 64 -4", self.k.befehle[-1])
+        self.assertEqual(2, len(self.k.befehle))
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(pos=[5.5, 64.0, -3.5])
+        self.assertEqual(2, len(self.k.befehle))
+        self.assertEqual("laeuft", self.letzter["status"])
+
+    def test_next_order_ends_waiting(self):
+        self.warten()
+        self.weiter(60)
+        self.sagt("komm her")
+        self.weiter()
+        self.weiter()
+        self.assertEqual("goto 30 64 0", self.k.befehle[-1])
+        self.assertEqual("fertig", self.buch.liste()[-2]["status"])
+
+    def test_wait_here_replaces_what_he_is_doing(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.sagt("warte hier")
+        self.weiter()
+        self.assertEqual("abgebrochen", self.buch.liste()[-2]["status"])
+        self.assertEqual("goto 0 64 0", self.k.befehle[-1])
+
+    def test_stop_ends_waiting(self):
+        self.warten()
+        self.sagt("stopp")
+        self.assertIn("Gestoppt", self.k.gesagt[-1][1])
+        self.weiter(pos=[20.0, 64.0, 0.0])
+        self.assertEqual(1, len(self.k.befehle))
+
+
+class Herkommen(Fall):
+    """B2: Sieht er den Spieler nicht, fragt er nach den Koordinaten. Die Antwort allein reicht dann."""
+
+    def test_asks_where_and_takes_coordinates(self):
+        self.k.spieler = {}
+        self.sagt("komm her")
+        self.weiter()
+        self.assertEqual("gescheitert", self.letzter["status"])
+        self.assertIn("Ich sehe dich nicht", self.k.gesagt[-1][1])
+        self.assertIn("Koordinaten", self.k.gesagt[-1][1])
+        self.sagt("200 -60 0")
+        self.assertIn("Mache ich", self.k.gesagt[-1][1])
+        self.weiter()
+        self.assertEqual(["goto 200 -60 0"], self.k.befehle)
+        self.k.spieler = {"Kai": [215.0, -60.0, 1.0]}
+        self.weiter(pos=[199.0, -60.0, 0.0])
+        self.weiter()
+        self.assertEqual("goto 215 -60 1", self.k.befehle[-1])
+        self.weiter(pos=[213.0, -60.0, 1.0])
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_answer_counts_once(self):
+        self.k.spieler = {}
+        self.sagt("komm her")
+        self.weiter()
+        self.sagt("hallo")
+        self.sagt("200 -60 0")
+        self.assertNotIn("Mache ich", self.k.gesagt[-1][1])

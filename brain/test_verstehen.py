@@ -241,3 +241,24 @@ class Truhe(unittest.TestCase):
         for satz in ("hol mir 10 Holz aus der roten Kiste", "hol mir aus der Truhe", "hol mir 5 Quarks aus der Truhe"):
             with self.subTest(satz):
                 self.assertEqual("unklar", verstehe(satz, "Kai", KATALOG).art)
+
+
+class Warten(unittest.TestCase):
+    """B2: „warte hier“ ist ein Auftrag. Er bleibt an der Stelle, bis etwas anderes kommt. „warte“ allein ist Stopp."""
+
+    def test_wait_here(self):
+        for satz in ("warte hier", "Warte hier auf mich!", "bleib hier", "bleib da", "warte bitte hier", "warte auf mich"):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("auftrag", verstanden.art)
+                self.assertEqual([Etappe("warten")], verstanden.etappen)
+                self.assertTrue(verstanden.ersetzt)  # wer „warte hier“ sagt, meint jetzt
+
+    def test_coordinates_as_answer(self):
+        """Die Antwort auf „Wo bist du?“ wird mit der Lücke aus dem Gehirn zu einem ganzen Satz."""
+        verstanden = verstehe("geh zu 200 -60 0, dann komm her", "Kai", KATALOG)
+        self.assertEqual(["gehen", "kommen"], [etappe.art for etappe in verstanden.etappen])
+        self.assertEqual([200, -60, 0], verstanden.etappen[0].ziel)
+        for satz in ("200 -60 0", "200, -60, 0", "x 200 z 0"):
+            with self.subTest(satz):
+                self.assertEqual("unklar", verstehe(satz, "Kai", KATALOG).art)

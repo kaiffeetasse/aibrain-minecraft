@@ -5,4 +5,3 @@ Fertig oder aufgegeben: Zeile wieder löschen. Eine Zeile, die älter als 2 Tage
 
 | Nummer | Wer | Seit |
 |---|---|---|
-| B2 | Claude Code | 18.12.2026 |

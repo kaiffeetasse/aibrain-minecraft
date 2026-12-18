@@ -202,5 +202,17 @@
     "of": 1,
     "date": "2026-12-18",
     "note": "body, ChestsTest; brain/test_verstehen.py, test_arbeiter.py (Truhe)"
+  },
+  "B2.1": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: Kai geht weg, weggeschoben"
+  },
+  "B2.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: aus 200 Blöcken"
   }
 }
