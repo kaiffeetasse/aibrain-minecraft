@@ -6,7 +6,7 @@
 > late placement for water buckets, farmland tilling, common crops and common redstone/farm blocks.
 > `GET /plaene` catalogue endpoint and imported-house/farm lab fixtures are in place.
 > `B22.2` T2 green: imported two-storey house 200/200 and farm 34/34, 8 of 8 each (16 of 16).
-> Open: optional download-from-chat UI.
+> Curated Abfielder plans in `plans/`, `GET /api/plaene` and UI plan menu added; `B22.3` covers chat/preview/yes.
 
 > **For agentic workers:** Use `superpowers:subagent-driven-development` (recommended) or
 > `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

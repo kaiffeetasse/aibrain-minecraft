@@ -916,6 +916,17 @@ class PlanSuche(Fall):
         self.assertEqual(["bau was schönes", "bau was schönes mittelalterlich"], seen)
         self.assertIn("Found: Abfielder: Castle", self.k.gesagt[-1][1])
 
+    def test_curated_library_plan_is_chosen_without_network_or_model(self):
+        self.k.plaene = lambda: [{"name": "web_tiny_starter_home", "titel": "Tiny Starter Home (Abfielder)", "art": "house",
+                                  "tags": ["house", "small"], "breite": 13, "laenge": 12, "hoehe": 10}]
+        self.neu(planer=lambda *_: self.fail("planner must not run"), sucher=lambda *_: self.fail("network search must not run"))
+        self.sagt("build tiny starter home")
+        self.assertIn("Found: library: Tiny Starter Home (Abfielder)", self.k.gesagt[-1][1])
+        self.assertIn("Should I build it", self.k.gesagt[-1][1])
+        self.sagt("yes")
+        self.weiter()
+        self.assertEqual(["build web_tiny_starter_home 32 64 -4 spruce"], self.k.befehle)
+
     def test_stop_drops_running_search(self):
         import threading
         gate = threading.Event()

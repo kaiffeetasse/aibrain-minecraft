@@ -29,10 +29,16 @@ public final class Blueprint {
 
     private final String title;
     private final String[][][] cells; // [y][z][x], null heisst egal
+    private final JsonNode meta;
 
-    private Blueprint(String title, String[][][] cells) {
+    private Blueprint(String title, String[][][] cells, JsonNode meta) {
         this.title = title;
         this.cells = cells;
+        this.meta = meta;
+    }
+
+    private Blueprint(String title, String[][][] cells) {
+        this(title, cells, null);
     }
 
     /** Folder for plans downloaded by the brain (same user, same machine). */
@@ -78,7 +84,7 @@ public final class Blueprint {
                 }
             }
         }
-        return new Blueprint(json.path("title").asText(), cells);
+        return new Blueprint(json.path("title").asText(), cells, json.get("meta"));
     }
 
     /** Imported format: palette of block states and cells[y][z][x]: -1 = keep, -2 = air, >=0 palette. */
@@ -110,11 +116,15 @@ public final class Blueprint {
                 }
             }
         }
-        return new Blueprint(json.path("title").asText(), cells);
+        return new Blueprint(json.path("title").asText(), cells, json.get("meta"));
     }
 
     public String title() {
         return title;
+    }
+
+    public JsonNode meta() {
+        return meta;
     }
 
     public Blueprint withWood(String wood) {
@@ -141,7 +151,7 @@ public final class Blueprint {
             copy[y] = new String[cells[y].length][];
             for (int z = 0; z < cells[y].length; z++) copy[y][z] = cells[y][z].clone();
         }
-        return new Blueprint(title, copy);
+        return new Blueprint(title, copy, meta);
     }
 
     public int width() {
@@ -204,7 +214,9 @@ public final class Blueprint {
     /** Built-in plans, generated for_N houses and external plans from the shared folder. */
     public static List<Named> catalog() {
         Map<String, Blueprint> found = new LinkedHashMap<>();
-        for (String name : List.of("hut", "house")) addPlan(found, name);
+        for (String name : List.of("hut", "house", "web_tiny_starter_home", "web_medieval_house", "web_sugar_cane_farm")) {
+            addPlan(found, name);
+        }
         for (int people = 1; people <= Design.MOST; people++) addPlan(found, "for_" + people);
         Path folder = planFolder();
         if (Files.isDirectory(folder)) {

@@ -168,6 +168,17 @@ class Anfrage(BaseHTTPRequestHandler):
             self._bild(bild[1])
         elif self.path == "/":
             self._antwort(200, SEITE.read_bytes(), "text/html")
+        elif self.path == "/api/plaene" or self.path.startswith("/api/plaene?agent="):
+            if not self._verboten():
+                try:
+                    if self.server.leitung is not None:
+                        arbetter = self.server.leitung.aktiver()
+                    else:
+                        arbetter = self.server.arbeiter
+                    plaene = arbetter.bauplaene() if arbetter is not None and hasattr(arbetter, "bauplaene") else []
+                except Exception:
+                    plaene = []
+                self._antwort(200, {"plaene": plaene or []})
         elif self.path == "/api/agenten" or self.path.startswith("/api/stand?agent="):
             if self.server.leitung is None:
                 self._antwort(404, {"fehler": "Does not exist"})

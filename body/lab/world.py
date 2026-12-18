@@ -97,6 +97,10 @@ def stop(process: subprocess.Popen, seconds: float) -> None:
             os.killpg(process.pid, sign)
         except ProcessLookupError:
             return
+        except PermissionError:
+            if process.poll() is not None:
+                return
+            continue
         ende = time.monotonic() + seconds
         while time.monotonic() < ende:
             process.poll()  # den Anfuehrer abholen, sonst zaehlt er als Zombie mit

@@ -12,7 +12,7 @@ Contributing, also for AI agents: [CONTRIBUTING.md](CONTRIBUTING.md).
 ```
 Dragon Run      █████████░░░░░░░░░░░  46 %
 Vanilla total   ████░░░░░░░░░░░░░░░░  19 %
-Blockmate       █████░░░░░░░░░░░░░░░  27 %
+Blockmate       █████░░░░░░░░░░░░░░░  26 %
 Mods            later
 ```
 
@@ -22,7 +22,7 @@ Mods            later
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 9 of 79 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 8 of 33 | counts in every dragon run |
-| [Blockmate](docs/skilltree/blockmate.md) | 32 of 55 | 0 of 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 32 of 56 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
 
@@ -88,9 +88,10 @@ All of this also works without a model and therefore for free:
   downloads a matching `.litematic`/`.schem` into `~/.local/share/blockmate/plans`, validates it for 1.21.1 and
   then uses the same preview and "yes" flow. Ambiguous wishes get a chat follow-up. MineSchematic currently asks
   for a browser CAPTCHA before download, so Abfielder is tried next; direct `.litematic`/`.schem` URLs also work.
-  Simple farm plans with water, farmland, crops and common redstone blocks (wire, repeater, comparator, hopper,
-  piston, observer) are placed in late phases; unsupported blocks such as beds, signs, rails, levers or forbidden
-  blocks reject the plan with a reason
+  A few curated plans are built in (small house, medieval house, sugar cane farm) and can be picked from the
+  conversation's plan menu or ordered by name. Simple farm plans with water, farmland, crops and common redstone
+  blocks are placed in late phases; unsupported blocks such as beds, signs, rails, levers or forbidden blocks
+  reject the plan with a reason
 - **Chests:** "get me 3 iron from the chest" takes exactly that many from the chest next to you. If it is not its own,
   it asks first
 - **Food and combat:** before a new order it tops up its provisions (at least 8 in the overworld, 16 in the Nether,

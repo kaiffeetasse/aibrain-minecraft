@@ -39,6 +39,7 @@ UNBUILDABLE = {
     "kelp", "kelp_plant", "seagrass", "tall_seagrass", "tall_grass", "large_fern", "fern", "dead_bush",
     "redstone_torch", "redstone_wall_torch", "rail", "powered_rail", "detector_rail", "activator_rail",
     "lever", "tripwire", "sculk_sensor", "calibrated_sculk_sensor", "chiseled_bookshelf",
+    "iron_chain", "resin_clump", "resin_block", "resin_brick", "creaking_heart",
 }
 UNBUILDABLE_SUFFIXES = ("_wall_sign", "_wall_banner", "_wall_head", "_wall_hanging_sign", "_bed", "_banner",
                         "_hanging_sign", "_skull", "_head", "_wall_skull")

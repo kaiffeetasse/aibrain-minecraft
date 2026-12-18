@@ -29,6 +29,9 @@ class Arbeiter:
     def verlassen(self):
         self.verlassen_ += 1
 
+    def bauplaene(self):
+        return [{"name": "web_tiny_starter_home", "titel": "Tiny Starter Home", "breite": 13, "laenge": 12}]
+
 
 class Spiel:
     def __init__(self):
@@ -67,6 +70,12 @@ class Web(unittest.TestCase):
         except urllib.error.HTTPError as fehler:
             with fehler:
                 return fehler.code, fehler.read().decode()
+
+    def test_plaene_route_lists_saved_plans(self):
+        code, text = self.frage("/api/plaene")
+        self.assertEqual(200, code)
+        self.assertEqual({"plaene": [{"name": "web_tiny_starter_home", "titel": "Tiny Starter Home", "breite": 13, "laenge": 12}]},
+                         json.loads(text))
 
     def test_page_and_state(self):
         code, seite = self.frage("/")

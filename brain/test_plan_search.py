@@ -99,6 +99,23 @@ class Bewerten(unittest.TestCase):
         self.assertEqual("Welche Größe?", frage)
 
 
+class Lokal(unittest.TestCase):
+    PLAENE = [
+        {"name": "web_tiny_starter_home", "titel": "Tiny Starter Home (Abfielder)", "art": "house", "tags": ["house", "small", "tiny"]},
+        {"name": "web_sugarcane_farm", "titel": "Automatic Sugar Cane Farm (Abfielder)", "art": "farm",
+         "tags": ["farm", "sugar_cane", "automatic"]},
+    ]
+
+    def test_picks_unique_curated_plan(self):
+        self.assertEqual("web_tiny_starter_home", plan_search.lokale_wahl("bau tiny starter home", self.PLAENE)["name"])
+        self.assertEqual("web_sugarcane_farm", plan_search.lokale_wahl("build automatic sugar cane farm", self.PLAENE)["name"])
+
+    def test_no_match_or_tie_returns_none(self):
+        self.assertIsNone(plan_search.lokale_wahl("bau ein meer", self.PLAENE))
+        tie = self.PLAENE + [{"name": "web_other_house", "titel": "Tiny Starter Home", "art": "house", "tags": ["house", "small", "tiny"]}]
+        self.assertIsNone(plan_search.lokale_wahl("bau tiny starter home", tie))
+
+
 class Suche(unittest.TestCase):
     def test_skips_blocked_download_and_takes_next_candidate(self):
         first = cand("MineSchematic", "locked", title="Perfect House")

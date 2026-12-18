@@ -110,10 +110,14 @@ class BlueprintTest {
     }
 
     @Test
-    @DisplayName("Katalog kennt feste und erzeugte Plaene")
+    @DisplayName("Katalog kennt feste, erzeugte und kuratierte Web-Plaene mit Metadaten")
     void catalogHasBuiltins() {
         List<String> names = Blueprint.catalog().stream().map(Blueprint.Named::name).toList();
-        assertTrue(names.containsAll(List.of("hut", "house", "for_1", "for_2", "for_6")));
+        assertTrue(names.containsAll(List.of("hut", "house", "for_1", "for_2", "for_6",
+                "web_tiny_starter_home", "web_medieval_house", "web_sugar_cane_farm")));
+        Blueprint web = Blueprint.load("web_tiny_starter_home");
+        assertTrue(web.meta().path("curated").asBoolean());
+        assertEquals("house", web.meta().path("kind").asText());
     }
 
     @Test

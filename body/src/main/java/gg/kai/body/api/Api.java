@@ -172,6 +172,16 @@ public final class Api {
             entry.put("hoehe", plan.height());
             entry.put("laenge", plan.length());
             entry.put("material", plan.materials());
+            JsonNode meta = plan.meta();
+            if (meta != null && meta.isObject()) {
+                if (meta.hasNonNull("kind")) entry.put("art", meta.get("kind").asText());
+                if (meta.has("tags")) {
+                    List<String> tags = new ArrayList<>();
+                    if (meta.get("tags").isArray()) meta.get("tags").forEach(tag -> tags.add(tag.asText()));
+                    entry.put("tags", tags);
+                }
+                if (meta.hasNonNull("source_url")) entry.put("quelle", meta.get("source_url").asText());
+            }
             list.add(entry);
         }
         Map<String, Object> body = new LinkedHashMap<>();

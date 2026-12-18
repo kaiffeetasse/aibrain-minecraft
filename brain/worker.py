@@ -22,7 +22,7 @@ from telemetry import Spuren
 import todos as todo_labels
 from tools import Werkzeuge
 from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
-from plan_search import ist_bauwunsch
+from plan_search import ist_bauwunsch, lokale_wahl
 
 RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu starten
 STILL = 180            # Sekunden ohne Bewegung und ohne neues Inventar. Ein Ofen braucht 10 je Barren
@@ -231,6 +231,9 @@ class Arbeiter:
             self._vorschlagen(text, verstanden, von, weg)
         elif verstanden.art == "truhe":
             self._truhe(text, verstanden, von, weg)
+        elif ist_bauwunsch(text) and (lokal := self._lokaler_bauplan(text)):
+            self._vorschlagen(text, Verstanden("bauen", was=lokal["name"]), von, weg,
+                              hinweis=f"library: {lokal.get('titel', lokal['name'])}")
         elif self.sucher and ist_bauwunsch(text):
             self._suche_bauplan(text, von, weg)
         elif len(text) > 3 and not text.isdigit() and self.plans is not None and (
@@ -512,6 +515,16 @@ class Arbeiter:
     def _vorbereiten(self, etappen: list[Etappe]) -> list[Etappe]:
         """B4: grosse Mengen in Touren, und wo Holz geschlagen wird, danach nachpflanzen."""
         return nachpflanzen(aufteilen(etappen, freie_plaetze((self.zustand or {}).get("inventar") or {})))
+
+    def bauplaene(self) -> list[dict]:
+        """Curated and imported plans from the body; empty if the body is old or gone."""
+        try:
+            return self.koerper.plaene()
+        except (KoerperWeg, Abgelehnt, AttributeError, TypeError, ValueError, KeyError):
+            return []
+
+    def _lokaler_bauplan(self, text: str) -> dict | None:
+        return lokale_wahl(text, self.bauplaene())
 
     def _suche_bauplan(self, text: str, von: str, weg: str) -> None:
         if not self.sucher:

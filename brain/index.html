@@ -260,6 +260,7 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
     <div class="mitte" id="r-eingabe">
       <form id="eingabe"><input id="satz" maxlength="300" autocomplete="off" aria-label="Order" placeholder="get me 64 wood">
         <button class="haupt"><svg class="ic" aria-hidden="true"><use href="#i-senden"/></svg>Send</button></form>
+      <select id="planwahl" aria-label="Saved plan" hidden></select>
       <p id="satzfehler" class="grund klein" role="alert" hidden></p>
     </div>
     <div class="platte" id="r-gedaechtnis" hidden><div class="mitte">
@@ -587,6 +588,23 @@ function zeigeGespraech() {
     ? "Tell it what to do, for example \"get me 64 wood\" or \"come here\"." : null)]));
   if (unten) platte.scrollTop = platte.scrollHeight;
 }
+let plaene = [];
+async function ladePlaene() {
+  if (!gewaehlt) return;
+  try { const antwort = await ruf(`/api/plaene?agent=${encodeURIComponent(gewaehlt)}`); plaene = antwort.plaene || []; }
+  catch { plaene = []; }
+  const wahl = $("planwahl"), vorher = wahl.value;
+  wahl.replaceChildren(el("option", "", "Choose a library plan…"),
+    ...plaene.map(p => { const o = el("option", "", `${p.titel} · ${p.breite}×${p.laenge}`); o.value = p.name; return o; }));
+  if ([...wahl.options].some(o => o.value === vorher)) wahl.value = vorher;
+  wahl.hidden = !plaene.length;
+}
+$("planwahl").onchange = async () => {
+  const name = $("planwahl").value; $("planwahl").value = "";
+  const p = plaene.find(x => x.name === name); if (!p) return;
+  try { await tun("auftrag", {text: `build ${p.titel}`}); $("satz").value = ""; melde("satzfehler"); holeStand(); }
+  catch (f) { melde("satzfehler", f.message); }
+};
 $("eingabe").onsubmit = async e => {
   e.preventDefault();
   const satz = $("satz").value.trim();
@@ -915,7 +933,7 @@ async function holeListe() {
 async function holeStand() {
   if (!gewaehlt || formOffen) return;
   const fuer = gewaehlt;
-  try { const s = await ruf(`/api/stand?agent=${encodeURIComponent(fuer)}`); if (fuer === gewaehlt) { stand = s; zeigeDetail(); } }
+  try { const s = await ruf(`/api/stand?agent=${encodeURIComponent(fuer)}`); if (fuer === gewaehlt) { stand = s; zeigeDetail(); ladePlaene(); } }
   catch (f) { if (f.code === 409) { gewaehlt = null; seite(); } }
 }
 let runde = 0;

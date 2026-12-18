@@ -306,6 +306,34 @@ def bewerte(candidates: list[dict], criteria: dict, llm=None) -> tuple[list[dict
     return rated, frage
 
 
+def lokale_wahl(text: str, plaene: list[dict]) -> dict | None:
+    """Pick a curated plan from the body catalogue by unique title/name/tags match. None -> search the web."""
+    if not plaene:
+        return None
+    criteria = _base_request(text)
+    want = " ".join([*(criteria.get("queries") or []), str(criteria.get("wish") or "")])
+    tokens = _tokens(want)
+    if not tokens:
+        return None
+    lowered = text.lower()
+    scored = []
+    for plan in plaene:
+        tags = plan.get("tags") or []
+        haystack = " ".join([str(plan.get("titel") or ""), str(plan.get("name") or "").replace("_", " "),
+                             str(plan.get("art") or ""), *[str(tag).replace("_", " ") for tag in tags]]).lower()
+        hits = sum(1 for token in tokens if token in haystack)
+        if hits == len(tokens):
+            name_words = str(plan.get("name") or "").replace("_", " ").lower()
+            score = hits * 10 + (6 if name_words and name_words in lowered else 0) + (3 if plan.get("art") in tokens else 0)
+            scored.append((score, plan))
+    if not scored:
+        return None
+    scored.sort(key=lambda entry: entry[0], reverse=True)
+    if len(scored) > 1 and scored[0][0] == scored[1][0]:
+        return None
+    return scored[0][1]
+
+
 def suche_und_waehle(text: str, *, llm=None, search=None, importer=None, progress=None) -> tuple[str, str, bool]:
     """(plan_name, source-or-question, ask_followup). Saves a ready internal plan in BLOCKMATE_PLANS."""
     criteria = analysiere(text, llm)
