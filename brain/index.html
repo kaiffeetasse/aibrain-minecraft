@@ -67,6 +67,7 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .blase small { display: block; font-size: 11px; color: var(--leise); }
 .plan { align-self: flex-start; width: min(85%, 560px); border: 1px solid var(--linie); background: var(--karte);
   border-radius: 14px; padding: 10px 14px; }
+.plan .titel { display: block; font-weight: 600; margin-bottom: 6px; }
 .plan ol { list-style: none; margin: 4px 0 0; padding: 0; }
 .plan li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; padding: 3px 0; }
 .plan li .zeichen { text-align: center; }
@@ -85,6 +86,8 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 #karte svg { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--flaeche); }
 #karte .knoepfe { display: flex; gap: 4px; justify-content: flex-end; margin-top: 6px; }
 #karte .knoepfe button { padding: 2px 10px; }
+#karte.voll { position: fixed; inset: 0; z-index: 20; border-radius: 0; padding: 16px; display: flex; flex-direction: column; }
+#karte.voll #kartebild { flex: 1; } #karte.voll svg { height: 100%; }
 #inventar { display: grid; grid-template-columns: repeat(auto-fill, 42px); gap: 4px; }
 #inventar li { width: 42px; height: 42px; border-radius: 6px; background: var(--flaeche); border: 1px solid var(--linie);
   position: relative; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--leise);
@@ -94,6 +97,13 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   text-shadow: 0 0 2px var(--karte); }
 .zeile { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
 .zeile:last-child { border-bottom: 0; } .zeile span { flex: 1; overflow-wrap: anywhere; }
+form.inline { padding: 10px 0; border-bottom: 1px solid var(--linie); }
+form.inline label { display: block; font-size: 13px; color: var(--leise); margin: 6px 0 4px; }
+form.inline .tasten { display: flex; gap: 8px; margin-top: 10px; }
+.reihe { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.reihe label { margin: 0; }
+form.reihe input { flex: 1; min-width: 160px; width: auto; }
+input.zahl { width: 90px; margin-right: 6px; }
 form.felder label { display: block; font-size: 13px; color: var(--leise); margin: 12px 0 4px; }
 form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 #formular { max-width: 460px; }
@@ -185,7 +195,8 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
     <div class="platte" id="r-uebersicht" hidden><div class="mitte" id="u-leer"></div><div class="mitte zwei" id="u-inhalt">
       <div class="kasten" id="karte"><h2>Karte</h2><div id="kartebild"></div>
         <div class="knoepfe"><button type="button" id="naeher" aria-label="Näher heran">+</button>
-          <button type="button" id="weiter" aria-label="Weiter weg">−</button></div></div>
+          <button type="button" id="weiter" aria-label="Weiter weg">−</button>
+          <button type="button" id="vollbild" aria-label="Karte groß" title="Karte groß (Esc schließt)">⛶</button></div></div>
       <div>
         <div class="kasten"><h2>Gerade</h2><p id="gerade" style="margin:0"></p>
           <h2>Spieler in der Nähe</h2><p id="spieler" style="margin:0"></p></div>
@@ -203,7 +214,7 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
       <form id="einstellung" class="felder" novalidate style="max-width:460px">
         <label for="e-name">Name im Spiel</label><input id="e-name" maxlength="16" autocomplete="off" spellcheck="false">
         <label for="e-server">Server-Adresse</label><input id="e-server" maxlength="260" autocomplete="off" spellcheck="false">
-        <p class="leise klein">Name und Server lassen sich ändern, wenn er nicht auf dem Server ist.</p>
+        <p class="leise klein">Spielt er gerade, verlässt er den Server und kommt mit dem neuen Namen wieder. Bei einem anderen Server bricht er die offenen Aufträge ab, die galten nur dort.</p>
         <label for="e-rolle">Spezialisierung</label><select id="e-rolle"></select>
         <label for="e-chefs">Wer darf ihm Aufträge geben</label><input id="e-chefs" maxlength="200" autocomplete="off" spellcheck="false">
         <p id="e-fehler" class="grund klein" role="alert" hidden></p>
@@ -226,6 +237,7 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
 "use strict";
 const $ = id => document.getElementById(id);
 const WELT = {overworld: "Oberwelt", the_nether: "Nether", the_end: "Ende"};
+const ORTWELT = {OVERWORLD: "overworld", NETHER: "the_nether", END: "the_end"};  // so speichert das Gehirn Orte
 const STAND = {drin: "spielt", startet: "verbindet", wartet: "wartet", fehler: "Fehler", aus: "aus"};
 const STATUS = {plant: "überlegt …", wartet: "wartet", laeuft: "läuft", fertig: "fertig", gescheitert: "nicht geschafft",
   abgebrochen: "gestoppt"};
@@ -384,7 +396,7 @@ function zeigeDetail() {
   const auftrag = s.auftraege.filter(x => ["laeuft", "wartet", "plant"].includes(x.status)).at(-1);
   const werte = da ? [["herz", "Leben", `${Math.round(z.leben)}/20`], ["hunger", "Hunger", `${z.hunger}/20`],
     [BODEN[z.dimension] || "compass_00", WELT[z.dimension] || z.dimension, ort(z.pos)],
-    ["writable_book", "Auftrag", auftrag ? auftrag.text : "keiner"]] : [];
+    ["writable_book", "Auftrag", auftrag ? auftrag.titel || auftrag.text : "keiner"]] : [];
   const schluessel = JSON.stringify(werte);
   if (schluessel !== letzteWerte) $("werte").replaceChildren(...werte.map(([bild, was, wert]) => {
     const img = symbol(bild, was), span = el("span", "", img, el("span", "lang", wert));
@@ -428,7 +440,7 @@ function plan(a, z) {
   const fertig = a.etappen.filter(e => e.status === "fertig").length;
   const fuss = el("div", "fuss", el("span", "", a.grund && a.status !== "fertig" ? a.grund : STATUS[a.status] || a.status),
     a.etappen.length ? el("span", "", `${fertig} von ${a.etappen.length}`) : null);
-  return el("div", "plan " + a.status, a.status === "plant" ? el("span", "leise", "Ich überlege, wie ich das mache …") : null,
+  return el("div", "plan " + a.status, el("b", "titel", a.titel || a.text), a.status === "plant" ? el("span", "leise", "Ich überlege, wie ich das mache …") : null,
     a.etappen.length ? ol : null, fuss);
 }
 // Ruht der Agent, gibt es nichts zu zeigen ausser dem Weg zurueck ins Spiel.
@@ -481,21 +493,23 @@ function svg(art, attr, text) {
   return e;
 }
 function zeigeKarte() {
-  const s = stand, z = s.zustand, B = 320, H = 220;
+  const s = stand, z = s.zustand, voll = $("karte").classList.contains("voll");
+  const B = voll ? Math.max(320, innerWidth - 32) : 320, H = voll ? Math.max(220, innerHeight - 110) : 220;
   if (!z || !z.imSpiel) { $("kartebild").replaceChildren(el("p", "leise klein", "Er ist nicht im Spiel.")); return; }
-  const dim = z.dimension, mx = z.pos[0], mz = z.pos[2], spanne = SPANNEN[zoom], f = B / spanne;
+  const dim = z.dimension, mx = z.pos[0], mz = z.pos[2], f = 320 / SPANNEN[zoom], spanne = Math.round(B / f);  // groß: mehr Gegend, nicht größere Blöcke
   const x = wx => B / 2 + (wx - mx) * f, y = wz => H / 2 + (wz - mz) * f;
   const bild = svg("svg", {viewBox: `0 0 ${B} ${H}`, role: "img", "aria-label": `Karte, ${spanne} Blöcke breit, Norden oben`});
   const raster = spanne <= 128 ? 16 : spanne <= 512 ? 64 : 256;
   for (let g = Math.ceil((mx - spanne / 2) / raster) * raster; g < mx + spanne / 2; g += raster)
     bild.append(svg("line", {x1: x(g), y1: 0, x2: x(g), y2: H, stroke: "var(--linie)", "stroke-width": 1}));
-  for (let g = Math.ceil((mz - spanne) / raster) * raster; g < mz + spanne; g += raster)
+  const tief = H / 2 / f;
+  for (let g = Math.ceil((mz - tief) / raster) * raster; g < mz + tief; g += raster)
     bild.append(svg("line", {x1: 0, y1: y(g), x2: B, y2: y(g), stroke: "var(--linie)", "stroke-width": 1}));
   const spur = s.spur.filter(p => p[2] === dim).map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`);
   spur.push(`${x(mx)},${y(mz)}`);
   if (spur.length > 1) bild.append(svg("polyline", {points: spur.join(" "), fill: "none", stroke: "var(--blau)",
     "stroke-width": 2, "stroke-dasharray": "4 3", "stroke-linejoin": "round"}));
-  for (const o of s.gedaechtnis.orte.filter(o => o.dim === dim)) {
+  for (const o of s.gedaechtnis.orte.filter(o => (ORTWELT[o.dim] || o.dim) === dim)) {
     bild.append(svg("rect", {x: x(o.pos[0]) - 4, y: y(o.pos[2]) - 4, width: 8, height: 8, fill: "var(--leise)"}));
     bild.append(svg("text", {x: x(o.pos[0]) + 7, y: y(o.pos[2]) + 4, "font-size": 11, fill: "var(--leise)"}, o.name));
   }
@@ -509,6 +523,20 @@ function zeigeKarte() {
   bild.append(svg("text", {x: 6, y: H - 6, "font-size": 10, fill: "var(--leise)"}, `${spanne} Blöcke`));
   $("kartebild").replaceChildren(bild);
 }
+function vollbild(an) {
+  $("karte").classList.toggle("voll", an);
+  $("vollbild").textContent = an ? "✕" : "⛶";
+  $("vollbild").setAttribute("aria-label", an ? "Karte schließen" : "Karte groß");
+  document.body.style.overflow = an ? "hidden" : "";
+  zeigeKarte();
+}
+$("vollbild").onclick = () => vollbild(!$("karte").classList.contains("voll"));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("karte").classList.contains("voll")) vollbild(false); });
+addEventListener("resize", () => { if ($("karte").classList.contains("voll")) zeigeKarte(); });
+$("kartebild").addEventListener("wheel", e => {
+  if (!$("karte").classList.contains("voll")) return;  // klein soll die Seite scrollen
+  e.preventDefault(); zoom = Math.max(0, Math.min(SPANNEN.length - 1, zoom + (e.deltaY > 0 ? 1 : -1))); zeigeKarte();
+}, {passive: false});
 $("naeher").onclick = () => { zoom = Math.max(0, zoom - 1); zeigeKarte(); };
 $("weiter").onclick = () => { zoom = Math.min(SPANNEN.length - 1, zoom + 1); zeigeKarte(); };
 
@@ -539,20 +567,91 @@ function zeigeUebersicht() {
 }
 
 // ------------------------------------------------------------------ Gedächtnis
+let offen = null, letztesGedaechtnis = "";  // das Formular, das gerade offen ist: solange wird nichts neu gezeichnet
 function zeigeGedaechtnis() {
+  if (offen && offen.agent === stand.agent.id) return;
+  offen = null;
   const g = stand.gedaechtnis, spielt = stand.stand === "drin";
-  $("orte").replaceChildren(...(g.orte.length ? g.orte.map(o => el("div", "zeile",
-    el("span", "", o.name, el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[o.dim] || o.dim} · von ${o.von}`)),
-    knopf("Vergessen", "leise", () => tun("vergessen", {name: o.name, von: o.von}).then(holeStand)
-      .catch(f => melde("gfehler", f.message)))))
-    : [el("p", "leise klein", "Noch keine. Im Spiel: „merk dir das hier als Zuhause“.")]));
-  $("truhen").replaceChildren(...(g.truhen.length ? g.truhen.map(t => el("div", "zeile",
+  const schluessel = JSON.stringify([stand.agent.id, g, spielt]);
+  if (schluessel === letztesGedaechtnis) return;  // sonst verschwinden Knoepfe unter der Maus
+  letztesGedaechtnis = schluessel;
+  $("orte").replaceChildren(...g.orte.map(o => {
+    const zeile = el("div", "zeile",
+      el("span", "", o.name, el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[ORTWELT[o.dim]] || o.dim} · von ${o.von}`)));
+    zeile.append(knopf("Ändern", "leise", () => ortFormular(o, zeile)),
+      knopf("Vergessen", "leise", () => tun("vergessen", {name: o.name, von: o.von}).then(holeStand)
+        .catch(f => melde("gfehler", f.message))));
+    return zeile;
+  }),
+    ...(g.orte.length ? [] : [el("p", "leise klein", "Noch keine. Im Spiel: „merk dir das hier als Zuhause“, oder hier anlegen.")]),
+    knopf("+ Ort", "", () => ortFormular(null, $("orte").lastChild)));
+  $("truhen").replaceChildren(...g.truhen.map(t => el("div", "zeile",
     el("span", "", `Truhe bei ${ort(t.pos)}`, el("span", "leise klein", `  freigegeben von ${t.von}`)),
     Object.assign(knopf("Zurücknehmen", "leise", () => tun("truhe", {pos: t.pos}).then(holeStand)
-      .catch(f => melde("gfehler", f.message))), {disabled: !spielt, title: spielt ? "" : "Geht nur, während er spielt"})))
-    : [el("p", "leise klein", "Keine. Fremde Truhen öffnet er nur nach einem „ja“.")]));
-  $("chefs").replaceChildren(...g.chefs.map(c => el("div", "zeile", el("span", "", c))),
-    el("p", "leise klein", "Ändern unter Einstellungen."));
+      .catch(f => melde("gfehler", f.message))), {disabled: !spielt, title: spielt ? "" : "Geht nur, während er spielt"}))),
+    ...(g.truhen.length ? [] : [el("p", "leise klein", "Keine. Fremde Truhen öffnet er nur nach einem „ja“.")]),
+    Object.assign(knopf("+ Truhe freigeben", "", truhenFormular),
+      {disabled: !spielt, title: spielt ? "" : "Geht nur, während er spielt: die Freigabe merkt sich sein Körper"}));
+  $("chefs").replaceChildren(...g.chefs.map(c => el("div", "zeile", el("span", "", c),
+    Object.assign(knopf("Entfernen", "leise", () => chefs(g.chefs.filter(x => x !== c))), {disabled: g.chefs.length < 2,
+      title: g.chefs.length < 2 ? "Einer muss bleiben" : ""}))),
+    chefFeld(g.chefs));
+}
+function zahlen(werte) {
+  return ["x", "y", "z"].map((k, i) => {
+    const f = el("input", "zahl"); f.type = "number"; f.step = 1; f.required = true; f.setAttribute("aria-label", k);
+    f.placeholder = k; f.value = werte ? werte[i] : ""; return f;
+  });
+}
+function hierPos() {
+  const z = stand.zustand;
+  return z && z.imSpiel ? z.pos.map(Math.floor) : null;
+}
+function formular(ziel, felder, speichern) {
+  offen = {agent: stand.agent.id};
+  const fehler = el("p", "grund klein"); fehler.hidden = true;
+  const form = el("form", "inline", ...felder,
+    el("div", "tasten", Object.assign(el("button", "haupt", "Speichern"), {type: "submit"}),
+      knopf("Abbrechen", "leise", () => { offen = null; letztesGedaechtnis = ""; zeigeGedaechtnis(); })), fehler);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    try { await speichern(); offen = null; letztesGedaechtnis = ""; await holeStand(); }
+    catch (f) { fehler.textContent = f.message; fehler.hidden = false; }
+  };
+  ziel.replaceWith(form);
+  form.querySelector("input, select").focus();
+}
+function ortFormular(o, ziel) {
+  const name = Object.assign(el("input", ""), {value: o ? o.name : "", maxLength: 32, required: true, placeholder: "Name, etwa zuhause"});
+  const z = stand.zustand, jetzt = Object.keys(ORTWELT).find(k => z && ORTWELT[k] === z.dimension) || "OVERWORLD";
+  const xyz = zahlen(o ? o.pos : hierPos());
+  const welt = el("select", "", ...Object.keys(ORTWELT).map(k => Object.assign(el("option", "", WELT[ORTWELT[k]]), {value: k})));
+  welt.value = o ? o.dim : jetzt;
+  const von = el("select", "", ...stand.gedaechtnis.chefs.map(c => Object.assign(el("option", "", c), {value: c})));
+  von.value = o ? o.von : stand.gedaechtnis.chefs[0];
+  formular(ziel, [el("label", "", "Name", name), el("div", "reihe", el("label", "", "Ort", ...xyz), el("label", "", "Welt", welt),
+    el("label", "", "Gehört", von))], () => tun("ort", {name: name.value, von: von.value, dim: welt.value,
+      pos: xyz.map(f => Number(f.value)), ...(o ? {alt: {name: o.name, von: o.von}} : {})}));
+}
+function truhenFormular() {
+  const xyz = zahlen(hierPos());
+  formular($("truhen").lastChild, [el("p", "leise klein", "Wo steht die Truhe? Vorausgefüllt: wo er gerade steht."),
+    el("div", "reihe", el("label", "", "Ort", ...xyz))], () => tun("freigeben", {pos: xyz.map(f => Number(f.value))}));
+}
+function chefFeld(liste) {
+  const f = Object.assign(el("input", ""), {placeholder: "Spielername", maxLength: 16});
+  const form = el("form", "inline reihe", f, Object.assign(el("button", "", "+ Chef"), {type: "submit"}));
+  f.onfocus = () => { offen = {agent: stand.agent.id}; };
+  f.onblur = () => { if (!f.value) offen = null; };
+  form.onsubmit = e => { e.preventDefault(); offen = null; if (f.value.trim()) chefs([...liste, f.value.trim()]); };
+  return form;
+}
+async function chefs(liste) {
+  const a = stand.agent;
+  try {
+    await tun("aendern", {name: a.name, server: a.server, rolle: a.rolle, chefs: liste});
+    melde("gfehler"); einstellungenGeladen = null; await holeStand();
+  } catch (f) { melde("gfehler", f.message); }
 }
 
 // ------------------------------------------------------------------ Einstellungen

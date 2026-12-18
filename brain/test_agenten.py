@@ -150,16 +150,27 @@ class Betrieb(unittest.TestCase):
         self.leitung.beitreten(agent["id"])
         self.assertEqual(["Holzfaeller bei mc.example", "weg", "Holzfaeller bei mc.example"], self.spiel.ist)
 
-    def test_change_only_while_resting(self):
+    def test_change_while_playing_rejoins(self):
+        """Name oder Server im laufenden Spiel aendern: er geht raus und kommt so wieder."""
         agent = self.leitung.anlegen(HOLZ)
-        self.leitung.aendern(agent["id"], {**HOLZ, "chefs": "Kai, Mia"})  # Chefs gehen auch im Spiel
+        self.leitung.aendern(agent["id"], {**HOLZ, "chefs": "Kai, Mia"})  # Chefs: ohne neu beizutreten
         self.assertEqual(["Kai", "Mia"], self.leitung.arbeiter(agent["id"]).chefs)
-        with self.assertRaises(Geht_nicht):
-            self.leitung.aendern(agent["id"], {**HOLZ, "server": "anders.example"})
+        self.assertEqual(["Holzfaeller bei mc.example"], self.spiel.ist)
+        self.takte()
+        self.leitung.auftrag(agent["id"], "hol 5 Holz")
+        self.leitung.aendern(agent["id"], {**HOLZ, "name": "Holzi", "chefs": "Kai, Mia"})
+        self.assertEqual(["Holzfaeller bei mc.example", "weg", "Holzi bei mc.example"], self.spiel.ist)
+        self.assertNotEqual("abgebrochen", self.leitung.stand(agent["id"])["auftraege"][-1]["status"])  # gleicher Server
+        self.leitung.aendern(agent["id"], {**HOLZ, "name": "Holzi", "server": "anders.example"})
+        self.assertEqual(["weg", "Holzi bei anders.example"], self.spiel.ist[-2:])
+        self.assertEqual("abgebrochen", self.leitung.stand(agent["id"])["auftraege"][-1]["status"])  # galt dort
+        self.assertEqual("anders.example", self.leitung.arbeiter(agent["id"]).buch.server)
+
+    def test_delete_only_while_resting(self):
+        agent = self.leitung.anlegen(HOLZ)
         with self.assertRaises(Geht_nicht):
             self.leitung.loeschen(agent["id"])
         self.leitung.verlassen(agent["id"])
-        self.leitung.aendern(agent["id"], {**HOLZ, "server": "anders.example"})
         self.leitung.loeschen(agent["id"])
         self.assertEqual([], self.leitung.uebersicht()["agenten"])
 
@@ -178,6 +189,33 @@ class Betrieb(unittest.TestCase):
         self.assertEqual([([31, 64, 1], False)], self.koerper.freigaben[-1:])
         gedaechtnis = self.leitung.stand(agent["id"])["gedaechtnis"]
         self.assertEqual(([], []), (gedaechtnis["orte"], gedaechtnis["truhen"]))
+
+    def test_places_can_be_added_renamed_and_moved(self):
+        agent = self.leitung.anlegen(HOLZ)
+        nr = agent["id"]
+        self.leitung.ort(nr, {"name": "Lager", "von": "Kai", "pos": [5, 70, -3], "dim": "OVERWORLD"})
+        self.leitung.ort(nr, {"alt": {"name": "lager", "von": "Kai"}, "name": "Kiste", "von": "Kai",
+                              "pos": [6, 70, -3], "dim": "NETHER"})
+        self.assertEqual([{"name": "kiste", "von": "Kai", "pos": [6, 70, -3], "dim": "NETHER"}],
+                         self.leitung.stand(nr)["gedaechtnis"]["orte"])
+        self.assertEqual({"kiste": [6, 70, -3, "NETHER"]}, self.leitung.arbeiter(nr).buch.orte_fuer("Kai"))
+        for falsch in ({"name": "", "von": "Kai", "pos": [1, 2, 3], "dim": "OVERWORLD"},
+                       {"name": "x", "von": "Kai", "pos": [1, 2], "dim": "OVERWORLD"},
+                       {"name": "x", "von": "Kai", "pos": [1, 2, 3], "dim": "Mond"},
+                       {"name": "x", "von": "Fremder", "pos": [1, 2, 3], "dim": "OVERWORLD"},
+                       {"alt": {"name": "gibtsnicht", "von": "Kai"}, "name": "x", "von": "Kai", "pos": [1, 2, 3], "dim": "OVERWORLD"}):
+            with self.assertRaises(Geht_nicht, msg=falsch):
+                self.leitung.ort(nr, falsch)
+
+    def test_a_chest_can_be_released_from_the_page(self):
+        agent = self.leitung.anlegen(HOLZ)
+        self.takte()
+        self.leitung.freigeben(agent["id"], [7, 64, 7])
+        self.assertEqual([([7, 64, 7], True)], self.koerper.freigaben[-1:])
+        self.assertEqual([[7, 64, 7]], [t["pos"] for t in self.leitung.stand(agent["id"])["gedaechtnis"]["truhen"]])
+        self.leitung.verlassen(agent["id"])
+        with self.assertRaises(Geht_nicht):
+            self.leitung.freigeben(agent["id"], [8, 64, 8])
 
     def test_a_chest_can_only_be_closed_while_playing(self):
         agent = self.leitung.anlegen(HOLZ)

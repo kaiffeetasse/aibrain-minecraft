@@ -287,6 +287,10 @@ class Reden(Fall):
         self.sagt("12")
         self.assertEqual([], self.buch.liste())
 
+    def test_the_order_gets_a_short_title(self):
+        self.sagt("hol mir bitte 64 Holz")
+        self.assertEqual("64 Holz holen", self.buch.liste()[-1]["titel"])
+
     def test_status_names_the_order(self):
         self.sagt("hol 5 Holz")
         self.weiter()

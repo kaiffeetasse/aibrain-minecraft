@@ -9,7 +9,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from verstehen import Etappe
+from verstehen import Etappe, titel
 
 OFFEN = ("plant", "wartet", "laeuft")
 BEHALTEN = 50
@@ -55,6 +55,7 @@ class Auftragsbuch:
             return auftrag
 
     def planen(self, auftrag: dict, etappen: list[Etappe]) -> None:
+        auftrag["titel"] = titel(etappen) or auftrag["text"]
         auftrag["etappen"] = [{**asdict(e), "text": e.text(), "status": "offen", "ist": None, "basis": None,
                                "befehl": None, "runden": 0} for e in etappen]
         auftrag["status"] = "wartet"
@@ -105,6 +106,17 @@ class Auftragsbuch:
             self.orte = [o for o in self.orte if (o["name"], o["von"]) != (name, von) or not self._hier(o)]
             self.sichern()
             return len(self.orte) < vorher
+
+    def ort_aendern(self, alt: tuple[str, str] | None, name: str, von: str, pos: list[int], dim: str) -> bool:
+        """Aus der Oberflaeche: alt=None legt an, sonst wird dieser Ort ersetzt. False, wenn es alt nicht gibt."""
+        with self.lock:
+            if alt is not None:
+                vorher = len(self.orte)
+                self.orte = [o for o in self.orte if (o["name"], o["von"]) != alt or not self._hier(o)]
+                if len(self.orte) == vorher:
+                    return False
+            self.merken(name, von, pos, dim)
+            return True
 
     def freigegeben(self, pos: list[int], von: str) -> None:
         with self.lock:

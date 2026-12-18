@@ -2,7 +2,7 @@
 import unittest
 from pathlib import Path
 
-from verstehen import Etappe, verstehe
+from verstehen import Etappe, titel, verstehe
 
 KATALOG = {name: [name] for name in (
     "cobblestone", "dirt", "diamond", "iron_ingot", "torch", "diamond_pickaxe", "stone_pickaxe", "coal", "bread",
@@ -283,3 +283,29 @@ class Beschuetzen(unittest.TestCase):
         self.assertEqual("unklar", verstehe("beschütz mich und hol 5 holz", "Kai", KATALOG).art)
         self.assertEqual(["holen", "schuetzen"],
                          [e.art for e in verstehe("hol 5 holz, dann beschütz mich", "Kai", KATALOG).etappen])
+
+
+class Titel(unittest.TestCase):
+    """Der Auftrag heisst, wie man ihn in eine Liste schreiben wuerde, nicht wie er gesagt wurde."""
+
+    def t(self, satz):
+        return titel(verstehe(satz, "Kai", KATALOG).etappen)
+
+    def test_short_title_from_the_stages(self):
+        self.assertEqual("64 Holz holen", self.t("hol mir 64 Holz"))
+        self.assertEqual("64 Holz holen", self.t("bring mir 64 Holz"))
+        self.assertEqual("Kai folgen", self.t("folge mir"))
+
+    def test_tours_and_replanting_do_not_count(self):
+        touren = [Etappe("holen", "log", 300), Etappe("bringen", "log", 300, "Kai"),
+                  Etappe("holen", "log", 200), Etappe("bringen", "log", 200, "Kai"), Etappe("pflanzen")]
+        self.assertEqual("500 Holz holen", titel(touren))
+
+    def test_two_things_are_joined(self):
+        self.assertEqual("10 Eisen holen und zu Kai kommen",
+                         titel([Etappe("holen", "iron_ingot", 10), Etappe("kommen", ziel="Kai")]))
+        self.assertEqual("10 Eisen holen und 2 weitere",
+                         titel([Etappe("holen", "iron_ingot", 10), Etappe("kommen", ziel="Kai"), Etappe("warten")]))
+
+    def test_nothing_planned_yet(self):
+        self.assertEqual("", titel([]))

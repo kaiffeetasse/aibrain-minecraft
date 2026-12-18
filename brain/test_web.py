@@ -239,6 +239,13 @@ class Agentenseite(unittest.TestCase):
         self.assertEqual(400, self.json("/api/agent", {"agent": nummer, "tun": "truhe", "pos": "31"})[0])
         gedaechtnis = self.json(f"/api/stand?agent={nummer}")[1]["gedaechtnis"]
         self.assertEqual(([], []), (gedaechtnis["orte"], gedaechtnis["truhen"]))
+        ort = {"agent": nummer, "tun": "ort", "name": "Lager", "von": "Kai", "pos": [5, 70, -3], "dim": "OVERWORLD"}
+        self.assertEqual(200, self.json("/api/agent", ort)[0])
+        self.assertEqual(409, self.json("/api/agent", {**ort, "dim": "Mond"})[0])
+        self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "freigeben", "pos": [7, 64, 7]})[0])
+        self.assertEqual(400, self.json("/api/agent", {"agent": nummer, "tun": "freigeben", "pos": [7, 64]})[0])
+        gedaechtnis = self.json(f"/api/stand?agent={nummer}")[1]["gedaechtnis"]
+        self.assertEqual((["lager"], [[7, 64, 7]]), ([o["name"] for o in gedaechtnis["orte"]], [t["pos"] for t in gedaechtnis["truhen"]]))
         self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "stopp"})[0])
         self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "verlassen"})[0])
         self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "aendern", "name": "Holzfaeller",

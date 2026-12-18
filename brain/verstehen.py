@@ -6,7 +6,7 @@ ein falscher Auftrag, weil die Kiste unter den Tisch faellt.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import replace, dataclass, field
 from typing import Iterable
 
 HOECHSTENS = 1000  # mehr passt mit Werkzeug und Beifang nicht sicher ins Inventar
@@ -194,6 +194,26 @@ class Verstanden:
     anzahl: int = 0
     ersetzt: bool = False  # "lieber ...": was er gerade fuer den Spieler tut, gilt nicht mehr
     holz: str = ""  # bauen: Holzart, leer heisst die, die er hat oder findet
+
+
+def titel(etappen: list[Etappe]) -> str:
+    """Kurz, wie in einer Aufgabenliste: "64 Holz holen" statt "hol mir 64 Holz und bring es mir"."""
+    haupt: list[Etappe] = []
+    for e in etappen:
+        if e.art == "pflanzen":
+            continue
+        if e.art == "bringen" and any(h.art == "holen" and h.was == e.was for h in haupt):
+            continue  # gehoert zum Holen davor
+        gleich = next((h for h in haupt if (h.art, h.was, h.ziel) == (e.art, e.was, e.ziel) and e.art in ("holen", "bringen", "truhe")), None)
+        if gleich:
+            gleich.anzahl += e.anzahl  # Touren
+            continue
+        haupt.append(replace(e))
+    if not haupt:
+        return ""
+    if len(haupt) == 1:
+        return haupt[0].text()
+    return haupt[0].text() + " und " + (haupt[1].text() if len(haupt) == 2 else f"{len(haupt) - 1} weitere")
 
 
 def wort(name: str) -> str:

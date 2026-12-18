@@ -30,7 +30,7 @@ LOKAL = ("127.0.0.1", "localhost", "::1")
 BREMSE = 1.0  # Sekunden je falschem Kennwort, immer nur eins zugleich
 BILD = re.compile(r"/bild/([a-z0-9_]{1,64})\.png")
 SONDER = {"herz": "gui/sprites/hud/heart/full", "hunger": "gui/sprites/hud/food_full"}  # aus der Leiste im Spiel
-TUN = ("beitreten", "verlassen", "auftrag", "stopp", "aendern", "loeschen", "vergessen", "truhe")
+TUN = ("beitreten", "verlassen", "auftrag", "stopp", "aendern", "loeschen", "vergessen", "truhe", "ort", "freigeben")
 
 
 def finde_bilder() -> Path | None:
@@ -222,7 +222,7 @@ class Anfrage(BaseHTTPRequestHandler):
             self._antwort(400, {"fehler": "Das verstehe ich nicht"})
         elif tun == "auftrag" and not (isinstance(text, str) and 0 < len(text.strip()) <= 300):
             self._antwort(400, {"fehler": "Ein Satz mit 1 bis 300 Zeichen, bitte"})
-        elif tun == "truhe" and not (isinstance(pos, list) and len(pos) == 3 and all(type(z) is int for z in pos)):
+        elif tun in ("truhe", "freigeben") and not (isinstance(pos, list) and len(pos) == 3 and all(type(z) is int for z in pos)):
             self._antwort(400, {"fehler": "Die Truhe braucht drei ganze Zahlen"})
         elif tun == "vergessen" and not all(isinstance(daten.get(k), str) for k in ("name", "von")):
             self._antwort(400, {"fehler": "Welcher Ort?"})
@@ -235,4 +235,6 @@ class Anfrage(BaseHTTPRequestHandler):
                          "aendern": lambda: {"agent": leitung.aendern(nummer, daten)},
                          "loeschen": lambda: leitung.loeschen(nummer),
                          "vergessen": lambda: leitung.vergessen(nummer, daten["name"], daten["von"]),
-                         "truhe": lambda: leitung.zuruecknehmen(nummer, pos)}[tun])
+                         "truhe": lambda: leitung.zuruecknehmen(nummer, pos),
+                         "ort": lambda: leitung.ort(nummer, daten),
+                         "freigeben": lambda: leitung.freigeben(nummer, pos)}[tun])

@@ -6,6 +6,7 @@ nie den an, der gerade spielt.
 """
 from __future__ import annotations
 
+import re
 import threading
 from pathlib import Path
 from typing import Callable
@@ -15,7 +16,9 @@ from arbeiter import Arbeiter
 from auftragsbuch import Auftragsbuch
 from koerper import Abgelehnt, KoerperWeg
 from spiel import Geht_nicht
+from verstehen import DIMENSIONEN
 
+ORTNAME = re.compile(r"[a-z0-9äöüß][a-z0-9äöüß ]{0,31}")
 GLEICHZEITIG = 1  # Schritt 1. Mehr braucht je Agent ein eigenes Minecraft, siehe ROADMAP
 
 
@@ -169,14 +172,23 @@ class Leitung:
 
     def aendern(self, nummer: str, daten) -> dict:
         with self.lock:
-            alt = self.agenten.finde(nummer)
-            if self._spielt(nummer) and isinstance(daten, dict) and \
-                    (str(daten.get("name", "")).strip(), str(daten.get("server", "")).strip()) != (alt["name"], alt["server"]):
-                raise Geht_nicht("Name und Server ändern geht erst, wenn er den Server verlassen hat.")
+            alt = dict(self.agenten.finde(nummer))
             agent = self.agenten.aendern(nummer, daten)
             if nummer in self._arbeiter:
                 self._arbeiter[nummer].chefs[:] = agent["chefs"]
+            if (agent["name"], agent["server"]) != (alt["name"], alt["server"]) and self._spielt(nummer):
+                self._neu_beitreten(nummer, agent, alt["server"] != agent["server"])
             return agent
+
+    def _neu_beitreten(self, nummer: str, agent: dict, anderer_server: bool) -> None:
+        """Mit neuem Namen oder auf einen anderen Server: raus und wieder rein. Auftraege gelten nur fuer ihren Server."""
+        arbeiter = self.arbeiter(nummer)
+        if anderer_server:
+            arbeiter.verlassen()
+        arbeiter.buch.server = agent["server"]
+        self.spiel.verlassen()
+        self.spiel.name = agent["name"]
+        self.spiel.beitreten(agent["server"])
 
     def loeschen(self, nummer: str) -> None:
         with self.lock:
@@ -194,6 +206,37 @@ class Leitung:
     def vergessen(self, nummer: str, name: str, von: str) -> None:
         if not self.arbeiter(nummer).buch.vergessen_genau(name, von):
             raise Geht_nicht("Diesen Ort kennt er nicht.")
+
+    def ort(self, nummer: str, daten: dict) -> None:
+        """Ort anlegen oder aendern. daten: name, von, pos, dim und bei einer Aenderung alt {name, von}."""
+        arbeiter = self.arbeiter(nummer)
+        name = str(daten.get("name", "")).strip().lower()
+        pos, dim, von, alt = daten.get("pos"), daten.get("dim"), daten.get("von"), daten.get("alt")
+        if not ORTNAME.fullmatch(name):
+            raise Geht_nicht("Der Name: 1 bis 32 Buchstaben, Ziffern oder Leerzeichen.")
+        if not (isinstance(pos, list) and len(pos) == 3 and all(type(z) is int and abs(z) <= 30_000_000 for z in pos)):
+            raise Geht_nicht("Der Ort braucht drei ganze Zahlen: x, y und z.")
+        if dim not in DIMENSIONEN:
+            raise Geht_nicht("Oberwelt, Nether oder Ende?")
+        if von not in arbeiter.chefs:
+            raise Geht_nicht("Ein Ort gehört einem seiner Chefs.")
+        if alt is not None and not (isinstance(alt, dict) and all(isinstance(alt.get(k), str) for k in ("name", "von"))):
+            raise Geht_nicht("Welcher Ort?")
+        if not arbeiter.buch.ort_aendern(None if alt is None else (alt["name"], alt["von"]), name, von, pos, dim):
+            raise Geht_nicht("Diesen Ort kennt er nicht.")
+
+    def freigeben(self, nummer: str, pos: list[int]) -> None:
+        """Eine Truhe erlauben wie mit "ja" im Chat. Auch das merkt sich der Koerper, also nur im Spiel."""
+        arbeiter = self.arbeiter(nummer)
+        if not self._spielt(nummer):
+            raise Geht_nicht("Das geht nur, während er auf dem Server ist.")
+        try:
+            arbeiter.koerper.freigeben(pos, True)
+        except KoerperWeg:
+            raise Geht_nicht("Das geht nur, während er auf dem Server ist.") from None
+        except Abgelehnt as fehler:
+            raise Geht_nicht(str(fehler)) from None
+        arbeiter.buch.freigegeben(pos, "Oberfläche")
 
     def zuruecknehmen(self, nummer: str, pos: list[int]) -> None:
         """Die Truhe sperrt der Koerper. Darum geht das nur, solange dieser Agent spielt."""
