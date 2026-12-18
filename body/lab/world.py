@@ -4,6 +4,7 @@ Wegwerfwelt auf 127.0.0.1: flach fuers Labor (Serverbefehle erlaubt), normal fue
 """
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
@@ -15,6 +16,7 @@ import struct
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 BODY = Path(__file__).resolve().parent.parent
@@ -87,6 +89,44 @@ def headless(command: list[str]) -> list[str]:
     return ["env", "LIBGL_ALWAYS_SOFTWARE=1", "xvfb-run", "-a", "-s", "-screen 0 1280x720x24", *command]
 
 
+def stop(process: subprocess.Popen, seconds: float) -> None:
+    """Die ganze Prozessgruppe beenden und warten, bis niemand mehr darin ist. Nur auf das Startskript zu warten
+    reicht nicht: Minecraft darunter hielt noch Port und session.lock, und das naechste Labor brach ab."""
+    for sign in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(process.pid, sign)
+        except ProcessLookupError:
+            return
+        ende = time.monotonic() + seconds
+        while time.monotonic() < ende:
+            process.poll()  # den Anfuehrer abholen, sonst zaehlt er als Zombie mit
+            try:
+                os.killpg(process.pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.2)
+
+
+def wait_free(ports: Sequence[int], seconds: float) -> None:
+    """Minecraft haelt einen Port nach dem Beenden oft noch ein paar Sekunden. Erst danach gilt er als belegt."""
+    ende = time.monotonic() + seconds
+    while True:
+        try:
+            for port in ports:
+                with socket.socket() as probe:
+                    # Wie der Java-Server: Verbindungen in TIME_WAIT dürfen bleiben.
+                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                    probe.bind(("127.0.0.1", port))
+            return
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+            rest = ende - time.monotonic()
+            if rest <= 0:
+                raise LabError(f"Port {port} ist belegt, läuft noch ein Labor?") from exc
+            time.sleep(min(0.25, rest))
+
+
 class Lab:
     def __init__(self, flat: bool = True) -> None:
         self.flat = flat
@@ -96,10 +136,7 @@ class Lab:
         commands = json.loads((BODY / "build/lab.json").read_text())
         self.server, self.client = Path(commands["server"]["dir"]), Path(commands["client"]["dir"])
         self.server_log, self.client_log = self.server / "lab.log", self.client / "lab.log"
-        for port in (PORT, RCON_PORT, API_PORT):
-            with socket.socket() as probe:
-                if probe.connect_ex(("127.0.0.1", port)) == 0:
-                    raise LabError(f"Port {port} ist belegt, läuft noch ein Labor?")
+        wait_free((PORT, RCON_PORT, API_PORT), 30)
         shutil.rmtree(self.server / "world", ignore_errors=True)
         # Baritone merkt sich Bloecke je Serveradresse. Ohne das kennt der Bot noch die Welt vom letzten Mal.
         shutil.rmtree(self.client / "baritone" / f"127.0.0.1:{PORT}", ignore_errors=True)
@@ -130,13 +167,7 @@ class Lab:
 
     def __exit__(self, *_error) -> None:
         for process in reversed(self.started):  # erst der Client
-            for sign in (signal.SIGTERM, signal.SIGKILL):
-                if process.poll() is None:
-                    try:
-                        os.killpg(process.pid, sign)
-                        process.wait(20)
-                    except (ProcessLookupError, subprocess.TimeoutExpired):
-                        pass
+            stop(process, 20)
 
     def _start(self, run: dict, log: Path, env: dict[str, str] | None = None) -> None:
         with log.open("w") as out:

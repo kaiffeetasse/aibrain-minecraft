@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Tests fuer die Auswahl der Labortests. Offline, ohne Minecraft."""
+import os
+import socket
+import subprocess
+import threading
 import unittest
 from unittest import mock
 
 import lab
+import world
 
 
 class Green(unittest.TestCase):
@@ -24,6 +29,52 @@ class Green(unittest.TestCase):
 
     def test_failing_again_is_red(self):
         self.assertFalse(self.again(5, 15)[0])
+
+
+class Ports(unittest.TestCase):
+    """Nach einem Labortest haelt Minecraft den Port oft noch ein paar Sekunden. CI am 18.12.: der naechste brach ab."""
+
+    def listen(self) -> tuple[socket.socket, int]:
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        sock.listen()
+        self.addCleanup(sock.close)
+        return sock, sock.getsockname()[1]
+
+    def test_bound_port_blocks_start_even_before_listen(self) -> None:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+            with self.assertRaisesRegex(world.LabError, str(port)):
+                world.wait_free([port], 0)
+
+    def test_waits_until_the_last_lab_has_let_go(self) -> None:
+        sock, port = self.listen()
+        threading.Timer(0.5, sock.close).start()
+        world.wait_free([port], 5)
+
+    def test_gives_up_if_another_lab_keeps_running(self) -> None:
+        _, port = self.listen()
+        with self.assertRaisesRegex(world.LabError, "belegt"):
+            world.wait_free([port], 0.5)
+
+
+class Stop(unittest.TestCase):
+    """CI und Mac am 18.12.: das Startskript war weg, Minecraft darunter hielt noch Port und session.lock."""
+
+    def test_waits_for_everything_it_started(self):
+        prozess = subprocess.Popen(["sh", "-c", '(trap "" TERM; sleep 1) & exec sleep 30'], start_new_session=True)
+        threading.Event().wait(0.3)
+        world.stop(prozess, 5)
+        with self.assertRaises(ProcessLookupError):
+            os.killpg(prozess.pid, 0)  # niemand mehr in der Gruppe
+
+    def test_kills_what_will_not_end(self):
+        prozess = subprocess.Popen(["sh", "-c", '(trap "" TERM; sleep 30) & exec sleep 30'], start_new_session=True)
+        threading.Event().wait(0.3)
+        world.stop(prozess, 0.5)
+        with self.assertRaises(ProcessLookupError):
+            os.killpg(prozess.pid, 0)
 
 
 if __name__ == "__main__":
