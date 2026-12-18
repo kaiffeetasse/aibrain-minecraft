@@ -72,6 +72,16 @@ Done in tests. `B19.1` and `B19.2` are green: paths go around the house, foreign
 
 Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "go home" works.
 
+### B22 External schematics and blueprint library
+
+Plan: [2026-12-18-schematics-and-blueprints.md](superpowers/plans/2026-12-18-schematics-and-blueprints.md)
+
+Imported `.schem`/`.litematic` plans for multi-storey houses, farms, redstone and decorations become internal plans,
+are validated for 1.21.1 and shown before building. Licences do not matter for this personal project. `B11`/`B12`
+stay the fallback; `B22` covers the imported path. Implementation is planned in six tasks: importer, catalogue and
+validation in the body, static multi-storey house in the lab, brain selection with preview/yes, phased farm/redstone
+placement, and optional download from chat.
+
 ## Open
 
 - **Waiting and coming** (B2) works: "wait here" holds the spot within 2 blocks, "come here" from far away asks for
@@ -92,7 +102,8 @@ Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "go hom
 - **Night run is skipped if the bot plays at 01:30.** It could pause briefly by itself.
 - **House from chat** (B12) works: "build a house for 2 people" first shows the plan, builds after "yes". Still
   missing: **beds**: the body does not place them, it would need to do that by hand like doors. Without a number of
-  people it asks; "build me a house" alone remains unclear.
+  people it asks. Multi-storey houses, farms and other downloaded schematics are not built yet; that is the
+  [external blueprint plan](superpowers/plans/2026-12-18-schematics-and-blueprints.md) above.
 - **Not planned again:** If a stage fails, the order ends with a reason. The model gets no second chance with the new
   state.
 - **Wild orders that still fail at the body:** taming animals (B7), attacking a specific animal on command. Also
