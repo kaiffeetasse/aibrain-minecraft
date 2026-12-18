@@ -23,9 +23,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ]; then
-            bash scripts/check.sh --from "$BEFORE"
+            bash scripts/check.sh --from "$BEFORE" --ohne-java
           else
-            bash scripts/check.sh --alles
+            bash scripts/check.sh --alles --ohne-java
           fi
       - name: Wache, jeder gepushte Commit
         if: github.event_name == 'push'

@@ -7,6 +7,7 @@
 #   scripts/check.sh --labor U1.2     dazu ein Test im echten Spiel (T2)
 #   scripts/check.sh --labor gruen    dazu alle Labortests, die schon gruen waren, je 3 Durchgaenge
 #   scripts/check.sh --from REV       Vergleichsbasis fuer die Auswahl (CI: der Stand vor dem Push)
+#   scripts/check.sh --ohne-java      die Java-Tests auslassen (macht die CI im schnellen Lauf, body baut T1)
 #
 # Alle Stufen laufen durch, damit ein Aufruf alles Kaputte zeigt. Exit 1, sobald eine rot ist.
 # Der volle Labortest laeuft nicht mehr bei jedem Push, sondern taeglich in der CI oder mit --labor gruen.
@@ -20,9 +21,11 @@ PATH="$PATH:$HOME/.local/bin"
 mode=""
 labor=""
 base=""
+ohne_java=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --from) [ "$#" -ge 2 ] || { echo "--from braucht einen Git-Stand" >&2; exit 2; }; base="$2"; shift 2 ;;
+    --ohne-java) ohne_java=1; shift ;;
     --alles|--java) [ -z "$mode" ] || { echo "Nur ein Modus: $1" >&2; exit 2; }; mode="$1"; shift ;;
     --labor)
       [ -z "$mode" ] && [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "Welcher Test? Zum Beispiel: scripts/check.sh --labor U1.2" >&2; exit 2; }
@@ -75,16 +78,18 @@ else
   selected_step scripts "Python-Tests (gezielt)"
   selected_step brain "Gehirn (gezielt)"
   selected_step body/lab "Labor-Tests ohne Minecraft (gezielt)"
-  classes=$(selector_args java) || red+=("Java-Tests (T1)")
-  if [ -n "${classes:-}" ]; then
-    java_args=()
-    for cls in $classes; do java_args+=(--tests "$cls"); done
-    step "Java-Tests (T1)" ./body/gradlew -p body test "${java_args[@]}" --console=plain -q
+  if [ "$ohne_java" -eq 0 ]; then
+    classes=$(selector_args java) || red+=("Java-Tests (T1)")
+    if [ -n "${classes:-}" ]; then
+      java_args=()
+      for cls in $classes; do java_args+=(--tests "$cls"); done
+      step "Java-Tests (T1)" ./body/gradlew -p body test "${java_args[@]}" --console=plain -q
+    fi
   fi
 fi
 step "Skilltree aktuell" python3 scripts/skilltree.py --check
 if [ "$mode" = --alles ]; then
-  step "Java-Tests (T1)" ./body/gradlew -p body test --console=plain -q
+  [ "$ohne_java" -eq 1 ] || step "Java-Tests (T1)" ./body/gradlew -p body test --console=plain -q
 elif [ "$mode" = --java ] || [ "$mode" = --labor ]; then
   step "Mod und Logik-Tests (T1)" ./body/gradlew -p body build labCommands --console=plain -q
 fi
