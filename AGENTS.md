@@ -16,12 +16,17 @@ Das richtet auch den Autor und die Git-Hooks ein (`.githooks`, [scripts/wache.py
 
 | Befehl | Was | Dauer |
 |---|---|---|
-| `scripts/check.sh` | Ruff, Python-Tests, Skilltree aktuell | Sekunden |
+| `scripts/check.sh` | Ruff, Skilltree aktuell und nur die Unit-Tests zu geänderten Dateien | Sekunden |
+| `scripts/check.sh --alles` | alle schnellen Python- und Java-Unit-Tests | 1 Minute |
 | `scripts/check.sh --java` | dazu Mod bauen und Logik-Tests (T1) | 1 Minute, beim ersten Mal 10 |
 | `scripts/check.sh --labor U1.2` | dazu ein Test im echten Spiel (T2) | 5 Minuten |
-| `scripts/check.sh --labor gruen` | dazu alle Labortests, die schon grün waren | 1 Stunde |
+| `scripts/check.sh --labor gruen` | ausdrücklich alle Labortests, die schon grün waren (nicht bei jedem Push) | 1 Stunde |
 | `python3 body/lab/lauf.py --minutes 5` | kurzer Probelauf in frischer Welt, zählt nicht | 8 Minuten |
 | `python3 scripts/nachtlauf.py` | ganzer Lauf (T3), wird eingetragen und gepusht, Bericht in `docs/laeufe/` | bis 3 Stunden |
+
+Der volle Labortest läuft **nicht** mehr bei jedem Push. Die CI baut bei Änderungen an `body/` nur Mod und
+Logik-Tests (T1); der große Labortest (`gruen`) läuft täglich um 02:15 UTC oder von Hand per `workflow_dispatch`
+(auch für einen einzelnen Test wie `U1.2`). Lokal reichen nach kleinen Änderungen die gezielten schnellen Tests.
 
 Nichts davon braucht ein LLM. Nötig sind Python 3.10 oder neuer, `ruff`, Java 21 und etwa 6 GB freier
 Arbeitsspeicher. Auf Linux ohne Bildschirm zusätzlich `xvfb`, das Labor benutzt es von selbst.
@@ -31,8 +36,8 @@ Was ohne Nachfragen geprüft wird:
 | Wann | Was |
 |---|---|
 | Commit | Autor `kaiffeetasse`, keine Tokens, Schlüssel, `.env`, IP- oder Mailadressen, kein Firmenname |
-| Push | nur `main`, `scripts/check.sh` grün, eigene Änderungen in `body/` nur in dem Stand, der `--labor gruen` bestanden hat |
-| CI | alles noch einmal mit allen Labortests, die Commit-Regeln für jeden gepushten Commit (auch ohne Hooks), und jeder Eintrag in `tests.json` nennt einen Test, den es gibt |
+| Push | nur `main`, `scripts/check.sh` grün (gezielte schnelle Tests) |
+| CI | schnelle Tests, T1 bei `body/`, der große Labortest täglich oder von Hand, Commit-Regeln für jeden gepushten Commit (auch ohne Hooks), und jeder Eintrag in `tests.json` nennt einen Test, den es gibt |
 
 Weist ein Hook ab, den Grund beheben. `--no-verify` nur, wenn ein Mensch es ausdrücklich erlaubt.
 
@@ -49,8 +54,8 @@ Weist ein Hook ab, den Grund beheben. `--no-verify` nur, wenn ein Mensch es ausd
    Bestehende Tests und Lagen bleiben, wie sie sind. Ist einer falsch, nicht ändern, sondern melden.
 3. So wenig ändern wie möglich, bis er grün ist. T2 heißt 8 von 8.
 4. Ergebnis eintragen: T2 mit `python3 body/lab/lab.py <Nummer> --write`, T1 von Hand in `docs/skilltree/tests.json`.
-5. Zeile in `IN_ARBEIT.md` löschen, `git pull --rebase --autostash`, `scripts/check.sh --labor gruen`, dann committen
-   und pushen. In dieser Reihenfolge, sonst passt der Stempel des Labors nicht und der Push wird abgewiesen.
+5. Zeile in `IN_ARBEIT.md` löschen, `git pull --rebase --autostash`, `scripts/check.sh` (bei geändertem `body/`
+   zusätzlich der passende `--labor`-Test), dann committen und pushen. Den vollen Labortest übernimmt die tägliche CI.
 
 Nach drei erfolglosen Versuchen aufhören: Code zurücknehmen, Zeile in `IN_ARBEIT.md` löschen, unter „Offen“ in der
 ROADMAP notieren, was beobachtet wurde, und fertig.
@@ -72,7 +77,8 @@ ROADMAP notieren, was beobachtet wurde, und fertig.
 
 - Autor ist `kaiffeetasse <qyp@web.de>`, `scripts/check.sh` setzt ihn im Klon.
 - Alle arbeiten direkt auf `main`, ohne Branches und Pull Requests.
-- **Wer `body/` ändert, pusht nur mit grünem `scripts/check.sh --labor gruen`.** Die CI spielt dieselben Tests noch einmal.
+- **Vor jedem Push läuft `scripts/check.sh` mit den gezielten Tests zu den geänderten Dateien.** Den vollen
+  Labortest spielt die CI täglich (und auf Wunsch per `workflow_dispatch`), nicht jeder Push.
   Steht `WACKLIG` in der Ausgabe, gehört das in den Bericht, auch wenn am Ende alles grün ist.
 - Vorher `git pull --rebase`, danach `scripts/check.sh`. Auch ein Merge ohne Konflikt kann Code zerstören.
 - Nur genannte Dateien stagen, **nie `git add -A`**. Kein Force-Push auf `main`.

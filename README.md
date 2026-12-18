@@ -106,11 +106,13 @@ Schlüssel fragt er nach. Was er noch nicht kann, lehnt er ab.
 Braucht Python 3.10, [ruff](https://docs.astral.sh/ruff/), Java 21 und etwa 6 GB freien Arbeitsspeicher.
 Auf Linux ohne Bildschirm zusätzlich `xvfb`. Ein Minecraft-Konto ist nicht nötig, alles läuft lokal.
 
-Alles prüfen, dauert Sekunden:
+Vor dem Push prüfen (Ruff, Skilltree und nur die Tests zu geänderten Dateien), dauert Sekunden:
 
 ```bash
 scripts/check.sh
 ```
+
+Alle schnellen Unit-Tests auf einmal: `scripts/check.sh --alles`. Den vollen Labortest startet die CI täglich.
 
 Ein Test im echten Spiel, der Bot isst unter Beschuss:
 

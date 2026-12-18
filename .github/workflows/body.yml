@@ -1,4 +1,5 @@
-# Der Koerper (body/, AltoClef-Fork): Build mit Logik-Tests, danach ein echtes Spiel im Testlabor.
+# Der Koerper (body/, AltoClef-Fork): Build mit Logik-Tests auf jedem Push.
+# Der grosse Labortest (T2) laeuft taeglich per Zeitplan oder von Hand, nicht mehr bei jedem Push.
 # Eigener Workflow wegen des Pfadfilters: Doku und Laufergebnisse sollen kein Minecraft starten.
 
 name: body
@@ -7,7 +8,14 @@ on:
     paths: ['body/**', '.github/workflows/body.yml']
   pull_request:
     paths: ['body/**', '.github/workflows/body.yml']
+  schedule:
+    - cron: '15 2 * * *'  # taeglich 02:15 UTC: alle gruenen Labortests je 3 Durchgaenge
   workflow_dispatch:
+    inputs:
+      check:
+        description: 'gruen (alle) oder eine Nummer wie U1.2'
+        required: false
+        default: gruen
 
 permissions:
   contents: read
@@ -34,8 +42,9 @@ jobs:
 
   lab:
     needs: build
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150 # 21 Tests brauchten am 18.12. schon 90 Minuten, die Haeuser (B11) allein 25
+    timeout-minutes: 150 # alle 21 Labortests brauchen etwa 90 Minuten, die Haeuser (B11) allein 25
     defaults:
       run:
         working-directory: body
@@ -50,8 +59,16 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0
       - name: prepare server and client
         run: ./gradlew labCommands
-      - name: every lab test that was green before (T2)
-        run: python3 lab/lab.py gruen --runs 3
+      - name: lab tests (T2)
+        env:
+          CHECK: ${{ github.event.inputs.check }}
+        run: |
+          check="${CHECK:-gruen}"
+          if [ "$check" = "gruen" ]; then
+            python3 lab/lab.py gruen --runs 3
+          else
+            python3 lab/lab.py "$check" --runs 8
+          fi
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

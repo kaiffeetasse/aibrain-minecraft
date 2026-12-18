@@ -126,35 +126,15 @@ class Push(Repo):
         self.write("body/README.md", "neu")
         self.push(self.commit("docs"))
 
-    def test_body_needs_green_lab(self):
+    def test_body_changes_need_only_the_quick_check(self):
         self.write("body/src/A.java", "class A { int x; }")
-        local = self.commit("feat")
-        with self.assertRaisesRegex(wache.Refused, "--labor gruen"):
-            self.push(local)
+        self.push(self.commit("feat"))
 
-    def test_stamp_allows_exactly_that_state(self):
-        self.write("body/src/A.java", "class A { int x; }")
-        wache.stempel()
-        local = self.commit("feat")
-        self.push(local)
-        self.write("body/src/A.java", "class A { int y; }")  # nach dem Labor noch geaendert
-        with self.assertRaisesRegex(wache.Refused, "A.java"):
-            self.push(self.commit("noch was"))
-
-    def test_deleted_file_must_be_gone_in_lab_too(self):
-        wache.stempel()
-        (self.repo / "body/src/A.java").unlink()
-        with self.assertRaisesRegex(wache.Refused, "A.java"):
-            self.push(self.commit("weg"))
-
-    def test_changes_of_others_are_left_to_ci(self):
-        self.write("body/src/B.java", "class B {}")  # von einem anderen, schon auf origin
-        self.base = self.commit("anderer")
-        (self.repo / "body/src/B.java").unlink()  # im eigenen Labor war B noch nicht da
-        self.write("body/src/A.java", "class A { int x; }")
-        wache.stempel()
-        self.git("checkout", "--", "body/src/B.java")  # nach pull --rebase
-        self.push(self.commit("meins"))
+    def test_quick_check_failure_blocks_push(self):
+        def fail():
+            raise wache.Refused("scripts/check.sh ist rot")
+        with self.assertRaisesRegex(wache.Refused, "rot"):
+            wache.push([f"refs/heads/main {self.base} refs/heads/main {self.base}"], quick_check=fail)
 
 
 if __name__ == "__main__":

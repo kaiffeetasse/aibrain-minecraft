@@ -2,16 +2,15 @@
 """Wache: die Git-Hooks. Was in AGENTS.md steht, prueft sie vor Commit und Push, ohne LLM.
 
   python3 scripts/wache.py commit        # pre-commit: Autor, keine Geheimnisse
-  python3 scripts/wache.py push          # pre-push: nur main, check.sh gruen, body/ nur nach Labor
-  python3 scripts/wache.py stempel       # schreibt check.sh nach gruenem --labor gruen
+  python3 scripts/wache.py push          # pre-push: nur main, check.sh gruen
   python3 scripts/wache.py ci ALT NEU    # CI: dieselben Regeln fuer jeden gepushten Commit, auch ohne Hooks
 
 Eingerichtet werden die Hooks von scripts/check.sh. Ueberspringen (--no-verify) nur, wenn ein Mensch es erlaubt.
+Der volle Labortest laeuft taeglich in der CI, nicht bei jedem Push.
 """
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 import subprocess
@@ -86,61 +85,15 @@ def config(key: str) -> str:
     return subprocess.run(["git", "config", key], cwd=REPO, capture_output=True, text=True).stdout.strip()
 
 
-# ---------- Labor-Stempel
-
-def stamp_file() -> Path:
-    return REPO / git("rev-parse", "--git-path", "blockmate-labor-gruen").strip()
-
-
-def counts(path: str) -> bool:
-    """Gehoert die Datei zum Koerper, den das Labor prueft? Texte zaehlen nicht."""
-    return path.startswith("body/") and not path.endswith(".md")
-
-
-def working_body() -> dict[str, str]:
-    paths = [p for p in git("ls-files", "-co", "--exclude-standard", "--", "body").splitlines()
-             if counts(p) and (REPO / p).is_file()]  # geloescht, aber noch nicht committet: fehlt im Stempel
-    blobs = git("hash-object", "--stdin-paths", text_input="\n".join(paths) + "\n").split() if paths else []
-    return dict(zip(paths, blobs))
-
-
-def committed_body(sha: str) -> dict[str, str]:
-    rows = git("ls-tree", "-r", sha, "--", "body").splitlines()
-    return {path: meta.split()[2] for meta, path in (row.split("\t", 1) for row in rows) if counts(path)}
-
-
-def stempel() -> None:
-    stamp_file().write_text(json.dumps(working_body(), indent=0, sort_keys=True), encoding="utf-8")
-    print("Labor-Stempel gesetzt: dieser Stand von body/ darf gepusht werden")
-
-
-def unstamped(sha: str, paths: list[str]) -> list[str]:
-    """Die eigenen geaenderten Dateien in body/, die in diesem Stand nicht durchs Labor gegangen sind.
-    Geloeschte Dateien muessen auch im Stempel fehlen."""
-    try:
-        stamp = json.loads(stamp_file().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        stamp = {}
-    body = committed_body(sha)
-    return sorted(path for path in paths if stamp.get(path) != body.get(path))
-
-
 # ---------- Push
 
 def push(lines: list[str], quick_check=None) -> None:
     for line in lines:
-        local_ref, local, remote_ref, remote = line.split()
+        local_ref, local, remote_ref, _remote = line.split()
         if remote_ref != "refs/heads/main":
             raise Refused(f"Nur main, ohne Branches (AGENTS.md). Nicht {remote_ref}")
         if local == ZERO:
             raise Refused("main wird nicht geloescht")
-        base = remote if remote != ZERO else git("merge-base", local, "origin/main").strip()
-        changed = [p for p in git("diff", "--name-only", base, local).splitlines() if counts(p)]
-        missing = unstamped(local, changed)  # nur die eigenen Commits, fremde Aenderungen prueft die CI
-        if missing:
-            raise Refused("body/ geaendert, aber dieser Stand war nicht im Labor. Erst\n"
-                          "  scripts/check.sh --labor gruen\nund dann pushen. Nicht im Labor: "
-                          + ", ".join(missing[:5]) + (" ..." if len(missing) > 5 else ""))
     (quick_check or check)()
 
 
@@ -179,8 +132,6 @@ def main(argv: list[str]) -> int:
             commit()
         elif argv[:1] == ["push"]:
             push([line for line in sys.stdin.read().splitlines() if line.strip()])
-        elif argv == ["stempel"]:
-            stempel()
         elif argv[:1] == ["ci"] and len(argv) == 3:
             found = ci(argv[1], argv[2])
             if found:

@@ -104,7 +104,8 @@ REGELN
       Sonst nimm genau eine offene Faehigkeit, die vorderste unter 'Als Naechstes' in der README, die nicht in
       docs/IN_ARBEIT.md vergeben ist. Trag sie dort mit 'Hermes' und Datum ein und push das sofort. Geh dann nach
       'So entsteht eine Faehigkeit' in AGENTS.md vor. Test zuerst, er muss rot sein. Bestehende Tests aenderst du nie.
-      Code in body/ pushst du nur, wenn scripts/check.sh --labor gruen mit ALLES GRUEN endet. Sieh dir danach die CI
+      Vor dem Push lasse scripts/check.sh laufen; Code in body/ zusaetzlich mit dem passenden scripts/check.sh --labor TEST.
+      Der volle Labortest laeuft taeglich in der CI. Sieh dir danach die CI
       an. Ist sie durch deinen Commit rot und nicht schnell zu reparieren: git revert und pushen.
       Hoechstens drei Versuche und 60 Werkzeugaufrufe. Lies nie ganze Protokolle, nur passende Zeilen.
       Am Ende ist das Verzeichnis sauber: gepusht oder zurueckgenommen, sonst faellt der Nachtlauf aus.

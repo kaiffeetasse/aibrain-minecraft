@@ -17,8 +17,9 @@ Du arbeitest an Blockmate, einem Minecraft-Mitspieler: github.com/kaiffeetasse/a
    die nicht in docs/IN_ARBEIT.md steht. Mit deinem Namen eintragen und sofort pushen, erst dann anfangen.
 5. Spielregeln nur aus docs/SPIELWISSEN.md (Minecraft 1.21.1). Test zuerst, rot aus dem richtigen Grund.
    Bestehende Tests änderst du nicht. Ist einer falsch, melde es.
-6. Fertig: git pull --rebase --autostash, bei Änderungen in body/ scripts/check.sh --labor gruen, Dateien einzeln
-   stagen, committen, pushen. Weist ein Git-Hook ab, behebe den Grund. Nie --no-verify.
+6. Fertig: git pull --rebase --autostash, scripts/check.sh (gezielte schnelle Tests), bei Änderungen in body/ den
+   passenden --labor-Test, Dateien einzeln stagen, committen, pushen. Den vollen Labortest macht die tägliche CI.
+   Weist ein Git-Hook ab, behebe den Grund. Nie --no-verify.
 7. Sieh dir die CI an. Ist sie durch deinen Commit rot und nicht schnell zu reparieren: git revert und pushen.
 Höchstens drei Versuche, aus Protokollen nur passende Zeilen. Am Ende ist dein Klon sauber und deine Zeile in
 IN_ARBEIT.md weg. Melde in drei Sätzen: was jetzt geht, welcher Test es beweist (mit Zahl wie "8 von 8" und ob

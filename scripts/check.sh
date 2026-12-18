@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Ein Befehl zum Pruefen. Vor jedem Push, nach jedem Pull.
 #
-#   scripts/check.sh                  Sekunden: Ruff, Python-Tests, Skilltree aktuell
-#   scripts/check.sh --java           dazu Mod bauen und Logik-Tests (T1), braucht Java 21
+#   scripts/check.sh                  Sekunden: Ruff, Skilltree und nur die Tests zu geaenderten Dateien
+#   scripts/check.sh --alles          alle schnellen Python- und Java-Unit-Tests
+#   scripts/check.sh --java           alle schnellen Tests, Mod bauen und Logik-Tests (T1), braucht Java 21
 #   scripts/check.sh --labor U1.2     dazu ein Test im echten Spiel (T2)
 #   scripts/check.sh --labor gruen    dazu alle Labortests, die schon gruen waren, je 3 Durchgaenge
+#   scripts/check.sh --from REV       Vergleichsbasis fuer die Auswahl (CI: der Stand vor dem Push)
 #
 # Alle Stufen laufen durch, damit ein Aufruf alles Kaputte zeigt. Exit 1, sobald eine rot ist.
+# Der volle Labortest laeuft nicht mehr bei jedem Push, sondern taeglich in der CI oder mit --labor gruen.
 # Richtet beim ersten Aufruf die Git-Hooks (scripts/wache.py) und den Autor ein.
 set -uo pipefail
 # Aus einem Git-Hook gestartet, zeigen GIT_DIR und Co. aufs echte Repo. Die Tests bauen eigene Repos
@@ -14,12 +17,19 @@ set -uo pipefail
 while IFS= read -r var; do unset "$var"; done < <(env | sed -n 's/^\(GIT_[A-Z_]*\)=.*/\1/p')
 cd "$(dirname "$0")/.." || exit 1
 PATH="$PATH:$HOME/.local/bin"
-mode="${1:-}"
-case "$mode" in
-  ''|--java) ;;
-  --labor) [ -n "${2:-}" ] || { echo "Welcher Test? Zum Beispiel: scripts/check.sh --labor U1.2" >&2; exit 2; } ;;
-  *) echo "Unbekannt: $mode" >&2; exit 2 ;;
-esac
+mode=""
+labor=""
+base=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --from) [ "$#" -ge 2 ] || { echo "--from braucht einen Git-Stand" >&2; exit 2; }; base="$2"; shift 2 ;;
+    --alles|--java) [ -z "$mode" ] || { echo "Nur ein Modus: $1" >&2; exit 2; }; mode="$1"; shift ;;
+    --labor)
+      [ -z "$mode" ] && [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "Welcher Test? Zum Beispiel: scripts/check.sh --labor U1.2" >&2; exit 2; }
+      mode="--labor"; labor="$2"; shift 2 ;;
+    *) echo "Unbekannt: $1" >&2; exit 2 ;;
+  esac
+done
 
 # Hooks und Autor, damit jeder frische Klon dieselben Regeln hat.
 if [ "$(git config core.hooksPath)" != .githooks ]; then
@@ -35,24 +45,56 @@ step() {
   echo "== $name"
   "$@" || red+=("$name")
 }
+selector_args() {
+  local suite="$1"
+  local args=(--suite "$suite")
+  [ -n "$base" ] && args+=(--from "$base")
+  python3 scripts/auswahl.py "${args[@]}"
+}
+selected_step() {
+  local suite="$1" name="$2" files failed=0
+  files=$(selector_args "$suite") || { red+=("$name"); return; }
+  [ -n "$files" ] || return 0
+  echo "== $name"
+  for file in $files; do
+    echo "  $file"
+    python3 -m unittest discover -s "$suite" -p "$file" || failed=1
+  done
+  [ "$failed" -eq 0 ] || red+=("$name")
+}
+all_python() {
+  step "Python-Tests" python3 -m unittest discover -s scripts -p 'test_*.py'
+  step "Gehirn" python3 -m unittest discover -s brain -p 'test_*.py'
+  step "Labor-Tests ohne Minecraft" python3 -m unittest discover -s body/lab -p 'test_*.py'
+}
 
 step "Ruff" ruff check --select F scripts body/lab brain
-step "Python-Tests" python3 -m unittest discover -s scripts -p 'test_*.py'
-step "Gehirn" python3 -m unittest discover -s brain -p 'test_*.py'
-step "Labor-Tests ohne Minecraft" python3 -m unittest discover -s body/lab -p 'test_*.py'
-step "Skilltree aktuell" python3 scripts/skilltree.py --check
 if [ -n "$mode" ]; then
+  all_python
+else
+  selected_step scripts "Python-Tests (gezielt)"
+  selected_step brain "Gehirn (gezielt)"
+  selected_step body/lab "Labor-Tests ohne Minecraft (gezielt)"
+  classes=$(selector_args java) || red+=("Java-Tests (T1)")
+  if [ -n "${classes:-}" ]; then
+    java_args=()
+    for cls in $classes; do java_args+=(--tests "$cls"); done
+    step "Java-Tests (T1)" ./body/gradlew -p body test "${java_args[@]}" --console=plain -q
+  fi
+fi
+step "Skilltree aktuell" python3 scripts/skilltree.py --check
+if [ "$mode" = --alles ]; then
+  step "Java-Tests (T1)" ./body/gradlew -p body test --console=plain -q
+elif [ "$mode" = --java ] || [ "$mode" = --labor ]; then
   step "Mod und Logik-Tests (T1)" ./body/gradlew -p body build labCommands --console=plain -q
 fi
 if [ "$mode" = --labor ]; then
-  runs=8; [ "$2" = gruen ] && runs=3
-  step "Labor $2 (T2)" python3 body/lab/lab.py "$2" --runs "$runs"
+  runs=8; [ "$labor" = gruen ] && runs=3
+  step "Labor $labor (T2)" python3 body/lab/lab.py "$labor" --runs "$runs"
 fi
 
 if [ "${#red[@]}" -gt 0 ]; then
   printf 'ROT: %s\n' "${red[@]}" >&2
   exit 1
 fi
-# Nur ein ganz gruenes --labor gruen erlaubt den Push von body/ (scripts/wache.py).
-[ "$mode" = --labor ] && [ "$2" = gruen ] && python3 scripts/wache.py stempel
 echo "ALLES GRUEN"

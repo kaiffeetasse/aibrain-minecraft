@@ -1,5 +1,5 @@
-# Bei jedem Push: Python-Tests, Ruff, ob Balken und Skilltree-Seiten aktuell sind, und ob die gepushten Commits
-# die Regeln der Git-Hooks einhalten. Fehlen einem Agenten die Hooks, faellt es hier auf.
+# Bei jedem Push: Ruff, die schnellen Tests zu den geaenderten Dateien und ob Skilltree-Seiten aktuell sind,
+# und ob die gepushten Commits die Regeln der Git-Hooks einhalten. Fehlen einem Agenten die Hooks, faellt es hier auf.
 name: pruefen
 on: [push, pull_request]
 
@@ -18,7 +18,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install ruff
-      - run: bash scripts/check.sh
+      - name: schnelle Tests (nach Aenderung ausgewaehlt)
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ]; then
+            bash scripts/check.sh --from "$BEFORE"
+          else
+            bash scripts/check.sh --alles
+          fi
       - name: Wache, jeder gepushte Commit
         if: github.event_name == 'push'
         env:
