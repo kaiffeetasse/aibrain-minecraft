@@ -55,12 +55,22 @@ def main() -> int:
         print("BLOCKMATE_OWNERS missing: who may give orders?", file=sys.stderr)
         return 2
     spuren, plans = Spuren(), Plans()
-    planer, kosten = None, None
+    planer, kosten, agent_fn, agent_force, agent_timeout = None, None, None, False, 120.0
     if setting("BLOCKMATE_MODEL", "BLOCKMATE_MODELL") not in ("off", "aus"):
+        import agent as agent_modul
         import planner as modell
         planer = (lambda satz, katalog, zustand, fertig: modell.fragen(satz, katalog, zustand, fertig, spuren)
                   ) if modell.bereit() else None
         kosten = lambda: {"heute": modell.models.spent(), "budget": modell.models.BUDGET}  # noqa: E731
+        modus = setting("BLOCKMATE_AGENT", "").strip().lower()
+        if modus not in ("", "off", "aus", "0", "nein", "false") and agent_modul.bereit():
+            agent_force = modus == "force"
+            try:
+                agent_timeout = float(setting("BLOCKMATE_AGENT_TIMEOUT", "") or agent_timeout)
+            except ValueError:
+                agent_timeout = 120.0
+            agent_fn = (lambda satz, werkzeuge, abbruch, spur, timeout:
+                        agent_modul.laufen(satz, werkzeuge, abbruch=abbruch, spur=spur, timeout=timeout))
     import plan_search
     sucher = None if setting("BLOCKMATE_MODEL", "BLOCKMATE_MODELL") in ("off", "aus") else plan_search.suche_und_waehle
     basis = Path.home() / ".local/share/blockmate"
@@ -94,10 +104,12 @@ def main() -> int:
         if not agentdatei.exists() and buchpfad.with_name("agenten.json").exists():
             agentdatei = buchpfad.with_name("agenten.json")
         agenten = Agenten(agentdatei, {"name": name, "server": spiel.server, "chefs": chefs}, buchpfad)
-        leitung = Leitung(agenten, Koerper(port, token), spiel, planer, kosten, spuren, sucher, plans)
+        leitung = Leitung(agenten, Koerper(port, token), spiel, planer, kosten, spuren, sucher, plans,
+                          agent_fn, agent_force, agent_timeout)
     arbeiter = (leitung.vertreter() if leitung else
                 Arbeiter(Koerper(port, token), Auftragsbuch(buchpfad), chefs, planer,
-                         spuren=spuren, sucher=sucher, plans=plans))
+                         spuren=spuren, sucher=sucher, plans=plans,
+                         agent=agent_fn, agent_force=agent_force, agent_timeout=agent_timeout))
     adresse, web_port = umgebung.get("BLOCKMATE_WEB", "127.0.0.1:8421").rsplit(":", 1)
     try:
         seite = Oberflaeche(arbeiter, adresse, int(web_port), umgebung.get("BLOCKMATE_WEB_TOKEN", ""), None,

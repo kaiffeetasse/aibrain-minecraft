@@ -65,10 +65,12 @@ class _Vertreter:
 class Leitung:
     def __init__(self, agenten: Agenten, koerper, spiel=None, planer: Callable | None = None,
                  kosten: Callable[[], dict] | None = None, spuren=None, sucher: Callable | None = None,
-                 plans=None) -> None:
+                 plans=None, agent: Callable | None = None, agent_force: bool = False,
+                 agent_timeout: float = 120.0) -> None:
         self.agenten, self.koerper, self.spiel, self.planer, self.kosten, self.spuren = \
             agenten, koerper, spiel, planer, kosten, spuren
         self.sucher, self.plans = sucher, plans
+        self.agent, self.agent_force, self.agent_timeout = agent, agent_force, agent_timeout
         self.lock = threading.RLock()
         self._arbeiter: dict[str, Arbeiter] = {}
         if spiel is not None and agenten.aktiv:
@@ -87,7 +89,9 @@ class Leitung:
                 buch = Auftragsbuch(Path(agent["buch"]))
                 koerper = _NurAktiv(self.koerper, lambda: self._spielt(nummer))
                 self._arbeiter[nummer] = Arbeiter(koerper, buch, list(agent["chefs"]), self.planer,
-                                                 spuren=self.spuren, sucher=self.sucher, plans=self.plans)
+                                                 spuren=self.spuren, sucher=self.sucher, plans=self.plans,
+                                                 agent=self.agent, agent_force=self.agent_force,
+                                                 agent_timeout=self.agent_timeout)
             arbeiter = self._arbeiter[nummer]
             arbeiter.buch.server = agent["server"]
             return arbeiter

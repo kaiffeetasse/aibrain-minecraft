@@ -8,6 +8,8 @@ no packages. Started by [`scripts/play.py`](../scripts/play.py) or as a [service
 | `understand.py` | sentence into stages, with fixed rules. An unknown word means ask back, never guess |
 | `planner.py` | only when rules are not enough: DeepSeek Flash, then free models via OpenRouter; plans stages or answers chat directly |
 | `plans.py` | versioned cache for successful planner results; repeats cost 0 tokens and invalid entries are replanned |
+| `agent.py` | bounded OpenAI-compatible tool-calling loop; LLM plans and chooses tools, deterministic layer acts |
+| `tools.py` | schema-validated tools (`get_state`, `list_capabilities`, `list_places`, `stop`, `get_item`, `come_here`) |
 | `plan_search.py` | searches schematic sites, rates candidates (small model calls allowed), imports the best plan and asks follow-up questions in chat if needed |
 | `orderbook.py` | one book for all orders, survives a restart |
 | `worker.py` | works through orders, measures growth, aborts after 3 rounds without change with a reason |
@@ -42,14 +44,16 @@ In the lab there is no list: someone else starts Minecraft there, and the brain 
 | `OPENROUTER_API_KEY` | key for the free models, and for DeepSeek Flash if its own key is missing |
 | `BLOCKMATE_BUDGET_USD` | maximum per day, default 0.05. Afterwards only free models |
 | `BLOCKMATE_MODEL=off` | never ask a model |
+| `BLOCKMATE_AGENT` | `off` (default), `on` (unknown sentences go to the agent before the planner) or `force` (test switch: all non-stop messages) |
+| `BLOCKMATE_AGENT_TIMEOUT` | seconds per agent request, default 120 |
 | `BLOCKMATE_CACHE` | folder for `metrics.jsonl`, `unknown.jsonl` and `plans.json`, default `~/.cache/blockmate` |
 | `BLOCKMATE_PLANS` | shared folder for downloaded plans, default `~/.local/share/blockmate/plans` (body and brain use the same folder) |
 | `BLOCKMATE_BLUEPRINT_CACHE` | cache for schematic-site requests, default `~/.cache/blockmate/blueprints` |
 
 `python3 scripts/distill.py` ranks sentences the rules did not understand; `--json` includes tokens and cost per route.
 
-Only the sentence and the inventory go to a model, no player names and no server addresses. Whoever writes a name
-into the sentence sends it along.
+Only the sentence, a compact state/inventory summary and the tool schemas go to a model, no server addresses and no
+player names in the state. Whoever writes a name into the sentence sends it along.
 
 ## Body interface
 

@@ -4,6 +4,7 @@ schritt() laeuft einmal je Sekunde. Haken setzt nur die Messung aus /zustand, ni
 """
 from __future__ import annotations
 
+import json
 import math
 import queue
 import re
@@ -18,6 +19,7 @@ from orderbook import Auftragsbuch
 from body_client import Abgelehnt, KoerperWeg
 from plans import Plans
 from telemetry import Spuren
+from tools import Werkzeuge
 from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
 from plan_search import ist_bauwunsch
 
@@ -51,9 +53,12 @@ BAUSTOFFE = {"planks": "planks", "log": "logs", "cobblestone": "cobblestone", "g
 class Arbeiter:
     def __init__(self, koerper, buch: Auftragsbuch, chefs: list[str], planer: Callable | None = None,
                  uhr: Callable[[], float] = time.monotonic, spuren: Spuren | None = None,
-                 sucher: Callable | None = None, plans: Plans | None = None) -> None:
+                 sucher: Callable | None = None, plans: Plans | None = None,
+                 agent: Callable | None = None, agent_force: bool = False,
+                 agent_timeout: float = 120.0) -> None:
         self.koerper, self.buch, self.chefs, self.planer, self.uhr = koerper, buch, chefs, planer, uhr
         self.spuren, self.sucher, self.plans = spuren, sucher, plans
+        self.agent, self.agent_force, self.agent_timeout = agent, agent_force, agent_timeout
         self.lock = threading.RLock()
         self.zustand: dict | None = None
         self.katalog: dict[str, list[str]] = {}
@@ -62,6 +67,10 @@ class Arbeiter:
         self.geplant: queue.Queue = queue.Queue()
         self.gecacht: set[int] = set()
         self.bau_ergebnisse: queue.Queue = queue.Queue()
+        self.agent_nr = 0
+        self.agent_events: dict[int, threading.Event] = {}
+        self.agent_starts: dict[int, float] = {}
+        self.agent_fertig: queue.Queue = queue.Queue()
         self.start, self.seit = None, 0
         self.offen: dict[str, str] = {}      # Spieler -> Satz mit Luecke, nach einer Rueckfrage
         self.plan_offen: dict[str, str] = {}  # Spieler -> Bauwunsch, nach einer Rueckfrage zur Planauswahl
@@ -87,6 +96,7 @@ class Arbeiter:
                 self._zuhoeren()
                 self._geplantes()
                 self._bauplaene_fertig()
+                self._agent_fertig()
                 if self.zustand["imSpiel"]:
                     self._arbeiten()
                 else:
@@ -167,12 +177,19 @@ class Arbeiter:
             ergaenzt = verstehe(luecke.format(text.strip(" .!")), von, self.katalog, bekannte, **wissen)
             if ergaenzt.art != "unklar" or ergaenzt.offen or ergaenzt.antwort != KANN:
                 verstanden = ergaenzt
+        if verstanden.art != "stopp":
+            self._agent_abbrechen()  # ein neuer Satz/Auftrag beendet die laufende Agentensitzung
         vorschlag = self.vorschlaege.pop(von, None)  # jeder neue Satz beantwortet ihn, nur "ja" gilt
         geplant = False
         if von in self.plan_offen and verstanden.art not in ("stopp", "status", "ja", "nein", "nochmal", "weiter", "menge"):
             basis = self.plan_offen.pop(von)
             self._suche_bauplan(f"{basis} {text}".strip(), von, weg)
             self._metrik("rule", start)
+            return
+        if self.agent_force and self.agent and verstanden.art != "stopp" and self._im_spiel() \
+                and len(text) > 3 and not text.isdigit():
+            self._unbekannt(text, "agent")
+            self._agent_starten(text, von, weg, start)
             return
         if vorschlag and verstanden.art in ("stopp", "nein") and self.buch.aktuell() is None:
             self._sag(vorschlag.nein, von, weg)
@@ -216,6 +233,10 @@ class Arbeiter:
             self.gecacht.add(auftrag["nr"])
             self.geplant.put((auftrag["nr"], gecacht[0], gecacht[1]))
             self._metrik("cache", start, tokens=0, cache_hit=True, model=None)
+        elif self.agent and len(text) > 3 and not text.isdigit() and self._im_spiel():
+            geplant = True
+            self._unbekannt(text, "agent")
+            self._agent_starten(text, von, weg, start)
         elif self.planer and len(text) > 3 and not text.isdigit():
             geplant = True
             self._unbekannt(text, "planner")
@@ -236,6 +257,148 @@ class Arbeiter:
     def _unbekannt(self, text: str, route: str) -> None:
         if self.spuren is not None:
             self.spuren.unbekannt(text, route)
+
+    # ---------------------------------------------------------------- Agent
+
+    def _agent_starten(self, text: str, von: str, weg: str, start: float | None = None) -> None:
+        if not self.agent:
+            return
+        self._agent_abbrechen()
+        self.agent_nr += 1
+        nr = self.agent_nr
+        abbruch = threading.Event()
+        self.agent_events[nr] = abbruch
+        self.agent_starts[nr] = self.uhr() if start is None else start
+        werkzeuge = Werkzeuge(self, von, weg, text, abbruch, timeout=self.agent_timeout)
+
+        def spur(zeile: dict) -> None:
+            self._agent_spur(zeile)
+
+        def arbeit() -> None:
+            try:
+                ergebnis = self.agent(text, werkzeuge, abbruch, spur, self.agent_timeout)
+            except Exception as fehler:
+                print(f"[agent] {type(fehler).__name__}: {fehler}", file=sys.stderr, flush=True)
+                ergebnis = {"antwort": "Something went wrong while planning.", "ok": False, "info": {}, "trace": []}
+            if not isinstance(ergebnis, dict):
+                ergebnis = {"antwort": str(ergebnis or ""), "ok": False, "info": {}, "trace": []}
+            self.agent_fertig.put((nr, von, weg, ergebnis))
+
+        threading.Thread(target=arbeit, daemon=True).start()
+
+    def _agent_abbrechen(self) -> None:
+        for ereignis in list(self.agent_events.values()):
+            ereignis.set()
+
+    def _agent_spur(self, zeile: dict) -> None:
+        with self.lock:
+            text = json.dumps(zeile, ensure_ascii=False, separators=(",", ":"))[:300]
+            self._notiz("Blockmate", f"Agent: {text}")
+
+    def _agent_fertig(self) -> None:
+        while not self.agent_fertig.empty():
+            nr, von, weg, ergebnis = self.agent_fertig.get()
+            ereignis = self.agent_events.pop(nr, None)
+            start = self.agent_starts.pop(nr, None)
+            info = ergebnis.get("info") if isinstance(ergebnis.get("info"), dict) else {}
+            if self.spuren is not None:
+                ms = (self.uhr() - start) * 1000 if start is not None else 0.0
+                self.spuren.metrik(route="agent", ms=ms, tokens=info.get("tokens", 0),
+                                   usd=info.get("usd", 0.0), cache_hit=False, model=info.get("model"))
+            if nr != self.agent_nr or (ereignis is not None and ereignis.is_set()):
+                continue
+            if info:
+                self._notiz("Blockmate", f"Agent: {info.get('steps', 0)} steps, "
+                                         f"{info.get('tokens', 0)} tokens, model {info.get('model')}")
+            antwort = str(ergebnis.get("antwort") or "").strip()
+            if antwort:
+                self._sag(antwort, von, weg)
+
+    # ---------------------------------------------------------------- Schnittstelle fuer Werkzeuge
+
+    def agent_snapshot(self, von: str = "") -> dict:
+        with self.lock:
+            z = self.zustand
+            if not z or not z.get("imSpiel"):
+                return {"in_game": False}
+            spieler = z.get("spieler") or {}
+            namen = sorted({*self.chefs, *spieler}, key=len, reverse=True)
+
+            def ohne_namen(wert: str) -> str:
+                for name in namen:
+                    if name:
+                        wert = re.sub(rf"\b{re.escape(name)}\b", "Player", wert, flags=re.IGNORECASE)
+                return wert
+
+            auftrag = self.buch.aktuell()
+            aktiv = None
+            if auftrag:
+                etappe = next((e for e in auftrag.get("etappen", []) if e.get("status") != "fertig"), None)
+                aktiv = {"title": ohne_namen(auftrag.get("titel") or auftrag.get("text", "")),
+                         "status": auftrag.get("status")}
+                if etappe:
+                    aktiv["stage"] = ohne_namen(etappe.get("text", ""))
+                    if etappe.get("art") in ("holen", "bringen"):
+                        aktiv["progress"] = [etappe.get("ist") or 0, etappe.get("anzahl") or 0]
+            inventar = {name: int(zahl) for name, zahl in sorted((z.get("inventar") or {}).items())
+                        if isinstance(zahl, (int, float)) and zahl > 0}
+            orte = self.buch.orte_fuer(von) if von else {}
+            truhen = self.buch.gedaechtnis().get("truhen", []) if von else []
+            return {"in_game": True, "position": [round(float(x)) for x in z.get("pos", [])],
+                    "health": z.get("leben"), "food": z.get("hunger"), "dimension": z.get("dimension"),
+                    "inventory": inventar, "active_order": aktiv, "players_visible": len(spieler),
+                    "player_visible": von in spieler if von else False,
+                    "player_position": list(spieler[von]) if von in spieler else None,
+                    "places": sorted(orte), "chests": [list(t["pos"]) for t in truhen]}
+
+    def agent_katalog(self) -> dict:
+        with self.lock:
+            return {name: list(werte) for name, werte in self.katalog.items()}
+
+    def agent_orte(self, von: str) -> dict:
+        with self.lock:
+            return self.buch.orte_fuer(von)
+
+    def agent_starte(self, text: str, von: str, weg: str, etappen: list[Etappe]) -> int:
+        with self.lock:
+            if not self._im_spiel():
+                raise ValueError("not in the game right now")
+            auftrag = self.buch.neu(text, von, weg, self._vorbereiten(etappen))
+            self._sag("On it: " + self._plan(auftrag), von, weg)
+            return auftrag["nr"]
+
+    def agent_warte(self, nr: int, timeout: float, abbruch: threading.Event | None = None) -> dict:
+        ende = time.monotonic() + max(0.0, float(timeout))
+        while True:
+            if abbruch is not None and abbruch.is_set():
+                with self.lock:
+                    auftrag = next((a for a in self.buch.auftraege if a["nr"] == nr), None)
+                    if auftrag and auftrag["status"] in ("plant", "wartet", "laeuft"):
+                        auftrag.update(status="abgebrochen", grund="Agent session stopped")
+                        self.buch.sichern()
+                        if self.buch.aktuell() is None:
+                            self._anhalten()
+                return {"status": "abgebrochen", "grund": "stopped"}
+            with self.lock:
+                auftrag = next((a for a in self.buch.auftraege if a["nr"] == nr), None)
+                if auftrag is None:
+                    return {"status": "abgebrochen", "grund": "order disappeared"}
+                if auftrag["status"] not in ("plant", "wartet", "laeuft"):
+                    return {"status": auftrag["status"], "grund": auftrag.get("grund")}
+            if time.monotonic() >= ende:
+                with self.lock:
+                    auftrag = next((a for a in self.buch.auftraege if a["nr"] == nr), None)
+                    if auftrag and auftrag["status"] in ("plant", "wartet", "laeuft"):
+                        auftrag.update(status="abgebrochen", grund=f"tool timed out after {float(timeout):g} s")
+                        self.buch.sichern()
+                        if self.buch.aktuell() is None:
+                            self._anhalten()
+                return {"status": "timeout", "grund": f"timed out after {float(timeout):g} s"}
+            time.sleep(0.05)
+
+    def agent_stopp(self, von: str, weg: str) -> None:
+        with self.lock:
+            self._stopp(von, weg)
 
     def _annehmen(self, text: str, von: str, weg: str, etappen: list[Etappe], ersetzt: bool = False) -> None:
         if ersetzt and self.buch.abbrechen(f"{von} preferred something else", von):
@@ -421,6 +584,7 @@ class Arbeiter:
     def verlassen(self) -> None:
         """Offenes gilt nur fuer diesen Server."""
         with self.lock:
+            self._agent_abbrechen()
             self.buch.abbrechen("Left the server")
             self.zustand = None
 
@@ -431,11 +595,13 @@ class Arbeiter:
             pass  # _arbeiten haelt ihn an, sobald er wieder da ist
 
     def _stopp(self, von: str, weg: str) -> None:
+        aktiv = any(not ereignis.is_set() for ereignis in self.agent_events.values())
+        self._agent_abbrechen()
         anzahl = self.buch.abbrechen(f"Stop from {von}")
         self.suche.pop(von, None)
         self.plan_offen.pop(von, None)
         self._anhalten()
-        self._sag("Stopped." if anzahl else "I am not doing anything.", von, weg)
+        self._sag("Stopped." if anzahl or aktiv else "I am not doing anything.", von, weg)
 
     def _geplantes(self) -> None:
         while not self.geplant.empty():
