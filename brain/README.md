@@ -10,7 +10,7 @@ no packages. Started by [`scripts/play.py`](../scripts/play.py) or as a [service
 | `plans.py` | versioned cache for successful planner results; repeats cost 0 tokens and invalid entries are replanned |
 | `todos.py` | visible task checklist labels from the LLM; statuses are derived strictly from measured stages |
 | `agent.py` | bounded OpenAI-compatible tool-calling loop; LLM plans and chooses tools, deterministic layer acts |
-| `tools.py` | schema-validated tools for state, items, movement/protection, building/chests, food/replanting, places and plan labels (18 tools; agent prompts receive only relevant categories) |
+| `tools.py` | schema-validated tools for state, items, movement/protection, building/chests, food/replanting, places, plan labels and read-only wiki research (20 tools; agent prompts receive only relevant categories) |
 | `plan_search.py` | searches schematic sites, rates candidates (small model calls allowed), imports the best plan and asks follow-up questions in chat if needed |
 | `orderbook.py` | one book for all orders, survives a restart |
 | `worker.py` | works through orders, measures growth, aborts after 3 rounds without change with a reason |
@@ -50,6 +50,7 @@ In the lab there is no list: someone else starts Minecraft there, and the brain 
 | `BLOCKMATE_AGENT` | `off` (default), `on` (unknown sentences go to the agent before the planner) or `force` (test switch: all non-stop messages) |
 | `BLOCKMATE_AGENT_TIMEOUT` | seconds per agent request, default 120 |
 | `BLOCKMATE_CACHE` | folder for `metrics.jsonl`, `unknown.jsonl` and `plans.json`, default `~/.cache/blockmate` |
+| `BLOCKMATE_RESEARCH_CACHE` | folder for the 7-day wiki/forum cache, default `~/.cache/blockmate/research` |
 | `BLOCKMATE_PLANS` | shared folder for downloaded plans, default `~/.local/share/blockmate/plans` (body and brain use the same folder) |
 | `BLOCKMATE_BLUEPRINT_CACHE` | cache for schematic-site requests, default `~/.cache/blockmate/blueprints` |
 

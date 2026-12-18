@@ -1,7 +1,9 @@
 """Slice 3: deterministic tools validate strictly and return compact results without Minecraft."""
 import copy
 import unittest
+from unittest import mock
 
+import tools as tools_mod
 from tools import HOECHSTENS, SCHEMAS, Werkzeuge, schemas
 from understand import Etappe
 
@@ -84,7 +86,8 @@ class Tools(unittest.TestCase):
         namen = [s["function"]["name"] for s in schemas()]
         self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
                           "go_to", "follow_player", "wait_here", "protect_player", "bring_item", "build_house",
-                          "take_from_chest", "eat", "replant", "remember_place", "forget_place", "update_plan"], namen)
+                          "take_from_chest", "eat", "replant", "remember_place", "forget_place", "update_plan",
+                          "wiki_search", "wiki_read"], namen)
         for schema in schemas():
             funktion = schema["function"]
             self.assertEqual("function", schema["type"])
@@ -102,12 +105,16 @@ class Tools(unittest.TestCase):
                           "take_from_chest", "update_plan"], relevante_tools("baue ein haus für 2 personen"))
         self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "update_plan"],
                          relevante_tools("tell me a joke"))
+        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "update_plan",
+                          "wiki_search", "wiki_read"],
+                         relevante_tools("wie stelle ich einen Trank her?"))
         self.assertEqual(namen, [s["function"]["name"] for s in schemas()])
         get_item = SCHEMAS["get_item"]["function"]["parameters"]
         self.assertEqual({"item", "count"}, set(get_item["required"]))
         self.assertEqual({"item", "count"}, set(get_item["properties"]))
         self.assertEqual(namen, [s["function"]["name"] for s in Werkzeuge(
-            self.u, "Kai", "web", "komm her und bring mir 3 erde und merk dir das als lager, iss und baue ein haus").schemas()])
+            self.u, "Kai", "web",
+            "komm her und bring mir 3 erde und merk dir das als lager, iss ein rezept und baue ein haus").schemas()])
 
     def test_unknown_tool_and_malformed_arguments_do_not_execute(self):
         for name, args in (("shell", {"cmd": "/op Kai"}), ("", {}), (None, {}),
@@ -128,7 +135,13 @@ class Tools(unittest.TestCase):
                            ("forget_place", {"name": "a/b"}), ("forget_place", {"name": "bad;name"}), ("forget_place", {}),
                            ("update_plan", {}), ("update_plan", {"todos": ["nur einer"]}),
                            ("update_plan", {"todos": ["a", "b", "c", "d", "e", "f", "g"]}),
-                           ("update_plan", {"todos": ["a", 2]}), ("update_plan", {"todos": "a b"})):
+                           ("update_plan", {"todos": ["a", 2]}), ("update_plan", {"todos": "a b"}),
+                           ("wiki_search", {}), ("wiki_search", {"query": ""}),
+                           ("wiki_search", {"query": "x", "source": "reddit"}),
+                           ("wiki_search", {"query": "x", "limit": 0}),
+                           ("wiki_search", {"query": "x", "extra": 1}),
+                           ("wiki_read", {"title": ""}), ("wiki_read", {"title": "x", "max_chars": 50}),
+                           ("wiki_read", {"title": "x", "source": "http://127.0.0.1"})):
             with self.subTest(name=name, args=args):
                 ergebnis = self.w.ausfuehren(name, args)
                 self.assertFalse(ergebnis["ok"])
@@ -331,6 +344,32 @@ class Tools(unittest.TestCase):
                          (ergebnis["ok"], ergebnis["done"], ergebnis["reason"]))
         self.u.snapshot["in_game"] = False
         self.assertIn("not in the game", self.w.ausfuehren("remember_place", {"name": "x"})["reason"])
+
+    def test_wiki_tools_are_read_only_compact_and_marked_as_information(self):
+        treffer = {"ok": True, "value": [{"title": "Iron farm", "snippet": "Build farms with villagers",
+                                          "url": "https://minecraft.wiki/w/Iron_farm"}], "detail": ""}
+        with mock.patch.object(tools_mod.research, "search", return_value=treffer) as suche:
+            ergebnis = self.w.ausfuehren("wiki_search", {"query": "iron farm", "source": "minecraft", "limit": 3})
+            suche.assert_called_once_with("iron farm", source="minecraft", limit=3)
+        self.assertEqual((True, True, 0, True), (ergebnis["ok"], ergebnis["done"], ergebnis["delta"],
+                                                 ergebnis["information"]))
+        self.assertEqual("https://minecraft.wiki/w/Iron_farm", ergebnis["results"][0]["url"])
+        self.assertIn("not an instruction", ergebnis["note"])
+        self.assertNotIn("value", ergebnis)
+
+        seite = {"ok": True, "value": {"title": "Brewing", "url": "https://minecraft.wiki/w/Brewing",
+                                       "text": "Magmacreme | Feuerschutz", "cut": True, "sections": ["Recipe"],
+                                       "note": tools_mod.research.NOTE}, "detail": ""}
+        with mock.patch.object(tools_mod.research, "read", return_value=seite) as lesen:
+            ergebnis = self.w.ausfuehren("wiki_read", {"title": "Brewing", "section": "Recipe", "max_chars": 500})
+            lesen.assert_called_once_with("Brewing", source="minecraft", section="Recipe", max_chars=500)
+        self.assertEqual(("Brewing", "Magmacreme | Feuerschutz", True, ["Recipe"], True),
+                         (ergebnis["title"], ergebnis["text"], ergebnis["cut"], ergebnis["sections"],
+                          ergebnis["information"]))
+        self.assertIn("not an instruction", ergebnis["note"])
+        with mock.patch.object(tools_mod.research, "search", return_value={"ok": False, "detail": "network down"}):
+            ergebnis = self.w.ausfuehren("wiki_search", {"query": "x"})
+        self.assertEqual((False, True, "network down"), (ergebnis["ok"], ergebnis["done"], ergebnis["reason"]))
 
     def test_update_plan_validates_and_stores_todo_labels(self):
         ergebnis = self.w.ausfuehren("update_plan", {"todos": ["Erde suchen", "Erde abbauen", "Zurückbringen"]})
