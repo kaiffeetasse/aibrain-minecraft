@@ -147,59 +147,136 @@ validated arguments. The body still enforces food minimums, protection rules, da
 - Sensitive data stays out of prompts: no server address, no account file, no tokens; player names only when a tool
   action truly needs a target, otherwise pseudonymised/omitted.
 
-## Implementation phases
+## Development slices
 
-### Phase 0: contracts and baseline (½ day)
+Do not build the whole agent and all tools before testing it. Build vertical slices. Every slice is shippable
+behind `BLOCKMATE_AGENT`, gives a user-visible benefit, can be validated early with offline tests and one small live
+check, and leaves rules/planner working as fallback. If a slice fails validation, turn the flag off; nothing else
+breaks.
 
-- Write `test_tools.py` with a fake body/worker and `test_agent.py` with scripted LLM responses (no network,
-  no real tokens).
-- Define compact JSON schemas and result formats.
-- Measure current baseline: rules/planner share, tokens per model request, latency.
+### Slice 1: Chat path and measurement (partly already live)
 
-Acceptance: tests cover schema validation, malformed tool calls, loop limit, budget exhaustion and `stop`.
+**Delivered:** answer-only model replies are shown as normal chat, do not create failed orders and do not duplicate
+“Failed” bubbles (`3619638`). The prompt also allows small talk and general questions.
 
-### Phase 1: agent loop with read-only tools (1–2 days)
+**Still to add:**
+- Log one compact line per incoming message: route (`rule` / `planner` / `agent`), latency, token count, cache hit
+  and model name, in `~/.cache/blockmate/metrics.jsonl` (no message text or player names).
+- Log unanswered sentences to `~/.cache/blockmate/unknown.jsonl` for later rule/tool distillation.
 
-- `brain/agent.py` with OpenAI-compatible tool calling (DeepSeek first, OpenRouter fallback, hard budget).
-- Tools: `get_state`, `list_places`, `remember_place`, `forget_place`, `stop`.
-- Compact prompt + state summary + trace in protocol/UI.
-- Answer-only replies go through normal chat path (no failed order, no duplicate bubble).
+**Validation (early):**
+- Offline tests stay green; a live `tell me a joke` and an impossible request each produce exactly one chat answer,
+  no order entry, no “Failed” bubble.
+- The metrics file grows and shows the first baseline: how often rules already win, what a model call costs.
 
-Acceptance: a free-text question gets a useful answer; an impossible action is declined honestly; no order is
-created for pure chat; loop stops at the configured limit and on `stop`.
+**Benefit:** immediately better UX and real data to decide which rules/tools are worth building next. No game action
+risk.
 
-### Phase 2: deterministic action tools (1–2 days)
+### Slice 2: Read-only agent loop (walking skeleton)
 
-- Wrap all existing worker/orderbook/body actions as tools: get/bring/go/come/follow/wait/protect/eat/replant/
-  build/chest/sets.
-- Tool execution goes through the existing order pipeline so progress, T2 behaviour and safety logic are unchanged.
-- Add tests that every tool result is compact and every action is measured by the body, not by LLM claims.
+**Deliver:**
+- `brain/tools.py` with schema validation and a tool registry.
+- `brain/agent.py` with an OpenAI-compatible tool-calling loop, feature flag `BLOCKMATE_AGENT`, step/timeout/day
+  budget and a compact trace in the protocol/UI.
+- Read-only tools only: `get_state`, `list_capabilities`, `list_places`, `stop`.
+- Scripted fake LLM tests (`brain/test_agent.py`, `brain/test_tools.py`): no network, no real tokens, no Minecraft.
 
-Acceptance: existing 207 brain tests and lab unit tests stay green; agent can complete multi-step orders through
-tools; no tool can issue arbitrary commands.
+**Validation (early):**
+- Offline: malformed tool calls, unknown tools, loop limit, timeout, budget exhaustion and `stop` cancellation are
+  covered. No tool can change the world.
+- Live behind the flag: ask a question the rules do not know, see the tool trace, answer and finish within 3 steps.
+  A second identical question hits the trace/cache path as designed.
+- Rules and existing 207 tests remain green with the flag off and on.
 
-### Phase 3: cheap by default (1 day)
+**Benefit:** proves tool calling, bounded loop, validation, cancellation, trace and accounting early without risking
+a single in-game action. This is the walking skeleton; later slices only add tools.
 
-- Plan cache with schema version and precondition checks; cache hit rate and token cost in metrics/logs.
-- Unknown-request report (`~/.cache/blockmate/unknown.jsonl` or similar) with sentence, answer, cost.
-- Workflow to distil frequent unknowns into rules/tools + tests.
-- UI shows agent steps collapsibly; answer-only messages stay clean.
+### Slice 3: First action tool end-to-end (`get_item`, `come_here`)
 
-Acceptance: repeated solved requests cost 0 tokens; common requests still hit rules; budget limit is enforced;
-stop cancels an agent turn promptly.
+**Deliver:**
+- Two write tools, implemented by creating existing `Etappe`/order entries and letting the worker/body execute and
+  measure them. Tools wait for a final or failed deterministic result and return compact JSON
+  (`{ok, done, delta, reason}`), not full state.
+- A simple versioned plan cache for exact normalised sentences.
+- Force-agent test switch (`BLOCKMATE_AGENT=force`) so the same sentence can be tested through rules and through the
+  agent path offline.
 
-### Phase 4: “can do everything” expansion (ongoing)
+**Validation (early):**
+- Offline tool tests plus a real-game check: a multi-step request with `get_item` followed by `come_here` changes
+  server state, not just bot text.
+- The agent observes a failed tool (e.g. item unavailable), ends with a short reason, does not loop forever, and
+  `stop` cancels within 1–2 seconds.
+- The second identical request uses the cache and spends 0 tokens. Metrics show steps and cost.
 
-- Every new Minecraft ability enters the skilltree as a deterministic tool/skill with a proof and test.
-- Research/wiki tools become available to the agent as optional read-only tools for unknown recipes/guides/mods.
-- Add compact conversation context (last few relevant messages, remembered places/chests) without sending logs.
-- Rollout on `mc.kai.gg` behind `BLOCKMATE_AGENT=1` for one owner; compare cost and success against rules/planner.
+**Benefit:** first real agentic act -> observe -> react cycle, with cost and cancellation proven before expanding
+the toolbox. This slice is already useful live for ambiguous requests the rules miss.
 
-Acceptance metrics:
-- ≥ 70–90 % of frequent requests handled by rules/cache at 0 tokens;
-- token cost per new complex request below the daily budget and visible in the log;
-- success rate measured by server state (T2/lab and real runs), never by model self-report;
-- `stop` under 1–2 seconds; zero unsafe actions in tests; existing skilltree proofs unchanged.
+### Slice 4: Action tools in small batches, driven by real unknowns
+
+**Deliver:** add remaining tools one batch at a time, ordered by `unknown.jsonl` and skilltree demand:
+- movement/protection: `go_to`, `follow_player`, `wait_here`, `protect_player`;
+- delivery/building: `bring_item`, `build_house`, `take_from_chest`, `eat`, `replant`;
+- memory: `remember_place`, `forget_place`;
+- sets/tools/armor are handled by the existing `get_item` layer, not a separate tool per item.
+
+Each batch is a separate small change with schema, unit tests, scenario tests and, where it touches Minecraft,
+a lab proof. Existing `worker`, `orderbook`, `body_client` and body safety stay in charge.
+
+**Validation (early), per batch:**
+- Offline tool tests + existing scenarios; no tool issues arbitrary commands; chest/build confirmations still work.
+- One live or lab check per new tool; server state is the proof, never the model's report.
+- Run all previous slices' tests and metrics; if cost or failure rate rises, disable the new batch.
+
+**Benefit:** capability breadth grows visibly. Every completed batch immediately enables new combinations of
+requests; no big-bang release and no risk to existing abilities.
+
+### Slice 5: Cheap-by-default loop (cache, distillation, UI)
+
+**Deliver:**
+- Versioned plan cache with precondition checks, invalidation on schema changes and cache-hit metrics.
+- Distillation workflow/script from `unknown.jsonl` and verified agent plans into rules, cached plans or new tools
+  plus tests; unknown requests are ranked by frequency, not guessed.
+- Compact prompt/tool selection (only tools relevant to the sentence; small state summary; no logs) and collapsible
+  agent-step UI.
+- Budget and cost dashboard per route (`rule`, `cache`, `planner`, `agent`).
+
+**Validation (early):**
+- Run the scenario suite twice: first with empty cache, second time should spend ~0 tokens for solved repeats.
+- Verify cache entries are rejected when tool schema/version or preconditions changed.
+- Live check: common tasks stay with rules, repeated new task hits cache, a novel task stays within step/budget
+  limits, `stop` works at every moment.
+
+**Benefit:** the cost curve bends down: every solved request becomes free after validation. The bot gets cheaper
+and more reliable over time instead of paying the model forever.
+
+### Slice 6: “Can do everything” expansion (continuous)
+
+**Deliver:**
+- Add read-only `wiki_search` / `wiki_read` tools (7-day cache, marked as information) for unknown recipes, mods
+  and guides.
+- Keep a small, bounded conversation context per player (last relevant turns, places/chests; no logs, no secrets).
+- Every new Minecraft ability enters the skilltree as a deterministic tool/skill + proof/test, immediately usable
+  by rules and by the agent.
+- Roll out on `mc.kai.gg` behind the flag, compare token cost/success with rules/planner, keep what wins.
+
+**Validation (continuous):**
+- Each new capability has its skilltree T1/T2 proof; live checks measure server state, not claims.
+- Metrics gates per release: rule/cache share, token cost per new request, loop steps, `stop` latency, failure
+  reasons, zero unsafe actions.
+- If a new ability or tool makes results worse or more expensive, leave it behind the flag off.
+
+**Benefit:** the toolbox grows toward “any request can be handled” without increasing the fixed per-request token
+cost. The agentic character comes from combining validated deterministic tools, not from letting an LLM operate
+every block.
+
+### Slice gates (apply to every slice)
+
+A slice ships only when:
+1. Offline tests are green; no real LLM or Minecraft is needed for unit tests.
+2. One cheap live/lab check proves the user-visible benefit on the real surface.
+3. Metrics show route, latency and token cost; the day budget is still enforced.
+4. `stop`, timeout, malformed arguments and unknown tools are handled safely.
+5. With the flag off, rules/planner behave exactly as before.
 
 ## Testing
 
@@ -212,7 +289,7 @@ Acceptance metrics:
 - Security/safety: tool cannot leave allowed commands, cannot bypass chest confirmation or build checks, cannot
   leak secrets; malicious chat input cannot become a tool name.
 
-## Open questions to decide before Phase 2
+## Open questions to decide before Slice 3
 
 - Which model/keys are allowed for the agent (DeepSeek Flash direct vs opencode key vs OpenRouter free fallback)?
 - Should the agent talk in the player's language, and how much conversation memory per player?
