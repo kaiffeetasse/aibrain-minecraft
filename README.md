@@ -4,8 +4,7 @@ A companion you can invite to your server. It plays along and takes over what yo
 ("farm the field", "get me 1000 wood"). It should also be able to play through Minecraft on its own.
 Vanilla first, mods later.
 
-*English documentation. German phrases in examples are the commands the bot currently understands. Contributing,
-also for AI agents: [CONTRIBUTING.md](CONTRIBUTING.md).*
+Contributing, also for AI agents: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Progress
 
@@ -22,7 +21,7 @@ Mods            later
 | Area | Tests green | Achieved in real game |
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 9 of 79 | 10 of 26 |
-| [Survival](docs/skilltree/ueberleben.md) | 8 of 33 | counts in every dragon run |
+| [Survival](docs/skilltree/survival.md) | 8 of 33 | counts in every dragon run |
 | [Blockmate](docs/skilltree/blockmate.md) | 31 of 55 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
@@ -50,18 +49,18 @@ cd body && ./gradlew labCommands
 Then invite it. `--chef` is your player name; only these players may give orders:
 
 ```bash
-python3 scripts/mitspielen.py --server 192.0.2.5 --chef YourName
+python3 scripts/play.py --server 192.0.2.5 --chef YourName
 ```
 
 Servers with authentication (`online-mode=true`) need their own Minecraft account for the bot: run
-`python3 scripts/ms_login.py` once, then add `--konto ~/.secrets/aibrain-account.json`.
+`python3 scripts/ms_login.py` once, then add `--konto ~/.secrets/blockmate-account.json`.
 
 - **In game:** `/msg Blockmate hol mir 64 Holz`, or in chat `komm her`. Players not released with `--chef`
   must address it by name in chat: `Blockmate, komm her`
-- **In the browser:** <http://127.0.0.1:8421>, with orders, conversation, inventory and stop. "Verlassen"
+- **In the browser:** <http://127.0.0.1:8421> (hosted: <https://blockmate.kai.gg>), with orders, conversation, inventory and stop. "Verlassen"
   takes it off the server, "Beitreten" sends it to the next one
 
-To keep it available all the time, also remotely and with authentication: [continuous operation](docs/BETRIEB.md).
+To keep it available all the time, also remotely and with authentication: [continuous operation](docs/OPERATIONS.md).
 
 | Understands today | Cannot do yet |
 |---|---|
@@ -111,19 +110,19 @@ Before pushing, check Ruff, the skilltree and only the tests affected by changed
 scripts/check.sh
 ```
 
-Run all fast Python and Java unit tests at once: `scripts/check.sh --alles`. The full lab suite runs daily in CI
-or on demand with `scripts/check.sh --labor gruen`.
+Run all fast Python and Java unit tests at once: `scripts/check.sh --all`. The full lab suite runs daily in CI
+or on demand with `scripts/check.sh --lab all`.
 
 One test in the real game, where the bot eats under fire:
 
 ```bash
-scripts/check.sh --labor U1.2
+scripts/check.sh --lab U1.2
 ```
 
 Watch the bot for five minutes in a fresh world:
 
 ```bash
-python3 body/lab/lauf.py --minutes 5
+python3 body/lab/run.py --minutes 5
 ```
 
 Play with it yourself, everything on this machine. A Minecraft 1.21.1 test server without authentication, with
@@ -150,10 +149,10 @@ next to you shortly after. Together with your game and the server this needs 6 t
 | [AGENTS.md](AGENTS.md) | the rules for working here |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | goal, decisions, next steps |
 | [docs/skilltree/](docs/skilltree/vanilla.md) | all abilities with tests and results |
-| [docs/ERKENNTNISSE.md](docs/ERKENNTNISSE.md) | what we learned from the first attempt |
-| [docs/SPIELWISSEN.md](docs/SPIELWISSEN.md) | ores, light, building, redstone, potions |
-| [docs/MODELLE.md](docs/MODELLE.md) | which model for what, and how we save tokens |
-| [docs/BETRIEB.md](docs/BETRIEB.md) | run Blockmate continuously, with sign-in in the browser |
+| [docs/LESSONS.md](docs/LESSONS.md) | what we learned from the first attempt |
+| [docs/GAME_KNOWLEDGE.md](docs/GAME_KNOWLEDGE.md) | ores, light, building, redstone, potions |
+| [docs/MODELS.md](docs/MODELS.md) | which model for what, and how we save tokens |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | run Blockmate continuously, with sign-in in the browser |
 | [docs/HERMES.md](docs/HERMES.md) | operation on the Linux machine |
 | [body/](body/README.md) | the mod and the test lab |
 | [brain/](brain/README.md) | the brain: understanding, order book, checking, UI |

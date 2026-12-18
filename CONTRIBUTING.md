@@ -7,21 +7,21 @@ Write access to `main` is required; there are no branches and pull requests. The
 ## How to work
 
 ```text
-You work on Blockmate, a Minecraft companion: github.com/kaiffeetasse/aibrain-minecraft.
+You work on Blockmate, a Minecraft companion: github.com/kaiffeetasse/blockmate.
 1. Clone the repo into your own folder that no other agent uses (or git pull --rebase in yours).
-   Then run scripts/check.sh: that sets the author and git hooks. Read AGENTS.md and docs/ERKENNTNISSE.md.
-2. If python3 scripts/nachtlauf.py --frei does not exit 0 or a lab is running (pgrep -f body/lab), stop.
+   Then run scripts/check.sh: that sets the author and git hooks. Read AGENTS.md and docs/LESSONS.md.
+2. If python3 scripts/nightly.py --free does not exit 0 or a lab is running (pgrep -f body/lab), stop.
 3. If scripts/check.sh is red or CI on main is red, fix only that.
 4. Otherwise take exactly one ability following "How an ability is created": the first one under "Next up" in the
-   README that is not in docs/IN_ARBEIT.md. Enter it there with your name and push immediately, only then start.
-5. Game rules only from docs/SPIELWISSEN.md (Minecraft 1.21.1). Test first, red for the right reason.
+   README that is not in docs/IN_PROGRESS.md. Enter it there with your name and push immediately, only then start.
+5. Game rules only from docs/GAME_KNOWLEDGE.md (Minecraft 1.21.1). Test first, red for the right reason.
    Do not change existing tests. If one is wrong, report it.
 6. Done: git pull --rebase --autostash, scripts/check.sh (targeted fast tests), for changes in body/ the matching
-   --labor test, stage files individually, commit, push. The full lab test runs in the daily CI.
+   --lab test, stage files individually, commit, push. The full lab test runs in the daily CI.
    If a git hook refuses, fix the reason. Never --no-verify.
 7. Look at CI. If it is red because of your commit and cannot be fixed quickly: git revert and push.
 At most three attempts, from logs only matching lines. In the end your clone is clean and your line in
-IN_ARBEIT.md is gone. Report in three sentences: what works now, which test proves it (with a number like "8 of 8"
+IN_PROGRESS.md is gone. Report in three sentences: what works now, which test proves it (with a number like "8 of 8"
 and whether WACKLIG occurred), what is open. Numbers, times and commits only from command output, never from memory.
 ```
 

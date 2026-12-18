@@ -1,8 +1,0 @@
-[Unit]
-Description=Blockmate Nachtlauf jede Nacht um 01:30
-
-[Timer]
-OnCalendar=*-*-* 01:30
-
-[Install]
-WantedBy=timers.target

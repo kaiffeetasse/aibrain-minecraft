@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Ein Minecraft-Server zum Ausprobieren, auf diesem Rechner: 1.21.1, ohne Anmeldung, damit der Bot hinein darf.
+"""A local Minecraft test server for this machine: 1.21.1, offline mode so the bot can join.
 
-  python3 scripts/server.py --eula      # beim ersten Mal: du stimmst der Minecraft-EULA zu
-  python3 scripts/server.py             # danach. Strg+C oder "stop" beendet ihn, die Welt bleibt
+  python3 scripts/server.py --eula      # first time: accept the Minecraft EULA
+  python3 scripts/server.py             # afterwards. Ctrl+C or "stop" ends it, the world stays
 
-Dann im eigenen Minecraft (1.21.1) Mehrspieler, die Adresse sagt das Skript beim Start. Blockmate dazuholen:
-  BLOCKMATE_CHEFS=DeinName python3 brain/blockmate.py     und in http://127.0.0.1:8421 "Neuer Agent"
-Ist 25565 schon belegt, etwa von einem Server mit anderer Version, nimmt er den naechsten freien Port.
+Then connect with your own Minecraft 1.21.1 client on the address printed at start. Invite Blockmate:
+  BLOCKMATE_CHEFS=YourName python3 brain/blockmate.py     and open http://127.0.0.1:8421 "Neuer Agent"
+If 25565 is taken (for example by a server of another version), it picks the next free port.
 
-Der Server kommt aus dem Gradle-Cache, sonst einmal von Mojang (50 MB, Pruefsumme wird verglichen). Ohne Anmeldung
-kann jeder mit jedem Namen hinein, darum hoert er nur auf diesen Rechner. --offen oeffnet ihn fuers Heimnetz.
-Op werden: im Server-Fenster "op DeinName".
+The server comes from the Gradle cache, otherwise once from Mojang (50 MB, checksum verified). Offline mode lets
+anyone join with any name, so it listens on this machine only. --offen exposes it to the home network.
+Become op: in the server window type "op YourName".
 """
 from __future__ import annotations
 

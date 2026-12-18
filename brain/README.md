@@ -1,18 +1,18 @@
 # brain: the brain of Blockmate
 
 Takes orders from chat and browser, splits them into stages, gives them to the body and checks afterwards. Python only,
-no packages. Started by [`scripts/mitspielen.py`](../scripts/mitspielen.py) or as a [service](../docs/BETRIEB.md).
+no packages. Started by [`scripts/play.py`](../scripts/play.py) or as a [service](../docs/OPERATIONS.md).
 
 | File | Task |
 |---|---|
-| `verstehen.py` | sentence into stages, with fixed rules. An unknown word means ask back, never guess |
-| `planer.py` | only when rules are not enough: DeepSeek Flash, then free models via OpenRouter |
-| `auftragsbuch.py` | one book for all orders, survives a restart |
-| `arbeiter.py` | works through orders, measures growth, aborts after 3 rounds without change with a reason |
-| `koerper.py` | talks to the mod |
-| `spiel.py` | starts and stops Minecraft, reconnects after an interruption |
-| `agenten.py` | the agents: one each with name, server, role and chefs, each with its own order book |
-| `leitung.py` | connects agents, workers and Minecraft. Only one plays at a time, the others rest |
+| `understand.py` | sentence into stages, with fixed rules. An unknown word means ask back, never guess |
+| `planner.py` | only when rules are not enough: DeepSeek Flash, then free models via OpenRouter |
+| `orderbook.py` | one book for all orders, survives a restart |
+| `worker.py` | works through orders, measures growth, aborts after 3 rounds without change with a reason |
+| `body_client.py` | talks to the mod |
+| `game.py` | starts and stops Minecraft, reconnects after an interruption |
+| `agents.py` | the agents: one each with name, server, role and chefs, each with its own order book |
+| `manager.py` | connects agents, workers and Minecraft. Only one plays at a time, the others rest |
 | `web.py`, `index.html` | the UI, with sign-in as soon as a password is set |
 
 ## UI
@@ -72,6 +72,6 @@ python3 brain/test_szenarien.py --modell
 
 `test_szenarien.py` plays 50 wild orders in an imaginary world to the end and checks what is really where afterwards.
 In the check, the model's answers come from `szenarien_modell.json`. With `--modell` it asks the real model, for
-about 1 cent, and records again. Needed when the prompt in `planer.py` changes.
+about 1 cent, and records again. Needed when the prompt in `planner.py` changes.
 
 In the real game: `python3 body/lab/lab.py B15.3` (likewise `B15.4`, `B16.2`, `B17.2` and `B18.2`).

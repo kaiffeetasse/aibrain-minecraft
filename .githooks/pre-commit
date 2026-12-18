@@ -1,3 +1,3 @@
 #!/bin/sh
-# Autor und keine Geheimnisse. Eingerichtet von scripts/check.sh, Regeln in AGENTS.md.
-exec python3 scripts/wache.py commit
+# Author and secrets check. Installed by scripts/check.sh, rules in AGENTS.md.
+exec python3 scripts/hooks.py commit

@@ -14,10 +14,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import planer
-from arbeiter import Arbeiter
-from auftragsbuch import Auftragsbuch
-from verstehen import SETS, WOERTER
+import planner
+from worker import Arbeiter
+from orderbook import Auftragsbuch
+from understand import SETS, WOERTER
 
 AUFZEICHNUNG = Path(__file__).with_name("szenarien_modell.json")
 KATALOG = {name: [name] for name in (*WOERTER, *(teil for teile in SETS.values() for teil in teile), "rotten_flesh",
@@ -126,11 +126,11 @@ class Spiel:
         self.neustart()
 
     def neustart(self) -> None:
-        self.gehirn = Arbeiter(self.welt, Auftragsbuch(self.buch), ["Kai", "Gurkentruppe"], planer=self._planer,
+        self.gehirn = Arbeiter(self.welt, Auftragsbuch(self.buch), ["Kai", "Gurkentruppe"], planer=self._planner,
                                uhr=lambda: self.zeit)
         self.gehirn.schritt()
 
-    def _planer(self, satz, katalog, zustand, fertig) -> None:
+    def _planner(self, satz, katalog, zustand, fertig) -> None:
         fertig(*self.modell(satz, katalog, zustand))
 
     def laufe(self, takte: int = 120) -> None:
@@ -280,11 +280,11 @@ SZENARIEN = {
 
 
 def aufgezeichnet(satz: str, katalog: dict, zustand: dict):
-    """Wie planer.planen, nur kommt die Antwort aus der Datei. Geprueft wird sie mit dem echten Code."""
+    """Wie planner.planen, nur kommt die Antwort aus der Datei. Geprueft wird sie mit dem echten Code."""
     plaene = json.loads(AUFZEICHNUNG.read_text(encoding="utf-8"))
     if satz not in plaene:
         raise AssertionError(f"Fuer das Modell nicht vorgesehen: {satz}")
-    return planer.lesen(plaene[satz], katalog, zustand.get("inventar"))
+    return planner.lesen(plaene[satz], katalog, zustand.get("inventar"))
 
 
 def durchspielen(name: str, modell) -> Spiel:
@@ -314,16 +314,16 @@ def main() -> int:
 
         def modell(satz, katalog, zustand):
             inventar = zustand.get("inventar", {})
-            for eines in planer.reihenfolge():
+            for eines in planner.reihenfolge():
                 try:
-                    roh[satz] = planer._frage(eines, satz, inventar)
+                    roh[satz] = planner._frage(eines, satz, inventar)
                 except (OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
                     print(f"  {eines}: {fehler}", file=sys.stderr)
                     continue
-                etappen, antwort = planer.lesen(roh[satz], katalog, inventar)
-                if etappen or antwort != planer.NICHT_VERSTANDEN:
+                etappen, antwort = planner.lesen(roh[satz], katalog, inventar)
+                if etappen or antwort != planner.NICHT_VERSTANDEN:
                     return etappen, antwort
-            return [], planer.NICHT_VERSTANDEN
+            return [], planner.NICHT_VERSTANDEN
 
         spiel = durchspielen(name, modell)
         gut = pruefung(spiel)

@@ -115,7 +115,7 @@ Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 - ✅ `B11.2` T2 5x5 hut with roof and door, scaffolding removed (8 of 8, 2026-12-17)
 - ✅ `B11.3` T1 house check: floor, walls, roof, door, light, nothing floating (1 of 1, 2026-12-17)
 - ✅ `B11.4` T2 half-timbered house 9x11 with pitched roof, every block correct, scaffolding removed (8 of 8, 2026-12-17)
-- ✅ `B11.5` T1 blueprint meets the measurable building rules from SPIELWISSEN (1 of 1, 2026-12-17)
+- ✅ `B11.5` T1 blueprint meets the measurable building rules from GAME_KNOWLEDGE (1 of 1, 2026-12-17)
 
 ### B12 Build from a description
 

@@ -10,7 +10,7 @@ Er lebt nur auf dem alten Live-Endpunkt:
     token/poll:   POST https://login.live.com/oauth20_token.srf
 
 Deshalb spricht dieses Skript den v1-Endpunkt direkt (nur stdlib). Ergebnis ist
-dieselbe Datei, die ``scripts/mitspielen.py`` liest (F-048), inklusive
+dieselbe Datei, die ``scripts/play.py`` liest (F-048), inklusive
 ``refresh_token`` + ``token_url``, damit ``scripts/mc_token.py`` danach ohne
 Menschen erneuern kann.
 
@@ -35,7 +35,7 @@ CLIENT_ID = os.environ.get("MC_CLIENT_ID", "00000000402b5328")
 DEVICE_URL = "https://login.live.com/oauth20_connect.srf"
 TOKEN_URL = "https://login.live.com/oauth20_token.srf"
 SCOPE = "XboxLive.signin offline_access"
-OUT = Path(os.environ.get("MC_ACCOUNT_FILE", Path.home() / ".secrets" / "aibrain-account.json"))
+OUT = Path(os.environ.get("MC_ACCOUNT_FILE", Path.home() / ".secrets" / "blockmate-account.json"))
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 REPO = Path(__file__).resolve().parent.parent
 # Letzter ausgegebener Code, damit ein Mensch ihn findet, ohne im Journal zu

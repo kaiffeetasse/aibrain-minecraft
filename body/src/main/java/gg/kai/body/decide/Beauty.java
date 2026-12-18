@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * B11.5: die messbaren Bauregeln aus docs/SPIELWISSEN.md. Leere Liste heisst: sieht ordentlich aus.
+ * B11.5: die messbaren Bauregeln aus docs/GAME_KNOWLEDGE.md. Leere Liste heisst: sieht ordentlich aus.
  * Die Verteilung 60/30/10 ist noch nicht gemessen. Unter einem offenen Dachstuhl gilt die Wandhoehe als Deckenhoehe.
  */
 public final class Beauty {

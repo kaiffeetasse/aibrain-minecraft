@@ -21,20 +21,20 @@ Reasons are in the [design](superpowers/specs/2026-12-15-skilltree-design.md).
 
 ## Steps
 
-- [x] **1. Skilltree and research** ([plan](superpowers/plans/2026-12-15-skilltree-und-recherche.md))
-- [x] **2. Body and test lab** ([plan](superpowers/plans/2026-12-16-koerper-und-labor.md)). Eating under fire:
+- [x] **1. Skilltree and research** ([plan](superpowers/plans/2026-12-15-skilltree-and-research.md))
+- [x] **2. Body and test lab** ([plan](superpowers/plans/2026-12-16-body-and-lab.md)). Eating under fire:
   16 of 16, without the fix 0 of 6
-- [x] **Cleanup.** Old system removed, [lessons](ERKENNTNISSE.md) carried over, real run with one command
+- [x] **Cleanup.** Old system removed, [lessons](LESSONS.md) carried over, real run with one command
 - [ ] **Switch Hermes over** with the [assignment](HERMES.md)
 - [x] **4. Brain:** HTTP interface to the body, an order book for web and chat, new lean web UI
-  ([plan](superpowers/plans/2026-12-16-gehirn-und-mitspielen.md)). Joining: [README](../README.md#join-in)
+  ([plan](superpowers/plans/2026-12-16-brain-and-joining.md)). Joining: [README](../README.md#join-in)
 - [x] **5. `mc.kai.gg` on 1.21.1**, new world. The bot was on it on 16.12. and collected wood
-- [x] **Continuous operation:** UI with sign-in, "Beitreten" and "Verlassen" ([guide](BETRIEB.md)). Running since 16.12. on the
+- [x] **Continuous operation:** UI with sign-in, "Beitreten" and "Verlassen" ([guide](OPERATIONS.md)). Running since 16.12. on the
   Linux machine, the old console is switched off
 - [x] **UI, step 1:** like a chat, agents on the left, one per server. Orders as a list that it checks off, plus an
   overview with map and inventory, memory and settings. Only one plays at a time
 - [ ] **UI, step 2:** multiple agents at the same time. One Minecraft per agent with its own port, as many as
-  memory allows (about 3 GB per agent). The list and `leitung.py` are already built for this
+  memory allows (about 3 GB per agent). The list and `manager.py` are already built for this
 - [ ] **Ready for an inhabited server:** [protecting builds](#b19-protect-builds) and [remembering](#b18-remember) are
   done in tests; still worth reviewing in real play
 - [ ] **3. Dragon fight and survival:** M1 bow, E9 crystals, U8 food, U3 defense while eating are done; then U2 to U13.
@@ -85,7 +85,7 @@ Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "geh na
   change in `body/` with a lab test.
 - **Specialization is only a label.** What an agent can do does not depend on it yet.
 - **Command palette** (⌘K: switch agent, stop) like in the old UI would be nice, not necessary.
-- **The UI only shows its own bot.** If it runs through `scripts/mitspielen.py` on another machine, the service
+- **The UI only shows its own bot.** If it runs through `scripts/play.py` on another machine, the service
   reports "Auf keinem Server".
 - **Minecraft account of the bot expired:** servers with authentication require `python3 scripts/ms_login.py` again.
   Only a human can do that.
@@ -107,7 +107,7 @@ Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "geh na
   even when nothing was there. Fixed (U2.3). For run 2 that is the likely cause; for run 6 it is proven.
 - **Dragon fight** (run 6): The bot waits on a self-built tower up to height 105 for the dragon and falls off, once
   fatally. It did not use any of the 10 beds. Belongs to E10 and U11.3. It now destroys the crystals beforehand (E9),
-  test with `python3 body/lab/ende.py`.
+  test with `python3 body/lab/end.py`.
 - **Get a bow** (E9.1): With a bow all 10 crystals in the End fall in 2 to 3 minutes; without a bow it takes a good
   9 minutes. The bot now keeps bow and arrows, but does not acquire one yet. The kit check (E9.1) is green.
 - **Path onto the island:** In one of 13 trials the bot fell into the void on the way from the start platform to the

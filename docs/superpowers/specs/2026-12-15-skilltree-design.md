@@ -244,7 +244,7 @@ Mods             later
 | `docs/skilltree/skills.json` | single source: abilities, requirements, matching tests |
 | `docs/skilltree/runs.json` | real runs: date, version, seed, reached stages, deaths with cause, X-ray yes/no |
 | `docs/skilltree/tests.json` | last result per test: passed, runs, date |
-| `docs/skilltree/vanilla.md`, `ueberleben.md`, `blockmate.md`, `mods.md` | generated: all tasks of an area |
+| `docs/skilltree/vanilla.md`, `survival.md`, `blockmate.md`, `mods.md` | generated: all tasks of an area |
 | `README.md` | generated block: three bars and the categories |
 | `scripts/skilltree.py` | calculates bars and writes pages. CI checks they are current |
 

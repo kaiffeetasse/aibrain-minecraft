@@ -2,7 +2,7 @@
 """Das Gehirn: hoert im Chat und im Browser zu, arbeitet Auftraege ab, zeigt alles auf einer Seite.
 
 Minecraft startet es selbst, sobald jemand auf "Beitreten" klickt. Laeuft der Koerper schon (wie im Labor), sagen
-BODY_API_PORT und BODY_API_TOKEN, wo. Einfacher Start: scripts/mitspielen.py, Dauerbetrieb: deploy/blockmate.service
+BODY_API_PORT und BODY_API_TOKEN, wo. Einfacher Start: scripts/play.py, Dauerbetrieb: deploy/blockmate.service
 
   BLOCKMATE_CHEFS        Spieler, die Auftraege geben duerfen, mit Komma getrennt. Ohne Labor nur ein Vorschlag
                          fuer den ersten Agenten, danach stehen sie je Agent in der Oberflaeche
@@ -29,12 +29,12 @@ import time
 import traceback
 from pathlib import Path
 
-from agenten import Agenten
-from arbeiter import Arbeiter
-from auftragsbuch import Auftragsbuch
-from koerper import Koerper
-from leitung import Leitung
-from spiel import Geht_nicht, Spiel, freier_port
+from agents import Agenten
+from worker import Arbeiter
+from orderbook import Auftragsbuch
+from body_client import Koerper
+from manager import Leitung
+from game import Geht_nicht, Spiel, freier_port
 from web import Oberflaeche, finde_bilder
 
 
@@ -47,9 +47,9 @@ def main() -> int:
         return 2
     planer, kosten = None, None
     if umgebung.get("BLOCKMATE_MODELL") != "aus":
-        import planer as modell
+        import planner as modell
         planer = modell.fragen if modell.bereit() else None
-        kosten = lambda: {"heute": modell.modelle.spent(), "budget": modell.modelle.BUDGET}  # noqa: E731
+        kosten = lambda: {"heute": modell.models.spent(), "budget": modell.models.BUDGET}  # noqa: E731
     buchpfad = Path(umgebung.get("BLOCKMATE_BUCH") or Path.home() / ".local/share/blockmate/buch.json")
     spiel = leitung = None
     if labor:

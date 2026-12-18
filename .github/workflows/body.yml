@@ -1,6 +1,6 @@
-# Der Koerper (body/, AltoClef-Fork): Build mit Logik-Tests auf jedem Push.
-# Der grosse Labortest (T2) laeuft taeglich per Zeitplan oder von Hand, nicht mehr bei jedem Push.
-# Eigener Workflow wegen des Pfadfilters: Doku und Laufergebnisse sollen kein Minecraft starten.
+# The body (body/, AltoClef fork): build and logic tests on every push.
+# The full lab suite (T2) runs daily on a schedule or manually, not on every push.
+# Separate workflow because the path filter should keep docs and run logs from starting Minecraft.
 
 name: body
 on:
@@ -9,13 +9,13 @@ on:
   pull_request:
     paths: ['body/**', '.github/workflows/body.yml']
   schedule:
-    - cron: '15 2 * * *'  # taeglich 02:15 UTC: alle gruenen Labortests je 3 Durchgaenge
+    - cron: '15 2 * * *'  # daily 02:15 UTC: all green lab tests, 3 runs each
   workflow_dispatch:
     inputs:
       check:
-        description: 'gruen (alle) oder eine Nummer wie U1.2'
+        description: 'all or a check like U1.2'
         required: false
-        default: gruen
+        default: all
 
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
     needs: build
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150 # alle 21 Labortests brauchen etwa 90 Minuten, die Haeuser (B11) allein 25
+    timeout-minutes: 150 # all 21 lab tests take about 90 minutes, the houses (B11) alone 25
     defaults:
       run:
         working-directory: body
@@ -63,9 +63,9 @@ jobs:
         env:
           CHECK: ${{ github.event.inputs.check }}
         run: |
-          check="${CHECK:-gruen}"
-          if [ "$check" = "gruen" ]; then
-            python3 lab/lab.py gruen --runs 3
+          check="${CHECK:-all}"
+          if [ "$check" = "all" ]; then
+            python3 lab/lab.py all --runs 3
           else
             python3 lab/lab.py "$check" --runs 8
           fi

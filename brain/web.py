@@ -22,8 +22,8 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from agenten import Belegt
-from spiel import Geht_nicht
+from agents import Belegt
+from game import Geht_nicht
 
 SEITE = Path(__file__).with_name("index.html")
 LOKAL = ("127.0.0.1", "localhost", "::1")

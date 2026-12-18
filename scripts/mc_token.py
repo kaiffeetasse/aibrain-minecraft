@@ -2,7 +2,7 @@
 """Minecraft-Token prüfen und ohne Menschen erneuern (F-048).
 
 Der Client verbindet sich mit dem ``access_token`` aus
-``~/.secrets/aibrain-account.json``; Microsoft-Tokens gelten ~24 h. Bis 11.12.
+``~/.secrets/blockmate-account.json``; Microsoft-Tokens gelten ~24 h. Bis 11.12.
 merkte das niemand: ``launch_fabric.py`` startete mit dem abgelaufenen Token,
 der Server antwortete ``Disconnected`` und der Dienst lief in eine
 Reconnect-Schleife. Dieses Modul prüft den Token gegen die Mojang-API und
@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-DEFAULT_ACCOUNT = Path.home() / ".secrets" / "aibrain-account.json"
+DEFAULT_ACCOUNT = Path.home() / ".secrets" / "blockmate-account.json"
 DEFAULT_CLIENT_ID = "00000000402b5328"  # öffentliche Xbox-Live-App, kein Azure-Portal
 TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
 # Der öffentliche Xbox-Client (DEFAULT_CLIENT_ID) existiert nur am alten Live-Endpunkt;

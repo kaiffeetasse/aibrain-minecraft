@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-from spiel import Geht_nicht
+from game import Geht_nicht
 from web import Oberflaeche
 
 
@@ -91,7 +91,7 @@ class Web(unittest.TestCase):
         for daten in ({}, {"text": ""}, {"text": 5}, [], {"text": "x" * 301}):
             with self.subTest(daten):
                 self.assertEqual(400, self.frage("/api/auftrag", daten)[0])
-        self.assertEqual(404, self.frage("/../koerper.py")[0])
+        self.assertEqual(404, self.frage("/../body_client.py")[0])
         self.assertEqual([], self.arbeiter.gehoert)
 
     def test_other_websites_cannot_command(self):
@@ -171,10 +171,10 @@ class Agentenseite(unittest.TestCase):
         import zipfile
         from pathlib import Path
 
-        from agenten import Agenten
-        from leitung import Leitung
-        from test_agenten import Spiel as SpielAttrappe
-        from test_arbeiter import Attrappe
+        from agents import Agenten
+        from manager import Leitung
+        from test_agents import Spiel as SpielAttrappe
+        from test_worker import Attrappe
         ordner = Path(tempfile.mkdtemp())
         self.koerper, self.spiel = Attrappe(), SpielAttrappe()
         self.leitung = Leitung(Agenten(ordner / "agenten.json"), self.koerper, self.spiel)

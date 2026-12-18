@@ -31,7 +31,7 @@ class Points(unittest.TestCase):
         self.assertEqual(skilltree.bars(data), {"drache": 0, "vanilla": 0, "blockmate": 0})
 
     def test_one_of_five_runs_gives_one_point(self):
-        data = tree([stage("E1", "drache")], [dragon("lauf-1", "E1")])
+        data = tree([stage("E1", "drache")], [dragon("run-1", "E1")])
         self.assertEqual(skilltree.stage_points("E1", data), 1.0)
 
     def test_only_last_five_runs_count(self):
@@ -57,7 +57,7 @@ class Points(unittest.TestCase):
     def test_attempts_do_not_push_dragon_runs_out(self):
         attempts = [{"id": f"v{i}", "date": "2026-12-16", "kind": "versuch", "tried": ["M1"], "reached": [], "xray": False}
                     for i in range(5)]
-        data = tree([stage("E1", "drache"), stage("M1", "meister")], [dragon("lauf-1", "E1")] + attempts)
+        data = tree([stage("E1", "drache"), stage("M1", "meister")], [dragon("run-1", "E1")] + attempts)
         self.assertEqual(skilltree.stage_points("E1", data), 1.0)
 
     def test_capped_at_99_until_run_without_xray(self):
@@ -93,7 +93,7 @@ class Green(unittest.TestCase):
 
 class Validate(unittest.TestCase):
     def test_unknown_id_is_reported(self):
-        data = tree([stage("E1", "drache")], [dragon("lauf-1", "E11")], {"E1.9": GREEN})
+        data = tree([stage("E1", "drache")], [dragon("run-1", "E11")], {"E1.9": GREEN})
         problems = "\n".join(skilltree.validate(data))
         self.assertIn("E11", problems)
         self.assertIn("E1.9", problems)
@@ -116,7 +116,7 @@ class Evidence(unittest.TestCase):
     def setUp(self):
         self.repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for path, text in {"body/lab/lab.py": 'CHECKS = {"B1.2": x.SCENES}',
-                           "body/src/test/java/gg/ShieldTest.java": "", "brain/test_verstehen.py": ""}.items():
+                           "body/src/test/java/gg/ShieldTest.java": "", "brain/test_understand.py": ""}.items():
             (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / path).write_text(text)
 
@@ -127,7 +127,7 @@ class Evidence(unittest.TestCase):
         return skilltree.evidence(tree([stage("B1", "blockmate", checks)], tests=tests), self.repo)
 
     def test_existing_tests_pass(self):
-        self.assertEqual(self.problems(B1_1="body, ShieldTest; brain/test_verstehen.py", B1_2="body/lab"), [])
+        self.assertEqual(self.problems(B1_1="body, ShieldTest; brain/test_understand.py", B1_2="body/lab"), [])
 
     def test_t1_must_name_a_test(self):
         self.assertIn("names no test", self.problems(B1_1="von Hand geprueft")[0])

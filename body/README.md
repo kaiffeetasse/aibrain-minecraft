@@ -27,7 +27,7 @@ The jar is then in `body/build/libs/`. It contains [Baritone](https://github.com
 |---|---|---|
 | T1 | decisions as pure functions (`gg.kai.body.decide`), without Minecraft | `./gradlew test` |
 | T2 | real game in a flat test world, each scenario 8 times | `python3 lab/lab.py U1.2` |
-| T3 | real run in a fresh world, order "play through", no commands | `python3 lab/lauf.py` |
+| T3 | real run in a fresh world, order "play through", no commands | `python3 lab/run.py` |
 
 Before T2 and T3 once, and after every change to the mod:
 
@@ -37,7 +37,7 @@ Before T2 and T3 once, and after every change to the mod:
 
 The lab starts server and client itself, sets up the scenario, judges each run and stops both again.
 It opens a Minecraft window, on Linux without a display an invisible one. Green means 8 of 8 in every scenario.
-`--write` enters the result into the [skilltree](../docs/skilltree/ueberleben.md). Logs: `run/client/lab.log` and
+`--write` enters the result into the [skilltree](../docs/skilltree/survival.md). Logs: `run/client/lab.log` and
 `run/server/lab.log`.
 
 In CI, the build and logic tests (T1) run on every change to `body/`; the full lab suite runs daily or on demand

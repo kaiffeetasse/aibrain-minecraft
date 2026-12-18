@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Testlabor (T2): spielt eine Lage mehrmals mit echtem Server und Client durch.
+"""Test lab (T2): plays a scenario several times with a real server and client.
 
   cd body && ./gradlew labCommands
   python3 lab/lab.py U1.2              # 8 Durchgaenge je Lage
   python3 lab/lab.py U1.2 --write      # Ergebnis in den Skilltree eintragen
-  python3 lab/lab.py gruen --runs 3    # alles, was schon gruen war, noch einmal
+  python3 lab/lab.py all --runs 3      # replay all previously green lab tests
 """
 from __future__ import annotations
 
@@ -27,14 +27,14 @@ import forest
 import guard
 import portal
 import protect
-import proviant
+import provisions
 import talk
 import wait
 import wounded
 from world import BODY, Lab, LabError
 
 CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES,
-          "U8.2": proviant.SCENES, "U3.2": fight.SCENES,
+          "U8.2": provisions.SCENES, "U3.2": fight.SCENES,
           "M1.2": bow.SCENES, "M1.3": bow.MOVING,
           "E9.3": crystal.SHOOT, "E9.4": crystal.CLIMB,
           "B15.3": talk.DELIVER, "B16.2": talk.STOP, "B17.2": talk.IMPOSSIBLE, "B15.4": talk.WILD,
@@ -42,7 +42,7 @@ CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U1
           "B11.2": build.HUT, "B11.4": build.HOUSE, "B12.2": describe.SCENES, "B20.2": chest.SCENES,
           "B2.1": wait.WAIT, "B2.2": wait.COME, "B3.2": guard.SCENES,
           "B4.2": forest.SCENES}
-FULL = 8              # so viele Durchgaenge je Lage braucht ein gruener Test
+FULL = 8              # runs per scenario needed for a green test
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 
 
@@ -73,7 +73,7 @@ def still_green(check: str, runs: int) -> bool:
         if passed == total:
             return True
         if number == runs:
-            print(f"WACKLIG: {check}, noch einmal mit {FULL} Durchgaengen je Lage", flush=True)
+            print(f"FLAKY: {check}, retrying with {FULL} runs per scenario", flush=True)
     return False
 
 
@@ -87,20 +87,20 @@ def write(check: str, passed: int, total: int, scenes: list[str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("check", choices=[*CHECKS, "gruen"])
+    parser.add_argument("check", choices=[*CHECKS, "all"])
     parser.add_argument("--runs", type=int, default=FULL)
     parser.add_argument("--write", action="store_true", help="Ergebnis in docs/skilltree/tests.json eintragen")
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("--runs muss mindestens 1 sein")
-    if args.write and args.check == "gruen":
+    if args.write and args.check == "all":
         parser.error("--write nur mit einem einzelnen Test")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # damit Lab aufraeumt
     try:
-        if args.check == "gruen":
+        if args.check == "all":
             checks = green(json.loads(TESTS.read_text(encoding="utf-8")))
             red = [check for check in checks if not still_green(check, args.runs)]
-            print(f"ROT: {', '.join(red)}" if red else f"Alle gruen: {', '.join(checks)}")
+            print(f"RED: {', '.join(red)}" if red else f"All green: {', '.join(checks)}")
             return 1 if red else 0
         passed, total = play(args.check, args.runs), args.runs * len(CHECKS[args.check])
     except LabError as error:

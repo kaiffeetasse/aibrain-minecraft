@@ -1,10 +1,10 @@
 [
-  {"id": "lauf-1", "date": "2026-12-15", "kind": "drache", "version": "1.21.1, AltoClef 0.19", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": ["zombie while eating", "lava in the Nether", "zombie at low health"], "end": "ended after 72 min"},
-  {"id": "lauf-2", "date": "2026-12-15", "kind": "drache", "version": "1.21.1, AltoClef 0.19 with eating fix", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"], "xray": true, "deaths": ["dragon breath after 108 min"], "end": "stuck after 126 min"},
-  {"id": "lauf-3", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body ce4ab28", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": [], "end": "stuck after 84 min"},
-  {"id": "lauf-4", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body 2bfe7b5", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": [], "end": "stuck after 83 min"},
-  {"id": "lauf-5", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body 2bfe7b5", "reached": ["E1", "E2", "E3", "E4", "E5"], "xray": true, "deaths": ["was shot by Pillager"], "end": "stuck after 53 min"},
-  {"id": "lauf-6", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body e19d075", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"], "xray": true, "deaths": ["fell from a high place", "was shot by Skeleton"], "end": "stuck after 107 min"},
-  {"id": "lauf-7", "date": "2026-12-17", "kind": "drache", "version": "1.21.1, body e0a99af", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10"], "xray": true, "deaths": [], "end": "dragon defeated after 71 min"},
-  {"id": "lauf-8", "date": "2026-12-18", "kind": "drache", "version": "1.21.1, body 7e161e6", "reached": ["E1", "E2", "E3", "E4", "E5"], "xray": true, "deaths": [], "end": "stuck after 31 min"}
+  {"id": "run-1", "date": "2026-12-15", "kind": "drache", "version": "1.21.1, AltoClef 0.19", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": ["zombie while eating", "lava in the Nether", "zombie at low health"], "end": "ended after 72 min"},
+  {"id": "run-2", "date": "2026-12-15", "kind": "drache", "version": "1.21.1, AltoClef 0.19 with eating fix", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"], "xray": true, "deaths": ["dragon breath after 108 min"], "end": "stuck after 126 min"},
+  {"id": "run-3", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body ce4ab28", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": [], "end": "stuck after 84 min"},
+  {"id": "run-4", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body 2bfe7b5", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7"], "xray": true, "deaths": [], "end": "stuck after 83 min"},
+  {"id": "run-5", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body 2bfe7b5", "reached": ["E1", "E2", "E3", "E4", "E5"], "xray": true, "deaths": ["was shot by Pillager"], "end": "stuck after 53 min"},
+  {"id": "run-6", "date": "2026-12-16", "kind": "drache", "version": "1.21.1, body e19d075", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"], "xray": true, "deaths": ["fell from a high place", "was shot by Skeleton"], "end": "stuck after 107 min"},
+  {"id": "run-7", "date": "2026-12-17", "kind": "drache", "version": "1.21.1, body e0a99af", "reached": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10"], "xray": true, "deaths": [], "end": "dragon defeated after 71 min"},
+  {"id": "run-8", "date": "2026-12-18", "kind": "drache", "version": "1.21.1, body 7e161e6", "reached": ["E1", "E2", "E3", "E4", "E5"], "xray": true, "deaths": [], "end": "stuck after 31 min"}
 ]

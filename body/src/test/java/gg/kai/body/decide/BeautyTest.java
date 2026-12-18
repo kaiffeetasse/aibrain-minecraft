@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** B11.5: Das Haus erfuellt die messbaren Bauregeln aus docs/SPIELWISSEN.md. */
+/** B11.5: Das Haus erfuellt die messbaren Bauregeln aus docs/GAME_KNOWLEDGE.md. */
 class BeautyTest {
     private static void assertProblem(String word, List<String> problems) {
         assertTrue(problems.stream().anyMatch(problem -> problem.contains(word)), word + " fehlt in " + problems);
