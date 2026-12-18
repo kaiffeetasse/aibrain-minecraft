@@ -32,7 +32,9 @@ public final class Blueprint {
         this.cells = cells;
     }
 
+    /** Ein Plan aus plaene/, oder "fuer_2": ein Entwurf fuer 2 Personen (B12). */
     public static Blueprint load(String name) {
+        if (name.matches("fuer_\\d{1,2}")) return Design.house(Integer.parseInt(name.substring(5)));
         if (!name.matches("[a-z_]{1,30}")) throw new IllegalArgumentException("Bauplan " + name);
         try (InputStream in = Blueprint.class.getResourceAsStream("/plaene/" + name + ".json")) {
             if (in == null) throw new IllegalArgumentException("Bauplan " + name + " gibt es nicht");

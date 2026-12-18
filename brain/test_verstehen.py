@@ -178,3 +178,48 @@ class Gemein(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Bauen(unittest.TestCase):
+    """B12.1: Aus der Beschreibung wird ein Bauplan, gebaut wird erst nach dem Ja."""
+
+    def bau(self, satz):
+        return verstehe(satz, "Kai", KATALOG)
+
+    def test_house_for_persons(self):
+        for satz, plan, holz in (("baue ein haus für 2 personen", "fuer_2", ""),
+                                 ("bau mir eine Hütte", "fuer_1", ""),
+                                 ("bau uns ein haus für zwei personen", "fuer_2", ""),
+                                 ("kannst du ein Haus für vier Leute bauen?", "fuer_4", ""),
+                                 ("bau ein haus für 3 personen aus fichte", "fuer_3", "spruce"),
+                                 ("baue mir ein kleines Haus für eine Person aus Birke", "fuer_1", "birch"),
+                                 ("bau ein haus für mich", "fuer_1", "")):
+            verstanden = self.bau(satz)
+            self.assertEqual("bauen", verstanden.art, satz)
+            self.assertEqual(plan, verstanden.was, satz)
+            self.assertEqual(holz, verstanden.holz, satz)
+
+    def test_too_many_people_is_asked_not_guessed(self):
+        verstanden = self.bau("bau ein haus für 20 personen")
+        self.assertEqual("unklar", verstanden.art)
+        self.assertIn("6", verstanden.antwort)
+
+    def test_a_house_without_people_is_not_guessed(self):
+        for satz in ("bau mir ein Haus", "bau uns ein haus aus fichte"):
+            verstanden = self.bau(satz)
+            self.assertEqual("unklar", verstanden.art, satz)
+            self.assertIn("Personen", verstanden.antwort, satz)
+
+    def test_unknown_wood_is_asked(self):
+        verstanden = self.bau("bau ein haus für 2 personen aus marmor")
+        self.assertEqual("unklar", verstanden.art)
+        self.assertIn("Fichte", verstanden.antwort)
+
+    def test_yes_and_no(self):
+        for satz in ("ja", "Ja!", "jo", "ok", "klar", "mach das", "bau es", "ja bitte", "los"):
+            self.assertEqual("ja", self.bau(satz).art, satz)
+        for satz in ("nein", "nö", "lieber nicht", "doch nicht", "nicht bauen", "lass es"):
+            self.assertIn(self.bau(satz).art, ("nein", "stopp"), satz)  # "nein" allein heisst schon immer Stopp
+
+    def test_house_words_still_mean_home(self):
+        self.assertNotEqual("bauen", self.bau("geh nach haus").art)

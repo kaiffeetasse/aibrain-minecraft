@@ -45,6 +45,10 @@ class Koerper:
     def ereignisse(self, seit: int) -> dict:
         return self._frage(f"/ereignisse?seit={seit}")
 
+    def plan(self, name: str, holz: str = "") -> dict:
+        """B12: Bauplan ansehen, bevor gebaut wird. Ist holz leer, waehlt der Koerper es jetzt, nicht erst beim Bauen."""
+        return self._frage(f"/plan?name={name}&holz={holz}")
+
     def auftrag(self, nummer: str, befehl: str) -> None:
         self._frage("/auftrag", {"id": nummer, "befehl": befehl})
 

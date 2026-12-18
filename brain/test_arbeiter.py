@@ -52,6 +52,11 @@ class Attrappe:
         self._da()
         self.gesagt.append((an, text))
 
+    def plan(self, name, holz=""):
+        self._da()
+        return {"titel": "Haus für 2 Personen", "holz": holz or "spruce", "breite": 7, "hoehe": 5, "laenge": 9,
+                "material": {"spruce_planks": 90, "cobblestone": 35, "torch": 2}}
+
     def sagt(self, von, text, fluestern=True):
         self.zeilen.append({"nr": len(self.zeilen), "von": von, "text": text, "fluestern": fluestern})
 
@@ -471,3 +476,68 @@ class Draussen(Fall):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Bauen(Fall):
+    """B12: erst den Plan zeigen, gebaut wird nur nach dem Ja."""
+
+    def plan_zeigen(self):
+        self.sagt("baue ein haus für 2 personen")
+        self.weiter()
+        return self.k.gesagt[-1][1]
+
+    def test_plan_first_then_nothing(self):
+        gezeigt = self.plan_zeigen()
+        for wort_ in ("Haus für 2 Personen", "Fichte", "7", "9", "bei 32 64 -4", "ja"):
+            self.assertIn(wort_, gezeigt)
+        self.weiter(600)
+        self.assertEqual([], self.k.befehle)
+        self.assertEqual([], self.buch.liste())
+
+    def test_yes_builds_what_was_shown(self):
+        self.plan_zeigen()
+        self.sagt("ja")
+        self.weiter()
+        self.assertEqual(["build fuer_2 32 64 -4 spruce"], self.k.befehle)
+        self.assertIn("Mache ich", self.k.gesagt[-1][1])
+
+    def test_no_and_late_yes(self):
+        self.plan_zeigen()
+        self.sagt("nein")
+        self.sagt("ja")
+        self.weiter()
+        self.assertEqual([], self.k.befehle)
+        self.plan_zeigen()
+        self.weiter(301)
+        self.sagt("ja")
+        self.weiter()
+        self.assertEqual([], self.k.befehle)
+
+    def test_something_else_drops_the_plan(self):
+        self.plan_zeigen()
+        self.sagt("wie geht es dir?")
+        self.sagt("ja")
+        self.weiter()
+        self.assertEqual([], self.k.befehle)
+
+    def test_yes_from_someone_else_does_not_count(self):
+        self.a.chefs.append("Gurke")
+        self.plan_zeigen()
+        self.sagt("ja", von="Gurke")
+        self.weiter()
+        self.assertEqual([], self.k.befehle)
+
+    def test_done_when_the_body_has_checked_every_block(self):
+        self.plan_zeigen()
+        self.sagt("ja")
+        self.weiter()
+        self.weiter(60)
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_not_seeing_the_player(self):
+        self.k.spieler = {}
+        gesagt = self.plan_zeigen()
+        self.assertIn("sehe dich nicht", gesagt)

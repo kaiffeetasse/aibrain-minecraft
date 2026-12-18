@@ -15,7 +15,7 @@ from typing import Callable
 
 from auftragsbuch import Auftragsbuch
 from koerper import Abgelehnt, KoerperWeg
-from verstehen import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
+from verstehen import DIMENSIONEN, HOECHSTENS, HOLZARTEN, KANN, Etappe, Verstanden, bestand, verstehe, wort
 
 RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu starten
 STILL = 180            # Sekunden ohne Bewegung und ohne neues Inventar. Ein Ofen braucht 10 je Barren
@@ -24,6 +24,10 @@ OHNE_ZIEL = 3600       # Sekunden, in denen das Gesuchte nicht mehr wird, egal w
 ENDLOS = ("folgen",)
 SPRUNG, TEMPO = 16, 8  # Bloecke, dazu je Sekunde. Weiter kommt er zwischen zwei Blicken nur durch Tod oder ein Portal
 NICHT_IM_SPIEL = "Ich bin gerade nicht im Spiel."
+VORSCHLAG = 300        # Sekunden, so lange gilt ein gezeigter Bauplan. Danach baut ein "ja" nichts mehr
+ABSTAND = 2            # Bloecke zwischen Spieler und der Westseite des Bauplans
+BAUSTOFFE = {"planks": "Bretter", "log": "Stämme", "cobblestone": "Bruchstein", "glass_pane": "Glasscheiben",
+             "door": "Tür", "torch": "Fackeln"}
 
 
 class Arbeiter:
@@ -37,6 +41,7 @@ class Arbeiter:
         self.geplant: queue.Queue = queue.Queue()
         self.start, self.seit = None, 0
         self.offen: dict[str, str] = {}      # Spieler -> Satz mit Luecke, nach einer Rueckfrage
+        self.vorschlaege: dict[str, tuple[str, Etappe, float]] = {}  # Spieler -> gezeigter Bauplan, wartet aufs Ja
         self.abgewiesen: set[str] = set()
         self.geblickt, self.gestorben = uhr(), -math.inf  # wann zuletzt
         self._ruhe()
@@ -121,8 +126,18 @@ class Arbeiter:
         if luecke and verstanden.art == "unklar":
             ergaenzt = verstehe(luecke.format(text.strip(" .!")), von, self.katalog, bekannte, **wissen)
             verstanden = ergaenzt if ergaenzt.art != "unklar" else verstanden
-        if verstanden.art == "stopp":
+        vorschlag = self.vorschlaege.pop(von, None)  # jeder neue Satz beantwortet ihn, nur "ja" baut
+        if vorschlag and verstanden.art in ("stopp", "nein") and self.buch.aktuell() is None:
+            self._sag("Gut, ich baue nicht.", von, weg)
+        elif verstanden.art == "stopp":
             self._stopp(von, weg)
+        elif verstanden.art in ("ja", "nein"):
+            if vorschlag and verstanden.art == "ja" and self.uhr() - vorschlag[2] <= VORSCHLAG:
+                self._annehmen(vorschlag[0], von, weg, [vorschlag[1]])
+            else:
+                self._sag("Gut." if verstanden.art == "nein" else
+                          "Wozu ja? Ich habe dir gerade nichts vorgeschlagen." if not vorschlag else
+                          "Der Plan ist zu alt. Sag noch einmal, was ich bauen soll.", von, weg)
         elif verstanden.art == "status":
             self._sag(self.bericht(), von, weg)
         elif verstanden.art == "frage":
@@ -136,6 +151,8 @@ class Arbeiter:
             self._wieder(verstanden, von, weg)
         elif verstanden.art == "auftrag":
             self._annehmen(text, von, weg, verstanden.etappen, verstanden.ersetzt)
+        elif verstanden.art == "bauen":
+            self._vorschlagen(text, verstanden, von, weg)
         elif self.planer and len(text) > 3 and not text.isdigit():
             auftrag = self.buch.neu(text, von, weg, None)
             self.planer(text, self.katalog, self.zustand or {},
@@ -148,6 +165,29 @@ class Arbeiter:
             self._anhalten()
         auftrag = self.buch.neu(text, von, weg, etappen)
         self._sag("Mache ich: " + self._plan(auftrag), von, weg)
+
+    def _vorschlagen(self, text: str, verstanden: Verstanden, von: str, weg: str) -> None:
+        """B12: Erst den Plan zeigen. Ort, Groesse und Holz stehen dann fest und werden genau so gebaut."""
+        if not self._im_spiel():
+            self._sag(NICHT_IM_SPIEL, von, weg)
+            return
+        wo = self.zustand["spieler"].get(von)
+        if wo is None:
+            self._sag("Ich sehe dich nicht. Stell dich neben die Stelle, wo das Haus hin soll, und sag es noch einmal.",
+                      von, weg)
+            return
+        try:
+            plan = self.koerper.plan(verstanden.was, verstanden.holz)
+        except (KoerperWeg, Abgelehnt) as fehler:
+            self._sag(f"Den Plan bekomme ich nicht: {fehler}", von, weg)
+            return
+        ecke = [math.floor(wo[0]) + ABSTAND, math.floor(wo[1]), math.floor(wo[2]) - plan["laenge"] // 2]
+        etappe = Etappe("bauen", verstanden.was, verstanden.anzahl, ecke, holz=plan["holz"], titel=plan["titel"])
+        self.vorschlaege[von] = (text, etappe, self.uhr())
+        holz = HOLZARTEN.get(plan["holz"], plan["holz"]).split(", ")[0].capitalize()
+        self._sag(f"Plan: {plan['titel']} aus {holz}, {plan['breite']} × {plan['laenge']} Blöcke, {plan['hoehe']} hoch, "
+                  f"bei {' '.join(map(str, ecke))}. Braucht {_baustoffe(plan['material'])}. "
+                  "Soll ich bauen? Sag ja oder nein.", von, weg)
 
     def _wieder(self, verstanden: Verstanden, von: str, weg: str) -> None:
         """ "nochmal", "mach weiter" und "lieber 20" meinen den letzten Auftrag dieses Spielers."""
@@ -401,6 +441,8 @@ class Arbeiter:
         return (jetzt - self.bewegt > STILL or jetzt - self.zuwachs > OHNE_ZUWACHS or jetzt - self.naeher > OHNE_ZIEL)
 
     def _bestand(self, etappe: dict) -> float:
+        if etappe["art"] == "bauen":
+            return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
         return bestand(etappe["was"], self.katalog, self.zustand["inventar"])
@@ -416,6 +458,9 @@ class Arbeiter:
             return ist, ist >= etappe["anzahl"]
         if art == "kommen":
             return None, math.dist(pos, self.zustand["spieler"][etappe["ziel"]]) <= 5
+        if art == "bauen":  # der Koerper meldet fertig erst, wenn er jeden Block des Plans in der Welt nachgesehen hat
+            koerper = self.zustand["auftrag"]
+            return None, koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
         if art == "gehen":
             ziel, dim = etappe["zu"] if etappe.get("relativ") else etappe["ziel"], etappe.get("dim")
             if dim and self.zustand["dimension"] != DIMENSIONEN[dim][0]:
@@ -435,6 +480,7 @@ class Arbeiter:
                                              *filter(None, [etappe.get("dim")])]),
                   "kommen": lambda: f"goto {ziel}",
                   "folgen": lambda: f"follow {etappe['ziel']}",
+                  "bauen": lambda: " ".join(["build", was, *map(str, etappe["ziel"]), etappe["holz"]]),
                   "essen": lambda: f"food {etappe['basis'] + etappe['anzahl']}"}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
         etappe["befehl"] = f"{auftrag['nr']}-{auftrag['etappen'].index(etappe)}-{time.time_ns() // 1000}"
@@ -450,6 +496,15 @@ class Arbeiter:
         self.buch.sichern()
         text = f"Fertig: {auftrag['text']}" if status == "fertig" else f"Nicht geschafft: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])
+
+
+def _baustoffe(material: dict[str, int]) -> str:
+    """ "spruce_planks": 90 wird "90 Bretter". Holzart steht schon vorne."""
+    teile = {}
+    for name, zahl in material.items():
+        art = next((art for art in BAUSTOFFE if name == art or name.endswith("_" + art)), name)
+        teile[art] = teile.get(art, 0) + zahl
+    return ", ".join(f"{zahl} {BAUSTOFFE.get(art, art)}" for art, zahl in teile.items())
 
 
 def _ort(pos: list[float]) -> str:

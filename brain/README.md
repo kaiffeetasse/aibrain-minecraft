@@ -41,8 +41,9 @@ Jede Anfrage braucht den Kopf `X-Blockmate-Token`.
 |---|---|
 | `GET /zustand` | Ort, Leben, Hunger, Inventar, Spieler in Sicht, laufender Auftrag |
 | `GET /gegenstaende` | alles, was er besorgen kann |
+| `GET /plan?name=fuer_2&holz=` | Bauplan mit Größe, Material und Blöcken, wählt das Holz, wenn keins genannt ist |
 | `GET /ereignisse?seit=N` | Chat und Meldungen ab Nummer N |
-| `POST /auftrag` | `{"id": …, "befehl": "get oak_log 10"}`, erlaubt sind get, give, goto, follow, food |
+| `POST /auftrag` | `{"id": …, "befehl": "get oak_log 10"}`, erlaubt sind get, give, goto, follow, food, build |
 | `POST /stopp` | sofort aufhören |
 | `POST /chat` | `{"text": …, "an": Spieler}` |
 

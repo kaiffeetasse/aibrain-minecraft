@@ -13,17 +13,17 @@ model only plans. Docs are in German.*
 ```
 Drachen-Run     █████████░░░░░░░░░░░  43 %
 Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  17 %
-Blockmate       ███░░░░░░░░░░░░░░░░░  14 %
+Blockmate       ███░░░░░░░░░░░░░░░░░  16 %
 Mods            später
 ```
 
-**Als Nächstes:** B19 Gebautes schützen, B18 Erinnern, M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
+**Als Nächstes:** B20 Fremde Truhen achten, B2 Warten und herkommen, B3 Beschützen, B4 Menge liefern, B14 Gelände ausleuchten, M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
 
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 6 von 79 | 10 von 26 |
 | [Überleben](docs/skilltree/ueberleben.md) | 4 von 33 | zählt bei jedem Drachen-Run mit |
-| [Blockmate](docs/skilltree/blockmate.md) | 20 von 55 | 0 von 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 22 von 55 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |
 <!-- skilltree:end -->
 
@@ -65,10 +65,10 @@ Soll er immer erreichbar sein, auch von unterwegs und mit Anmeldung: [Dauerbetri
 
 | Versteht er heute | Kann er noch nicht |
 |---|---|
-| hol mir 20 Eisen · bring mir 3 Brot · besorg dir Essen | bauen, Felder, Kisten, Tiere |
+| hol mir 20 Eisen · bring mir 3 Brot · besorg dir Essen | Felder, Kisten, Tiere |
 | komm her · folge mir · geh nach 100 64 -20 | kämpfen auf Zuruf, schlafen, Rüstung anziehen |
 | hol 10 Holz, dann komm her · geh in den Nether | zu dir finden, wenn er dich noch nie gesehen hat |
-| was machst du? · stopp | |
+| was machst du? · stopp | Betten ins Haus stellen |
 
 Auch das geht, ohne Modell und damit kostenlos:
 
@@ -76,6 +76,8 @@ Auch das geht, ohne Modell und damit kostenlos:
 - **Orte:** „merk dir das als Basis“, „geh zur Basis“, „geh 100 Blöcke nach Norden“, „geh auf Höhe 11“.
   Orte gelten je Server
 - **Nachfassen:** „nochmal“, „mach weiter“, „lieber 20“
+- **Bauen:** „bau ein Haus für 2 Personen aus Fichte“. Er zeigt erst den Plan mit Größe und Material und baut erst
+  nach „ja“. Ohne „ja“ innerhalb von 5 Minuten baut er nichts
 - **Fragen:** „was hast du dabei?“, „wie viel Holz hast du?“, „wie geht’s dir?“, „wo ist Kai?“
 
 Zu anderen Spielern geht er nur, wenn er sie sieht. 50 wilde Aufträge zum Nachlesen und Durchspielen stehen in

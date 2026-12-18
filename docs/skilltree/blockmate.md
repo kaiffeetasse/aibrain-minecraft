@@ -121,10 +121,10 @@ Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: zeigt erst den Plan, baut nach dem Ja, Ergebnis wie gezeigt
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B12.1` T1 Beschreibung ergibt gültigen Bauplan
-- ⬜ `B12.2` T2 ohne Ja wird nichts gebaut
+- ✅ `B12.1` T1 Beschreibung ergibt gültigen Bauplan (1 von 1, 2026-12-18)
+- ✅ `B12.2` T2 ohne Ja wird nichts gebaut (24 von 24, 2026-12-18)
 
 ### B13 Schäden reparieren
 

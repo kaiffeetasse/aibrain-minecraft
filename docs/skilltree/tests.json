@@ -178,5 +178,17 @@
     "of": 8,
     "date": "2026-12-17",
     "note": "body/lab, Lagen: Fachwerkhaus"
+  },
+  "B12.2": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: ohne Antwort, nein, erst warten, dann ja"
+  },
+  "B12.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-18",
+    "note": "body, DesignTest; brain/test_verstehen.py, test_arbeiter.py (Bauen)"
   }
 }

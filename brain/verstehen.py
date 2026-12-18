@@ -121,8 +121,21 @@ ORT = re.compile(r"(?:geh|gehe|lauf|laufe|reise)\s+(?:zu|nach)?\s*(?:x\s*=\s*)?(
 ORT_XZ = re.compile(r"(?:geh|gehe|lauf|laufe|reise)\s+(?:zu|nach)?\s*x\s*=?\s*(-?\d{1,7})[\s,/]+z\s*=?\s*(-?\d{1,7})")
 ZU_SPIELER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|komm)\s+(?:zu|nach)\s+(\w{1,16})")
 FOLGE_SPIELER = re.compile(r"(?:folge?|begleite)\s+(\w{1,16})")
+# B12: Haus nach Beschreibung. Den Plan macht der Koerper (Design.java), gebaut wird erst nach dem Ja.
+PERSONEN = 6  # wie Design.MOST
+HOLZARTEN = {"oak": "eiche, eichenholz", "spruce": "fichte, fichtenholz", "birch": "birke, birkenholz",
+             "jungle": "tropenholz, dschungelholz", "acacia": "akazie, akazienholz", "dark_oak": "schwarzeiche, dunkle eiche",
+             "mangrove": "mangrove, mangrovenholz", "cherry": "kirsche, kirschholz"}
+HOLZ = {wort_: art for art, woerter in HOLZARTEN.items() for wort_ in woerter.split(", ")}
+BAUEN = re.compile(r"(?:(?:kannst|könntest) du |bitte )*(?:(?P<verb>bau|baue|errichte)\s+)?(?:mir |uns |dir |mal |bitte )*"
+                   r"(?:ein|eine|einen)?\s*(?:kleine?s? |neue?s? |schöne?s? )*(?P<was>haus|hütte|huette|unterkunft)"
+                   r"(?:\s+(?:für|fuer)\s+(?:(?P<wen>mich|uns)|(?P<zahl>\w+)\s+(?:personen|person|leute|spieler|menschen)))?"
+                   r"(?:\s+aus\s+(?P<holz>[a-zäöü ]+?))?(?P<ende>\s+bauen)?(?: bitte)?")
+JA = re.compile(r"(?:ja|jo|jap|jep|jawohl|klar|ok|okay|gerne?|los|mach(?:e)? (?:das|es|mal)|bau(?:e)? (?:es|das|los))"
+                r"(?: bitte| gerne?| los| mach| klar)*")
+NEIN = re.compile(r"(?:nein|ne|nö|nee|lieber nicht|doch nicht|nicht bauen|lass (?:es|das)|bau (?:es|das) nicht)(?: danke| bitte)*")
 KANN = ("Ich kann zum Beispiel: „hol mir 64 Holz“, „komm her“, „folge mir“, „geh zu 100 64 -20“, „merk dir das als Basis“, "
-        "„geh in den Nether“, „was hast du dabei?“, „stopp“.")
+        "„geh in den Nether“, „bau ein Haus für 2 Personen“, „was hast du dabei?“, „stopp“.")
 KEIN_ZUHAUSE = "Dein Zuhause kenne ich noch nicht. Stell dich hin und sag „merk dir das als Zuhause“."
 
 
@@ -135,10 +148,14 @@ class Etappe:
     vorhanden: bool = False  # "gib mir 3 Eisen": was er schon hat, zaehlt mit
     dim: str = ""            # gehen: NETHER, OVERWORLD, END oder egal
     relativ: bool = False    # gehen: ziel ist ein Abstand (x, z) von dort, wo er dann steht
+    holz: str = ""           # bauen: Holzart, steht schon fest, wenn der Plan gezeigt wird
+    titel: str = ""          # bauen: wie der Plan heisst
 
     def text(self) -> str:
         if self.art == "gehen":
             return self._weg() + " gehen"
+        if self.art == "bauen":
+            return f"{self.titel or 'Haus'} bei {' '.join(map(str, self.ziel))} bauen"
         was = f"{self.anzahl} {wort(self.was)}"
         return {"holen": f"{was} holen", "bringen": f"{was} zu {self.ziel} bringen", "kommen": f"zu {self.ziel} kommen",
                 "folgen": f"{self.ziel} folgen", "essen": "Essen besorgen"}[self.art]
@@ -167,6 +184,7 @@ class Verstanden:
     ort: list[int] | None = None
     anzahl: int = 0
     ersetzt: bool = False  # "lieber ...": was er gerade fuer den Spieler tut, gilt nicht mehr
+    holz: str = ""  # bauen: Holzart, leer heisst die, die er hat oder findet
 
 
 def wort(name: str) -> str:
@@ -346,6 +364,12 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
     kurz = " ".join(w for w in roh.split() if w.strip(",") not in FUELLWOERTER)
     if DANKE.fullmatch(roh):
         return Verstanden("antwort", antwort="Gern.")
+    if JA.fullmatch(roh):
+        return Verstanden("ja")
+    if NEIN.fullmatch(roh):
+        return Verstanden("nein")
+    if (bau := BAUEN.fullmatch(roh)) and (bau["verb"] or bau["ende"]):
+        return _bauen(bau)
     if NOCHMAL.fullmatch(roh):
         return Verstanden("nochmal")
     if WEITER.fullmatch(kurz):
@@ -362,6 +386,27 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
     verstanden = _kette(roh, spieler, katalog, namen, inventar or {}, orte)
     verstanden.ersetzt = ersetzt and verstanden.art == "auftrag"
     return verstanden
+
+
+def _bauen(bau: re.Match) -> Verstanden:
+    """ "bau ein Haus fuer 2 Personen aus Fichte" """
+    holz = ""
+    if bau["holz"]:
+        holz = HOLZ.get(bau["holz"].strip(), "")
+        if not holz:
+            return Verstanden("unklar", antwort="Welches Holz? Eiche, Fichte, Birke, Tropenholz, Akazie, Schwarzeiche, "
+                                                 "Mangrove oder Kirsche.")
+    if bau["zahl"]:
+        personen = _zahl(bau["zahl"])
+    elif bau["wen"]:
+        personen = 1 if bau["wen"] == "mich" else 2
+    elif bau["was"] in ("hütte", "huette"):
+        personen = 1
+    else:
+        return Verstanden("unklar", antwort="Für wie viele Personen? Sag etwa „bau ein Haus für 2 Personen“.")
+    if personen is None or not 1 <= personen <= PERSONEN:
+        return Verstanden("unklar", antwort=f"Ich baue Häuser für 1 bis {PERSONEN} Personen. Für wie viele?")
+    return Verstanden("bauen", was=f"fuer_{personen}", anzahl=personen, holz=holz)
 
 
 def _kette(roh: str, spieler: str, katalog: dict, namen: dict, inventar: dict, orte: dict) -> Verstanden:

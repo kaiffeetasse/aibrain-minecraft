@@ -44,7 +44,7 @@ public class BuildCommand extends Command {
         mod.runUserTask(new BuildTask(plan, new BlockPos(x, y, z)), this::finish);
     }
 
-    private static Map<String, Integer> inventory(AltoClef mod) {
+    public static Map<String, Integer> inventory(AltoClef mod) {
         Map<String, Integer> items = new HashMap<>();
         var inventory = mod.getPlayer().getInventory();
         for (int i = 0; i < inventory.size(); i++) {
@@ -54,7 +54,7 @@ public class BuildCommand extends Command {
         return items;
     }
 
-    private static Map<String, Integer> nearbyLogs(AltoClef mod) {
+    public static Map<String, Integer> nearbyLogs(AltoClef mod) {
         Map<String, Integer> logs = new HashMap<>();
         for (String kind : Wood.KINDS) {
             Block log = Registries.BLOCK.get(Identifier.of("minecraft", kind + "_log"));

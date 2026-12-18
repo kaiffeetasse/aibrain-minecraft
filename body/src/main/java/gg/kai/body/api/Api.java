@@ -3,6 +3,7 @@ package gg.kai.body.api;
 import adris.altoclef.AltoClef;
 import adris.altoclef.TaskCatalogue;
 import adris.altoclef.butler.Butler;
+import adris.altoclef.commands.BuildCommand;
 import adris.altoclef.eventbus.EventBus;
 import adris.altoclef.eventbus.events.ChatMessageEvent;
 import adris.altoclef.ui.MessagePriority;
@@ -11,6 +12,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import gg.kai.body.decide.Blueprint;
+import gg.kai.body.decide.Wood;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -18,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -131,6 +135,7 @@ public final class Api {
             case "GET /zustand" -> ok(inGameThread(this::state));
             case "GET /gegenstaende" -> ok(inGameThread(Api::catalogue));
             case "GET /ereignisse" -> news(http.getRequestURI().getQuery());
+            case "GET /plan" -> plan(http.getRequestURI().getQuery());
             case "POST /auftrag" -> command(read(http));
             case "POST /stopp" -> stop();
             case "POST /chat" -> say(read(http));
@@ -145,6 +150,47 @@ public final class Api {
         body.put("naechstes", events.next());
         body.put("ereignisse", events.since(since));
         return ok(body);
+    }
+
+    /** B12: Bauplan zeigen, bevor gebaut wird. Das Holz waehlt er jetzt, damit gebaut wird, was gezeigt wurde. */
+    private Answer plan(String query) throws Exception {
+        Map<String, String> args = new HashMap<>();
+        for (String part : (query == null ? "" : query).split("&")) {
+            int equals = part.indexOf('=');
+            if (equals > 0) args.put(part.substring(0, equals), part.substring(equals + 1));
+        }
+        String wood = args.getOrDefault("holz", "");
+        if (!wood.isEmpty() && !Wood.KINDS.contains(wood)) return error(400, "Holz " + wood + " gibt es nicht");
+        Blueprint plan;
+        try {
+            plan = Blueprint.load(args.getOrDefault("name", ""));
+        } catch (IllegalArgumentException e) {
+            return error(400, e.getMessage());
+        }
+        Blueprint raw = plan;
+        return inGameThread(() -> {
+            if (!AltoClef.inGame()) return error(409, "Nicht im Spiel");
+            String chosen = wood.isEmpty() ? Wood.choose(BuildCommand.inventory(mod), BuildCommand.nearbyLogs(mod)) : wood;
+            Blueprint built = raw.withWood(chosen);
+            List<List<Object>> blocks = new ArrayList<>();
+            for (int y = 0; y < built.height(); y++) {
+                for (int z = 0; z < built.length(); z++) {
+                    for (int x = 0; x < built.width(); x++) {
+                        String block = built.at(x, y, z);
+                        if (block != null) blocks.add(List.of(x, y, z, block));
+                    }
+                }
+            }
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("titel", built.title());
+            body.put("holz", chosen);
+            body.put("breite", built.width());
+            body.put("hoehe", built.height());
+            body.put("laenge", built.length());
+            body.put("material", built.materials());
+            body.put("bloecke", blocks); // ohne die Felder, die egal sind
+            return ok(body);
+        });
     }
 
     private Answer command(JsonNode body) throws Exception {
