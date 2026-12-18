@@ -5,7 +5,8 @@
 > `Blueprint.java`, `brain/plan_search.py` (scoring, small model calls, chat follow-ups), worker preview/yes flow;
 > late placement for water buckets, farmland tilling, common crops and common redstone/farm blocks.
 > `GET /plaene` catalogue endpoint and imported-house/farm lab fixtures are in place.
-> Open: run/record the real T2 lab and optional download-from-chat UI.
+> `B22.2` T2 green: imported two-storey house 200/200 and farm 34/34, 8 of 8 each (16 of 16).
+> Open: optional download-from-chat UI.
 
 > **For agentic workers:** Use `superpowers:subagent-driven-development` (recommended) or
 > `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

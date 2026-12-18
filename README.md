@@ -12,7 +12,7 @@ Contributing, also for AI agents: [CONTRIBUTING.md](CONTRIBUTING.md).
 ```
 Dragon Run      █████████░░░░░░░░░░░  46 %
 Vanilla total   ████░░░░░░░░░░░░░░░░  19 %
-Blockmate       █████░░░░░░░░░░░░░░░  26 %
+Blockmate       █████░░░░░░░░░░░░░░░  27 %
 Mods            later
 ```
 
@@ -22,7 +22,7 @@ Mods            later
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 9 of 79 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 8 of 33 | counts in every dragon run |
-| [Blockmate](docs/skilltree/blockmate.md) | 31 of 55 | 0 of 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 32 of 55 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
 

@@ -286,5 +286,11 @@
     "of": 1,
     "date": "2026-12-18",
     "note": "body, ThreatTest"
+  },
+  "B22.2": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-18",
+    "note": "body/lab, scenarios: imported two-storey house, imported farm"
   }
 }
