@@ -28,6 +28,8 @@ Reasons are in the [design](superpowers/specs/2026-12-15-skilltree-design.md).
 - [ ] **Switch Hermes over** with the [assignment](HERMES.md)
 - [x] **4. Brain:** HTTP interface to the body, an order book for web and chat, new lean web UI
   ([plan](superpowers/plans/2026-12-16-brain-and-joining.md)). Joining: [README](../README.md#join-in)
+- [ ] **Agent layer:** deterministic tools with a cheap LLM planner, so Blockmate can handle open-ended requests
+  reliably and at low token cost ([plan](superpowers/plans/2026-12-18-agent-layer.md))
 - [x] **5. `mc.kai.gg` on 1.21.1**, new world. The bot was on it on 16.12. and collected wood
 - [x] **Continuous operation:** UI with sign-in, "Join" and "Leave" ([guide](OPERATIONS.md)). Running since 16.12. on the
   Linux machine, the old console is switched off
