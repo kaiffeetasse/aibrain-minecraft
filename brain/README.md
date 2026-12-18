@@ -6,7 +6,7 @@ no packages. Started by [`scripts/play.py`](../scripts/play.py) or as a [service
 | File | Task |
 |---|---|
 | `understand.py` | sentence into stages, with fixed rules. An unknown word means ask back, never guess |
-| `planner.py` | only when rules are not enough: DeepSeek Flash, then free models via OpenRouter |
+| `planner.py` | only when rules are not enough: DeepSeek Flash, then free models via OpenRouter; plans stages or answers chat directly |
 | `orderbook.py` | one book for all orders, survives a restart |
 | `worker.py` | works through orders, measures growth, aborts after 3 rounds without change with a reason |
 | `body_client.py` | talks to the mod |

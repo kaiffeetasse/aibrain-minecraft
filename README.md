@@ -97,7 +97,7 @@ It only walks to other players if it can see them. 50 wild orders to read and re
 
 Free sentences like "make me a decent pickaxe, a stone one will do" are split into stages by DeepSeek Flash,
 for at most 0.1 cent per sentence. Set `DEEPSEEK_API_KEY` for that, or it uses the key from opencode. Without a key it
-asks back. What it cannot do yet, it declines.
+asks back. When a model is available it also answers normal chat and questions briefly; what it cannot do, it declines.
 
 ## Testing and trying it out
 

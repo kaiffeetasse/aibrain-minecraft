@@ -487,12 +487,13 @@ class Planen(Fall):
         self.weiter()
         self.assertEqual(["get log 3"], self.k.befehle)
 
-    def test_model_says_no(self):
-        self.neu(planer=lambda satz, katalog, zustand, fertig: fertig([], "Fliegen kann ich noch nicht."))
-        self.sagt("flieg zum Mond")
+    def test_model_answer_only_is_a_chat_reply_not_a_failed_order(self):
+        self.neu(planer=lambda satz, katalog, zustand, fertig: fertig([], "Why did the creeper cross the road?"))
+        self.sagt("tell me a joke")
         self.weiter()
-        self.assertEqual("gescheitert", self.letzter["status"])
-        self.assertIn("Fliegen", self.k.gesagt[-1][1])
+        self.assertEqual([], self.buch.liste())
+        self.assertIn("Why did the creeper", self.k.gesagt[-1][1])
+        self.assertNotIn("Failed", self.k.gesagt[-1][1])
 
 
 class Draussen(Fall):

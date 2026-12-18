@@ -68,6 +68,12 @@ class Auftragsbuch:
     def wartet_jemand(self) -> bool:
         return any(a["status"] == "wartet" for a in self.auftraege)
 
+    def entfernen(self, nummer: int) -> None:
+        """Drop a temporary order that was never accepted (for example a chat answer from the model)."""
+        with self.lock:
+            self.auftraege = [a for a in self.auftraege if a["nr"] != nummer]
+            self.sichern()
+
     def abbrechen(self, grund: str, von: str | None = None) -> int:
         """von: nur die Auftraege dieses Spielers."""
         with self.lock:

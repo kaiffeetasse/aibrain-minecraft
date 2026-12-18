@@ -373,7 +373,8 @@ class Arbeiter:
                 self._sag("On it: " + self._plan(auftrag), auftrag["von"], auftrag["weg"])
                 self.buch.sichern()
             else:
-                self._ende(auftrag, "gescheitert", antwort or "I don't understand that. " + KANN)
+                self.buch.entfernen(nr)
+                self._sag(antwort or "I don't understand that. " + KANN, auftrag["von"], auftrag["weg"])
 
     def _sag(self, text: str, an: str, weg: str) -> None:
         text = re.sub(r"[\x00-\x1f\x7f§]+", " ", text).strip()[:1000]
