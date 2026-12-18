@@ -93,7 +93,7 @@ Betten kommen.
   nach, „bau mir ein Haus“ allein bleibt unklar.
 - **Nicht neu geplant:** Scheitert eine Etappe, wird der Auftrag mit Grund beendet. Das Modell bekommt keine zweite
   Chance mit dem neuen Stand.
-- **Wilde Aufträge, die noch am Körper scheitern:** Tiere zähmen (B7), kämpfen ohne Beute (B3). Dazu
+- **Wilde Aufträge, die noch am Körper scheitern:** Tiere zähmen (B7), ein bestimmtes Tier auf Zuruf angreifen. Dazu
   Rüstung anziehen und schlafen: AltoClef kann beides, die Schnittstelle lässt es noch nicht durch und meldet nicht,
   was er trägt.
 - **Vom Ende zurück in die Oberwelt** geht nicht, der Körper hat dafür keinen Weg. Er meldet es nach 9 Minuten.

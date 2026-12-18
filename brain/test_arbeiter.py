@@ -674,6 +674,21 @@ class Warten(Fall):
         self.assertEqual(1, len(self.k.befehle))
 
 
+class Beschuetzen(Fall):
+    """B3: Der Körper bleibt beim Spieler und wehrt ab. Das Gehirn schickt nur den Befehl und wartet."""
+
+    def test_protects_until_the_next_order(self):
+        self.sagt("beschütz mich")
+        self.weiter(STILL * 5)
+        self.assertEqual(["protect Kai"], self.k.befehle)
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.assertIn("Kai beschützen", self.k.gesagt[-1][1])
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.weiter()
+        self.assertEqual(["protect Kai", "get log 5"], self.k.befehle)
+
+
 class Herkommen(Fall):
     """B2: Sieht er den Spieler nicht, fragt er nach den Koordinaten. Die Antwort allein reicht dann."""
 

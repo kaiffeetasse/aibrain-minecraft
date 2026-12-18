@@ -262,3 +262,24 @@ class Warten(unittest.TestCase):
         for satz in ("200 -60 0", "200, -60, 0", "x 200 z 0"):
             with self.subTest(satz):
                 self.assertEqual("unklar", verstehe(satz, "Kai", KATALOG).art)
+
+
+class Beschuetzen(unittest.TestCase):
+    """B3: „beschütz mich“ heißt bei Kai bleiben und abwehren, was ihn angreift. Hört nicht von selbst auf."""
+
+    def test_protect_me(self):
+        for satz in ("beschütz mich", "Beschütze mich!", "pass auf mich auf", "bitte beschütz mich", "beschuetz mich"):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("auftrag", verstanden.art)
+                self.assertEqual([Etappe("schuetzen", ziel="Kai")], verstanden.etappen)
+
+    def test_protect_someone_else(self):
+        verstanden = verstehe("beschütze karottenbunker", "Kai", KATALOG, ["Karottenbunker"])
+        self.assertEqual([Etappe("schuetzen", ziel="Karottenbunker")], verstanden.etappen)
+        self.assertEqual("unklar", verstehe("beschütze das schaf", "Kai", KATALOG).art)
+
+    def test_protecting_never_ends(self):
+        self.assertEqual("unklar", verstehe("beschütz mich und hol 5 holz", "Kai", KATALOG).art)
+        self.assertEqual(["holen", "schuetzen"],
+                         [e.art for e in verstehe("hol 5 holz, dann beschütz mich", "Kai", KATALOG).etappen])

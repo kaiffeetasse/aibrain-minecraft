@@ -214,5 +214,17 @@
     "of": 8,
     "date": "2026-12-18",
     "note": "body/lab, Lagen: aus 200 Blöcken"
+  },
+  "B3.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: zwei Zombies"
+  },
+  "B3.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-18",
+    "note": "body, BodyguardTest"
   }
 }

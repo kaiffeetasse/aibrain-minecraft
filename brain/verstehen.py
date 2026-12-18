@@ -123,6 +123,9 @@ ORT = re.compile(r"(?:geh|gehe|lauf|laufe|reise)\s+(?:zu|nach)?\s*(?:x\s*=\s*)?(
 ORT_XZ = re.compile(r"(?:geh|gehe|lauf|laufe|reise)\s+(?:zu|nach)?\s*x\s*=?\s*(-?\d{1,7})[\s,/]+z\s*=?\s*(-?\d{1,7})")
 ZU_SPIELER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|komm)\s+(?:zu|nach)\s+(\w{1,16})")
 FOLGE_SPIELER = re.compile(r"(?:folge?|begleite)\s+(\w{1,16})")
+# B3: beim Spieler bleiben und abwehren, was ihn angreift
+SCHUETZE = re.compile(r"(?:beschütze?|beschuetze?|pass auf)\s+(\w{1,16})(?:\s+auf)?")
+ENDLOS = ("folgen", "schuetzen")  # hoeren nie von selbst auf, also nur als letzte Etappe
 # B12: Haus nach Beschreibung. Den Plan macht der Koerper (Design.java), gebaut wird erst nach dem Ja.
 PERSONEN = 6  # wie Design.MOST
 HOLZARTEN = {"oak": "eiche, eichenholz", "spruce": "fichte, fichtenholz", "birch": "birke, birkenholz",
@@ -137,14 +140,14 @@ AUS_TRUHE = re.compile(r"(?P<rest>.+?) aus (?:der|dieser|deiner|meiner|einer) (?
 JA = re.compile(r"(?:ja|jo|jap|jep|jawohl|klar|ok|okay|gerne?|los|mach(?:e)? (?:das|es|mal)|bau(?:e)? (?:es|das|los))"
                 r"(?: bitte| gerne?| los| mach| klar)*")
 NEIN = re.compile(r"(?:nein|ne|nö|nee|lieber nicht|doch nicht|nicht bauen|lass (?:es|das)|bau (?:es|das) nicht)(?: danke| bitte)*")
-KANN = ("Ich kann zum Beispiel: „hol mir 64 Holz“, „komm her“, „folge mir“, „warte hier“, „geh zu 100 64 -20“, „merk dir das als Basis“, "
+KANN = ("Ich kann zum Beispiel: „hol mir 64 Holz“, „komm her“, „folge mir“, „warte hier“, „beschütz mich“, „geh zu 100 64 -20“, „merk dir das als Basis“, "
         "„geh in den Nether“, „bau ein Haus für 2 Personen“, „was hast du dabei?“, „stopp“.")
 KEIN_ZUHAUSE = "Dein Zuhause kenne ich noch nicht. Stell dich hin und sag „merk dir das als Zuhause“."
 
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, essen, bauen, truhe
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -163,7 +166,7 @@ class Etappe:
         if self.art == "truhe":
             return f"{was} aus der Truhe" + (f" bei {' '.join(map(str, self.ziel))}" if self.ziel else "") + " holen"
         return {"holen": f"{was} holen", "bringen": f"{was} zu {self.ziel} bringen", "kommen": f"zu {self.ziel} kommen",
-                "folgen": f"{self.ziel} folgen", "warten": "hier warten", "essen": "Essen besorgen"}[self.art]
+                "folgen": f"{self.ziel} folgen", "warten": "hier warten", "schuetzen": f"{self.ziel} beschützen", "essen": "Essen besorgen"}[self.art]
 
     def _weg(self) -> str:
         ziel = self.ziel if isinstance(self.ziel, list) else []
@@ -447,7 +450,7 @@ def _kette(roh: str, spieler: str, katalog: dict, namen: dict, inventar: dict, o
             eins.offen = eins.offen if len(teile) == 1 else ""
             return eins
         etappen += eins.etappen
-    if not etappen or any(e.art == "folgen" for e in etappen[:-1]):  # folgen hoert nie auf
+    if not etappen or any(e.art in ENDLOS for e in etappen[:-1]):
         return Verstanden("unklar", antwort=KANN)
     return Verstanden("auftrag", etappen)
 
@@ -461,7 +464,9 @@ def _einzeln(roh: str, spieler: str, katalog: dict, namen: dict, inventar: dict,
         return Verstanden("auftrag", [Etappe("kommen", ziel=spieler)])
     if re.fullmatch(r"komm mit(?: mir)?|folge?(?: mir)?|lauf mir nach|begleite mich", kurz):
         return Verstanden("auftrag", [Etappe("folgen", ziel=spieler)])
-    for art, muster in (("kommen", ZU_SPIELER), ("folgen", FOLGE_SPIELER)):
+    if re.fullmatch(r"(?:beschütze?|beschuetze?) mich|pass auf mich auf", kurz):
+        return Verstanden("auftrag", [Etappe("schuetzen", ziel=spieler)])
+    for art, muster in (("kommen", ZU_SPIELER), ("folgen", FOLGE_SPIELER), ("schuetzen", SCHUETZE)):
         if (treffer := muster.fullmatch(kurz)) and treffer[1] in namen:
             return Verstanden("auftrag", [Etappe(art, ziel=namen[treffer[1]])])
     if re.fullmatch(r"(?:hole?|besorge?|samm(?:el|le)) (?:(?:et)?was zu )?essen", kurz):

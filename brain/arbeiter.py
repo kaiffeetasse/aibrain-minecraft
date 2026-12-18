@@ -21,7 +21,7 @@ RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu sta
 STILL = 180            # Sekunden ohne Bewegung und ohne neues Inventar. Ein Ofen braucht 10 je Barren
 OHNE_ZUWACHS = 900     # Sekunden ohne neues Inventar, auch wenn er herumlaeuft
 OHNE_ZIEL = 3600       # Sekunden, in denen das Gesuchte nicht mehr wird, egal was sonst passiert
-ENDLOS = ("folgen", "warten")
+ENDLOS = ("folgen", "warten", "schuetzen")
 HALTEN = 2             # B2: Bloecke, so weit darf er beim Warten von seiner Stelle weg sein
 SPRUNG, TEMPO = 16, 8  # Bloecke, dazu je Sekunde. Weiter kommt er zwischen zwei Blicken nur durch Tod oder ein Portal
 NICHT_IM_SPIEL = "Ich bin gerade nicht im Spiel."
@@ -341,7 +341,7 @@ class Arbeiter:
             if auftrag is None:  # inzwischen gestoppt
                 continue
             for etappe in etappen:  # ans Modell gehen keine Spielernamen, es schreibt "Spieler"
-                if etappe.art in ("bringen", "kommen", "folgen"):
+                if etappe.art in ("bringen", "kommen", "folgen", "schuetzen"):
                     etappe.ziel = auftrag["von"]
             if etappen:
                 self.buch.planen(auftrag, etappen)
@@ -539,6 +539,7 @@ class Arbeiter:
                                              *filter(None, [etappe.get("dim")])]),
                   "kommen": lambda: f"goto {ziel}",
                   "folgen": lambda: f"follow {etappe['ziel']}",
+                  "schuetzen": lambda: f"protect {etappe['ziel']}",
                   "warten": lambda: " ".join(["goto", *map(str, etappe["zu"])]),
                   "bauen": lambda: " ".join(["build", was, *map(str, etappe["ziel"]), etappe["holz"]]),
                   "essen": lambda: f"food {etappe['basis'] + etappe['anzahl']}",

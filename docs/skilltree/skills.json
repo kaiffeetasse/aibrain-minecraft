@@ -1,5 +1,5 @@
 {
-  "next": ["B3", "B4", "B14", "M1", "E9", "U8", "U2", "U3"],
+  "next": ["B4", "B14", "M1", "E9", "U8", "U2", "U3"],
   "stages": [
     {"id": "E1", "branch": "drache", "group": "Teil 1: Drachen-Run", "title": "Holz", "proof": "Holzspitzhacke im Inventar", "checks": {"E1.1": "T1 nächsten erreichbaren Baum auswählen", "E1.2": "T2 Baum ganz fällen, nichts bleibt in der Luft", "E1.3": "T2 Bretter, Stöcke, Werkbank und Holzspitzhacke herstellen"}},
     {"id": "E2", "branch": "drache", "group": "Teil 1: Drachen-Run", "title": "Stein", "proof": "Steinspitzhacke im Inventar", "checks": {"E2.1": "T2 Stein abbauen, ohne senkrecht nach unten zu graben", "E2.2": "T2 Steinspitzhacke, Schwert und Axt herstellen", "E2.3": "T2 Ofen bauen und etwas schmelzen"}},

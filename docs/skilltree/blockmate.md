@@ -29,10 +29,10 @@ Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: greift an, was Kai angreift, trifft Kai nie
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B3.1` T1 wer greift Kai an?
-- ⬜ `B3.2` T2 zwei Zombies an Kai besiegen, kein Treffer auf Kai
+- ✅ `B3.1` T1 wer greift Kai an? (1 von 1, 2026-12-18)
+- ✅ `B3.2` T2 zwei Zombies an Kai besiegen, kein Treffer auf Kai (8 von 8, 2026-12-18)
 
 ## Sammeln
 

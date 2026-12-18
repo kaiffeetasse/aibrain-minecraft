@@ -23,6 +23,11 @@ class CommandsTest {
     }
 
     @Test
+    void protectsAPlayer() {
+        assertTrue(Commands.allowed("protect Kai")); // B3
+    }
+
+    @Test
     void refusesEverythingElse() {
         assertFalse(Commands.allowed("gamer"));
         assertFalse(Commands.allowed("get log 1; gamer")); // mehrere Befehle in einem
