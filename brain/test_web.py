@@ -4,9 +4,12 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from pathlib import Path
 from unittest import mock
 
 from game import Geht_nicht
+import web
+import worker
 from web import Oberflaeche
 
 
@@ -306,6 +309,12 @@ class AgentenseiteMitToken(Agentenseite):
 
     def test_pictures_need_the_sign_in_too(self):
         self.assertEqual(401, Web.frage(self, "/bild/stick.png")[0])
+
+
+class Seite(unittest.TestCase):
+    def test_the_page_hides_the_announcement_the_worker_really_sends(self):
+        seite = (Path(web.__file__).with_name("index.html")).read_text(encoding="utf-8")
+        self.assertIn(f"p.text.startsWith({json.dumps(worker.ZUSAGE)})", seite)
 
 
 class Offen(unittest.TestCase):

@@ -28,6 +28,7 @@ RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu sta
 STILL = 180            # Sekunden ohne Bewegung und ohne neues Inventar. Ein Ofen braucht 10 je Barren
 OHNE_ZUWACHS = 900     # Sekunden ohne neues Inventar, auch wenn er herumlaeuft
 OHNE_ZIEL = 3600       # Sekunden, in denen das Gesuchte nicht mehr wird, egal was sonst passiert
+ZUSAGE = "On it: "  # die Seite blendet diese Meldung aus, der Plan steht dort schon als Karte
 ENDLOS = ("folgen", "warten", "schuetzen")
 HALTEN = 2             # B2: Bloecke, so weit darf er beim Warten von seiner Stelle weg sein
 SPRUNG, TEMPO = 16, 8  # Bloecke, dazu je Sekunde. Weiter kommt er zwischen zwei Blicken nur durch Tod oder ein Portal
@@ -503,7 +504,7 @@ class Arbeiter:
         geplant = self.agent_plaene.pop(von, None)
         todos = [{"text": label} for label in geplant] if geplant else None
         auftrag = self.buch.neu(text, von, weg, self._vorbereiten(etappen), todos)
-        self._sag("On it: " + self._plan(auftrag), von, weg)
+        self._sag(ZUSAGE + self._plan(auftrag), von, weg)
         if not auftrag.get("todos") and not self._agent_aktiv():
             self._todos_anfragen(auftrag)
         return auftrag
@@ -728,7 +729,7 @@ class Arbeiter:
                     etappe.ziel = auftrag["von"]
             if etappen:
                 self.buch.planen(auftrag, self._vorbereiten(etappen), todos)
-                self._sag("On it: " + self._plan(auftrag), auftrag["von"], auftrag["weg"])
+                self._sag(ZUSAGE + self._plan(auftrag), auftrag["von"], auftrag["weg"])
                 self.buch.sichern()
             else:
                 self.buch.entfernen(nr)
