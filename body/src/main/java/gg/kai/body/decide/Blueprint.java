@@ -164,12 +164,13 @@ public final class Blueprint {
         return inside(x, y, z) ? cells[y][z][x] : null;
     }
 
-    /** Was er dafuer im Inventar braucht. */
+    /** Was er dafuer im Inventar braucht. Farming needs one hoe, regardless of how many farmland cells there are. */
     public Map<String, Integer> materials() {
         Map<String, Integer> need = new TreeMap<>();
         for (Step step : order()) {
             String item = item(step.block());
             if (item != null) need.merge(item, step.block().contains("type=double") ? 2 : 1, Integer::sum);
+            if (id(step.block()).equals("farmland")) need.put("wooden_hoe", 1);
         }
         return need;
     }
@@ -200,12 +201,28 @@ public final class Blueprint {
     public static String item(String block) {
         String id = id(block);
         if (id.endsWith("_door") && block.contains("half=upper")) return null;
-        return id.replace("wall_torch", "torch");
+        return switch (id) {
+            case "water", "flowing_water" -> "water_bucket";
+            case "lava", "flowing_lava" -> "lava_bucket";
+            case "farmland" -> "dirt";
+            case "wheat" -> "wheat_seeds";
+            case "carrots" -> "carrot";
+            case "potatoes" -> "potato";
+            case "beetroots" -> "beetroot_seeds";
+            case "redstone_wire" -> "redstone";
+            default -> id.replace("wall_torch", "torch");
+        };
     }
 
+    /** Late / by hand: doors, lights, fluids, crops, farmland and redstone placed on a supporting block. */
     public static boolean attached(String block) {
         String id = id(block);
-        return id.endsWith("_door") || id.endsWith("torch") || id.endsWith("lantern");
+        return id.endsWith("_door") || id.endsWith("torch") || id.endsWith("lantern")
+                || id.equals("farmland") || id.equals("water") || id.equals("lava")
+                || id.equals("wheat") || id.equals("carrots") || id.equals("potatoes") || id.equals("beetroots")
+                || id.equals("sugar_cane") || id.equals("redstone_wire") || id.equals("repeater")
+                || id.equals("comparator") || id.equals("tripwire_hook") || id.equals("daylight_detector")
+                || id.endsWith("_pressure_plate");
     }
 
     static boolean light(String block) {

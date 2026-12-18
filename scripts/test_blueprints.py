@@ -135,9 +135,11 @@ class Parsing(unittest.TestCase):
             }))))
 
     def test_unbuildable_and_too_large_are_rejected(self):
-        plan = {"title": "Bad", "palette": ["minecraft:farmland", "minecraft:water", "minecraft:stone"],
-                "cells": [[[0, 1, 2]]]}
-        self.assertIn("farmland", " ".join(blueprints.buildable_problems(plan)))
+        bad = {"title": "Bad", "palette": ["minecraft:command_block", "minecraft:bed"], "cells": [[[0, 1]]]}
+        self.assertIn("command_block", " ".join(blueprints.buildable_problems(bad)))
+        farm = {"title": "Farm", "palette": ["minecraft:farmland", "minecraft:water", "minecraft:wheat",
+                                             "minecraft:redstone_wire", "minecraft:stone"], "cells": [[[0, 1, 2, 3, 4]]]}
+        self.assertEqual([], blueprints.buildable_problems(farm))
         plan_big = {"title": "Huge", "palette": ["minecraft:stone"],
                     "cells": [[[0] for _ in range(blueprints.MAX_DIM + 1)]]}
         with self.assertRaises(blueprints.BlueprintError):

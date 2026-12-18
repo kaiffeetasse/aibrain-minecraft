@@ -14,13 +14,24 @@ X0, Z0 = 20, 20
 MARGIN = 4
 PLANS = BODY / "src/main/resources/plans"
 # stellt das Spiel selbst ein, wie in PlanSchematic.IGNORED
-IGNORED = {"north", "south", "east", "west", "up", "shape", "waterlogged", "powered", "open", "distance", "persistent", "hinge"}
+IGNORED = {"north", "south", "east", "west", "up", "shape", "waterlogged", "powered", "open", "distance", "persistent",
+           "hinge", "age", "moisture", "power", "lit", "extended", "triggered", "delay", "locked", "conditional",
+           "in_wall", "attached"}
 
 
 def load(name: str, wood: str) -> dict[tuple[int, int, int], str]:
     """Zelle -> Block mit den Eigenschaften, die zaehlen. "." wird Luft, " " fehlt."""
     plan = json.loads((PLANS / f"{name}.json").read_text(encoding="utf-8"))
     cells = {}
+    if "palette" in plan:
+        palette = [block.replace("{holz}", wood) for block in plan["palette"]]
+        for y, layer in enumerate(plan["cells"]):
+            for z, row in enumerate(layer):
+                for x, value in enumerate(row):
+                    if value == -1:
+                        continue
+                    cells[(x, y, z)] = "minecraft:air" if value == -2 else strip(palette[value])
+        return cells
     for y, layer in enumerate(plan["layers"]):
         for z, row in enumerate(layer):
             for x, sign in enumerate(row):
@@ -40,10 +51,15 @@ def strip(block: str) -> str:
 def materials(cells: dict) -> dict[str, int]:
     need: dict[str, int] = {}
     for block in cells.values():
-        item = block[10:].split("[")[0].replace("wall_torch", "torch")
+        item = block[10:].split("[")[0]
         if item == "air" or (item.endswith("_door") and "half=upper" in block):
             continue
+        item = {"wall_torch": "torch", "water": "water_bucket", "lava": "lava_bucket", "farmland": "dirt",
+                "wheat": "wheat_seeds", "carrots": "carrot", "potatoes": "potato", "beetroots": "beetroot_seeds",
+                "redstone_wire": "redstone"}.get(item, item)
         need[item] = need.get(item, 0) + 1
+        if item == "dirt" and block.startswith("minecraft:farmland"):
+            need["wooden_hoe"] = 1
     return need
 
 

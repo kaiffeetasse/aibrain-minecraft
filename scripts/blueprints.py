@@ -34,14 +34,11 @@ FORBIDDEN = {
     "end_gateway", "portal", "moving_piston",
 }
 UNBUILDABLE = {
-    "water", "lava", "flowing_water", "flowing_lava", "bubble_column",
-    "farmland", "dirt_path", "wheat", "carrots", "potatoes", "beetroots", "sugar_cane", "melon_stem",
+    "flowing_water", "flowing_lava", "bubble_column", "dirt_path", "melon_stem",
     "pumpkin_stem", "attached_melon_stem", "attached_pumpkin_stem", "nether_wart", "cocoa", "sweet_berry_bush",
     "kelp", "kelp_plant", "seagrass", "tall_seagrass", "tall_grass", "large_fern", "fern", "dead_bush",
-    "redstone_wire", "redstone_torch", "redstone_wall_torch", "repeater", "comparator", "piston", "sticky_piston",
-    "dispenser", "dropper", "hopper", "observer", "rail", "powered_rail", "detector_rail", "activator_rail",
-    "lever", "tripwire", "tripwire_hook", "daylight_detector", "sculk_sensor", "calibrated_sculk_sensor",
-    "trapped_chest", "chiseled_bookshelf",
+    "redstone_torch", "redstone_wall_torch", "rail", "powered_rail", "detector_rail", "activator_rail",
+    "lever", "tripwire", "sculk_sensor", "calibrated_sculk_sensor", "chiseled_bookshelf",
 }
 UNBUILDABLE_SUFFIXES = ("_wall_sign", "_wall_banner", "_wall_head", "_wall_hanging_sign", "_bed", "_banner",
                         "_hanging_sign", "_skull", "_head", "_wall_skull")

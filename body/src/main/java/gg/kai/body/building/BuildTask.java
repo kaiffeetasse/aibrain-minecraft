@@ -233,7 +233,10 @@ public final class BuildTask extends Task {
             return null;
         }
         BlockState have = mod.getWorld().getBlockState(target);
-        if (!have.isAir() && !have.isReplaceable()) {
+        String block = plan.at(target.getX() - origin.getX(), target.getY() - origin.getY(), target.getZ() - origin.getZ());
+        String haveId = Blueprint.id(Registries.BLOCK.getId(have.getBlock()).toString());
+        boolean tilling = Blueprint.id(block).equals("farmland") && haveId.equals("dirt");
+        if (!tilling && !have.isAir() && !have.isReplaceable()) {
             if (destroying == null || destroying.isFinished()) { // nur ein neuer Anlauf zaehlt
                 workTries++;
                 lastPlaced = System.currentTimeMillis(); // Abbauen ist auch Fortschritt
@@ -243,9 +246,9 @@ public final class BuildTask extends Task {
             return destroying;
         }
         destroying = null;
-        String block = plan.at(target.getX() - origin.getX(), target.getY() - origin.getY(), target.getZ() - origin.getZ());
-        Attach how = Attach.of(block);
+        Attach how = tilling ? new Attach(0, 0, 0, "up", null, 0, 1, false) : Attach.of(block);
         if (how == null) how = Attach.place(block, solid(mod, target));
+        String itemName = tilling ? "wooden_hoe" : Blueprint.item(block);
         if (how == null) { // haelt noch nicht, vielleicht nach einem anderen Block
             skipped.add(target);
             working = null;
@@ -310,12 +313,12 @@ public final class BuildTask extends Task {
             mod.getClientBaritone().getPathingBehavior().cancelEverything();
             player.setYaw(yaw);
             player.setPitch(pitch);
-            mod.getSlotHandler().forceEquipItem(item(Blueprint.item(block)));
+            mod.getSlotHandler().forceEquipItem(item(itemName));
             aimed = true; // erst im naechsten Tick klicken, damit der Server die Blickrichtung schon kennt
             setDebugState("ziele auf " + support.toShortString() + " " + side);
             return null;
         }
-        Item holding = item(Blueprint.item(block));
+        Item holding = item(itemName);
         if (player.getMainHandStack().getItem() != holding) { // Ausruesten dauert einen Moment
             mod.getSlotHandler().forceEquipItem(holding);
             setDebugState("nehme " + holding + " in die Hand");

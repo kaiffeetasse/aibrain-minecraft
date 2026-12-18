@@ -84,9 +84,10 @@ stay the fallback; `B22` covers the imported path.
 
 Working now: NBT/Litematica/Sponge importer, palette/cells plans in the body plus shared plan folder, search and
 download adapters for Abfielder and MineSchematic, scoring with optional small model calls, chat follow-ups,
-preview/yes flow, and tests. MineSchematic downloads currently return a CAPTCHA wall, so Abfielder is the
-download fallback. Still open: catalogue endpoint, lab T2 for an imported multi-storey house, phased
-water/crop/redstone placement, and a validated plan library.
+preview/yes flow, and tests. Late placement now covers water buckets, farmland tilled with a wooden hoe, common
+crops and common redstone blocks, so simple farm blueprints import and build. MineSchematic downloads currently
+return a CAPTCHA wall, so Abfielder is the download fallback. Still open: catalogue endpoint, lab T2 for an
+imported multi-storey house and farm, and a validated plan library.
 
 ## Open
 
@@ -108,9 +109,10 @@ water/crop/redstone placement, and a validated plan library.
 - **Night run is skipped if the bot plays at 01:30.** It could pause briefly by itself.
 - **House from chat** (B12) works: "build a house for 2 people" first shows the plan, builds after "yes". Still
   missing: **beds**: the body does not place them, it would need to do that by hand like doors. Without a number of
-  people it asks. External blueprint search ("build a medieval house") imports static `.litematic`/`.schem` plans
-  from Abfielder/MineSchematic; plans with water, crops, farmland or redstone are still rejected until phased
-  placement is built ([external blueprint plan](superpowers/plans/2026-12-18-schematics-and-blueprints.md)).
+  people it asks. External blueprint search ("build a medieval house") imports `.litematic`/`.schem` plans from
+  Abfielder/MineSchematic, including simple farms with water, crops and common redstone; beds, signs, rails, levers
+  and forbidden blocks still reject a plan
+  ([external blueprint plan](superpowers/plans/2026-12-18-schematics-and-blueprints.md)).
 - **Not planned again:** If a stage fails, the order ends with a reason. The model gets no second chance with the new
   state.
 - **Wild orders that still fail at the body:** taming animals (B7), attacking a specific animal on command. Also

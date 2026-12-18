@@ -65,7 +65,7 @@ class Bewerten(unittest.TestCase):
         good = cand()
         too_big = cand("MineSchematic", "big", title="Huge castle", tags=["castle"], dimensions=(100, 80, 90),
                        blocks=50000)
-        bad_blocks = cand(title="Farm house", tags=["farm"], top_blocks=["farmland", "water"])
+        bad_blocks = cand(title="Farm house", tags=["farm"], top_blocks=["bed", "spawner"])
         modded = cand("MineSchematic", "mod", required_mods=["create"], min_version="1.21.6")
         ranked, frage = plan_search.bewerte([too_big, bad_blocks, modded, good], {
             "queries": ["medieval house"], "wish": "bau ein mittelalterliches haus", "typ": "house",

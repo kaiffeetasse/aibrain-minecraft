@@ -40,6 +40,17 @@ public record Attach(int supportX, int supportY, int supportZ, String side, Stri
             return new Attach(-out[0], 0, -out[2], facing.group(1), null, out[0], out[2], false);
         }
         if (id.endsWith("torch") || id.endsWith("lantern")) return new Attach(0, -1, 0, "up", null, 0, 1, false);
+        if (id.equals("farmland") || id.equals("water") || id.equals("lava")) {
+            return new Attach(0, -1, 0, "up", null, 0, 1, false);
+        }
+        if (id.equals("wheat") || id.equals("carrots") || id.equals("potatoes") || id.equals("beetroots")
+                || id.equals("sugar_cane") || id.equals("redstone_wire") || id.equals("tripwire_hook")
+                || id.equals("daylight_detector") || id.endsWith("_pressure_plate")) {
+            return new Attach(0, -1, 0, "up", null, 0, 1, false);
+        }
+        if (id.equals("repeater") || id.equals("comparator")) {
+            return new Attach(0, -1, 0, "up", facing.find() ? facing.group(1) : null, 0, 1, false);
+        }
         return null;
     }
 

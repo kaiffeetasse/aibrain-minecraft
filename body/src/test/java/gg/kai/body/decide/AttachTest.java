@@ -54,6 +54,17 @@ class AttachTest {
     }
 
     @Test
+    @DisplayName("Farm: Erde, Wasser, Saatgut und Redstone werden auf den Block darunter gesetzt")
+    void farmBlocks() {
+        assertEquals(new Attach(0, -1, 0, "up", null, 0, 1, false), Attach.of("minecraft:farmland"));
+        assertEquals(new Attach(0, -1, 0, "up", null, 0, 1, false), Attach.of("minecraft:water"));
+        assertEquals(new Attach(0, -1, 0, "up", null, 0, 1, false), Attach.of("minecraft:wheat[age=7]"));
+        assertEquals(new Attach(0, -1, 0, "up", null, 0, 1, false), Attach.of("minecraft:redstone_wire[power=0]"));
+        assertEquals(new Attach(0, -1, 0, "up", "north", 0, 1, false),
+                Attach.of("minecraft:repeater[facing=north,delay=1]"));
+    }
+
+    @Test
     @DisplayName("Treppe: Blickrichtung ist die Richtung, obere Haelfte von unten oder oben an der Seite klicken")
     void stairs() {
         assertEquals(new Attach(0, -1, 0, "up", "north", 0, 0, false),

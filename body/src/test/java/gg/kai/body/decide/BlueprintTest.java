@@ -80,6 +80,20 @@ class BlueprintTest {
     }
 
     @Test
+    @DisplayName("Farm-Bloecke: Eimer, Erde plus Hacke, Saatgut und Redstone als Material")
+    void farmMaterials() throws Exception {
+        Blueprint farm = Blueprint.parse(new ObjectMapper().readTree("""
+                {"title":"Farm","palette":["farmland","water","wheat","redstone_wire","stone"],
+                 "cells":[[[0,1,2,3,4]]]}"""));
+        assertEquals(Map.of("dirt", 1, "wooden_hoe", 1, "water_bucket", 1, "wheat_seeds", 1,
+                "redstone", 1, "stone", 1), farm.materials());
+        assertTrue(Blueprint.attached("minecraft:farmland"));
+        assertTrue(Blueprint.attached("minecraft:water"));
+        assertTrue(Blueprint.attached("minecraft:wheat[age=7]"));
+        assertTrue(Blueprint.attached("minecraft:redstone_wire[power=15]"));
+    }
+
+    @Test
     @DisplayName("Holzart: was er dabeihat, sonst was in der Naehe waechst, sonst Eiche")
     void chooseWood() {
         assertEquals("spruce", Wood.choose(Map.of("spruce_log", 20, "oak_planks", 4), Map.of("birch_log", 90)));
