@@ -35,7 +35,7 @@ public class ProtectPlayerTask extends Task {
         Optional<Entity> foe = player.flatMap(p -> attacker(mod, p));
         if (foe.isPresent()) {
             setDebugState("Greift an, was " + name + " angreift");
-            return new KillEntityTask(foe.get());
+            return new KillEntityTask(foe.get(), false);
         }
         setDebugState("Bleibt bei " + name);
         return follow;

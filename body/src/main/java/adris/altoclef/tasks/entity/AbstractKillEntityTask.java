@@ -29,6 +29,10 @@ public abstract class AbstractKillEntityTask extends AbstractDoToEntityTask {
         super(combatGuardLowerRange, combatGuardLowerFieldRadius);
     }
 
+    protected AbstractKillEntityTask(boolean wander) {
+        super(-1, CONSIDER_COMBAT_RANGE, OTHER_FORCE_FIELD_RANGE, wander);
+    }
+
     protected AbstractKillEntityTask(double maintainDistance, double combatGuardLowerRange, double combatGuardLowerFieldRadius) {
         super(maintainDistance, combatGuardLowerRange, combatGuardLowerFieldRadius);
     }

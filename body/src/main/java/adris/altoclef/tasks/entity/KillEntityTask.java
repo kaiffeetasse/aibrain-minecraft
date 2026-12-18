@@ -14,6 +14,12 @@ public class KillEntityTask extends AbstractKillEntityTask {
     private final Entity target;
 
     public KillEntityTask(Entity entity) {
+        this(entity, true);
+    }
+
+    /** @param wander false beim Beschuetzen: bleibt beim Ziel statt beim Stocken durch die Gegend zu streifen. */
+    public KillEntityTask(Entity entity, boolean wander) {
+        super(wander);
         target = entity;
     }
 

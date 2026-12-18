@@ -18,4 +18,15 @@ public final class Provisions {
             default -> OVERWORLD;
         };
     }
+
+    /**
+     * Vor dem Auftrag erst Essen sammeln? Nicht beim Essen selbst und nicht beim Beschuetzen:
+     * wer angegriffen wird, braucht sofort Schutz und keine ausgedehnte Essenssuche.
+     */
+    public static boolean fillUpFirst(String command, int foodScore, int need) {
+        if (command == null) return false;
+        if (command.equals("food") || command.startsWith("food ")) return false;
+        if (command.equals("protect") || command.startsWith("protect ")) return false;
+        return foodScore < need;
+    }
 }

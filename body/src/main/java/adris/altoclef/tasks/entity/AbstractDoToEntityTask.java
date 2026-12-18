@@ -31,12 +31,19 @@ public abstract class AbstractDoToEntityTask extends Task implements ITaskRequir
     private final double maintainDistance;
     private final double combatGuardLowerRange;
     private final double combatGuardLowerFieldRadius;
+    private final boolean wander;
     private TimeoutWanderTask wanderTask;
 
     protected AbstractDoToEntityTask(double maintainDistance, double combatGuardLowerRange, double combatGuardLowerFieldRadius) {
+        this(maintainDistance, combatGuardLowerRange, combatGuardLowerFieldRadius, true);
+    }
+
+    protected AbstractDoToEntityTask(double maintainDistance, double combatGuardLowerRange, double combatGuardLowerFieldRadius,
+                                     boolean wander) {
         this.maintainDistance = maintainDistance;
         this.combatGuardLowerRange = combatGuardLowerRange;
         this.combatGuardLowerFieldRadius = combatGuardLowerFieldRadius;
+        this.wander = wander;
     }
 
     protected AbstractDoToEntityTask(double maintainDistance) {
@@ -128,11 +135,17 @@ public abstract class AbstractDoToEntityTask extends Task implements ITaskRequir
                     mod.getEntityTracker().requestEntityUnreachable(entity);
                 }
                 // Move to target
-                return new GetToEntityTask(entity, maintainDistance);
+                return new GetToEntityTask(entity, maintainDistance, wander);
             }
+            setDebugState("Waiting for a chance to attack");
+            return null;
         }
         if (BeatMinecraftTask.isTaskRunning(mod,wanderTask)) {
             return wanderTask;
+        }
+        if (!wander) {
+            setDebugState("Waiting for target");
+            return null;
         }
 
         if (!mod.getClientBaritone().getPathingBehavior().isSafeToCancel()) {
@@ -145,6 +158,7 @@ public abstract class AbstractDoToEntityTask extends Task implements ITaskRequir
     @Override
     protected boolean isEqual(Task other) {
         if (other instanceof AbstractDoToEntityTask task) {
+            if (task.wander != wander) return false;
             if (!doubleCheck(task.maintainDistance, maintainDistance)) return false;
             if (!doubleCheck(task.combatGuardLowerFieldRadius, combatGuardLowerFieldRadius)) return false;
             if (!doubleCheck(task.combatGuardLowerRange, combatGuardLowerRange)) return false;

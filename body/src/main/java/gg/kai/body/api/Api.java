@@ -251,7 +251,7 @@ public final class Api {
             order.start(id, command);
             String dimension = mod.getWorld().getRegistryKey().getValue().getPath();
             int need = Provisions.need(dimension);
-            if (!command.startsWith("food ") && StorageHelper.calculateInventoryFoodScore() < need) {
+            if (Provisions.fillUpFirst(command, StorageHelper.calculateInventoryFoodScore(), need)) {
                 // U8.2: erst Vorrat auffuellen, dann den eigentlichen Auftrag ausfuehren.
                 mod.runUserTask(new CollectFoodTask(need), () -> runOrder(mod, id, command));
             } else {

@@ -1,6 +1,7 @@
 package gg.kai.body.decide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
@@ -22,5 +23,23 @@ class ProvisionsTest {
         assertEquals(8, Provisions.need("overworld"));
         assertEquals(8, Provisions.need("unknown"));
         assertEquals(8, Provisions.need(null));
+    }
+
+    @Test
+    @DisplayName("vor dem Beschuetzen wird nicht erst Essen gesammelt")
+    void protectingComesFirst() {
+        assertFalse(Provisions.fillUpFirst("protect Kai", 0, 8));
+        assertFalse(Provisions.fillUpFirst("protect Kai", 7, 8));
+        assertFalse(Provisions.fillUpFirst("food 20", 0, 8));
+    }
+
+    @Test
+    @DisplayName("vor anderen Auftraegen wird der Vorrat aufgefuellt")
+    void otherOrdersGetFoodFirst() {
+        assertTrue(Provisions.fillUpFirst("get log 5", 0, 8));
+        assertTrue(Provisions.fillUpFirst("follow Kai", 7, 8));
+        assertFalse(Provisions.fillUpFirst("get log 5", 8, 8));
+        assertFalse(Provisions.fillUpFirst("get log 5", 0, 0));
+        assertFalse(Provisions.fillUpFirst(null, 0, 8));
     }
 }

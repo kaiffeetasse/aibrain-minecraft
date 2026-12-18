@@ -11,6 +11,7 @@ import adris.altoclef.multiversion.versionedfields.Entities;
 import adris.altoclef.multiversion.item.ItemVer;
 import adris.altoclef.tasks.construction.ProjectileProtectionWallTask;
 import adris.altoclef.tasks.entity.KillEntitiesTask;
+import adris.altoclef.tasks.entity.ProtectPlayerTask;
 import adris.altoclef.tasks.movement.CustomBaritoneGoalTask;
 import adris.altoclef.tasks.movement.DodgeProjectilesTask;
 import adris.altoclef.tasks.movement.RunAwayFromCreepersTask;
@@ -171,6 +172,8 @@ public class MobDefenseChain extends SingleTaskChain {
 
         if (mod.getWorld().getDifficulty() == Difficulty.PEACEFUL) return Float.NEGATIVE_INFINITY;
 
+        boolean protecting = mod.getUserTaskChain().getCurrentTask() instanceof ProtectPlayerTask;
+
         if (needsChangeOnAttack && (mod.getPlayer().getHealth() < prevHealth || killAura.attackedLastTick)) {
             needsChangeOnAttack = false;
         }
@@ -188,7 +191,7 @@ public class MobDefenseChain extends SingleTaskChain {
 
         // Run away if a weird mob is close by.
         Optional<Entity> universallyDangerous = getUniversallyDangerousMob(mod);
-        if (universallyDangerous.isPresent() && mod.getPlayer().getHealth() <= 10) {
+        if (!protecting && universallyDangerous.isPresent() && mod.getPlayer().getHealth() <= 10) {
             runAwayTask = new RunAwayFromHostilesTask(DANGER_KEEP_DISTANCE, true);
             setTask(runAwayTask);
             return 70;
@@ -272,6 +275,15 @@ public class MobDefenseChain extends SingleTaskChain {
             runAwayTask = new DodgeProjectilesTask(ARROW_KEEP_DISTANCE_HORIZONTAL, ARROW_KEEP_DISTANCE_VERTICAL);
             setTask(runAwayTask);
             return 65;
+        }
+        if (protecting) {
+            // B3: Der Schutzauftrag bleibt beim Spieler und kaempft selbst. Sonst uebernehmen wir mit
+            // unserer eigenen Zielsuche oder Flucht und der Bot laeuft waehrend des Angriffs davon.
+            runAwayTask = null;
+            needsChangeOnAttack = false;
+            lockedOnEntity = null;
+            setTask(null);
+            return 0;
         }
         // Dodge all mobs cause we boutta die son
         if (isInDanger(mod) && !escapeDragonBreath(mod) && !mod.getFoodChain().isShouldStop()) {

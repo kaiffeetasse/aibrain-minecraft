@@ -18,6 +18,7 @@ public class GetToEntityTask extends Task implements ITaskRequiresGrounded {
     private final TimeoutWanderTask _wanderTask = new TimeoutWanderTask(5);
     private final Entity _entity;
     private final double _closeEnoughDistance;
+    private final boolean wander;
     Block[] annoyingBlocks = new Block[]{
             Blocks.VINE,
             Blocks.NETHER_SPROUTS,
@@ -37,8 +38,13 @@ public class GetToEntityTask extends Task implements ITaskRequiresGrounded {
     private Task _unstuckTask = null;
 
     public GetToEntityTask(Entity entity, double closeEnoughDistance) {
+        this(entity, closeEnoughDistance, true);
+    }
+
+    public GetToEntityTask(Entity entity, double closeEnoughDistance, boolean wander) {
         _entity = entity;
         _closeEnoughDistance = closeEnoughDistance;
+        this.wander = wander;
     }
 
     public GetToEntityTask(Entity entity) {
@@ -144,7 +150,7 @@ public class GetToEntityTask extends Task implements ITaskRequiresGrounded {
             }
             stuckCheck.reset();
         }
-        if (_wanderTask.isActive() && !_wanderTask.isFinished()) {
+        if (wander && _wanderTask.isActive() && !_wanderTask.isFinished()) {
             _progress.reset();
             setDebugState("Failed to get to target, wandering for a bit.");
             return _wanderTask;
@@ -159,7 +165,7 @@ public class GetToEntityTask extends Task implements ITaskRequiresGrounded {
         }
 
         if (!_progress.check(mod)) {
-            return _wanderTask;
+            return wander ? _wanderTask : null;
         }
 
         setDebugState("Going to entity");
@@ -174,7 +180,8 @@ public class GetToEntityTask extends Task implements ITaskRequiresGrounded {
     @Override
     protected boolean isEqual(Task other) {
         if (other instanceof GetToEntityTask task) {
-            return task._entity.equals(_entity) && Math.abs(task._closeEnoughDistance - _closeEnoughDistance) < 0.1;
+            return task._entity.equals(_entity) && task.wander == wander
+                    && Math.abs(task._closeEnoughDistance - _closeEnoughDistance) < 0.1;
         }
         return false;
     }
