@@ -50,3 +50,38 @@ def scene(distance: int):
 
 
 SCENES = {f"{distance} Blöcke": scene(distance) for distance in DISTANCES}
+
+MOVE_TIMEOUT = 15
+
+
+def judge_moving(killed: bool, arrows_before: int, arrows_after: int) -> dict:
+    return {"ok": killed and arrows_after < arrows_before,
+            "killed": killed, "arrows_shot": arrows_before - arrows_after}
+
+
+def moving_skeleton(lab) -> dict:
+    send(lab, "@stop")
+    lab.rc("difficulty easy", "kill @e[type=!player]", "kill @e[type=arrow]", "time set 18000",
+           f"clear {BOT}", f"tp {BOT} 0 {GROUND} 0 0 0",
+           "fill -20 -61 -5 20 -61 25 minecraft:grass_block",
+           "fill -20 -60 -5 20 -55 25 minecraft:air",
+           f"give {BOT} minecraft:bow", f"give {BOT} minecraft:arrow 8",
+           'summon minecraft:skeleton -10 -60 15 {Tags:["moving"],NoAI:1b,NoGravity:1b,'
+           'Motion:[0.3d,0.0d,0.0d],Health:1.0f,PersistenceRequired:1b}')
+    time.sleep(2)
+    alive = lambda: "passed" in lab.rc("execute if entity @e[type=skeleton,tag=moving]")[0]
+    spawned = alive()
+    arrows_before = int(re.search(r"Found (\d+)", lab.rc(f"clear {BOT} minecraft:arrow 0")[0])[1])
+    send(lab, "@shootmob")
+    start = time.time()
+    while spawned and time.time() - start < MOVE_TIMEOUT and alive():
+        time.sleep(0.2)
+    killed = spawned and not alive()
+    arrows_after = int(re.search(r"Found (\d+)", lab.rc(f"clear {BOT} minecraft:arrow 0")[0])[1])
+    send(lab, "@stop")
+    lab.rc("kill @e[type=skeleton,tag=moving]")
+    return {**judge_moving(killed, arrows_before, arrows_after), "spawned": spawned,
+            "seconds": round(time.time() - start, 1)}
+
+
+MOVING = {"laufendes Skelett": moving_skeleton}

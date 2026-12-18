@@ -250,5 +250,11 @@
     "of": 24,
     "date": "2026-12-18",
     "note": "body/lab, Lagen: 10 Blöcke, 20 Blöcke, 30 Blöcke"
+  },
+  "M1.3": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: laufendes Skelett"
   }
 }

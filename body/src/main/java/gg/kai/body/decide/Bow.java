@@ -28,6 +28,20 @@ public final class Bow {
         return Double.NEGATIVE_INFINITY;
     }
 
+    /** @return Flugzeit in Ticks bis zu dieser Entfernung, aufgerundet auf ganze Ticks */
+    public static int ticks(double pitch, double distance) {
+        double forward = SPEED * Math.cos(Math.toRadians(pitch));
+        double up = SPEED * Math.sin(Math.toRadians(pitch));
+        double x = 0;
+        for (int tick = 0; tick < 200; tick++) {
+            if (x + forward >= distance) return tick + 1;
+            x += forward;
+            forward *= DRAG;
+            up = up * DRAG - GRAVITY;
+        }
+        return 200;
+    }
+
     /** @return flachster Winkel, der dieses Ziel trifft, oder NaN, wenn es zu weit oder zu hoch ist */
     public static double pitch(double distance, double height) {
         for (double high = -89; high <= STEEPEST; high++) {
