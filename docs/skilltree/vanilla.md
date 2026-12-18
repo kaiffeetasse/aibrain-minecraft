@@ -91,9 +91,9 @@ Punkte: **2.7 von 10**, geschafft in 2 der letzten 5 Läufe (5 gelaufen)
 
 Beweis im echten Spiel: kein Endkristall steht mehr
 
-Punkte: **1.9 von 10**, geschafft in 1 der letzten 5 Läufe (5 gelaufen)
+Punkte: **2.1 von 10**, geschafft in 1 der letzten 5 Läufe (5 gelaufen)
 
-- ⬜ `E9.1` T1 Ausrüstung prüfen: Bogen, 64 Pfeile, Essen, Blöcke, Wassereimer
+- ✅ `E9.1` T1 Ausrüstung prüfen: Bogen, 64 Pfeile, Essen, Blöcke, Wassereimer (1 von 1, 2026-12-18)
 - ✅ `E9.2` T1 welcher Kristall zuerst, von wo aus schießen (1 von 1, 2026-12-16)
 - ✅ `E9.3` T2 Kristall auf einem 30 Blöcke hohen Turm abschießen (24 von 24, 2026-12-16)
 - ✅ `E9.4` T2 Kristall im Käfig: hochbauen, zerstören, heil herunterkommen (24 von 24, 2026-12-16)
