@@ -89,7 +89,7 @@ def prepare(lab, cells: dict) -> None:
            f"fill {X0 - 8} {GROUND - 1} {Z0 - 8} {X0 + w + 8} {GROUND - 1} {Z0 + l + 8} minecraft:grass_block",
            f"clear {BOT}", f"tp {BOT} {X0 - 3} {GROUND} {Z0 - 3}")
     time.sleep(1)
-    gifts = {**{item: count + 4 for item, count in materials(cells).items()}, "dirt": 64}
+    gifts = {**{item: count + 4 for item, count in materials(cells).items()}, "dirt": 64, "cooked_beef": 16}
     for item, count in gifts.items():
         lab.rc(f"give {BOT} minecraft:{item} {count}")
     lab.rc("kill @e[type=item]")

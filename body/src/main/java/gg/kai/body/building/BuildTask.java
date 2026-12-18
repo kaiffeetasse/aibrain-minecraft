@@ -324,7 +324,10 @@ public final class BuildTask extends Task {
             setDebugState("nehme " + holding + " in die Hand");
             return null;
         }
-        var result = mod.getController().interactBlock(player, Hand.MAIN_HAND, new BlockHitResult(hit, side, support, false));
+        String id = Blueprint.id(block);
+        var result = id.equals("water") || id.equals("lava")
+                ? mod.getController().interactItem(player, Hand.MAIN_HAND)
+                : mod.getController().interactBlock(player, Hand.MAIN_HAND, new BlockHitResult(hit, side, support, false));
         player.swingHand(Hand.MAIN_HAND);
         System.out.println("[bau] setze " + block + " bei " + target.subtract(origin).toShortString() + " von "
                 + stand.subtract(origin).toShortString() + " an " + support.subtract(origin).toShortString() + " " + side
