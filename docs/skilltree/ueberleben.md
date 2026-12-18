@@ -25,8 +25,8 @@ Warum: Lauf 1: 90 Sekunden mit 8,5 Leben herumgestanden, dann tot
 
 Warum: Verteidigung ist dann heute ganz aus
 
-- ⬜ `U3.1` T1 erst wehren, erst essen oder fliehen?
-- ⬜ `U3.2` T2 Zombie greift beim Essen an, Bot überlebt
+- ✅ `U3.1` T1 erst wehren, erst essen oder fliehen? (1 von 1, 2026-12-18)
+- ✅ `U3.2` T2 Zombie greift beim Essen an, Bot überlebt (8 von 8, 2026-12-18)
 
 ### U4 Lava meiden, auch im Kampf
 

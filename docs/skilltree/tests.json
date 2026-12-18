@@ -274,5 +274,17 @@
     "of": 1,
     "date": "2026-12-18",
     "note": "body, ProvisionsTest"
+  },
+  "U3.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: Zombie beim Essen"
+  },
+  "U3.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-18",
+    "note": "body, ThreatTest"
   }
 }

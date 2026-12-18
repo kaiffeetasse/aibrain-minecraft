@@ -1,6 +1,7 @@
 package adris.altoclef.chains;
 
 import gg.kai.body.decide.Shield;
+import gg.kai.body.decide.Threat;
 import gg.kai.body.decide.Wounded;
 
 import adris.altoclef.AltoClef;
@@ -244,7 +245,11 @@ public class MobDefenseChain extends SingleTaskChain {
             }
         }
 
-        if (mod.getFoodChain().needsToEat() || mod.getMLGBucketChain().isFalling(mod)
+        boolean close = closeThreat(mod);
+        Threat.Action whileEating = Threat.choose(close, mod.getFoodChain().needsToEat(),
+                mod.getPlayer().getHealth(), getBestSword(mod) != null);
+        if ((mod.getFoodChain().needsToEat() && whileEating == Threat.Action.EAT)
+                || mod.getMLGBucketChain().isFalling(mod)
                 || !mod.getMLGBucketChain().doneMLG() || mod.getMLGBucketChain().isChorusFruiting()) {
             killAura.stopShielding(mod);
             stopShielding(mod);
@@ -375,6 +380,23 @@ public class MobDefenseChain extends SingleTaskChain {
         }
 
         return 0;
+    }
+
+    private static boolean closeThreat(AltoClef mod) {
+        try {
+            ClientPlayerEntity player = mod.getPlayer();
+            if (player == null) return false;
+            for (LivingEntity hostile : mod.getEntityTracker().getHostiles()) {
+                if (hostile.isAlive() && hostile.squaredDistanceTo(player) <= Threat.CLOSE * Threat.CLOSE) return true;
+            }
+        } catch (Exception ignored) {
+            // Welt wird gerade geladen
+        }
+        return false;
+    }
+
+    public boolean isDefending() {
+        return mainTask != null && !mainTask.isFinished();
     }
 
     private static boolean hasShield(AltoClef mod) {
