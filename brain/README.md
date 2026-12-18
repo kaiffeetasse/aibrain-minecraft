@@ -11,16 +11,28 @@ Pakete. Gestartet wird es von [`scripts/mitspielen.py`](../scripts/mitspielen.py
 | `arbeiter.py` | arbeitet ab, misst den Zuwachs, bricht nach 3 Runden ohne Änderung mit Grund ab |
 | `koerper.py` | spricht mit dem Mod |
 | `spiel.py` | startet und beendet Minecraft, verbindet nach einer Unterbrechung neu |
+| `agenten.py` | die Agenten: je einer mit Name, Server, Rolle und Chefs, mit eigenem Auftragsbuch |
+| `leitung.py` | verbindet Agenten, Arbeiter und Minecraft. Es spielt immer nur einer, die anderen ruhen |
 | `web.py`, `index.html` | die Oberfläche, mit Anmeldung, sobald ein Kennwort gesetzt ist |
+
+## Oberfläche
+
+Wie ein Chat: links die Agenten, rechts der gewählte mit den Reitern Gespräch, Übersicht, Gedächtnis und Einstellungen.
+„Neuer Agent“ fragt nach Server, Name, Rolle und Chefs, vorausgefüllt mit dem zuletzt Benutzten, und tritt gleich bei.
+Spielt schon ein anderer, fragt die Seite, ob er aufhören soll. Im Gespräch wird jeder Auftrag zur Liste seiner
+Etappen, die er abhakt. Die Bilder im Inventar liest `web.py` aus dem Minecraft auf diesem Rechner, ins Repo gehören
+sie nicht. Fehlt es, steht dort ein Kürzel. Die Wege stehen oben in `web.py`.
+
+Im Labor gibt es keine Liste: Dort startet jemand anders Minecraft, und das Gehirn arbeitet wie früher mit einem Bot.
 
 ## Einstellungen
 
 | Variable | Bedeutung |
 |---|---|
-| `BLOCKMATE_CHEFS` | Spieler, die Aufträge geben dürfen, mit Komma getrennt. Andere werden ignoriert |
+| `BLOCKMATE_CHEFS` | Spieler, die Aufträge geben dürfen, mit Komma getrennt. Andere werden ignoriert. Ohne Labor nur der Vorschlag für den ersten Agenten, danach stehen sie je Agent in der Oberfläche |
 | `BLOCKMATE_WEB` | Adresse der Oberfläche, Standard `127.0.0.1:8421` |
 | `BLOCKMATE_WEB_TOKEN` | das Kennwort, mindestens 16 Zeichen. Nötig, sobald die Oberfläche nicht nur auf diesem Rechner erreichbar ist |
-| `BLOCKMATE_NAME` | Name des Bots auf Servern ohne Anmeldung, Standard `Blockmate` |
+| `BLOCKMATE_NAME` | Name des ersten Agenten auf Servern ohne Anmeldung, Standard `Blockmate` |
 | `BLOCKMATE_KONTO` | Konto-Datei für Server mit Anmeldung, aus `scripts/ms_login.py`. Der Name kommt dann vom Konto |
 | `BLOCKMATE_SERVER` | Vorschlag im Adressfeld |
 | `BLOCKMATE_ORDNER` | Spielordner, Standard `~/.local/share/blockmate/spiel` |

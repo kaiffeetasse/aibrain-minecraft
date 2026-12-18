@@ -26,6 +26,7 @@ HALTEN = 2             # B2: Bloecke, so weit darf er beim Warten von seiner Ste
 SPRUNG, TEMPO = 16, 8  # Bloecke, dazu je Sekunde. Weiter kommt er zwischen zwei Blicken nur durch Tod oder ein Portal
 NICHT_IM_SPIEL = "Ich bin gerade nicht im Spiel."
 PLAETZE, STAPEL = 36, 64  # B4.1: Inventar ohne Ruestung und zweite Hand
+SPUR, SCHRITT = 300, 4    # Punkte auf der Karte, und so viele Bloecke liegen mindestens dazwischen
 RESERVE = 2               # Plaetze frei fuer Setzlinge, Stoecke und was sonst beim Sammeln anfaellt
 
 
@@ -51,6 +52,7 @@ class Arbeiter:
         self.zustand: dict | None = None
         self.katalog: dict[str, list[str]] = {}
         self.protokoll: deque[dict] = deque(maxlen=200)
+        self.spur: deque[list] = deque(maxlen=SPUR)  # [x, z, Dimension] fuer die Karte der Oberflaeche
         self.geplant: queue.Queue = queue.Queue()
         self.start, self.seit = None, 0
         self.offen: dict[str, str] = {}      # Spieler -> Satz mit Luecke, nach einer Rueckfrage
@@ -68,6 +70,7 @@ class Arbeiter:
                 if self._tot(vorher, self.zustand, self.uhr() - self.geblickt):
                     self.gestorben = self.uhr()
                 self.geblickt = self.uhr()
+                self._spuren()
                 if not self.katalog:
                     self.katalog = self.koerper.gegenstaende()
                 self._zuhoeren()
@@ -85,6 +88,14 @@ class Arbeiter:
         if not vorher or not vorher["imSpiel"] or not jetzt["imSpiel"]:
             return False
         return jetzt["leben"] <= 0 or math.dist(vorher["pos"], jetzt["pos"]) > SPRUNG + TEMPO * sekunden
+
+    def _spuren(self) -> None:
+        if not self.zustand["imSpiel"]:
+            return
+        punkt = [round(self.zustand["pos"][0]), round(self.zustand["pos"][2]), self.zustand["dimension"]]
+        letzter = self.spur[-1] if self.spur else None
+        if letzter is None or letzter[2] != punkt[2] or math.dist(letzter[:2], punkt[:2]) >= SCHRITT:
+            self.spur.append(punkt)
 
     def _ruhe(self) -> None:
         """Ab jetzt neu messen, wie lange sich nichts tut."""
@@ -212,6 +223,7 @@ class Arbeiter:
         if vorschlag.truhe is not None:
             try:
                 self.koerper.freigeben(vorschlag.truhe)
+                self.buch.freigegeben(vorschlag.truhe, von)
             except (KoerperWeg, Abgelehnt) as fehler:
                 self._sag(f"Die Truhe kann ich nicht freigeben: {fehler}", von, weg)
                 return
@@ -390,7 +402,8 @@ class Arbeiter:
         """Alles fuer die Oberflaeche."""
         with self.lock:
             return {"koerper": self.zustand is not None, "zustand": self.zustand, "auftraege": self.buch.liste(),
-                    "protokoll": list(self.protokoll), "chefs": self.chefs, "modell": self.planer is not None}
+                    "protokoll": list(self.protokoll), "chefs": self.chefs, "modell": self.planer is not None,
+                    "spur": list(self.spur)}
 
     # ---------------------------------------------------------------- Arbeiten
 

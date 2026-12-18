@@ -1,7 +1,7 @@
 # Dauerbetrieb
 
-Gehirn und Oberfläche laufen als Dienst auf einem Linux-Rechner. Minecraft startet erst mit „Beitreten“ im Browser und
-endet mit „Verlassen“. Nach einem Neustart des Dienstes geht der Bot von allein zurück auf seinen Server und macht
+Gehirn und Oberfläche laufen als Dienst auf einem Linux-Rechner. Agenten legt man in der Oberfläche an, mit „Neuer
+Agent“. Minecraft startet erst mit „Beitreten“ und endet mit „Verlassen“. Nach einem Neustart des Dienstes geht der Bot von allein zurück auf seinen Server und macht
 mit dem offenen Auftrag weiter.
 
 ## Einrichten

@@ -31,6 +31,10 @@ Begründungen im [Entwurf](superpowers/specs/2026-12-15-skilltree-design.md).
 - [x] **5. `mc.kai.gg` auf 1.21.1**, neue Welt. Der Bot war am 16.12. drauf und hat Holz geholt
 - [x] **Dauerbetrieb:** Oberfläche mit Anmeldung, „Beitreten“ und „Verlassen“ ([Anleitung](BETRIEB.md)). Läuft seit dem 16.12. auf dem
   Linux-Rechner, die alte Konsole ist abgeschaltet
+- [x] **Oberfläche, Schritt 1:** wie ein Chat, links die Agenten, je einer auf einem Server. Aufträge als Liste,
+  die er abhakt, dazu Übersicht mit Karte und Inventar, Gedächtnis und Einstellungen. Es spielt immer nur einer
+- [ ] **Oberfläche, Schritt 2:** mehrere Agenten gleichzeitig. Je Agent ein eigenes Minecraft mit eigenem Port, so
+  viele, wie der Speicher hergibt (etwa 3 GB je Agent). Die Liste und `leitung.py` sind schon dafür gebaut
 - [ ] **Reif für einen bewohnten Server:** erst [Gebautes schützen](#b19-gebautes-schützen), dann
   [Erinnern](#b18-erinnern)
 - [ ] **3. Drachenkampf und Überleben:** M1 Bogen, E9 Kristalle, U8 Essen, dann U2 bis U13. Läuft nach und nach nebenher
@@ -70,7 +74,7 @@ Betten kommen.
 2. Sätze in `brain/verstehen.py`, ohne Modell: „merk dir das hier als Zuhause“, „geh nach Hause“, „was weißt du?“,
    „vergiss Zuhause“. Jeder Satz bekommt einen Test.
 3. `B18.2` (T2): im Labor merken, Gehirn neu starten, „geh nach Hause“, der Server misst den Ort.
-4. Danach in der Oberfläche anzeigen und löschen können, später auch Kisten und Wünsche.
+4. ~~In der Oberfläche anzeigen und löschen~~: steht im Reiter Gedächtnis. Offen sind Kisten und Wünsche.
 
 **Vorsicht:** Orte und Spielernamen gehen nicht an ein Modell.
 
@@ -80,9 +84,12 @@ Betten kommen.
   Ferne fragt nach Koordinaten. Offen: Er sieht Spieler nur bis etwa 100 Blöcke weit. Weiter weg findet er niemanden,
   der keine Koordinaten sagt.
 - **Fremde Truhen** (B20) gehen: Eine Truhe öffnet er nur, wenn er sie selbst gesetzt hat oder ein Chef „ja“ gesagt
-  hat. Offen: Freigaben gelten je Ort, nicht je Server, und zurücknehmen lässt sich eine Freigabe nur über
-  `POST /truhe`, noch nicht im Chat.
+  hat. Offen: Freigaben gelten je Ort, nicht je Server. Zurücknehmen geht im Reiter Gedächtnis, noch nicht im Chat.
 - **Kein Backup der neuen Welt** auf `mc.kai.gg`. Bis B19 fertig ist, lässt sich ein Schaden dort nicht zurücknehmen.
+- **Karte von oben:** Die Oberfläche zeigt nur die Spur, Spieler und gemerkte Orte. Für Gelände bräuchte der Körper
+  eine neue Abfrage, etwa `GET /karte` mit dem obersten Block je Feld, also eine Änderung in `body/` mit Labortest.
+- **Spezialisierung ist nur ein Etikett.** Was ein Agent kann, hängt noch nicht davon ab.
+- **Befehlspalette** (⌘K: Agent wechseln, stoppen) wie in der alten Oberfläche, wäre angenehm, ist nicht nötig.
 - **Die Oberfläche zeigt nur ihren eigenen Bot.** Läuft er über `scripts/mitspielen.py` auf einem anderen Rechner,
   meldet der Dienst „Auf keinem Server“.
 - **Minecraft-Konto des Bots abgelaufen:** Server mit Anmeldung gehen erst wieder nach `python3 scripts/ms_login.py`.

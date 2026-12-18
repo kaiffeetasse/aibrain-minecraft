@@ -20,11 +20,13 @@ class Auftragsbuch:
         self.pfad, self.lock = pfad, threading.RLock()
         self.auftraege: list[dict] = []
         self.orte: list[dict] = []  # {name, von, server, pos, dim}. Jeder Spieler hat sein eigenes Zuhause
+        self.truhen: list[dict] = []  # {pos, von, server, seit}: B20, freigegeben mit "ja", fuer die Oberflaeche
         self.server = ""  # Orte und "nochmal" gelten nur, wo sie gesagt wurden
         if pfad.exists():
             try:
                 inhalt = json.loads(pfad.read_text(encoding="utf-8"))
                 self.auftraege, self.orte = list(inhalt["auftraege"]), list(inhalt.get("orte", []))
+                self.truhen = list(inhalt.get("truhen", []))
             except (ValueError, KeyError, TypeError):
                 os.replace(pfad, pfad.with_suffix(".kaputt"))
         for auftrag in self.auftraege:  # die Antwort des Modells kommt nach einem Neustart nicht mehr
@@ -38,7 +40,7 @@ class Auftragsbuch:
             self.auftraege = sorted(zu + offen, key=lambda a: a["nr"])
             self.pfad.parent.mkdir(parents=True, exist_ok=True)
             neu = self.pfad.with_suffix(".neu")
-            neu.write_text(json.dumps({"auftraege": self.auftraege, "orte": self.orte}, ensure_ascii=False, indent=1), encoding="utf-8")
+            neu.write_text(json.dumps({"auftraege": self.auftraege, "orte": self.orte, "truhen": self.truhen}, ensure_ascii=False, indent=1), encoding="utf-8")
             os.replace(neu, self.pfad)
 
     def neu(self, text: str, von: str, weg: str, etappen: list[Etappe] | None) -> dict:
@@ -95,6 +97,31 @@ class Auftragsbuch:
             self.orte = [o for o in self.orte if o not in treffer]
             self.sichern()
             return bool(treffer)
+
+    def vergessen_genau(self, name: str, von: str) -> bool:
+        """Aus der Oberflaeche: genau diesen Ort, egal wer fragt."""
+        with self.lock:
+            vorher = len(self.orte)
+            self.orte = [o for o in self.orte if (o["name"], o["von"]) != (name, von) or not self._hier(o)]
+            self.sichern()
+            return len(self.orte) < vorher
+
+    def freigegeben(self, pos: list[int], von: str) -> None:
+        with self.lock:
+            self.truhen = [t for t in self.truhen if t["pos"] != list(pos) or not self._hier(t)]
+            self.truhen.append({"pos": list(pos), "von": von, "server": self.server, "seit": round(time.time())})
+            self.sichern()
+
+    def gesperrt(self, pos: list[int]) -> None:
+        with self.lock:
+            self.truhen = [t for t in self.truhen if t["pos"] != list(pos) or not self._hier(t)]
+            self.sichern()
+
+    def gedaechtnis(self) -> dict:
+        """Was er auf diesem Server weiss, fuer die Oberflaeche."""
+        with self.lock:
+            return {"orte": [{k: o[k] for k in ("name", "von", "pos", "dim")} for o in self.orte if self._hier(o)],
+                    "truhen": [{k: t[k] for k in ("pos", "von", "seit")} for t in self.truhen if self._hier(t)]}
 
     def orte_fuer(self, von: str) -> dict[str, list]:
         """Name -> [x, y, z, Dimension]. Bei gleichem Namen gilt der eigene Ort."""

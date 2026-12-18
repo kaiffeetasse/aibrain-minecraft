@@ -1,32 +1,54 @@
 """Die Oberflaeche: eine Seite und ein paar Wege.
 
-GET /api/stand, POST /api/auftrag {text}, /api/stopp, /api/beitreten {server}, /api/verlassen,
+GET /api/agenten, GET /api/stand?agent=ID, POST /api/agenten {name, server, rolle, chefs, wechseln},
+POST /api/agent {agent, tun, ...} mit tun: beitreten, verlassen, auftrag {text}, stopp, aendern, loeschen,
+vergessen {name, von}, truhe {pos}. Spielt schon ein anderer, kommt 409 mit "belegt" und "wechseln": true hilft.
+GET /bild/NAME.png: das Bild eines Gegenstands, aus Minecraft selbst, wenn es auf diesem Rechner liegt.
 /api/anmelden {kennwort}, /api/abmelden. Mit Token gilt: erst anmelden, danach reicht das Cookie.
+
+Aelter, fuer einen einzelnen Bot: GET /api/stand, POST /api/auftrag {text}, /api/stopp, /api/beitreten {server},
+/api/verlassen.
 """
 from __future__ import annotations
 
+import glob
 import hmac
 import json
+import re
 import threading
 import time
+import zipfile
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from agenten import Belegt
 from spiel import Geht_nicht
 
 SEITE = Path(__file__).with_name("index.html")
 LOKAL = ("127.0.0.1", "localhost", "::1")
 BREMSE = 1.0  # Sekunden je falschem Kennwort, immer nur eins zugleich
+BILD = re.compile(r"/bild/([a-z0-9_]{1,64})\.png")
+TUN = ("beitreten", "verlassen", "auftrag", "stopp", "aendern", "loeschen", "vergessen", "truhe")
+
+
+def finde_bilder() -> Path | None:
+    """Das Minecraft des Labors hat alle Bilder dabei. Ins Repo gehoeren sie nicht, sie gehoeren Mojang."""
+    body = Path(__file__).resolve().parent.parent / "body"
+    kandidaten = sorted(glob.glob(str(body / ".gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged*/*/*.jar")))
+    kandidaten += sorted(glob.glob(str(Path.home() / ".gradle/caches/fabric-loom/1.21.1/minecraft-client.jar")))
+    return Path(kandidaten[0]) if kandidaten else None
 
 
 class Oberflaeche(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, arbeiter, adresse: str, port: int, token: str = "", spiel=None) -> None:
+    def __init__(self, arbeiter, adresse: str, port: int, token: str = "", spiel=None, leitung=None,
+                 bilder: Path | None = None) -> None:
         if adresse not in LOKAL and len(token) < 16:
             raise ValueError("Im Netz nur mit Token: BLOCKMATE_WEB_TOKEN mit mindestens 16 Zeichen setzen")
-        self.arbeiter, self.token, self.spiel = arbeiter, token, spiel
+        self.arbeiter, self.token, self.spiel, self.leitung, self.bilder = arbeiter, token, spiel, leitung, bilder
+        self.bildlager: dict[str, bytes | None] = {}
         self.sitzung = hmac.digest(token.encode(), b"blockmate-sitzung", "sha256").hex()  # neues Token, alle abgemeldet
         self.bremse = threading.Lock()
         super().__init__((adresse, port), Anfrage)
@@ -48,14 +70,14 @@ class Anfrage(BaseHTTPRequestHandler):
         for name, wert in (("Content-Type", f"{art}; charset=utf-8"), ("Content-Length", str(len(daten))),
                            ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
                            ("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src "
-                            "'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")):
+                            "'unsafe-inline'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'")):
             self.send_header(name, wert)
         if cookie:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(daten)
 
-    def _verboten(self) -> bool:
+    def _verboten(self, kopf: bool = True) -> bool:
         """Ohne Token schuetzt nur, dass die Seite lokal ist: kein fremder Hostname, kein Aufruf von fremden Seiten."""
         if self.server.token:
             if not self._angemeldet():
@@ -65,7 +87,7 @@ class Anfrage(BaseHTTPRequestHandler):
             self._antwort(403, {"fehler": "Nur lokal erreichbar"})
             return True
         # Diesen Kopf kann eine fremde Seite nicht mitschicken, ohne dass der Browser vorher fragt.
-        if self.headers.get("X-Blockmate") != "1":
+        if kopf and self.headers.get("X-Blockmate") != "1":
             self._antwort(403, {"fehler": "Nur aus der eigenen Seite"})
             return True
         return False
@@ -90,9 +112,45 @@ class Anfrage(BaseHTTPRequestHandler):
         sicher = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
         return f"blockmate={wert}; Path=/; Max-Age={sekunden}; HttpOnly; SameSite=Strict{sicher}"
 
+    def _bild(self, name: str) -> None:
+        """Bilder verraten nichts und steuern nichts: Ein <img> darf sie ohne eigenen Kopf holen."""
+        if self._verboten(kopf=False):
+            return
+        lager = self.server.bildlager
+        if name not in lager and self.server.bilder is not None:
+            try:
+                with zipfile.ZipFile(self.server.bilder) as jar:
+                    vorhanden = set(jar.namelist())
+                    datei = next((f"assets/minecraft/textures/{art}/{name}.png" for art in ("item", "block")
+                                  if f"assets/minecraft/textures/{art}/{name}.png" in vorhanden), None)
+                    lager[name] = jar.read(datei) if datei else None
+            except (OSError, zipfile.BadZipFile):
+                lager[name] = None
+        bild = lager.get(name) if self.server.bilder is not None else None
+        if bild is None:
+            self._antwort(404, {"fehler": "Kein Bild"})
+            return
+        self.send_response(200)
+        for kopf, wert in (("Content-Type", "image/png"), ("Content-Length", str(len(bild))),
+                           ("Cache-Control", "max-age=86400"), ("X-Content-Type-Options", "nosniff")):
+            self.send_header(kopf, wert)
+        self.end_headers()
+        self.wfile.write(bild)
+
     def do_GET(self) -> None:
-        if self.path == "/":
+        bild = BILD.fullmatch(self.path)
+        if bild:
+            self._bild(bild[1])
+        elif self.path == "/":
             self._antwort(200, SEITE.read_bytes(), "text/html")
+        elif self.path == "/api/agenten" or self.path.startswith("/api/stand?agent="):
+            if self.server.leitung is None:
+                self._antwort(404, {"fehler": "Gibt es nicht"})
+            elif not self._verboten():
+                if self.path == "/api/agenten":
+                    self._antwort(200, {**self.server.leitung.uebersicht(), "anmeldung": bool(self.server.token)})
+                else:
+                    self._leite(lambda: self.server.leitung.stand(self.path.split("=", 1)[1]))
         elif self.path != "/api/stand":
             self._antwort(404, {"fehler": "Gibt es nicht"})
         elif not self._verboten():
@@ -113,6 +171,16 @@ class Anfrage(BaseHTTPRequestHandler):
             return
         if self.path == "/api/abmelden":
             self._antwort(200, {"ok": True}, cookie=self._cookie("", 0))
+            return
+        if self.path in ("/api/agenten", "/api/agent"):
+            if self.server.leitung is None:
+                self._antwort(404, {"fehler": "Gibt es nicht"})
+            elif not isinstance(daten, dict):
+                self._antwort(400, {"fehler": "Das verstehe ich nicht"})
+            elif self.path == "/api/agenten":
+                self._leite(lambda: {"agent": self.server.leitung.anlegen(daten, daten.get("wechseln") is True)})
+            else:
+                self._agent(daten)
             return
         if self.path in ("/api/beitreten", "/api/verlassen") and self.server.spiel:
             try:
@@ -135,3 +203,34 @@ class Anfrage(BaseHTTPRequestHandler):
         else:
             self.server.arbeiter.hoere(daten["text"])
             self._antwort(200, {"ok": True})
+
+    def _leite(self, tun) -> None:
+        """Geht_nicht ist immer ein Satz fuer den Menschen."""
+        try:
+            self._antwort(200, tun() or {"ok": True})
+        except Belegt as fehler:
+            self._antwort(409, {"fehler": str(fehler), "belegt": True})
+        except Geht_nicht as fehler:
+            self._antwort(409, {"fehler": str(fehler)})
+
+    def _agent(self, daten: dict) -> None:
+        leitung, nummer, tun = self.server.leitung, daten.get("agent"), daten.get("tun")
+        text, pos = daten.get("text"), daten.get("pos")
+        if not isinstance(nummer, str) or tun not in TUN:
+            self._antwort(400, {"fehler": "Das verstehe ich nicht"})
+        elif tun == "auftrag" and not (isinstance(text, str) and 0 < len(text.strip()) <= 300):
+            self._antwort(400, {"fehler": "Ein Satz mit 1 bis 300 Zeichen, bitte"})
+        elif tun == "truhe" and not (isinstance(pos, list) and len(pos) == 3 and all(type(z) is int for z in pos)):
+            self._antwort(400, {"fehler": "Die Truhe braucht drei ganze Zahlen"})
+        elif tun == "vergessen" and not all(isinstance(daten.get(k), str) for k in ("name", "von")):
+            self._antwort(400, {"fehler": "Welcher Ort?"})
+        else:
+            wechseln = daten.get("wechseln") is True
+            self._leite({"beitreten": lambda: leitung.beitreten(nummer, wechseln),
+                         "verlassen": lambda: leitung.verlassen(nummer),
+                         "auftrag": lambda: leitung.auftrag(nummer, text),
+                         "stopp": lambda: leitung.stopp(nummer),
+                         "aendern": lambda: {"agent": leitung.aendern(nummer, daten)},
+                         "loeschen": lambda: leitung.loeschen(nummer),
+                         "vergessen": lambda: leitung.vergessen(nummer, daten["name"], daten["von"]),
+                         "truhe": lambda: leitung.zuruecknehmen(nummer, pos)}[tun])

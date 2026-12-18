@@ -162,6 +162,122 @@ class Anmelden(Web):
         self.assertEqual(200, self.frage("/api/abmelden", {})[0])
 
 
+class Agentenseite(unittest.TestCase):
+    """Die neue Oberflaeche: links die Agenten, rechts einer davon."""
+    token = ""
+
+    def setUp(self):
+        import tempfile
+        import zipfile
+        from pathlib import Path
+
+        from agenten import Agenten
+        from leitung import Leitung
+        from test_agenten import Spiel as SpielAttrappe
+        from test_arbeiter import Attrappe
+        ordner = Path(tempfile.mkdtemp())
+        self.koerper, self.spiel = Attrappe(), SpielAttrappe()
+        self.leitung = Leitung(Agenten(ordner / "agenten.json"), self.koerper, self.spiel)
+        self.jar = ordner / "minecraft.jar"
+        with zipfile.ZipFile(self.jar, "w") as jar:
+            jar.writestr("assets/minecraft/textures/item/stick.png", b"PNG stock")
+            jar.writestr("assets/minecraft/textures/block/oak_log.png", b"PNG stamm")
+        self.server = Oberflaeche(Arbeiter(), "127.0.0.1", 0, self.token, self.spiel, leitung=self.leitung, bilder=self.jar)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    frage = Web.frage
+
+    def json(self, pfad, daten=None, **kopf):
+        code, text = self.frage(pfad, daten, **kopf)
+        return code, json.loads(text) if text.startswith(("{", "[")) else text
+
+    def test_list_and_form_suggestion(self):
+        code, liste = self.json("/api/agenten")
+        self.assertEqual((200, [], 1), (code, liste["agenten"], liste["gleichzeitig"]))
+        self.assertIn("Alleskönner", liste["rollen"])
+        self.assertIn("name", liste["vorschlag"])
+
+    def test_create_join_and_switch(self):
+        holz = {"name": "Holzfaeller", "server": "mc.example", "rolle": "Holzfäller", "chefs": "Kai"}
+        code, antwort = self.json("/api/agenten", holz)
+        self.assertEqual(200, code)
+        erster = antwort["agent"]["id"]
+        code, antwort = self.json("/api/agenten", {**holz, "name": "Baumeister"})
+        self.assertEqual((409, True), (code, antwort["belegt"]))
+        self.assertIn("Holzfaeller spielt gerade", antwort["fehler"])
+        self.assertEqual(200, self.json("/api/agenten", {**holz, "name": "Baumeister", "wechseln": True})[0])
+        staende = {a["name"]: a["stand"] for a in self.json("/api/agenten")[1]["agenten"]}
+        self.assertEqual({"Holzfaeller": "aus", "Baumeister": "startet"}, staende)
+        code, antwort = self.json("/api/agent", {"agent": erster, "tun": "beitreten"})
+        self.assertEqual((409, True), (code, antwort["belegt"]))
+        self.assertEqual(200, self.json("/api/agent", {"agent": erster, "tun": "beitreten", "wechseln": True})[0])
+
+    def test_refusals_say_why(self):
+        code, antwort = self.json("/api/agenten", {"name": "x", "server": "mc.example", "chefs": "Kai"})
+        self.assertEqual(409, code)
+        self.assertIn("3 bis 16", antwort["fehler"])
+        self.assertEqual(409, self.json("/api/stand?agent=gibtsnicht")[0])
+        self.assertEqual(400, self.json("/api/agent", {"agent": "x", "tun": "fliegen"})[0])
+        self.assertEqual(400, self.json("/api/agent", ["kein", "objekt"])[0])
+
+    def test_detail_orders_and_memory(self):
+        nummer = self.json("/api/agenten", {"name": "Holzfaeller", "server": "mc.example", "chefs": "Kai"})[1]["agent"]["id"]
+        self.leitung.schritt()
+        self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "auftrag", "text": "hol 5 Holz"})[0])
+        self.assertEqual(400, self.json("/api/agent", {"agent": nummer, "tun": "auftrag", "text": "x" * 301})[0])
+        arbeiter = self.leitung.arbeiter(nummer)
+        arbeiter.buch.merken("zuhause", "Kai", [1, 64, 2], "overworld")
+        arbeiter.buch.freigegeben([31, 64, 1], "Kai")
+        code, stand = self.json(f"/api/stand?agent={nummer}")
+        self.assertEqual((200, "Holzfaeller", 1), (code, stand["agent"]["name"], len(stand["auftraege"])))
+        self.assertEqual(["zuhause"], [o["name"] for o in stand["gedaechtnis"]["orte"]])
+        self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "vergessen", "name": "zuhause", "von": "Kai"})[0])
+        self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "truhe", "pos": [31, 64, 1]})[0])
+        self.assertEqual(400, self.json("/api/agent", {"agent": nummer, "tun": "truhe", "pos": "31"})[0])
+        gedaechtnis = self.json(f"/api/stand?agent={nummer}")[1]["gedaechtnis"]
+        self.assertEqual(([], []), (gedaechtnis["orte"], gedaechtnis["truhen"]))
+        self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "stopp"})[0])
+        self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "verlassen"})[0])
+        self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "aendern", "name": "Holzfaeller",
+                                                       "server": "anders.example", "chefs": ["Kai"], "rolle": "Wache"})[0])
+        self.assertEqual(200, self.json("/api/agent", {"agent": nummer, "tun": "loeschen"})[0])
+        self.assertEqual([], self.json("/api/agenten")[1]["agenten"])
+
+    def test_the_page_may_show_pictures_only_from_itself(self):
+        import urllib.request
+        anfrage = urllib.request.Request(f"http://127.0.0.1:{self.server.server_port}/")
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(anfrage, timeout=5) as antwort:
+            self.assertIn("img-src 'self'", antwort.headers["Content-Security-Policy"])
+
+    def test_item_pictures_come_from_minecraft_itself(self):
+        code, bild = self.frage("/bild/stick.png", X_Blockmate="")  # ein <img> schickt keinen eigenen Kopf
+        self.assertEqual((200, "PNG stock"), (code, bild))
+        self.assertEqual("PNG stamm", self.frage("/bild/oak_log.png")[1])
+        for falsch in ("/bild/diamond.png", "/bild/../stick.png", "/bild/Stick.png", "/bild/stick"):
+            with self.subTest(falsch):
+                self.assertEqual(404, self.frage(falsch)[0])
+        if not self.token:
+            self.assertEqual(403, self.frage("/bild/stick.png", Host="boese.example")[0])
+        self.server.bilder = None  # kein Minecraft auf diesem Rechner: die Seite zeigt dann Text
+        self.assertEqual(404, self.frage("/bild/stick.png")[0])
+
+    def test_the_old_page_without_a_list_has_no_agents(self):
+        self.server.leitung = None
+        self.assertEqual(404, self.frage("/api/agenten")[0])
+
+
+class AgentenseiteMitToken(Agentenseite):
+    token = "geheim-geheim-geheim"
+
+    def frage(self, pfad, daten=None, **kopf):
+        return Web.frage(self, pfad, daten, **{"X_Blockmate_Token": self.token, **kopf})
+
+    def test_pictures_need_the_sign_in_too(self):
+        self.assertEqual(401, Web.frage(self, "/bild/stick.png")[0])
+
+
 class Offen(unittest.TestCase):
     def test_open_to_the_network_only_with_a_token(self):
         with self.assertRaises(ValueError):

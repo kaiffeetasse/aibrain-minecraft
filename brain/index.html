@@ -5,239 +5,589 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blockmate</title>
 <style>
-:root { color-scheme: light dark; --grund: light-dark(#f4f5f2, #161815); --karte: light-dark(#fff, #1f221e);
-  --text: light-dark(#1c211a, #e8ebe4); --leise: light-dark(#5d6658, #9aa394); --linie: light-dark(#dfe3da, #33382f);
-  --gruen: light-dark(#2f7d32, #7fc97f); --rot: light-dark(#b3261e, #f2897f); --gelb: light-dark(#8a6100, #e6c05c); }
+:root { color-scheme: light dark; --grund: light-dark(#f6f6f3, #141513); --seite: light-dark(#ecece7, #1b1c1a);
+  --karte: light-dark(#fff, #1f201e); --flaeche: light-dark(#f0f0ec, #262825); --text: light-dark(#1c1d1b, #ebece8);
+  --leise: light-dark(#63655f, #9c9f97); --linie: light-dark(#e0e0da, #30322e); --stark: light-dark(#c9cac2, #474a44);
+  --gruen: light-dark(#2f7d32, #7fc97f); --gruen-bg: light-dark(#e7f2e3, #1e2d1d); --rot: light-dark(#b3261e, #f2897f);
+  --gelb: light-dark(#8a6100, #e6c05c); --blau: light-dark(#1f5fa8, #82b3ea); --wahl: light-dark(#e2e2dc, #2c2e2a); }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--grund); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
-.zwei { display: grid; gap: 16px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-h1 { font-size: 1.4rem; margin: 0; }
-h2 { font-size: .95rem; margin: 0 0 10px; color: var(--leise); font-weight: 600; }
-#lage { color: var(--leise); flex: 1; min-width: 12rem; }
-#lage::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px;
-  background: var(--rot); }
-#lage.da::before { background: var(--gruen); }
-section { background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 16px; }
-.spalte { display: grid; gap: 16px; min-width: 0; }
-form { display: flex; gap: 8px; flex-wrap: wrap; }
-form input { flex: 1 1 14rem; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
 [hidden] { display: none !important; }
-input { min-width: 0; font: inherit; color: inherit; background: var(--grund); border: 1px solid var(--linie);
-  border-radius: 8px; padding: 10px 12px; }
-button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer;
-  background: var(--gruen); color: light-dark(#fff, #10210f); }
-.leise { color: var(--leise); }
-.still { background: none; color: var(--text); border: 1px solid var(--linie); }
-button:disabled { opacity: .55; cursor: default; }
-.zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.zeile p { margin: 0; overflow-wrap: anywhere; }
-#anmelden { max-width: 420px; }
-#anmelden p, #spielgrund { margin: 10px 0 0; }
-#stopp { background: var(--rot); color: light-dark(#fff, #2c0a07); }
-:focus-visible { outline: 3px solid var(--gelb); outline-offset: 2px; }
+button { font: inherit; color: var(--text); background: var(--karte); border: 1px solid var(--stark); border-radius: 8px;
+  padding: 7px 12px; cursor: pointer; }
+button:hover { background: var(--flaeche); }
+button.haupt { background: var(--text); color: var(--grund); border-color: var(--text); }
+button.rot { color: var(--rot); }
+button.leise { border-color: transparent; background: none; color: var(--leise); }
+button:disabled { opacity: .5; cursor: default; }
+input, select { font: inherit; color: inherit; background: var(--karte); border: 1px solid var(--stark); border-radius: 8px;
+  padding: 8px 10px; min-width: 0; width: 100%; }
+:focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; }
 ul { list-style: none; margin: 0; padding: 0; }
-#auftraege > li { padding: 12px 0; border-top: 1px solid var(--linie); }
-#auftraege > li:first-child { border-top: 0; padding-top: 0; }
-.kopf { display: flex; justify-content: space-between; gap: 12px; }
-.kopf b, #gespraech li { overflow-wrap: anywhere; }
-.marke { font-size: .85rem; white-space: nowrap; color: var(--leise); }
-.laeuft .marke, .plant .marke { color: var(--gelb); } .fertig > .kopf .marke { color: var(--gruen); }
-.gescheitert > .kopf .marke, .grund { color: var(--rot); }
-.etappen li { color: var(--leise); padding-left: 1.6em; text-indent: -1.6em; }
-.etappen li.laeuft { color: var(--text); }
-progress { width: 100%; height: 8px; accent-color: var(--gruen); display: block; }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
-dt { color: var(--leise); } dd { margin: 0; overflow-wrap: anywhere; }
-#inventar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 2px 16px; }
-#inventar li { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
-#gespraech { max-height: 320px; overflow-y: auto; }
-.leer { color: var(--leise); margin: 0; }
-@media (max-width: 760px) { .zwei { grid-template-columns: minmax(0, 1fr); } }
+h1 { font-size: 17px; margin: 0; font-weight: 600; }
+h2 { font-size: 13px; color: var(--leise); font-weight: 500; margin: 18px 0 6px; }
+h2:first-child { margin-top: 0; }
+.leise { color: var(--leise); } .klein { font-size: 13px; } .grund { color: var(--rot); }
+#app { display: grid; grid-template-columns: 250px minmax(0, 1fr); height: 100vh; }
+nav { background: var(--seite); border-right: 1px solid var(--linie); display: flex; flex-direction: column; padding: 14px 10px;
+  gap: 4px; min-height: 0; }
+nav h1 { padding: 2px 8px 10px; }
+#neu { text-align: left; margin-bottom: 10px; }
+#liste { overflow-y: auto; flex: 1; }
+#liste button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; background: none;
+  padding: 8px; border-radius: 8px; }
+#liste button:hover { background: var(--flaeche); } #liste button.an { background: var(--wahl); }
+#liste b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#liste small { display: block; color: var(--leise); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.punkt { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--stark); }
+.punkt.drin { background: var(--gruen); } .punkt.startet, .punkt.wartet { background: var(--gelb); }
+.punkt.fehler { background: var(--rot); }
+nav footer { font-size: 12px; color: var(--leise); padding: 8px; display: flex; justify-content: space-between; gap: 8px; }
+main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.mitte { max-width: 820px; width: 100%; margin: 0 auto; padding: 0 20px; }
+#kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 14px; }
+#kopf .name { font-size: 17px; font-weight: 600; }
+.marke { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--flaeche); color: var(--leise); }
+#lage { margin: 6px 0 0; font-size: 13px; }
+#werte { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
+#werte span { font-size: 13px; background: var(--flaeche); border-radius: 8px; padding: 4px 10px; color: var(--leise); }
+#werte b { color: var(--text); font-weight: 500; margin-left: 4px; }
+#reiter { display: flex; gap: 4px; border-bottom: 1px solid var(--linie); margin-top: 12px; overflow-x: auto; }
+#reiter button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--leise);
+  padding: 8px 10px; white-space: nowrap; }
+#reiter button.an { color: var(--text); border-bottom-color: var(--text); }
+.platte { flex: 1; overflow-y: auto; min-height: 0; padding: 16px 0 24px; }
+#gespraech { display: flex; flex-direction: column; gap: 10px; }
+.blase { max-width: 85%; padding: 8px 12px; border-radius: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.blase.ich { align-self: flex-end; background: var(--wahl); }
+.blase.er { align-self: flex-start; border: 1px solid var(--linie); background: var(--karte); }
+.blase small { display: block; font-size: 11px; color: var(--leise); }
+.plan { align-self: flex-start; width: min(85%, 560px); border: 1px solid var(--linie); background: var(--karte);
+  border-radius: 14px; padding: 10px 14px; }
+.plan ol { list-style: none; margin: 4px 0 0; padding: 0; }
+.plan li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; padding: 3px 0; }
+.plan li .zeichen { text-align: center; }
+.plan li.fertig { color: var(--gruen); } .plan li.offen { color: var(--leise); } .plan li.gescheitert { color: var(--rot); }
+.plan li.laeuft .zeichen { color: var(--blau); }
+.plan .gerade { display: block; font-size: 12px; color: var(--leise); }
+.plan progress { width: 100%; height: 6px; accent-color: var(--blau); display: block; margin-top: 4px; }
+.plan .fuss { font-size: 12px; color: var(--leise); margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.plan.gescheitert .fuss, .plan.abgebrochen .fuss { color: var(--rot); }
+#eingabe { display: flex; gap: 8px; padding: 10px 0 18px; }
+#eingabe input { border-radius: 12px; padding: 11px 14px; }
+.leer { color: var(--leise); text-align: center; padding: 40px 0; }
+.zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.kasten { border: 1px solid var(--linie); background: var(--karte); border-radius: 12px; padding: 12px 14px; }
+#karte svg { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--flaeche); }
+#karte .knoepfe { display: flex; gap: 4px; justify-content: flex-end; margin-top: 6px; }
+#karte .knoepfe button { padding: 2px 10px; }
+#inventar { display: grid; grid-template-columns: repeat(auto-fill, 42px); gap: 4px; }
+#inventar li { width: 42px; height: 42px; border-radius: 6px; background: var(--flaeche); border: 1px solid var(--linie);
+  position: relative; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--leise);
+  text-align: center; line-height: 1.1; overflow: hidden; }
+#inventar img { width: 30px; height: 30px; image-rendering: pixelated; }
+#inventar b { position: absolute; right: 3px; bottom: 0; font-size: 11px; color: var(--text); font-weight: 600;
+  text-shadow: 0 0 2px var(--karte); }
+.zeile { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.zeile:last-child { border-bottom: 0; } .zeile span { flex: 1; overflow-wrap: anywhere; }
+form.felder label { display: block; font-size: 13px; color: var(--leise); margin: 12px 0 4px; }
+form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+#formular { max-width: 460px; }
+.frage { border: 1px solid var(--gelb); border-radius: 12px; padding: 10px 14px; margin-top: 12px; }
+.frage p { margin: 0 0 8px; }
+#anmelden { max-width: 380px; margin: 12vh auto; padding: 0 20px; }
+#menue { display: none; }
+@media (max-width: 760px) {
+  #app { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; }
+  nav { display: none; border-right: 0; border-bottom: 1px solid var(--linie); } nav.offen { display: flex; }
+  #menue { display: inline-block; } .zwei { grid-template-columns: minmax(0, 1fr); }
+  .platte { overflow: visible; } .mitte { padding: 0 14px; }
+}
 </style>
 </head>
 <body>
+<section id="anmelden" hidden>
+  <h1>Blockmate</h1>
+  <form id="anmeldung" class="felder">
+    <input type="text" name="username" value="blockmate" autocomplete="username" hidden>
+    <label for="kennwort">Kennwort</label>
+    <input id="kennwort" type="password" autocomplete="current-password">
+    <div class="tasten"><button class="haupt">Anmelden</button></div>
+  </form>
+  <p id="anmeldegrund" class="grund" role="alert"></p>
+  <p class="leise klein">Das Kennwort steht auf dem Rechner, auf dem Blockmate läuft, in den Einstellungen des Dienstes:
+    BLOCKMATE_WEB_TOKEN.</p>
+</section>
+
+<div id="app" hidden>
+<nav id="seitenleiste" aria-label="Agenten">
+  <h1>Blockmate</h1>
+  <button id="neu" type="button">+ Neuer Agent</button>
+  <ul id="liste"></ul>
+  <footer><span id="regel">Es spielt immer nur einer.</span><button id="abmelden" class="leise" type="button" hidden>Abmelden</button></footer>
+</nav>
 <main>
-  <header>
-    <h1>Blockmate</h1>
-    <span id="lage" role="status">Verbinde</span>
-    <button id="stopp" type="button" hidden>Stopp</button>
-    <button id="abmelden" type="button" class="still" hidden>Abmelden</button>
-  </header>
-  <section class="ganz" id="anmelden" hidden>
-    <h2>Anmelden</h2>
-    <form id="anmeldung">
-      <input type="text" name="username" value="blockmate" autocomplete="username" hidden>
-      <input id="kennwort" type="password" autocomplete="current-password" aria-label="Kennwort" placeholder="Kennwort">
-      <button>Anmelden</button>
+  <div class="mitte" id="leer" hidden><p class="leer" id="leertext"></p></div>
+
+  <div class="mitte platte" id="neuseite" hidden>
+    <form id="formular" class="felder" novalidate>
+      <h1>Neuer Agent</h1>
+      <p class="leise klein">Er tritt dem Server gleich bei. Vorausgefüllt ist, was du zuletzt benutzt hast.</p>
+      <label for="f-server">Server-Adresse</label>
+      <input id="f-server" maxlength="260" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="mc.example.de">
+      <label for="f-name">Name im Spiel</label>
+      <input id="f-name" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Blockmate">
+      <p class="leise klein" id="f-namehinweis">Offline-Modus: Der Name ist frei wählbar, 3 bis 16 Buchstaben, Ziffern oder _.</p>
+      <label for="f-rolle">Spezialisierung</label>
+      <select id="f-rolle"></select>
+      <p class="leise klein">Noch ein Etikett. Was er kann, hängt bisher nicht davon ab.</p>
+      <label for="f-chefs">Wer darf ihm Aufträge geben</label>
+      <input id="f-chefs" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kai, Mia">
+      <p id="f-fehler" class="grund klein" role="alert" hidden></p>
+      <div class="frage" id="f-frage" hidden><p id="f-fragetext"></p>
+        <button type="button" class="haupt" id="f-wechseln">Ja, wechseln</button> <button type="button" id="f-nein">Abbrechen</button></div>
+      <div class="tasten"><button class="haupt" id="f-los">Beitreten</button><button type="button" id="f-abbrechen">Abbrechen</button></div>
     </form>
-    <p id="anmeldegrund" class="grund" role="alert"></p>
-    <p class="leise">Hier schickst du Blockmate auf einen Server und gibst ihm Aufträge. Das Kennwort steht auf dem
-      Rechner, auf dem er läuft, in den Einstellungen des Dienstes: BLOCKMATE_WEB_TOKEN.</p>
-  </section>
-  <div class="ganz spalte" id="alles" hidden>
-  <section id="spiel" hidden>
-    <h2>Server</h2>
-    <form id="beitritt">
-      <input id="server" maxlength="260" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Serveradresse"
-        placeholder="mc.example.de">
-      <button>Beitreten</button>
-    </form>
-    <div id="dort" class="zeile" hidden><p id="wo"></p><button id="verlassen" type="button" class="still">Verlassen</button></div>
-    <p id="spielgrund" class="grund" role="alert" hidden></p>
-  </section>
-  <section>
-    <form id="eingabe">
-      <input id="satz" maxlength="300" autocomplete="off" aria-label="Auftrag" placeholder="hol mir 64 Holz">
-      <button>Los</button>
-    </form>
-    <p id="fehler" class="grund" role="alert" hidden></p>
-  </section>
-  <div class="zwei">
-  <div class="spalte">
-    <section><h2>Aufträge</h2><ul id="auftraege"></ul></section>
-    <section><h2>Gespräch</h2><ul id="gespraech"></ul></section>
   </div>
-  <div class="spalte">
-    <section><h2>Gerade</h2><dl id="gerade"></dl></section>
-    <section><h2>Inventar</h2><ul id="inventar"></ul></section>
-  </div>
-  </div>
+
+  <div id="detail" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <div class="mitte">
+      <div id="kopf">
+        <button id="menue" type="button" class="leise" aria-label="Agenten zeigen">☰</button>
+        <span class="name" id="d-name"></span><span class="leise klein" id="d-server"></span><span class="marke" id="d-rolle"></span>
+        <span style="flex:1"></span>
+        <button id="d-beitreten" type="button">Beitreten</button>
+        <button id="d-verlassen" type="button">Verlassen</button>
+        <button id="d-stopp" type="button" class="rot">Stopp</button>
+      </div>
+      <p id="lage" class="leise" role="status"></p>
+      <div class="frage" id="d-frage" hidden><p id="d-fragetext"></p>
+        <button type="button" class="haupt" id="d-wechseln">Ja, wechseln</button> <button type="button" id="d-nein">Abbrechen</button></div>
+      <div id="werte"></div>
+      <div id="reiter" role="tablist">
+        <button type="button" data-reiter="gespraech" class="an">Gespräch</button>
+        <button type="button" data-reiter="uebersicht">Übersicht</button>
+        <button type="button" data-reiter="gedaechtnis">Gedächtnis</button>
+        <button type="button" data-reiter="einstellungen">Einstellungen</button>
+      </div>
+    </div>
+    <div class="platte" id="r-gespraech"><div class="mitte"><div id="gespraech"></div></div></div>
+    <div class="mitte" id="r-eingabe">
+      <form id="eingabe"><input id="satz" maxlength="300" autocomplete="off" aria-label="Auftrag" placeholder="hol mir 64 Holz">
+        <button class="haupt">Senden</button></form>
+      <p id="satzfehler" class="grund klein" role="alert" hidden></p>
+    </div>
+    <div class="platte" id="r-uebersicht" hidden><div class="mitte zwei">
+      <div class="kasten" id="karte"><h2>Karte</h2><div id="kartebild"></div>
+        <div class="knoepfe"><button type="button" id="naeher" aria-label="Näher heran">+</button>
+          <button type="button" id="weiter" aria-label="Weiter weg">−</button></div></div>
+      <div>
+        <div class="kasten"><h2>Gerade</h2><p id="gerade" style="margin:0"></p>
+          <h2>Spieler in der Nähe</h2><p id="spieler" style="margin:0"></p></div>
+        <div class="kasten" style="margin-top:16px"><h2>Inventar</h2><ul id="inventar"></ul></div>
+      </div>
+    </div></div>
+    <div class="platte" id="r-gedaechtnis" hidden><div class="mitte">
+      <h2>Orte</h2><div id="orte"></div>
+      <h2>Truhen, die er öffnen darf</h2><div id="truhen"></div>
+      <h2>Wer ihm Aufträge geben darf</h2><div id="chefs"></div>
+      <h2>Wünsche</h2><p class="leise klein">Kommt noch: „ich mag Birke lieber als Eiche“ merkt er sich bisher nicht.</p>
+      <p id="gfehler" class="grund klein" role="alert" hidden></p>
+    </div></div>
+    <div class="platte" id="r-einstellungen" hidden><div class="mitte">
+      <form id="einstellung" class="felder" novalidate style="max-width:460px">
+        <label for="e-name">Name im Spiel</label><input id="e-name" maxlength="16" autocomplete="off" spellcheck="false">
+        <label for="e-server">Server-Adresse</label><input id="e-server" maxlength="260" autocomplete="off" spellcheck="false">
+        <p class="leise klein">Name und Server lassen sich ändern, wenn er nicht auf dem Server ist.</p>
+        <label for="e-rolle">Spezialisierung</label><select id="e-rolle"></select>
+        <label for="e-chefs">Wer darf ihm Aufträge geben</label><input id="e-chefs" maxlength="200" autocomplete="off" spellcheck="false">
+        <p id="e-fehler" class="grund klein" role="alert" hidden></p>
+        <div class="tasten"><button class="haupt">Speichern</button></div>
+      </form>
+      <h2>Modell</h2><p id="kosten" class="klein" style="margin:0"></p>
+      <h2>Darstellung</h2>
+      <select id="design" style="max-width:220px" aria-label="Darstellung">
+        <option value="system">Wie das System</option><option value="hell">Hell</option><option value="dunkel">Dunkel</option></select>
+      <h2>Agent löschen</h2>
+      <p class="leise klein">Vergisst seine Aufträge, Orte und Truhen. Das lässt sich nicht rückgängig machen.</p>
+      <button type="button" class="rot" id="loeschen">Löschen</button>
+      <div class="frage" id="l-frage" hidden><p id="l-fragetext"></p>
+        <button type="button" class="rot" id="l-ja">Ja, löschen</button> <button type="button" id="l-nein">Abbrechen</button></div>
+    </div></div>
   </div>
 </main>
+</div>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const WELT = {overworld: "Oberwelt", the_nether: "Nether", the_end: "Ende"};
-const STATUS = {plant: "überlegt", wartet: "wartet", laeuft: "läuft", fertig: "fertig", gescheitert: "nicht geschafft",
+const STAND = {drin: "spielt", startet: "verbindet", wartet: "wartet", fehler: "Fehler", aus: "aus"};
+const STATUS = {plant: "überlegt …", wartet: "wartet", laeuft: "läuft", fertig: "fertig", gescheitert: "nicht geschafft",
   abgebrochen: "gestoppt"};
 const ZEICHEN = {offen: "○", laeuft: "◐", fertig: "✓", gescheitert: "✗"};
+const SPANNEN = [32, 64, 128, 256, 512, 1024];
 
-// Chat und Namen kommen von Fremden: immer als Text einsetzen, nie als HTML.
+// Chat, Namen und Orte kommen von Fremden: immer als Text einsetzen, nie als HTML.
 function el(art, klasse, ...inhalt) {
   const e = document.createElement(art);
   if (klasse) e.className = klasse;
-  e.append(...inhalt);
+  e.append(...inhalt.filter(x => x !== null && x !== undefined));
   return e;
 }
-function leer(text) { return el("li", "leer", text); }
+function knopf(text, klasse, tun) { const b = el("button", klasse, text); b.type = "button"; b.onclick = tun; return b; }
+function melde(id, text) { $(id).textContent = text || ""; $(id).hidden = !text; }
+function ort(pos) { return pos.slice(0, 3).map(Math.round).join(" · "); }
+function uhr(sek) { return new Date(sek * 1000).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}); }
 
+class Belegt extends Error {}
 async function ruf(pfad, daten) {
-  const kopf = {"X-Blockmate": "1", "Content-Type": "application/json"};
-  const antwort = await fetch(pfad, {method: daten ? "POST" : "GET", headers: kopf,
-    body: daten ? JSON.stringify(daten) : undefined});
+  const antwort = await fetch(pfad, {method: daten ? "POST" : "GET",
+    headers: {"X-Blockmate": "1", "Content-Type": "application/json"}, body: daten ? JSON.stringify(daten) : undefined});
   if (antwort.status === 401) angemeldet(false);
-  if (!antwort.ok) throw new Error((await antwort.json().catch(() => ({}))).fehler || `Fehler ${antwort.status}`);
-  return antwort.json();
+  const inhalt = await antwort.json().catch(() => ({}));
+  if (antwort.status === 409 && inhalt.belegt) throw new Belegt(inhalt.fehler);
+  if (!antwort.ok) throw Object.assign(new Error(inhalt.fehler || `Fehler ${antwort.status}`), {code: antwort.status});
+  return inhalt;
 }
 
-let drinnen = null, beschaeftigt = false;
+// ------------------------------------------------------------------ Zustand
+let drinnen = null, liste = null, gewaehlt = localStorage.getItem("blockmate-agent"), stand = null;
+let reiter = localStorage.getItem("blockmate-reiter") || "gespraech", zoom = 2, formOffen = false, frage = null;
+
 function angemeldet(ja) {
   if (drinnen === ja) return;
   drinnen = ja;
-  $("anmelden").hidden = ja; $("alles").hidden = !ja; $("stopp").hidden = !ja;
-  if (!ja) { $("abmelden").hidden = true; $("lage").className = ""; $("lage").textContent = "Nicht angemeldet"; $("kennwort").focus(); }
-}
-function melde(id, text) { $(id).textContent = text || ""; $(id).hidden = !text; }
-
-const SPIEL = {startet: s => `Verbinde mit ${s}. Das dauert etwa eine Minute.`, drin: s => `Verbunden mit ${s}`,
-  wartet: s => `Will zu ${s}, wartet aber noch.`};
-function zeigeSpiel(s) {
-  $("spiel").hidden = !s;
-  if (!s) return;
-  const weg = s.stand === "aus" || s.stand === "fehler";
-  $("beitritt").hidden = !weg; $("dort").hidden = weg;
-  if (weg && !$("server").value && document.activeElement !== $("server")) $("server").value = s.server;
-  if (!weg) $("wo").textContent = SPIEL[s.stand](s.server);
-  if (!beschaeftigt) melde("spielgrund", s.grund);
+  $("anmelden").hidden = ja; $("app").hidden = !ja;
+  if (!ja) $("kennwort").focus();
 }
 
-function auftrag(a) {
-  const li = el("li", a.status, el("div", "kopf", el("b", "", a.text), el("span", "marke", STATUS[a.status])));
-  const liste = el("ul", "etappen");
-  for (const e of a.etappen) {
-    const zahl = ["holen", "bringen"].includes(e.art);
-    const zeile = el("li", e.status, `${ZEICHEN[e.status]} ${e.text}`);
-    if (zahl && e.status === "laeuft") {
-      zeile.append(` (${e.ist || 0} von ${e.anzahl})`);
-      const balken = el("progress");
-      balken.max = e.anzahl; balken.value = e.ist || 0; balken.setAttribute("aria-label", e.text);
-      zeile.append(balken);
-    }
-    liste.append(zeile);
+// ------------------------------------------------------------------ Seitenleiste
+function zeigeListe() {
+  const ul = $("liste");
+  ul.replaceChildren(...liste.agenten.map(a => {
+    const b = el("button", a.id === gewaehlt && !formOffen ? "an" : "", el("span", "punkt " + a.stand),
+      el("span", "", el("b", "", a.name), el("small", "", `${a.server} · ${STAND[a.stand] || a.stand}`)));
+    b.type = "button"; b.title = a.rolle;
+    b.onclick = () => { waehle(a.id); $("seitenleiste").classList.remove("offen"); };
+    return el("li", "", b);
+  }));
+  $("neu").hidden = !liste.beitreten;
+  $("regel").textContent = liste.gleichzeitig === 1 ? "Es spielt immer nur einer." : `Bis zu ${liste.gleichzeitig} spielen.`;
+}
+function waehle(id) {
+  gewaehlt = id; formOffen = false; frage = null; stand = null;
+  localStorage.setItem("blockmate-agent", id);
+  melde("d-frage"); $("d-frage").hidden = true; $("l-frage").hidden = true;
+  einstellungenGeladen = null;
+  seite(); holeStand();
+}
+function seite() {
+  const keiner = !liste || !liste.agenten.length;
+  const da = liste && liste.agenten.find(a => a.id === gewaehlt);
+  if (!formOffen && !da && liste && liste.agenten.length) { gewaehlt = (liste.agenten.find(a => a.id === liste.aktiv) || liste.agenten[0]).id; }
+  $("neuseite").hidden = !formOffen;
+  $("detail").hidden = formOffen || keiner;
+  $("leer").hidden = formOffen || !keiner;
+  if (keiner && !formOffen) {
+    $("leertext").textContent = liste && !liste.beitreten ? "Hier startet jemand anders Minecraft, etwa das Labor. Agenten gibt es dort nicht."
+      : "Noch kein Agent. Leg mit „Neuer Agent“ deinen ersten an.";
+    if (liste && liste.beitreten) oeffneForm();
   }
-  li.append(liste);
-  if (a.grund && a.status !== "fertig") li.append(el("div", a.status === "gescheitert" ? "grund" : "marke", a.grund));
-  return li;
+  if (liste) zeigeListe();
 }
 
-function zeige(s) {
-  const z = s.zustand, da = s.koerper && z.imSpiel, unterwegs = s.spiel && ["startet", "wartet"].includes(s.spiel.stand);
-  zeigeSpiel(s.spiel);
-  $("abmelden").hidden = !s.anmeldung;
-  $("lage").className = da ? "da" : "";
-  $("lage").textContent = da ? `${z.name} ist im Spiel` : s.koerper ? "Minecraft läuft, aber nicht auf einem Server"
-    : unterwegs ? "Minecraft startet" : "Auf keinem Server. Adresse prüfen und „Beitreten“ klicken.";
-  if (unterwegs && !da) $("lage").textContent = "Minecraft startet";
-  $("satz").disabled = !da; $("satz").placeholder = da ? "hol mir 64 Holz" : "Erst einem Server beitreten";
-  $("auftraege").replaceChildren(...(s.auftraege.length ? s.auftraege.reverse().slice(0, 15).map(auftrag)
-    : [leer("Noch kein Auftrag. Versuch „hol mir 64 Holz“.")]));
+// ------------------------------------------------------------------ Neuer Agent
+function rollen(select, wert) {
+  select.replaceChildren(...liste.rollen.map(r => { const o = el("option", "", r); o.value = r; return o; }));
+  select.value = wert || liste.rollen[0];
+}
+function oeffneForm() {
+  if (formOffen) return;
+  formOffen = true;
+  const v = liste.vorschlag;
+  $("f-server").value = v.server; $("f-name").value = v.name; $("f-chefs").value = v.chefs.join(", ");
+  rollen($("f-rolle"), v.rolle);
+  $("f-namehinweis").textContent = liste.konto ? "Mit Minecraft-Konto: Der Name kommt vom Konto."
+    : "Offline-Modus: Der Name ist frei wählbar, 3 bis 16 Buchstaben, Ziffern oder _.";
+  melde("f-fehler"); $("f-frage").hidden = true; $("f-los").disabled = false;
+  seite();
+  $(v.server ? "f-name" : "f-server").focus();
+}
+function formDaten() {
+  return {server: $("f-server").value.trim(), name: $("f-name").value.trim(), rolle: $("f-rolle").value,
+    chefs: $("f-chefs").value};
+}
+async function anlegen(wechseln) {
+  const daten = formDaten();
+  if (!daten.server || !daten.name || !daten.chefs.trim()) return melde("f-fehler", "Server, Name und mindestens ein Spieler fehlen noch.");
+  melde("f-fehler"); $("f-los").disabled = true;
+  try {
+    const {agent} = await ruf("/api/agenten", {...daten, wechseln});
+    formOffen = false; $("f-frage").hidden = true;
+    await holeListe(); waehle(agent.id);
+  } catch (f) {
+    if (f instanceof Belegt) { $("f-fragetext").textContent = f.message; $("f-frage").hidden = false; }
+    else melde("f-fehler", f.message);
+  }
+  $("f-los").disabled = false;
+}
+$("neu").onclick = () => { formOffen = false; oeffneForm(); $("seitenleiste").classList.remove("offen"); };
+$("formular").onsubmit = e => { e.preventDefault(); anlegen(false); };
+$("f-wechseln").onclick = () => anlegen(true);
+$("f-nein").onclick = () => { $("f-frage").hidden = true; };
+$("f-abbrechen").onclick = () => { formOffen = false; seite(); };
+for (const id of ["f-server", "f-name", "f-chefs"]) $(id).oninput = () => melde("f-fehler");
 
-  const werte = da ? [["Leben", `${z.leben} von 20`], ["Hunger", `${z.hunger} von 20`],
-    ["Ort", `${z.pos.map(Math.round).join(" ")}, ${WELT[z.dimension] || z.dimension}`],
-    ["Spieler in der Nähe", Object.keys(z.spieler).join(", ") || "keine"],
-    ["Tut", z.kette.at(-1) || "nichts"]] : [["Stand", "nicht im Spiel"]];
-  $("gerade").replaceChildren(...werte.flatMap(([k, v]) => [el("dt", "", k), el("dd", "", String(v))]));
+// ------------------------------------------------------------------ Detail
+async function tun(was, daten = {}) {
+  return ruf("/api/agent", {agent: gewaehlt, tun: was, ...daten});
+}
+async function beitreten(wechseln) {
+  $("d-frage").hidden = true;
+  try { await tun("beitreten", {wechseln}); await holeListe(); holeStand(); }
+  catch (f) {
+    if (f instanceof Belegt) { $("d-fragetext").textContent = f.message; $("d-frage").hidden = false; }
+    else $("lage").textContent = f.message;
+  }
+}
+$("d-beitreten").onclick = () => beitreten(false);
+$("d-wechseln").onclick = () => beitreten(true);
+$("d-nein").onclick = () => { $("d-frage").hidden = true; };
+$("d-verlassen").onclick = async () => { await tun("verlassen").catch(f => { $("lage").textContent = f.message; }); holeListe(); };
+$("d-stopp").onclick = () => tun("stopp").catch(f => melde("satzfehler", f.message));
+$("menue").onclick = () => $("seitenleiste").classList.toggle("offen");
 
-  const dinge = da ? Object.entries(z.inventar).sort((a, b) => b[1] - a[1]) : [];
-  $("inventar").replaceChildren(...(dinge.length
-    ? dinge.map(([name, n]) => el("li", "", el("span", "", name.replaceAll("_", " ")), String(n))) : [leer("leer")]));
-
-  const g = $("gespraech"), unten = g.scrollHeight - g.scrollTop - g.clientHeight < 40;
-  g.replaceChildren(...(s.protokoll.length
-    ? s.protokoll.map(p => el("li", "", el("b", "", p.von + ": "), p.text)) : [leer("Noch nichts gesagt.")]));
-  if (unten) g.scrollTop = g.scrollHeight;
+function lage(s) {
+  const sp = s.spiel, name = s.agent.name;
+  if (s.stand === "drin") return `${name} ist auf ${s.agent.server}.`;
+  if (s.stand === "startet") return `Verbinde mit ${s.agent.server}. Das dauert etwa eine Minute.`;
+  if (s.stand === "wartet") return `Will zu ${s.agent.server}, wartet aber noch: ${sp && sp.grund || ""}`;
+  if (s.stand === "fehler") return sp && sp.grund || "Es hat nicht geklappt.";
+  return liste.beitreten ? "Nicht auf dem Server." : "Hier startet jemand anders Minecraft.";
 }
 
-async function takt() {
-  if (drinnen === false) return setTimeout(takt, 1000);  // erst anmelden
-  try { const s = await ruf("/api/stand"); angemeldet(true); zeige(s); }
-  catch (f) { if (drinnen !== false) { $("lage").className = ""; $("lage").textContent = "Blockmate antwortet nicht: " + f.message; } }
-  setTimeout(takt, 1000);
+function zeigeDetail() {
+  const s = stand, a = s.agent, z = s.zustand, da = s.koerper && z && z.imSpiel;
+  $("d-name").textContent = a.name; $("d-server").textContent = "auf " + a.server; $("d-rolle").textContent = a.rolle;
+  const unterwegs = ["drin", "startet", "wartet"].includes(s.stand);
+  $("d-beitreten").hidden = unterwegs || !liste.beitreten; $("d-verlassen").hidden = !unterwegs || !liste.beitreten;
+  $("d-stopp").hidden = !da;
+  $("lage").textContent = lage(s);
+  $("lage").className = s.stand === "fehler" ? "grund" : "leise";
+  const auftrag = s.auftraege.filter(x => ["laeuft", "wartet", "plant"].includes(x.status)).at(-1);
+  const werte = da ? [["Leben", `${Math.round(z.leben)}/20`], ["Hunger", `${z.hunger}/20`],
+    [WELT[z.dimension] || z.dimension, ort(z.pos)], ["Auftrag", auftrag ? auftrag.text : "keiner"]] : [];
+  $("werte").replaceChildren(...werte.map(([k, v]) => el("span", "", k, el("b", "", v))));
+  $("satz").disabled = !da;
+  $("satz").placeholder = da ? "hol mir 64 Holz" : unterwegs ? "Gleich, er verbindet noch" : "Erst dem Server beitreten";
+  if (reiter === "gespraech") zeigeGespraech();
+  if (reiter === "uebersicht") zeigeUebersicht();
+  if (reiter === "gedaechtnis") zeigeGedaechtnis();
+  if (reiter === "einstellungen") zeigeEinstellungen();
 }
-$("eingabe").addEventListener("submit", async e => {
+
+function zeigeReiter() {
+  for (const b of $("reiter").querySelectorAll("button")) b.classList.toggle("an", b.dataset.reiter === reiter);
+  for (const name of ["gespraech", "uebersicht", "gedaechtnis", "einstellungen"]) $("r-" + name).hidden = name !== reiter;
+  $("r-eingabe").hidden = reiter !== "gespraech";
+  if (stand) zeigeDetail();
+}
+for (const b of $("reiter").querySelectorAll("button")) b.onclick = () => {
+  reiter = b.dataset.reiter; localStorage.setItem("blockmate-reiter", reiter); zeigeReiter();
+};
+
+// ------------------------------------------------------------------ Gespräch mit Aufgabenliste
+function plan(a, z) {
+  const ol = el("ol", "");
+  for (const e of a.etappen) {
+    const zahl = ["holen", "bringen"].includes(e.art) && e.anzahl;
+    const text = el("span", "", e.text);
+    if (zahl && e.status === "laeuft") {
+      text.append(` (${e.ist || 0} von ${e.anzahl})`);
+      const balken = el("progress"); balken.max = e.anzahl; balken.value = e.ist || 0; balken.setAttribute("aria-label", e.text);
+      text.append(balken);
+    }
+    if (e.status === "laeuft" && a.status === "laeuft" && z && z.kette && z.kette.length)
+      text.append(el("span", "gerade", "gerade: " + z.kette.at(-1)));
+    ol.append(el("li", e.status, el("span", "zeichen", ZEICHEN[e.status] || "○"), text));
+  }
+  const fertig = a.etappen.filter(e => e.status === "fertig").length;
+  const fuss = el("div", "fuss", el("span", "", a.grund && a.status !== "fertig" ? a.grund : STATUS[a.status] || a.status),
+    a.etappen.length ? el("span", "", `${fertig} von ${a.etappen.length}`) : null);
+  return el("div", "plan " + a.status, a.status === "plant" ? el("span", "leise", "Ich überlege, wie ich das mache …") : null,
+    a.etappen.length ? ol : null, fuss);
+}
+function zeigeGespraech() {
+  const s = stand, chefs = s.chefs.map(c => c.toLowerCase());
+  const reihe = [...s.protokoll.map((p, i) => ({t: p.zeit, i, p})), ...s.auftraege.map((a, i) => ({t: a.seit + 0.5, i: 1e4 + i, a}))];
+  reihe.sort((x, y) => x.t - y.t || x.i - y.i);
+  const teile = [];
+  for (const r of reihe) {
+    if (r.a) { teile.push(plan(r.a, s.zustand)); continue; }
+    const p = r.p, bot = p.von === "Blockmate";
+    if (bot && p.text.startsWith("Mache ich: ")) continue;  // steht schon im Plan darunter
+    const ich = !bot && chefs.includes(p.von.toLowerCase());
+    teile.push(el("div", "blase " + (bot ? "er" : "ich"), !bot && chefs.length > 1 || !bot && !ich ? el("small", "", p.von) : null, p.text,
+      el("small", "", uhr(p.zeit))));
+  }
+  const platte = $("r-gespraech"), unten = platte.scrollHeight - platte.scrollTop - platte.clientHeight < 60;
+  $("gespraech").replaceChildren(...(teile.length ? teile
+    : [el("p", "leer", stand.koerper ? "Sag ihm, was er tun soll, etwa „hol mir 64 Holz“ oder „bau ein Haus für 2 Personen“."
+      : "Noch nichts gesagt.")]));
+  if (unten) platte.scrollTop = platte.scrollHeight;
+}
+$("eingabe").onsubmit = async e => {
   e.preventDefault();
   const satz = $("satz").value.trim();
   if (!satz) return;
-  try { await ruf("/api/auftrag", {text: satz}); $("satz").value = ""; melde("fehler"); }
-  catch (f) { melde("fehler", f.message); }
-});
-$("stopp").addEventListener("click", () => ruf("/api/stopp", {}).catch(f => melde("fehler", f.message)));
+  try { await tun("auftrag", {text: satz}); $("satz").value = ""; melde("satzfehler"); holeStand(); }
+  catch (f) { melde("satzfehler", f.message); }
+};
 
-async function klick(knopf, pfad, daten) {
-  beschaeftigt = knopf.disabled = true; melde("spielgrund");
-  let fehler = "";
-  try { await ruf(pfad, daten); zeige(await ruf("/api/stand")); }
-  catch (f) { fehler = f.message; }
-  knopf.disabled = false;
-  melde("spielgrund", fehler);
-  setTimeout(() => { beschaeftigt = false; }, fehler ? 8000 : 0);
+// ------------------------------------------------------------------ Übersicht
+const SVG = "http://www.w3.org/2000/svg";
+function svg(art, attr, text) {
+  const e = document.createElementNS(SVG, art);
+  for (const [k, v] of Object.entries(attr)) e.setAttribute(k, v);
+  if (text) e.textContent = text;
+  return e;
 }
-$("beitritt").addEventListener("submit", e => {
+function zeigeKarte() {
+  const s = stand, z = s.zustand, B = 320, H = 220;
+  if (!z || !z.imSpiel) { $("kartebild").replaceChildren(el("p", "leise klein", "Er ist nicht im Spiel.")); return; }
+  const dim = z.dimension, mx = z.pos[0], mz = z.pos[2], spanne = SPANNEN[zoom], f = B / spanne;
+  const x = wx => B / 2 + (wx - mx) * f, y = wz => H / 2 + (wz - mz) * f;
+  const bild = svg("svg", {viewBox: `0 0 ${B} ${H}`, role: "img", "aria-label": `Karte, ${spanne} Blöcke breit, Norden oben`});
+  const raster = spanne <= 128 ? 16 : spanne <= 512 ? 64 : 256;
+  for (let g = Math.ceil((mx - spanne / 2) / raster) * raster; g < mx + spanne / 2; g += raster)
+    bild.append(svg("line", {x1: x(g), y1: 0, x2: x(g), y2: H, stroke: "var(--linie)", "stroke-width": 1}));
+  for (let g = Math.ceil((mz - spanne) / raster) * raster; g < mz + spanne; g += raster)
+    bild.append(svg("line", {x1: 0, y1: y(g), x2: B, y2: y(g), stroke: "var(--linie)", "stroke-width": 1}));
+  const spur = s.spur.filter(p => p[2] === dim).map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`);
+  spur.push(`${x(mx)},${y(mz)}`);
+  if (spur.length > 1) bild.append(svg("polyline", {points: spur.join(" "), fill: "none", stroke: "var(--blau)",
+    "stroke-width": 2, "stroke-dasharray": "4 3", "stroke-linejoin": "round"}));
+  for (const o of s.gedaechtnis.orte.filter(o => o.dim === dim)) {
+    bild.append(svg("rect", {x: x(o.pos[0]) - 4, y: y(o.pos[2]) - 4, width: 8, height: 8, fill: "var(--leise)"}));
+    bild.append(svg("text", {x: x(o.pos[0]) + 7, y: y(o.pos[2]) + 4, "font-size": 11, fill: "var(--leise)"}, o.name));
+  }
+  for (const [name, p] of Object.entries(z.spieler || {})) {
+    bild.append(svg("circle", {cx: x(p[0]), cy: y(p[2]), r: 5, fill: "var(--gelb)"}));
+    bild.append(svg("text", {x: x(p[0]) + 8, y: y(p[2]) + 4, "font-size": 11, fill: "var(--text)"}, name));
+  }
+  bild.append(svg("circle", {cx: x(mx), cy: y(mz), r: 6, fill: "var(--blau)", stroke: "var(--karte)", "stroke-width": 2}));
+  for (const [t, px, py] of [["N", B / 2, 12], ["S", B / 2, H - 4], ["W", 6, H / 2 + 4], ["O", B - 12, H / 2 + 4]])
+    bild.append(svg("text", {x: px, y: py, "font-size": 11, fill: "var(--leise)", "text-anchor": t === "N" || t === "S" ? "middle" : "start"}, t));
+  bild.append(svg("text", {x: 6, y: H - 6, "font-size": 10, fill: "var(--leise)"}, `${spanne} Blöcke`));
+  $("kartebild").replaceChildren(bild);
+}
+$("naeher").onclick = () => { zoom = Math.max(0, zoom - 1); zeigeKarte(); };
+$("weiter").onclick = () => { zoom = Math.min(SPANNEN.length - 1, zoom + 1); zeigeKarte(); };
+
+function kuerzel(name) { return name.split("_").map(t => t.slice(0, 4)).join(" "); }
+function zeigeUebersicht() {
+  const z = stand.zustand, da = z && z.imSpiel;
+  zeigeKarte();
+  $("gerade").textContent = da ? (z.kette.length ? z.kette.join(" › ") : "nichts") : "nicht im Spiel";
+  $("spieler").textContent = da ? Object.entries(z.spieler).map(([n, p]) =>
+    `${n} (${Math.round(Math.hypot(p[0] - z.pos[0], p[2] - z.pos[2]))} m)`).join(", ") || "keiner" : "–";
+  const dinge = da ? Object.entries(z.inventar).sort((a, b) => b[1] - a[1]) : [];
+  $("inventar").replaceChildren(...(dinge.length ? dinge.map(([name, n]) => {
+    const img = new Image(); img.alt = ""; img.src = `/bild/${encodeURIComponent(name)}.png`;
+    const li = el("li", "", img, el("b", "", n > 1 ? String(n) : ""));
+    li.title = `${n} × ${name.replaceAll("_", " ")}`;
+    img.onerror = () => img.replaceWith(kuerzel(name));
+    return li;
+  }) : [el("p", "leise klein", da ? "leer" : "–")]));
+}
+
+// ------------------------------------------------------------------ Gedächtnis
+function zeigeGedaechtnis() {
+  const g = stand.gedaechtnis, spielt = stand.stand === "drin";
+  $("orte").replaceChildren(...(g.orte.length ? g.orte.map(o => el("div", "zeile",
+    el("span", "", o.name, el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[o.dim] || o.dim} · von ${o.von}`)),
+    knopf("Vergessen", "leise", () => tun("vergessen", {name: o.name, von: o.von}).then(holeStand)
+      .catch(f => melde("gfehler", f.message)))))
+    : [el("p", "leise klein", "Noch keine. Im Spiel: „merk dir das hier als Zuhause“.")]));
+  $("truhen").replaceChildren(...(g.truhen.length ? g.truhen.map(t => el("div", "zeile",
+    el("span", "", `Truhe bei ${ort(t.pos)}`, el("span", "leise klein", `  freigegeben von ${t.von}`)),
+    Object.assign(knopf("Zurücknehmen", "leise", () => tun("truhe", {pos: t.pos}).then(holeStand)
+      .catch(f => melde("gfehler", f.message))), {disabled: !spielt, title: spielt ? "" : "Geht nur, während er spielt"})))
+    : [el("p", "leise klein", "Keine. Fremde Truhen öffnet er nur nach einem „ja“.")]));
+  $("chefs").replaceChildren(...g.chefs.map(c => el("div", "zeile", el("span", "", c))),
+    el("p", "leise klein", "Ändern unter Einstellungen."));
+}
+
+// ------------------------------------------------------------------ Einstellungen
+let einstellungenGeladen = null;
+function zeigeEinstellungen() {
+  const a = stand.agent;
+  if (einstellungenGeladen !== a.id) {
+    einstellungenGeladen = a.id;
+    $("e-name").value = a.name; $("e-server").value = a.server; $("e-chefs").value = a.chefs.join(", ");
+    rollen($("e-rolle"), a.rolle); melde("e-fehler");
+  }
+  const k = stand.kosten;
+  $("kosten").textContent = !stand.modell ? "Kein Modell: Er versteht nur feste Sätze und kostet nichts."
+    : k ? `Heute ${(k.heute * 100).toFixed(2).replace(".", ",")} Cent von ${(k.budget * 100).toFixed(0)} Cent am Tag.`
+    : "Ein Modell hilft, wenn feste Sätze nicht reichen.";
+}
+$("einstellung").onsubmit = async e => {
   e.preventDefault();
-  klick(e.submitter || $("beitritt").querySelector("button"), "/api/beitreten", {server: $("server").value.trim()});
-});
-$("verlassen").addEventListener("click", () => klick($("verlassen"), "/api/verlassen", {}));
-$("anmeldung").addEventListener("submit", async e => {
+  try {
+    await tun("aendern", {name: $("e-name").value.trim(), server: $("e-server").value.trim(), rolle: $("e-rolle").value,
+      chefs: $("e-chefs").value});
+    melde("e-fehler"); einstellungenGeladen = null; await holeListe(); holeStand();
+  } catch (f) { melde("e-fehler", f.message); }
+};
+$("loeschen").onclick = () => {
+  $("l-fragetext").textContent = `${stand.agent.name} wirklich löschen?`; $("l-frage").hidden = false;
+};
+$("l-nein").onclick = () => { $("l-frage").hidden = true; };
+$("l-ja").onclick = async () => {
+  try { await tun("loeschen"); $("l-frage").hidden = true; gewaehlt = null; await holeListe(); seite(); }
+  catch (f) { $("l-frage").hidden = true; melde("e-fehler", f.message); }
+};
+function design(wert) {
+  document.documentElement.style.colorScheme = {hell: "light", dunkel: "dark"}[wert] || "light dark";
+  localStorage.setItem("blockmate-design", wert);
+}
+$("design").value = localStorage.getItem("blockmate-design") || "system";
+design($("design").value);
+$("design").onchange = () => design($("design").value);
+
+// ------------------------------------------------------------------ Takt
+async function holeListe() {
+  try { liste = await ruf("/api/agenten"); angemeldet(true); $("abmelden").hidden = !liste.anmeldung; seite(); }
+  catch (f) {
+    if (f.code === 404) { liste = {agenten: [], beitreten: false, rollen: [], vorschlag: {}, gleichzeitig: 1}; angemeldet(true); seite(); }
+  }
+}
+async function holeStand() {
+  if (!gewaehlt || formOffen) return;
+  const fuer = gewaehlt;
+  try { const s = await ruf(`/api/stand?agent=${encodeURIComponent(fuer)}`); if (fuer === gewaehlt) { stand = s; zeigeDetail(); } }
+  catch (f) { if (f.code === 409) { gewaehlt = null; seite(); } }
+}
+let runde = 0;
+async function takt() {
+  if (drinnen !== false) {
+    if (runde++ % 3 === 0 || !liste) await holeListe();
+    await holeStand();
+  }
+  setTimeout(takt, 1000);
+}
+
+$("anmeldung").onsubmit = async e => {
   e.preventDefault();
   try {
     await ruf("/api/anmelden", {kennwort: $("kennwort").value.trim()});
-    $("kennwort").value = ""; melde("anmeldegrund");
-    const s = await ruf("/api/stand"); angemeldet(true); zeige(s);
+    $("kennwort").value = ""; melde("anmeldegrund"); drinnen = null; await holeListe();
   } catch (f) { melde("anmeldegrund", f.message); }
-});
-$("abmelden").addEventListener("click", () => ruf("/api/abmelden", {}).then(() => angemeldet(false)));
+};
+$("abmelden").onclick = () => ruf("/api/abmelden", {}).then(() => angemeldet(false));
+zeigeReiter();
 takt();
 </script>
 </body>
