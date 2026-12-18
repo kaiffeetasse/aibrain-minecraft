@@ -29,7 +29,9 @@ SEITE = Path(__file__).with_name("index.html")
 LOKAL = ("127.0.0.1", "localhost", "::1")
 BREMSE = 1.0  # Sekunden je falschem Kennwort, immer nur eins zugleich
 BILD = re.compile(r"/bild/([a-z0-9_]{1,64})\.png")
-SONDER = {"herz": "gui/sprites/hud/heart/full", "hunger": "gui/sprites/hud/food_full"}  # aus der Leiste im Spiel
+SONDER = {"herz": "gui/sprites/hud/heart/full", "herz_halb": "gui/sprites/hud/heart/half",  # aus der Leiste im Spiel
+          "herz_leer": "gui/sprites/hud/heart/container", "hunger": "gui/sprites/hud/food_full",
+          "hunger_halb": "gui/sprites/hud/food_half", "hunger_leer": "gui/sprites/hud/food_empty"}
 TUN = ("beitreten", "verlassen", "auftrag", "stopp", "aendern", "loeschen", "vergessen", "truhe", "ort", "freigeben")
 
 

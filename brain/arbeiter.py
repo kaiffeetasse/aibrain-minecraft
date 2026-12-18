@@ -120,14 +120,15 @@ class Arbeiter:
         self.seit = post["naechstes"]
         for zeile in post["ereignisse"]:
             text = zeile["text"]
-            if not zeile["fluestern"]:  # offener Chat: Chefs brauchen den Namen nicht, alle anderen schon
-                name = re.escape(self.zustand["name"])
-                angesprochen = re.match(rf"\s*@?{name}\b[\s,:!]*", text, re.IGNORECASE)
-                if angesprochen:
-                    text = text[angesprochen.end():]
-                elif zeile["von"].lower() not in (chef.lower() for chef in self.chefs):
-                    continue
+            if not zeile["fluestern"] and not self._angesprochen(text) and \
+                    zeile["von"].lower() not in (chef.lower() for chef in self.chefs):
+                continue  # offener Chat: Chefs brauchen den Namen nicht, alle anderen schon
             self._hoere(text, zeile["von"], "chat")
+
+    def _angesprochen(self, text: str) -> re.Match | None:
+        """"Blockmate, ..." oder "@Blockmate: ..." am Anfang."""
+        name = (self.zustand or {}).get("name")
+        return re.match(rf"\s*@?{re.escape(name)}\b[\s,:!]*", text, re.IGNORECASE) if name else None
 
     def hoere(self, text: str, weg: str = "web") -> None:
         """Aus dem Web spricht der erste freigegebene Spieler."""
@@ -135,8 +136,9 @@ class Arbeiter:
             self._hoere(text, self.chefs[0] if self.chefs else "Web", weg)
 
     def _hoere(self, text: str, von: str, weg: str) -> None:
-        text = text.strip()[:300]
-        self._notiz(von, text)
+        angesprochen = self._angesprochen(text)  # ob offen, gefluestert oder im Browser: der Name gehoert nicht zum Auftrag
+        self._notiz(von, text.strip()[:300])  # so, wie er es gesagt hat
+        text = (text[angesprochen.end():] if angesprochen else text).strip()[:300]
         if weg == "chat" and von.lower() not in (chef.lower() for chef in self.chefs):
             if von not in self.abgewiesen:
                 self.abgewiesen.add(von)

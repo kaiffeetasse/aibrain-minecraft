@@ -183,6 +183,7 @@ class Agentenseite(unittest.TestCase):
             jar.writestr("assets/minecraft/textures/item/stick.png", b"PNG stock")
             jar.writestr("assets/minecraft/textures/block/oak_log.png", b"PNG stamm")
             jar.writestr("assets/minecraft/textures/gui/sprites/hud/heart/full.png", b"PNG herz")
+            jar.writestr("assets/minecraft/textures/gui/sprites/hud/food_half.png", b"PNG halbe keule")
         self.server = Oberflaeche(Arbeiter(), "127.0.0.1", 0, self.token, self.spiel, leitung=self.leitung, bilder=self.jar)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -264,6 +265,7 @@ class Agentenseite(unittest.TestCase):
         self.assertEqual((200, "PNG stock"), (code, bild))
         self.assertEqual("PNG stamm", self.frage("/bild/oak_log.png")[1])
         self.assertEqual("PNG herz", self.frage("/bild/herz.png")[1])  # Leben, wie im Spiel unten am Bildschirm
+        self.assertEqual("PNG halbe keule", self.frage("/bild/hunger_halb.png")[1])
         for falsch in ("/bild/diamond.png", "/bild/../stick.png", "/bild/Stick.png", "/bild/stick"):
             with self.subTest(falsch):
                 self.assertEqual(404, self.frage(falsch)[0])

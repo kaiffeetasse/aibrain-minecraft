@@ -252,6 +252,13 @@ class Wer(Fall):
         self.sagt("Blockmate, stopp", fluestern=False)
         self.assertEqual("abgebrochen", self.letzter["status"])
 
+    def test_the_name_in_front_is_fine_everywhere(self):
+        """Gefluestert oder in der Oberflaeche: "Blockmate, hol 5 Holz" ist derselbe Auftrag."""
+        self.sagt("Blockmate, hol 5 Holz")
+        self.assertEqual(1, len(self.buch.liste()))
+        self.a.hoere("@Blockmate: was machst du?")
+        self.assertIn("5 Holz", self.a.protokoll[-1]["text"])
+
     def test_others_need_the_name_in_open_chat(self):
         self.sagt("hol 5 Holz", von="Fremder", fluestern=False)
         self.assertEqual([], self.k.gesagt)

@@ -129,6 +129,8 @@ class Betrieb(unittest.TestCase):
         self.leitung.auftrag(erster["id"], "hol 5 Holz")
         zweiter = self.agenten.neu({**HOLZ, "name": "Baumeister"})
         self.assertEqual(1, len(self.leitung.stand(erster["id"])["auftraege"]))
+        auftraege = {a["name"]: a["auftrag"] for a in self.leitung.uebersicht()["agenten"]}
+        self.assertEqual({"Holzfaeller": "5 Holz holen", "Baumeister": ""}, auftraege)  # fuer die Liste links
         self.assertEqual([], self.leitung.stand(zweiter["id"])["auftraege"])
         self.leitung.auftrag(zweiter["id"], "hol 5 Holz")  # er spielt nicht: sagt es und tut nichts
         self.assertEqual([], self.leitung.stand(zweiter["id"])["auftraege"])

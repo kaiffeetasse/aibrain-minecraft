@@ -115,11 +115,16 @@ class Leitung:
 
     def uebersicht(self) -> dict:
         with self.lock:
-            agenten = [{k: a[k] for k in ("id", "name", "server", "rolle", "chefs")} | {"stand": self._stand(a["id"])}
-                       for a in self.agenten.liste()]
+            agenten = [{k: a[k] for k in ("id", "name", "server", "rolle", "chefs")}
+                       | {"stand": self._stand(a["id"]), "auftrag": self._auftrag(a["id"])} for a in self.agenten.liste()]
             return {"agenten": agenten, "aktiv": self.agenten.aktiv, "vorschlag": self.agenten.zuletzt(),
                     "rollen": list(ROLLEN), "gleichzeitig": GLEICHZEITIG, "beitreten": self.spiel is not None,
                     "konto": bool(self.spiel is not None and getattr(self.spiel, "konto", None))}
+
+    def _auftrag(self, nummer: str) -> str:
+        """Was er gerade tut, kurz. Ruhende Agenten haben nichts offen."""
+        aktuell = self.arbeiter(nummer).buch.aktuell()
+        return (aktuell.get("titel") or aktuell["text"]) if aktuell else ""
 
     def stand(self, nummer: str) -> dict:
         with self.lock:

@@ -54,6 +54,7 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 #werte span { font-size: 13px; background: var(--flaeche); border-radius: 8px; padding: 4px 10px; color: var(--text);
   display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
 #werte img { width: 16px; height: 16px; image-rendering: pixelated; flex: none; }
+#werte .leiste { gap: 1px; } #werte .leiste img { width: 14px; height: 14px; }
 #werte .lang { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 #reiter { display: flex; gap: 4px; border-bottom: 1px solid var(--linie); margin-top: 12px; overflow-x: auto; }
 #reiter button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--leise);
@@ -67,6 +68,7 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .blase small { display: block; font-size: 11px; color: var(--leise); }
 .plan { align-self: flex-start; width: min(85%, 560px); border: 1px solid var(--linie); background: var(--karte);
   border-radius: 14px; padding: 10px 14px; }
+.zeitmarke { align-self: center; font-size: 12px; color: var(--leise); margin: 6px 0 -2px; }
 .plan .titel { display: block; font-weight: 600; margin-bottom: 6px; }
 .plan ol { list-style: none; margin: 4px 0 0; padding: 0; }
 .plan li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; padding: 3px 0; }
@@ -86,6 +88,13 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 #karte svg { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--flaeche); }
 #karte .knoepfe { display: flex; gap: 4px; justify-content: flex-end; margin-top: 6px; }
 #karte .knoepfe button { padding: 2px 10px; }
+#karte svg { cursor: crosshair; touch-action: none; }
+#karte .wegpunkt { cursor: pointer; } #karte .wegpunkt:focus { outline: none; } #karte .wegpunkt:focus path { stroke: var(--text); }
+#karte .knoepfe { align-items: center; } #kartehilfe { margin-right: auto; }
+#karte .knoepfe button { white-space: nowrap; }
+#wegpunkt { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--linie); border-radius: 8px; }
+#wegpunkt .tasten { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+#wegpunkt form.inline { border: 0; padding: 0; align-items: center; }
 #karte.voll { position: fixed; inset: 0; z-index: 20; border-radius: 0; padding: 16px; display: flex; flex-direction: column; }
 #karte.voll #kartebild { flex: 1; } #karte.voll svg { height: 100%; }
 #inventar { display: grid; grid-template-columns: repeat(auto-fill, 42px); gap: 4px; }
@@ -194,7 +203,10 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
     </div>
     <div class="platte" id="r-uebersicht" hidden><div class="mitte" id="u-leer"></div><div class="mitte zwei" id="u-inhalt">
       <div class="kasten" id="karte"><h2>Karte</h2><div id="kartebild"></div>
-        <div class="knoepfe"><button type="button" id="naeher" aria-label="Näher heran">+</button>
+        <div id="wegpunkt" hidden></div>
+        <div class="knoepfe"><span class="leise klein" id="kartehilfe" title="Klick auf eine freie Stelle legt einen Wegpunkt an, Ziehen verschiebt die Karte">Klick: Wegpunkt · Ziehen: verschieben</span>
+          <button type="button" id="zumbot" hidden>Zum Bot</button>
+          <button type="button" id="naeher" aria-label="Näher heran">+</button>
           <button type="button" id="weiter" aria-label="Weiter weg">−</button>
           <button type="button" id="vollbild" aria-label="Karte groß" title="Karte groß (Esc schließt)">⛶</button></div></div>
       <div>
@@ -255,6 +267,11 @@ function el(art, klasse, ...inhalt) {
 function knopf(text, klasse, tun) { const b = el("button", klasse, text); b.type = "button"; b.onclick = tun; return b; }
 function melde(id, text) { $(id).textContent = text || ""; $(id).hidden = !text; }
 function ort(pos) { return pos.slice(0, 3).map(Math.round).join(" · "); }
+const PAUSE = 300;
+function wann(sek) {
+  const d = new Date(sek * 1000), heute = new Date().toDateString() === d.toDateString();
+  return heute ? uhr(sek) : d.toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "short"}) + ", " + uhr(sek);
+}
 function uhr(sek) { return new Date(sek * 1000).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}); }
 
 class Belegt extends Error {}
@@ -285,19 +302,19 @@ function zeigeListe() {
   const ul = $("liste");
   ul.replaceChildren(...liste.agenten.map(a => {
     const b = el("button", a.id === gewaehlt && !formOffen ? "an" : "", el("span", "punkt " + a.stand),
-      el("span", "", el("b", "", a.name), el("small", "", `${a.server} · ${STAND[a.stand] || a.stand}`)));
-    b.type = "button"; b.title = a.rolle;
+      el("span", "", el("b", "", a.name), el("small", "", a.auftrag ? `${STAND[a.stand] || a.stand} · ${a.auftrag}` : `${a.server} · ${STAND[a.stand] || a.stand}`)));
+    b.type = "button"; b.title = `${a.rolle} auf ${a.server}` + (a.auftrag ? `\n${a.auftrag}` : "");
     b.onclick = () => { waehle(a.id); $("seitenleiste").classList.remove("offen"); };
     return el("li", "", b);
   }));
   $("neu").hidden = !liste.beitreten;
-  $("regel").textContent = liste.gleichzeitig === 1 ? "Es spielt immer nur einer." : `Bis zu ${liste.gleichzeitig} spielen.`;
+  $("regel").textContent = liste.gleichzeitig === 1 ? "Gleichzeitig spielt nur einer. Mehrere kommen noch." : `Bis zu ${liste.gleichzeitig} spielen.`;
 }
 function waehle(id) {
   gewaehlt = id; formOffen = false; frage = null; stand = null;
   localStorage.setItem("blockmate-agent", id);
   melde("d-frage"); $("d-frage").hidden = true; $("l-frage").hidden = true;
-  einstellungenGeladen = null;
+  einstellungenGeladen = null; mitte = null; wahl = null; zeigeWegpunkt();
   seite(); holeStand();
 }
 function seite() {
@@ -394,11 +411,11 @@ function zeigeDetail() {
   $("lage").textContent = lage(s);
   $("lage").className = s.stand === "fehler" ? "grund" : "leise";
   const auftrag = s.auftraege.filter(x => ["laeuft", "wartet", "plant"].includes(x.status)).at(-1);
-  const werte = da ? [["herz", "Leben", `${Math.round(z.leben)}/20`], ["hunger", "Hunger", `${z.hunger}/20`],
-    [BODEN[z.dimension] || "compass_00", WELT[z.dimension] || z.dimension, ort(z.pos)],
+  const werte = da ? [[BODEN[z.dimension] || "compass_00", WELT[z.dimension] || z.dimension, ort(z.pos)],
     ["writable_book", "Auftrag", auftrag ? auftrag.titel || auftrag.text : "keiner"]] : [];
-  const schluessel = JSON.stringify(werte);
-  if (schluessel !== letzteWerte) $("werte").replaceChildren(...werte.map(([bild, was, wert]) => {
+  const schluessel = JSON.stringify([werte, da && Math.ceil(z.leben), da && z.hunger]);
+  if (schluessel !== letzteWerte) $("werte").replaceChildren(...(da ? [leiste("herz", "Leben", z.leben),
+    leiste("hunger", "Hunger", z.hunger)] : []), ...werte.map(([bild, was, wert]) => {
     const img = symbol(bild, was), span = el("span", "", img, el("span", "lang", wert));
     span.title = `${was}: ${wert}`;
     return span;
@@ -418,9 +435,8 @@ function zeigeReiter() {
   $("r-eingabe").hidden = reiter !== "gespraech";
   if (stand) zeigeDetail();
 }
-for (const b of $("reiter").querySelectorAll("button")) b.onclick = () => {
-  reiter = b.dataset.reiter; localStorage.setItem("blockmate-reiter", reiter); zeigeReiter();
-};
+function wechsleZu(name) { reiter = name; localStorage.setItem("blockmate-reiter", reiter); zeigeReiter(); }
+for (const b of $("reiter").querySelectorAll("button")) b.onclick = () => wechsleZu(b.dataset.reiter);
 
 // ------------------------------------------------------------------ Gespräch mit Aufgabenliste
 function plan(a, z) {
@@ -456,20 +472,24 @@ function zeigeGespraech() {
   const anker = a => {  // der Satz, aus dem der Auftrag wurde: der Plan steht direkt darunter
     for (let j = s.protokoll.length - 1; j >= 0; j--) {
       const p = s.protokoll[j];
-      if (p.von === a.von && p.text.trim() === a.text.trim() && Math.abs(p.zeit - a.seit) <= 5) return {t: p.zeit, i: j + 0.5};
+      if (p.von === a.von && p.text.trim().endsWith(a.text.trim()) && Math.abs(p.zeit - a.seit) <= 5) return {t: p.zeit, i: j + 0.5};
     }
     return {t: a.seit + 0.5, i: 1e4};
   };
   const reihe = [...s.protokoll.map((p, i) => ({t: p.zeit, i, p})), ...s.auftraege.map(a => ({...anker(a), a}))];
   reihe.sort((x, y) => x.t - y.t || x.i - y.i);
   const teile = [];
+  let zuletzt = -Infinity;
   for (const r of reihe) {
+    if (r.t - zuletzt > PAUSE) teile.push(el("div", "zeitmarke", wann(r.t)));  // Uhrzeit nur nach einer Pause
+    zuletzt = r.t;
     if (r.a) { teile.push(plan(r.a, s.zustand)); continue; }
     const p = r.p, bot = p.von === "Blockmate";
     if (bot && p.text.startsWith("Mache ich: ")) continue;  // steht schon im Plan darunter
     const ich = !bot && chefs.includes(p.von.toLowerCase());
-    teile.push(el("div", "blase " + (bot ? "er" : "ich"), !bot && chefs.length > 1 || !bot && !ich ? el("small", "", p.von) : null, p.text,
-      el("small", "", uhr(p.zeit))));
+    const blase = el("div", "blase " + (bot ? "er" : "ich"), !bot && chefs.length > 1 || !bot && !ich ? el("small", "", p.von) : null, p.text);
+    blase.title = uhr(p.zeit);
+    teile.push(blase);
   }
   const platte = $("r-gespraech"), unten = platte.scrollHeight - platte.scrollTop - platte.clientHeight < 60;
   $("gespraech").replaceChildren(...(teile.length ? teile : [leerstelle(stand.koerper
@@ -492,36 +512,115 @@ function svg(art, attr, text) {
   if (text) e.textContent = text;
   return e;
 }
+let mitte = null, wahl = null, ziehe = false;  // mitte: [x, z] statt dem Bot. wahl: {ort} oder {neu: [x, z]}
 function zeigeKarte() {
   const s = stand, z = s.zustand, voll = $("karte").classList.contains("voll");
-  const B = voll ? Math.max(320, innerWidth - 32) : 320, H = voll ? Math.max(220, innerHeight - 110) : 220;
+  const B = voll ? Math.max(320, innerWidth - 32) : 320, H = voll ? Math.max(220, innerHeight - 150) : 220;
   if (!z || !z.imSpiel) { $("kartebild").replaceChildren(el("p", "leise klein", "Er ist nicht im Spiel.")); return; }
-  const dim = z.dimension, mx = z.pos[0], mz = z.pos[2], f = 320 / SPANNEN[zoom], spanne = Math.round(B / f);  // groß: mehr Gegend, nicht größere Blöcke
+  const dim = z.dimension, bx = z.pos[0], bz = z.pos[2], [mx, mz] = mitte || [bx, bz];
+  const f = 320 / SPANNEN[zoom], spanne = Math.round(B / f);  // groß: mehr Gegend, nicht größere Blöcke
   const x = wx => B / 2 + (wx - mx) * f, y = wz => H / 2 + (wz - mz) * f;
   const bild = svg("svg", {viewBox: `0 0 ${B} ${H}`, role: "img", "aria-label": `Karte, ${spanne} Blöcke breit, Norden oben`});
-  const raster = spanne <= 128 ? 16 : spanne <= 512 ? 64 : 256;
+  const raster = spanne <= 128 ? 16 : spanne <= 512 ? 64 : 256, tief = H / 2 / f;
   for (let g = Math.ceil((mx - spanne / 2) / raster) * raster; g < mx + spanne / 2; g += raster)
     bild.append(svg("line", {x1: x(g), y1: 0, x2: x(g), y2: H, stroke: "var(--linie)", "stroke-width": 1}));
-  const tief = H / 2 / f;
   for (let g = Math.ceil((mz - tief) / raster) * raster; g < mz + tief; g += raster)
     bild.append(svg("line", {x1: 0, y1: y(g), x2: B, y2: y(g), stroke: "var(--linie)", "stroke-width": 1}));
   const spur = s.spur.filter(p => p[2] === dim).map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`);
-  spur.push(`${x(mx)},${y(mz)}`);
+  spur.push(`${x(bx)},${y(bz)}`);
   if (spur.length > 1) bild.append(svg("polyline", {points: spur.join(" "), fill: "none", stroke: "var(--blau)",
     "stroke-width": 2, "stroke-dasharray": "4 3", "stroke-linejoin": "round"}));
-  for (const o of s.gedaechtnis.orte.filter(o => (ORTWELT[o.dim] || o.dim) === dim)) {
-    bild.append(svg("rect", {x: x(o.pos[0]) - 4, y: y(o.pos[2]) - 4, width: 8, height: 8, fill: "var(--leise)"}));
-    bild.append(svg("text", {x: x(o.pos[0]) + 7, y: y(o.pos[2]) + 4, "font-size": 11, fill: "var(--leise)"}, o.name));
-  }
   for (const [name, p] of Object.entries(z.spieler || {})) {
     bild.append(svg("circle", {cx: x(p[0]), cy: y(p[2]), r: 5, fill: "var(--gelb)"}));
     bild.append(svg("text", {x: x(p[0]) + 8, y: y(p[2]) + 4, "font-size": 11, fill: "var(--text)"}, name));
   }
-  bild.append(svg("circle", {cx: x(mx), cy: y(mz), r: 6, fill: "var(--blau)", stroke: "var(--karte)", "stroke-width": 2}));
+  bild.append(svg("circle", {cx: x(bx), cy: y(bz), r: 6, fill: "var(--blau)", stroke: "var(--karte)", "stroke-width": 2}));
+  for (const o of s.gedaechtnis.orte.filter(o => (ORTWELT[o.dim] || o.dim) === dim)) {  // Wegpunkte obenauf
+    const gewaehlt = wahl && wahl.ort && wahl.ort.name === o.name && wahl.ort.von === o.von;
+    const g = svg("g", {class: "wegpunkt", tabindex: 0, role: "button", "aria-label": `Wegpunkt ${o.name}`});
+    const px = x(o.pos[0]), py = y(o.pos[2]), r = gewaehlt ? 8 : 6;
+    g.append(svg("path", {d: `M${px} ${py - r} L${px + r} ${py} L${px} ${py + r} L${px - r} ${py} Z`, fill: "var(--gruen)",
+      stroke: "var(--karte)", "stroke-width": 2}));
+    g.append(svg("text", {x: px + 10, y: py + 4, "font-size": 12, "font-weight": 600, fill: "var(--gruen)"}, o.name));
+    const waehlen = e => { e.stopPropagation(); wahl = {ort: o}; zeigeWegpunkt(); zeigeKarte(); };
+    g.addEventListener("click", waehlen);
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") waehlen(e); });
+    bild.append(g);
+  }
+  if (wahl && wahl.neu) {
+    const [nx, nz] = wahl.neu;
+    bild.append(svg("circle", {cx: x(nx), cy: y(nz), r: 6, fill: "none", stroke: "var(--gruen)", "stroke-width": 2, "stroke-dasharray": "3 2"}));
+  }
   for (const [t, px, py] of [["N", B / 2, 12], ["S", B / 2, H - 4], ["W", 6, H / 2 + 4], ["O", B - 12, H / 2 + 4]])
     bild.append(svg("text", {x: px, y: py, "font-size": 11, fill: "var(--leise)", "text-anchor": t === "N" || t === "S" ? "middle" : "start"}, t));
   bild.append(svg("text", {x: 6, y: H - 6, "font-size": 10, fill: "var(--leise)"}, `${spanne} Blöcke`));
+  // Klick auf freie Stelle: Wegpunkt anlegen. Ziehen: Karte verschieben.
+  let druck = null;  // waehrend des Ziehens wird nur der Ausschnitt verschoben, gezeichnet wird danach
+  bild.addEventListener("pointerdown", e => {
+    druck = {x: e.clientX, y: e.clientY, dx: 0, dy: 0, weit: false}; ziehe = true; bild.setPointerCapture(e.pointerId);
+  });
+  bild.addEventListener("pointermove", e => {
+    if (!druck) return;
+    const k = B / bild.getBoundingClientRect().width;
+    druck.dx = (e.clientX - druck.x) * k; druck.dy = (e.clientY - druck.y) * k;
+    if (Math.hypot(druck.dx, druck.dy) > 4) druck.weit = true;
+    if (druck.weit) bild.setAttribute("viewBox", `${-druck.dx} ${-druck.dy} ${B} ${H}`);
+  });
+  bild.addEventListener("pointercancel", () => { druck = null; ziehe = false; zeigeKarte(); });
+  bild.addEventListener("pointerup", e => {
+    if (!druck) return;
+    const {weit, dx, dy} = druck; druck = null; ziehe = false;
+    if (weit) { mitte = [mx - dx / f, mz - dy / f]; zeigeKarte(); return; }
+    const ziel = document.elementFromPoint(e.clientX, e.clientY);
+    if (ziel && ziel.closest(".wegpunkt")) { ziel.closest(".wegpunkt").dispatchEvent(new MouseEvent("click")); return; }
+    const r = bild.getBoundingClientRect(), k = B / r.width;
+    wahl = {neu: [Math.floor(mx + ((e.clientX - r.left) * k - B / 2) / f), Math.floor(mz + ((e.clientY - r.top) * k - H / 2) / f)]};
+    zeigeWegpunkt(); zeigeKarte();
+  });
   $("kartebild").replaceChildren(bild);
+  $("zumbot").hidden = !mitte;
+}
+$("zumbot").onclick = () => { mitte = null; zeigeKarte(); };
+
+// Der Kasten unter der Karte: ein gewaehlter Wegpunkt oder ein neuer.
+function zeigeWegpunkt() {
+  const box = $("wegpunkt");
+  if (!wahl) { box.hidden = true; box.replaceChildren(); return; }
+  box.hidden = false;
+  const zu = knopf("✕", "leise", () => { wahl = null; zeigeWegpunkt(); zeigeKarte(); });
+  zu.setAttribute("aria-label", "Schließen");
+  const fehler = el("span", "grund klein");
+  if (wahl.ort) {
+    const o = wahl.ort, spielt = stand.stand === "drin";
+    box.replaceChildren(el("div", "zeile", el("span", "", el("b", "", o.name),
+      el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[ORTWELT[o.dim]] || o.dim} · von ${o.von}`)), zu),
+      el("div", "tasten", Object.assign(knopf("Hingehen", "haupt", () => tun("auftrag", {text: `geh zu ${o.name}`})
+        .then(() => { wahl = null; zeigeWegpunkt(); holeStand(); }).catch(f => { fehler.textContent = f.message; })),
+        {disabled: !spielt, title: spielt ? `„geh zu ${o.name}“` : "Geht nur, während er spielt"}),
+        knopf("Ändern", "", () => { const o2 = o; wahl = null; zeigeWegpunkt(); wechsleZu("gedaechtnis");
+          const zeile = [...$("orte").querySelectorAll(".zeile")].find(r => r.dataset.ort === o2.name + "\n" + o2.von);
+          if (zeile) ortFormular(o2, zeile); }),
+        knopf("Vergessen", "leise", () => tun("vergessen", {name: o.name, von: o.von})
+          .then(() => { wahl = null; zeigeWegpunkt(); holeStand(); }).catch(f => { fehler.textContent = f.message; })), fehler));
+  } else {
+    const z = stand.zustand, [nx, nz] = wahl.neu;
+    const name = Object.assign(el("input", ""), {placeholder: "Name, etwa Mine", maxLength: 32, required: true});
+    const form = el("form", "inline reihe", el("span", "leise klein", `Neuer Wegpunkt bei ${nx} · ${nz}`), name,
+      Object.assign(el("button", "haupt", "Merken"), {type: "submit"}), zu, fehler);
+    form.onsubmit = e => {
+      e.preventDefault();
+      const welt = Object.keys(ORTWELT).find(k => ORTWELT[k] === z.dimension) || "OVERWORLD";
+      tun("ort", {name: name.value, von: stand.gedaechtnis.chefs[0], dim: welt, pos: [nx, Math.floor(z.pos[1]), nz]})
+        .then(() => { wahl = null; zeigeWegpunkt(); letztesGedaechtnis = ""; holeStand(); })
+        .catch(f => { fehler.textContent = f.message; });
+    };
+    box.replaceChildren(form);
+    name.focus();
+  }
+}
+// Aus dem Gedaechtnis: den Ort auf der Karte zeigen
+function aufKarte(o) {
+  wahl = {ort: o}; mitte = [o.pos[0], o.pos[2]]; wechsleZu("uebersicht"); zeigeWegpunkt();
 }
 function vollbild(an) {
   $("karte").classList.toggle("voll", an);
@@ -546,13 +645,26 @@ function symbol(name, was) {
   img.onerror = () => img.replaceWith(el("span", "leise", was));
   return img;
 }
+// Zehn Herzen oder Keulen wie unten im Spiel: jedes steht fuer 2 Punkte, ein halbes fuer 1.
+function leiste(art, was, punkte) {
+  const voll = Math.max(0, Math.min(20, Math.ceil(punkte)));
+  const span = el("span", "leiste", ...Array.from({length: 10}, (_, i) => {
+    const rest = voll - i * 2, img = new Image();
+    img.src = `/bild/${art}${rest >= 2 ? "" : rest === 1 ? "_halb" : "_leer"}.png`; img.alt = "";
+    if (rest === 1) img.style.background = `url(/bild/${art}_leer.png) center / 100% no-repeat`;  // wie im Spiel: halb auf leer
+    img.onerror = () => { span.replaceChildren(`${was} ${voll}/20`); };
+    return img;
+  }));
+  span.title = `${was}: ${voll} von 20`; span.setAttribute("role", "img"); span.setAttribute("aria-label", span.title);
+  return span;
+}
 function kuerzel(name) { return name.split("_").map(t => t.slice(0, 4)).join(" "); }
 function zeigeUebersicht() {
   const z = stand.zustand, da = z && z.imSpiel;
   $("u-inhalt").hidden = !da;
   $("u-leer").replaceChildren(...(da ? [] : [leerstelle(null)]));
   if (!da) return;
-  zeigeKarte();
+  if (!ziehe) zeigeKarte();
   $("gerade").textContent = da ? (z.kette.length ? z.kette.join(" › ") : "nichts") : "nicht im Spiel";
   $("spieler").textContent = da ? Object.entries(z.spieler).map(([n, p]) =>
     `${n} (${Math.round(Math.hypot(p[0] - z.pos[0], p[2] - z.pos[2]))} m)`).join(", ") || "keiner" : "–";
@@ -578,7 +690,8 @@ function zeigeGedaechtnis() {
   $("orte").replaceChildren(...g.orte.map(o => {
     const zeile = el("div", "zeile",
       el("span", "", o.name, el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[ORTWELT[o.dim]] || o.dim} · von ${o.von}`)));
-    zeile.append(knopf("Ändern", "leise", () => ortFormular(o, zeile)),
+    zeile.dataset.ort = o.name + "\n" + o.von;
+    zeile.append(knopf("Karte", "leise", () => aufKarte(o)), knopf("Ändern", "leise", () => ortFormular(o, zeile)),
       knopf("Vergessen", "leise", () => tun("vergessen", {name: o.name, von: o.von}).then(holeStand)
         .catch(f => melde("gfehler", f.message))));
     return zeile;

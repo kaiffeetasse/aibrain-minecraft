@@ -86,7 +86,7 @@ Betten kommen.
 - **Fremde Truhen** (B20) gehen: Eine Truhe öffnet er nur, wenn er sie selbst gesetzt hat oder ein Chef „ja“ gesagt
   hat. Offen: Freigaben gelten je Ort, nicht je Server. Freigeben und zurücknehmen geht im Reiter Gedächtnis, zurücknehmen noch nicht im Chat.
 - **Kein Backup der neuen Welt** auf `mc.kai.gg`. Bis B19 fertig ist, lässt sich ein Schaden dort nicht zurücknehmen.
-- **Karte von oben:** Die Oberfläche zeigt nur die Spur, Spieler und gemerkte Orte. Für Gelände bräuchte der Körper
+- **Karte von oben:** Die Oberfläche zeigt die Spur, Spieler und gemerkte Orte als Wegpunkte (anklicken, hingehen, auf der Karte anlegen). Für Gelände bräuchte der Körper
   eine neue Abfrage, etwa `GET /karte` mit dem obersten Block je Feld, also eine Änderung in `body/` mit Labortest.
 - **Spezialisierung ist nur ein Etikett.** Was ein Agent kann, hängt noch nicht davon ab.
 - **Befehlspalette** (⌘K: Agent wechseln, stoppen) wie in der alten Oberfläche, wäre angenehm, ist nicht nötig.
