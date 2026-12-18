@@ -35,8 +35,12 @@ SCHEMAS = {
         "type": "function",
         "function": {
             "name": "list_capabilities",
-            "description": "List available tools and the item names that can be fetched.",
-            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+            "description": "List tools and a short item summary; optional query searches obtainable item names.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string", "minLength": 1, "maxLength": 40}},
+                "additionalProperties": False,
+            },
         },
     },
     "list_places": {
@@ -201,13 +205,39 @@ SCHEMAS = {
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
         },
     },
+    "remember_place": {
+        "type": "function",
+        "function": {
+            "name": "remember_place",
+            "description": "Remember the current player position (or the bot's position if the player is not visible) under a name for this server.",
+            "parameters": {
+                "type": "object",
+                "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 30}},
+                "required": ["name"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "forget_place": {
+        "type": "function",
+        "function": {
+            "name": "forget_place",
+            "description": "Forget a remembered place by name.",
+            "parameters": {
+                "type": "object",
+                "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 30}},
+                "required": ["name"],
+                "additionalProperties": False,
+            },
+        },
+    },
 }
 
 
 def schemas() -> list[dict]:
     return [SCHEMAS[name] for name in ("get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
                                        "go_to", "follow_player", "wait_here", "protect_player", "bring_item", "build_house",
-                                       "take_from_chest", "eat", "replant")]
+                                       "take_from_chest", "eat", "replant", "remember_place", "forget_place")]
 
 
 def _pruefe(argumente, schema: dict) -> str:
@@ -266,7 +296,7 @@ class Werkzeuge:
             if name == "get_state":
                 return self._get_state()
             if name == "list_capabilities":
-                return self._list_capabilities()
+                return self._list_capabilities(argumente)
             if name == "list_places":
                 return self._list_places()
             if name == "stop":
@@ -294,6 +324,10 @@ class Werkzeuge:
                 return self._eat(argumente.get("amount", 20), timeout)
             if name == "replant":
                 return self._replant(timeout)
+            if name == "remember_place":
+                return self._remember_place(argumente["name"])
+            if name == "forget_place":
+                return self._forget_place(argumente["name"])
         except Exception as fehler:  # a broken body must become a short tool result, not a crash
             return _fehler(f"{type(fehler).__name__}: {fehler}", done=True)
         return _fehler("unknown tool", done=True)
@@ -307,10 +341,20 @@ class Werkzeuge:
                   "player_visible", "places", "chests")}
         return _erfolg(0, "", state=state)
 
-    def _list_capabilities(self) -> dict:
+    def _list_capabilities(self, argumente: dict) -> dict:
         katalog = self.umgebung.agent_katalog() or {}
-        return _erfolg(0, "", tools=[schema["function"]["name"] for schema in self.schemas()],
-                       items=sorted(katalog), max_count=HOECHSTENS)
+        tools = [schema["function"]["name"] for schema in self.schemas()]
+        query = " ".join(str(argumente.get("query") or "").lower().split())
+        if query:
+            gesucht = query.replace("_", " ")
+            treffer = [name for name in sorted(katalog)
+                       if gesucht in name.lower() or gesucht in name.lower().replace("_", " ")]
+            return _erfolg(0, "", tools=tools, item_count=len(katalog), items=treffer[:25],
+                           truncated=len(treffer) > 25, max_count=HOECHSTENS)
+        beispiele = [name for name in ("log", "planks", "stick", "dirt", "cobblestone", "stone", "sand", "coal",
+                                       "iron_ingot", "gold_ingot", "diamond", "bread", "torch", "crafting_table",
+                                       "furnace", "chest", "bucket", "iron_pickaxe") if name in katalog]
+        return _erfolg(0, "", tools=tools, item_count=len(katalog), items=beispiele, max_count=HOECHSTENS)
 
     def _list_places(self) -> dict:
         orte = self.umgebung.agent_orte(self.von) or {}
@@ -506,3 +550,34 @@ class Werkzeuge:
         nachher = self.umgebung.agent_snapshot(self.von) or {}
         delta = max(0, int(vorher.get("stumps") or 0) - int(nachher.get("stumps") or 0))
         return self._ergebnis(status, delta, status.get("status") == "fertig")
+
+    @staticmethod
+    def _platzname(text: str) -> str | None:
+        name = " ".join(str(text).strip().lower().split())
+        if name in {"home", "zuhause", "zu hause", "heim", "daheim", "haus"}:
+            name = "zuhause"
+        if not re.fullmatch(r"[\w-]+(?: [\w-]+){0,2}", name) or len(name) > 30:
+            return None
+        return name
+
+    def _remember_place(self, name: str) -> dict:
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        platz = self._platzname(name)
+        if platz is None:
+            return _fehler("invalid place name", done=True)
+        if not self.umgebung.agent_merken(platz, self.von):
+            return _fehler("could not remember the place", done=True)
+        return _erfolg(1, "")
+
+    def _forget_place(self, name: str) -> dict:
+        platz = self._platzname(name)
+        if platz is None:
+            return _fehler("invalid place name", done=True)
+        orte = self.umgebung.agent_orte(self.von) or {}
+        if platz not in {key.lower() for key in orte}:
+            return _fehler(f"unknown place: {platz}", done=True)
+        if not self.umgebung.agent_vergessen(platz, self.von):
+            return _fehler(f"unknown place: {platz}", done=True)
+        return _erfolg(1, "")

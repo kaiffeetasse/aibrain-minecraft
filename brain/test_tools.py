@@ -51,6 +51,17 @@ class Umgebung:
         self.truhen_aufrufe.append((item, count, von, weg, text))
         return dict(self.truhe_ergebnis)
 
+    def agent_merken(self, name, von):
+        pos = [round(float(zahl)) for zahl in self.snapshot["position"]]
+        self.orte[name] = [*pos, "OVERWORLD"]
+        if name not in self.snapshot["places"]:
+            self.snapshot["places"] = sorted([*self.snapshot["places"], name])
+        return True
+
+    def agent_vergessen(self, name, von):
+        self.snapshot["places"] = [n for n in self.snapshot["places"] if n != name]
+        return self.orte.pop(name, None) is not None
+
     def agent_warte(self, nr, timeout, abbruch=None, endlos=False):
         self.warten.append((nr, endlos))
         return dict(self.status)
@@ -68,7 +79,7 @@ class Tools(unittest.TestCase):
         namen = [s["function"]["name"] for s in schemas()]
         self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
                           "go_to", "follow_player", "wait_here", "protect_player", "bring_item", "build_house",
-                          "take_from_chest", "eat", "replant"], namen)
+                          "take_from_chest", "eat", "replant", "remember_place", "forget_place"], namen)
         for schema in schemas():
             funktion = schema["function"]
             self.assertEqual("function", schema["type"])
@@ -93,7 +104,10 @@ class Tools(unittest.TestCase):
                            ("bring_item", {"item": "log", "count": 0}), ("build_house", {}),
                            ("build_house", {"people": 0}), ("build_house", {"people": 7}),
                            ("build_house", {"people": 2, "wood": "marble"}), ("take_from_chest", {"item": "log"}),
-                           ("eat", {"amount": 0}), ("eat", {"amount": 101}), ("replant", {"x": 1})):
+                           ("eat", {"amount": 0}), ("eat", {"amount": 101}), ("replant", {"x": 1}),
+                           ("remember_place", {}), ("remember_place", {"name": "x" * 31}),
+                           ("remember_place", {"name": "ein viel zu langer name hier"}),
+                           ("forget_place", {"name": "a/b"}), ("forget_place", {"name": "bad;name"}), ("forget_place", {})):
             with self.subTest(name=name, args=args):
                 ergebnis = self.w.ausfuehren(name, args)
                 self.assertFalse(ergebnis["ok"])
@@ -121,9 +135,18 @@ class Tools(unittest.TestCase):
         orte = self.w.ausfuehren("list_places", {})
         self.assertEqual({"base": {"pos": [1, 64, 2], "dimension": "OVERWORLD"}}, orte["places"])
         katalog = self.w.ausfuehren("list_capabilities", {})
-        self.assertEqual(["dirt", "log"], katalog["items"])
+        self.assertEqual(["log", "dirt"], katalog["items"])
+        self.assertEqual(2, katalog["item_count"])
         self.assertIn("get_item", katalog["tools"])
         self.assertEqual(HOECHSTENS, katalog["max_count"])
+        self.assertEqual(["log"], self.w.ausfuehren("list_capabilities", {"query": "log"})["items"])
+        self.assertEqual([], self.w.ausfuehren("list_capabilities", {"query": "bedrock"})["items"])
+        self.u.katalog = {f"item_{i}": [f"item_{i}"] for i in range(1000)}
+        gross = self.w.ausfuehren("list_capabilities", {})
+        self.assertEqual(1000, gross["item_count"])
+        self.assertLess(len(str(gross)), 700)  # never dump the whole catalogue into the prompt
+        gefiltert = self.w.ausfuehren("list_capabilities", {"query": "item_"})
+        self.assertEqual((25, True), (len(gefiltert["items"]), gefiltert["truncated"]))
 
     def test_get_item_creates_existing_stage_and_measures_delta(self):
         def gib(u, _etappen):
@@ -270,6 +293,23 @@ class Tools(unittest.TestCase):
         self.assertEqual({"ok": True, "done": True, "delta": 3, "reason": ""}, self.w.ausfuehren("replant", {}))
         self.assertEqual(Etappe("pflanzen"), self.u.gestartet[2][3][0])
         self.assertEqual([False, False, False], [endlos for _, endlos in self.u.warten])
+
+    def test_remember_and_forget_place(self):
+        ergebnis = self.w.ausfuehren("remember_place", {"name": "  Meine Mine  "})
+        self.assertEqual({"ok": True, "done": True, "delta": 1, "reason": ""}, ergebnis)
+        self.assertEqual([0, 64, 0, "OVERWORLD"], self.u.orte["meine mine"])
+        self.assertIn("meine mine", self.w.ausfuehren("list_places", {})["places"])
+        self.assertEqual([True, True], [self.w.ausfuehren("remember_place", {"name": "Zuhause"})["ok"],
+                                         self.w.ausfuehren("remember_place", {"name": "home"})["ok"]])
+        self.assertEqual([0, 64, 0, "OVERWORLD"], self.u.orte["zuhause"])
+        self.assertEqual({"ok": True, "done": True, "delta": 1, "reason": ""},
+                         self.w.ausfuehren("forget_place", {"name": "MEINE MINE"}))
+        self.assertNotIn("meine mine", self.u.orte)
+        ergebnis = self.w.ausfuehren("forget_place", {"name": "nirgendwo"})
+        self.assertEqual((False, True, "unknown place: nirgendwo"),
+                         (ergebnis["ok"], ergebnis["done"], ergebnis["reason"]))
+        self.u.snapshot["in_game"] = False
+        self.assertIn("not in the game", self.w.ausfuehren("remember_place", {"name": "x"})["reason"])
 
 
 if __name__ == "__main__":

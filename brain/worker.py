@@ -415,6 +415,17 @@ class Arbeiter:
                 return {"status": "timeout", "grund": f"timed out after {float(timeout):g} s"}
             time.sleep(0.05)
 
+    def agent_merken(self, name: str, von: str) -> bool:
+        with self.lock:
+            if not self._im_spiel():
+                return False
+            self._merken(Verstanden("merken", was=name), von)
+            return True
+
+    def agent_vergessen(self, name: str, von: str) -> bool:
+        with self.lock:
+            return self.buch.vergessen(name, von)
+
     def agent_bauplan(self, people: int, holz: str, von: str, weg: str, text: str) -> dict:
         with self.lock:
             if not self._im_spiel():

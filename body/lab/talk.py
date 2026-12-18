@@ -35,6 +35,7 @@ def restart_brain(lab) -> None:
 def team(lab) -> Player:
     """Gehirn und Kai, einmal je Welt. Das Labor beendet beide mit."""
     if not hasattr(lab, "kai"):
+        (lab.client / "book.json").unlink(missing_ok=True)
         (lab.client / "buch.json").unlink(missing_ok=True)
         start_brain(lab)
         lab.kai = Player(KAI, PORT)

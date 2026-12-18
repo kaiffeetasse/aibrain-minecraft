@@ -78,7 +78,7 @@ class AgentLoop(unittest.TestCase):
         self.assertIn("Never write server commands", system)
         self.assertIn("Request: mach das", user)
         self.assertIn("State:", user)
-        self.assertEqual(15, len(llm.aufrufe[0][2]))
+        self.assertEqual(17, len(llm.aufrufe[0][2]))
 
     def test_malformed_and_unknown_tool_calls_go_back_to_model(self):
         llm = LLM([antwort_tool("get_item", "{kaputt"), antwort_tool("run_command", {"cmd": "op Kai"}, "c2"),
@@ -278,6 +278,21 @@ class ArbeiterAgent(unittest.TestCase):
         self.assertEqual(1, sum(zeile["route"] == "agent" for zeile in
                                 [json.loads(z) for z in (self.ordner / "metrics.jsonl").read_text().splitlines() if z]))
 
+    def test_unknown_sentence_uses_agent_before_planner_when_enabled(self):
+        llm = LLM([antwort_text("Vom Agenten.")])
+
+        def planner(*_):
+            self.fail("der Planner darf im Agentenmodus nicht vorher laufen")
+
+        a = Arbeiter(self.k, self.buch, ["Kai"], planer=planner, spuren=self.spuren,
+                     agent=self.agent_fn(llm))
+        a.schritt()
+        self.k.sagt("Kai", "mach irgendwas mit holz")
+        self.assertTrue(self.treibe(a, lambda: any("Vom Agenten." in text for _, text in self.k.gesagt)))
+        self.assertEqual(1, len(llm.aufrufe))
+        self.assertEqual("agent", [json.loads(z)["route"] for z in
+                                   (self.ordner / "metrics.jsonl").read_text().splitlines() if z][-1])
+
     def test_without_force_rules_still_win_over_agent(self):
         llm = LLM([antwort_text("Darf nicht laufen.")])
         aufrufe = []
@@ -401,6 +416,18 @@ class ArbeiterAgent(unittest.TestCase):
         self.assertIn("take 31 64 1 dirt 2", self.k.befehle)
         self.assertIn("give Kai dirt 2", self.k.befehle)
         self.assertEqual("fertig", self.buch.liste()[-1]["status"])
+
+    def test_remember_and_forget_place_tools_update_book(self):
+        llm = LLM([antwort_tool("remember_place", {"name": "mine"}), antwort_tool("list_places", {}, "c2"),
+                   antwort_tool("forget_place", {"name": "mine"}, "c3"), antwort_text("Vergessen.")])
+        a = Arbeiter(self.k, self.buch, ["Kai"], spuren=self.spuren, agent=self.agent_fn(llm), agent_timeout=5.0)
+        a.schritt()
+        self.k.sagt("Kai", "mach irgendwas mit holz")
+        self.assertTrue(self.treibe(a, lambda: any("Vergessen." in text for _, text in self.k.gesagt)))
+        self.assertEqual({}, self.buch.orte_fuer("Kai"))
+        protokoll = " ".join(zeile["text"] for zeile in a.protokoll)
+        for name in ("remember_place", "list_places", "forget_place"):
+            self.assertIn(f'"tool":"{name}"', protokoll)
 
 
 if __name__ == "__main__":
