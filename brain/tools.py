@@ -9,7 +9,7 @@ import math
 import re
 import threading
 
-from understand import HOECHSTENS, WELT, Etappe, bestand
+from understand import HOECHSTENS, PERSONEN, WELT, Etappe, bestand
 
 TOOL_TIMEOUT = 120.0
 
@@ -132,12 +132,82 @@ SCHEMAS = {
             },
         },
     },
+    "bring_item": {
+        "type": "function",
+        "function": {
+            "name": "bring_item",
+            "description": "Collect or craft the item if needed and deliver it to the player; waits until the measured order finishes.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "item": {"type": "string", "minLength": 1, "maxLength": 64},
+                    "count": {"type": "integer", "minimum": 1, "maximum": HOECHSTENS},
+                },
+                "required": ["item", "count"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "build_house": {
+        "type": "function",
+        "function": {
+            "name": "build_house",
+            "description": "Show a house plan first and wait for the player's explicit yes confirmation before anything is built.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "people": {"type": "integer", "minimum": 1, "maximum": PERSONEN},
+                    "wood": {"type": "string", "enum": ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak",
+                                                         "mangrove", "cherry"]},
+                },
+                "required": ["people"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "take_from_chest": {
+        "type": "function",
+        "function": {
+            "name": "take_from_chest",
+            "description": "Take items from the chest next to the player and bring them; a foreign chest still needs the player's explicit yes confirmation.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "item": {"type": "string", "minLength": 1, "maxLength": 64},
+                    "count": {"type": "integer", "minimum": 1, "maximum": HOECHSTENS},
+                },
+                "required": ["item", "count"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "eat": {
+        "type": "function",
+        "function": {
+            "name": "eat",
+            "description": "Get or eat food using the existing food stage; waits until the measured order finishes.",
+            "parameters": {
+                "type": "object",
+                "properties": {"amount": {"type": "integer", "minimum": 1, "maximum": 100}},
+                "additionalProperties": False,
+            },
+        },
+    },
+    "replant": {
+        "type": "function",
+        "function": {
+            "name": "replant",
+            "description": "Replant open tree stumps with the existing replant stage; waits until the measured order finishes.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+    },
 }
 
 
 def schemas() -> list[dict]:
     return [SCHEMAS[name] for name in ("get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
-                                       "go_to", "follow_player", "wait_here", "protect_player")]
+                                       "go_to", "follow_player", "wait_here", "protect_player", "bring_item", "build_house",
+                                       "take_from_chest", "eat", "replant")]
 
 
 def _pruefe(argumente, schema: dict) -> str:
@@ -214,6 +284,16 @@ class Werkzeuge:
                 return self._wait_here(timeout)
             if name == "protect_player":
                 return self._protect_player(argumente, timeout)
+            if name == "bring_item":
+                return self._bring_item(argumente["item"], argumente["count"], timeout)
+            if name == "build_house":
+                return self._build_house(argumente["people"], argumente.get("wood", ""))
+            if name == "take_from_chest":
+                return self._take_from_chest(argumente["item"], argumente["count"], timeout)
+            if name == "eat":
+                return self._eat(argumente.get("amount", 20), timeout)
+            if name == "replant":
+                return self._replant(timeout)
         except Exception as fehler:  # a broken body must become a short tool result, not a crash
             return _fehler(f"{type(fehler).__name__}: {fehler}", done=True)
         return _fehler("unknown tool", done=True)
@@ -364,3 +444,65 @@ class Werkzeuge:
         nr = self.umgebung.agent_starte(self.text, self.von, self.weg, [Etappe("schuetzen", ziel=ziel)])
         status = self._warten(nr, timeout, endlos=True)
         return self._ergebnis(status, 0, status.get("status") == "fertig")
+
+    def _bring_item(self, item: str, count: int, timeout: float | None) -> dict:
+        katalog = self.umgebung.agent_katalog() or {}
+        if item not in katalog:
+            return _fehler(f"unknown item: {item}", done=True)
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        nr = self.umgebung.agent_starte(self.text, self.von, self.weg,
+                                        [Etappe("holen", was=item, anzahl=count),
+                                         Etappe("bringen", was=item, anzahl=count, ziel=self.von)])
+        status = self._warten(nr, timeout)
+        return self._ergebnis(status, count if status.get("status") == "fertig" else 0,
+                              status.get("status") == "fertig")
+
+    def _build_house(self, people: int, wood: str) -> dict:
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        ergebnis = self.umgebung.agent_bauplan(people, wood, self.von, self.weg, self.text)
+        if not isinstance(ergebnis, dict):
+            return _fehler("could not prepare a building plan", done=True)
+        return {"ok": bool(ergebnis.get("ok")), "done": bool(ergebnis.get("done")),
+                "delta": int(ergebnis.get("delta") or 0), "reason": str(ergebnis.get("reason") or "")[:160]}
+
+    def _take_from_chest(self, item: str, count: int, timeout: float | None) -> dict:
+        katalog = self.umgebung.agent_katalog() or {}
+        if item not in katalog:
+            return _fehler(f"unknown item: {item}", done=True)
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        ergebnis = self.umgebung.agent_truhe(item, count, self.von, self.weg, self.text)
+        if isinstance(ergebnis, dict) and ergebnis.get("vorschlag"):
+            return {"ok": True, "done": False, "delta": 0,
+                    "reason": str(ergebnis.get("grund") or "waiting for yes to open the chest")}
+        if not isinstance(ergebnis, dict) or "nr" not in ergebnis:
+            grund = ergebnis.get("fehler") if isinstance(ergebnis, dict) else "chest action failed"
+            return _fehler(str(grund or "chest action failed"), done=True)
+        status = self._warten(ergebnis["nr"], timeout)
+        return self._ergebnis(status, count if status.get("status") == "fertig" else 0,
+                              status.get("status") == "fertig")
+
+    def _eat(self, amount: int, timeout: float | None) -> dict:
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        nr = self.umgebung.agent_starte(self.text, self.von, self.weg, [Etappe("essen", anzahl=amount)])
+        status = self._warten(nr, timeout)
+        nachher = self.umgebung.agent_snapshot(self.von) or {}
+        delta = max(0, int(nachher.get("food_score") or 0) - int(vorher.get("food_score") or 0))
+        return self._ergebnis(status, delta, status.get("status") == "fertig")
+
+    def _replant(self, timeout: float | None) -> dict:
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        nr = self.umgebung.agent_starte(self.text, self.von, self.weg, [Etappe("pflanzen")])
+        status = self._warten(nr, timeout)
+        nachher = self.umgebung.agent_snapshot(self.von) or {}
+        delta = max(0, int(vorher.get("stumps") or 0) - int(nachher.get("stumps") or 0))
+        return self._ergebnis(status, delta, status.get("status") == "fertig")

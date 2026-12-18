@@ -11,7 +11,7 @@ class Umgebung:
         self.snapshot = {"in_game": True, "position": [0, 64, 0], "health": 20, "food": 18,
                          "dimension": "overworld", "inventory": {"oak_log": 2}, "active_order": None,
                          "players_visible": 1, "player_visible": True, "player_position": [10.0, 64.0, 0.0],
-                         "places": ["base"], "chests": [[5, 64, 5]]}
+                         "places": ["base"], "chests": [[5, 64, 5]], "food_score": 0, "stumps": 0}
         self.katalog = {"log": ["oak_log"], "dirt": ["dirt"]}
         self.orte = {"base": [1, 64, 2, "OVERWORLD"]}
         self.gestartet, self.gestoppt = [], 0
@@ -20,6 +20,9 @@ class Umgebung:
         self.bei_start = None
         self.spieler = ["Kai", "Mia"]
         self.warten = []
+        self.bauplaene = []
+        self.truhen_aufrufe = []
+        self.truhe_ergebnis = {"nr": 1}
 
     def agent_snapshot(self, von=""):
         return copy.deepcopy(self.snapshot)
@@ -37,8 +40,16 @@ class Umgebung:
         self.nr += 1
         self.gestartet.append((text, von, weg, etappen))
         if self.bei_start:
-            self.bei_start(self)
+            self.bei_start(self, etappen)
         return self.nr
+
+    def agent_bauplan(self, people, holz, von, weg, text):
+        self.bauplaene.append((people, holz, von, weg, text))
+        return {"ok": True, "done": False, "delta": 0, "reason": "plan shown; waiting for yes"}
+
+    def agent_truhe(self, item, count, von, weg, text):
+        self.truhen_aufrufe.append((item, count, von, weg, text))
+        return dict(self.truhe_ergebnis)
 
     def agent_warte(self, nr, timeout, abbruch=None, endlos=False):
         self.warten.append((nr, endlos))
@@ -56,7 +67,8 @@ class Tools(unittest.TestCase):
     def test_schemas_are_small_openai_tools(self):
         namen = [s["function"]["name"] for s in schemas()]
         self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
-                          "go_to", "follow_player", "wait_here", "protect_player"], namen)
+                          "go_to", "follow_player", "wait_here", "protect_player", "bring_item", "build_house",
+                          "take_from_chest", "eat", "replant"], namen)
         for schema in schemas():
             funktion = schema["function"]
             self.assertEqual("function", schema["type"])
@@ -77,7 +89,11 @@ class Tools(unittest.TestCase):
                            ("go_to", {"x": 1}), ("go_to", {"place": "base", "height": 10}),
                            ("go_to", {"direction": "up", "distance": 5}), ("go_to", {"dimension": "moon"}),
                            ("go_to", {"x": 1, "z": 2, "extra": 1}), ("wait_here", {"x": 1}),
-                           ("follow_player", {"player": "Kai", "extra": 1}), ("protect_player", {"player": 2})):
+                           ("follow_player", {"player": "Kai", "extra": 1}), ("protect_player", {"player": 2}),
+                           ("bring_item", {"item": "log", "count": 0}), ("build_house", {}),
+                           ("build_house", {"people": 0}), ("build_house", {"people": 7}),
+                           ("build_house", {"people": 2, "wood": "marble"}), ("take_from_chest", {"item": "log"}),
+                           ("eat", {"amount": 0}), ("eat", {"amount": 101}), ("replant", {"x": 1})):
             with self.subTest(name=name, args=args):
                 ergebnis = self.w.ausfuehren(name, args)
                 self.assertFalse(ergebnis["ok"])
@@ -110,7 +126,7 @@ class Tools(unittest.TestCase):
         self.assertEqual(HOECHSTENS, katalog["max_count"])
 
     def test_get_item_creates_existing_stage_and_measures_delta(self):
-        def gib(u):
+        def gib(u, _etappen):
             u.snapshot["inventory"] = {"oak_log": 7}
         self.u.bei_start = gib
         ergebnis = self.w.ausfuehren("get_item", {"item": "log", "count": 5})
@@ -130,7 +146,7 @@ class Tools(unittest.TestCase):
                          (ergebnis["ok"], ergebnis["done"], ergebnis["reason"]))
 
     def test_come_here_tracks_distance_and_failure(self):
-        def naeher(u):
+        def naeher(u, _etappen):
             u.snapshot["position"] = [8, 64, 0]
         self.u.bei_start = naeher
         ergebnis = self.w.ausfuehren("come_here", {})
@@ -180,7 +196,7 @@ class Tools(unittest.TestCase):
                 self.assertIn(teil, ergebnis["reason"])
         self.assertEqual([], self.u.gestartet)
 
-        def bewege(u):
+        def bewege(u, _etappen):
             u.snapshot["position"] = [3, 64, 4]
         self.u.bei_start = bewege
         self.assertEqual(5, self.w.ausfuehren("go_to", {"x": 3, "z": 4})["delta"])
@@ -204,6 +220,56 @@ class Tools(unittest.TestCase):
                     self.assertTrue(ergebnis["done"])
                     self.assertIn("player", ergebnis["reason"])
         self.assertEqual([], self.u.gestartet)
+
+    def test_bring_item_creates_collect_and_deliver_stages(self):
+        ergebnis = self.w.ausfuehren("bring_item", {"item": "log", "count": 4})
+        self.assertEqual({"ok": True, "done": True, "delta": 4, "reason": ""}, ergebnis)
+        self.assertEqual([Etappe("holen", "log", 4), Etappe("bringen", "log", 4, "Kai")],
+                         self.u.gestartet[0][3])
+        self.assertEqual([False], [endlos for _, endlos in self.u.warten])
+        self.assertEqual("unknown item: bedrock",
+                         self.w.ausfuehren("bring_item", {"item": "bedrock", "count": 1})["reason"])
+
+    def test_build_house_shows_plan_and_waits_for_confirmation(self):
+        ergebnis = self.w.ausfuehren("build_house", {"people": 2, "wood": "spruce"})
+        self.assertEqual({"ok": True, "done": False, "delta": 0, "reason": "plan shown; waiting for yes"}, ergebnis)
+        self.assertEqual([(2, "spruce", "Kai", "web", "mach das")], self.u.bauplaene)
+        self.assertEqual([], self.u.gestartet)
+        self.u.agent_bauplan = lambda *_: {"ok": False, "done": True, "delta": 0, "reason": "no plan"}
+        self.assertEqual({"ok": False, "done": True, "delta": 0, "reason": "no plan"},
+                         self.w.ausfuehren("build_house", {"people": 2}))
+
+    def test_take_from_chest_keeps_confirmation_and_waits_when_allowed(self):
+        ergebnis = self.w.ausfuehren("take_from_chest", {"item": "dirt", "count": 3})
+        self.assertEqual({"ok": True, "done": True, "delta": 3, "reason": ""}, ergebnis)
+        self.assertEqual([("dirt", 3, "Kai", "web", "mach das")], self.u.truhen_aufrufe)
+        self.assertEqual([False], [endlos for _, endlos in self.u.warten])
+        self.u.truhe_ergebnis = {"vorschlag": True, "grund": "waiting for yes to open the chest"}
+        ergebnis = self.w.ausfuehren("take_from_chest", {"item": "dirt", "count": 3})
+        self.assertEqual({"ok": True, "done": False, "delta": 0, "reason": "waiting for yes to open the chest"}, ergebnis)
+        self.assertEqual(1, len(self.u.warten))
+        self.u.truhe_ergebnis = {"fehler": "no chest next to you"}
+        ergebnis = self.w.ausfuehren("take_from_chest", {"item": "dirt", "count": 3})
+        self.assertEqual({"ok": False, "done": True, "delta": 0, "reason": "no chest next to you"}, ergebnis)
+        vorher = len(self.u.truhen_aufrufe)
+        self.assertIn("unknown item", self.w.ausfuehren("take_from_chest", {"item": "bedrock", "count": 1})["reason"])
+        self.assertEqual(vorher, len(self.u.truhen_aufrufe))
+
+    def test_eat_and_replant_create_existing_stages_and_measure_delta(self):
+        def wirkung(u, etappen):
+            if etappen[0].art == "essen":
+                u.snapshot["food_score"] += etappen[0].anzahl
+            elif etappen[0].art == "pflanzen":
+                u.snapshot["stumps"] = max(0, u.snapshot["stumps"] - 3)
+        self.u.snapshot["food_score"], self.u.snapshot["stumps"] = 4, 5
+        self.u.bei_start = wirkung
+        self.assertEqual({"ok": True, "done": True, "delta": 20, "reason": ""}, self.w.ausfuehren("eat", {}))
+        self.assertEqual(Etappe("essen", anzahl=20), self.u.gestartet[0][3][0])
+        self.assertEqual(7, self.w.ausfuehren("eat", {"amount": 7})["delta"])
+        self.assertEqual(Etappe("essen", anzahl=7), self.u.gestartet[1][3][0])
+        self.assertEqual({"ok": True, "done": True, "delta": 3, "reason": ""}, self.w.ausfuehren("replant", {}))
+        self.assertEqual(Etappe("pflanzen"), self.u.gestartet[2][3][0])
+        self.assertEqual([False, False, False], [endlos for _, endlos in self.u.warten])
 
 
 if __name__ == "__main__":

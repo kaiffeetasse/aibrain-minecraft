@@ -349,7 +349,8 @@ class Arbeiter:
                     "inventory": inventar, "active_order": aktiv, "players_visible": len(spieler),
                     "player_visible": von in spieler if von else False,
                     "player_position": list(spieler[von]) if von in spieler else None,
-                    "places": sorted(orte), "chests": [list(t["pos"]) for t in truhen]}
+                    "places": sorted(orte), "chests": [list(t["pos"]) for t in truhen],
+                    "food_score": z.get("essen"), "stumps": int(z.get("stuempfe") or 0)}
 
     def agent_katalog(self) -> dict:
         with self.lock:
@@ -414,15 +415,31 @@ class Arbeiter:
                 return {"status": "timeout", "grund": f"timed out after {float(timeout):g} s"}
             time.sleep(0.05)
 
+    def agent_bauplan(self, people: int, holz: str, von: str, weg: str, text: str) -> dict:
+        with self.lock:
+            if not self._im_spiel():
+                return {"ok": False, "done": True, "delta": 0, "reason": "not in the game right now"}
+            verstanden = Verstanden("bauen", was=f"for_{people}", anzahl=people, holz=holz)
+            if self._vorschlagen(text, verstanden, von, weg):
+                return {"ok": True, "done": False, "delta": 0, "reason": "plan shown; waiting for yes"}
+            return {"ok": False, "done": True, "delta": 0, "reason": "could not prepare a building plan"}
+
+    def agent_truhe(self, item: str, count: int, von: str, weg: str, text: str) -> dict:
+        with self.lock:
+            verstanden = Verstanden("truhe", etappen=[Etappe("truhe", was=item, anzahl=count),
+                                                        Etappe("bringen", was=item, anzahl=count, ziel=von)])
+            return self._truhe(text, verstanden, von, weg)
+
     def agent_stopp(self, von: str, weg: str) -> None:
         with self.lock:
             self._stopp(von, weg)
 
-    def _annehmen(self, text: str, von: str, weg: str, etappen: list[Etappe], ersetzt: bool = False) -> None:
+    def _annehmen(self, text: str, von: str, weg: str, etappen: list[Etappe], ersetzt: bool = False) -> dict:
         if ersetzt and self.buch.abbrechen(f"{von} preferred something else", von):
             self._anhalten()
         auftrag = self.buch.neu(text, von, weg, self._vorbereiten(etappen))
         self._sag("On it: " + self._plan(auftrag), von, weg)
+        return auftrag
 
     def _vorbereiten(self, etappen: list[Etappe]) -> list[Etappe]:
         """B4: grosse Mengen in Touren, und wo Holz geschlagen wird, danach nachpflanzen."""
@@ -459,11 +476,11 @@ class Arbeiter:
                     self.plan_offen[von] = text
                 self._sag(info or "I found no matching blueprint.", von, weg)
 
-    def _vorschlagen(self, text: str, verstanden: Verstanden, von: str, weg: str, hinweis: str = "") -> None:
+    def _vorschlagen(self, text: str, verstanden: Verstanden, von: str, weg: str, hinweis: str = "") -> bool:
         """B12: Erst den Plan zeigen. Ort, Groesse und Holz stehen dann fest und werden genau so gebaut."""
         if not self._im_spiel():
             self._sag(NICHT_IM_SPIEL, von, weg)
-            return
+            return False
         wo = self.zustand["spieler"].get(von)
         if wo is None:
             wo = self.zustand["pos"]  # dann baut er dort, wo er gerade steht
@@ -471,7 +488,7 @@ class Arbeiter:
             plan = self.koerper.plan(verstanden.was, verstanden.holz)
         except (KoerperWeg, Abgelehnt) as fehler:
             self._sag(f"I cannot get the plan: {fehler}", von, weg)
-            return
+            return False
         ecke = [math.floor(wo[0]) + ABSTAND, math.floor(wo[1]), math.floor(wo[2]) - plan["laenge"] // 2]
         etappe = Etappe("bauen", verstanden.was, verstanden.anzahl, ecke, holz=plan["holz"], titel=plan["titel"])
         self.vorschlaege[von] = Vorschlag(text, [etappe], self.uhr(), "OK, I won't build it.")
@@ -480,6 +497,7 @@ class Arbeiter:
         self._sag(gefunden + f"Plan: {plan['titel']} made of {holz}, {plan['breite']} × {plan['laenge']} blocks, "
                   f"{plan['hoehe']} high, at {' '.join(map(str, ecke))}. Needs {_baustoffe(plan['material'])}. "
                   "Should I build it? Say yes or no.", von, weg)
+        return True
 
     def _zusage(self, vorschlag: "Vorschlag", von: str, weg: str) -> None:
         if vorschlag.truhe is not None:
@@ -491,31 +509,35 @@ class Arbeiter:
                 return
         self._annehmen(vorschlag.text, von, weg, vorschlag.etappen)
 
-    def _truhe(self, text: str, verstanden: Verstanden, von: str, weg: str) -> None:
+    def _truhe(self, text: str, verstanden: Verstanden, von: str, weg: str) -> dict:
         """B20: aus der Truhe neben dem Spieler. Eine fremde oeffnet er erst nach „ja“."""
         if not self._im_spiel():
             self._sag(NICHT_IM_SPIEL, von, weg)
-            return
+            return {"fehler": NICHT_IM_SPIEL}
         wo = self.zustand["spieler"].get(von)
         if wo is None:
-            self._sag("I cannot see you. Stand next to the chest and say it again.", von, weg)
-            return
+            grund = "I cannot see you. Stand next to the chest and say it again."
+            self._sag(grund, von, weg)
+            return {"fehler": grund}
         try:
             truhe = self.koerper.truhe(*(math.floor(zahl) for zahl in wo))
         except Abgelehnt:
-            self._sag("I do not see a chest next to you. Stand next to it and say it again.", von, weg)
-            return
+            grund = "I do not see a chest next to you. Stand next to it and say it again."
+            self._sag(grund, von, weg)
+            return {"fehler": grund}
         except KoerperWeg as fehler:
-            self._sag(f"I cannot inspect the chest right now: {fehler}", von, weg)
-            return
+            grund = f"I cannot inspect the chest right now: {fehler}"
+            self._sag(grund, von, weg)
+            return {"fehler": grund}
         holen, *rest = verstanden.etappen
         etappen = [replace(holen, ziel=truhe["pos"]), *rest]
         if truhe["frei"]:
-            self._annehmen(text, von, weg, etappen)
-            return
+            auftrag = self._annehmen(text, von, weg, etappen)
+            return {"nr": auftrag["nr"]}
         self.vorschlaege[von] = Vorschlag(text, etappen, self.uhr(), "OK, the chest stays closed.", truhe["pos"])
         self._sag(f"The chest at {' '.join(map(str, truhe['pos']))} is not mine. May I open it? "
                   "Say yes or no.", von, weg)
+        return {"vorschlag": True, "grund": "waiting for yes to open the chest"}
 
     def _wieder(self, verstanden: Verstanden, von: str, weg: str) -> None:
         """ "nochmal", "mach weiter" und "lieber 20" meinen den letzten Auftrag dieses Spielers."""

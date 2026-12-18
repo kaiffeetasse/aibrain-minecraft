@@ -54,7 +54,7 @@ class AgentLoop(unittest.TestCase):
                             modelle=werte.pop("modelle", ("fake",)), frage=frage, **werte)
 
     def test_scripted_tool_calls_act_and_then_answer(self):
-        def bei_start(u):
+        def bei_start(u, _etappen):
             etappe = u.gestartet[-1][3][0]
             if etappe.art == "holen":
                 u.snapshot["inventory"] = {"oak_log": 5}
@@ -78,7 +78,7 @@ class AgentLoop(unittest.TestCase):
         self.assertIn("Never write server commands", system)
         self.assertIn("Request: mach das", user)
         self.assertIn("State:", user)
-        self.assertEqual(10, len(llm.aufrufe[0][2]))
+        self.assertEqual(15, len(llm.aufrufe[0][2]))
 
     def test_malformed_and_unknown_tool_calls_go_back_to_model(self):
         llm = LLM([antwort_tool("get_item", "{kaputt"), antwort_tool("run_command", {"cmd": "op Kai"}, "c2"),
@@ -347,6 +347,60 @@ class ArbeiterAgent(unittest.TestCase):
                 self.assertIn(befehl, self.k.befehle)
                 auftrag = self.buch.liste()[-1]
                 self.assertEqual((art, "laeuft"), (auftrag["etappen"][0]["art"], auftrag["status"]))
+
+    def test_build_house_tool_keeps_yes_confirmation(self):
+        llm = LLM([antwort_tool("build_house", {"people": 2, "wood": "spruce"}),
+                   antwort_text("Say yes or no.")])
+        a = Arbeiter(self.k, self.buch, ["Kai"], spuren=self.spuren, agent=self.agent_fn(llm), agent_timeout=5.0)
+        a.schritt()
+        self.k.sagt("Kai", "mach irgendwas mit holz")
+        self.assertTrue(self.treibe(a, lambda: any("Say yes or no." in text for _, text in self.k.gesagt)))
+        self.assertEqual([], self.buch.liste())
+        self.assertIn("Kai", a.vorschlaege)
+        self.assertTrue(any(text.startswith("Plan: ") for _, text in self.k.gesagt))
+        self.assertFalse(any("build " in befehl for befehl in self.k.befehle))
+        self.k.sagt("Kai", "ja")
+        self.assertTrue(self.treibe(a, lambda: any(b.startswith("build for_2 32 64 -4 spruce")
+                                                  for b in self.k.befehle), timeout=1.0))
+
+    def test_take_from_chest_tool_keeps_foreign_chest_confirmation(self):
+        llm = LLM([antwort_tool("take_from_chest", {"item": "dirt", "count": 2}),
+                   antwort_text("May I open it?")])
+        a = Arbeiter(self.k, self.buch, ["Kai"], spuren=self.spuren, agent=self.agent_fn(llm), agent_timeout=5.0)
+        a.schritt()
+        self.k.sagt("Kai", "mach irgendwas mit holz")
+        self.assertTrue(self.treibe(a, lambda: any("May I open it?" in text for _, text in self.k.gesagt)))
+        self.assertEqual([], self.buch.liste())
+        self.assertEqual([], self.k.freigaben)
+        self.assertIn("Kai", a.vorschlaege)
+        self.k.sagt("Kai", "ja")
+        self.assertTrue(self.treibe(a, lambda: any(b.startswith("take 31 64 1 dirt 2") for b in self.k.befehle),
+                                    timeout=1.0))
+        self.assertEqual([([31, 64, 1], True)], self.k.freigaben)
+
+    def test_take_from_chest_free_runs_take_and_delivery(self):
+        self.k.truhe_frei = True
+        llm = LLM([antwort_tool("take_from_chest", {"item": "dirt", "count": 2}),
+                   antwort_text("Geholt.")])
+
+        def sim(k):
+            if k.auftrag_.get("status") != "laeuft":
+                return
+            befehl = k.auftrag_.get("befehl", "")
+            if befehl == "take 31 64 1 dirt 2":
+                k.inventar = {"dirt": 2}
+                k.auftrag_["status"] = "fertig"
+            elif befehl == "give Kai dirt 2":
+                k.inventar = {}
+                k.auftrag_["status"] = "fertig"
+
+        a = Arbeiter(self.k, self.buch, ["Kai"], spuren=self.spuren, agent=self.agent_fn(llm), agent_timeout=5.0)
+        a.schritt()
+        self.k.sagt("Kai", "mach irgendwas mit holz")
+        self.assertTrue(self.treibe(a, lambda: any("Geholt." in text for _, text in self.k.gesagt), sim=sim))
+        self.assertIn("take 31 64 1 dirt 2", self.k.befehle)
+        self.assertIn("give Kai dirt 2", self.k.befehle)
+        self.assertEqual("fertig", self.buch.liste()[-1]["status"])
 
 
 if __name__ == "__main__":
