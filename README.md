@@ -13,18 +13,18 @@ model only plans. Docs are in German. Contributing, also for AI agents: [CONTRIB
 
 <!-- skilltree:start -->
 ```
-Drachen-Run     ████████░░░░░░░░░░░░  41 %
-Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  17 %
+Drachen-Run     █████████░░░░░░░░░░░  44 %
+Vanilla gesamt  ████░░░░░░░░░░░░░░░░  18 %
 Blockmate       █████░░░░░░░░░░░░░░░  26 %
 Mods            später
 ```
 
-**Als Nächstes:** B14 Gelände ausleuchten, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
+**Als Nächstes:** B14 Gelände ausleuchten, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
 
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 9 von 79 | 10 von 26 |
-| [Überleben](docs/skilltree/ueberleben.md) | 4 von 33 | zählt bei jedem Drachen-Run mit |
+| [Überleben](docs/skilltree/ueberleben.md) | 6 von 33 | zählt bei jedem Drachen-Run mit |
 | [Blockmate](docs/skilltree/blockmate.md) | 31 von 55 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |
 <!-- skilltree:end -->

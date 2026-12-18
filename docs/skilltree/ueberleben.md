@@ -61,8 +61,8 @@ Warum: Lauf 2: 10 Minuten Stillstand bei 5 Leben
 
 Warum: Lauf 2: im End nach 40 Minuten leer, 13 Minuten später tot
 
-- ⬜ `U8.1` T1 Bedarf je Etappe: End braucht mindestens 32 gebratene Stücke
-- ⬜ `U8.2` T2 Vorrat unter 8: auffüllen, bevor es weitergeht
+- ✅ `U8.1` T1 Bedarf je Etappe: End braucht mindestens 32 gebratene Stücke (1 von 1, 2026-12-18)
+- ✅ `U8.2` T2 Vorrat unter 8: auffüllen, bevor es weitergeht (8 von 8, 2026-12-18)
 
 ### U9 Die Nacht überstehen
 

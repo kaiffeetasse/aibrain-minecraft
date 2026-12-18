@@ -26,12 +26,14 @@ import forest
 import guard
 import portal
 import protect
+import proviant
 import talk
 import wait
 import wounded
 from world import BODY, Lab, LabError
 
 CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U12.4": armor.SCENES,
+          "U8.2": proviant.SCENES,
           "M1.2": bow.SCENES, "M1.3": bow.MOVING,
           "E9.3": crystal.SHOOT, "E9.4": crystal.CLIMB,
           "B15.3": talk.DELIVER, "B16.2": talk.STOP, "B17.2": talk.IMPOSSIBLE, "B15.4": talk.WILD,

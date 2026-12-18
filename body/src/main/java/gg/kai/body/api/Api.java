@@ -9,6 +9,7 @@ import java.util.Optional;
 import net.minecraft.util.math.BlockPos;
 import adris.altoclef.eventbus.EventBus;
 import adris.altoclef.eventbus.events.ChatMessageEvent;
+import adris.altoclef.tasks.resources.CollectFoodTask;
 import adris.altoclef.ui.MessagePriority;
 import adris.altoclef.util.helpers.StorageHelper;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -16,6 +17,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import gg.kai.body.decide.Blueprint;
+import gg.kai.body.decide.Provisions;
 import gg.kai.body.decide.Wood;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -247,8 +249,14 @@ public final class Api {
             if (!AltoClef.inGame()) return error(409, "Nicht im Spiel");
             mod.stopTasks(); // sonst haengt der alte Befehl am neuen
             order.start(id, command);
-            AltoClef.getCommandExecutor().execute(mod.getModSettings().getCommandPrefix() + command,
-                    () -> order.finish(id), problem -> order.fail(id, problem.getMessage()));
+            String dimension = mod.getWorld().getRegistryKey().getValue().getPath();
+            int need = Provisions.need(dimension);
+            if (!command.startsWith("food ") && StorageHelper.calculateInventoryFoodScore() < need) {
+                // U8.2: erst Vorrat auffuellen, dann den eigentlichen Auftrag ausfuehren.
+                mod.runUserTask(new CollectFoodTask(need), () -> runOrder(mod, id, command));
+            } else {
+                runOrder(mod, id, command);
+            }
             return ok(order.view());
         });
     }
@@ -259,6 +267,11 @@ public final class Api {
             mod.stopTasks();
             return ok(order.view());
         });
+    }
+
+    private void runOrder(AltoClef mod, String id, String command) {
+        AltoClef.getCommandExecutor().execute(mod.getModSettings().getCommandPrefix() + command,
+                () -> order.finish(id), problem -> order.fail(id, problem.getMessage()));
     }
 
     private Answer say(JsonNode body) throws Exception {
