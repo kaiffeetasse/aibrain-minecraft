@@ -37,12 +37,64 @@ UNBUILDABLE = {
     "flowing_water", "flowing_lava", "bubble_column", "dirt_path", "melon_stem",
     "pumpkin_stem", "attached_melon_stem", "attached_pumpkin_stem", "nether_wart", "cocoa", "sweet_berry_bush",
     "kelp", "kelp_plant", "seagrass", "tall_seagrass", "tall_grass", "large_fern", "fern", "dead_bush",
-    "redstone_torch", "redstone_wall_torch", "rail", "powered_rail", "detector_rail", "activator_rail",
-    "lever", "tripwire", "sculk_sensor", "calibrated_sculk_sensor", "chiseled_bookshelf",
-    "iron_chain", "resin_clump", "resin_block", "resin_brick", "creaking_heart",
+    "tripwire", "sculk_sensor", "calibrated_sculk_sensor", "chiseled_bookshelf",
+    "resin_clump", "resin_block", "resin_brick", "creaking_heart",
 }
-UNBUILDABLE_SUFFIXES = ("_wall_sign", "_wall_banner", "_wall_head", "_wall_hanging_sign", "_bed", "_banner",
+UNBUILDABLE_SUFFIXES = ("_wall_banner", "_wall_head", "_wall_hanging_sign", "_banner",
                         "_hanging_sign", "_skull", "_head", "_wall_skull")
+# Blocks from newer versions or non-vanilla namespaces that can be mapped to a vanilla 1.21.1 equivalent.
+ALIASES = {
+    "iron_chain": "chain", "dry_short_grass": "short_grass", "dry_tall_grass": "tall_grass",
+    "pale_oak_sapling": "oak_sapling",
+}
+DROP_BLOCKS = {
+    "bush", "firefly_bush", "leaf_litter", "wildflowers", "closed_eyeblossom", "open_eyeblossom",
+    "pale_moss_carpet", "pale_moss_block", "pale_hanging_moss", "resin_clump", "resin_block", "resin_brick",
+    "creaking_heart",
+}
+PREFIX_ALIASES = (("pale_oak_", "oak_"),)
+EXTSHAPE = {
+    "petrified_oak_planks": "oak_planks", "petrified_oak_stairs": "oak_stairs", "petrified_oak_slab": "oak_slab",
+    "petrified_oak_vertical_slab": "oak_slab", "oak_vertical_slab": "oak_slab",
+    "spruce_vertical_slab": "spruce_slab", "birch_vertical_slab": "birch_slab",
+    "cobblestone_vertical_slab": "cobblestone_slab", "stone_brick_vertical_slab": "stone_brick_slab",
+    "stone_vertical_slab": "stone_slab", "deepslate_tile_vertical_slab": "deepslate_tile_slab",
+}
+
+
+def _modernise_block(block: str, converted: dict[str, int]) -> str | None:
+    """Map a newer or modded block ID to vanilla 1.21.1 or drop it, recording every change."""
+    name = block.split("[", 1)[0]
+    suffix = block[len(name):]
+    if name.startswith("extshape:"):
+        base = name.split(":", 1)[1]
+        target = EXTSHAPE.get(base)
+        if target:
+            converted[f"extshape:{base}->{target}"] = converted.get(f"extshape:{base}->{target}", 0) + 1
+            return "minecraft:" + target + suffix
+        converted[f"dropped:{name}"] = converted.get(f"dropped:{name}", 0) + 1
+        return None
+    if not name.startswith("minecraft:"):
+        converted[f"dropped:{name}"] = converted.get(f"dropped:{name}", 0) + 1
+        return None
+    base = name[10:]
+    target = ALIASES.get(base)
+    if not target:
+        for prefix, replacement in PREFIX_ALIASES:
+            if base.startswith(prefix):
+                target = replacement + base[len(prefix):]
+                break
+    if target:
+        if target in DROP_BLOCKS:
+            converted[f"dropped:{base}"] = converted.get(f"dropped:{base}", 0) + 1
+            return None
+        key = f"{base}->{target}"
+        converted[key] = converted.get(key, 0) + 1
+        return "minecraft:" + target + suffix
+    if base in DROP_BLOCKS:
+        converted[f"dropped:{base}"] = converted.get(f"dropped:{base}", 0) + 1
+        return None
+    return block
 
 
 class BlueprintError(ValueError):
@@ -401,6 +453,16 @@ def _is_air(block: str) -> bool:
 def plan_from_grid(grid: list[list[list[str | None]]], title: str, meta: dict | None = None) -> dict:
     """Turn a 3D block grid into internal palette/cells JSON. Enclosed air becomes explicit air."""
     height, length, width = len(grid), len(grid[0]), len(grid[0][0])
+    converted: dict[str, int] = {}
+    for y in range(height):
+        for z in range(length):
+            for x in range(width):
+                block = grid[y][z][x]
+                if block is not None and not _is_air(block):
+                    grid[y][z][x] = _modernise_block(block, converted)
+    meta = dict(meta or {})
+    if converted:
+        meta["converted"] = dict(sorted(converted.items()))
     if max(width, height, length) > MAX_DIM:
         raise BlueprintError(f"plan is {width}x{height}x{length}, allowed up to {MAX_DIM} per side")
     non_air = 0
@@ -452,7 +514,7 @@ def plan_from_grid(grid: list[list[list[str | None]]], title: str, meta: dict | 
                         lookup[block] = len(palette)
                         palette.append(block)
                     cells[y][z][x] = lookup[block]
-    plan = {"title": title or "Imported plan", "front": "south", "palette": palette, "cells": cells, "meta": meta or {}}
+    plan = {"title": title or "Imported plan", "front": "south", "palette": palette, "cells": cells, "meta": meta}
     return plan
 
 
@@ -723,6 +785,22 @@ def save_plan(name: str, plan: dict) -> Path:
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
     os.replace(temp, path)
+    index_path = folder / "index.json"
+    try:
+        index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {"plans": {}}
+        if not isinstance(index, dict) or not isinstance(index.get("plans"), dict):
+            index = {"plans": {}}
+    except (OSError, ValueError):
+        index = {"plans": {}}
+    meta = plan.get("meta") or {}
+    index["plans"][name] = {
+        "title": plan.get("title", name), "kind": meta.get("kind", ""), "tags": meta.get("tags", []),
+        "source": meta.get("source", ""), "source_url": meta.get("source_url", ""),
+        "converted": meta.get("converted", {}),
+    }
+    tmp_index = index_path.with_suffix(".tmp")
+    tmp_index.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp_index, index_path)
     return path
 
 

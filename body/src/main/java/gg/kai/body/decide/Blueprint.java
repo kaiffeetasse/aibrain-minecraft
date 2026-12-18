@@ -214,9 +214,20 @@ public final class Blueprint {
     /** Built-in plans, generated for_N houses and external plans from the shared folder. */
     public static List<Named> catalog() {
         Map<String, Blueprint> found = new LinkedHashMap<>();
-        for (String name : List.of("hut", "house", "web_tiny_starter_home", "web_medieval_house", "web_sugar_cane_farm")) {
-            addPlan(found, name);
+        List<String> configured = List.of("hut", "house", "web_tiny_starter_home", "web_medieval_house", "web_sugar_cane_farm");
+        try (InputStream in = Blueprint.class.getResourceAsStream("/plans/index.json")) {
+            if (in != null) {
+                List<String> fromIndex = new ArrayList<>();
+                new ObjectMapper().readTree(in).path("plans").forEach(entry -> {
+                    String name = entry.path("name").asText();
+                    if (name.matches("[a-z][a-z0-9_]{0,29}")) fromIndex.add(name);
+                });
+                if (!fromIndex.isEmpty()) configured = fromIndex;
+            }
+        } catch (IOException ignored) {
+            // fall back to the fixed list
         }
+        for (String name : configured) addPlan(found, name);
         for (int people = 1; people <= Design.MOST; people++) addPlan(found, "for_" + people);
         Path folder = planFolder();
         if (Files.isDirectory(folder)) {
@@ -249,6 +260,7 @@ public final class Blueprint {
     public static String item(String block) {
         String id = id(block);
         if (id.endsWith("_door") && block.contains("half=upper")) return null;
+        if (id.endsWith("_wall_sign")) return id.replace("_wall_sign", "_sign");
         return switch (id) {
             case "water", "flowing_water" -> "water_bucket";
             case "lava", "flowing_lava" -> "lava_bucket";
@@ -270,7 +282,9 @@ public final class Blueprint {
                 || id.equals("wheat") || id.equals("carrots") || id.equals("potatoes") || id.equals("beetroots")
                 || id.equals("sugar_cane") || id.equals("redstone_wire") || id.equals("repeater")
                 || id.equals("comparator") || id.equals("tripwire_hook") || id.equals("daylight_detector")
-                || id.endsWith("_pressure_plate");
+                || id.endsWith("_pressure_plate") || id.endsWith("_bed") || id.endsWith("_sign")
+                || id.endsWith("_trapdoor") || id.endsWith("_fence_gate") || id.endsWith("_button")
+                || id.equals("lever") || id.equals("rail") || id.endsWith("_rail") || id.equals("chain");
     }
 
     static boolean light(String block) {

@@ -135,6 +135,43 @@ class Parsing(unittest.TestCase):
                 _byte_array("Blocks", [1]),
             }))))
 
+    def test_newer_and_modded_blocks_are_mapped_or_dropped_with_a_report(self):
+        converted = {}
+        self.assertEqual("minecraft:chain[axis=y]", blueprints._modernise_block(
+            "minecraft:iron_chain[axis=y]", converted))
+        self.assertEqual("minecraft:oak_planks", blueprints._modernise_block(
+            "extshape:petrified_oak_planks", converted))
+        self.assertIsNone(blueprints._modernise_block("minecraft:resin_brick", converted))
+        self.assertIsNone(blueprints._modernise_block("some_mod:magic_block", converted))
+        self.assertEqual({"iron_chain->chain": 1, "extshape:petrified_oak_planks->oak_planks": 1,
+                          "dropped:resin_brick": 1, "dropped:some_mod:magic_block": 1}, converted)
+        grid = [[["minecraft:iron_chain[axis=y]", "some_mod:magic_block", None]]]
+        plan = blueprints.plan_from_grid(grid, "Mapped")
+        self.assertIn("iron_chain->chain", plan["meta"]["converted"])
+        self.assertEqual(["minecraft:chain[axis=y]"], plan["palette"])
+
+    def test_more_house_and_farm_blocks_are_accepted(self):
+        plan = {"title": "Details", "palette": [
+            "minecraft:red_bed[facing=north,part=foot]", "minecraft:oak_sign[rotation=0]",
+            "minecraft:oak_wall_sign[facing=north]", "minecraft:spruce_fence_gate[facing=east]",
+            "minecraft:oak_trapdoor[facing=north,half=top]", "minecraft:cobblestone_wall",
+            "minecraft:oak_button[face=wall,facing=north]", "minecraft:lever[face=floor,facing=east]",
+            "minecraft:rail[shape=north_south]", "minecraft:lantern[hanging=true]",
+            "minecraft:chain[axis=y]", "minecraft:redstone_torch[lit=true]"],
+            "cells": [[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]]}
+        self.assertEqual([], blueprints.buildable_problems(plan))
+
+    def test_save_plan_updates_external_index(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.dict(os.environ, {"BLOCKMATE_PLANS": folder}):
+                plan = {"title": "Tiny", "palette": ["minecraft:oak_planks"], "cells": [[[0]]],
+                        "meta": {"kind": "house", "tags": ["house"], "source_url": "https://x", "converted": {}}}
+                blueprints.save_plan("tiny_test", plan)
+                index = json.loads((Path(folder) / "index.json").read_text())
+                self.assertEqual("Tiny", index["plans"]["tiny_test"]["title"])
+                self.assertEqual("house", index["plans"]["tiny_test"]["kind"])
+                self.assertEqual("https://x", index["plans"]["tiny_test"]["source_url"])
+
     def test_unbuildable_and_too_large_are_rejected(self):
         bad = {"title": "Bad", "palette": ["minecraft:command_block", "minecraft:bed"], "cells": [[[0, 1]]]}
         self.assertIn("command_block", " ".join(blueprints.buildable_problems(bad)))

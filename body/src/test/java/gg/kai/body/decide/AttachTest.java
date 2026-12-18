@@ -65,6 +65,27 @@ class AttachTest {
     }
 
     @Test
+    @DisplayName("Bett, Schild, Falltuer, Knopf, Hebel, Schiene und haengende Laterne")
+    void moreBlocks() {
+        assertEquals(new Attach(0, -1, 0, "up", "north", 0, 0, false),
+                Attach.of("minecraft:red_bed[facing=north,part=foot]"));
+        assertEquals(new Attach(0, -1, 0, "up", null, 0, 0, false),
+                Attach.of("minecraft:oak_sign[rotation=0]"));
+        assertEquals(new Attach(0, 0, -1, "south", null, 0, 1, false),
+                Attach.of("minecraft:oak_wall_sign[facing=south]"));
+        assertEquals(new Attach(0, 1, 0, "down", null, 0, 1, false),
+                Attach.of("minecraft:lantern[hanging=true]"));
+        assertEquals(new Attach(0, -1, 0, "up", "east", 0, 0, false),
+                Attach.of("minecraft:spruce_fence_gate[facing=east]"));
+        assertEquals(new Attach(0, -1, 0, "up", null, 0, 0, false),
+                Attach.of("minecraft:rail[shape=north_south]"));
+        assertEquals(new Attach(0, 0, 1, "north", null, 0, -1, false),
+                Attach.of("minecraft:oak_button[face=wall,facing=north]"));
+        assertEquals(new Attach(0, -1, 0, "up", "east", 0, 0, false),
+                Attach.of("minecraft:lever[face=floor,facing=east]"));
+    }
+
+    @Test
     @DisplayName("Treppe: Blickrichtung ist die Richtung, obere Haelfte von unten oder oben an der Seite klicken")
     void stairs() {
         assertEquals(new Attach(0, -1, 0, "up", "north", 0, 0, false),

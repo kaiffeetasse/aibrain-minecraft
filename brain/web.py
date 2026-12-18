@@ -17,6 +17,7 @@ import json
 import re
 import threading
 import time
+import urllib.parse
 import zipfile
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -168,6 +169,20 @@ class Anfrage(BaseHTTPRequestHandler):
             self._bild(bild[1])
         elif self.path == "/":
             self._antwort(200, SEITE.read_bytes(), "text/html")
+        elif self.path.startswith("/api/plan?") and "/api/plan_suche" not in self.path:
+            if not self._verboten():
+                params = urllib.parse.parse_qs(self.path.split("?", 1)[1])
+                name = (params.get("name") or [""])[0]
+                try:
+                    if self.server.leitung is not None:
+                        arbetter = self.server.leitung.aktiver()
+                    else:
+                        arbetter = self.server.arbeiter
+                    info = arbetter.plan_info(name)
+                except Exception as fehler:
+                    self._antwort(404, {"fehler": str(fehler)})
+                else:
+                    self._antwort(200, {"plan": info})
         elif self.path == "/api/plaene" or self.path.startswith("/api/plaene?agent="):
             if not self._verboten():
                 try:
@@ -207,6 +222,21 @@ class Anfrage(BaseHTTPRequestHandler):
             return
         if self.path == "/api/abmelden":
             self._antwort(200, {"ok": True}, cookie=self._cookie("", 0))
+            return
+        if self.path == "/api/plan_suche":
+            if not isinstance(daten, dict) or not isinstance(daten.get("text"), str) or not 0 < len(daten["text"].strip()) <= 200:
+                self._antwort(400, {"fehler": "Say what plan to search for"})
+                return
+            try:
+                if self.server.leitung is not None:
+                    arbetter = self.server.leitung.aktiver()
+                else:
+                    arbetter = self.server.arbeiter
+                result = arbetter.bauplan_suchen(daten["text"].strip())
+            except Exception as fehler:
+                self._antwort(200, {"ok": False, "fehler": str(fehler)})
+            else:
+                self._antwort(200, result)
             return
         if self.path in ("/api/agenten", "/api/agent"):
             if self.server.leitung is None:

@@ -110,6 +110,18 @@ class BlueprintTest {
     }
 
     @Test
+    @DisplayName("Details: Wandschild braucht ein stehendes Schild, Bett und Schiene sind spaete Hand-Bloecke")
+    void moreItems() {
+        assertEquals("oak_sign", Blueprint.item("minecraft:oak_wall_sign[facing=north]"));
+        assertEquals("red_bed", Blueprint.item("minecraft:red_bed[facing=north,part=foot]"));
+        assertEquals("rail", Blueprint.item("minecraft:rail[shape=north_south]"));
+        assertTrue(Blueprint.attached("minecraft:red_bed[part=foot]"));
+        assertTrue(Blueprint.attached("minecraft:oak_wall_sign[facing=north]"));
+        assertTrue(Blueprint.attached("minecraft:oak_button[face=wall,facing=north]"));
+        assertTrue(Blueprint.attached("minecraft:rail[shape=north_south]"));
+    }
+
+    @Test
     @DisplayName("Katalog kennt feste, erzeugte und kuratierte Web-Plaene mit Metadaten")
     void catalogHasBuiltins() {
         List<String> names = Blueprint.catalog().stream().map(Blueprint.Named::name).toList();

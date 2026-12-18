@@ -106,8 +106,15 @@ public final class BuildTask extends Task {
         settings.buildInLayers.value = true;
         settings.layerOrder.value = false;
         settings.layerHeight.value = 1;
-        rough = new PlanSchematic(plan, false);
-        whole = new PlanSchematic(plan, true);
+        try {
+            rough = new PlanSchematic(plan, false);
+            whole = new PlanSchematic(plan, true);
+        } catch (IllegalArgumentException invalid) {
+            failure = invalid.getMessage();
+            System.out.println("[bau] Gescheitert ungueltiger Plan: " + failure);
+            phase = Phase.DONE;
+            return;
+        }
         BuildGuard.building(this::keep);
         mod.getBehaviour().push();
         mod.getBehaviour().avoidBlockPlacing(this::keepFree);
@@ -357,7 +364,7 @@ public final class BuildTask extends Task {
         Box body = mod.getPlayer().getBoundingBox();
         BlockPos occupied = null;
         for (Blueprint.Step step : plan.order()) {
-            if (step.block().contains("half=upper")) continue;
+            if (step.block().contains("half=upper") || step.block().contains("part=head")) continue;
             BlockPos pos = origin.add(step.x(), step.y(), step.z());
             if (skipped.contains(pos) || matches(mod, pos)) continue;
             if (Blueprint.id(step.block()).endsWith("_door")) {

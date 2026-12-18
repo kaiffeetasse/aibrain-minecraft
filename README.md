@@ -89,9 +89,11 @@ All of this also works without a model and therefore for free:
   then uses the same preview and "yes" flow. Ambiguous wishes get a chat follow-up. MineSchematic currently asks
   for a browser CAPTCHA before download, so Abfielder is tried next; direct `.litematic`/`.schem` URLs also work.
   A few curated plans are built in (small house, medieval house, sugar cane farm) and can be picked from the
-  conversation's plan menu or ordered by name. Simple farm plans with water, farmland, crops and common redstone
-  blocks are placed in late phases; unsupported blocks such as beds, signs, rails, levers or forbidden blocks
-  reject the plan with a reason
+  conversation's plan menu, inspected with source, tags, size, materials and any simplifications, or searched
+  directly from the UI. Simple farm plans with water, farmland, crops and common redstone blocks are placed in
+  late phases, and houses may use beds, signs, trapdoors, fence gates, buttons, levers, rails, chains and hanging
+  lanterns. Every plan is checked against the real 1.21.1 block registry before it is shown; newer-version and
+  modded blocks are mapped or dropped with a visible conversion note, and forbidden blocks reject the plan
 - **Chests:** "get me 3 iron from the chest" takes exactly that many from the chest next to you. If it is not its own,
   it asks first
 - **Food and combat:** before a new order it tops up its provisions (at least 8 in the overworld, 16 in the Nether,

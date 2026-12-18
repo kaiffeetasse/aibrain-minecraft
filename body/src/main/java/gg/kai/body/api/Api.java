@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import gg.kai.body.building.PlanCheck;
 import gg.kai.body.decide.Blueprint;
 import gg.kai.body.decide.Provisions;
 import gg.kai.body.decide.Wood;
@@ -165,6 +166,11 @@ public final class Api {
         List<Map<String, Object>> list = new ArrayList<>();
         for (Blueprint.Named named : Blueprint.catalog()) {
             Blueprint plan = named.plan();
+            try {
+                if (!PlanCheck.problems(plan).isEmpty()) continue;
+            } catch (RuntimeException ignored) {
+                // registry may not be ready on a very early request; the plan endpoint checks again
+            }
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("name", named.name());
             entry.put("titel", plan.title());
@@ -207,6 +213,8 @@ public final class Api {
         Blueprint raw = plan;
         return inGameThread(() -> {
             if (!AltoClef.inGame()) return error(409, "Nicht im Spiel");
+            List<String> problems = PlanCheck.problems(raw);
+            if (!problems.isEmpty()) return error(400, "Plan " + raw.title() + ": " + problems.get(0));
             String chosen = wood.isEmpty() ? Wood.choose(BuildCommand.inventory(mod), BuildCommand.nearbyLogs(mod)) : wood;
             Blueprint built = raw.withWood(chosen);
             List<List<Object>> blocks = new ArrayList<>();
@@ -225,6 +233,13 @@ public final class Api {
             body.put("hoehe", built.height());
             body.put("laenge", built.length());
             body.put("material", built.materials());
+            if (raw.meta() != null && raw.meta().isObject()) {
+                JsonNode meta = raw.meta();
+                if (meta.hasNonNull("kind")) body.put("art", meta.get("kind").asText());
+                if (meta.has("tags")) body.put("tags", meta.get("tags"));
+                if (meta.hasNonNull("source_url")) body.put("quelle", meta.get("source_url").asText());
+                if (meta.has("converted")) body.put("konvertiert", meta.get("converted"));
+            }
             body.put("bloecke", blocks); // ohne die Felder, die egal sind
             return ok(body);
         });

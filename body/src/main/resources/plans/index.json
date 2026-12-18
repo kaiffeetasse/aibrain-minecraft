@@ -1,0 +1,63 @@
+{
+ "plans": [
+  {
+   "name": "hut",
+   "title": "Hut",
+   "kind": "",
+   "tags": [],
+   "source_url": "",
+   "curated": false,
+   "converted": {}
+  },
+  {
+   "name": "house",
+   "title": "Timber-framed house",
+   "kind": "",
+   "tags": [],
+   "source_url": "",
+   "curated": false,
+   "converted": {}
+  },
+  {
+   "name": "web_tiny_starter_home",
+   "title": "Tiny Starter Home (Abfielder)",
+   "kind": "house",
+   "tags": [
+    "house",
+    "small",
+    "starter",
+    "tiny"
+   ],
+   "source_url": "https://abfielder.com/Products/ProductDetails.php?id=13226",
+   "curated": true,
+   "converted": {}
+  },
+  {
+   "name": "web_medieval_house",
+   "title": "Medieval House (Abfielder)",
+   "kind": "house",
+   "tags": [
+    "house",
+    "medieval",
+    "large"
+   ],
+   "source_url": "https://abfielder.com/Products/ProductDetails.php?id=3815",
+   "curated": true,
+   "converted": {}
+  },
+  {
+   "name": "web_sugar_cane_farm",
+   "title": "Automatic Sugar Cane Farm (Abfielder)",
+   "kind": "farm",
+   "tags": [
+    "farm",
+    "sugar_cane",
+    "automatic",
+    "redstone"
+   ],
+   "source_url": "https://abfielder.com/Products/ProductDetails.php?id=3995",
+   "curated": true,
+   "converted": {}
+  }
+ ]
+}

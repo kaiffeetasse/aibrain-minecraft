@@ -22,6 +22,7 @@ from telemetry import Spuren
 import todos as todo_labels
 from tools import Werkzeuge
 from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
+import plan_search
 from plan_search import ist_bauwunsch, lokale_wahl
 
 RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu starten
@@ -526,6 +527,29 @@ class Arbeiter:
     def _lokaler_bauplan(self, text: str) -> dict | None:
         return lokale_wahl(text, self.bauplaene())
 
+    def plan_info(self, name: str) -> dict:
+        return self.koerper.plan(name)
+
+    def bauplan_suchen(self, text: str) -> dict:
+        """Search web sources, import one plan and return its metadata for the UI."""
+        try:
+            if self.sucher:
+                name, info, offen = self.sucher(text)
+            else:
+                name, info, offen = plan_search.suche_und_waehle(text, llm=lambda *_: "")
+        except Exception as fehler:
+            return {"ok": False, "fehler": str(fehler)}
+        if not name:
+            return {"ok": False, "frage": info, "offen": offen}
+        try:
+            plan = self.koerper.plan(name)
+        except (KoerperWeg, Abgelehnt) as fehler:
+            return {"ok": False, "fehler": str(fehler)}
+        return {"ok": True, "name": name, "info": info, "titel": plan.get("titel", name),
+                "art": plan.get("art", ""), "tags": plan.get("tags", []), "quelle": plan.get("quelle", ""),
+                "konvertiert": plan.get("konvertiert", {}), "breite": plan.get("breite"),
+                "hoehe": plan.get("hoehe"), "laenge": plan.get("laenge"), "material": plan.get("material", {})}
+
     def _suche_bauplan(self, text: str, von: str, weg: str) -> None:
         if not self.sucher:
             return
@@ -575,8 +599,18 @@ class Arbeiter:
         self.vorschlaege[von] = Vorschlag(text, [etappe], self.uhr(), "OK, I won't build it.")
         holz = plan["holz"].replace("_", " ").capitalize()
         gefunden = f"Found: {hinweis}. " if hinweis else ""
+        extra = []
+        if plan.get("art"):
+            extra.append(str(plan["art"]))
+        if plan.get("tags"):
+            extra.append("tags " + ", ".join(str(tag) for tag in plan["tags"][:4]))
+        if plan.get("konvertiert"):
+            extra.append("simplified " + ", ".join(f"{key} x{value}" for key, value in
+                                                    list(plan["konvertiert"].items())[:3]))
+        meta_text = (" [" + "; ".join(extra) + "]") if extra else ""
         self._sag(gefunden + f"Plan: {plan['titel']} made of {holz}, {plan['breite']} × {plan['laenge']} blocks, "
-                  f"{plan['hoehe']} high, at {' '.join(map(str, ecke))}. Needs {_baustoffe(plan['material'])}. "
+                  f"{plan['hoehe']} high, at {' '.join(map(str, ecke))}.{meta_text} "
+                  f"Needs {_baustoffe(plan['material'])}. "
                   "Should I build it? Say yes or no.", von, weg)
         return True
 

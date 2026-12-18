@@ -15,7 +15,7 @@ public final class PlanSchematic implements IStaticSchematic {
     /** Stellt das Spiel selbst ein, je nach Nachbarn oder Spieler. Beim Vergleichen zaehlt das nicht. */
     public static final List<String> IGNORED = List.of("north", "south", "east", "west", "up", "shape", "waterlogged",
             "powered", "open", "distance", "persistent", "hinge", "age", "moisture", "power", "lit", "extended",
-            "triggered", "delay", "locked", "conditional", "in_wall", "attached");
+            "triggered", "delay", "locked", "conditional", "in_wall", "attached", "part", "rotation");
     private static final Set<String> IGNORED_SET = Set.copyOf(IGNORED);
 
     private final BlockState[][][] states; // [y][z][x]

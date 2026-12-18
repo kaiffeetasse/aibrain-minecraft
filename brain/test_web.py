@@ -32,6 +32,16 @@ class Arbeiter:
     def bauplaene(self):
         return [{"name": "web_tiny_starter_home", "titel": "Tiny Starter Home", "breite": 13, "laenge": 12}]
 
+    def plan_info(self, name):
+        if name != "web_tiny_starter_home":
+            raise RuntimeError("unknown plan")
+        return {"titel": "Tiny Starter Home", "breite": 13, "laenge": 12, "hoehe": 7,
+                "material": {"oak_planks": 10}, "art": "house", "tags": ["house", "small"]}
+
+    def bauplan_suchen(self, text):
+        return {"ok": True, "name": "abfielder_123", "titel": "Found House", "info": "Abfielder: Found House",
+                "breite": 9, "laenge": 9, "hoehe": 6, "material": {}, "art": "house", "tags": ["house"]}
+
 
 class Spiel:
     def __init__(self):
@@ -76,6 +86,16 @@ class Web(unittest.TestCase):
         self.assertEqual(200, code)
         self.assertEqual({"plaene": [{"name": "web_tiny_starter_home", "titel": "Tiny Starter Home", "breite": 13, "laenge": 12}]},
                          json.loads(text))
+
+    def test_plan_info_and_search_routes(self):
+        code, text = self.frage("/api/plan?agent=x&name=web_tiny_starter_home")
+        self.assertEqual(200, code)
+        self.assertEqual("Tiny Starter Home", json.loads(text)["plan"]["titel"])
+        self.assertEqual(404, self.frage("/api/plan?agent=x&name=nope")[0])
+        code, text = self.frage("/api/plan_suche", {"agent": "x", "text": "medieval house"})
+        self.assertEqual(200, code)
+        self.assertEqual("abfielder_123", json.loads(text)["name"])
+        self.assertEqual(400, self.frage("/api/plan_suche", {"agent": "x", "text": ""})[0])
 
     def test_page_and_state(self):
         code, seite = self.frage("/")

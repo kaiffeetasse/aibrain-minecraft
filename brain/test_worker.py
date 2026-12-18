@@ -927,6 +927,14 @@ class PlanSuche(Fall):
         self.weiter()
         self.assertEqual(["build web_tiny_starter_home 32 64 -4 spruce"], self.k.befehle)
 
+    def test_web_search_from_ui_imports_and_returns_metadata(self):
+        self.neu(sucher=lambda text: ("abfielder_123", "Abfielder: Found House", False))
+        result = self.a.bauplan_suchen("medieval house")
+        self.assertTrue(result["ok"])
+        self.assertEqual(("abfielder_123", "Abfielder: Found House"), (result["name"], result["info"]))
+        self.assertEqual("House for 2 people", result["titel"])
+        self.assertIn("spruce_planks", result["material"])
+
     def test_stop_drops_running_search(self):
         import threading
         gate = threading.Event()

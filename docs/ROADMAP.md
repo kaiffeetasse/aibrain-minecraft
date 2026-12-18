@@ -86,8 +86,11 @@ Working now: NBT/Litematica/Sponge importer, palette/cells plans in the body plu
 download adapters for Abfielder and MineSchematic, scoring with optional small model calls, chat follow-ups,
 preview/yes flow, and tests. Late placement now covers water buckets, farmland tilled with a wooden hoe, common
 crops and common redstone blocks, so simple farm blueprints import and build. MineSchematic downloads currently
-return a CAPTCHA wall, so Abfielder is the download fallback. The body also serves `GET /plaene` with built-in, curated and imported plans; the UI lists them in a plan menu.
-Curated plans come from Abfielder (`web_tiny_starter_home`, `web_medieval_house`, `web_sugar_cane_farm`).
+return a CAPTCHA wall, so Abfielder is the download fallback. The body also serves `GET /plaene` with built-in, curated and imported plans; `plans/index.json` indexes the
+built-in catalogue, the UI lists plans with source/tags/size/materials/simplifications and can search/download
+plans directly. Curated plans come from Abfielder (`web_tiny_starter_home`, `web_medieval_house`,
+`web_sugar_cane_farm`). Newer/modded block IDs are mapped or dropped with a recorded conversion note, and plans
+are checked against the real 1.21.1 registry before preview or build.
 `B22.2` is green in the real lab: an imported two-storey house (200 of 200 blocks) and farm (34 of 34 blocks)
 built 8 of 8 times, 16 of 16 total. `B22.3` is green too: the curated Abfielder tiny starter home built through
 the real chat, preview and yes flow 8 of 8 times (144 of 144 blocks each).

@@ -260,7 +260,12 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
     <div class="mitte" id="r-eingabe">
       <form id="eingabe"><input id="satz" maxlength="300" autocomplete="off" aria-label="Order" placeholder="get me 64 wood">
         <button class="haupt"><svg class="ic" aria-hidden="true"><use href="#i-senden"/></svg>Send</button></form>
-      <select id="planwahl" aria-label="Saved plan" hidden></select>
+      <div id="planzeile"><select id="planwahl" aria-label="Saved plan" hidden></select>
+        <button type="button" id="planbau" hidden>Build plan</button>
+        <input id="plansuche" maxlength="120" autocomplete="off" placeholder="Search web plans…" aria-label="Search web plans">
+        <button type="button" id="plansuchen">Search</button></div>
+      <p id="planinfo" class="leise klein" hidden></p>
+      <p id="plansuchstatus" class="leise klein" role="status" hidden></p>
       <p id="satzfehler" class="grund klein" role="alert" hidden></p>
     </div>
     <div class="platte" id="r-gedaechtnis" hidden><div class="mitte">
@@ -588,22 +593,58 @@ function zeigeGespraech() {
     ? "Tell it what to do, for example \"get me 64 wood\" or \"come here\"." : null)]));
   if (unten) platte.scrollTop = platte.scrollHeight;
 }
-let plaene = [];
+let plaene = [], planGewaehlt = null;
 async function ladePlaene() {
   if (!gewaehlt) return;
   try { const antwort = await ruf(`/api/plaene?agent=${encodeURIComponent(gewaehlt)}`); plaene = antwort.plaene || []; }
   catch { plaene = []; }
   const wahl = $("planwahl"), vorher = wahl.value;
   wahl.replaceChildren(el("option", "", "Choose a library plan…"),
-    ...plaene.map(p => { const o = el("option", "", `${p.titel} · ${p.breite}×${p.laenge}`); o.value = p.name; return o; }));
+    ...plaene.map(p => {
+      const art = p.art ? ` · ${p.art}` : "";
+      const o = el("option", "", `${p.titel} · ${p.breite}×${p.laenge}${art}`); o.value = p.name; return o;
+    }));
   if ([...wahl.options].some(o => o.value === vorher)) wahl.value = vorher;
   wahl.hidden = !plaene.length;
 }
 $("planwahl").onchange = async () => {
-  const name = $("planwahl").value; $("planwahl").value = "";
-  const p = plaene.find(x => x.name === name); if (!p) return;
-  try { await tun("auftrag", {text: `build ${p.titel}`}); $("satz").value = ""; melde("satzfehler"); holeStand(); }
+  const name = $("planwahl").value;
+  planGewaehlt = plaene.find(x => x.name === name) || null;
+  const info = $("planinfo"), bauen = $("planbau");
+  if (!planGewaehlt) { info.hidden = true; bauen.hidden = true; return; }
+  try {
+    const antwort = await ruf(`/api/plan?agent=${encodeURIComponent(gewaehlt)}&name=${encodeURIComponent(name)}`);
+    const p = antwort.plan || planGewaehlt, teile = [p.titel];
+    if (p.breite) teile.push(`${p.breite}×${p.laenge}×${p.hoehe}`);
+    if (p.art) teile.push(p.art);
+    if (p.tags && p.tags.length) teile.push("tags: " + p.tags.join(", "));
+    if (p.quelle) teile.push("source: " + p.quelle);
+    const braucht = Object.entries(p.material || {}).map(([k, v]) => `${v} ${k}`).join(", ");
+    if (braucht) teile.push("needs: " + braucht);
+    if (p.konvertiert && Object.keys(p.konvertiert).length)
+      teile.push("simplified: " + Object.entries(p.konvertiert).map(([k, v]) => `${k} (${v})`).join(", "));
+    info.textContent = teile.join(" · "); info.hidden = false; bauen.hidden = false;
+  } catch (f) { info.textContent = f.message; info.hidden = false; bauen.hidden = true; }
+};
+$("planbau").onclick = async () => {
+  if (!planGewaehlt) return;
+  const name = planGewaehlt.name.replaceAll("_", " ");
+  try { await tun("auftrag", {text: `build ${name}`}); melde("satzfehler"); holeStand(); }
   catch (f) { melde("satzfehler", f.message); }
+};
+$("plansuchen").onclick = async () => {
+  const text = $("plansuche").value.trim(), status = $("plansuchstatus");
+  if (!text) return;
+  status.textContent = "Searching Abfielder and MineSchematic…"; status.hidden = false;
+  try {
+    const r = await ruf("/api/plan_suche", {agent: gewaehlt, text});
+    if (r.ok) {
+      status.textContent = `Found: ${r.titel} (${r.info})`;
+      const name = String(r.name).replaceAll("_", " ");
+      await tun("auftrag", {text: `build ${name}`});
+      $("plansuche").value = ""; holeStand();
+    } else status.textContent = r.frage || r.fehler || "No matching plan found.";
+  } catch (f) { status.textContent = f.message; }
 };
 $("eingabe").onsubmit = async e => {
   e.preventDefault();

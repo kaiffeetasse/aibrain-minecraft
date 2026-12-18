@@ -16,7 +16,7 @@ PLANS = BODY / "src/main/resources/plans"
 # stellt das Spiel selbst ein, wie in PlanSchematic.IGNORED
 IGNORED = {"north", "south", "east", "west", "up", "shape", "waterlogged", "powered", "open", "distance", "persistent",
            "hinge", "age", "moisture", "power", "lit", "extended", "triggered", "delay", "locked", "conditional",
-           "in_wall", "attached"}
+           "in_wall", "attached", "part", "rotation"}
 
 
 def load(name: str, wood: str) -> dict[tuple[int, int, int], str]:
@@ -57,6 +57,7 @@ def materials(cells: dict) -> dict[str, int]:
         item = {"wall_torch": "torch", "water": "water_bucket", "lava": "lava_bucket", "farmland": "dirt",
                 "wheat": "wheat_seeds", "carrots": "carrot", "potatoes": "potato", "beetroots": "beetroot_seeds",
                 "redstone_wire": "redstone"}.get(item, item)
+        item = item.replace("_wall_sign", "_sign")
         need[item] = need.get(item, 0) + 1
         if item == "dirt" and block.startswith("minecraft:farmland"):
             need["wooden_hoe"] = 1

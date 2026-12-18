@@ -20,6 +20,7 @@ public record Attach(int supportX, int supportY, int supportZ, String side, Stri
                      boolean high) {
     private static final Pattern FACING = Pattern.compile("facing=(north|south|east|west)");
     private static final Pattern AXIS = Pattern.compile("axis=([xyz])");
+    private static final Pattern FACE = Pattern.compile("face=(floor|wall|ceiling)");
     private static final Map<String, int[]> STEP = Map.of("north", new int[]{0, 0, -1}, "south", new int[]{0, 0, 1},
             "east", new int[]{1, 0, 0}, "west", new int[]{-1, 0, 0}, "up", new int[]{0, 1, 0},
             "down", new int[]{0, -1, 0});
@@ -35,9 +36,12 @@ public record Attach(int supportX, int supportY, int supportZ, String side, Stri
             int[] behind = STEP.get(OPPOSITE.get(facing.group(1)));
             return new Attach(0, -1, 0, "up", facing.group(1), behind[0], behind[2], false);
         }
-        if (id.endsWith("wall_torch") && facing.find()) {
+        if ((id.endsWith("wall_torch") || id.endsWith("_wall_sign") || id.endsWith("_wall_banner")) && facing.find()) {
             int[] out = STEP.get(facing.group(1));
             return new Attach(-out[0], 0, -out[2], facing.group(1), null, out[0], out[2], false);
+        }
+        if (id.equals("lantern") && block.contains("hanging=true")) {
+            return new Attach(0, 1, 0, "down", null, 0, 1, false);
         }
         if (id.endsWith("torch") || id.endsWith("lantern")) return new Attach(0, -1, 0, "up", null, 0, 1, false);
         if (id.equals("farmland") || id.equals("water") || id.equals("lava")) {
@@ -45,11 +49,29 @@ public record Attach(int supportX, int supportY, int supportZ, String side, Stri
         }
         if (id.equals("wheat") || id.equals("carrots") || id.equals("potatoes") || id.equals("beetroots")
                 || id.equals("sugar_cane") || id.equals("redstone_wire") || id.equals("tripwire_hook")
-                || id.equals("daylight_detector") || id.endsWith("_pressure_plate")) {
+                || id.equals("daylight_detector") || id.endsWith("_pressure_plate")
+                || id.equals("rail") || id.endsWith("_rail")) {
             return new Attach(0, -1, 0, "up", null, 0, 0, false);
         }
         if (id.equals("repeater") || id.equals("comparator")) {
             return new Attach(0, -1, 0, "up", facing.find() ? facing.group(1) : null, 0, 0, false);
+        }
+        if (id.endsWith("_bed") || id.endsWith("_sign") || id.endsWith("_trapdoor") || id.endsWith("_fence_gate")
+                || id.endsWith("_banner")) {
+            return new Attach(0, -1, 0, "up", facing.find() ? facing.group(1) : null, 0, 0, false);
+        }
+        if (id.endsWith("_button") || id.equals("lever")) {
+            Matcher face = FACE.matcher(block);
+            Matcher dir = FACING.matcher(block);
+            String look = dir.find() ? dir.group(1) : null;
+            if (face.find()) {
+                if (face.group(1).equals("ceiling")) return new Attach(0, 1, 0, "down", look, 0, 0, false);
+                if (face.group(1).equals("wall") && look != null) {
+                    int[] out = STEP.get(look);
+                    return new Attach(-out[0], 0, -out[2], look, null, out[0], out[2], false);
+                }
+            }
+            return new Attach(0, -1, 0, "up", look, 0, 0, false);
         }
         return null;
     }

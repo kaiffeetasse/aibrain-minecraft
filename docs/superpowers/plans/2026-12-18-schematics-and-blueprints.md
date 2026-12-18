@@ -8,6 +8,9 @@
 > `B22.2` T2 green: imported two-storey house 200/200 and farm 34/34, 8 of 8 each (16 of 16).
 > Curated Abfielder plans in `plans/`, `GET /api/plaene` and UI plan menu added; `B22.3` T2 green: curated web
 > plan built via chat/preview/yes 8 of 8 times (144 of 144 blocks).
+> Added block registry validation (`PlanCheck`), newer/modded block mapping with conversion metadata,
+> expanded placement (beds, signs, trapdoors, gates, buttons, levers, rails, chains, hanging lanterns),
+> plan index, UI plan info and UI web-plan search/import (`/api/plan`, `/api/plan_suche`).
 
 > **For agentic workers:** Use `superpowers:subagent-driven-development` (recommended) or
 > `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
