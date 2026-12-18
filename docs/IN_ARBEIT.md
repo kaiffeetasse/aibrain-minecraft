@@ -6,3 +6,4 @@ Fertig oder aufgegeben: Zeile wieder löschen. Eine Zeile, die älter als 2 Tage
 | Nummer | Wer | Seit |
 |---|---|---|
 | B14 | Hermes | 18.12.2026 |
+| U3 | OpenCode | 18.12.2026 |
