@@ -94,7 +94,7 @@ def version(server: str) -> int | None:
 def pruefe(server) -> str:
     treffer = ADRESSE.fullmatch(server.strip()) if isinstance(server, str) else None
     if not treffer or (treffer[2] and not 1 <= int(treffer[2]) <= 65535):
-        raise Geht_nicht("Das ist keine Serveradresse. Beispiel: mc.example.de oder 192.168.1.5:25565")
+        raise Geht_nicht("Das ist keine Serveradresse. Beispiel: mc.example.de oder 192.0.2.5:25565")
     return server.strip()
 
 

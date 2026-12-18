@@ -2,7 +2,7 @@
 """Laedt Blockmate auf einen Server ein: startet Minecraft, das Gehirn und die Oberflaeche. Strg+C beendet alles.
 
   cd body && ./gradlew labCommands                                          # einmal, und nach jeder Aenderung am Mod
-  python3 scripts/mitspielen.py --server 192.168.1.5 --chef Kai              # Server ohne Anmeldung (online-mode=false)
+  python3 scripts/mitspielen.py --server 192.0.2.5 --chef Kai              # Server ohne Anmeldung (online-mode=false)
   python3 scripts/mitspielen.py --server mc.example --chef Kai --konto ~/.secrets/aibrain-account.json
 
 Der Server braucht Minecraft 1.21.1, Mods braucht er nicht. Danach: http://127.0.0.1:8421, oder im Spiel

@@ -28,7 +28,7 @@ class Secrets(unittest.TestCase):
         self.assertEqual(wache.secrets(self.diff(
             "version = '1.21.1'", "@Override", "author = 'kaiffeetasse <qyp@web.de>'",
             "Co-Authored-By: Claude <noreply@anthropic.com>", "user.email=test@example.invalid",
-            "url = 'http://127.0.0.1:8080'")), [])
+            "url = 'http://127.0.0.1:8080'", "--server 192.0.2.5", "@AGENTS.md")), [])
 
     def test_removed_lines_do_not_count(self):
         self.assertEqual(wache.secrets("+++ b/x.py\n-host = '192.168.1.20'"), [])
@@ -95,6 +95,25 @@ class Commit(Repo):
         self.write("brain/x.py", "x = 1\n")
         self.git("add", "brain/x.py")
         wache.commit()
+
+
+class Ci(Repo):
+    def test_clean_commits_pass(self):
+        self.write("brain/x.py", "x = 1\n")
+        self.assertEqual(wache.ci(self.base, self.commit("gut")), [])
+
+    def test_commit_without_hooks_is_found(self):
+        self.git("config", "user.email", "jemand@example.com")
+        self.write("brain/x.py", "HOST = '192.168.0.9'\n")
+        self.write(".env", "KEY=1")
+        found = wache.ci(self.base, self.commit("ohne Hooks"))
+        self.assertTrue(any("Autor" in f for f in found), found)
+        self.assertTrue(any(".env" in f for f in found), found)
+        self.assertTrue(any("Heimnetz" in f for f in found), found)
+
+    def test_unknown_before_checks_only_the_last_commit(self):
+        self.write("brain/x.py", "x = 1\n")
+        self.assertEqual(wache.ci(wache.ZERO, self.commit("neu")), [])
 
 
 class Push(Repo):

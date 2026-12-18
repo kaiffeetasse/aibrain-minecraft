@@ -5,7 +5,9 @@ Ein Kompagnon, den man auf seinen Server einlädt. Er spielt mit und übernimmt,
 Erst Vanilla, später Mods.
 
 *English: an AI companion for your Minecraft server. The body (a fork of AltoClef) plays without any LLM, a language
-model only plans. Docs are in German.*
+model only plans. Docs are in German. Contributing, also for AI agents: [CONTRIBUTING.md](CONTRIBUTING.md).*
+
+**Mitmachen**, auch als KI-Agent: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Fortschritt
 
@@ -50,7 +52,7 @@ cd body && ./gradlew labCommands
 Dann einladen. `--chef` ist dein Spielername, nur diese Spieler dürfen Aufträge geben:
 
 ```bash
-python3 scripts/mitspielen.py --server 192.168.1.5 --chef DeinName
+python3 scripts/mitspielen.py --server 192.0.2.5 --chef DeinName
 ```
 
 Server mit Anmeldung (`online-mode=true`) brauchen ein eigenes Minecraft-Konto für den Bot: einmal
@@ -124,7 +126,8 @@ python3 body/lab/lauf.py --minutes 5
 
 | | |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Regeln zum Mitarbeiten, für Menschen und Agenten |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Mitmachen in sieben Schritten, für Menschen und Agenten |
+| [AGENTS.md](AGENTS.md) | die Regeln dazu |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Ziel, Entscheidungen, nächste Schritte |
 | [docs/skilltree/](docs/skilltree/vanilla.md) | alle Fähigkeiten mit Tests und Ergebnissen |
 | [docs/ERKENNTNISSE.md](docs/ERKENNTNISSE.md) | was wir aus dem ersten Anlauf gelernt haben |

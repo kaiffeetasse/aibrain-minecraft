@@ -2,6 +2,7 @@
 
 Gilt für alle, die hier mitarbeiten: Hermes, Claude Code, Menschen. Ziel: **Blockmate**, ein Minecraft-Mitspieler.
 Was als Nächstes dran ist, steht in der [README](README.md#fortschritt) und in der [ROADMAP](docs/ROADMAP.md).
+Der Ablauf in sieben Schritten steht in [CONTRIBUTING.md](CONTRIBUTING.md), hier stehen die Regeln dazu.
 
 ## Prüfen
 
@@ -31,7 +32,7 @@ Was ohne Nachfragen geprüft wird:
 |---|---|
 | Commit | Autor `kaiffeetasse`, keine Tokens, Schlüssel, `.env`, IP- oder Mailadressen, kein Firmenname |
 | Push | nur `main`, `scripts/check.sh` grün, eigene Änderungen in `body/` nur in dem Stand, der `--labor gruen` bestanden hat |
-| CI | alles noch einmal mit allen Labortests, dazu: Jeder Eintrag in `tests.json` nennt einen Test, den es gibt |
+| CI | alles noch einmal mit allen Labortests, die Commit-Regeln für jeden gepushten Commit (auch ohne Hooks), und jeder Eintrag in `tests.json` nennt einen Test, den es gibt |
 
 Weist ein Hook ab, den Grund beheben. `--no-verify` nur, wenn ein Mensch es ausdrücklich erlaubt.
 
@@ -77,25 +78,3 @@ ROADMAP notieren, was beobachtet wurde, und fertig.
 - Nur genannte Dateien stagen, **nie `git add -A`**. Kein Force-Push auf `main`.
 - Nach dem Push das CI-Ergebnis ansehen. Rot auf `main` geht vor allem anderen. Lag es am eigenen
   Commit und ist er nicht schnell zu reparieren: `git revert` und pushen.
-
-## Auftrag für Agenten
-
-Zum Kopieren für jede Coding-KI, die mitarbeiten soll. Sie braucht Schreibrecht auf `main`.
-
-```text
-Du arbeitest an Blockmate, einem Minecraft-Mitspieler: github.com/kaiffeetasse/aibrain-minecraft.
-1. Arbeite in einem eigenen Klon, den kein anderer Agent benutzt. git pull --rebase, dann scripts/check.sh:
-   Das richtet Autor und Git-Hooks ein. Lies AGENTS.md ganz und docs/ERKENNTNISSE.md.
-2. Endet python3 scripts/nachtlauf.py --frei nicht mit 0 oder läuft ein Labor (pgrep -f body/lab), hör auf.
-3. Ist scripts/check.sh rot oder die CI auf main rot, repariere nur das.
-4. Sonst genau eine Fähigkeit nach "So entsteht eine Fähigkeit": die vorderste unter "Als Nächstes" in der README,
-   die nicht in docs/IN_ARBEIT.md steht. Mit deinem Namen eintragen und sofort pushen, erst dann anfangen.
-5. Spielregeln nur aus docs/SPIELWISSEN.md (Minecraft 1.21.1). Test zuerst, rot aus dem richtigen Grund.
-   Bestehende Tests änderst du nicht. Ist einer falsch, melde es.
-6. Fertig: git pull --rebase --autostash, bei Änderungen in body/ scripts/check.sh --labor gruen, Dateien einzeln
-   stagen, committen, pushen. Weist ein Git-Hook ab, behebe den Grund. Nie --no-verify.
-7. Sieh dir die CI an. Ist sie durch deinen Commit rot und nicht schnell zu reparieren: git revert und pushen.
-Höchstens drei Versuche, aus Protokollen nur passende Zeilen. Am Ende ist dein Klon sauber und deine Zeile in
-IN_ARBEIT.md weg. Melde in drei Sätzen: was jetzt geht, welcher Test es beweist (mit Zahl wie "8 von 8" und ob
-WACKLIG vorkam), was offen ist. Zahlen, Zeiten und Commits nur aus Befehlsausgaben, nie aus dem Gedächtnis.
-```

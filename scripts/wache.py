@@ -4,6 +4,7 @@
   python3 scripts/wache.py commit        # pre-commit: Autor, keine Geheimnisse
   python3 scripts/wache.py push          # pre-push: nur main, check.sh gruen, body/ nur nach Labor
   python3 scripts/wache.py stempel       # schreibt check.sh nach gruenem --labor gruen
+  python3 scripts/wache.py ci ALT NEU    # CI: dieselben Regeln fuer jeden gepushten Commit, auch ohne Hooks
 
 Eingerichtet werden die Hooks von scripts/check.sh. Ueberspringen (--no-verify) nur, wenn ein Mensch es erlaubt.
 """
@@ -28,9 +29,10 @@ SECRETS = [
     (r"\bxox[abpr]-[A-Za-z0-9-]{10,}", "Slack-Token"),
     (r"-----BEGIN [A-Z ]*PRIVATE KEY", "privater Schluessel"),
     (r"\b(10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3}\b", "Adresse im Heimnetz"),
-    (r"\b(?!127\.0\.0\.1\b|0\.0\.0\.0\b)(\d{1,3}\.){3}\d{1,3}\b", "IP-Adresse"),
+    # 192.0.2.x, 198.51.100.x und 203.0.113.x sind fuer Beispiele reserviert (RFC 5737)
+    (r"\b(?!127\.0\.0\.1\b|0\.0\.0\.0\b|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)(\d{1,3}\.){3}\d{1,3}\b", "IP-Adresse"),
 ]
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}\b")
+EMAIL = re.compile(r"\b\w[\w.+-]*@[\w-]+(\.[\w-]+)*\.[a-z]{2,}\b")
 ALLOWED = re.compile(r"^(qyp@web\.de|noreply@anthropic\.com|.*@users\.noreply\.github\.com|.*@example\.[a-z]+)$")
 OWN = ("scripts/wache.py", "scripts/test_wache.py")  # enthalten die Muster selbst
 # Namen, die nicht ins oeffentliche Repo gehoeren, nur als SHA-256 des kleingeschriebenen Worts.
@@ -58,9 +60,10 @@ def secrets(diff: str) -> list[str]:
         if line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else line[4:]
         elif line.startswith("+") and not line.startswith("+++") and path not in OWN:
-            found += [f"{path}: {kind}" for pattern, kind in SECRETS if re.search(pattern, line[1:])]
-            found += [f"{path}: E-Mail-Adresse" for m in EMAIL.finditer(line) if not ALLOWED.match(m.group())]
-            found += [f"{path}: Firmenname" for word in re.findall(r"[A-Za-z]{4,}", line)
+            text = line[1:]
+            found += [f"{path}: {kind}" for pattern, kind in SECRETS if re.search(pattern, text)]
+            found += [f"{path}: E-Mail-Adresse" for m in EMAIL.finditer(text) if not ALLOWED.match(m.group())]
+            found += [f"{path}: Firmenname" for word in re.findall(r"[A-Za-z]{4,}", text)
                       if hashlib.sha256(word.lower().encode()).hexdigest() in WORDS]
     return sorted(set(found))
 
@@ -151,6 +154,25 @@ def check() -> None:
         raise Refused("scripts/check.sh ist rot")
 
 
+# ---------- CI
+
+def ci(before: str, after: str) -> list[str]:
+    """Was die Hooks verhindert haetten, fuer jeden Commit zwischen before und after. Fehlen Hooks, faellt es hier auf."""
+    known = before != ZERO and subprocess.run(["git", "cat-file", "-e", f"{before}^{{commit}}"], cwd=REPO,
+                                                capture_output=True).returncode == 0
+    commits = git("rev-list", "--no-merges", f"{before}..{after}" if known else f"{after}^!").split()
+    found = []
+    for sha in commits:
+        name, email, subject = git("show", "-s", "--format=%an%n%ae%n%s", sha).splitlines()[:3]
+        where = f"{sha[:7]} {subject[:50]}"
+        if (name, email) != AUTHOR:
+            found.append(f"{where}: Autor {name} <{email}>")
+        added = git("show", "--format=", "--name-only", "--diff-filter=A", sha).split()
+        found += [f"{where}: {path} gehoert nicht ins Repo" for path in added if FILES.search(path)]
+        found += [f"{where}: {hit}" for hit in secrets(git("show", "--format=", "-U0", "--no-color", sha))]
+    return found
+
+
 def main(argv: list[str]) -> int:
     try:
         if argv == ["commit"]:
@@ -159,6 +181,12 @@ def main(argv: list[str]) -> int:
             push([line for line in sys.stdin.read().splitlines() if line.strip()])
         elif argv == ["stempel"]:
             stempel()
+        elif argv[:1] == ["ci"] and len(argv) == 3:
+            found = ci(argv[1], argv[2])
+            if found:
+                raise Refused("Diese Commits brechen die Regeln aus AGENTS.md (Hooks nicht eingerichtet?):\n  "
+                              + "\n  ".join(found))
+            print("Wache: alle Commits in Ordnung")
         else:
             print(__doc__, file=sys.stderr)
             return 2

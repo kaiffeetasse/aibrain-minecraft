@@ -23,7 +23,7 @@ darauf. Ändern sich die Regeln, bleibt der Zeitplan, wie er ist.
 ```text
 Arbeite in /home/kai/workspace/blockmate, mit JAVA_HOME=$HOME/.local/jdk-21. In docs/IN_ARBEIT.md heißt du "Hermes".
 Schick mir zuerst ~/.cache/blockmate/nachtlauf.txt als Nachricht, höchstens 12 Zeilen.
-Dann git pull --rebase und führ den "Auftrag für Agenten" am Ende von AGENTS.md aus. Höchstens 60 Werkzeugaufrufe.
+Dann git pull --rebase und mach, was in CONTRIBUTING.md steht. Höchstens 60 Werkzeugaufrufe.
 ```
 
 ## Umstellung (einmalig, 16.12.2026)
