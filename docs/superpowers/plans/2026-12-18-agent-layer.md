@@ -11,7 +11,11 @@ The short version:
 ## Fixed decisions
 
 - **Rules first, always.** `understand.py` handles all common orders and questions in code (0 tokens). The LLM only
-  runs when the rules do not understand a sentence, or when a conversation needs a free answer.
+  runs when the rules do not understand a sentence, when a conversation needs a free answer, or for one short cached
+  call that labels the visible subtask checklist of an already planned order.
+- **The plan card shows the real breakdown.** Every order shows its task title and the concrete subtasks (`todos`,
+  2–6) the LLM broke it down into — never one coarse rule stage duplicated as both title and only todo. Rules and
+  deterministic tools still execute and measure the work; the LLM only names the visible steps.
 - **The body stays the safety layer.** AltoClef + `gg.kai.body.decide` decide food, danger, fighting, fleeing,
   protecting and building checks. The LLM never gets raw Minecraft or server commands.
 - **Tools are the hands of the agent.** Every tool is a small, validated deterministic function over the existing
@@ -50,6 +54,7 @@ rules answer ──> 0 tokens
 cached plan  ──> 0 tokens
 simple chat/unknown ──> 1 LLM call + final answer
 new multi-step task ──> 1 plan call + up to 8 tool observations (compact)
+visible todo breakdown ──> 1 small cached call (labels only; skipped when model/budget is off)
 repeated task later ──> 0 tokens (rule or cached plan)
 ```
 
@@ -94,9 +99,10 @@ The agentic character remains: the LLM is not replaced by a fixed script. It can
 | `brain/tools.py` | JSON schemas + implementations of all deterministic tools. Validates arguments, plans orders, awaits completion, returns compact results |
 | `brain/agent.py` | OpenAI-compatible tool-calling client + bounded think/act/observe loop. Uses DeepSeek Flash first, OpenRouter free models as fallback, budget from `scripts/models.py` |
 | `brain/plans.py` / `brain/plans.json` | Normalised-sentence plan cache and versioning. Only successful, validated plans are stored |
-| `brain/planner.py` | Stays as single-shot JSON planner for simple unknown sentences; the agent is the new path for multi-step/ambiguous requests |
-| `brain/worker.py` | Integrates rules -> cache -> single-shot planner -> agent fallback; handles answer-only replies as chat, cancellation and compact traces |
-| `brain/index.html` | Collapsible “Agent steps” showing tool name, short arguments and result; no duplicate “Failed” bubble for answer-only replies |
+| `brain/planner.py` | Stays as single-shot JSON planner for simple unknown sentences; returns `todos` (visible subtask checklist) for plans and labels rule-planned orders; the agent is the new path for multi-step/ambiguous requests |
+| `brain/orderbook.py` | Stores `todos` beside deterministic `etappen` and keeps old saved orders readable without `todos` |
+| `brain/worker.py` | Integrates rules -> cache -> single-shot planner -> agent fallback; syncs todo status from measured etappe/tool results (never accepts model claims as ticks); handles answer-only replies as chat, cancellation and compact traces |
+| `brain/index.html` | Plan card renders the task title and the `todos` checklist (fallback `etappen`), with progress and current line; collapsible “Agent steps” showing tool name, short arguments and result; no duplicate “Failed” bubble for answer-only replies |
 | `scripts/models.py` | Shared hard budget, token accounting and per-request counters |
 | `docs/skilltree/skills.json` | New capabilities, proofs and tests stay the source of truth for what the bot can do |
 
@@ -120,6 +126,39 @@ All tools are deterministic, schema-validated and callable without Minecraft in 
 Tools never expose `get`/`goto`/server commands as arbitrary strings. The agent may only call named tools with
 validated arguments. The body still enforces food minimums, protection rules, danger handling and build checks.
 
+## Visible task breakdown (`todos`)
+
+The old console (`old-project`: `web/src/lib/agent-run.ts` `TaskPlan`/`PlanTodo`, `scripts/connector_agent.py`
+`update_plan`) showed every task as a title plus a 2–6 item checklist. The current new UI renders `a.etappen` in the
+plan card. Rule-planned orders such as `"baue ein haus für 2 personen"` are one `bauen` etappe, so the card repeats
+the generated title as its only todo and says `0 of 1` (screenshot: “House for 2 people bei 22 87 26 bauen”). That is
+not a task breakdown and does not match what the player asked for.
+
+Design:
+
+- **Data model.** An order keeps `etappen` (deterministic, validated, measured execution units) and gets an additional
+  `todos` list: `[{text, status, etappe?}]`, 2–6 concrete imperative short steps in the player's language. `status`
+  is one of `offen` / `laeuft` / `fertig` / `gescheitert` (UI maps it to the existing symbols). `etappe` optionally
+  links a todo to its execution stage. Old books without `todos` stay readable and fall back to `etappen`.
+- **Where the breakdown comes from.** The LLM is the only source of `todos`, never a hardcoded 1-line copy of the task.
+  For planner/agent orders the same JSON response (or agent `update_plan` tool, as in the old project) returns the
+  `todos` together with `etappen`/tool calls. For rule-handled orders (including `bauen`, chest, movement) one short
+  background LLM call labels the already-fixed plan as 2–6 subtasks; it may not invent actions or change the plan.
+  Its input is only the task sentence and the deterministic stages/tool names, and its result goes through the slice 2
+  plan cache so repeats cost 0 tokens.
+- **Truthful status.** Model output only supplies the todo texts; checkmarks are derived by `worker`/`orderbook` from
+  the measured `etappen` and tool results: pending until its stage/tool starts, `laeuft` for the current one, `fertig`
+  only when the worker's measurement proves the stage/tool done, `gescheitert`/`abgebrochen` when the order ends that
+  way. The `now:` line still comes from the body/tool state (`z.kette` / active tool). Never tick a todo because the
+  model claims it.
+- **UI.** In `brain/index.html` the plan card title is the original task sentence (or short plan title), the checklist
+  is `a.todos` when present and `a.etappen` otherwise. The footer counts the displayed checklist (`done of total`).
+  A single stage is never repeated as both title and only todo. When the model is off, missing, over budget or a
+  breakdown call fails, the card stays usable and shows the deterministic `etappen` exactly as today — no fake todos.
+- **Tests.** Fake-LLM tests: build/task returns 2–6 todos, malformed/empty/extra todos are dropped or fall back;
+  rule order `"baue ein haus für 2 personen"` shows multiple todos when a model is configured and one etappe offline;
+  todo status changes only with measured etappe transitions; cache hit spends 0 tokens; old saved orders load.
+
 ## Integration flow
 
 1. A chat/browser message enters `worker._hoere`.
@@ -131,9 +170,12 @@ validated arguments. The body still enforces food minimums, protection rules, da
    (for example grouped by category, not all tools at once if the context grows).
 6. Each tool call is executed by the deterministic layer, measured by the worker, and returned as a tiny JSON
    result: `{ok, done, delta, reason}` with at most a few lines.
-7. On success, the agent ends with a short confirmation; the order/trace is saved, and the plan is cached or
+7. After each measured stage/tool result, sync the visible `todos` status from that result; if a rule-handled order
+   has no `todos` yet and a model is available, request the cached breakdown in the background without blocking
+   execution.
+8. On success, the agent ends with a short confirmation; the order/trace is saved, and the plan is cached or
    distilled into a rule/tool. On refusal/unclear, it ends with a chat answer, like #2 already does.
-8. `stop`, disconnect, leave or a new order cancels the session; no leftover loop keeps spending tokens.
+9. `stop`, disconnect, leave or a new order cancels the session; no leftover loop keeps spending tokens.
 
 ## Safety and limits
 
@@ -182,6 +224,28 @@ Priority rule:
 - New rules have direct parser tests and are visible in `unknown.jsonl` becoming handled.
 
 **Benefit:** immediate UX improvement, more requests understood for 0 tokens, and data to prioritize the rest.
+
+### Slice 1b: Visible task breakdown (`todos`) — P0
+
+**Problem:** the plan card in `brain/index.html` currently shows `a.etappen`. Rule-planned orders such as
+`"baue ein haus für 2 personen"` have one `bauen` etappe, so the card repeats the generated title as its only todo
+(“0 of 1”) instead of showing the concrete subtasks from the LLM like the old UI did.
+
+**Deliver:**
+- `orderbook.py` stores `todos` beside `etappen`; `worker.py` syncs todo status strictly from measured
+  etappe/tool transitions.
+- `planner.py` (planner JSON) and the agent loop (`update_plan`) return 2–6 concrete `todos`; rule-handled orders get
+  one cached background breakdown call (labels only; skipped when model/budget is off; empty result falls back).
+- `brain/index.html` plan card renders the original task title + `a.todos` checklist with progress (fallback
+  `a.etappen`), no duplicate title/todo, keeps `now:` line.
+
+**Validation (early):**
+- Fake LLM tests: a build order shows 2–6 todos and checks only when the underlying stage is measured done; malformed
+  or empty breakdown falls back; old order books load; cache hit spends 0 tokens; `BLOCKMATE_MODEL=off` behaves as
+  before; `stop`/failure leaves no unfinished checkmark.
+
+**Benefit:** the task card shows the real LLM breakdown the player expects, while execution, checkmarks and costs stay
+deterministic and truthful.
 
 ### Slice 2: Cheap-by-default repeats (plan cache + distillation) — P0
 
@@ -281,7 +345,8 @@ A slice ships only when:
 ## Testing
 
 - Unit (no Minecraft): `brain/test_tools.py`, `brain/test_agent.py` with fake body and scripted LLM tool calls/
-  errors/timeouts; budget and loop-limit tests; prompt injection and unvalidated argument tests.
+  errors/timeouts; budget and loop-limit tests; prompt injection and unvalidated argument tests; todo breakdown and
+  measured-status tests from Slice 1b (including old books without `todos` and no-model fallback).
 - Scenarios: existing `brain/test_scenarios.py` plus agent-path versions of the 50 orders; verify world state, not
   model text.
 - Lab (T2): existing lab suite plus at least one real in-game agent flow (e.g. free-form request requiring two
@@ -294,12 +359,14 @@ A slice ships only when:
 - Which model/keys are allowed for the agent (DeepSeek Flash direct vs opencode key vs OpenRouter free fallback)?
 - Should the agent talk in the player's language, and how much conversation memory per player?
 - Where should plan cache live: beside `book.json` or in `~/.cache/blockmate/plans.json`?
-- Should the agent plan be visible live step by step or only collapsed after completion?
+- Decided: the task's `todos` checklist is visible live in the plan card (Slice 1b); raw tool-by-tool agent steps
+  remain collapsed under “Agent steps”.
 - How much of `brain/planner.py` remains separate vs merged into `brain/agent.py`?
 
 ## Explicitly not part of this plan
 
-- Reintroducing the old all-LLM controller that picks every block, path step and craft click.
+- Reintroducing the old all-LLM controller that picks every block, path step and craft click. The LLM only labels
+  the visible todo breakdown (Slice 1b); it does not execute or tick steps.
 - Runtime use of the old Java `AgentController`/`ToolRegistry` as-is. They are reference material in
   `old-project`; the deterministic body/worker/order pipeline remains the executor.
 - Unbounded autonomous loops without budget, stop or human owners.
