@@ -40,6 +40,7 @@ In the lab there is no list: someone else starts Minecraft there, and the brain 
 | `OPENROUTER_API_KEY` | key for the free models, and for DeepSeek Flash if its own key is missing |
 | `BLOCKMATE_BUDGET_USD` | maximum per day, default 0.05. Afterwards only free models |
 | `BLOCKMATE_MODEL=off` | never ask a model |
+| `BLOCKMATE_CACHE` | folder for `metrics.jsonl`, `unknown.jsonl` and plans, default `~/.cache/blockmate` |
 
 Only the sentence and the inventory go to a model, no player names and no server addresses. Whoever writes a name
 into the sentence sends it along.

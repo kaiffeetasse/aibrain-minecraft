@@ -15,12 +15,14 @@ import json
 import os
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections import Counter
 from pathlib import Path
 from typing import Callable
 
+from telemetry import Spuren
 from understand import HOECHSTENS, SETS, WELT, WOERTER, Etappe
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -141,6 +143,10 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
 
 
 def _frage(modell: str, satz: str, inventar: dict) -> str:
+    return _frage_mit_verbrauch(modell, satz, inventar)[0]
+
+
+def _frage_mit_verbrauch(modell: str, satz: str, inventar: dict) -> tuple[str, dict]:
     daten = {"model": modell, "temperature": 0, "max_tokens": 3000, "messages": [
         {"role": "system", "content": AUFTRAG},
         {"role": "user", "content": f"Inventory: {json.dumps(inventar)}\nWish: {satz}"}]}
@@ -148,9 +154,14 @@ def _frage(modell: str, satz: str, inventar: dict) -> str:
         antwort = _post(OPENROUTER_API, models._key(), daten)
     else:
         antwort = _post(DEEPSEEK_API, deepseek_schluessel(), daten)
+    verbrauch = antwort.get("usage") or {}
     if modell in (DEEPSEEK, DEEPSEEK_OPENROUTER):
-        _merke_kosten(modell, antwort.get("usage") or {})
-    return antwort["choices"][0]["message"]["content"] or ""
+        _merke_kosten(modell, verbrauch)
+    return antwort["choices"][0]["message"]["content"] or "", verbrauch
+
+
+def _tokens(verbrauch: dict) -> int:
+    return int(verbrauch.get("prompt_tokens") or 0) + int(verbrauch.get("completion_tokens") or 0)
 
 
 def _post(api: str, schluessel: str, daten: dict) -> dict:
@@ -169,27 +180,43 @@ def _merke_kosten(modell: str, verbrauch: dict) -> None:
                                "usd": rein * DEEPSEEK_PREIS[0] + raus * DEEPSEEK_PREIS[1]}) + "\n")
 
 
-def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | None = None) -> tuple[list[Etappe], str]:
+def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | None = None,
+           info: dict | None = None) -> tuple[list[Etappe], str]:
+    """info wird fuer die Metrik gefuellt: Modell und Tokens ueber alle Versuche."""
+    info = info if info is not None else {}
+    tokens, letztes = 0, None
     for modell in reihenfolge() if modelle_ is None else modelle_:
+        letztes = modell
         try:
             inventar = zustand.get("inventar", {})
-            etappen, antwort = lesen(_frage(modell, satz, inventar), katalog, inventar)
+            roh, verbrauch = _frage_mit_verbrauch(modell, satz, inventar)
+            tokens += _tokens(verbrauch)
+            etappen, antwort = lesen(roh, katalog, inventar)
         except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
             print(f"[planner] {modell}: {fehler}", file=sys.stderr, flush=True)
             continue
         if etappen or antwort != NICHT_VERSTANDEN:
+            info.update(model=modell, tokens=tokens)
             return etappen, antwort
+    info.update(model=letztes, tokens=tokens)
     return [], NICHT_VERSTANDEN
 
 
-def fragen(satz: str, katalog: dict, zustand: dict, fertig: Callable[[list[Etappe], str], None]) -> None:
+def fragen(satz: str, katalog: dict, zustand: dict, fertig: Callable[[list[Etappe], str], None],
+           spuren: Spuren | None = None) -> None:
     """Im Hintergrund, damit "stopp" sofort wirkt. Meldet sich immer, sonst haengt der Auftrag fuer immer."""
+    start = time.monotonic()
+
     def arbeit() -> None:
+        info: dict = {"model": None, "tokens": 0}
         try:
-            ergebnis = planen(satz, katalog, zustand)
+            ergebnis = planen(satz, katalog, zustand, info=info)
         except Exception as fehler:
             print(f"[planner] {type(fehler).__name__}: {fehler}", file=sys.stderr, flush=True)
             ergebnis = [], "I am missing the model for planning right now. " + NICHT_VERSTANDEN
+        if spuren is not None:
+            spuren.metrik(route="planner", ms=(time.monotonic() - start) * 1000,
+                          tokens=info.get("tokens", 0), cache_hit=False, model=info.get("model"))
         fertig(*ergebnis)
 
     threading.Thread(target=arbeit, daemon=True).start()

@@ -169,7 +169,8 @@ EN_HINT = re.compile(r"\b(?:the|me|my|your|please|can|could|would|get|fetch|coll
                      r"diamond|stone|dirt|sand|bread|apples?|wheat|seeds|carrots?|potato(?:es)?|eggs?|buckets?|shield|"
                      r"bow|arrows?|boats?|beds?|chests?|furnace|cobblestone|coal|gold|copper|obsidian|leather|wool|"
                      r"feathers?|string|bones?|flint|shears|paper|books?|cake|cookie|milk|glass|lantern|campfire|"
-                     r"compass|clock|map|lead|tnt|piston|anvil|barrel|smoker|painting|armor|armour|tools)\b")
+                     r"compass|clock|map|lead|tnt|piston|anvil|barrel|smoker|painting|armor|armour|tools|"
+                     r"pickaxes?|swords?|axes?|shovels?|hoes?|helmets?|chestplates?|leggings|boots)\b")
 
 def _en_numbers(s: str) -> str:
     s = re.sub(r"\bhalf (?:a |an )?stack\b", "halber stack", s)
@@ -192,6 +193,7 @@ def _en_items(s: str) -> str:
                _en_set, s)
     s = re.sub(r"\b(wooden|stone|iron|golden|gold|diamond) (armor|armour|tools)\b", _en_set, s)
     pairs = [
+        (r"\b(?:oak|spruce|birch|jungle|acacia|dark oak|mangrove|cherry) planks?\b", "bretter"),
         (r"\b(?:oak|spruce|birch|jungle|acacia|dark oak|mangrove|cherry) (?:logs?|wood)\b", "holz"),
         (r"\b(?:wood|woods|logs?)\b", "holz"),
         (r"\bplanks?\b", "bretter"),
@@ -230,8 +232,10 @@ def _en_items(s: str) -> str:
 def _en_clause(s: str) -> str:
     s = " ".join(s.split()).strip(" ,;.")
     s = re.sub(r"\b(?:please|pls)\b", "", s)
-    s = re.sub(r"\b(?:a|an) (?!stack\b|dozen\b)(?=(?:torch|pickaxe|sword|axe|shovel|hoe|helmet|chestplate|"
-               r"leggings|boots|shield|bow|boat|bed|bucket|crafting table|furnace|chest|apple|bread|carrot|potato|egg)\b)", "1 ", s)
+    s = re.sub(r"\bsome\b", "", s)
+    s = re.sub(r"\b(?:a|an) (?!stack\b|dozen\b)(?=(?:(?:wooden|stone|iron|golden|gold|diamond) )?"
+               r"(?:torch|pickaxe|sword|axe|shovel|hoe|helmet|chestplate|leggings|boots|shield|bow|boat|bed|bucket|"
+               r"crafting table|furnace|chest|apple|bread|carrot|potato|egg|diamond|emerald|iron|gold|copper)\b)", "1 ", s)
     s = " ".join(s.split())
     # Short intents
     if re.fullmatch(r"(?:yes|yeah|yep|yup|sure|ok|okay|alright|go ahead|do it|sounds good"
@@ -337,6 +341,8 @@ def _en_clause(s: str) -> str:
     elif m := re.fullmatch(r"(?:go|walk|run|travel|head|return|come) (?:back )?to (?:the )?(.+)", s):
         s = f"geh zu {m[1]}"
     # Giving / bringing / getting
+    elif re.fullmatch(r"(?:chop|cut) (?:down )?(?:a |one )?tree", s):
+        s = "hol holz"
     elif re.fullmatch(r"(?:get|fetch|find|grab|bring)(?: me| us)? (?:some |something to )?food", s):
         s = "besorg essen"
     elif re.fullmatch(r"(?:give|hand) (?:me|us) (?:all|everything)(?: (?:you have|you got|of it|that you have))?", s):

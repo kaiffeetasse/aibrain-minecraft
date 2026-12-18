@@ -15,6 +15,7 @@ from typing import Callable
 
 from orderbook import Auftragsbuch
 from body_client import Abgelehnt, KoerperWeg
+from telemetry import Spuren
 from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
 
 RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu starten
@@ -46,8 +47,8 @@ BAUSTOFFE = {"planks": "planks", "log": "logs", "cobblestone": "cobblestone", "g
 
 class Arbeiter:
     def __init__(self, koerper, buch: Auftragsbuch, chefs: list[str], planer: Callable | None = None,
-                 uhr: Callable[[], float] = time.monotonic) -> None:
-        self.koerper, self.buch, self.chefs, self.planer, self.uhr = koerper, buch, chefs, planer, uhr
+                 uhr: Callable[[], float] = time.monotonic, spuren: Spuren | None = None) -> None:
+        self.koerper, self.buch, self.chefs, self.planer, self.uhr, self.spuren = koerper, buch, chefs, planer, uhr, spuren
         self.lock = threading.RLock()
         self.zustand: dict | None = None
         self.katalog: dict[str, list[str]] = {}
@@ -136,6 +137,7 @@ class Arbeiter:
             self._hoere(text, self.chefs[0] if self.chefs else "Web", weg)
 
     def _hoere(self, text: str, von: str, weg: str) -> None:
+        start = self.uhr()
         angesprochen = self._angesprochen(text)  # ob offen, gefluestert oder im Browser: der Name gehoert nicht zum Auftrag
         self._notiz(von, text.strip()[:300])  # so, wie er es gesagt hat
         text = (text[angesprochen.end():] if angesprochen else text).strip()[:300]
@@ -143,6 +145,7 @@ class Arbeiter:
             if von not in self.abgewiesen:
                 self.abgewiesen.add(von)
                 self._sag("I only take orders from approved players.", von, weg)
+            self._metrik("rule", start)
             return
         luecke = self.offen.pop(von, "")
         # Wen er sieht, zuletzt: dort steht der Name so, wie der Koerper ihn braucht.
@@ -154,6 +157,7 @@ class Arbeiter:
             if ergaenzt.art != "unklar" or ergaenzt.offen or ergaenzt.antwort != KANN:
                 verstanden = ergaenzt
         vorschlag = self.vorschlaege.pop(von, None)  # jeder neue Satz beantwortet ihn, nur "ja" gilt
+        geplant = False
         if vorschlag and verstanden.art in ("stopp", "nein") and self.buch.aktuell() is None:
             self._sag(vorschlag.nein, von, weg)
         elif verstanden.art == "stopp":
@@ -187,11 +191,25 @@ class Arbeiter:
         elif verstanden.art == "truhe":
             self._truhe(text, verstanden, von, weg)
         elif self.planer and len(text) > 3 and not text.isdigit():
+            geplant = True
+            self._unbekannt(text, "planner")
             auftrag = self.buch.neu(text, von, weg, None)
             self.planer(text, self.katalog, self.zustand or {},
                         lambda etappen, antwort, nr=auftrag["nr"]: self.geplant.put((nr, etappen, antwort)))
         else:
+            if verstanden.art == "unklar" and verstanden.antwort == KANN:
+                self._unbekannt(text, "none")
             self._sag("I don't understand that. " + verstanden.antwort, von, weg)
+        if not geplant:
+            self._metrik("rule", start)
+
+    def _metrik(self, route: str, start: float, **werte) -> None:
+        if self.spuren is not None:
+            self.spuren.metrik(route=route, ms=(self.uhr() - start) * 1000, **werte)
+
+    def _unbekannt(self, text: str, route: str) -> None:
+        if self.spuren is not None:
+            self.spuren.unbekannt(text, route)
 
     def _annehmen(self, text: str, von: str, weg: str, etappen: list[Etappe], ersetzt: bool = False) -> None:
         if ersetzt and self.buch.abbrechen(f"{von} preferred something else", von):

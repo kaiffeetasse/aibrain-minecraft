@@ -36,6 +36,7 @@ from orderbook import Auftragsbuch
 from body_client import Koerper
 from manager import Leitung
 from game import Geht_nicht, Spiel, freier_port
+from telemetry import Spuren
 from web import Oberflaeche, finde_bilder
 
 
@@ -52,10 +53,12 @@ def main() -> int:
     if labor and not chefs:
         print("BLOCKMATE_OWNERS missing: who may give orders?", file=sys.stderr)
         return 2
+    spuren = Spuren()
     planer, kosten = None, None
     if setting("BLOCKMATE_MODEL", "BLOCKMATE_MODELL") not in ("off", "aus"):
         import planner as modell
-        planer = modell.fragen if modell.bereit() else None
+        planer = (lambda satz, katalog, zustand, fertig: modell.fragen(satz, katalog, zustand, fertig, spuren)
+                  ) if modell.bereit() else None
         kosten = lambda: {"heute": modell.models.spent(), "budget": modell.models.BUDGET}  # noqa: E731
     basis = Path.home() / ".local/share/blockmate"
     book_setting = setting("BLOCKMATE_BOOK", "BLOCKMATE_BUCH")
@@ -88,8 +91,9 @@ def main() -> int:
         if not agentdatei.exists() and buchpfad.with_name("agenten.json").exists():
             agentdatei = buchpfad.with_name("agenten.json")
         agenten = Agenten(agentdatei, {"name": name, "server": spiel.server, "chefs": chefs}, buchpfad)
-        leitung = Leitung(agenten, Koerper(port, token), spiel, planer, kosten)
-    arbeiter = leitung.vertreter() if leitung else Arbeiter(Koerper(port, token), Auftragsbuch(buchpfad), chefs, planer)
+        leitung = Leitung(agenten, Koerper(port, token), spiel, planer, kosten, spuren)
+    arbeiter = (leitung.vertreter() if leitung else
+                Arbeiter(Koerper(port, token), Auftragsbuch(buchpfad), chefs, planer, spuren=spuren))
     adresse, web_port = umgebung.get("BLOCKMATE_WEB", "127.0.0.1:8421").rsplit(":", 1)
     try:
         seite = Oberflaeche(arbeiter, adresse, int(web_port), umgebung.get("BLOCKMATE_WEB_TOKEN", ""), None,
