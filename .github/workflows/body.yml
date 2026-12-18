@@ -35,7 +35,7 @@ jobs:
   lab:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 90 # die beiden Haeuser (B11) allein brauchen 25 Minuten
+    timeout-minutes: 150 # 21 Tests brauchten am 18.12. schon 90 Minuten, die Haeuser (B11) allein 25
     defaults:
       run:
         working-directory: body
