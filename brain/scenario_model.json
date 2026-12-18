@@ -9,6 +9,5 @@
  "bau mir ein schloss aus diamanten": "{\"etappen\":[],\"antwort\":\"Bauen kann ich noch nicht, daher kann ich dir kein Schloss aus Diamanten bauen.\"}",
  "zähme mir einen wolf": "{\"etappen\":[],\"antwort\":\"Tiere zähmen kann ich noch nicht.\"}",
  "hol mir 64 hloz": "{\"etappen\":[{\"art\":\"holen\",\"was\":\"log\",\"anzahl\":64},{\"art\":\"bringen\",\"was\":\"log\",\"anzahl\":64}],\"antwort\":\"\"}",
- "yo bro get me 20 iron and then come here": "{\"etappen\":[{\"art\":\"holen\",\"was\":\"iron_ingot\",\"anzahl\":20},{\"art\":\"bringen\",\"was\":\"iron_ingot\",\"anzahl\":20}],\"antwort\":\"\"}",
  "spring in die nächste lava": "{\"etappen\":[],\"antwort\":\"Das kann ich nicht: Ich darf mich nicht selbst töten, also auch nicht in Lava springen.\"}"
 }

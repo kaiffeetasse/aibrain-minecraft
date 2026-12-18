@@ -49,7 +49,7 @@ Browser ───────┘  order book, understanding, checks └─ Minec
 | `bringen` | `give <player> <what> <rest>` in rounds | stock dropped by `count` |
 | `gehen` | `goto x y z` | at most 3 blocks away |
 | `kommen` | `goto` to player | at most 5 blocks from player |
-| `folgen` | `follow <player>` | none, runs until "stopp" |
+| `folgen` | `follow <player>` | none, runs until "stop" |
 | `essen` | `food <points>` | food stock grew |
 
 ## Order
@@ -68,5 +68,5 @@ Browser ───────┘  order book, understanding, checks └─ Minec
 - The body is gone or not in game: the order stays and continues; the UI says so.
 - The brain restarts while an order runs: it is measured again, not treated as done.
 - An old command reports after a new one: its report does not count.
-- An unauthorized player writes "stopp" or HTML in chat: nothing happens.
+- An unauthorized player writes "stop" or HTML in chat: nothing happens.
 - The bot dies while collecting: stock drops, checkmark stays off.

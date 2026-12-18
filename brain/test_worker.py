@@ -55,7 +55,7 @@ class Attrappe:
 
     def plan(self, name, holz=""):
         self._da()
-        return {"titel": "Haus für 2 Personen", "holz": holz or "spruce", "breite": 7, "hoehe": 5, "laenge": 9,
+        return {"titel": "House for 2 people", "holz": holz or "spruce", "breite": 7, "hoehe": 5, "laenge": 9,
                 "material": {"spruce_planks": 90, "cobblestone": 35, "torch": 2}}
 
     def truhe(self, x, y, z):
@@ -112,7 +112,7 @@ class Beweis(Fall):
         self.assertEqual("laeuft", self.letzter["status"])
         self.weiter(inventar={"oak_log": 12, "spruce_log": 3})
         self.assertEqual("fertig", self.letzter["status"])
-        self.assertIn("Fertig", self.k.gesagt[-1][1])
+        self.assertIn("Completed", self.k.gesagt[-1][1])
 
     def test_a_claim_is_no_proof(self):
         self.sagt("hol 5 Holz")
@@ -244,7 +244,7 @@ class Wer(Fall):
         self.sagt("stopp", von="Fremder")
         self.assertEqual(1, len(self.buch.liste()))
         self.assertNotEqual("abgebrochen", self.letzter["status"])
-        self.assertEqual(1, sum(an == "Fremder" for an, _ in self.k.gesagt))
+        self.assertEqual(1, sum("approved players" in text for _, text in self.k.gesagt))
 
     def test_a_chef_needs_no_name_in_open_chat(self):
         self.sagt("hol 5 Holz", fluestern=False)
@@ -257,14 +257,14 @@ class Wer(Fall):
         self.sagt("Blockmate, hol 5 Holz")
         self.assertEqual(1, len(self.buch.liste()))
         self.a.hoere("@Blockmate: was machst du?")
-        self.assertIn("5 Holz", self.a.protokoll[-1]["text"])
+        self.assertIn("5 Wood", self.a.protokoll[-1]["text"])
 
     def test_others_need_the_name_in_open_chat(self):
         self.sagt("hol 5 Holz", von="Fremder", fluestern=False)
         self.assertEqual([], self.k.gesagt)
         self.sagt("Blockmate, hol 5 Holz", von="Fremder", fluestern=False)
         self.assertEqual([], self.buch.liste())
-        self.assertEqual(1, sum(an == "Fremder" for an, _ in self.k.gesagt))
+        self.assertEqual(1, sum("approved players" in text for _, text in self.k.gesagt))
 
     def test_old_chat_is_not_executed_after_a_restart(self):
         self.sagt("hol 5 Holz")
@@ -285,7 +285,7 @@ class Wer(Fall):
 class Reden(Fall):
     def test_question_then_number(self):
         self.sagt("hol Holz")
-        self.assertIn("Wie viel", self.k.gesagt[-1][1])
+        self.assertIn("How many", self.k.gesagt[-1][1])
         self.sagt("12")
         self.weiter()
         self.assertEqual(["get log 12"], self.k.befehle)
@@ -296,13 +296,13 @@ class Reden(Fall):
 
     def test_the_order_gets_a_short_title(self):
         self.sagt("hol mir bitte 64 Holz")
-        self.assertEqual("64 Holz holen", self.buch.liste()[-1]["titel"])
+        self.assertEqual("get 64 Wood", self.buch.liste()[-1]["titel"])
 
     def test_status_names_the_order(self):
         self.sagt("hol 5 Holz")
         self.weiter()
         self.sagt("was machst du?")
-        self.assertIn("5 Holz", self.k.gesagt[-1][1])
+        self.assertIn("5 Wood", self.k.gesagt[-1][1])
 
     def test_the_browser_gets_the_whole_answer(self):
         """Im Chat ist nach 200 Zeichen Schluss, die Oberflaeche zeigt alles."""
@@ -311,6 +311,11 @@ class Reden(Fall):
         self.assertTrue(chat.endswith("...") and len(chat) <= 200)
         self.assertGreater(len(protokoll), 200)
         self.assertFalse(protokoll.endswith("..."))
+
+    def test_replies_are_public_never_whispered(self):
+        self.sagt("hol 5 Holz")
+        self.assertTrue(self.k.gesagt)
+        self.assertTrue(all(an is None for an, _ in self.k.gesagt))
 
     def test_answers_are_allowed_in_chat(self):
         self.sagt("@get " + "x" * 300)
@@ -342,7 +347,7 @@ class Wege(Fall):
         self.sagt("komm her")
         self.weiter()
         self.assertEqual("gescheitert", self.letzter["status"])
-        self.assertIn("sehe", self.letzter["grund"])
+        self.assertIn("cannot see", self.letzter["grund"])
 
     def test_go_to_another_player_by_name(self):
         self.k.spieler = {"Kai": [30.0, 64.0, 0.0], "Karottenbunker": [90.0, 70.0, 5.0]}
@@ -404,7 +409,7 @@ class Orte(Fall):
         self.buch.server = "b.example"
         self.assertEqual({}, self.buch.orte_fuer("Kai"))
         self.sagt("nochmal")  # auch nicht auf dem Umweg ueber den letzten Auftrag
-        self.assertIn("Was genau", self.k.gesagt[-1][1])
+        self.assertIn("What exactly", self.k.gesagt[-1][1])
         self.buch.server = "a.example"
         self.assertIn("zuhause", self.buch.orte_fuer("Kai"))
 
@@ -519,7 +524,7 @@ class Bauen(Fall):
 
     def test_plan_first_then_nothing(self):
         gezeigt = self.plan_zeigen()
-        for wort_ in ("Haus für 2 Personen", "Fichte", "7", "9", "bei 32 64 -4", "ja"):
+        for wort_ in ("House for 2 people", "Spruce", "7", "9", "at 32 64 -4", "yes"):
             self.assertIn(wort_, gezeigt)
         self.weiter(600)
         self.assertEqual([], self.k.befehle)
@@ -530,7 +535,7 @@ class Bauen(Fall):
         self.sagt("ja")
         self.weiter()
         self.assertEqual(["build for_2 32 64 -4 spruce"], self.k.befehle)
-        self.assertIn("Mache ich", self.k.gesagt[-1][1])
+        self.assertIn("On it", self.k.gesagt[-1][1])
 
     def test_no_and_late_yes(self):
         self.plan_zeigen()
@@ -571,7 +576,7 @@ class Bauen(Fall):
     def test_not_seeing_the_player(self):
         self.k.spieler = {}
         gesagt = self.plan_zeigen()
-        self.assertIn("sehe dich nicht", gesagt)
+        self.assertIn("cannot see you", gesagt)
 
 
 class Truhe(Fall):
@@ -584,7 +589,7 @@ class Truhe(Fall):
 
     def test_foreign_chest_is_asked_first(self):
         frage = self.fragen()
-        for wort_ in ("31 64 1", "Darf ich", "ja"):
+        for wort_ in ("31 64 1", "May I", "yes"):
             self.assertIn(wort_, frage)
         self.weiter(600)
         self.assertEqual([], self.k.befehle)
@@ -601,7 +606,7 @@ class Truhe(Fall):
         self.fragen()
         self.sagt("nein")
         self.weiter()
-        self.assertIn("bleibt zu", self.k.gesagt[-1][1])
+        self.assertIn("stays closed", self.k.gesagt[-1][1])
         self.sagt("ja")
         self.weiter()
         self.assertEqual([], self.k.befehle)
@@ -612,7 +617,7 @@ class Truhe(Fall):
         self.sagt("hol mir 3 Erde aus der Truhe")
         self.weiter()
         self.assertEqual(["take 31 64 1 dirt 3"], self.k.befehle)
-        self.assertIn("Mache ich", self.k.gesagt[-1][1])
+        self.assertIn("On it", self.k.gesagt[-1][1])
 
     def test_then_brought_to_the_player(self):
         self.k.truhe_frei = True
@@ -637,7 +642,7 @@ class Truhe(Fall):
 
     def test_no_chest_nearby(self):
         self.k.truhe_ = None
-        self.assertIn("keine Truhe", self.fragen())
+        self.assertIn("do not see a chest", self.fragen())
         self.assertEqual([], self.k.befehle)
 
 
@@ -688,7 +693,7 @@ class Warten(Fall):
     def test_stop_ends_waiting(self):
         self.warten()
         self.sagt("stopp")
-        self.assertIn("Gestoppt", self.k.gesagt[-1][1])
+        self.assertIn("Stopped", self.k.gesagt[-1][1])
         self.weiter(pos=[20.0, 64.0, 0.0])
         self.assertEqual(1, len(self.k.befehle))
 
@@ -701,7 +706,7 @@ class Beschuetzen(Fall):
         self.weiter(STILL * 5)
         self.assertEqual(["protect Kai"], self.k.befehle)
         self.assertEqual("laeuft", self.letzter["status"])
-        self.assertIn("Kai beschützen", self.k.gesagt[-1][1])
+        self.assertIn("protect Kai", self.k.gesagt[-1][1])
         self.sagt("hol 5 Holz")
         self.weiter()
         self.weiter()
@@ -719,7 +724,7 @@ class Nachpflanzen(Fall):
 
     def test_delivers_then_replants(self):
         self.sagt("hol mir 64 Holz")
-        self.assertIn("64 Holz zu Kai bringen, dann Bäume nachpflanzen", self.k.gesagt[-1][1])
+        self.assertIn("bring 64 Wood to Kai, then replant trees", self.k.gesagt[-1][1])
         self.weiter()
         self.weiter(inventar={"oak_log": 64}, stuempfe=9)
         self.weiter()
@@ -759,14 +764,14 @@ class Nachpflanzen(Fall):
 
     def test_only_after_wood(self):
         self.sagt("hol mir 5 Erde")
-        self.assertNotIn("nachpflanzen", self.k.gesagt[-1][1])
+        self.assertNotIn("replant", self.k.gesagt[-1][1])
 
     def test_again_does_not_plant_twice(self):
         self.sagt("hol 5 Holz")
         self.weiter()
         self.weiter(inventar={"oak_log": 5})
         self.sagt("nochmal")
-        self.assertEqual(1, self.k.gesagt[-1][1].count("nachpflanzen"))
+        self.assertEqual(1, self.k.gesagt[-1][1].count("replant"))
 
 
 class Touren(Fall):
@@ -786,20 +791,20 @@ class Touren(Fall):
         self.k.inventar = {f"stein{i}": 64 for i in range(30)}
         self.sagt("hol mir 500 Holz")
         plan = self.k.gesagt[-1][1]
-        self.assertIn("256 Holz holen, dann 256 Holz zu Kai bringen, dann Bäume nachpflanzen, dann 244 Holz holen", plan)
+        self.assertIn("get 256 Wood, then bring 256 Wood to Kai, then replant trees, then get 244 Wood", plan)
         self.weiter()
         self.assertEqual(["get log 256"], self.k.befehle)
 
     def test_room_enough_is_one_tour(self):
         self.sagt("hol mir 500 Holz")
-        self.assertEqual(1, self.k.gesagt[-1][1].count("holen"))
+        self.assertEqual(1, self.k.gesagt[-1][1].count("get "))
 
     def test_less_means_the_tours_again(self):
         self.k.inventar = {f"stein{i}": 64 for i in range(30)}
         self.sagt("hol mir 500 Holz")
         self.sagt("lieber 100")
-        self.assertEqual(1, self.k.gesagt[-1][1].count("holen"))
-        self.assertIn("100 Holz zu Kai bringen", self.k.gesagt[-1][1])
+        self.assertEqual(1, self.k.gesagt[-1][1].count("get "))
+        self.assertIn("bring 100 Wood to Kai", self.k.gesagt[-1][1])
 
 
 class Herkommen(Fall):
@@ -810,10 +815,10 @@ class Herkommen(Fall):
         self.sagt("komm her")
         self.weiter()
         self.assertEqual("gescheitert", self.letzter["status"])
-        self.assertIn("Ich sehe dich nicht", self.k.gesagt[-1][1])
-        self.assertIn("Koordinaten", self.k.gesagt[-1][1])
+        self.assertIn("cannot see you", self.k.gesagt[-1][1])
+        self.assertIn("coordinates", self.k.gesagt[-1][1])
         self.sagt("200 -60 0")
-        self.assertIn("Mache ich", self.k.gesagt[-1][1])
+        self.assertIn("On it", self.k.gesagt[-1][1])
         self.weiter()
         self.assertEqual(["goto 200 -60 0"], self.k.befehle)
         self.k.spieler = {"Kai": [215.0, -60.0, 1.0]}
@@ -829,4 +834,4 @@ class Herkommen(Fall):
         self.weiter()
         self.sagt("hallo")
         self.sagt("200 -60 0")
-        self.assertNotIn("Mache ich", self.k.gesagt[-1][1])
+        self.assertNotIn("On it", self.k.gesagt[-1][1])

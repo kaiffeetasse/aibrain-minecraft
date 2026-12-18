@@ -32,7 +32,7 @@ The progress bars are calculated by [a script](scripts/skilltree.py) from tests 
 ## How it works
 
 ```
-You:    "hol mir 64 Holz"                       whispered in game or typed in the browser
+You:    "get me 64 wood"                       in game or typed in the browser
 Brain:  splits into stages and checks results   brain/, rules first, DeepSeek Flash otherwise
 Body:   walks, digs, builds, fights, eats       body/, 0 tokens
 ```
@@ -55,8 +55,8 @@ python3 scripts/play.py --server 192.0.2.5 --owner YourName
 Servers with authentication (`online-mode=true`) need their own Minecraft account for the bot: run
 `python3 scripts/ms_login.py` once, then add `--account ~/.secrets/blockmate-account.json`.
 
-- **In game:** `/msg Blockmate hol mir 64 Holz`, or in chat `komm her`. Players not released with `--owner`
-  must address it by name in chat: `Blockmate, komm her`
+- **In game:** `/msg Blockmate get me 64 wood`, or in chat `come here`. Players not released with `--owner`
+  must address it by name in chat: `Blockmate, come here`
 - **In the browser:** <http://127.0.0.1:8421> (hosted: <https://blockmate.kai.gg>), with orders, conversation, inventory and stop. "Leave"
   takes it off the server, "Join" sends it to the next one
 
@@ -64,38 +64,38 @@ To keep it available all the time, also remotely and with authentication: [conti
 
 | Understands today | Cannot do yet |
 |---|---|
-| hol mir 20 Eisen · bring mir 3 Brot · besorg dir Essen | fields, sorting chests, animals |
-| komm her · folge mir · warte hier · beschütz mich | attack a named mob on command, sleep, equip armor on command |
-| hol 10 Holz, dann komm her · geh nach 100 64 -20 | find you without coordinates |
-| was machst du? · stopp | put beds inside a house |
+| get me 20 iron · bring me 3 bread · get food | fields, sorting chests, animals |
+| come here · follow me · wait here · protect me | attack a named mob on command, sleep, equip armor on command |
+| get 10 wood, then come here · go to 100 64 -20 | find you without coordinates |
+| what are you doing? · stop | put beds inside a house |
 
 All of this also works without a model and therefore for free:
 
-- **Sets and ownership:** "hol mir full Eisenrüstung und Werkzeuge", "gib mir dein ganzes Eisen", "bring Kai 5 Holz"
-- **Places and memory:** "merk dir das als Basis", "geh zur Basis", "geh 100 Blöcke nach Norden", "geh auf Höhe 11".
-  Also "merk dir das hier als Zuhause", "geh nach Hause", "was weißt du?", "vergiss Zuhause". Places are kept per server
-- **Follow-up:** "nochmal", "mach weiter", "lieber 20"
-- **Waiting and coming:** "warte hier" holds the spot until a new order or "stopp" arrives. If pushed away, it walks
-  back. If it cannot see you on "komm her", it asks for your coordinates; answering "100 64 -20" is enough
-- **Protecting:** "beschütz mich" or "pass auf mich auf". It stays with you and attacks whatever goes after you.
+- **Sets and ownership:** "get me full iron armor and tools", "give me all your iron", "bring Kai 5 wood"
+- **Places and memory:** "remember this as base", "go to base", "go north 100 blocks", "go to height 11".
+  Also "remember this as home", "go home", "what places do you know?", "forget home". Places are kept per server
+- **Follow-up:** "again", "continue", "prefer 20"
+- **Waiting and coming:** "wait here" holds the spot until a new order or "stop" arrives. If pushed away, it walks
+  back. If it cannot see you on "come here", it asks for your coordinates; answering "100 64 -20" is enough
+- **Protecting:** "protect me" or "guard me". It stays with you and attacks whatever goes after you.
   It never hits you: if someone stands next to the target, it swings so the sword does not hit everyone around
-- **Wood in bulk:** "hol mir 500 Holz". Wherever it felled a tree, it plants a sapling afterwards, even if it first
+- **Wood in bulk:** "get me 500 wood". Wherever it felled a tree, it plants a sapling afterwards, even if it first
   has to fetch it from the leaves. If the amount does not fit in the inventory, it delivers in several trips
-- **Building:** "bau ein Haus für 2 Personen aus Fichte". It first shows the plan with size and materials and only builds
-  after "ja". Without "ja" within 5 minutes it builds nothing
-- **Chests:** "hol mir 3 Eisen aus der Truhe" takes exactly that many from the chest next to you. If it is not its own,
+- **Building:** "build a house for 2 people out of spruce". It first shows the plan with size and materials and only builds
+  after "yes". Without "yes" within 5 minutes it builds nothing
+- **Chests:** "get me 3 iron from the chest" takes exactly that many from the chest next to you. If it is not its own,
   it asks first
 - **Food and combat:** before a new order it tops up its provisions (at least 8 in the overworld, 16 in the Nether,
   32 in the End). If a mob attacks while it wants to eat, it fights or flees instead of just chewing on
-- **Questions:** "was hast du dabei?", "wie viel Holz hast du?", "wie geht’s dir?", "wo ist Kai?"
+- **Questions:** "what do you have?", "how much wood do you have?", "how are you?", "where is Kai?"
 
 It only walks to other players if it can see them. 50 wild orders to read and replay are in
 [`brain/test_scenarios.py`](brain/test_scenarios.py).
 
 > **Respect:** It leaves other people's walls alone and walks around them ([B19](docs/skilltree/blockmate.md)). It
-> only opens a foreign chest after you say "ja" ([B20](docs/skilltree/blockmate.md)). A world backup is still a good idea.
+> only opens a foreign chest after you say "yes" ([B20](docs/skilltree/blockmate.md)). A world backup is still a good idea.
 
-Free sentences like "mach mir ne ordentliche Spitzhacke, eine aus Stein reicht" are split into stages by DeepSeek Flash,
+Free sentences like "make me a decent pickaxe, a stone one will do" are split into stages by DeepSeek Flash,
 for at most 0.1 cent per sentence. Set `DEEPSEEK_API_KEY` for that, or it uses the key from opencode. Without a key it
 asks back. What it cannot do yet, it declines.
 

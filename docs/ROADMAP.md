@@ -70,14 +70,14 @@ Done in tests. `B19.1` and `B19.2` are green: paths go around the house, foreign
 
 ### B18 Remember
 
-Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "geh nach Hause" works.
+Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "go home" works.
 
 ## Open
 
-- **Waiting and coming** (B2) works: "warte hier" holds the spot within 2 blocks, "komm her" from far away asks for
+- **Waiting and coming** (B2) works: "wait here" holds the spot within 2 blocks, "come here" from far away asks for
   coordinates. Open: it only sees players up to about 100 blocks away. Farther away it cannot find anyone who gives
   no coordinates.
-- **Foreign chests** (B20) works: it only opens a chest it placed or an owner said "ja" to. Open: releases are per place,
+- **Foreign chests** (B20) works: it only opens a chest it placed or an owner said "yes" to. Open: releases are per place,
   not per server. Releasing and revoking works in the memory tab; revoking in chat does not yet.
 - **No backup of the new world** on `mc.kai.gg`. Damage there cannot be undone yet.
 - **Map from above:** The UI shows the trail, players and remembered places as waypoints (click to walk there, create
@@ -90,9 +90,9 @@ Done in tests. `B18.1` and `B18.2` are green: memory survives a restart, "geh na
 - **Minecraft account of the bot expired:** servers with authentication require `python3 scripts/ms_login.py` again.
   Only a human can do that.
 - **Night run is skipped if the bot plays at 01:30.** It could pause briefly by itself.
-- **House from chat** (B12) works: "bau ein Haus für 2 Personen" first shows the plan, builds after "ja". Still
+- **House from chat** (B12) works: "build a house for 2 people" first shows the plan, builds after "yes". Still
   missing: **beds**: the body does not place them, it would need to do that by hand like doors. Without a number of
-  people it asks; "bau mir ein Haus" alone remains unclear.
+  people it asks; "build me a house" alone remains unclear.
 - **Not planned again:** If a stage fails, the order ends with a reason. The model gets no second chance with the new
   state.
 - **Wild orders that still fail at the body:** taming animals (B7), attacking a specific animal on command. Also

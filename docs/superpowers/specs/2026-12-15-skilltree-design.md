@@ -133,7 +133,7 @@ M1 helps directly with the dragon (E9), M8 against lava and blazes. That is why 
 | B13 | Building | Repair damage | creeper hole restored |
 | B14 | Building | Light up the area | nothing hostile can spawn within 32 blocks |
 | B15 | Talking | Understand orders | 20 example sentences, each correct order or matching question |
-| B16 | Talking | React immediately | "stopp" and "was machst du?" within 2 s, even mid-task |
+| B16 | Talking | React immediately | "stop" and "what are you doing?" within 2 s, even mid-task |
 | B17 | Talking | Report honestly | reports failures with reason, never success without proof |
 | B18 | Talking | Remember | knows home, storage and wishes after restart |
 | B19 | Respect | Protect builds | does not break in protected areas or at other people's blocks |
@@ -184,7 +184,7 @@ state.
 
 - The UI list shows exactly these stages and steps. The check is set by the check, not the LLM.
 - If a stage fails, the LLM plans it again. If it does not get further, the bot asks.
-- In chat "stopp", "was machst du?" and new orders apply immediately. Only released players give orders.
+- In chat "stop", "what are you doing?" and new orders apply immediately. Only released players give orders.
 
 **Multiple bots** work from the same order book:
 

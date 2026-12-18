@@ -15,7 +15,7 @@ from typing import Callable
 
 from orderbook import Auftragsbuch
 from body_client import Abgelehnt, KoerperWeg
-from understand import DIMENSIONEN, HOECHSTENS, HOLZARTEN, KANN, Etappe, Verstanden, bestand, verstehe, wort
+from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
 
 RUNDEN = 3             # so oft darf eine Etappe ohne messbare Aenderung neu starten
 STILL = 180            # Sekunden ohne Bewegung und ohne neues Inventar. Ein Ofen braucht 10 je Barren
@@ -24,7 +24,7 @@ OHNE_ZIEL = 3600       # Sekunden, in denen das Gesuchte nicht mehr wird, egal w
 ENDLOS = ("folgen", "warten", "schuetzen")
 HALTEN = 2             # B2: Bloecke, so weit darf er beim Warten von seiner Stelle weg sein
 SPRUNG, TEMPO = 16, 8  # Bloecke, dazu je Sekunde. Weiter kommt er zwischen zwei Blicken nur durch Tod oder ein Portal
-NICHT_IM_SPIEL = "Ich bin gerade nicht im Spiel."
+NICHT_IM_SPIEL = "I am not in the game right now."
 PLAETZE, STAPEL = 36, 64  # B4.1: Inventar ohne Ruestung und zweite Hand
 SPUR, SCHRITT = 300, 4    # Punkte auf der Karte, und so viele Bloecke liegen mindestens dazwischen
 RESERVE = 2               # Plaetze frei fuer Setzlinge, Stoecke und was sonst beim Sammeln anfaellt
@@ -40,8 +40,8 @@ class Vorschlag:
     truhe: list[int] | None = None  # B20: diese Truhe wird mit dem Ja freigegeben
 VORSCHLAG = 300        # Sekunden, so lange gilt eine Frage wie ein gezeigter Bauplan. Danach zaehlt ein "ja" nicht mehr
 ABSTAND = 2            # Bloecke zwischen Spieler und der Westseite des Bauplans
-BAUSTOFFE = {"planks": "Bretter", "log": "Stämme", "cobblestone": "Bruchstein", "glass_pane": "Glasscheiben",
-             "door": "Tür", "torch": "Fackeln"}
+BAUSTOFFE = {"planks": "planks", "log": "logs", "cobblestone": "cobblestone", "glass_pane": "glass panes",
+             "door": "doors", "torch": "torches"}
 
 
 class Arbeiter:
@@ -142,7 +142,7 @@ class Arbeiter:
         if weg == "chat" and von.lower() not in (chef.lower() for chef in self.chefs):
             if von not in self.abgewiesen:
                 self.abgewiesen.add(von)
-                self._sag("Aufträge nehme ich nur von freigegebenen Spielern an.", von, weg)
+                self._sag("I only take orders from approved players.", von, weg)
             return
         luecke = self.offen.pop(von, "")
         # Wen er sieht, zuletzt: dort steht der Name so, wie der Koerper ihn braucht.
@@ -161,9 +161,9 @@ class Arbeiter:
             if vorschlag and verstanden.art == "ja" and self.uhr() - vorschlag.zeit <= VORSCHLAG:
                 self._zusage(vorschlag, von, weg)
             else:
-                self._sag("Gut." if verstanden.art == "nein" else
-                          "Wozu ja? Ich habe dir gerade nichts vorgeschlagen." if not vorschlag else
-                          "Das ist zu lange her. Sag es bitte noch einmal.", von, weg)
+                self._sag("OK." if verstanden.art == "nein" else
+                          "Yes to what? I did not suggest anything." if not vorschlag else
+                          "That was too long ago. Please say it again.", von, weg)
         elif verstanden.art == "status":
             self._sag(self.bericht(), von, weg)
         elif verstanden.art == "frage":
@@ -172,7 +172,7 @@ class Arbeiter:
         elif verstanden.art in ANTWORTEN:
             self._sag(ANTWORTEN[verstanden.art](self, verstanden, von), von, weg)
         elif self.zustand is None or not self.katalog:
-            self._sag("Ich bin auf keinem Server. Im Browser geht das mit „Join“.", von, weg)
+            self._sag("I am not on a server. Use \"Join\" in the browser.", von, weg)
         elif verstanden.art in ("nochmal", "weiter", "menge"):
             self._wieder(verstanden, von, weg)
         elif verstanden.art == "auftrag":
@@ -186,13 +186,13 @@ class Arbeiter:
             self.planer(text, self.katalog, self.zustand or {},
                         lambda etappen, antwort, nr=auftrag["nr"]: self.geplant.put((nr, etappen, antwort)))
         else:
-            self._sag("Das verstehe ich nicht. " + verstanden.antwort, von, weg)
+            self._sag("I don't understand that. " + verstanden.antwort, von, weg)
 
     def _annehmen(self, text: str, von: str, weg: str, etappen: list[Etappe], ersetzt: bool = False) -> None:
-        if ersetzt and self.buch.abbrechen(f"{von} wollte lieber etwas anderes", von):
+        if ersetzt and self.buch.abbrechen(f"{von} preferred something else", von):
             self._anhalten()
         auftrag = self.buch.neu(text, von, weg, self._vorbereiten(etappen))
-        self._sag("Mache ich: " + self._plan(auftrag), von, weg)
+        self._sag("On it: " + self._plan(auftrag), von, weg)
 
     def _vorbereiten(self, etappen: list[Etappe]) -> list[Etappe]:
         """B4: grosse Mengen in Touren, und wo Holz geschlagen wird, danach nachpflanzen."""
@@ -205,21 +205,21 @@ class Arbeiter:
             return
         wo = self.zustand["spieler"].get(von)
         if wo is None:
-            self._sag("Ich sehe dich nicht. Stell dich neben die Stelle, wo das Haus hin soll, und sag es noch einmal.",
+            self._sag("I cannot see you. Stand next to the spot where the house should go and say it again.",
                       von, weg)
             return
         try:
             plan = self.koerper.plan(verstanden.was, verstanden.holz)
         except (KoerperWeg, Abgelehnt) as fehler:
-            self._sag(f"Den Plan bekomme ich nicht: {fehler}", von, weg)
+            self._sag(f"I cannot get the plan: {fehler}", von, weg)
             return
         ecke = [math.floor(wo[0]) + ABSTAND, math.floor(wo[1]), math.floor(wo[2]) - plan["laenge"] // 2]
         etappe = Etappe("bauen", verstanden.was, verstanden.anzahl, ecke, holz=plan["holz"], titel=plan["titel"])
-        self.vorschlaege[von] = Vorschlag(text, [etappe], self.uhr(), "Gut, ich baue nicht.")
-        holz = HOLZARTEN.get(plan["holz"], plan["holz"]).split(", ")[0].capitalize()
-        self._sag(f"Plan: {plan['titel']} aus {holz}, {plan['breite']} × {plan['laenge']} Blöcke, {plan['hoehe']} hoch, "
-                  f"bei {' '.join(map(str, ecke))}. Braucht {_baustoffe(plan['material'])}. "
-                  "Soll ich bauen? Sag ja oder nein.", von, weg)
+        self.vorschlaege[von] = Vorschlag(text, [etappe], self.uhr(), "OK, I won't build it.")
+        holz = plan["holz"].replace("_", " ").capitalize()
+        self._sag(f"Plan: {plan['titel']} made of {holz}, {plan['breite']} × {plan['laenge']} blocks, {plan['hoehe']} high, "
+                  f"at {' '.join(map(str, ecke))}. Needs {_baustoffe(plan['material'])}. "
+                  "Should I build it? Say yes or no.", von, weg)
 
     def _zusage(self, vorschlag: "Vorschlag", von: str, weg: str) -> None:
         if vorschlag.truhe is not None:
@@ -227,7 +227,7 @@ class Arbeiter:
                 self.koerper.freigeben(vorschlag.truhe)
                 self.buch.freigegeben(vorschlag.truhe, von)
             except (KoerperWeg, Abgelehnt) as fehler:
-                self._sag(f"Die Truhe kann ich nicht freigeben: {fehler}", von, weg)
+                self._sag(f"I cannot release the chest: {fehler}", von, weg)
                 return
         self._annehmen(vorschlag.text, von, weg, vorschlag.etappen)
 
@@ -238,45 +238,45 @@ class Arbeiter:
             return
         wo = self.zustand["spieler"].get(von)
         if wo is None:
-            self._sag("Ich sehe dich nicht. Stell dich neben die Truhe und sag es noch einmal.", von, weg)
+            self._sag("I cannot see you. Stand next to the chest and say it again.", von, weg)
             return
         try:
             truhe = self.koerper.truhe(*(math.floor(zahl) for zahl in wo))
         except Abgelehnt:
-            self._sag("Neben dir sehe ich keine Truhe. Stell dich daneben und sag es noch einmal.", von, weg)
+            self._sag("I do not see a chest next to you. Stand next to it and say it again.", von, weg)
             return
         except KoerperWeg as fehler:
-            self._sag(f"Die Truhe kann ich gerade nicht ansehen: {fehler}", von, weg)
+            self._sag(f"I cannot inspect the chest right now: {fehler}", von, weg)
             return
         holen, *rest = verstanden.etappen
         etappen = [replace(holen, ziel=truhe["pos"]), *rest]
         if truhe["frei"]:
             self._annehmen(text, von, weg, etappen)
             return
-        self.vorschlaege[von] = Vorschlag(text, etappen, self.uhr(), "Gut, die Truhe bleibt zu.", truhe["pos"])
-        self._sag(f"Die Truhe bei {' '.join(map(str, truhe['pos']))} gehört nicht mir. Darf ich sie öffnen? "
-                  "Sag ja oder nein.", von, weg)
+        self.vorschlaege[von] = Vorschlag(text, etappen, self.uhr(), "OK, the chest stays closed.", truhe["pos"])
+        self._sag(f"The chest at {' '.join(map(str, truhe['pos']))} is not mine. May I open it? "
+                  "Say yes or no.", von, weg)
 
     def _wieder(self, verstanden: Verstanden, von: str, weg: str) -> None:
         """ "nochmal", "mach weiter" und "lieber 20" meinen den letzten Auftrag dieses Spielers."""
         alt = self.buch.letzter(von)
         offen = bool(alt) and alt["status"] in ("wartet", "laeuft")
         if alt is None or (verstanden.art == "menge" and not offen):
-            self._sag("Was genau? Ich habe gerade keinen Auftrag von dir.", von, weg)
+            self._sag("What exactly? I do not have an order from you right now.", von, weg)
             return
         etappen = [Etappe(**{f.name: e[f.name] for f in fields(Etappe) if f.name in e}) for e in alt["etappen"]]
         if verstanden.art == "weiter":
             if offen:
-                self._sag("Bin dabei: " + self.bericht(), von, weg)
+                self._sag("Working on it: " + self.bericht(), von, weg)
                 return
             etappen = [replace(e, anzahl=e.anzahl if e.vorhanden else max(1, e.anzahl - int(roh["ist"] or 0)))
                        for e, roh in zip(etappen, alt["etappen"]) if roh["status"] != "fertig"]
             if not etappen:
-                self._sag("Da war nichts mehr offen. Sag „nochmal“, wenn ich es wiederholen soll.", von, weg)
+                self._sag("Nothing was left open. Say \"again\" if you want me to repeat it.", von, weg)
                 return
         elif verstanden.art == "menge":
             if len({e.was for e in etappen if e.art in ("holen", "bringen")}) != 1 or not 1 <= verstanden.anzahl <= HOECHSTENS:
-                self._sag("Wovon genau, und wie viel?", von, weg)
+                self._sag("Of what exactly, and how much?", von, weg)
                 return
             etappen = [replace(e, anzahl=verstanden.anzahl) if e.art in ("holen", "bringen") else e
                        for e in zusammenfassen(etappen)]
@@ -291,31 +291,32 @@ class Arbeiter:
         if not self._im_spiel():
             return NICHT_IM_SPIEL
         dinge = [f"{zahl} {wort(name)}" for name, zahl in self.zustand["inventar"].items() if zahl > 0]
-        return "Ich habe " + ", ".join(dinge) + "." if dinge else "Ich habe nichts dabei."
+        return "I have " + ", ".join(dinge) + "." if dinge else "I don't have anything with me."
 
     def _wie_viel(self, was: Verstanden, _von: str) -> str:
         if not self._im_spiel():
             return NICHT_IM_SPIEL
-        return f"Ich habe {bestand(was.was, self.katalog, self.zustand['inventar']) or 'kein'} {wort(was.was)}."
+        anzahl = bestand(was.was, self.katalog, self.zustand["inventar"])
+        return f"I have {anzahl} {wort(was.was)}." if anzahl else f"I don't have any {wort(was.was)}."
 
     def _befinden(self, _was: Verstanden, _von: str) -> str:
         if not self._im_spiel():
             return NICHT_IM_SPIEL
-        return f"Leben {self.zustand['leben']:g} von 20, satt {self.zustand['hunger']:g} von 20."
+        return f"Health {self.zustand['leben']:g} of 20, food {self.zustand['hunger']:g} of 20."
 
     def _wo(self, was: Verstanden, von: str) -> str:
         if was.was in (orte := self.buch.orte_fuer(von)):
-            return f"„{was.was.capitalize()}“ ist bei {' '.join(map(str, orte[was.was][:-1]))}."
+            return f"{was.was.capitalize()} is at {' '.join(map(str, orte[was.was][:-1]))}."
         if not self._im_spiel():
             return NICHT_IM_SPIEL
         pos = self.zustand["spieler"].get(was.was)
-        wer = "Du bist" if was.was == von else f"{was.was} ist"
-        return f"{wer} bei {_ort(pos)}." if pos else "Ich sehe dich nicht." if was.was == von else f"Ich sehe {was.was} nicht."
+        wer = "You are" if was.was == von else f"{was.was} is"
+        return f"{wer} at {_ort(pos)}." if pos else "I cannot see you." if was.was == von else f"I cannot see {was.was}."
 
     def _orte(self, _was: Verstanden, von: str) -> str:
         orte = self.buch.orte_fuer(von)
-        return ("Ich kenne: " + ", ".join(f"{name.capitalize()} ({' '.join(map(str, ort[:-1]))})" for name, ort in orte.items())
-                + "." if orte else "Ich kenne noch keine Orte. Sag „merk dir das als Basis“.")
+        return ("I know: " + ", ".join(f"{name.capitalize()} ({' '.join(map(str, ort[:-1]))})" for name, ort in orte.items())
+                + "." if orte else "I do not know any places yet. Say \"remember this as base\".")
 
     def _merken(self, was: Verstanden, von: str) -> str:
         if not self._im_spiel():
@@ -324,12 +325,12 @@ class Arbeiter:
         pos = was.ort or [math.floor(zahl) for zahl in hier or self.zustand["pos"]]
         dim = next((name for name, (pfad, _) in DIMENSIONEN.items() if pfad == self.zustand["dimension"]), "")
         self.buch.merken(was.was, von, pos, dim)
-        return (f"Gemerkt: „{was.was.capitalize()}“ ist bei {' '.join(map(str, pos))}."
-                + ("" if was.ort or hier else " Das ist, wo ich stehe, denn dich sehe ich nicht."))
+        return (f"Remembered: \"{was.was.capitalize()}\" is at {' '.join(map(str, pos))}."
+                + ("" if was.ort or hier else " That is where I am standing, because I cannot see you."))
 
     def _vergessen(self, was: Verstanden, von: str) -> str:
-        return (f"„{was.was.capitalize()}“ ist vergessen." if self.buch.vergessen(was.was, von) else
-                f"„{was.was.capitalize()}“ kenne ich gar nicht.")
+        return (f"Forgot \"{was.was.capitalize()}\"." if self.buch.vergessen(was.was, von) else
+                f"I don't know \"{was.was.capitalize()}\".")
 
     def _im_spiel(self) -> bool:
         return bool(self.zustand and self.zustand["imSpiel"])
@@ -341,7 +342,7 @@ class Arbeiter:
     def verlassen(self) -> None:
         """Offenes gilt nur fuer diesen Server."""
         with self.lock:
-            self.buch.abbrechen("Server verlassen")
+            self.buch.abbrechen("Left the server")
             self.zustand = None
 
     def _anhalten(self) -> None:
@@ -351,9 +352,9 @@ class Arbeiter:
             pass  # _arbeiten haelt ihn an, sobald er wieder da ist
 
     def _stopp(self, von: str, weg: str) -> None:
-        anzahl = self.buch.abbrechen(f"Stopp von {von}")
+        anzahl = self.buch.abbrechen(f"Stop from {von}")
         self._anhalten()
-        self._sag("Gestoppt." if anzahl else "Ich mache gerade nichts.", von, weg)
+        self._sag("Stopped." if anzahl else "I am not doing anything.", von, weg)
 
     def _geplantes(self) -> None:
         while not self.geplant.empty():
@@ -366,10 +367,10 @@ class Arbeiter:
                     etappe.ziel = auftrag["von"]
             if etappen:
                 self.buch.planen(auftrag, self._vorbereiten(etappen))
-                self._sag("Mache ich: " + self._plan(auftrag), auftrag["von"], auftrag["weg"])
+                self._sag("On it: " + self._plan(auftrag), auftrag["von"], auftrag["weg"])
                 self.buch.sichern()
             else:
-                self._ende(auftrag, "gescheitert", antwort or "Das verstehe ich nicht. " + KANN)
+                self._ende(auftrag, "gescheitert", antwort or "I don't understand that. " + KANN)
 
     def _sag(self, text: str, an: str, weg: str) -> None:
         text = re.sub(r"[\x00-\x1f\x7f§]+", " ", text).strip()[:1000]
@@ -378,7 +379,7 @@ class Arbeiter:
             text = text[:197] + "..."
         if weg == "chat":
             try:
-                self.koerper.chat(text, an)
+                self.koerper.chat(text)
             except (KoerperWeg, Abgelehnt):
                 pass  # steht im Protokoll
 
@@ -387,7 +388,7 @@ class Arbeiter:
 
     @staticmethod
     def _plan(auftrag: dict) -> str:
-        return ", dann ".join(etappe["text"] for etappe in auftrag["etappen"]) + "."
+        return ", then ".join(etappe["text"] for etappe in auftrag["etappen"]) + "."
 
     def bericht(self) -> str:
         if not self.zustand or not self.zustand["imSpiel"]:
@@ -395,10 +396,10 @@ class Arbeiter:
         ort = _ort(self.zustand["pos"])
         auftrag = self.buch.aktuell()
         if auftrag is None:
-            return f"Ich mache gerade nichts und stehe bei {ort}."
+            return f"I am not doing anything and I am standing at {ort}."
         etappe = next((e for e in auftrag["etappen"] if e["status"] != "fertig"), auftrag["etappen"][-1])
-        stand = f" ({etappe['ist']} von {etappe['anzahl']})" if etappe["art"] in ("holen", "bringen") and etappe["ist"] else ""
-        return f"{etappe['text']}{stand}. Ich bin bei {ort}."
+        stand = f" ({etappe['ist']} of {etappe['anzahl']})" if etappe["art"] in ("holen", "bringen") and etappe["ist"] else ""
+        return f"{etappe['text']}{stand}. I am at {ort}."
 
     def stand(self) -> dict:
         """Alles fuer die Oberflaeche."""
@@ -433,9 +434,9 @@ class Arbeiter:
         if etappe["art"] == "kommen" and etappe["ziel"] not in self.zustand["spieler"]:
             if etappe["ziel"] == auftrag["von"]:  # B2: die Antwort allein reicht, die Luecke macht den Satz ganz
                 self.offen[auftrag["von"]] = "geh zu {}, dann komm her"
-                grund = "Ich sehe dich nicht. Wo bist du? Sag mir deine Koordinaten, etwa „100 64 -20“."
+                grund = "I cannot see you. Where are you? Give me your coordinates, e.g. \"100 64 -20\"."
             else:
-                grund = f"Ich sehe {etappe['ziel']} nicht. Sag mir, wo das ist, etwa „geh zu 100 64 -20“."
+                grund = f"I cannot see {etappe['ziel']}. Tell me where that is, e.g. \"go to 100 64 -20\"."
             self._ende(auftrag, "gescheitert", grund)
             return
         if etappe["basis"] is None:
@@ -447,9 +448,9 @@ class Arbeiter:
                 etappe["zu"] = [math.floor(self.zustand["pos"][0]) + etappe["ziel"][0],
                                 math.floor(self.zustand["pos"][2]) + etappe["ziel"][1]]
             if etappe["art"] == "bringen" and etappe["ziel"] not in self.zustand["spieler"]:
-                wen = "dich" if etappe["ziel"] == auftrag["von"] else etappe["ziel"]
-                self._sag(f"Ich habe {etappe['anzahl']} {wort(etappe['was'])}, sehe {wen} aber nicht. "
-                          f"Ich warte bei {_ort(self.zustand['pos'])}.", auftrag["von"], auftrag["weg"])
+                wen = "you" if etappe["ziel"] == auftrag["von"] else etappe["ziel"]
+                self._sag(f"I have {etappe['anzahl']} {wort(etappe['was'])}, but I cannot see {wen}. "
+                          f"I will wait at {_ort(self.zustand['pos'])}.", auftrag["von"], auftrag["weg"])
             self._ruhe()
         # Inventar und Ort aendern sich nach einem Tod nicht unbedingt im selben Blick, darum die 3 Sekunden.
         if self.uhr() - self.gestorben <= 3 and etappe["art"] == "bringen" and self._bestand(etappe) < etappe["basis"] - (etappe["ist"] or 0):
@@ -475,13 +476,13 @@ class Arbeiter:
         if koerper["id"] != etappe["befehl"] or etappe["befehl"] is None:  # neu, oder Minecraft wurde neu gestartet
             self._befehl(auftrag, etappe)
         elif koerper["status"] == "fehler":
-            self._ende(auftrag, "gescheitert", koerper["grund"] or "Der Körper meldet einen Fehler")
+            self._ende(auftrag, "gescheitert", koerper["grund"] or "The body reports an error")
         elif koerper["status"] != "laeuft":
             if etappe["art"] == "warten":  # angekommen, oder weggeschoben: dann zurueck
                 if math.dist(self.zustand["pos"], [zahl + 0.5 for zahl in etappe["zu"]]) > HALTEN:
                     self._befehl(auftrag, etappe)
             elif etappe["art"] in ENDLOS:
-                self._ende(auftrag, "gescheitert", f"Ich habe {etappe['ziel']} verloren.")
+                self._ende(auftrag, "gescheitert", f"I lost {etappe['ziel']}.")
             elif etappe["art"] == "kommen" and math.dist(etappe["zu"], self.zustand["spieler"][etappe["ziel"]]) > 5:
                 self._befehl(auftrag, etappe)  # der Spieler ist weitergelaufen, das ist kein Fehlversuch
             else:
@@ -495,20 +496,20 @@ class Arbeiter:
         offen = {e["was"] for e in auftrag["etappen"] if e["art"] == "bringen" and e["status"] != "fertig"}
         noch_mal = [e for e in auftrag["etappen"] if e["was"] in offen and e["art"] in ("holen", "bringen")]
         if auftrag.get("tode") or not any(e["art"] == "holen" for e in noch_mal):
-            self._ende(auftrag, "gescheitert", "Ich bin gestorben und habe die Sachen verloren.")
+            self._ende(auftrag, "gescheitert", "I died and lost the items.")
             return
         auftrag["tode"] = 1
         for etappe in noch_mal:
             etappe.update(status="offen", ist=None, basis=None, befehl=None, runden=0)
-        self._sag("Ich bin gestorben und habe alles verloren. Ich hole es noch einmal.", auftrag["von"], auftrag["weg"])
+        self._sag("I died and lost everything. I will get it again.", auftrag["von"], auftrag["weg"])
         self.buch.sichern()
 
     def _neue_runde(self, auftrag: dict, etappe: dict) -> None:
         etappe["runden"] += 1
         if etappe["runden"] >= RUNDEN:
             woran = self.zustand.get("kette") or []
-            self._ende(auftrag, "gescheitert", f"{etappe['text']}: {RUNDEN} Versuche ohne messbaren Fortschritt."
-                       + (f" Zuletzt: {woran[-1][:80]}" if woran else ""))
+            self._ende(auftrag, "gescheitert", f"{etappe['text']}: {RUNDEN} attempts without measurable progress."
+                       + (f" Last: {woran[-1][:80]}" if woran else ""))
         else:
             self._befehl(auftrag, etappe)
 
@@ -587,7 +588,7 @@ class Arbeiter:
             if status == "gescheitert" and etappe["status"] == "laeuft":
                 etappe["status"] = "gescheitert"
         self.buch.sichern()
-        text = f"Fertig: {auftrag['text']}" if status == "fertig" else f"Nicht geschafft: {grund}"
+        text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])
 
 

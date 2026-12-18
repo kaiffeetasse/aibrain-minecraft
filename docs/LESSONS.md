@@ -45,7 +45,7 @@ On the right is the test from the [skilltree](skilltree/survival.md) that guards
 | The server kicks players who chat too fast: 20 points per message, 1 point back per tick, stop at 200 | `B16.2` |
 | After a kick Minecraft stays in the menu, and it does not write the reason for a refusal to the log. The brain restarts it and asks the server itself | `test_game.py` |
 | If items disappear on delivery, the bot may also have died. If its position jumps far away at the same moment, it does not count as delivered | `test_worker.py` |
-| "STOOOPPP" and "nein, lass das" are also stop. What should stop must never ask a model first | `B16.1` |
+| "STOOOPPP" and "no, leave it" are also stop. What should stop must never ask a model first | `B16.1` |
 | Always fell whole trees and collect loot immediately | `E1.2` |
 | Dirt can only be dug when there is air above it. Remove grass and snow first | `M4.2` |
 | Since 1.18 monsters spawn in the overworld only at block light 0, no longer up to 7. A torch therefore protects 13 steps, not 6. The first torch plan placed three times as many as needed | `B14.1` |

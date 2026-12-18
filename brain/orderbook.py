@@ -31,7 +31,7 @@ class Auftragsbuch:
                 os.replace(pfad, pfad.with_suffix(".kaputt"))
         for auftrag in self.auftraege:  # die Antwort des Modells kommt nach einem Neustart nicht mehr
             if auftrag["status"] == "plant":
-                auftrag.update(status="abgebrochen", grund="Neustart beim Planen")
+                auftrag.update(status="abgebrochen", grund="Restarted while planning")
 
     def sichern(self) -> None:
         with self.lock:

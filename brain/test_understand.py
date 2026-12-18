@@ -73,7 +73,7 @@ class Vollstaendig(unittest.TestCase):
 
     def test_question_can_be_answered_with_a_number(self):
         frage = verstehe("hol mir Holz", "Kai", KATALOG)
-        self.assertIn("Wie viel", frage.antwort)
+        self.assertIn("How many", frage.antwort)
         self.assertEqual([holen("log", 30), bringen("log", 30)],
                          verstehe(frage.offen.format("30"), "Kai", KATALOG).etappen)
 
@@ -83,7 +83,7 @@ class Vollstaendig(unittest.TestCase):
 
     def test_what_is_not_understood_is_never_ignored(self):
         for satz in ("hol mir 10 Holz aus der roten Kiste", "hol kein Holz", "hol nicht 5 Holz", "bau mir ein Haus",
-                     "hol mir 5 Quarks", "Holz", "geh zu 5", "folge dem Schaf", "hallo"):
+                     "hol mir 5 Quarks", "Holz", "geh zu 5", "folge dem Schaf"):
             with self.subTest(satz):
                 self.assertEqual("unklar", verstehe(satz, "Kai", KATALOG).art)
 
@@ -208,12 +208,12 @@ class Bauen(unittest.TestCase):
         for satz in ("bau mir ein Haus", "bau uns ein haus aus fichte"):
             verstanden = self.bau(satz)
             self.assertEqual("unklar", verstanden.art, satz)
-            self.assertIn("Personen", verstanden.antwort, satz)
+            self.assertIn("people", verstanden.antwort, satz)
 
     def test_unknown_wood_is_asked(self):
         verstanden = self.bau("bau ein haus für 2 personen aus marmor")
         self.assertEqual("unklar", verstanden.art)
-        self.assertIn("Fichte", verstanden.antwort)
+        self.assertIn("Spruce", verstanden.antwort)
 
     def test_yes_and_no(self):
         for satz in ("ja", "Ja!", "jo", "ok", "klar", "mach das", "bau es", "ja bitte", "los"):
@@ -292,20 +292,69 @@ class Titel(unittest.TestCase):
         return titel(verstehe(satz, "Kai", KATALOG).etappen)
 
     def test_short_title_from_the_stages(self):
-        self.assertEqual("64 Holz holen", self.t("hol mir 64 Holz"))
-        self.assertEqual("64 Holz holen", self.t("bring mir 64 Holz"))
-        self.assertEqual("Kai folgen", self.t("folge mir"))
+        self.assertEqual("get 64 Wood", self.t("hol mir 64 Holz"))
+        self.assertEqual("get 64 Wood", self.t("bring mir 64 Holz"))
+        self.assertEqual("follow Kai", self.t("folge mir"))
 
     def test_tours_and_replanting_do_not_count(self):
         touren = [Etappe("holen", "log", 300), Etappe("bringen", "log", 300, "Kai"),
                   Etappe("holen", "log", 200), Etappe("bringen", "log", 200, "Kai"), Etappe("pflanzen")]
-        self.assertEqual("500 Holz holen", titel(touren))
+        self.assertEqual("get 500 Wood", titel(touren))
 
     def test_two_things_are_joined(self):
-        self.assertEqual("10 Eisen holen und zu Kai kommen",
+        self.assertEqual("get 10 Iron and come to Kai",
                          titel([Etappe("holen", "iron_ingot", 10), Etappe("kommen", ziel="Kai")]))
-        self.assertEqual("10 Eisen holen und 2 weitere",
+        self.assertEqual("get 10 Iron and 2 more",
                          titel([Etappe("holen", "iron_ingot", 10), Etappe("kommen", ziel="Kai"), Etappe("warten")]))
 
     def test_nothing_planned_yet(self):
         self.assertEqual("", titel([]))
+
+class Englisch(unittest.TestCase):
+    """English commands are understood by the same rules; greetings get an answer."""
+
+    def test_greeting(self):
+        for satz in ("hi", "hello", "hey Blockmate"):
+            verstanden = verstehe(satz, "Kai", KATALOG)
+            self.assertEqual("antwort", verstanden.art)
+            self.assertIn("Blockmate", verstanden.antwort)
+
+    def test_english_commands(self):
+        for satz, erwartet in (
+            ("get me 64 wood", [holen("log", 64), bringen("log", 64)]),
+            ("collect 20 cobblestone", [holen("cobblestone", 20)]),
+            ("bring me 5 bread", [holen("bread", 5), bringen("bread", 5)]),
+            ("craft 4 sticks", [holen("stick", 4)]),
+            ("come here", [Etappe("kommen", ziel="Kai")]),
+            ("follow me", [Etappe("folgen", ziel="Kai")]),
+            ("wait here", [Etappe("warten")]),
+            ("protect me", [Etappe("schuetzen", ziel="Kai")]),
+            ("go to 100 64 -20", [Etappe("gehen", ziel=[100, 64, -20])]),
+            ("go north 100 blocks", [Etappe("gehen", ziel=[0, -100], relativ=True)]),
+            ("go to height 11", [Etappe("gehen", ziel=[11])]),
+            ("go to the nether", [Etappe("gehen", ziel=[], dim="NETHER")]),
+        ):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("auftrag", verstanden.art, verstanden.antwort)
+                self.assertEqual(erwartet, verstanden.etappen)
+
+    def test_english_sequences_and_questions(self):
+        verstanden = verstehe("yo bro get me 20 iron and then come here", "Kai", KATALOG)
+        self.assertEqual([Etappe("holen", "iron_ingot", 20), Etappe("bringen", "iron_ingot", 20, "Kai"),
+                          Etappe("kommen", ziel="Kai")], verstanden.etappen)
+        for satz, art in (("what do you have?", "inventar"), ("how are you?", "befinden"),
+                          ("how much wood do you have?", "wie_viel"), ("where is Kai?", "wo"),
+                          ("what can you do?", "hilfe"), ("stop", "stopp"), ("thanks", "antwort"),
+                          ("yes", "ja"), ("again", "nochmal")):
+            with self.subTest(satz):
+                self.assertEqual(art, verstehe(satz, "Kai", KATALOG, ["Kai"]).art)
+
+    def test_english_build_chest_and_memory(self):
+        bau = verstehe("build a house for 2 people out of spruce", "Kai", KATALOG)
+        self.assertEqual(("bauen", "for_2", "spruce"), (bau.art, bau.was, bau.holz))
+        truhe = verstehe("get me 3 iron from the chest", "Kai", KATALOG)
+        self.assertEqual("truhe", truhe.art)
+        self.assertEqual([Etappe("truhe", "iron_ingot", 3), bringen("iron_ingot", 3)], truhe.etappen)
+        ort = verstehe("remember this as base", "Kai", KATALOG)
+        self.assertEqual(("merken", "base"), (ort.art, ort.was))

@@ -155,11 +155,11 @@ Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 - ✅ `B15.1` T1 order is complete, otherwise ask (1 of 1, 2026-12-16)
 - ✅ `B15.2` T1 list of 20 example sentences (1 of 1, 2026-12-16)
 - ✅ `B15.3` T2 execute whispered order and deliver to the player (8 of 8, 2026-12-16)
-- ✅ `B15.4` T2 whole iron set, three things in one sentence, "gib mir alles" (24 of 24, 2026-12-16)
+- ✅ `B15.4` T2 whole iron set, three things in one sentence, "give me everything" (24 of 24, 2026-12-16)
 
 ### B16 React immediately
 
-Proof in real game: "stopp" and "was machst du?" within 2 seconds, even mid-task
+Proof in real game: "stop" and "what are you doing?" within 2 seconds, even mid-task
 
 Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
@@ -183,7 +183,7 @@ Proof in real game: knows home, storage and wishes after a restart
 Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ✅ `B18.1` T1 save, load, replace stale entries (1 of 1, 2026-12-16)
-- ✅ `B18.2` T2 after restart "geh nach Hause" (8 of 8, 2026-12-16)
+- ✅ `B18.2` T2 after restart "go home" (8 of 8, 2026-12-16)
 
 ## Respect
 

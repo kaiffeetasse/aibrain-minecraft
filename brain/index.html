@@ -197,7 +197,7 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
     </div>
     <div class="platte" id="r-gespraech"><div class="mitte"><div id="gespraech"></div></div></div>
     <div class="mitte" id="r-eingabe">
-      <form id="eingabe"><input id="satz" maxlength="300" autocomplete="off" aria-label="Order" placeholder="hol mir 64 Holz">
+      <form id="eingabe"><input id="satz" maxlength="300" autocomplete="off" aria-label="Order" placeholder="get me 64 wood">
         <button class="haupt">Send</button></form>
       <p id="satzfehler" class="grund klein" role="alert" hidden></p>
     </div>
@@ -422,7 +422,7 @@ function zeigeDetail() {
   }));
   letzteWerte = schluessel;
   $("satz").disabled = !da; $("eingabe").querySelector("button").disabled = !da;
-  $("satz").placeholder = da ? "hol mir 64 Holz" : unterwegs ? "One moment, still connecting" : "Join a server first";
+  $("satz").placeholder = da ? "get me 64 wood" : unterwegs ? "One moment, still connecting" : "Join a server first";
   if (reiter === "gespraech") zeigeGespraech();
   if (reiter === "uebersicht") zeigeUebersicht();
   if (reiter === "gedaechtnis") zeigeGedaechtnis();
@@ -493,7 +493,7 @@ function zeigeGespraech() {
   }
   const platte = $("r-gespraech"), unten = platte.scrollHeight - platte.scrollTop - platte.clientHeight < 60;
   $("gespraech").replaceChildren(...(teile.length ? teile : [leerstelle(stand.koerper
-    ? "Tell it what to do, for example \"hol mir 64 Holz\" or \"bau ein Haus für 2 Personen\"." : null)]));
+    ? "Tell it what to do, for example \"get me 64 wood\" or \"come here\"." : null)]));
   if (unten) platte.scrollTop = platte.scrollHeight;
 }
 $("eingabe").onsubmit = async e => {
@@ -696,13 +696,13 @@ function zeigeGedaechtnis() {
         .catch(f => melde("gfehler", f.message))));
     return zeile;
   }),
-    ...(g.orte.length ? [] : [el("p", "leise klein", "None yet. In game: \"merk dir das hier als Zuhause\", or add one here.")]),
+    ...(g.orte.length ? [] : [el("p", "leise klein", "None yet. In game: \"remember this as home\", or add one here.")]),
     knopf("+ Place", "", () => ortFormular(null, $("orte").lastChild)));
   $("truhen").replaceChildren(...g.truhen.map(t => el("div", "zeile",
     el("span", "", `Chest at ${ort(t.pos)}`, el("span", "leise klein", `  released by ${t.von}`)),
     Object.assign(knopf("Revoke", "leise", () => tun("truhe", {pos: t.pos}).then(holeStand)
       .catch(f => melde("gfehler", f.message))), {disabled: !spielt, title: spielt ? "" : "Only while it is playing"}))),
-    ...(g.truhen.length ? [] : [el("p", "leise klein", "None. It only opens foreign chests after a \"ja\".")]),
+    ...(g.truhen.length ? [] : [el("p", "leise klein", "None. It only opens foreign chests after a \"yes\".")]),
     Object.assign(knopf("+ Release chest", "", truhenFormular),
       {disabled: !spielt, title: spielt ? "" : "Only while it is playing: its body remembers the release"}));
   $("chefs").replaceChildren(...g.chefs.map(c => el("div", "zeile", el("span", "", c),
