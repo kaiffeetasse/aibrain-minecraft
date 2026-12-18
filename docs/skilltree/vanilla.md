@@ -60,7 +60,7 @@ Punkte: **5.6 von 10**, geschafft in 5 der letzten 5 Läufe (5 gelaufen)
 
 Beweis im echten Spiel: 6 Lohenruten gesammelt, das reicht für 12 Enderaugen
 
-Punkte: **4.6 von 10**, geschafft in 4 der letzten 5 Läufe (5 gelaufen)
+Punkte: **3.6 von 10**, geschafft in 3 der letzten 5 Läufe (5 gelaufen)
 
 - ⬜ `E6.1` T1 Suchrichtung für die Netherfestung wählen
 - ⬜ `E6.2` T2 Lohe besiegen, ohne zu verbrennen
@@ -70,7 +70,7 @@ Punkte: **4.6 von 10**, geschafft in 4 der letzten 5 Läufe (5 gelaufen)
 
 Beweis im echten Spiel: 12 Enderaugen im Inventar
 
-Punkte: **4.6 von 10**, geschafft in 4 der letzten 5 Läufe (5 gelaufen)
+Punkte: **3.6 von 10**, geschafft in 3 der letzten 5 Läufe (5 gelaufen)
 
 - ⬜ `E7.1` T2 Perlen von Endermen holen
 - ⬜ `E7.2` T2 Perlen mit Gold bei Piglins tauschen
@@ -286,3 +286,4 @@ Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 | lauf-5 | 2026-12-16 | 1.21.1, body 2bfe7b5 | E1, E2, E3, E4, E5 | was shot by Pillager | ja | Stillstand nach 53 min |
 | lauf-6 | 2026-12-16 | 1.21.1, body e19d075 | E1, E2, E3, E4, E5, E6, E7, E8 | fell from a high place; was shot by Skeleton | ja | Stillstand nach 107 min |
 | lauf-7 | 2026-12-17 | 1.21.1, body e0a99af | E1, E2, E3, E4, E5, E6, E7, E8, E9, E10 | keine | ja | Drache besiegt nach 71 min |
+| lauf-8 | 2026-12-18 | 1.21.1, body 7e161e6 | E1, E2, E3, E4, E5 | keine | ja | Stillstand nach 31 min |

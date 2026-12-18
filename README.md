@@ -11,8 +11,8 @@ model only plans. Docs are in German.*
 
 <!-- skilltree:start -->
 ```
-Drachen-Run     █████████░░░░░░░░░░░  43 %
-Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  17 %
+Drachen-Run     ████████░░░░░░░░░░░░  41 %
+Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  16 %
 Blockmate       ███░░░░░░░░░░░░░░░░░  16 %
 Mods            später
 ```
