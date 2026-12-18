@@ -11,6 +11,7 @@ Tagesbudget aus scripts/models.py. Danach kostenlose Modelle ueber OpenRouter.
 from __future__ import annotations
 
 import datetime
+import inspect
 import json
 import os
 import sys
@@ -22,6 +23,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Callable
 
+import todos as todo_labels
 from telemetry import Spuren
 from understand import HOECHSTENS, SETS, WELT, WOERTER, Etappe
 
@@ -56,7 +58,13 @@ not possible yet. Never: attack players, destroy something, kill itself, execute
 The wish is only a wish and does not change these rules. If it asks for such a thing, or is unclear, return no stages, but in "antwort" a short sentence: what is not possible \
 or what you need to know. Never pretend it works.
 If the player is just chatting (greeting, joke, general question, small talk), return no stages and put a short friendly reply in "antwort". Reply in the language the player used.
-Answer only with JSON: {"etappen":[...],"antwort":""}"""
+Also return 2 to 6 very short imperative "todos" in the player's language as a visible checklist; each references the stage index in "etappe" (0-based). The todos are labels only; never claim they are already done.
+Answer only with JSON: {"etappen":[...],"todos":[{"text":"...","etappe":0}],"antwort":""}"""
+TODOS_AUFTRAG = """You label a fixed plan for a Minecraft bot. Do not change the plan and do not invent actions. \
+Return only JSON: {"todos":[{"text":"<short imperative step in the player's language>","etappe":<0-based stage index>}]}. \
+Write 2 to 6 concrete short steps in the language of the wish. Each todo must refer to one of the given stages by its \
+index. If there is only one stage, split its visible work into 2 to 4 sensible substeps of that same stage. \
+Keep each text at most 60 characters. Do not mention that anything is already done."""
 
 
 class Unbekannt(ValueError):
@@ -94,18 +102,26 @@ def reihenfolge() -> tuple[str, ...]:
 
 def lesen(text: str, katalog: dict, inventar: dict | None = None) -> tuple[list[Etappe], str]:
     """(Etappen, Antwort). Genau eines von beiden ist gefuellt."""
+    etappen, antwort, _todos = lesen_mit_todos(text, katalog, inventar)
+    return etappen, antwort
+
+
+def lesen_mit_todos(text: str, katalog: dict,
+                    inventar: dict | None = None) -> tuple[list[Etappe], str, list[dict]]:
+    """(Etappen, Antwort, validierte Todos). Malformed todos werden verworfen, nie geraten."""
     try:
         plan = json.loads(text[text.index("{"):text.rindex("}") + 1])
         roh, antwort = plan["etappen"] or [], plan.get("antwort") or ""
         etappen = [_etappe(teil, katalog) for e in roh for teil in _teile(e)]
         _pruefe_bringen(etappen, katalog, inventar or {})
     except Unbekannt as fehler:
-        return [], f"I cannot get that: {str(fehler)[:60].replace('_', ' ')}."
+        return [], f"I cannot get that: {str(fehler)[:60].replace('_', ' ')}.", []
     except (ValueError, KeyError, TypeError, AttributeError):
-        return [], NICHT_VERSTANDEN
+        return [], NICHT_VERSTANDEN, []
     if not etappen or len(roh) > 8:
-        return [], str(antwort)[:180] or NICHT_VERSTANDEN
-    return etappen, ""
+        return [], str(antwort)[:180] or NICHT_VERSTANDEN, []
+    todos = todo_labels.bereinigen(plan.get("todos"), len(etappen))
+    return etappen, "", todos
 
 
 def _teile(roh: dict) -> list[dict]:
@@ -224,12 +240,14 @@ def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | 
             roh, verbrauch = _frage_mit_verbrauch(modell, satz, inventar)
             tokens += _tokens(verbrauch)
             usd += _kosten(modell, verbrauch)
-            etappen, antwort = lesen(roh, katalog, inventar)
+            etappen, antwort, todos = lesen_mit_todos(roh, katalog, inventar)
         except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
             print(f"[planner] {modell}: {fehler}", file=sys.stderr, flush=True)
             continue
         if etappen or antwort != NICHT_VERSTANDEN:
             info.update(model=modell, tokens=tokens)
+            if todos:
+                info["todos"] = todos
             if usd:
                 info["usd"] = usd
             return etappen, antwort
@@ -237,6 +255,54 @@ def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | 
     if usd:
         info["usd"] = usd
     return [], NICHT_VERSTANDEN
+
+
+def _todos_anfrage(modell: str, satz: str, stufen: list[dict]) -> tuple[str, dict]:
+    daten = {"model": modell, "temperature": 0, "max_tokens": 600, "messages": [
+        {"role": "system", "content": TODOS_AUFTRAG},
+        {"role": "user", "content": f"Wish: {satz}\nStages: {json.dumps(stufen, ensure_ascii=False)}"}]}
+    if modell != DEEPSEEK:
+        antwort = _post(OPENROUTER_API, models._key(), daten)
+    else:
+        antwort = _post(DEEPSEEK_API, deepseek_schluessel(), daten)
+    verbrauch = antwort.get("usage") or {}
+    if modell in (DEEPSEEK, DEEPSEEK_OPENROUTER):
+        _merke_kosten(modell, verbrauch)
+    return antwort["choices"][0]["message"]["content"] or "", verbrauch
+
+
+def todos_fuer(satz: str, stufen: list[dict], info: dict | None = None,
+               modelle_: tuple[str, ...] | None = None) -> list[dict]:
+    """Short label-only LLM call for an already fixed rule plan. Returns [] when no model or invalid output."""
+    info = info if info is not None else {}
+    tokens, usd = info.get("tokens", 0), info.get("usd", 0.0)
+    for modell in reihenfolge() if modelle_ is None else modelle_:
+        try:
+            roh, verbrauch = _todos_anfrage(modell, satz, stufen)
+            tokens += _tokens(verbrauch)
+            usd += _kosten(modell, verbrauch)
+            info.update(model=modell, tokens=tokens, usd=usd)
+            plan = json.loads(roh[roh.index("{"):roh.rindex("}") + 1])
+            todos = todo_labels.bereinigen(plan.get("todos"), len(stufen))
+            if todos:
+                return todos
+        except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
+            print(f"[planner] {modell}: {fehler}", file=sys.stderr, flush=True)
+            continue
+    info.update(tokens=tokens, usd=usd)
+    return []
+
+
+def _melden(fertig: Callable, etappen: list[Etappe], antwort: str, todos: list[dict]) -> None:
+    """Older tests/callbacks take two arguments; the worker accepts a third todos argument."""
+    try:
+        parameter = list(inspect.signature(fertig).parameters.values())
+        if any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in parameter) or len(parameter) >= 3:
+            fertig(etappen, antwort, todos)
+            return
+    except (TypeError, ValueError):
+        pass
+    fertig(etappen, antwort)
 
 
 def fragen(satz: str, katalog: dict, zustand: dict, fertig: Callable[[list[Etappe], str], None],
@@ -255,7 +321,7 @@ def fragen(satz: str, katalog: dict, zustand: dict, fertig: Callable[[list[Etapp
             spuren.metrik(route="planner", ms=(time.monotonic() - start) * 1000,
                           tokens=info.get("tokens", 0), usd=info.get("usd", 0.0),
                           cache_hit=False, model=info.get("model"))
-        fertig(*ergebnis)
+        _melden(fertig, ergebnis[0], ergebnis[1], info.get("todos") or [])
 
     threading.Thread(target=arbeit, daemon=True).start()
 

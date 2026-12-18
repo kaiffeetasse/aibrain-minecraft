@@ -19,6 +19,7 @@ from orderbook import Auftragsbuch
 from body_client import Abgelehnt, KoerperWeg
 from plans import Plans
 from telemetry import Spuren
+import todos as todo_labels
 from tools import Werkzeuge
 from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
 from plan_search import ist_bauwunsch
@@ -55,10 +56,11 @@ class Arbeiter:
                  uhr: Callable[[], float] = time.monotonic, spuren: Spuren | None = None,
                  sucher: Callable | None = None, plans: Plans | None = None,
                  agent: Callable | None = None, agent_force: bool = False,
-                 agent_timeout: float = 120.0) -> None:
+                 agent_timeout: float = 120.0, beschreiber: Callable | None = None) -> None:
         self.koerper, self.buch, self.chefs, self.planer, self.uhr = koerper, buch, chefs, planer, uhr
         self.spuren, self.sucher, self.plans = spuren, sucher, plans
         self.agent, self.agent_force, self.agent_timeout = agent, agent_force, agent_timeout
+        self.beschreiber = beschreiber
         self.lock = threading.RLock()
         self.zustand: dict | None = None
         self.katalog: dict[str, list[str]] = {}
@@ -71,6 +73,8 @@ class Arbeiter:
         self.agent_events: dict[int, threading.Event] = {}
         self.agent_starts: dict[int, float] = {}
         self.agent_fertig: queue.Queue = queue.Queue()
+        self.agent_plaene: dict[str, list[str]] = {}
+        self.todo_ergebnisse: queue.Queue = queue.Queue()
         self.start, self.seit = None, 0
         self.offen: dict[str, str] = {}      # Spieler -> Satz mit Luecke, nach einer Rueckfrage
         self.plan_offen: dict[str, str] = {}  # Spieler -> Bauwunsch, nach einer Rueckfrage zur Planauswahl
@@ -97,6 +101,7 @@ class Arbeiter:
                 self._geplantes()
                 self._bauplaene_fertig()
                 self._agent_fertig()
+                self._todos_fertig()
                 if self.zustand["imSpiel"]:
                     self._arbeiten()
                 else:
@@ -179,6 +184,8 @@ class Arbeiter:
                 verstanden = ergaenzt
         if verstanden.art != "stopp":
             self._agent_abbrechen()  # ein neuer Satz/Auftrag beendet die laufende Agentensitzung
+        if verstanden.art != "ja":
+            self.agent_plaene.pop(von, None)
         vorschlag = self.vorschlaege.pop(von, None)  # jeder neue Satz beantwortet ihn, nur "ja" gilt
         geplant = False
         if von in self.plan_offen and verstanden.art not in ("stopp", "status", "ja", "nein", "nochmal", "weiter", "menge"):
@@ -226,12 +233,12 @@ class Arbeiter:
         elif self.sucher and ist_bauwunsch(text):
             self._suche_bauplan(text, von, weg)
         elif len(text) > 3 and not text.isdigit() and self.plans is not None and (
-                gecacht := self.plans.holen(text, self.katalog, (self.zustand or {}).get("inventar") or {})):
+                gecacht := self.plans.holen_mit_todos(text, self.katalog, (self.zustand or {}).get("inventar") or {})):
             geplant = True
             self._unbekannt(text, "cache")
             auftrag = self.buch.neu(text, von, weg, None)
             self.gecacht.add(auftrag["nr"])
-            self.geplant.put((auftrag["nr"], gecacht[0], gecacht[1]))
+            self.geplant.put((auftrag["nr"], gecacht[0], gecacht[1], gecacht[2]))
             self._metrik("cache", start, tokens=0, cache_hit=True, model=None)
         elif self.agent and len(text) > 3 and not text.isdigit() and self._im_spiel():
             geplant = True
@@ -242,7 +249,8 @@ class Arbeiter:
             self._unbekannt(text, "planner")
             auftrag = self.buch.neu(text, von, weg, None)
             self.planer(text, self.katalog, self.zustand or {},
-                        lambda etappen, antwort, nr=auftrag["nr"]: self.geplant.put((nr, etappen, antwort)))
+                        lambda etappen, antwort, todos=None, nr=auftrag["nr"]:
+                            self.geplant.put((nr, etappen, antwort, todos or [])))
         else:
             if verstanden.art == "unklar" and verstanden.antwort == KANN:
                 self._unbekannt(text, "none")
@@ -369,9 +377,7 @@ class Arbeiter:
         with self.lock:
             if not self._im_spiel():
                 raise ValueError("not in the game right now")
-            auftrag = self.buch.neu(text, von, weg, self._vorbereiten(etappen))
-            self._sag("On it: " + self._plan(auftrag), von, weg)
-            return auftrag["nr"]
+            return self._annehmen(text, von, weg, etappen)["nr"]
 
     def agent_warte(self, nr: int, timeout: float, abbruch: threading.Event | None = None,
                     endlos: bool = False) -> dict:
@@ -445,11 +451,61 @@ class Arbeiter:
         with self.lock:
             self._stopp(von, weg)
 
+    def agent_plan(self, todos: list[str], von: str) -> bool:
+        with self.lock:
+            sauber = todo_labels.bereinigen([{"text": text} for text in todos], 0)
+            if not sauber:
+                return False
+            self.agent_plaene[von] = [todo["text"] for todo in sauber]
+            return True
+
+    def _agent_aktiv(self) -> bool:
+        return any(not ereignis.is_set() for ereignis in self.agent_events.values())
+
+    def _todos_anfragen(self, auftrag: dict) -> None:
+        if not self.beschreiber or not auftrag.get("etappen"):
+            return
+        satz, nr, anzahl = auftrag["text"], auftrag["nr"], len(auftrag["etappen"])
+        stufen = todo_labels.stufen(auftrag["etappen"])
+
+        def arbeit() -> None:
+            start = time.monotonic()
+            info = {"tokens": 0, "usd": 0.0, "model": None, "cache_hit": False}
+            ergebnis: list[dict] = []
+            try:
+                gecacht = self.plans.todos_holen(satz, stufen, anzahl) if self.plans is not None else None
+                if gecacht is not None:
+                    ergebnis, info["cache_hit"] = gecacht, True
+                else:
+                    ergebnis = todo_labels.bereinigen(self.beschreiber(satz, stufen, info) or [], anzahl)
+                    if ergebnis and self.plans is not None:
+                        self.plans.todos_merken(satz, stufen, ergebnis, anzahl)
+            except Exception as fehler:
+                print(f"[todos] {type(fehler).__name__}: {fehler}", file=sys.stderr, flush=True)
+                ergebnis = []
+            if self.spuren is not None:
+                self.spuren.metrik(route="todos", ms=(time.monotonic() - start) * 1000,
+                                   tokens=info.get("tokens", 0), usd=info.get("usd", 0.0),
+                                   cache_hit=bool(info.get("cache_hit")), model=info.get("model"))
+            if ergebnis:
+                self.todo_ergebnisse.put((nr, ergebnis))
+
+        threading.Thread(target=arbeit, daemon=True).start()
+
+    def _todos_fertig(self) -> None:
+        while not self.todo_ergebnisse.empty():
+            nr, todos = self.todo_ergebnisse.get()
+            self.buch.todos_setzen(nr, todos)
+
     def _annehmen(self, text: str, von: str, weg: str, etappen: list[Etappe], ersetzt: bool = False) -> dict:
         if ersetzt and self.buch.abbrechen(f"{von} preferred something else", von):
             self._anhalten()
-        auftrag = self.buch.neu(text, von, weg, self._vorbereiten(etappen))
+        geplant = self.agent_plaene.pop(von, None)
+        todos = [{"text": label} for label in geplant] if geplant else None
+        auftrag = self.buch.neu(text, von, weg, self._vorbereiten(etappen), todos)
         self._sag("On it: " + self._plan(auftrag), von, weg)
+        if not auftrag.get("todos") and not self._agent_aktiv():
+            self._todos_anfragen(auftrag)
         return auftrag
 
     def _vorbereiten(self, etappen: list[Etappe]) -> list[Etappe]:
@@ -656,7 +712,9 @@ class Arbeiter:
 
     def _geplantes(self) -> None:
         while not self.geplant.empty():
-            nr, etappen, antwort = self.geplant.get()
+            eintrag = self.geplant.get()
+            nr, etappen, antwort = eintrag[0], eintrag[1], eintrag[2]
+            todos = eintrag[3] if len(eintrag) > 3 else []
             aus_cache = nr in self.gecacht
             self.gecacht.discard(nr)
             auftrag = next((a for a in self.buch.auftraege if a["nr"] == nr and a["status"] == "plant"), None)
@@ -664,12 +722,12 @@ class Arbeiter:
                 continue
             if not aus_cache and self.plans is not None:
                 self.plans.merken(auftrag["text"], etappen, antwort, self.katalog,
-                                  (self.zustand or {}).get("inventar") or {})
+                                  (self.zustand or {}).get("inventar") or {}, todos=todos)
             for etappe in etappen:  # ans Modell gehen keine Spielernamen, es schreibt "Spieler"
                 if etappe.art in ("bringen", "kommen", "folgen", "schuetzen"):
                     etappe.ziel = auftrag["von"]
             if etappen:
-                self.buch.planen(auftrag, self._vorbereiten(etappen))
+                self.buch.planen(auftrag, self._vorbereiten(etappen), todos)
                 self._sag("On it: " + self._plan(auftrag), auftrag["von"], auftrag["weg"])
                 self.buch.sichern()
             else:

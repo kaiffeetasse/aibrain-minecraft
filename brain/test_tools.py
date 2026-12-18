@@ -23,6 +23,7 @@ class Umgebung:
         self.bauplaene = []
         self.truhen_aufrufe = []
         self.truhe_ergebnis = {"nr": 1}
+        self.plaene = []
 
     def agent_snapshot(self, von=""):
         return copy.deepcopy(self.snapshot)
@@ -62,6 +63,10 @@ class Umgebung:
         self.snapshot["places"] = [n for n in self.snapshot["places"] if n != name]
         return self.orte.pop(name, None) is not None
 
+    def agent_plan(self, todos, von):
+        self.plaene.append((list(todos), von))
+        return True
+
     def agent_warte(self, nr, timeout, abbruch=None, endlos=False):
         self.warten.append((nr, endlos))
         return dict(self.status)
@@ -79,7 +84,7 @@ class Tools(unittest.TestCase):
         namen = [s["function"]["name"] for s in schemas()]
         self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
                           "go_to", "follow_player", "wait_here", "protect_player", "bring_item", "build_house",
-                          "take_from_chest", "eat", "replant", "remember_place", "forget_place"], namen)
+                          "take_from_chest", "eat", "replant", "remember_place", "forget_place", "update_plan"], namen)
         for schema in schemas():
             funktion = schema["function"]
             self.assertEqual("function", schema["type"])
@@ -107,7 +112,10 @@ class Tools(unittest.TestCase):
                            ("eat", {"amount": 0}), ("eat", {"amount": 101}), ("replant", {"x": 1}),
                            ("remember_place", {}), ("remember_place", {"name": "x" * 31}),
                            ("remember_place", {"name": "ein viel zu langer name hier"}),
-                           ("forget_place", {"name": "a/b"}), ("forget_place", {"name": "bad;name"}), ("forget_place", {})):
+                           ("forget_place", {"name": "a/b"}), ("forget_place", {"name": "bad;name"}), ("forget_place", {}),
+                           ("update_plan", {}), ("update_plan", {"todos": ["nur einer"]}),
+                           ("update_plan", {"todos": ["a", "b", "c", "d", "e", "f", "g"]}),
+                           ("update_plan", {"todos": ["a", 2]}), ("update_plan", {"todos": "a b"})):
             with self.subTest(name=name, args=args):
                 ergebnis = self.w.ausfuehren(name, args)
                 self.assertFalse(ergebnis["ok"])
@@ -310,6 +318,14 @@ class Tools(unittest.TestCase):
                          (ergebnis["ok"], ergebnis["done"], ergebnis["reason"]))
         self.u.snapshot["in_game"] = False
         self.assertIn("not in the game", self.w.ausfuehren("remember_place", {"name": "x"})["reason"])
+
+    def test_update_plan_validates_and_stores_todo_labels(self):
+        ergebnis = self.w.ausfuehren("update_plan", {"todos": ["Erde suchen", "Erde abbauen", "Zurückbringen"]})
+        self.assertEqual((True, True, 0, ["Erde suchen", "Erde abbauen", "Zurückbringen"]),
+                         (ergebnis["ok"], ergebnis["done"], ergebnis["delta"], ergebnis["todos"]))
+        self.assertEqual([(["Erde suchen", "Erde abbauen", "Zurückbringen"], "Kai")], self.u.plaene)
+        self.assertFalse(self.w.ausfuehren("update_plan", {"todos": [" ", "ok"]})["ok"])
+        self.assertFalse(self.w.ausfuehren("update_plan", {"todos": ["same", "SAME"]})["ok"])
 
 
 if __name__ == "__main__":

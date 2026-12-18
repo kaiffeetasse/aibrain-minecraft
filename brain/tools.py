@@ -231,13 +231,31 @@ SCHEMAS = {
             },
         },
     },
+    "update_plan": {
+        "type": "function",
+        "function": {
+            "name": "update_plan",
+            "description": "Set 2 to 6 short visible todo labels for the player's task; labels only, statuses follow measured work.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "todos": {
+                        "type": "array", "minItems": 2, "maxItems": 6,
+                        "items": {"type": "string", "minLength": 1, "maxLength": 80},
+                    },
+                },
+                "required": ["todos"],
+                "additionalProperties": False,
+            },
+        },
+    },
 }
 
 
 def schemas() -> list[dict]:
     return [SCHEMAS[name] for name in ("get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
                                        "go_to", "follow_player", "wait_here", "protect_player", "bring_item", "build_house",
-                                       "take_from_chest", "eat", "replant", "remember_place", "forget_place")]
+                                       "take_from_chest", "eat", "replant", "remember_place", "forget_place", "update_plan")]
 
 
 def _pruefe(argumente, schema: dict) -> str:
@@ -263,6 +281,14 @@ def _pruefe(argumente, schema: dict) -> str:
         elif typ == "integer":
             if type(wert) is not int or not regel.get("minimum", -10**9) <= wert <= regel.get("maximum", 10**9):
                 return f"invalid {schluessel}: must be an integer between {regel.get('minimum')} and {regel.get('maximum')}"
+        elif typ == "array":
+            if not isinstance(wert, list) or not regel.get("minItems", 0) <= len(wert) <= regel.get("maxItems", 1000):
+                return f"invalid {schluessel}: must be a list with {regel.get('minItems')} to {regel.get('maxItems')} items"
+            item = regel.get("items", {})
+            if item.get("type") == "string":
+                for wert_teil in wert:
+                    if not isinstance(wert_teil, str) or not item.get("minLength", 0) <= len(wert_teil) <= item.get("maxLength", 100000):
+                        return f"invalid {schluessel} item"
     return ""
 
 
@@ -328,6 +354,8 @@ class Werkzeuge:
                 return self._remember_place(argumente["name"])
             if name == "forget_place":
                 return self._forget_place(argumente["name"])
+            if name == "update_plan":
+                return self._update_plan(argumente["todos"])
         except Exception as fehler:  # a broken body must become a short tool result, not a crash
             return _fehler(f"{type(fehler).__name__}: {fehler}", done=True)
         return _fehler("unknown tool", done=True)
@@ -581,3 +609,15 @@ class Werkzeuge:
         if not self.umgebung.agent_vergessen(platz, self.von):
             return _fehler(f"unknown place: {platz}", done=True)
         return _erfolg(1, "")
+
+    def _update_plan(self, todos: list[str]) -> dict:
+        sauber: list[str] = []
+        for roh in todos:
+            text = " ".join(str(roh).split())[:80]
+            if text and text.lower() not in {vorhanden.lower() for vorhanden in sauber}:
+                sauber.append(text)
+        if not 2 <= len(sauber) <= 6:
+            return _fehler("need 2 to 6 todos", done=True)
+        if hasattr(self.umgebung, "agent_plan"):
+            self.umgebung.agent_plan(sauber, self.von)
+        return _erfolg(0, "", todos=sauber)

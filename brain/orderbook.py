@@ -9,6 +9,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+import todos as todo_labels
 from understand import Etappe, titel
 
 OFFEN = ("plant", "wartet", "laeuft")
@@ -35,6 +36,8 @@ class Auftragsbuch:
 
     def sichern(self) -> None:
         with self.lock:
+            for auftrag in self.auftraege:
+                todo_labels.sync(auftrag)
             offen = [a for a in self.auftraege if a["status"] in OFFEN]
             zu = [a for a in self.auftraege if a["status"] not in OFFEN][-BEHALTEN:]
             self.auftraege = sorted(zu + offen, key=lambda a: a["nr"])
@@ -43,27 +46,46 @@ class Auftragsbuch:
             neu.write_text(json.dumps({"auftraege": self.auftraege, "orte": self.orte, "truhen": self.truhen}, ensure_ascii=False, indent=1), encoding="utf-8")
             os.replace(neu, self.pfad)
 
-    def neu(self, text: str, von: str, weg: str, etappen: list[Etappe] | None) -> dict:
+    def neu(self, text: str, von: str, weg: str, etappen: list[Etappe] | None,
+            todos: list[dict] | None = None) -> dict:
         """etappen=None: ein Modell plant noch."""
         with self.lock:
             auftrag = {"nr": max((a["nr"] for a in self.auftraege), default=0) + 1, "text": text, "von": von, "weg": weg, "server": self.server,
-                       "status": "plant", "grund": None, "seit": round(time.time()), "etappen": []}
+                       "status": "plant", "grund": None, "seit": round(time.time()), "etappen": [], "todos": []}
             self.auftraege.append(auftrag)
             if etappen is not None:
-                self.planen(auftrag, etappen)
+                self.planen(auftrag, etappen, todos)
             self.sichern()
             return auftrag
 
-    def planen(self, auftrag: dict, etappen: list[Etappe]) -> None:
+    def planen(self, auftrag: dict, etappen: list[Etappe], todos: list[dict] | None = None) -> None:
         auftrag["titel"] = titel(etappen) or auftrag["text"]
         auftrag["etappen"] = [{**asdict(e), "text": e.text(), "status": "offen", "ist": None, "basis": None,
                                "befehl": None, "runden": 0} for e in etappen]
+        auftrag["todos"] = todo_labels.bereinigen(todos, len(auftrag["etappen"])) if todos else []
         auftrag["status"] = "wartet"
+        todo_labels.sync(auftrag)
+
+    def todos_setzen(self, nummer: int, todos: list[dict], ersetzen: bool = False) -> bool:
+        with self.lock:
+            auftrag = next((a for a in self.auftraege if a["nr"] == nummer), None)
+            if auftrag is None or (auftrag.get("todos") and not ersetzen):
+                return False
+            sauber = todo_labels.bereinigen(todos, len(auftrag.get("etappen", [])))
+            if not sauber:
+                return False
+            auftrag["todos"] = sauber
+            todo_labels.sync(auftrag)
+            self.sichern()
+            return True
 
     def aktuell(self) -> dict | None:
         """Der laufende, sonst der aelteste wartende Auftrag."""
         with self.lock:
-            return next((a for status in ("laeuft", "wartet") for a in self.auftraege if a["status"] == status), None)
+            auftrag = next((a for status in ("laeuft", "wartet") for a in self.auftraege if a["status"] == status), None)
+            if auftrag is not None:
+                todo_labels.sync(auftrag)
+            return auftrag
 
     def wartet_jemand(self) -> bool:
         return any(a["status"] == "wartet" for a in self.auftraege)
@@ -148,4 +170,6 @@ class Auftragsbuch:
 
     def liste(self) -> list[dict]:
         with self.lock:
+            for auftrag in self.auftraege:
+                todo_labels.sync(auftrag)
             return copy.deepcopy(self.auftraege)

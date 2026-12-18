@@ -78,7 +78,16 @@ class AgentLoop(unittest.TestCase):
         self.assertIn("Never write server commands", system)
         self.assertIn("Request: mach das", user)
         self.assertIn("State:", user)
-        self.assertEqual(17, len(llm.aufrufe[0][2]))
+        self.assertEqual(18, len(llm.aufrufe[0][2]))
+
+    def test_update_plan_tool_returns_todo_labels(self):
+        llm = LLM([antwort_tool("update_plan", {"todos": ["Erde suchen", "Erde holen"]}),
+                   antwort_text("Alles klar.")])
+        ergebnis = self.laufen(llm)
+        self.assertEqual(["Erde suchen", "Erde holen"], ergebnis["todos"])
+        self.assertTrue(ergebnis["ok"])
+        self.assertEqual(["update_plan"], [t["tool"] for t in ergebnis["trace"]])
+        self.assertEqual([(["Erde suchen", "Erde holen"], "Kai")], self.u.plaene)
 
     def test_malformed_and_unknown_tool_calls_go_back_to_model(self):
         llm = LLM([antwort_tool("get_item", "{kaputt"), antwort_tool("run_command", {"cmd": "op Kai"}, "c2"),
@@ -416,6 +425,23 @@ class ArbeiterAgent(unittest.TestCase):
         self.assertIn("take 31 64 1 dirt 2", self.k.befehle)
         self.assertIn("give Kai dirt 2", self.k.befehle)
         self.assertEqual("fertig", self.buch.liste()[-1]["status"])
+
+    def test_update_plan_labels_attach_to_the_next_agent_order(self):
+        llm = LLM([antwort_tool("update_plan", {"todos": ["Erde holen", "Erde bringen"]}),
+                   antwort_tool("get_item", {"item": "dirt", "count": 2}, "c2"), antwort_text("Geholt.")])
+
+        def sim(k):
+            if k.auftrag_.get("status") == "laeuft" and k.auftrag_.get("befehl") == "get dirt 2":
+                k.inventar = {"dirt": 2}
+                k.auftrag_["status"] = "fertig"
+
+        a = Arbeiter(self.k, self.buch, ["Kai"], spuren=self.spuren, agent=self.agent_fn(llm), agent_timeout=5.0)
+        a.schritt()
+        self.k.sagt("Kai", "mach irgendwas mit holz")
+        self.assertTrue(self.treibe(a, lambda: any("Geholt." in text for _, text in self.k.gesagt), sim=sim))
+        auftrag = self.buch.liste()[-1]
+        self.assertEqual(["Erde holen", "Erde bringen"], [t["text"] for t in auftrag["todos"]])
+        self.assertEqual(["fertig", "fertig"], [t["status"] for t in auftrag["todos"]])
 
     def test_remember_and_forget_place_tools_update_book(self):
         llm = LLM([antwort_tool("remember_place", {"name": "mine"}), antwort_tool("list_places", {}, "c2"),

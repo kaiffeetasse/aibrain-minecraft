@@ -8,8 +8,9 @@ no packages. Started by [`scripts/play.py`](../scripts/play.py) or as a [service
 | `understand.py` | sentence into stages, with fixed rules. An unknown word means ask back, never guess |
 | `planner.py` | only when rules are not enough: DeepSeek Flash, then free models via OpenRouter; plans stages or answers chat directly |
 | `plans.py` | versioned cache for successful planner results; repeats cost 0 tokens and invalid entries are replanned |
+| `todos.py` | visible task checklist labels from the LLM; statuses are derived strictly from measured stages |
 | `agent.py` | bounded OpenAI-compatible tool-calling loop; LLM plans and chooses tools, deterministic layer acts |
-| `tools.py` | schema-validated tools for state, items, movement/protection, building/chests, food/replanting and places (17 tools) |
+| `tools.py` | schema-validated tools for state, items, movement/protection, building/chests, food/replanting, places and plan labels (18 tools) |
 | `plan_search.py` | searches schematic sites, rates candidates (small model calls allowed), imports the best plan and asks follow-up questions in chat if needed |
 | `orderbook.py` | one book for all orders, survives a restart |
 | `worker.py` | works through orders, measures growth, aborts after 3 rounds without change with a reason |

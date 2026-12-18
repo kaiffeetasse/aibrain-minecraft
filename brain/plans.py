@@ -15,6 +15,7 @@ from dataclasses import fields
 from pathlib import Path
 
 import planner
+import todos as todo_labels
 from telemetry import cache_ordner
 from understand import HOECHSTENS, SETS, WELT, Etappe
 
@@ -28,7 +29,7 @@ def normalisieren(satz: str) -> str:
 
 def version() -> str:
     """Aendert sich mit Prompt, Schema, Mengengrenze oder Sets, nicht mit dem Modell."""
-    teile = [f"schema={SCHEMA}", planner.AUFTRAG, str(HOECHSTENS),
+    teile = [f"schema={SCHEMA}", planner.AUFTRAG, planner.TODOS_AUFTRAG, str(HOECHSTENS),
              json.dumps(sorted(SETS.items()), ensure_ascii=False),
              ",".join(feld.name for feld in fields(Etappe))]
     return hashlib.sha256("\n".join(teile).encode()).hexdigest()[:20]
@@ -100,6 +101,11 @@ class Plans:
 
     def holen(self, satz: str, katalog: dict, inventar: dict | None = None) -> tuple[list[Etappe], str] | None:
         """None bei Miss oder ungueltigem Eintrag; ungueltige Eintraege werden entfernt."""
+        gelesen = self.holen_mit_todos(satz, katalog, inventar)
+        return None if gelesen is None else (gelesen[0], gelesen[1])
+
+    def holen_mit_todos(self, satz: str, katalog: dict,
+                        inventar: dict | None = None) -> tuple[list[Etappe], str, list[dict]] | None:
         schluessel = normalisieren(satz)
         if not schluessel:
             return None
@@ -113,10 +119,11 @@ class Plans:
                 inhalt["plans"].pop(schluessel, None)
                 self._sichern(inhalt)
                 return None
-            return gelesen
+            todos = todo_labels.bereinigen(eintrag.get("todos"), len(gelesen[0])) if isinstance(eintrag, dict) else []
+            return gelesen[0], gelesen[1], todos
 
     def merken(self, satz: str, etappen: list[Etappe], antwort: str, katalog: dict,
-               inventar: dict | None = None) -> bool:
+               inventar: dict | None = None, todos: list[dict] | None = None) -> bool:
         """Nur gepruefte, erfolgreiche Ergebnisse speichern. False: nicht cachefaehig."""
         schluessel = normalisieren(satz)
         if not schluessel or not _gueltig(etappen, antwort):
@@ -132,7 +139,45 @@ class Plans:
         geprueft = _lesen(roh, katalog, inventar)
         if geprueft is None:
             return False
+        sauber = todo_labels.bereinigen(todos or [], len(roh_etappen)) if roh_etappen else []
         eintrag = {"etappen": roh_etappen, "antwort": "" if geprueft[0] else geprueft[1],
+                   "seit": round(time.time())}
+        if sauber:
+            eintrag["todos"] = [{k: v for k, v in todo.items() if k in ("text", "etappe")} for todo in sauber]
+        with self.lock:
+            inhalt = self._laden()
+            inhalt["plans"][schluessel] = eintrag
+            if len(inhalt["plans"]) > MAX_EINTRAEGE:
+                for alt in list(inhalt["plans"])[:len(inhalt["plans"]) - MAX_EINTRAEGE]:
+                    inhalt["plans"].pop(alt, None)
+            self._sichern(inhalt)
+        return True
+
+    @staticmethod
+    def _todos_schluessel(satz: str, stufen: list[dict]) -> str:
+        signatur = hashlib.sha256(json.dumps(stufen, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+        return f"todos|{normalisieren(satz)}|{signatur}"
+
+    def todos_holen(self, satz: str, stufen: list[dict], anzahl_etappen: int) -> list[dict] | None:
+        schluessel = self._todos_schluessel(satz, stufen)
+        with self.lock:
+            inhalt = self._laden()
+            eintrag = inhalt["plans"].get(schluessel)
+            if not isinstance(eintrag, dict):
+                return None
+            sauber = todo_labels.bereinigen(eintrag.get("todos"), anzahl_etappen)
+            if not sauber:
+                inhalt["plans"].pop(schluessel, None)
+                self._sichern(inhalt)
+                return None
+            return sauber
+
+    def todos_merken(self, satz: str, stufen: list[dict], todos: list[dict], anzahl_etappen: int) -> bool:
+        sauber = todo_labels.bereinigen(todos, anzahl_etappen)
+        if not sauber:
+            return False
+        schluessel = self._todos_schluessel(satz, stufen)
+        eintrag = {"todos": [{k: v for k, v in todo.items() if k in ("text", "etappe")} for todo in sauber],
                    "seit": round(time.time())}
         with self.lock:
             inhalt = self._laden()

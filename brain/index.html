@@ -440,24 +440,34 @@ for (const b of $("reiter").querySelectorAll("button")) b.onclick = () => wechsl
 
 // ------------------------------------------------------------------ Gespräch mit Aufgabenliste
 function plan(a, z) {
+  const punkte = (a.todos && a.todos.length) ? a.todos : a.etappen;
+  let titel = (a.text || a.titel || "").trim();
+  let doppelt = false;
+  if (punkte.length === 1 && (punkte[0].text || "").trim().toLowerCase() === titel.toLowerCase()) {
+    const kurz = (a.titel || "").trim();
+    if (kurz && kurz.toLowerCase() !== titel.toLowerCase()) titel = kurz;
+    else doppelt = true;  // eine einzelne Stufe nie als Titel und einziger Todo wiederholen
+  }
   const ol = el("ol", "");
-  for (const e of a.etappen) {
-    const zahl = ["holen", "bringen"].includes(e.art) && e.anzahl;
+  for (const e of punkte) {
+    const roh = e.art ? e : (e.etappe !== undefined && a.etappen[e.etappe] ? a.etappen[e.etappe] : null);
+    const zahl = roh && ["holen", "bringen"].includes(roh.art) && roh.anzahl;
     const text = el("span", "", e.text);
     if (zahl && e.status === "laeuft") {
-      text.append(` (${e.ist || 0} of ${e.anzahl})`);
-      const balken = el("progress"); balken.max = e.anzahl; balken.value = e.ist || 0; balken.setAttribute("aria-label", e.text);
+      text.append(` (${roh.ist || 0} of ${roh.anzahl})`);
+      const balken = el("progress"); balken.max = roh.anzahl; balken.value = roh.ist || 0; balken.setAttribute("aria-label", e.text);
       text.append(balken);
     }
     if (e.status === "laeuft" && a.status === "laeuft" && z && z.kette && z.kette.length)
       text.append(el("span", "gerade", "now: " + z.kette.at(-1)));
     ol.append(el("li", e.status, el("span", "zeichen", ZEICHEN[e.status] || "○"), text));
   }
-  const fertig = a.etappen.filter(e => e.status === "fertig").length;
+  const fertig = punkte.filter(e => e.status === "fertig").length;
   const fuss = el("div", "fuss", el("span", "", a.grund && a.status !== "fertig" ? a.grund : STATUS[a.status] || a.status),
-    a.etappen.length ? el("span", "", `${fertig} of ${a.etappen.length}`) : null);
-  return el("div", "plan " + a.status, el("b", "titel", a.titel || a.text), a.status === "plant" ? el("span", "leise", "Thinking about how to do that …") : null,
-    a.etappen.length ? ol : null, fuss);
+    punkte.length ? el("span", "", `${fertig} of ${punkte.length}`) : null);
+  return el("div", "plan " + a.status, el("b", "titel", titel || a.titel || a.text || ""),
+    a.status === "plant" ? el("span", "leise", "Thinking about how to do that …") : null,
+    punkte.length && !doppelt ? ol : null, fuss);
 }
 // Ruht der Agent, gibt es nichts zu zeigen ausser dem Weg zurueck ins Spiel.
 function leerstelle(text) {

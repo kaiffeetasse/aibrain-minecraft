@@ -27,7 +27,7 @@ Call a tool with JSON arguments that match its schema. Tools wait for the measur
 with ok, done, delta and reason. Read reason when ok is false, do not repeat the same failing call, and answer briefly.
 Use get_state to inspect the situation, get_item/bring_item for items, come_here/go_to/follow_player/wait_here/
 protect_player for movement and protection, build_house/take_from_chest for confirmed build/chest work, eat/replant
-for food and stumps, and remember_place/forget_place for places.
+for food and stumps, remember_place/forget_place for places, and update_plan for 2-6 short visible todo labels.
 When the request is done, or cannot be done, answer in the player's language in at most 200 characters without a tool call."""
 
 
@@ -102,6 +102,7 @@ def laufen(satz: str, werkzeuge, abbruch: threading.Event | None = None,
     schemas = werkzeuge.schemas()
     info = {"model": None, "tokens": 0, "usd": 0.0, "steps": 0, "tools": 0}
     trace: list[dict] = []
+    todos_geplant: list[str] = []
     antwort, ok = "", False
     try:
         zustand = werkzeuge.kurzstatus()
@@ -118,7 +119,8 @@ def laufen(satz: str, werkzeuge, abbruch: threading.Event | None = None,
 
     def ende(text: str, erfolg: bool) -> dict:
         return {"antwort": text[:1000], "ok": erfolg, "abgebrochen": abbruch.is_set(),
-                "info": {**info, "tokens": info["tokens"], "usd": round(info["usd"], 6)}, "trace": trace}
+                "info": {**info, "tokens": info["tokens"], "usd": round(info["usd"], 6)},
+                "trace": trace, "todos": todos_geplant}
 
     for runde in range(max_schritte):
         if abbruch.is_set():
@@ -168,6 +170,8 @@ def laufen(satz: str, werkzeuge, abbruch: threading.Event | None = None,
             t0 = time.monotonic()
             rest = timeout - (t0 - start)
             result, argumente = _tool_aufruf(werkzeuge, str(name), roh, rest, abbruch)
+            if isinstance(result.get("todos"), list):
+                todos_geplant = [str(text) for text in result["todos"]]
             dauer = (time.monotonic() - t0) * 1000
             eintrag = {"tool": str(name)[:40], "args": argumente if isinstance(argumente, dict) else str(argumente)[:80],
                        "ms": round(dauer, 1), "ok": bool(result.get("ok")), "done": bool(result.get("done")),
