@@ -91,10 +91,23 @@ class Tools(unittest.TestCase):
             self.assertTrue(funktion["description"])
             self.assertEqual("object", funktion["parameters"]["type"])
             self.assertFalse(funktion["parameters"]["additionalProperties"])
-        self.assertEqual(namen, [s["function"]["name"] for s in self.w.schemas()])
+        from tools import relevante_tools
+        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "get_item", "bring_item",
+                          "update_plan"], relevante_tools("mach das"))
+        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "come_here", "go_to",
+                          "follow_player", "wait_here", "protect_player", "update_plan"], relevante_tools("komm her"))
+        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "remember_place", "forget_place",
+                          "update_plan"], relevante_tools("merk dir das als lager"))
+        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "build_house",
+                          "take_from_chest", "update_plan"], relevante_tools("baue ein haus für 2 personen"))
+        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "update_plan"],
+                         relevante_tools("tell me a joke"))
+        self.assertEqual(namen, [s["function"]["name"] for s in schemas()])
         get_item = SCHEMAS["get_item"]["function"]["parameters"]
         self.assertEqual({"item", "count"}, set(get_item["required"]))
         self.assertEqual({"item", "count"}, set(get_item["properties"]))
+        self.assertEqual(namen, [s["function"]["name"] for s in Werkzeuge(
+            self.u, "Kai", "web", "komm her und bring mir 3 erde und merk dir das als lager, iss und baue ein haus").schemas()])
 
     def test_unknown_tool_and_malformed_arguments_do_not_execute(self):
         for name, args in (("shell", {"cmd": "/op Kai"}), ("", {}), (None, {}),

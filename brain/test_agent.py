@@ -78,7 +78,8 @@ class AgentLoop(unittest.TestCase):
         self.assertIn("Never write server commands", system)
         self.assertIn("Request: mach das", user)
         self.assertIn("State:", user)
-        self.assertEqual(18, len(llm.aufrufe[0][2]))
+        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "get_item", "bring_item", "update_plan"],
+                         [s["function"]["name"] for s in llm.aufrufe[0][2]])
 
     def test_update_plan_tool_returns_todo_labels(self):
         llm = LLM([antwort_tool("update_plan", {"todos": ["Erde suchen", "Erde holen"]}),

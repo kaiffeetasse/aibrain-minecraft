@@ -9,7 +9,7 @@ import math
 import re
 import threading
 
-from understand import HOECHSTENS, PERSONEN, WELT, Etappe, bestand
+from understand import HOECHSTENS, NAME, PERSONEN, WELT, WOERTER, Etappe, bestand
 
 TOOL_TIMEOUT = 120.0
 
@@ -252,10 +252,46 @@ SCHEMAS = {
 }
 
 
+REIHENFOLGE = ("get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here", "go_to",
+               "follow_player", "wait_here", "protect_player", "bring_item", "build_house", "take_from_chest", "eat",
+               "replant", "remember_place", "forget_place", "update_plan")
+KERN_TOOLS = ("get_state", "list_capabilities", "list_places", "stop", "update_plan")
+GRUPPEN = {
+    "items": ("get_item", "bring_item"),
+    "movement": ("come_here", "go_to", "follow_player", "wait_here", "protect_player"),
+    "build": ("build_house", "take_from_chest"),
+    "food": ("eat", "replant"),
+    "memory": ("remember_place", "forget_place"),
+}
+MUSTER = {
+    "items": r"\b(hol|hole|holen|bring|bringe|bringen|gib|geben|get|fetch|collect|gather|mine|chop|cut|obtain|grab|craft|"
+             r"make|mach|mache|machen|besorg|besorge|besorgen|sammel|sammle|sammeln|kauf|kaufe)\b",
+    "movement": r"\b(komm|komme|kommen|come|geh|gehe|gehen|go|walk|lauf|laufe|reise|follow|folge|folgen|warte|warten|wait|"
+                r"stay|bleib|bleibe|protect|schuetz|schuetze|schuetzen|beschuetz|beschuetze|beschuetzen|guard|begleit|"
+                r"home|zuhause|heim|norden|sueden|osten|westen|north|south|east|west|nether|hoelle|overworld|oberwelt|"
+                r"ende|end|coordinates|koordinaten)\b",
+    "build": r"\b(bau|baue|bauen|build|construct|errichte|erstelle|haus|haeuser|hütte|huette|unterkunft|schloss|burg|"
+             r"turm|farm|bruecke|brücke|truhe|truhen|kiste|kisten|chest|box|take|nimm|nehme)\b",
+    "food": r"\b(ess|esse|essen|iss|eat|food|hunger|hungrig|futter|brot|bread|steak|pflanz|pflanze|pflanzen|replant|"
+            r"setzling|setzlinge|baum|baeume|bäume|stumpf|stümpfe|stuempfe)\b",
+    "memory": r"\b(merk|merke|merken|remember|speicher|speichere|speichern|save|vergiss|vergessen|forget|ort|orte|"
+              r"place|places|lager|basis|base)\b",
+}
+ITEM_WORTE = set(NAME) | set(WOERTER)
+
+
+def relevante_tools(text: str) -> list[str]:
+    roh = " ".join(str(text).lower().split())
+    worte = set(re.findall(r"[a-z0-9_äöüß]+", roh))
+    aktiv = set(KERN_TOOLS)
+    for gruppe, namen in GRUPPEN.items():
+        if re.search(MUSTER[gruppe], roh) or (gruppe == "items" and worte & ITEM_WORTE):
+            aktiv.update(namen)
+    return [name for name in REIHENFOLGE if name in aktiv]
+
+
 def schemas() -> list[dict]:
-    return [SCHEMAS[name] for name in ("get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
-                                       "go_to", "follow_player", "wait_here", "protect_player", "bring_item", "build_house",
-                                       "take_from_chest", "eat", "replant", "remember_place", "forget_place", "update_plan")]
+    return [SCHEMAS[name] for name in REIHENFOLGE]
 
 
 def _pruefe(argumente, schema: dict) -> str:
@@ -301,8 +337,9 @@ class Werkzeuge:
         self.abbruch, self.timeout = abbruch or threading.Event(), timeout
 
     def schemas(self) -> list[dict]:
-        """OpenAI-compatible schema list; the toolbox is still small enough for one request."""
-        return schemas()
+        """Only core tools plus the categories the sentence needs, to keep prompts small."""
+        aktiv = set(relevante_tools(self.text))
+        return [schema for schema in schemas() if schema["function"]["name"] in aktiv]
 
     def kurzstatus(self) -> dict:
         """Compact state sent once as prompt context; never logs, player lists or server addresses."""
