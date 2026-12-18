@@ -76,6 +76,13 @@ class Stop(unittest.TestCase):
         with self.assertRaises(ProcessLookupError):
             os.killpg(prozess.pid, 0)
 
+    def test_tolerates_permission_error_while_group_is_disappearing(self):
+        prozess = mock.Mock(pid=12345)
+        prozess.poll.return_value = -15
+        with mock.patch.object(world.os, "killpg", side_effect=[None, PermissionError(), ProcessLookupError()]), \
+                mock.patch.object(world.time, "sleep"):
+            world.stop(prozess, 5)
+
 
 if __name__ == "__main__":
     unittest.main()

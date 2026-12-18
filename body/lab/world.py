@@ -104,6 +104,8 @@ def stop(process: subprocess.Popen, seconds: float) -> None:
                 os.killpg(process.pid, 0)
             except ProcessLookupError:
                 return
+            except PermissionError:
+                pass  # macOS: Gruppe im Abbau, noch nicht verschwunden
             time.sleep(0.2)
 
 
