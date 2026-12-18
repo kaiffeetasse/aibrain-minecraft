@@ -139,9 +139,9 @@ Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: im Umkreis von 32 Blöcken kann nichts Feindliches mehr erscheinen
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **2.5 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B14.1` T1 möglichst wenige Fackeln für eine Fläche
+- ✅ `B14.1` T1 möglichst wenige Fackeln für eine Fläche (1 von 1, 2026-12-18)
 - ⬜ `B14.2` T2 dunkle Stellen finden und beleuchten
 
 ## Reden
