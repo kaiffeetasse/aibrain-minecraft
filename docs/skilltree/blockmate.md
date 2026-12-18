@@ -220,11 +220,11 @@ Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: reads a guide, then builds something it did not know
 
-Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **3.3 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `B22.1` T1 guide yields a valid plan
 - ✅ `B22.2` T2 plan works in the lab and is saved (16 of 16, 2026-12-18)
-- ⬜ `B22.3` T2 chat builds a curated downloaded web plan
+- ✅ `B22.3` T2 chat builds a curated downloaded web plan (8 of 8, 2026-12-18)
 
 ## Team
 

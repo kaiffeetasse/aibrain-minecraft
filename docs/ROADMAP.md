@@ -89,7 +89,8 @@ crops and common redstone blocks, so simple farm blueprints import and build. Mi
 return a CAPTCHA wall, so Abfielder is the download fallback. The body also serves `GET /plaene` with built-in, curated and imported plans; the UI lists them in a plan menu.
 Curated plans come from Abfielder (`web_tiny_starter_home`, `web_medieval_house`, `web_sugar_cane_farm`).
 `B22.2` is green in the real lab: an imported two-storey house (200 of 200 blocks) and farm (34 of 34 blocks)
-built 8 of 8 times, 16 of 16 total. `B22.3` tests the real chat/preview/yes flow with a curated downloaded plan.
+built 8 of 8 times, 16 of 16 total. `B22.3` is green too: the curated Abfielder tiny starter home built through
+the real chat, preview and yes flow 8 of 8 times (144 of 144 blocks each).
 
 ## Open
 

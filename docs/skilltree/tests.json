@@ -292,5 +292,11 @@
     "of": 16,
     "date": "2026-12-18",
     "note": "body/lab, scenarios: imported two-storey house, imported farm"
+  },
+  "B22.3": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-18",
+    "note": "body/lab, scenarios: curated web plan via chat"
   }
 }

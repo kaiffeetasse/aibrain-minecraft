@@ -21,7 +21,7 @@ def chat_web_plan(lab) -> dict:
         lab.rc(f"give {BOT} minecraft:{item} {count + 4}")
     time.sleep(1)
     heard = len(kai.heard)
-    answer = ask(kai, "build tiny starter home", "Should I build it", 30)
+    answer = ask(kai, "build tiny starter home", "Plan:", 30)
     shown = None
     for line in kai.heard[heard:]:
         match = re.search(r"Plan: (.+?) made of .*? at (-?\d+) (-?\d+) (-?\d+)\.", line)
