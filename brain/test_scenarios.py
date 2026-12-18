@@ -7,6 +7,7 @@ Geprueft wird immer der Zustand der Welt, nie nur, was der Bot sagt. Was er nich
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import sys
@@ -120,14 +121,14 @@ class Welt:
 
 
 class Spiel:
-    def __init__(self, ordner: str, modell) -> None:
-        self.welt, self.zeit, self.modell = Welt(), 0.0, modell
+    def __init__(self, ordner: str, modell, plans=None) -> None:
+        self.welt, self.zeit, self.modell, self.plans = Welt(), 0.0, modell, plans
         self.buch = Path(ordner) / "buch.json"
         self.neustart()
 
     def neustart(self) -> None:
         self.gehirn = Arbeiter(self.welt, Auftragsbuch(self.buch), ["Kai", "Gurkentruppe"], planer=self._planner,
-                               uhr=lambda: self.zeit)
+                               uhr=lambda: self.zeit, plans=self.plans)
         self.gehirn.schritt()
 
     def _planner(self, satz, katalog, zustand, fertig) -> None:
@@ -171,7 +172,7 @@ class Spiel:
 
 
 def welt(**werte):
-    return lambda spiel: [setattr(spiel.welt, name, wert) for name, wert in werte.items()]
+    return lambda spiel: [setattr(spiel.welt, name, copy.deepcopy(wert)) for name, wert in werte.items()]
 
 
 def sag(text: str, von: str = "Kai", takte: int = 120):
@@ -287,9 +288,9 @@ def aufgezeichnet(satz: str, katalog: dict, zustand: dict):
     return planner.lesen(plans[satz], katalog, zustand.get("inventar"))
 
 
-def durchspielen(name: str, modell) -> Spiel:
+def durchspielen(name: str, modell, plans=None) -> Spiel:
     with tempfile.TemporaryDirectory() as ordner:
-        return Spiel(ordner, modell).spiele(SZENARIEN[name][0])
+        return Spiel(ordner, modell, plans).spiele(SZENARIEN[name][0])
 
 
 class Szenarien(unittest.TestCase):

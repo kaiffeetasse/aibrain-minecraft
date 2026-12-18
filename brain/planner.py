@@ -166,10 +166,16 @@ def _frage(modell: str, satz: str, inventar: dict) -> str:
     return _frage_mit_verbrauch(modell, satz, inventar)[0]
 
 
+def _inventar_kurz(inventar: dict) -> dict:
+    """Nur was wirklich da ist, kompakt und ohne Nullwerte im Prompt."""
+    return {name: zahl for name, zahl in sorted(inventar.items()) if isinstance(zahl, (int, float)) and zahl > 0}
+
+
 def _frage_mit_verbrauch(modell: str, satz: str, inventar: dict) -> tuple[str, dict]:
     daten = {"model": modell, "temperature": 0, "max_tokens": 3000, "messages": [
         {"role": "system", "content": AUFTRAG},
-        {"role": "user", "content": f"Inventory: {json.dumps(inventar)}\nWish: {satz}"}]}
+        {"role": "user", "content": f"Inventory: {json.dumps(_inventar_kurz(inventar), ensure_ascii=False)}"
+                                    f"\nWish: {satz}"}]}
     if modell != DEEPSEEK:
         antwort = _post(OPENROUTER_API, models._key(), daten)
     else:
@@ -191,34 +197,45 @@ def _post(api: str, schluessel: str, daten: dict) -> dict:
         return json.loads(antwort.read())
 
 
-def _merke_kosten(modell: str, verbrauch: dict) -> None:
+def _kosten(modell: str, verbrauch: dict) -> float:
     """Ohne Angabe wird das Hoechste angenommen: unbekannt ist nicht kostenlos."""
+    if modell not in (DEEPSEEK, DEEPSEEK_OPENROUTER):
+        return 0.0
     rein, raus = verbrauch.get("prompt_tokens", 2000), verbrauch.get("completion_tokens", 3000)
+    return rein * DEEPSEEK_PREIS[0] + raus * DEEPSEEK_PREIS[1]
+
+
+def _merke_kosten(modell: str, verbrauch: dict) -> None:
     models.LEDGER.parent.mkdir(parents=True, exist_ok=True)
     with models.LEDGER.open("a") as buch:
         buch.write(json.dumps({"day": datetime.date.today().isoformat(), "model": modell,
-                               "usd": rein * DEEPSEEK_PREIS[0] + raus * DEEPSEEK_PREIS[1]}) + "\n")
+                               "usd": _kosten(modell, verbrauch)}) + "\n")
 
 
 def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | None = None,
            info: dict | None = None) -> tuple[list[Etappe], str]:
-    """info wird fuer die Metrik gefuellt: Modell und Tokens ueber alle Versuche."""
+    """info wird fuer die Metrik gefuellt: Modell, Tokens und USD ueber alle Versuche."""
     info = info if info is not None else {}
-    tokens, letztes = 0, None
+    tokens, usd, letztes = 0, 0.0, None
     for modell in reihenfolge() if modelle_ is None else modelle_:
         letztes = modell
         try:
             inventar = zustand.get("inventar", {})
             roh, verbrauch = _frage_mit_verbrauch(modell, satz, inventar)
             tokens += _tokens(verbrauch)
+            usd += _kosten(modell, verbrauch)
             etappen, antwort = lesen(roh, katalog, inventar)
         except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as fehler:
             print(f"[planner] {modell}: {fehler}", file=sys.stderr, flush=True)
             continue
         if etappen or antwort != NICHT_VERSTANDEN:
             info.update(model=modell, tokens=tokens)
+            if usd:
+                info["usd"] = usd
             return etappen, antwort
     info.update(model=letztes, tokens=tokens)
+    if usd:
+        info["usd"] = usd
     return [], NICHT_VERSTANDEN
 
 
@@ -236,7 +253,8 @@ def fragen(satz: str, katalog: dict, zustand: dict, fertig: Callable[[list[Etapp
             ergebnis = [], "I am missing the model for planning right now. " + NICHT_VERSTANDEN
         if spuren is not None:
             spuren.metrik(route="planner", ms=(time.monotonic() - start) * 1000,
-                          tokens=info.get("tokens", 0), cache_hit=False, model=info.get("model"))
+                          tokens=info.get("tokens", 0), usd=info.get("usd", 0.0),
+                          cache_hit=False, model=info.get("model"))
         fertig(*ergebnis)
 
     threading.Thread(target=arbeit, daemon=True).start()

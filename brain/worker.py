@@ -16,6 +16,7 @@ from typing import Callable
 
 from orderbook import Auftragsbuch
 from body_client import Abgelehnt, KoerperWeg
+from plans import Plans
 from telemetry import Spuren
 from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
 from plan_search import ist_bauwunsch
@@ -50,15 +51,16 @@ BAUSTOFFE = {"planks": "planks", "log": "logs", "cobblestone": "cobblestone", "g
 class Arbeiter:
     def __init__(self, koerper, buch: Auftragsbuch, chefs: list[str], planer: Callable | None = None,
                  uhr: Callable[[], float] = time.monotonic, spuren: Spuren | None = None,
-                 sucher: Callable | None = None) -> None:
+                 sucher: Callable | None = None, plans: Plans | None = None) -> None:
         self.koerper, self.buch, self.chefs, self.planer, self.uhr = koerper, buch, chefs, planer, uhr
-        self.spuren, self.sucher = spuren, sucher
+        self.spuren, self.sucher, self.plans = spuren, sucher, plans
         self.lock = threading.RLock()
         self.zustand: dict | None = None
         self.katalog: dict[str, list[str]] = {}
         self.protokoll: deque[dict] = deque(maxlen=200)
         self.spur: deque[list] = deque(maxlen=SPUR)  # [x, z, Dimension] fuer die Karte der Oberflaeche
         self.geplant: queue.Queue = queue.Queue()
+        self.gecacht: set[int] = set()
         self.bau_ergebnisse: queue.Queue = queue.Queue()
         self.start, self.seit = None, 0
         self.offen: dict[str, str] = {}      # Spieler -> Satz mit Luecke, nach einer Rueckfrage
@@ -206,6 +208,14 @@ class Arbeiter:
             self._truhe(text, verstanden, von, weg)
         elif self.sucher and ist_bauwunsch(text):
             self._suche_bauplan(text, von, weg)
+        elif len(text) > 3 and not text.isdigit() and self.plans is not None and (
+                gecacht := self.plans.holen(text, self.katalog, (self.zustand or {}).get("inventar") or {})):
+            geplant = True
+            self._unbekannt(text, "cache")
+            auftrag = self.buch.neu(text, von, weg, None)
+            self.gecacht.add(auftrag["nr"])
+            self.geplant.put((auftrag["nr"], gecacht[0], gecacht[1]))
+            self._metrik("cache", start, tokens=0, cache_hit=True, model=None)
         elif self.planer and len(text) > 3 and not text.isdigit():
             geplant = True
             self._unbekannt(text, "planner")
@@ -430,9 +440,14 @@ class Arbeiter:
     def _geplantes(self) -> None:
         while not self.geplant.empty():
             nr, etappen, antwort = self.geplant.get()
+            aus_cache = nr in self.gecacht
+            self.gecacht.discard(nr)
             auftrag = next((a for a in self.buch.auftraege if a["nr"] == nr and a["status"] == "plant"), None)
             if auftrag is None:  # inzwischen gestoppt
                 continue
+            if not aus_cache and self.plans is not None:
+                self.plans.merken(auftrag["text"], etappen, antwort, self.katalog,
+                                  (self.zustand or {}).get("inventar") or {})
             for etappe in etappen:  # ans Modell gehen keine Spielernamen, es schreibt "Spieler"
                 if etappe.art in ("bringen", "kommen", "folgen", "schuetzen"):
                     etappe.ziel = auftrag["von"]

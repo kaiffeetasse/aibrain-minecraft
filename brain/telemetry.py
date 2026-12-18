@@ -27,10 +27,11 @@ class Spuren:
         return self.ordner if self.ordner is not None else cache_ordner()
 
     def metrik(self, *, route: str, ms: float, tokens: int = 0, cache_hit: bool = False,
-               model: str | None = None) -> None:
+               model: str | None = None, usd: float = 0.0) -> None:
         self._schreiben("metrics.jsonl", {
             "zeit": round(time.time(), 3), "route": route, "ms": round(max(0.0, float(ms)), 1),
-            "tokens": int(tokens), "cache_hit": bool(cache_hit), "model": model})
+            "tokens": int(tokens), "usd": round(max(0.0, float(usd)), 6),
+            "cache_hit": bool(cache_hit), "model": model})
 
     def unbekannt(self, text: str, route: str = "") -> None:
         self._schreiben("unknown.jsonl", {"zeit": round(time.time(), 3), "text": text[:300], "route": route})
