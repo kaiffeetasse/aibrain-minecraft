@@ -48,7 +48,8 @@ Weist ein Hook ab, den Grund beheben. `--no-verify` nur, wenn ein Mensch es ausd
    Bestehende Tests und Lagen bleiben, wie sie sind. Ist einer falsch, nicht ändern, sondern melden.
 3. So wenig ändern wie möglich, bis er grün ist. T2 heißt 8 von 8.
 4. Ergebnis eintragen: T2 mit `python3 body/lab/lab.py <Nummer> --write`, T1 von Hand in `docs/skilltree/tests.json`.
-5. Zeile in `IN_ARBEIT.md` löschen, `scripts/check.sh --labor gruen`, dann committen und pushen.
+5. Zeile in `IN_ARBEIT.md` löschen, `git pull --rebase --autostash`, `scripts/check.sh --labor gruen`, dann committen
+   und pushen. In dieser Reihenfolge, sonst passt der Stempel des Labors nicht und der Push wird abgewiesen.
 
 Nach drei erfolglosen Versuchen aufhören: Code zurücknehmen, Zeile in `IN_ARBEIT.md` löschen, unter „Offen“ in der
 ROADMAP notieren, was beobachtet wurde, und fertig.
@@ -76,3 +77,25 @@ ROADMAP notieren, was beobachtet wurde, und fertig.
 - Nur genannte Dateien stagen, **nie `git add -A`**. Kein Force-Push auf `main`.
 - Nach dem Push das CI-Ergebnis ansehen. Rot auf `main` geht vor allem anderen. Lag es am eigenen
   Commit und ist er nicht schnell zu reparieren: `git revert` und pushen.
+
+## Auftrag für Agenten
+
+Zum Kopieren für jede Coding-KI, die mitarbeiten soll. Sie braucht Schreibrecht auf `main`.
+
+```text
+Du arbeitest an Blockmate, einem Minecraft-Mitspieler: github.com/kaiffeetasse/aibrain-minecraft.
+1. Arbeite in einem eigenen Klon, den kein anderer Agent benutzt. git pull --rebase, dann scripts/check.sh:
+   Das richtet Autor und Git-Hooks ein. Lies AGENTS.md ganz und docs/ERKENNTNISSE.md.
+2. Endet python3 scripts/nachtlauf.py --frei nicht mit 0 oder läuft ein Labor (pgrep -f body/lab), hör auf.
+3. Ist scripts/check.sh rot oder die CI auf main rot, repariere nur das.
+4. Sonst genau eine Fähigkeit nach "So entsteht eine Fähigkeit": die vorderste unter "Als Nächstes" in der README,
+   die nicht in docs/IN_ARBEIT.md steht. Mit deinem Namen eintragen und sofort pushen, erst dann anfangen.
+5. Spielregeln nur aus docs/SPIELWISSEN.md (Minecraft 1.21.1). Test zuerst, rot aus dem richtigen Grund.
+   Bestehende Tests änderst du nicht. Ist einer falsch, melde es.
+6. Fertig: git pull --rebase --autostash, bei Änderungen in body/ scripts/check.sh --labor gruen, Dateien einzeln
+   stagen, committen, pushen. Weist ein Git-Hook ab, behebe den Grund. Nie --no-verify.
+7. Sieh dir die CI an. Ist sie durch deinen Commit rot und nicht schnell zu reparieren: git revert und pushen.
+Höchstens drei Versuche, aus Protokollen nur passende Zeilen. Am Ende ist dein Klon sauber und deine Zeile in
+IN_ARBEIT.md weg. Melde in drei Sätzen: was jetzt geht, welcher Test es beweist (mit Zahl wie "8 von 8" und ob
+WACKLIG vorkam), was offen ist. Zahlen, Zeiten und Commits nur aus Befehlsausgaben, nie aus dem Gedächtnis.
+```

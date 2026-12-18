@@ -1,7 +1,7 @@
-# Hermes umstellen
+# Hermes
 
-Der Text im Kasten ist der Auftrag an den Hermes-Agenten auf dem Linux-Rechner. Er schaltet die alten Zeitpläne ab,
-übernimmt den neuen Stand nach `main` und startet zwei neue. Danach gelten die [Arbeitsregeln](../AGENTS.md).
+Hermes ist der Agent auf dem Linux-Rechner. Dort laufen der Nachtlauf um 01:30 (ohne LLM) und einmal am Tag der
+Auftrag unten. Für ihn gelten dieselben [Arbeitsregeln](../AGENTS.md) wie für alle.
 
 | Vorher | Nachher |
 |---|---|
@@ -14,6 +14,22 @@ hinein.** Wer den Bot dort mitspielen lassen will, nimmt [`scripts/mitspielen.py
 
 Die alte Konsole (`aibrain-web`) ist seit dem 16.12.2026 aus. Dafür läuft der Dienst `blockmate` aus
 `~/workspace/blockmate-dienst` ([Dauerbetrieb](BETRIEB.md)). Spielt der Bot um 01:30, fällt der Nachtlauf aus.
+
+## Täglicher Auftrag
+
+Prompt des Hermes-Zeitplans `blockmate-bauen` (täglich 09:00). Die Regeln stehen im Repo, der Prompt verweist nur
+darauf. Ändern sich die Regeln, bleibt der Zeitplan, wie er ist.
+
+```text
+Arbeite in /home/kai/workspace/blockmate, mit JAVA_HOME=$HOME/.local/jdk-21. In docs/IN_ARBEIT.md heißt du "Hermes".
+Schick mir zuerst ~/.cache/blockmate/nachtlauf.txt als Nachricht, höchstens 12 Zeilen.
+Dann git pull --rebase und führ den "Auftrag für Agenten" am Ende von AGENTS.md aus. Höchstens 60 Werkzeugaufrufe.
+```
+
+## Umstellung (einmalig, 16.12.2026)
+
+Der Text im Kasten hat die alten Zeitpläne abgeschaltet, den neuen Stand nach `main` übernommen und die zwei neuen
+gestartet.
 
 ````text
 Stell das Minecraft-Projekt auf die neue Version um. Repo: github.com/kaiffeetasse/aibrain-minecraft, Branch "neuanfang".
@@ -78,7 +94,7 @@ REGELN
       systemctl --user daemon-reload && systemctl --user enable --now blockmate-nachtlauf.timer
       Damit er ohne Anmeldung laeuft, muss "loginctl show-user $USER -p Linger" yes sein.
    b) Hermes-Zeitplan "blockmate-bauen", taeglich 09:00, mit dem Modell, das fuer Code am besten ist, und einem
-      guenstigeren als Ersatz. Prompt:
+      guenstigeren als Ersatz. Prompt (seit 18.12. gilt der kurze unter "Taeglicher Auftrag" oben):
 
       "Arbeite in /home/kai/workspace/blockmate, mit JAVA_HOME=$HOME/.local/jdk-21. Lies AGENTS.md.
       Schick mir zuerst ~/.cache/blockmate/nachtlauf.txt als Nachricht, hoechstens 12 Zeilen.
