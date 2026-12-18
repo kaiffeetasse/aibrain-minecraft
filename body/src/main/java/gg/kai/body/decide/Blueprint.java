@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -186,8 +187,43 @@ public final class Blueprint {
                 }
             }
         }
-        steps.sort(Comparator.comparing(Step::late).thenComparingInt(Step::y));
+        steps.sort(Comparator.comparing(Step::late).thenComparingInt(Step::y)
+                .thenComparingInt(step -> fluid(step.block())));
         return steps;
+    }
+
+    /** Wasser und Lava zuletzt auf gleicher Hoehe, damit die Umrandung schon steht. */
+    private static int fluid(String block) {
+        String id = id(block);
+        return id.equals("water") || id.equals("lava") ? 1 : 0;
+    }
+
+    public record Named(String name, Blueprint plan) {
+    }
+
+    /** Built-in plans, generated for_N houses and external plans from the shared folder. */
+    public static List<Named> catalog() {
+        Map<String, Blueprint> found = new LinkedHashMap<>();
+        for (String name : List.of("hut", "house")) addPlan(found, name);
+        for (int people = 1; people <= Design.MOST; people++) addPlan(found, "for_" + people);
+        Path folder = planFolder();
+        if (Files.isDirectory(folder)) {
+            try (var files = Files.list(folder)) {
+                files.filter(path -> path.getFileName().toString().matches("[a-z][a-z0-9_]{0,29}\\.json"))
+                        .sorted().forEach(path -> addPlan(found, path.getFileName().toString().replaceFirst("\\.json$", "")));
+            } catch (IOException ignored) {
+                // an unreadable external folder must not break the built-in catalogue
+            }
+        }
+        return found.entrySet().stream().map(entry -> new Named(entry.getKey(), entry.getValue())).toList();
+    }
+
+    private static void addPlan(Map<String, Blueprint> found, String name) {
+        try {
+            found.put(name, load(name));
+        } catch (IllegalArgumentException | UncheckedIOException ignored) {
+            // skip missing or broken plan
+        }
     }
 
     /** "minecraft:oak_log[axis=y]" wird "oak_log". */

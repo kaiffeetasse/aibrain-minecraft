@@ -61,6 +61,7 @@ Every request needs the header `X-Blockmate-Token`.
 | `GET /zustand` | position, health, hunger, inventory, players in sight, current order |
 | `GET /gegenstaende` | everything it can fetch |
 | `GET /plan?name=for_2&holz=` | blueprint with size, materials and blocks, chooses wood when none is named |
+| `GET /plaene` | built-in, generated and imported plan catalogue with title, size and materials |
 | `GET /truhe?x=&y=&z=` | chest near the spot: `{"pos": [x, y, z], "frei": true}`, 404 without a chest |
 | `POST /truhe` | `{"x": …, "y": …, "z": …, "frei": true}` releases a chest or locks it again |
 | `GET /ereignisse?seit=N` | chat and messages from number N |

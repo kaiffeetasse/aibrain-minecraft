@@ -94,6 +94,29 @@ class BlueprintTest {
     }
 
     @Test
+    @DisplayName("Importierter Farm-Plan: Umrandung/Farmland vor Wasser auf gleicher Hoehe")
+    void importedFarmOrder() {
+        Blueprint farm = Blueprint.load("imported_farm");
+        List<Blueprint.Step> steps = farm.order();
+        int farmland = -1, water = 1000;
+        for (int i = 0; i < steps.size(); i++) {
+            Blueprint.Step step = steps.get(i);
+            if (step.block().startsWith("minecraft:farmland")) farmland = Math.max(farmland, i);
+            if (step.block().startsWith("minecraft:water")) water = Math.min(water, i);
+        }
+        assertTrue(farmland >= 0 && farmland < water, farmland + " < " + water);
+        assertTrue(farm.materials().containsKey("wooden_hoe"));
+        assertTrue(farm.materials().containsKey("water_bucket"));
+    }
+
+    @Test
+    @DisplayName("Katalog kennt feste und erzeugte Plaene")
+    void catalogHasBuiltins() {
+        List<String> names = Blueprint.catalog().stream().map(Blueprint.Named::name).toList();
+        assertTrue(names.containsAll(List.of("hut", "house", "for_1", "for_2", "for_6")));
+    }
+
+    @Test
     @DisplayName("Holzart: was er dabeihat, sonst was in der Naehe waechst, sonst Eiche")
     void chooseWood() {
         assertEquals("spruce", Wood.choose(Map.of("spruce_log", 20, "oak_planks", 4), Map.of("birch_log", 90)));

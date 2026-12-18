@@ -141,6 +141,7 @@ public final class Api {
             case "GET /gegenstaende" -> ok(inGameThread(Api::catalogue));
             case "GET /ereignisse" -> news(http.getRequestURI().getQuery());
             case "GET /plan" -> plan(http.getRequestURI().getQuery());
+            case "GET /plaene" -> plans();
             case "GET /truhe" -> chest(http.getRequestURI().getQuery());
             case "POST /truhe" -> release(read(http));
             case "POST /auftrag" -> command(read(http));
@@ -156,6 +157,25 @@ public final class Api {
         body.put("start", run); // nach einem Neustart des Spiels beginnt die Zaehlung wieder bei 0
         body.put("naechstes", events.next());
         body.put("ereignisse", events.since(since));
+        return ok(body);
+    }
+
+    /** All built-in and imported plans as a compact list for the brain. */
+    private Answer plans() {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Blueprint.Named named : Blueprint.catalog()) {
+            Blueprint plan = named.plan();
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("name", named.name());
+            entry.put("titel", plan.title());
+            entry.put("breite", plan.width());
+            entry.put("hoehe", plan.height());
+            entry.put("laenge", plan.length());
+            entry.put("material", plan.materials());
+            list.add(entry);
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("plaene", list);
         return ok(body);
     }
 

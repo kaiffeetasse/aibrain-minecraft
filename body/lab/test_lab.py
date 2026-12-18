@@ -7,6 +7,7 @@ import threading
 import unittest
 from unittest import mock
 
+import build
 import lab
 import world
 
@@ -29,6 +30,22 @@ class Green(unittest.TestCase):
 
     def test_failing_again_is_red(self):
         self.assertFalse(self.again(5, 15)[0])
+
+
+class PalettePlans(unittest.TestCase):
+    """Imported palette/cells fixtures load with the same lab code and need farm materials."""
+
+    def test_imported_house_and_farm_fixtures(self):
+        house = build.load("imported_house", "oak")
+        farm = build.load("imported_farm", "oak")
+        self.assertIn((0, 0, 0), house)
+        self.assertIn((2, 7, 4), house)
+        need = build.materials(farm)
+        self.assertEqual(1, need["water_bucket"])
+        self.assertEqual(1, need["wooden_hoe"])
+        self.assertEqual(8, need["wheat_seeds"])
+        self.assertEqual(1, need["redstone"])
+        self.assertGreater(need["dirt"], 0)
 
 
 class Ports(unittest.TestCase):

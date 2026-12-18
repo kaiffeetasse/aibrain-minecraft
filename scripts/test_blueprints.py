@@ -7,6 +7,7 @@ import os
 import struct
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import blueprints
@@ -144,6 +145,12 @@ class Parsing(unittest.TestCase):
                     "cells": [[[0] for _ in range(blueprints.MAX_DIM + 1)]]}
         with self.assertRaises(blueprints.BlueprintError):
             blueprints.validate_plan(plan_big)
+
+    def test_repository_fixture_plans_are_valid(self):
+        folder = Path(__file__).resolve().parent.parent / "body/src/main/resources/plans"
+        for name in ("imported_house.json", "imported_farm.json"):
+            plan = json.loads((folder / name).read_text(encoding="utf-8"))
+            self.assertEqual([], blueprints.validate_plan(plan), name)
 
     def test_import_bytes_and_save_uses_plan_folder(self):
         with tempfile.TemporaryDirectory() as folder:

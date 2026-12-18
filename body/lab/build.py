@@ -43,7 +43,7 @@ def load(name: str, wood: str) -> dict[tuple[int, int, int], str]:
 
 
 def strip(block: str) -> str:
-    match = re.fullmatch(r"([a-z_]+)(?:\[(.*)\])?", block)
+    match = re.fullmatch(r"(?:minecraft:)?([a-z_]+)(?:\[(.*)\])?", block)
     props = [p for p in (match[2] or "").split(",") if p and p.split("=")[0] not in IGNORED]
     return "minecraft:" + match[1] + (f"[{','.join(props)}]" if props else "")
 

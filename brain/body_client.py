@@ -49,6 +49,10 @@ class Koerper:
         """B12: Bauplan ansehen, bevor gebaut wird. Ist holz leer, waehlt der Koerper es jetzt, nicht erst beim Bauen."""
         return self._frage(f"/plan?name={name}&holz={holz}")
 
+    def plaene(self) -> list[dict]:
+        """Built-in and imported plans available in the body."""
+        return self._frage("/plaene").get("plaene", [])
+
     def truhe(self, x: int, y: int, z: int) -> dict:
         """B20: die Truhe nahe x y z, und ob er sie oeffnen darf: {"pos": [x, y, z], "frei": bool}."""
         return self._frage(f"/truhe?x={x}&y={y}&z={z}")
