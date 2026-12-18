@@ -1,0 +1,3 @@
+#!/bin/sh
+# Nur main, check.sh gruen, body/ nur nach gruenem Labor. Eingerichtet von scripts/check.sh, Regeln in AGENTS.md.
+exec python3 scripts/wache.py push

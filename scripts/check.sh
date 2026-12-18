@@ -7,7 +7,11 @@
 #   scripts/check.sh --labor gruen    dazu alle Labortests, die schon gruen waren, je 3 Durchgaenge
 #
 # Alle Stufen laufen durch, damit ein Aufruf alles Kaputte zeigt. Exit 1, sobald eine rot ist.
+# Richtet beim ersten Aufruf die Git-Hooks (scripts/wache.py) und den Autor ein.
 set -uo pipefail
+# Aus einem Git-Hook gestartet, zeigen GIT_DIR und Co. aufs echte Repo. Die Tests bauen eigene Repos
+# und wuerden sonst das echte veraendern (core.bare, Commits, origin/main), das ist passiert.
+while IFS= read -r var; do unset "$var"; done < <(env | sed -n 's/^\(GIT_[A-Z_]*\)=.*/\1/p')
 cd "$(dirname "$0")/.." || exit 1
 PATH="$PATH:$HOME/.local/bin"
 mode="${1:-}"
@@ -16,6 +20,14 @@ case "$mode" in
   --labor) [ -n "${2:-}" ] || { echo "Welcher Test? Zum Beispiel: scripts/check.sh --labor U1.2" >&2; exit 2; } ;;
   *) echo "Unbekannt: $mode" >&2; exit 2 ;;
 esac
+
+# Hooks und Autor, damit jeder frische Klon dieselben Regeln hat.
+if [ "$(git config core.hooksPath)" != .githooks ]; then
+  git config core.hooksPath .githooks && echo "Git-Hooks eingerichtet (.githooks, scripts/wache.py)"
+fi
+if [ -z "$(git config --local user.email)" ]; then
+  git config --local user.name kaiffeetasse && git config --local user.email qyp@web.de && echo "Autor eingerichtet"
+fi
 
 red=()
 step() {
@@ -41,4 +53,6 @@ if [ "${#red[@]}" -gt 0 ]; then
   printf 'ROT: %s\n' "${red[@]}" >&2
   exit 1
 fi
+# Nur ein ganz gruenes --labor gruen erlaubt den Push von body/ (scripts/wache.py).
+[ "$mode" = --labor ] && [ "$2" = gruen ] && python3 scripts/wache.py stempel
 echo "ALLES GRUEN"

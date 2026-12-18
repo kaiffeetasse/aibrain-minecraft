@@ -65,7 +65,11 @@ def publish() -> str:
     for attempt in range(3):
         run("git", "pull", "--rebase")
         result = run(sys.executable, "body/lab/lauf.py", "--enter")
-        run("git", "add", *RESULT)
+        # Der Bericht kommt mit ins Repo, sonst liegt der Beweis nur auf dem Rechner, der gelaufen ist (lauf-8).
+        kept = f"docs/laeufe/{result.split(':')[0]}.md"
+        run("mkdir", "-p", "docs/laeufe")
+        run("cp", str(REPORT), kept)
+        run("git", "add", *RESULT, kept)
         run("git", "commit", "-m", f"run: {result.split('. Tode:')[0]}")
         try:
             run("git", "push")

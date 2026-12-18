@@ -2,6 +2,7 @@
 """Tests fuer die Balkenrechnung. Alles offline, kein Minecraft."""
 from __future__ import annotations
 
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -107,6 +108,38 @@ class Validate(unittest.TestCase):
     def test_attempt_must_not_reach_what_it_did_not_try(self):
         run = {"id": "v1", "date": "2026-12-16", "kind": "versuch", "tried": ["M1"], "reached": ["M2"], "xray": False}
         self.assertTrue(skilltree.validate(tree([stage("M1", "meister"), stage("M2", "meister")], [run])))
+
+
+class Evidence(unittest.TestCase):
+    """Ein Haken ohne echten Test zaehlt nicht."""
+
+    def setUp(self):
+        self.repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for path, text in {"body/lab/lab.py": 'CHECKS = {"B1.2": x.SCENES}',
+                           "body/src/test/java/gg/ShieldTest.java": "", "brain/test_verstehen.py": ""}.items():
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text(text)
+
+    def problems(self, **notes):
+        checks = {"B1.1": "T1 x", "B1.2": "T2 x"}
+        tests = {check.replace("_", "."): {"passed": 1, "of": 1, "date": "d", "note": note}
+                 for check, note in notes.items()}
+        return skilltree.evidence(tree([stage("B1", "blockmate", checks)], tests=tests), self.repo)
+
+    def test_existing_tests_pass(self):
+        self.assertEqual(self.problems(B1_1="body, ShieldTest; brain/test_verstehen.py", B1_2="body/lab"), [])
+
+    def test_t1_must_name_a_test(self):
+        self.assertIn("nennt keinen Test", self.problems(B1_1="von Hand geprueft")[0])
+
+    def test_named_tests_must_exist(self):
+        found = self.problems(B1_1="body, SwordTest; brain/test_fehlt.py")
+        self.assertEqual(len(found), 2)
+        self.assertIn("SwordTest.java", found[0])
+
+    def test_t2_must_be_a_lab_check(self):
+        self.repo.joinpath("body/lab/lab.py").write_text("CHECKS = {}")
+        self.assertIn("CHECKS", self.problems(B1_2="body/lab")[0])
 
 
 class Output(unittest.TestCase):

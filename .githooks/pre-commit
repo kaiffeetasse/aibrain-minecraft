@@ -1,0 +1,3 @@
+#!/bin/sh
+# Autor und keine Geheimnisse. Eingerichtet von scripts/check.sh, Regeln in AGENTS.md.
+exec python3 scripts/wache.py commit

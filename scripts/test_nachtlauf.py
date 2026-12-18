@@ -41,7 +41,7 @@ class Night(unittest.TestCase):
         self.assertIn("U3 Sich wehren", text)
         self.assertIn("Drachen-Run", text)
         self.assertEqual(self.calls[-1], "git push")
-        self.assertIn("git add README.md docs/skilltree", self.calls)
+        self.assertIn("git add README.md docs/skilltree docs/laeufe/lauf-9.md", self.calls)
 
     def test_never_touches_unfinished_work_or_other_branches(self):
         for bad in ({"status": " M body/x.java"}, {"branch": "test"}):

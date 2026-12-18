@@ -11,6 +11,7 @@ setzt nur dieses Skript.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -69,6 +70,30 @@ def validate(data: dict) -> list[str]:
         problems += [f"{run['id']}: {sid} gibt es nicht" for sid in sorted(tried - ids)]
         problems += [f"{run['id']}: {sid} erreicht, aber nicht versucht" for sid in run["reached"] if sid not in tried]
     problems += [f"tests.json: {check} gibt es nicht" for check in data["tests"] if check not in checks]
+    return problems
+
+
+def evidence(data: dict, repo: Path) -> list[str]:
+    """Jeder Haken braucht einen Test, den es gibt: T1 nennt Testklassen oder test_*.py, T2 eine Lage in lab.py."""
+    texts = {check: text for s in _stages(data) for check, text in s["checks"].items()}
+    lab = (repo / "body/lab/lab.py").read_text(encoding="utf-8")
+    problems = []
+    for check, result in data["tests"].items():
+        note = result.get("note", "")
+        if texts.get(check, "")[:2] == "T2":
+            if f'"{check}":' not in lab:
+                problems.append(f"tests.json: {check} ist T2, steht aber nicht in CHECKS in body/lab/lab.py")
+            continue
+        java = [f"{name}.java" for name in re.findall(r"\b[A-Z]\w*Test\b", note)]
+        python = re.findall(r"\btest_\w+\.py\b", note)
+        if not java + python:
+            problems.append(f"tests.json: {check} nennt keinen Test, etwa 'body, ShieldTest'")
+        for name in java:
+            if not any((repo / "body/src/test").rglob(name)):
+                problems.append(f"tests.json: {check} nennt {name}, den gibt es nicht in body/src/test")
+        for name in python:
+            if not any(any((repo / folder).rglob(name)) for folder in ("brain", "scripts", "body/lab")):
+                problems.append(f"tests.json: {check} nennt {name}, den gibt es nicht")
     return problems
 
 
@@ -203,8 +228,10 @@ def main(argv: list[str]) -> int:
     try:
         old = outdated(repo)
         if "--check" in argv:
+            missing = evidence(load(repo / "docs/skilltree"), repo)
+            print("\n".join(missing) or "Jeder Haken hat einen Test")
             print("veraltet: " + ", ".join(old) if old else "Skilltree aktuell")
-            return 1 if old else 0
+            return 1 if old or missing else 0
         for path, text in render(repo).items():
             path.write_text(text, encoding="utf-8")
     except ValueError as error:

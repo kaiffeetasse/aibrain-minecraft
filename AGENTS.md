@@ -5,9 +5,13 @@ Was als Nächstes dran ist, steht in der [README](README.md#fortschritt) und in 
 
 ## Prüfen
 
+Jeder Agent arbeitet in seinem eigenen Klon. Nach dem Klonen einmal:
+
 ```bash
 scripts/check.sh
 ```
+
+Das richtet auch den Autor und die Git-Hooks ein (`.githooks`, [scripts/wache.py](scripts/wache.py)).
 
 | Befehl | Was | Dauer |
 |---|---|---|
@@ -16,10 +20,20 @@ scripts/check.sh
 | `scripts/check.sh --labor U1.2` | dazu ein Test im echten Spiel (T2) | 5 Minuten |
 | `scripts/check.sh --labor gruen` | dazu alle Labortests, die schon grün waren | 1 Stunde |
 | `python3 body/lab/lauf.py --minutes 5` | kurzer Probelauf in frischer Welt, zählt nicht | 8 Minuten |
-| `python3 scripts/nachtlauf.py` | ganzer Lauf (T3), wird eingetragen und gepusht, geht auch am Tag | bis 3 Stunden |
+| `python3 scripts/nachtlauf.py` | ganzer Lauf (T3), wird eingetragen und gepusht, Bericht in `docs/laeufe/` | bis 3 Stunden |
 
 Nichts davon braucht ein LLM. Nötig sind Python 3.10 oder neuer, `ruff`, Java 21 und etwa 6 GB freier
 Arbeitsspeicher. Auf Linux ohne Bildschirm zusätzlich `xvfb`, das Labor benutzt es von selbst.
+
+Was ohne Nachfragen geprüft wird:
+
+| Wann | Was |
+|---|---|
+| Commit | Autor `kaiffeetasse`, keine Tokens, Schlüssel, `.env`, IP- oder Mailadressen, kein Firmenname |
+| Push | nur `main`, `scripts/check.sh` grün, eigene Änderungen in `body/` nur in dem Stand, der `--labor gruen` bestanden hat |
+| CI | alles noch einmal mit allen Labortests, dazu: Jeder Eintrag in `tests.json` nennt einen Test, den es gibt |
+
+Weist ein Hook ab, den Grund beheben. `--no-verify` nur, wenn ein Mensch es ausdrücklich erlaubt.
 
 ## So entsteht eine Fähigkeit
 
@@ -29,6 +43,8 @@ Arbeitsspeicher. Auf Linux ohne Bildschirm zusätzlich `xvfb`, das Labor benutzt
 2. Den Test zuerst schreiben. Er muss **rot** sein, und zwar aus dem richtigen Grund.
    - T1: Entscheidung als reine Funktion in `body/src/main/java/gg/kai/body/decide/`, Vorbild `Shield.java`
    - T2: Lage im Labor, Vorbild [body/lab/eat.py](body/lab/eat.py), eintragen in `CHECKS` in [body/lab/lab.py](body/lab/lab.py)
+   - Spielregeln aus [SPIELWISSEN.md](docs/SPIELWISSEN.md) nehmen (Minecraft 1.21.1), nie aus dem Gedächtnis. Fehlt
+     eine, erst nachlesen und dort eintragen. B14.1 rechnete mit einer Regel von vor 1.18 und war trotzdem grün.
    Bestehende Tests und Lagen bleiben, wie sie sind. Ist einer falsch, nicht ändern, sondern melden.
 3. So wenig ändern wie möglich, bis er grün ist. T2 heißt 8 von 8.
 4. Ergebnis eintragen: T2 mit `python3 body/lab/lab.py <Nummer> --write`, T1 von Hand in `docs/skilltree/tests.json`.
@@ -52,7 +68,7 @@ ROADMAP notieren, was beobachtet wurde, und fertig.
 
 ## Git
 
-- Autor ist `kaiffeetasse <qyp@web.de>`, im Klon gesetzt.
+- Autor ist `kaiffeetasse <qyp@web.de>`, `scripts/check.sh` setzt ihn im Klon.
 - Alle arbeiten direkt auf `main`, ohne Branches und Pull Requests.
 - **Wer `body/` ändert, pusht nur mit grünem `scripts/check.sh --labor gruen`.** Die CI spielt dieselben Tests noch einmal.
   Steht `WACKLIG` in der Ausgabe, gehört das in den Bericht, auch wenn am Ende alles grün ist.
