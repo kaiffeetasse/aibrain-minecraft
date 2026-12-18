@@ -7,7 +7,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import signal
 import socket
 import subprocess
 import sys
@@ -26,6 +25,7 @@ GEDULD = 45     # so lange darf das Verbinden selbst dauern, oder eine Unterbrec
 LANGE_WEG = 1800  # wer schon drin war, versucht es so lange wieder, etwa bei einem Neustart des Servers
 PROTOKOLL = 767   # Minecraft 1.21 und 1.21.1
 VERSUCHE = 3    # so oft hintereinander darf Minecraft abstuerzen
+STOPFRIST = 15  # so lange darf die ganze Prozessgruppe zum Beenden brauchen
 ADRESSE = re.compile(r"([A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)(?::(\d{1,5}))?")
 GRUND = re.compile(r"(?:disconnected with reason: |Couldn't connect to server: ?)(.+)", re.IGNORECASE)
 
@@ -145,18 +145,13 @@ class Spiel:
     def beenden(self) -> None:
         """Nur anhalten. Wer vorher im Spiel war, kommt nach dem naechsten Start zurueck."""
         with self.lock:
-            if self.prozess is not None:
-                for zeichen in (signal.SIGTERM, signal.SIGKILL):
-                    try:
-                        os.killpg(self.prozess.pid, zeichen)  # auch xvfb-run und alles darunter
-                        self.prozess.wait(15)
-                    except (ProcessLookupError, PermissionError):
-                        break
-                    except subprocess.TimeoutExpired:
-                        continue
-                self.prozess.poll()
+            try:
+                if self.prozess is not None:
+                    world.stop(self.prozess, STOPFRIST)  # ganze Gruppe, auch xvfb-run und Kinder
+                    self.prozess.poll()
+            finally:
                 self.prozess = None
-            self._frei()
+                self._frei()
 
     def takt(self, im_spiel: bool) -> None:
         with self.lock:
