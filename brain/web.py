@@ -29,6 +29,7 @@ SEITE = Path(__file__).with_name("index.html")
 LOKAL = ("127.0.0.1", "localhost", "::1")
 BREMSE = 1.0  # Sekunden je falschem Kennwort, immer nur eins zugleich
 BILD = re.compile(r"/bild/([a-z0-9_]{1,64})\.png")
+SONDER = {"herz": "gui/sprites/hud/heart/full", "hunger": "gui/sprites/hud/food_full"}  # aus der Leiste im Spiel
 TUN = ("beitreten", "verlassen", "auftrag", "stopp", "aendern", "loeschen", "vergessen", "truhe")
 
 
@@ -121,8 +122,9 @@ class Anfrage(BaseHTTPRequestHandler):
             try:
                 with zipfile.ZipFile(self.server.bilder) as jar:
                     vorhanden = set(jar.namelist())
-                    datei = next((f"assets/minecraft/textures/{art}/{name}.png" for art in ("item", "block")
-                                  if f"assets/minecraft/textures/{art}/{name}.png" in vorhanden), None)
+                    orte = [SONDER[name]] if name in SONDER else [f"item/{name}", f"block/{name}"]
+                    datei = next((f"assets/minecraft/textures/{o}.png" for o in orte
+                                  if f"assets/minecraft/textures/{o}.png" in vorhanden), None)
                     lager[name] = jar.read(datei) if datei else None
             except (OSError, zipfile.BadZipFile):
                 lager[name] = None

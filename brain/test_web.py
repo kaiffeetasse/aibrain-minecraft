@@ -182,6 +182,7 @@ class Agentenseite(unittest.TestCase):
         with zipfile.ZipFile(self.jar, "w") as jar:
             jar.writestr("assets/minecraft/textures/item/stick.png", b"PNG stock")
             jar.writestr("assets/minecraft/textures/block/oak_log.png", b"PNG stamm")
+            jar.writestr("assets/minecraft/textures/gui/sprites/hud/heart/full.png", b"PNG herz")
         self.server = Oberflaeche(Arbeiter(), "127.0.0.1", 0, self.token, self.spiel, leitung=self.leitung, bilder=self.jar)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -255,6 +256,7 @@ class Agentenseite(unittest.TestCase):
         code, bild = self.frage("/bild/stick.png", X_Blockmate="")  # ein <img> schickt keinen eigenen Kopf
         self.assertEqual((200, "PNG stock"), (code, bild))
         self.assertEqual("PNG stamm", self.frage("/bild/oak_log.png")[1])
+        self.assertEqual("PNG herz", self.frage("/bild/herz.png")[1])  # Leben, wie im Spiel unten am Bildschirm
         for falsch in ("/bild/diamond.png", "/bild/../stick.png", "/bild/Stick.png", "/bild/stick"):
             with self.subTest(falsch):
                 self.assertEqual(404, self.frage(falsch)[0])

@@ -293,6 +293,14 @@ class Reden(Fall):
         self.sagt("was machst du?")
         self.assertIn("5 Holz", self.k.gesagt[-1][1])
 
+    def test_the_browser_gets_the_whole_answer(self):
+        """Im Chat ist nach 200 Zeichen Schluss, die Oberflaeche zeigt alles."""
+        self.sagt("flibber flabber quatsch")
+        chat, protokoll = self.k.gesagt[-1][1], self.a.protokoll[-1]["text"]
+        self.assertTrue(chat.endswith("...") and len(chat) <= 200)
+        self.assertGreater(len(protokoll), 200)
+        self.assertFalse(protokoll.endswith("..."))
+
     def test_answers_are_allowed_in_chat(self):
         self.sagt("@get " + "x" * 300)
         self.assertTrue(self.k.gesagt)

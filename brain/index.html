@@ -51,8 +51,10 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .marke { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--flaeche); color: var(--leise); }
 #lage { margin: 6px 0 0; font-size: 13px; }
 #werte { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
-#werte span { font-size: 13px; background: var(--flaeche); border-radius: 8px; padding: 4px 10px; color: var(--leise); }
-#werte b { color: var(--text); font-weight: 500; margin-left: 4px; }
+#werte span { font-size: 13px; background: var(--flaeche); border-radius: 8px; padding: 4px 10px; color: var(--text);
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+#werte img { width: 16px; height: 16px; image-rendering: pixelated; flex: none; }
+#werte .lang { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 #reiter { display: flex; gap: 4px; border-bottom: 1px solid var(--linie); margin-top: 12px; overflow-x: auto; }
 #reiter button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--leise);
   padding: 8px 10px; white-space: nowrap; }
@@ -77,6 +79,7 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 #eingabe { display: flex; gap: 8px; padding: 10px 0 18px; }
 #eingabe input { border-radius: 12px; padding: 11px 14px; }
 .leer { color: var(--leise); text-align: center; padding: 40px 0; }
+.leer p { margin: 0 0 12px; }
 .zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .kasten { border: 1px solid var(--linie); background: var(--karte); border-radius: 12px; padding: 12px 14px; }
 #karte svg { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--flaeche); }
@@ -103,6 +106,7 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
   nav { display: none; border-right: 0; border-bottom: 1px solid var(--linie); } nav.offen { display: flex; }
   #menue { display: inline-block; } .zwei { grid-template-columns: minmax(0, 1fr); }
   .platte { overflow: visible; } .mitte { padding: 0 14px; }
+  #r-eingabe { position: sticky; bottom: 0; background: var(--grund); border-top: 1px solid var(--linie); }
 }
 </style>
 </head>
@@ -178,7 +182,7 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
         <button class="haupt">Senden</button></form>
       <p id="satzfehler" class="grund klein" role="alert" hidden></p>
     </div>
-    <div class="platte" id="r-uebersicht" hidden><div class="mitte zwei">
+    <div class="platte" id="r-uebersicht" hidden><div class="mitte" id="u-leer"></div><div class="mitte zwei" id="u-inhalt">
       <div class="kasten" id="karte"><h2>Karte</h2><div id="kartebild"></div>
         <div class="knoepfe"><button type="button" id="naeher" aria-label="Näher heran">+</button>
           <button type="button" id="weiter" aria-label="Weiter weg">−</button></div></div>
@@ -227,6 +231,7 @@ const STATUS = {plant: "überlegt …", wartet: "wartet", laeuft: "läuft", fert
   abgebrochen: "gestoppt"};
 const ZEICHEN = {offen: "○", laeuft: "◐", fertig: "✓", gescheitert: "✗"};
 const SPANNEN = [32, 64, 128, 256, 512, 1024];
+const BODEN = {overworld: "grass_block_side", the_nether: "netherrack", the_end: "end_stone"};
 
 // Chat, Namen und Orte kommen von Fremden: immer als Text einsetzen, nie als HTML.
 function el(art, klasse, ...inhalt) {
@@ -253,6 +258,7 @@ async function ruf(pfad, daten) {
 
 // ------------------------------------------------------------------ Zustand
 let drinnen = null, liste = null, gewaehlt = localStorage.getItem("blockmate-agent"), stand = null;
+let letzteWerte = "";
 let reiter = localStorage.getItem("blockmate-reiter") || "gespraech", zoom = 2, formOffen = false, frage = null;
 
 function angemeldet(ja) {
@@ -376,10 +382,17 @@ function zeigeDetail() {
   $("lage").textContent = lage(s);
   $("lage").className = s.stand === "fehler" ? "grund" : "leise";
   const auftrag = s.auftraege.filter(x => ["laeuft", "wartet", "plant"].includes(x.status)).at(-1);
-  const werte = da ? [["Leben", `${Math.round(z.leben)}/20`], ["Hunger", `${z.hunger}/20`],
-    [WELT[z.dimension] || z.dimension, ort(z.pos)], ["Auftrag", auftrag ? auftrag.text : "keiner"]] : [];
-  $("werte").replaceChildren(...werte.map(([k, v]) => el("span", "", k, el("b", "", v))));
-  $("satz").disabled = !da;
+  const werte = da ? [["herz", "Leben", `${Math.round(z.leben)}/20`], ["hunger", "Hunger", `${z.hunger}/20`],
+    [BODEN[z.dimension] || "compass_00", WELT[z.dimension] || z.dimension, ort(z.pos)],
+    ["writable_book", "Auftrag", auftrag ? auftrag.text : "keiner"]] : [];
+  const schluessel = JSON.stringify(werte);
+  if (schluessel !== letzteWerte) $("werte").replaceChildren(...werte.map(([bild, was, wert]) => {
+    const img = symbol(bild, was), span = el("span", "", img, el("span", "lang", wert));
+    span.title = `${was}: ${wert}`;
+    return span;
+  }));
+  letzteWerte = schluessel;
+  $("satz").disabled = !da; $("eingabe").querySelector("button").disabled = !da;
   $("satz").placeholder = da ? "hol mir 64 Holz" : unterwegs ? "Gleich, er verbindet noch" : "Erst dem Server beitreten";
   if (reiter === "gespraech") zeigeGespraech();
   if (reiter === "uebersicht") zeigeUebersicht();
@@ -418,9 +431,24 @@ function plan(a, z) {
   return el("div", "plan " + a.status, a.status === "plant" ? el("span", "leise", "Ich überlege, wie ich das mache …") : null,
     a.etappen.length ? ol : null, fuss);
 }
+// Ruht der Agent, gibt es nichts zu zeigen ausser dem Weg zurueck ins Spiel.
+function leerstelle(text) {
+  if (text) return el("p", "leer", text);
+  const unterwegs = ["startet", "wartet"].includes(stand.stand);
+  return el("div", "leer", el("p", "", unterwegs ? `${stand.agent.name} verbindet gerade mit ${stand.agent.server}.`
+    : `${stand.agent.name} ist nicht auf dem Server.`),
+    !unterwegs && liste.beitreten ? knopf("Beitreten", "haupt", () => beitreten(false)) : null);
+}
 function zeigeGespraech() {
   const s = stand, chefs = s.chefs.map(c => c.toLowerCase());
-  const reihe = [...s.protokoll.map((p, i) => ({t: p.zeit, i, p})), ...s.auftraege.map((a, i) => ({t: a.seit + 0.5, i: 1e4 + i, a}))];
+  const anker = a => {  // der Satz, aus dem der Auftrag wurde: der Plan steht direkt darunter
+    for (let j = s.protokoll.length - 1; j >= 0; j--) {
+      const p = s.protokoll[j];
+      if (p.von === a.von && p.text.trim() === a.text.trim() && Math.abs(p.zeit - a.seit) <= 5) return {t: p.zeit, i: j + 0.5};
+    }
+    return {t: a.seit + 0.5, i: 1e4};
+  };
+  const reihe = [...s.protokoll.map((p, i) => ({t: p.zeit, i, p})), ...s.auftraege.map(a => ({...anker(a), a}))];
   reihe.sort((x, y) => x.t - y.t || x.i - y.i);
   const teile = [];
   for (const r of reihe) {
@@ -432,9 +460,8 @@ function zeigeGespraech() {
       el("small", "", uhr(p.zeit))));
   }
   const platte = $("r-gespraech"), unten = platte.scrollHeight - platte.scrollTop - platte.clientHeight < 60;
-  $("gespraech").replaceChildren(...(teile.length ? teile
-    : [el("p", "leer", stand.koerper ? "Sag ihm, was er tun soll, etwa „hol mir 64 Holz“ oder „bau ein Haus für 2 Personen“."
-      : "Noch nichts gesagt.")]));
+  $("gespraech").replaceChildren(...(teile.length ? teile : [leerstelle(stand.koerper
+    ? "Sag ihm, was er tun soll, etwa „hol mir 64 Holz“ oder „bau ein Haus für 2 Personen“." : null)]));
   if (unten) platte.scrollTop = platte.scrollHeight;
 }
 $("eingabe").onsubmit = async e => {
@@ -485,9 +512,18 @@ function zeigeKarte() {
 $("naeher").onclick = () => { zoom = Math.max(0, zoom - 1); zeigeKarte(); };
 $("weiter").onclick = () => { zoom = Math.min(SPANNEN.length - 1, zoom + 1); zeigeKarte(); };
 
+// Symbole aus Minecraft selbst. Fehlt es auf dem Rechner, steht das Wort da.
+function symbol(name, was) {
+  const img = new Image(); img.alt = was; img.src = `/bild/${name}.png`;
+  img.onerror = () => img.replaceWith(el("span", "leise", was));
+  return img;
+}
 function kuerzel(name) { return name.split("_").map(t => t.slice(0, 4)).join(" "); }
 function zeigeUebersicht() {
   const z = stand.zustand, da = z && z.imSpiel;
+  $("u-inhalt").hidden = !da;
+  $("u-leer").replaceChildren(...(da ? [] : [leerstelle(null)]));
+  if (!da) return;
   zeigeKarte();
   $("gerade").textContent = da ? (z.kette.length ? z.kette.join(" › ") : "nichts") : "nicht im Spiel";
   $("spieler").textContent = da ? Object.entries(z.spieler).map(([n, p]) =>

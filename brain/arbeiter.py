@@ -370,10 +370,10 @@ class Arbeiter:
                 self._ende(auftrag, "gescheitert", antwort or "Das verstehe ich nicht. " + KANN)
 
     def _sag(self, text: str, an: str, weg: str) -> None:
-        text = re.sub(r"[\x00-\x1f\x7f§]+", " ", text).strip()
+        text = re.sub(r"[\x00-\x1f\x7f§]+", " ", text).strip()[:1000]
+        self._notiz("Blockmate", text)  # die Oberflaeche zeigt alles, der Chat nur 200 Zeichen
         if len(text) > 200:
             text = text[:197] + "..."
-        self._notiz("Blockmate", text)
         if weg == "chat":
             try:
                 self.koerper.chat(text, an)
