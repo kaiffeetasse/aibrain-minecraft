@@ -23,6 +23,7 @@ no packages. Started by [`scripts/play.py`](../scripts/play.py) or as a [service
 ## UI
 
 Like a chat: agents on the left, the selected one on the right with tabs Conversation, Overview, Memory and Settings.
+From 1200 px on, the overview (map, inventory) always stands next to the conversation instead of being a tab.
 "New Agent" asks for server, name, role and owners, prefilled with the last used values, and joins right away.
 If another one is already playing, the page asks whether it should stop. In the conversation every order becomes a list
 of its stages that it checks off. The images in the inventory come from Minecraft on this machine; they do not belong

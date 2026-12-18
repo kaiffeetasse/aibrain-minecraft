@@ -5,86 +5,115 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blockmate</title>
 <style>
-:root { color-scheme: light dark; --grund: light-dark(#f6f6f3, #141513); --seite: light-dark(#ecece7, #1b1c1a);
-  --karte: light-dark(#fff, #1f201e); --flaeche: light-dark(#f0f0ec, #262825); --text: light-dark(#1c1d1b, #ebece8);
-  --leise: light-dark(#63655f, #9c9f97); --linie: light-dark(#e0e0da, #30322e); --stark: light-dark(#c9cac2, #474a44);
-  --gruen: light-dark(#2f7d32, #7fc97f); --gruen-bg: light-dark(#e7f2e3, #1e2d1d); --rot: light-dark(#b3261e, #f2897f);
-  --gelb: light-dark(#8a6100, #e6c05c); --blau: light-dark(#1f5fa8, #82b3ea); --wahl: light-dark(#e2e2dc, #2c2e2a); }
+:root { color-scheme: light dark; --grund: light-dark(oklch(.982 .002 250), oklch(.155 .006 262));
+  --seite: light-dark(#fff, oklch(.195 .008 262)); --karte: light-dark(#fff, oklch(.195 .008 262));
+  --flaeche: light-dark(oklch(.968 .003 250), oklch(.235 .009 262)); --text: light-dark(oklch(.235 .012 262), oklch(.94 .004 262));
+  --leise: light-dark(oklch(.53 .012 262), oklch(.72 .01 262)); --linie: light-dark(oklch(.922 .005 262), oklch(.3 .008 262));
+  --stark: light-dark(oklch(.86 .006 262), oklch(.38 .01 262)); --gruen: light-dark(oklch(.52 .13 152), oklch(.75 .14 152));
+  --gruen-bg: light-dark(oklch(.978 .025 152), oklch(.24 .035 152)); --rot: light-dark(oklch(.55 .19 25), oklch(.72 .16 25));
+  --gelb: light-dark(oklch(.52 .12 78), oklch(.8 .13 78)); --blau: light-dark(oklch(.545 .163 258), oklch(.7 .15 258));
+  --wahl: light-dark(oklch(.962 .022 258), oklch(.27 .045 258)); --auf-blau: light-dark(#fff, oklch(.155 .006 262));
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--grund); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 14px/1.5 system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
-button { font: inherit; color: var(--text); background: var(--karte); border: 1px solid var(--stark); border-radius: 8px;
-  padding: 7px 12px; cursor: pointer; }
+button { font: inherit; font-size: 13px; font-weight: 500; color: var(--text); background: var(--karte); border: 1px solid var(--linie);
+  border-radius: 8px; padding: 6px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: background .12s, color .12s, border-color .12s; }
+.ic { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 button:hover { background: var(--flaeche); }
-button.haupt { background: var(--text); color: var(--grund); border-color: var(--text); }
+button.haupt { background: var(--blau); color: var(--auf-blau); border-color: var(--blau); }
+button.haupt:hover { filter: brightness(1.08); }
 button.rot { color: var(--rot); }
 button.leise { border-color: transparent; background: none; color: var(--leise); }
 button:disabled { opacity: .5; cursor: default; }
-input, select { font: inherit; color: inherit; background: var(--karte); border: 1px solid var(--stark); border-radius: 8px;
+input, select { font: inherit; color: inherit; background: var(--karte); border: 1px solid var(--linie); border-radius: 8px;
   padding: 8px 10px; min-width: 0; width: 100%; }
 :focus-visible { outline: 2px solid var(--blau); outline-offset: 2px; }
 ul { list-style: none; margin: 0; padding: 0; }
 h1 { font-size: 17px; margin: 0; font-weight: 600; }
-h2 { font-size: 13px; color: var(--leise); font-weight: 500; margin: 18px 0 6px; }
+h2 { font-size: 11px; color: var(--leise); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; margin: 18px 0 6px; }
 h2:first-child { margin-top: 0; }
 .leise { color: var(--leise); } .klein { font-size: 13px; } .grund { color: var(--rot); }
-#app { display: grid; grid-template-columns: 250px minmax(0, 1fr); height: 100vh; }
-nav { background: var(--seite); border-right: 1px solid var(--linie); display: flex; flex-direction: column; padding: 14px 10px;
+#app { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100vh; }
+nav { background: var(--seite); border-right: 1px solid var(--linie); display: flex; flex-direction: column; padding: 0 10px 10px;
   gap: 4px; min-height: 0; }
-nav h1 { padding: 2px 8px 10px; }
-#neu { text-align: left; margin-bottom: 10px; }
+nav h1 { display: flex; align-items: center; gap: 10px; height: 56px; flex: none; margin: 0 -10px 10px; padding: 0 16px;
+  border-bottom: 1px solid var(--linie); font-size: 14px; }
+.logo { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--text); color: var(--grund); }
+#neu { justify-content: center; margin-bottom: 10px; }
 #liste { overflow-y: auto; flex: 1; }
 #liste button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; background: none;
   padding: 8px; border-radius: 8px; }
-#liste button:hover { background: var(--flaeche); } #liste button.an { background: var(--wahl); }
+#liste button > span:last-child { flex: 1; min-width: 0; }  /* sonst schneidet die Liste lange Auftraege hart ab */
+#liste button:hover { background: var(--flaeche); } #liste button.an { background: var(--wahl); } #liste button.an b { color: var(--blau); }
 #liste b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #liste small { display: block; color: var(--leise); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.punkt { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--stark); }
-.punkt.drin { background: var(--gruen); } .punkt.startet, .punkt.wartet { background: var(--gelb); }
+.punkt { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--stark); }
+.punkt.drin { background: var(--gruen); box-shadow: 0 0 0 3px var(--gruen-bg); } .punkt.startet, .punkt.wartet { background: var(--gelb); }
 .punkt.fehler { background: var(--rot); }
 nav footer { font-size: 12px; color: var(--leise); padding: 8px; display: flex; justify-content: space-between; gap: 8px; }
 main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.mitte { max-width: 820px; width: 100%; margin: 0 auto; padding: 0 20px; }
-#kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 14px; }
-#kopf .name { font-size: 17px; font-weight: 600; }
-.marke { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--flaeche); color: var(--leise); }
+.mitte { max-width: 1240px; width: 100%; margin: 0 auto; padding: 0 24px; }
+#kopf { display: flex; align-items: center; gap: 12px; padding-top: 16px; }
+#kopf .wer { min-width: 0; } #kopf .wer div { display: flex; align-items: center; gap: 8px; }
+#kopf .name { font-size: 15.5px; font-weight: 600; }
+#kopf .taten { display: flex; gap: 8px; }
+#kopf .luft { flex: 1; }
+#d-kachel { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--flaeche); flex: none; }
+#d-kachel .ic { width: 20px; height: 20px; }
+#d-server { font: 12px var(--mono); overflow-wrap: anywhere; } #d-rolle { font-size: 12px; white-space: nowrap; }
+.marke { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--linie); background: var(--flaeche);
+  color: var(--leise); white-space: nowrap; }
+.marke.drin { background: var(--gruen-bg); color: var(--gruen); border-color: color-mix(in oklch, var(--gruen) 35%, transparent); }
+.marke.startet, .marke.wartet { color: var(--gelb); } .marke.fehler { color: var(--rot); }
 #lage { margin: 6px 0 0; font-size: 13px; }
-#werte { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
-#werte span { font-size: 13px; background: var(--flaeche); border-radius: 8px; padding: 4px 10px; color: var(--text);
-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+#werte { display: flex; align-items: center; gap: 6px 14px; }
+#werte > span { display: inline-flex; align-items: center; gap: 6px; font: 12px var(--mono); white-space: nowrap; }
 #werte img { width: 16px; height: 16px; image-rendering: pixelated; flex: none; }
-#werte .leiste { gap: 1px; } #werte .leiste img { width: 14px; height: 14px; }
-#werte .lang { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+#werte > .leiste { gap: 1px; } #werte .leiste img { width: 14px; height: 14px; }
 #reiter { display: flex; gap: 4px; border-bottom: 1px solid var(--linie); margin-top: 12px; overflow-x: auto; }
 #reiter button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--leise);
-  padding: 8px 10px; white-space: nowrap; }
-#reiter button.an { color: var(--text); border-bottom-color: var(--text); }
-.platte { flex: 1; overflow-y: auto; min-height: 0; padding: 16px 0 24px; }
+  padding: 9px 12px; white-space: nowrap; }
+#reiter button:hover { color: var(--text); }
+#reiter button.an { color: var(--text); border-bottom-color: var(--blau); }
+#spalten { display: flex; flex: 1; min-height: 0; max-width: 1240px; width: 100%; margin: 0 auto; }
+#haupt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.platte { flex: 1; min-width: 0; overflow-y: auto; min-height: 0; padding: 16px 0 24px; }
 #gespraech { display: flex; flex-direction: column; gap: 10px; }
-.blase { max-width: 85%; padding: 8px 12px; border-radius: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.blase { max-width: 85%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .blase.ich { align-self: flex-end; background: var(--wahl); }
-.blase.er { align-self: flex-start; border: 1px solid var(--linie); background: var(--karte); }
+.blase.er { align-self: flex-start; background: var(--flaeche); }
 .blase small { display: block; font-size: 11px; color: var(--leise); }
-.plan { align-self: flex-start; width: min(85%, 560px); border: 1px solid var(--linie); background: var(--karte);
-  border-radius: 14px; padding: 10px 14px; }
+.plan { align-self: flex-start; width: min(100%, 620px); border: 1px solid var(--linie); background: var(--karte);
+  border-radius: 10px; padding: 14px 16px; }
 .zeitmarke { align-self: center; font-size: 12px; color: var(--leise); margin: 6px 0 -2px; }
 .plan .titel { display: block; font-weight: 600; margin-bottom: 6px; }
 .plan ol { list-style: none; margin: 4px 0 0; padding: 0; }
 .plan li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; padding: 3px 0; }
 .plan li .zeichen { text-align: center; }
-.plan li.fertig { color: var(--gruen); } .plan li.offen { color: var(--leise); } .plan li.gescheitert { color: var(--rot); }
-.plan li.laeuft .zeichen { color: var(--blau); }
-.plan .gerade { display: block; font-size: 12px; color: var(--leise); }
-.plan progress { width: 100%; height: 6px; accent-color: var(--blau); display: block; margin-top: 4px; }
+.plan li.fertig { color: var(--leise); } .plan li.fertig .zeichen { color: var(--gruen); } .plan li.offen { color: var(--leise); } .plan li.gescheitert { color: var(--rot); }
+.plan li.laeuft .zeichen { font-size: 0; padding-top: 4px; }
+.plan li.laeuft .zeichen::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid var(--blau); border-right-color: transparent; animation: dreh 1s linear infinite; }
+@keyframes dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .plan li.laeuft .zeichen::before { animation: none; } }
+.plan .gerade { display: block; font: 11.5px var(--mono); color: var(--leise); }
+.plan progress { appearance: none; width: 100%; height: 5px; border: 0; border-radius: 9px; overflow: hidden; background: var(--flaeche);
+  display: block; margin: 6px 0 3px; }
+.plan progress::-webkit-progress-bar { background: var(--flaeche); }
+.plan progress::-webkit-progress-value { background: var(--blau); border-radius: 9px; }
+.plan progress::-moz-progress-bar { background: var(--blau); }
 .plan .fuss { font-size: 12px; color: var(--leise); margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; }
 .plan.gescheitert .fuss, .plan.abgebrochen .fuss { color: var(--rot); }
 #eingabe { display: flex; gap: 8px; padding: 10px 0 18px; }
-#eingabe input { border-radius: 12px; padding: 11px 14px; }
+#eingabe input { border-radius: 10px; padding: 11px 14px; } #eingabe button { border-radius: 10px; padding: 0 16px; }
 .leer { color: var(--leise); text-align: center; padding: 40px 0; }
 .leer p { margin: 0 0 12px; }
 .zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-.kasten { border: 1px solid var(--linie); background: var(--karte); border-radius: 12px; padding: 12px 14px; }
+.kasten { border: 1px solid var(--linie); background: var(--karte); border-radius: 10px; padding: 14px 16px; }
 #karte svg { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--flaeche); }
 #karte .knoepfe { display: flex; gap: 4px; justify-content: flex-end; margin-top: 6px; }
 #karte .knoepfe button { padding: 2px 10px; }
@@ -97,13 +126,13 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 #wegpunkt form.inline { border: 0; padding: 0; align-items: center; }
 #karte.voll { position: fixed; inset: 0; z-index: 20; border-radius: 0; padding: 16px; display: flex; flex-direction: column; }
 #karte.voll #kartebild { flex: 1; } #karte.voll svg { height: 100%; }
-#inventar { display: grid; grid-template-columns: repeat(auto-fill, 42px); gap: 4px; }
-#inventar li { width: 42px; height: 42px; border-radius: 6px; background: var(--flaeche); border: 1px solid var(--linie);
-  position: relative; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--leise);
+/* Wie im Spiel, deshalb feste Farben in beiden Designs */
+#inventar { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; padding: 4px; background: #c6c6c6; border-radius: 4px; }
+#inventar li { aspect-ratio: 1; min-width: 0; border-radius: 1px; background: #8b8b8b; box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff;
+  position: relative; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #1c1c1c;
   text-align: center; line-height: 1.1; overflow: hidden; }
-#inventar img { width: 30px; height: 30px; image-rendering: pixelated; }
-#inventar b { position: absolute; right: 3px; bottom: 0; font-size: 11px; color: var(--text); font-weight: 600;
-  text-shadow: 0 0 2px var(--karte); }
+#inventar img { width: 74%; height: 74%; image-rendering: pixelated; }
+#inventar b { position: absolute; right: 3px; bottom: 1px; font: 700 11px var(--mono); color: #fff; text-shadow: 1px 1px 0 #3e3e3e; }
 .zeile { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
 .zeile:last-child { border-bottom: 0; } .zeile span { flex: 1; overflow-wrap: anywhere; }
 form.inline { padding: 10px 0; border-bottom: 1px solid var(--linie); }
@@ -115,21 +144,47 @@ form.reihe input { flex: 1; min-width: 160px; width: auto; }
 input.zahl { width: 90px; margin-right: 6px; }
 form.felder label { display: block; font-size: 13px; color: var(--leise); margin: 12px 0 4px; }
 form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
-#formular { max-width: 460px; }
+#neuseite { padding: 20px 24px 24px; } #formular { max-width: 460px; }
 .frage { border: 1px solid var(--gelb); border-radius: 12px; padding: 10px 14px; margin-top: 12px; }
 .frage p { margin: 0 0 8px; }
 #anmelden { max-width: 380px; margin: 12vh auto; padding: 0 20px; }
 #menue { display: none; }
+@media (min-width: 1200px) {  /* genug Platz: Karte und Inventar stehen immer neben dem Gespraech. Gleiche Zahl wie BREIT unten */
+  #r-uebersicht { flex: 0 0 400px; border-left: 1px solid var(--linie); } #r-uebersicht .zwei { grid-template-columns: minmax(0, 1fr); }
+  #reiter [data-reiter="uebersicht"] { display: none; }
+}
+@media (max-width: 1199px) { #kopf { flex-wrap: wrap; } #werte { order: 5; width: 100%; } }
+@media (max-width: 960px) { .zwei { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   #app { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; }
   nav { display: none; border-right: 0; border-bottom: 1px solid var(--linie); } nav.offen { display: flex; }
-  #menue { display: inline-block; } .zwei { grid-template-columns: minmax(0, 1fr); }
-  .platte { overflow: visible; } .mitte { padding: 0 14px; }
+  #menue { display: inline-flex; } #d-kachel { display: none; } #kopf .taten { margin-left: auto; } #werte { flex-wrap: wrap; }
+  #reiter { scrollbar-width: none; } #reiter button { padding: 9px 8px; } #reiter .ic { display: none; }
+  #spalten { display: block; } .platte { overflow: visible; } .mitte { padding: 0 14px; }
   #r-eingabe { position: sticky; bottom: 0; background: var(--grund); border-top: 1px solid var(--linie); }
 }
 </style>
 </head>
 <body>
+<!-- Symbole: Lucide, ISC, siehe NOTICE -->
+<svg hidden>
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></symbol>
+  <symbol id="i-neu" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-gespraech" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-uebersicht" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="i-gedaechtnis" viewBox="0 0 24 24"><path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4"/><path d="M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294"/><path d="M17.996 5.125a4 4 0 0 1 2.526 5.77"/><path d="M18 18a4 4 0 0 0 2-7.465"/><path d="M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517"/><path d="M6 18a4 4 0 0 1-2-7.465"/><path d="M6.004 5.125a4 4 0 0 0-2.526 5.77"/></symbol>
+  <symbol id="i-einstellungen" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+  <symbol id="i-senden" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></symbol>
+  <symbol id="i-stopp" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+  <symbol id="i-raus" viewBox="0 0 24 24"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></symbol>
+  <symbol id="i-axt" viewBox="0 0 24 24"><path d="m14 12-8.381 8.38a1 1 0 0 1-3.001-3L11 9"/><path d="M15 15.5a.5.5 0 0 0 .5.5A6.5 6.5 0 0 0 22 9.5a.5.5 0 0 0-.5-.5h-1.672a2 2 0 0 1-1.414-.586l-5.062-5.062a1.205 1.205 0 0 0-1.704 0L9.352 5.648a1.205 1.205 0 0 0 0 1.704l5.062 5.062A2 2 0 0 1 15 13.828z"/></symbol>
+  <symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/></symbol>
+  <symbol id="i-schild" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-weizen" viewBox="0 0 24 24"><path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4"/><path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0"/><path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0"/><path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0"/></symbol>
+  <symbol id="i-alles" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+  <symbol id="i-fisch" viewBox="0 0 24 24"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/><path d="M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4"/><path d="m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98"/></symbol>
+  <symbol id="i-kolben" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></symbol>
+</svg>
 <section id="anmelden" hidden>
   <h1>Blockmate</h1>
   <form id="anmeldung" class="felder">
@@ -145,8 +200,8 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
 
 <div id="app" hidden>
 <nav id="seitenleiste" aria-label="Agents">
-  <h1>Blockmate</h1>
-  <button id="neu" type="button">+ New Agent</button>
+  <h1><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>Blockmate</h1>
+  <button id="neu" type="button"><svg class="ic" aria-hidden="true"><use href="#i-neu"/></svg>New Agent</button>
   <ul id="liste"></ul>
   <footer><span id="regel">Only one plays at a time.</span><button id="abmelden" class="leise" type="button" hidden>Sign out</button></footer>
 </nav>
@@ -178,43 +233,35 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
     <div class="mitte">
       <div id="kopf">
         <button id="menue" type="button" class="leise" aria-label="Show agents">☰</button>
-        <span class="name" id="d-name"></span><span class="leise klein" id="d-server"></span><span class="marke" id="d-rolle"></span>
-        <span style="flex:1"></span>
-        <button id="d-beitreten" type="button">Join</button>
-        <button id="d-verlassen" type="button">Leave</button>
-        <button id="d-stopp" type="button" class="rot">Stop</button>
+        <span id="d-kachel"></span>
+        <div class="wer"><div><span class="name" id="d-name"></span><span class="marke" id="d-stand"></span></div>
+          <div class="leise"><span id="d-server"></span>·<span id="d-rolle"></span></div></div>
+        <span class="luft"></span>
+        <div id="werte"></div>
+        <div class="taten">
+          <button id="d-beitreten" type="button" class="haupt">Join</button>
+          <button id="d-stopp" type="button"><svg class="ic" aria-hidden="true"><use href="#i-stopp"/></svg>Stop</button>
+          <button id="d-verlassen" type="button" class="rot"><svg class="ic" aria-hidden="true"><use href="#i-raus"/></svg>Leave</button>
+        </div>
       </div>
       <p id="lage" class="leise" role="status"></p>
       <div class="frage" id="d-frage" hidden><p id="d-fragetext"></p>
         <button type="button" class="haupt" id="d-wechseln">Yes, switch</button> <button type="button" id="d-nein">Cancel</button></div>
-      <div id="werte"></div>
       <div id="reiter" role="tablist">
-        <button type="button" data-reiter="gespraech" class="an">Conversation</button>
-        <button type="button" data-reiter="uebersicht">Overview</button>
-        <button type="button" data-reiter="gedaechtnis">Memory</button>
-        <button type="button" data-reiter="einstellungen">Settings</button>
+        <button type="button" data-reiter="gespraech" class="an"><svg class="ic" aria-hidden="true"><use href="#i-gespraech"/></svg>Conversation</button>
+        <button type="button" data-reiter="uebersicht"><svg class="ic" aria-hidden="true"><use href="#i-uebersicht"/></svg>Overview</button>
+        <button type="button" data-reiter="gedaechtnis"><svg class="ic" aria-hidden="true"><use href="#i-gedaechtnis"/></svg>Memory</button>
+        <button type="button" data-reiter="einstellungen"><svg class="ic" aria-hidden="true"><use href="#i-einstellungen"/></svg>Settings</button>
       </div>
     </div>
+    <div id="spalten">
+    <div id="haupt">
     <div class="platte" id="r-gespraech"><div class="mitte"><div id="gespraech"></div></div></div>
     <div class="mitte" id="r-eingabe">
       <form id="eingabe"><input id="satz" maxlength="300" autocomplete="off" aria-label="Order" placeholder="get me 64 wood">
-        <button class="haupt">Send</button></form>
+        <button class="haupt"><svg class="ic" aria-hidden="true"><use href="#i-senden"/></svg>Send</button></form>
       <p id="satzfehler" class="grund klein" role="alert" hidden></p>
     </div>
-    <div class="platte" id="r-uebersicht" hidden><div class="mitte" id="u-leer"></div><div class="mitte zwei" id="u-inhalt">
-      <div class="kasten" id="karte"><h2>Map</h2><div id="kartebild"></div>
-        <div id="wegpunkt" hidden></div>
-        <div class="knoepfe"><span class="leise klein" id="kartehilfe" title="Click an empty spot to place a waypoint, drag to move the map">Click: waypoint · Drag: pan</span>
-          <button type="button" id="zumbot" hidden>To bot</button>
-          <button type="button" id="naeher" aria-label="Zoom in">+</button>
-          <button type="button" id="weiter" aria-label="Zoom out">−</button>
-          <button type="button" id="vollbild" aria-label="Large map" title="Large map (Esc closes)">⛶</button></div></div>
-      <div>
-        <div class="kasten"><h2>Doing</h2><p id="gerade" style="margin:0"></p>
-          <h2>Nearby players</h2><p id="spieler" style="margin:0"></p></div>
-        <div class="kasten" style="margin-top:16px"><h2>Inventory</h2><ul id="inventar"></ul></div>
-      </div>
-    </div></div>
     <div class="platte" id="r-gedaechtnis" hidden><div class="mitte">
       <h2>Places</h2><div id="orte"></div>
       <h2>Chests it may open</h2><div id="truhen"></div>
@@ -242,6 +289,22 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
       <div class="frage" id="l-frage" hidden><p id="l-fragetext"></p>
         <button type="button" class="rot" id="l-ja">Yes, delete</button> <button type="button" id="l-nein">Cancel</button></div>
     </div></div>
+    </div>
+    <div class="platte" id="r-uebersicht" hidden><div class="mitte" id="u-leer"></div><div class="mitte zwei" id="u-inhalt">
+      <div class="kasten" id="karte"><h2>Map</h2><div id="kartebild"></div>
+        <div id="wegpunkt" hidden></div>
+        <div class="knoepfe"><span class="leise klein" id="kartehilfe" title="Click an empty spot to place a waypoint, drag to move the map">Click: waypoint · Drag: pan</span>
+          <button type="button" id="zumbot" hidden>To bot</button>
+          <button type="button" id="naeher" aria-label="Zoom in">+</button>
+          <button type="button" id="weiter" aria-label="Zoom out">−</button>
+          <button type="button" id="vollbild" aria-label="Large map" title="Large map (Esc closes)">⛶</button></div></div>
+      <div>
+        <div class="kasten"><h2>Doing</h2><p id="gerade" style="margin:0"></p>
+          <h2>Nearby players</h2><p id="spieler" style="margin:0"></p></div>
+        <div class="kasten" style="margin-top:16px"><h2>Inventory</h2><ul id="inventar"></ul></div>
+      </div>
+    </div></div>
+    </div>
   </div>
 </main>
 </div>
@@ -255,6 +318,9 @@ const STATUS = {plant: "thinking …", wartet: "waiting", laeuft: "running", fer
   abgebrochen: "stopped"};
 const ZEICHEN = {offen: "○", laeuft: "◐", fertig: "✓", gescheitert: "✗"};
 const SPANNEN = [32, 64, 128, 256, 512, 1024];
+const ROLLE = {Forester: "axt", Farmer: "weizen", Builder: "hammer", Guard: "schild", Angler: "fisch", Alchemist: "kolben"};
+const BREIT = matchMedia("(min-width: 1200px)");
+const PLAETZE = 27;  // so viele Felder zeigt das Inventar mindestens, wie der Rucksack im Spiel
 const BODEN = {overworld: "grass_block_side", the_nether: "netherrack", the_end: "end_stone"};
 
 // Chat, Namen und Orte kommen von Fremden: immer als Text einsetzen, nie als HTML.
@@ -404,15 +470,15 @@ function lage(s) {
 
 function zeigeDetail() {
   const s = stand, a = s.agent, z = s.zustand, da = s.koerper && z && z.imSpiel;
-  $("d-name").textContent = a.name; $("d-server").textContent = "on " + a.server; $("d-rolle").textContent = a.rolle;
+  $("d-name").textContent = a.name; $("d-server").textContent = a.server; $("d-rolle").textContent = a.rolle;
+  $("d-stand").textContent = STAND[s.stand] || s.stand; $("d-stand").className = "marke " + s.stand;
+  $("d-kachel").replaceChildren(zeichen(ROLLE[a.rolle] || "alles"));
   const unterwegs = ["drin", "startet", "wartet"].includes(s.stand);
   $("d-beitreten").hidden = unterwegs || !liste.beitreten; $("d-verlassen").hidden = !unterwegs || !liste.beitreten;
   $("d-stopp").hidden = !da;
-  $("lage").textContent = lage(s);
+  $("lage").textContent = lage(s); $("lage").hidden = s.stand === "drin";  // das sagt schon die Marke am Namen
   $("lage").className = s.stand === "fehler" ? "grund" : "leise";
-  const auftrag = s.auftraege.filter(x => ["laeuft", "wartet", "plant"].includes(x.status)).at(-1);
-  const werte = da ? [[BODEN[z.dimension] || "compass_00", WELT[z.dimension] || z.dimension, ort(z.pos)],
-    ["writable_book", "Order", auftrag ? auftrag.titel || auftrag.text : "none"]] : [];
+  const werte = da ? [[BODEN[z.dimension] || "compass_00", WELT[z.dimension] || z.dimension, ort(z.pos)]] : [];
   const schluessel = JSON.stringify([werte, da && Math.ceil(z.leben), da && z.hunger]);
   if (schluessel !== letzteWerte) $("werte").replaceChildren(...(da ? [leiste("herz", "Health", z.leben),
     leiste("hunger", "Hunger", z.hunger)] : []), ...werte.map(([bild, was, wert]) => {
@@ -423,18 +489,30 @@ function zeigeDetail() {
   letzteWerte = schluessel;
   $("satz").disabled = !da; $("eingabe").querySelector("button").disabled = !da;
   $("satz").placeholder = da ? "get me 64 wood" : unterwegs ? "One moment, still connecting" : "Join a server first";
-  if (reiter === "gespraech") zeigeGespraech();
-  if (reiter === "uebersicht") zeigeUebersicht();
-  if (reiter === "gedaechtnis") zeigeGedaechtnis();
-  if (reiter === "einstellungen") zeigeEinstellungen();
+  zeigeSpalten();
+  const vorn = vorne();
+  if (vorn === "gespraech") zeigeGespraech();
+  if (vorn === "uebersicht" || BREIT.matches) zeigeUebersicht();
+  if (vorn === "gedaechtnis") zeigeGedaechtnis();
+  if (vorn === "einstellungen") zeigeEinstellungen();
+}
+// Auf breiten Fenstern steht die Uebersicht rechts daneben, dann ist sie kein eigener Reiter.
+function vorne() { return BREIT.matches && reiter === "uebersicht" ? "gespraech" : reiter; }
+function zeigeSpalten() {
+  const vorn = vorne(), da = stand && stand.koerper && stand.zustand && stand.zustand.imSpiel;
+  $("haupt").hidden = vorn === "uebersicht";  // leer wuerde sie der Uebersicht die halbe Breite nehmen
+  $("r-uebersicht").hidden = BREIT.matches ? !da : vorn !== "uebersicht";
 }
 
 function zeigeReiter() {
-  for (const b of $("reiter").querySelectorAll("button")) b.classList.toggle("an", b.dataset.reiter === reiter);
-  for (const name of ["gespraech", "uebersicht", "gedaechtnis", "einstellungen"]) $("r-" + name).hidden = name !== reiter;
-  $("r-eingabe").hidden = reiter !== "gespraech";
+  const vorn = vorne();
+  for (const b of $("reiter").querySelectorAll("button")) b.classList.toggle("an", b.dataset.reiter === vorn);
+  for (const name of ["gespraech", "gedaechtnis", "einstellungen"]) $("r-" + name).hidden = name !== vorn;
+  $("r-eingabe").hidden = vorn !== "gespraech";
+  zeigeSpalten();
   if (stand) zeigeDetail();
 }
+BREIT.onchange = zeigeReiter;
 function wechsleZu(name) { reiter = name; localStorage.setItem("blockmate-reiter", reiter); zeigeReiter(); }
 for (const b of $("reiter").querySelectorAll("button")) b.onclick = () => wechsleZu(b.dataset.reiter);
 
@@ -542,7 +620,8 @@ function zeigeKarte() {
     "stroke-width": 2, "stroke-dasharray": "4 3", "stroke-linejoin": "round"}));
   for (const [name, p] of Object.entries(z.spieler || {})) {
     bild.append(svg("circle", {cx: x(p[0]), cy: y(p[2]), r: 5, fill: "var(--gelb)"}));
-    bild.append(svg("text", {x: x(p[0]) + 8, y: y(p[2]) + 4, "font-size": 11, fill: "var(--text)"}, name));
+    bild.append(svg("text", {x: x(p[0]) - 8, y: y(p[2]) + 4, "font-size": 11, fill: "var(--text)",
+      "text-anchor": "end"}, name));
   }
   bild.append(svg("circle", {cx: x(bx), cy: y(bz), r: 6, fill: "var(--blau)", stroke: "var(--karte)", "stroke-width": 2}));
   for (const o of s.gedaechtnis.orte.filter(o => (ORTWELT[o.dim] || o.dim) === dim)) {  // Wegpunkte obenauf
@@ -630,7 +709,9 @@ function zeigeWegpunkt() {
 }
 // Aus dem Gedaechtnis: den Ort auf der Karte zeigen
 function aufKarte(o) {
-  wahl = {ort: o}; mitte = [o.pos[0], o.pos[2]]; wechsleZu("uebersicht"); zeigeWegpunkt();
+  wahl = {ort: o}; mitte = [o.pos[0], o.pos[2]];
+  if (BREIT.matches) zeigeKarte(); else wechsleZu("uebersicht");  // breit ist die Karte schon zu sehen
+  zeigeWegpunkt();
 }
 function vollbild(an) {
   $("karte").classList.toggle("voll", an);
@@ -649,6 +730,12 @@ $("kartebild").addEventListener("wheel", e => {
 $("naeher").onclick = () => { zoom = Math.max(0, zoom - 1); zeigeKarte(); };
 $("weiter").onclick = () => { zoom = Math.min(SPANNEN.length - 1, zoom + 1); zeigeKarte(); };
 
+// Ein Symbol aus der Liste oben in der Seite.
+function zeichen(name) {
+  const s = svg("svg", {class: "ic", "aria-hidden": "true"});
+  s.append(svg("use", {href: "#i-" + name}));
+  return s;
+}
 // Symbole aus Minecraft selbst. Fehlt es auf dem Rechner, steht das Wort da.
 function symbol(name, was) {
   const img = new Image(); img.alt = was; img.src = `/bild/${name}.png`;
@@ -679,13 +766,13 @@ function zeigeUebersicht() {
   $("spieler").textContent = da ? Object.entries(z.spieler).map(([n, p]) =>
     `${n} (${Math.round(Math.hypot(p[0] - z.pos[0], p[2] - z.pos[2]))} m)`).join(", ") || "none" : "–";
   const dinge = da ? Object.entries(z.inventar).sort((a, b) => b[1] - a[1]) : [];
-  $("inventar").replaceChildren(...(dinge.length ? dinge.map(([name, n]) => {
+  $("inventar").replaceChildren(...dinge.map(([name, n]) => {
     const img = new Image(); img.alt = ""; img.src = `/bild/${encodeURIComponent(name)}.png`;
     const li = el("li", "", img, el("b", "", n > 1 ? String(n) : ""));
     li.title = `${n} × ${name.replaceAll("_", " ")}`;
     img.onerror = () => img.replaceWith(kuerzel(name));
     return li;
-  }) : [el("p", "leise klein", da ? "empty" : "–")]));
+  }), ...Array.from({length: Math.max(PLAETZE, Math.ceil(dinge.length / 9) * 9) - dinge.length}, () => el("li", "")));
 }
 
 // ------------------------------------------------------------------ Gedächtnis
@@ -701,7 +788,7 @@ function zeigeGedaechtnis() {
     const zeile = el("div", "zeile",
       el("span", "", o.name, el("span", "leise klein", `  ${ort(o.pos)} · ${WELT[ORTWELT[o.dim]] || o.dim} · by ${o.von}`)));
     zeile.dataset.ort = o.name + "\n" + o.von;
-    zeile.append(knopf("Map", "leise", () => aufKarte(o)), knopf("Edit", "leise", () => ortFormular(o, zeile)),
+    zeile.append(Object.assign(knopf("Map", "leise", () => aufKarte(o)), {disabled: !spielt, title: spielt ? "" : "Only while it is playing"}), knopf("Edit", "leise", () => ortFormular(o, zeile)),
       knopf("Forget", "leise", () => tun("vergessen", {name: o.name, von: o.von}).then(holeStand)
         .catch(f => melde("gfehler", f.message))));
     return zeile;

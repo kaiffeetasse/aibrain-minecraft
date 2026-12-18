@@ -184,6 +184,18 @@ class Agentenseite(unittest.TestCase):
             jar.writestr("assets/minecraft/textures/block/oak_log.png", b"PNG stamm")
             jar.writestr("assets/minecraft/textures/gui/sprites/hud/heart/full.png", b"PNG herz")
             jar.writestr("assets/minecraft/textures/gui/sprites/hud/food_half.png", b"PNG halbe keule")
+            modelle = {"item/crafting_table": {"parent": "minecraft:block/crafting_table"},  # Name des Bilds steht im Modell
+                       "block/crafting_table": {"parent": "minecraft:block/cube", "textures": {
+                           "particle": "minecraft:block/crafting_table_front", "down": "minecraft:block/oak_planks",
+                           "north": "minecraft:block/crafting_table_front"}},
+                       "item/oak_stairs": {"parent": "minecraft:block/oak_stairs"},
+                       "block/oak_stairs": {"parent": "minecraft:block/stairs", "textures": {"side": "#holz", "holz": "block/oak_planks"}},
+                       "item/chest": {"parent": "builtin/entity", "textures": {"particle": "minecraft:block/oak_planks"}},
+                       "item/kreis": {"parent": "item/kreis", "textures": {"side": "#side"}}}
+            for name, modell in modelle.items():
+                jar.writestr(f"assets/minecraft/models/{name}.json", json.dumps(modell))
+            jar.writestr("assets/minecraft/textures/block/crafting_table_front.png", b"PNG werkbank")
+            jar.writestr("assets/minecraft/textures/block/oak_planks.png", b"PNG bretter")
         self.server = Oberflaeche(Arbeiter(), "127.0.0.1", 0, self.token, self.spiel, leitung=self.leitung, bilder=self.jar)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -273,6 +285,13 @@ class Agentenseite(unittest.TestCase):
             self.assertEqual(403, self.frage("/bild/stick.png", Host="boese.example")[0])
         self.server.bilder = None  # kein Minecraft auf diesem Rechner: die Seite zeigt dann Text
         self.assertEqual(404, self.frage("/bild/stick.png")[0])
+
+    def test_pictures_with_another_name_are_found_through_the_model(self):
+        self.assertEqual("PNG werkbank", self.frage("/bild/crafting_table.png")[1])
+        self.assertEqual("PNG bretter", self.frage("/bild/oak_stairs.png")[1])
+        for ohne in ("chest", "kreis"):  # Truhe: nur Bretter als Splitter, das waere das falsche Bild. Kreis: kein Ende
+            with self.subTest(ohne):
+                self.assertEqual(404, self.frage(f"/bild/{ohne}.png")[0])
 
     def test_the_old_page_without_a_list_has_no_agents(self):
         self.server.leitung = None

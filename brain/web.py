@@ -32,6 +32,7 @@ BILD = re.compile(r"/bild/([a-z0-9_]{1,64})\.png")
 SONDER = {"herz": "gui/sprites/hud/heart/full", "herz_halb": "gui/sprites/hud/heart/half",  # aus der Leiste im Spiel
           "herz_leer": "gui/sprites/hud/heart/container", "hunger": "gui/sprites/hud/food_full",
           "hunger_halb": "gui/sprites/hud/food_half", "hunger_leer": "gui/sprites/hud/food_empty"}
+SEITEN = ("layer0", "front", "north", "side", "all")  # diese Seite eines Blocks erkennt man am besten
 TUN = ("beitreten", "verlassen", "auftrag", "stopp", "aendern", "loeschen", "vergessen", "truhe", "ort", "freigeben")
 
 
@@ -41,6 +42,26 @@ def finde_bilder() -> Path | None:
     kandidaten = sorted(glob.glob(str(body / ".gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged*/*/*.jar")))
     kandidaten += sorted(glob.glob(str(Path.home() / ".gradle/caches/fabric-loom/1.21.1/minecraft-client.jar")))
     return Path(kandidaten[0]) if kandidaten else None
+
+
+def _aus_modell(jar: zipfile.ZipFile, vorhanden: set[str], name: str) -> list[str]:
+    """Werkbank, Ofen, Treppen: Das Bild heisst anders als das Item, der Name steht im Modell oder in dessen Vorlage.
+    Nur "particle" (Truhe, Schild, Bett) zeigt das falsche Bild, dann lieber keins."""
+    bilder: dict[str, str] = {}
+    modell, gesehen = f"item/{name}", set()
+    while modell not in gesehen and f"assets/minecraft/models/{modell}.json" in vorhanden:
+        gesehen.add(modell)
+        inhalt = json.loads(jar.read(f"assets/minecraft/models/{modell}.json"))
+        bilder = {**inhalt.get("textures", {}), **bilder}
+        modell = inhalt.get("parent", "").removeprefix("minecraft:")
+    orte = []
+    for seite in sorted(bilder, key=lambda s: SEITEN.index(s) if s in SEITEN else len(SEITEN)):
+        ort, schritte = bilder[seite], 0
+        while ort.startswith("#") and schritte < len(bilder):
+            ort, schritte = bilder.get(ort[1:], ""), schritte + 1
+        if seite != "particle" and ort and not ort.startswith("#"):
+            orte.append(ort.removeprefix("minecraft:"))
+    return orte
 
 
 class Oberflaeche(ThreadingHTTPServer):
@@ -124,11 +145,11 @@ class Anfrage(BaseHTTPRequestHandler):
             try:
                 with zipfile.ZipFile(self.server.bilder) as jar:
                     vorhanden = set(jar.namelist())
-                    orte = [SONDER[name]] if name in SONDER else [f"item/{name}", f"block/{name}"]
+                    orte = [SONDER[name]] if name in SONDER else [f"item/{name}", f"block/{name}", *_aus_modell(jar, vorhanden, name)]
                     datei = next((f"assets/minecraft/textures/{o}.png" for o in orte
                                   if f"assets/minecraft/textures/{o}.png" in vorhanden), None)
                     lager[name] = jar.read(datei) if datei else None
-            except (OSError, zipfile.BadZipFile):
+            except (OSError, ValueError, zipfile.BadZipFile):
                 lager[name] = None
         bild = lager.get(name) if self.server.bilder is not None else None
         if bild is None:
