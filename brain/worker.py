@@ -151,7 +151,8 @@ class Arbeiter:
         verstanden = verstehe(text, von, self.katalog, bekannte, **wissen)
         if luecke and verstanden.art == "unklar":
             ergaenzt = verstehe(luecke.format(text.strip(" .!")), von, self.katalog, bekannte, **wissen)
-            verstanden = ergaenzt if ergaenzt.art != "unklar" else verstanden
+            if ergaenzt.art != "unklar" or ergaenzt.offen or ergaenzt.antwort != KANN:
+                verstanden = ergaenzt
         vorschlag = self.vorschlaege.pop(von, None)  # jeder neue Satz beantwortet ihn, nur "ja" gilt
         if vorschlag and verstanden.art in ("stopp", "nein") and self.buch.aktuell() is None:
             self._sag(vorschlag.nein, von, weg)
@@ -168,6 +169,10 @@ class Arbeiter:
             self._sag(self.bericht(), von, weg)
         elif verstanden.art == "frage":
             self.offen[von] = verstanden.offen
+            self._sag(verstanden.antwort, von, weg)
+        elif verstanden.art == "unklar" and verstanden.antwort != KANN:
+            if verstanden.offen:
+                self.offen[von] = verstanden.offen
             self._sag(verstanden.antwort, von, weg)
         elif verstanden.art in ANTWORTEN:
             self._sag(ANTWORTEN[verstanden.art](self, verstanden, von), von, weg)
@@ -205,9 +210,7 @@ class Arbeiter:
             return
         wo = self.zustand["spieler"].get(von)
         if wo is None:
-            self._sag("I cannot see you. Stand next to the spot where the house should go and say it again.",
-                      von, weg)
-            return
+            wo = self.zustand["pos"]  # dann baut er dort, wo er gerade steht
         try:
             plan = self.koerper.plan(verstanden.was, verstanden.holz)
         except (KoerperWeg, Abgelehnt) as fehler:

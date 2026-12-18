@@ -488,11 +488,11 @@ class Planen(Fall):
         self.assertEqual(["get log 3"], self.k.befehle)
 
     def test_model_says_no(self):
-        self.neu(planer=lambda satz, katalog, zustand, fertig: fertig([], "Häuser kann ich noch nicht bauen."))
-        self.sagt("bau mir ein Haus")
+        self.neu(planer=lambda satz, katalog, zustand, fertig: fertig([], "Fliegen kann ich noch nicht."))
+        self.sagt("flieg zum Mond")
         self.weiter()
         self.assertEqual("gescheitert", self.letzter["status"])
-        self.assertIn("Häuser", self.k.gesagt[-1][1])
+        self.assertIn("Fliegen", self.k.gesagt[-1][1])
 
 
 class Draussen(Fall):
@@ -537,6 +537,35 @@ class Bauen(Fall):
         self.assertEqual(["build for_2 32 64 -4 spruce"], self.k.befehle)
         self.assertIn("On it", self.k.gesagt[-1][1])
 
+    def test_house_without_people_asks_and_never_troubles_the_model(self):
+        self.neu(planer=lambda *_: self.fail("Der Planer darf hier nicht gefragt werden"))
+        self.sagt("baue ein haus")
+        self.assertIn("For how many people", self.k.gesagt[-1][1])
+        self.assertEqual([], self.buch.liste())
+        self.sagt("2 people")
+        self.assertIn("House for 2 people", self.k.gesagt[-1][1])
+        self.assertIn("at 32 64 -4", self.k.gesagt[-1][1])
+        self.sagt("ja")
+        self.weiter()
+        self.assertEqual(["build for_2 32 64 -4 spruce"], self.k.befehle)
+
+    def test_builds_next_to_itself_when_it_cannot_see_the_player(self):
+        self.k.spieler = {}
+        self.sagt("bau ein haus für 2 personen")
+        self.assertIn("at 2 64 -4", self.k.gesagt[-1][1])
+        self.sagt("bau es da wo du gerade bist")
+        self.weiter()
+        self.assertEqual(["build for_2 2 64 -4 spruce"], self.k.befehle)
+
+    def test_questions_after_each_other_are_both_answered(self):
+        self.neu(planer=lambda *_: self.fail("Der Planer darf hier nicht gefragt werden"))
+        self.sagt("bau ein haus aus marmor")
+        self.assertIn("Which wood", self.k.gesagt[-1][1])
+        self.sagt("spruce")
+        self.assertIn("For how many people", self.k.gesagt[-1][1])
+        self.sagt("3 people")
+        self.assertIn("made of Spruce", self.k.gesagt[-1][1])
+
     def test_no_and_late_yes(self):
         self.plan_zeigen()
         self.sagt("nein")
@@ -573,10 +602,11 @@ class Bauen(Fall):
         self.weiter()
         self.assertEqual("fertig", self.letzter["status"])
 
-    def test_not_seeing_the_player(self):
+    def test_not_seeing_the_player_builds_next_to_itself(self):
         self.k.spieler = {}
         gesagt = self.plan_zeigen()
-        self.assertIn("cannot see you", gesagt)
+        self.assertIn("at 2 64 -4", gesagt)
+        self.assertIn("Should I build it", gesagt)
 
 
 class Truhe(Fall):

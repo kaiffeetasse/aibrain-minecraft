@@ -215,8 +215,24 @@ class Bauen(unittest.TestCase):
         self.assertEqual("unklar", verstanden.art)
         self.assertIn("Spruce", verstanden.antwort)
 
+    def test_the_question_can_be_answered(self):
+        for satz, antwort, plan, holz in (
+                ("bau mir ein Haus", "2", "for_2", ""),
+                ("bau uns ein haus aus fichte", "3 personen", "for_3", "spruce"),
+                ("bau ein haus für 20 personen", "4", "for_4", ""),
+                ("bau ein haus für 2 personen aus marmor", "fichte", "for_2", "spruce"),
+                ("build a house", "2 people", "for_2", ""),
+                ("build a house for 2 people from marble", "spruce", "for_2", "spruce")):
+            frage = self.bau(satz)
+            self.assertTrue(frage.offen, satz)
+            verstanden = self.bau(frage.offen.format(antwort))
+            self.assertEqual("bauen", verstanden.art, (satz, antwort))
+            self.assertEqual(plan, verstanden.was, (satz, antwort))
+            self.assertEqual(holz, verstanden.holz, (satz, antwort))
+
     def test_yes_and_no(self):
-        for satz in ("ja", "Ja!", "jo", "ok", "klar", "mach das", "bau es", "ja bitte", "los"):
+        for satz in ("ja", "Ja!", "jo", "ok", "klar", "mach das", "bau es", "ja bitte", "los",
+                     "bau es da wo du gerade bist", "bau es hier", "build it where you are", "build it here"):
             self.assertEqual("ja", self.bau(satz).art, satz)
         for satz in ("nein", "nö", "lieber nicht", "doch nicht", "nicht bauen", "lass es"):
             self.assertIn(self.bau(satz).art, ("nein", "stopp"), satz)  # "nein" allein heisst schon immer Stopp

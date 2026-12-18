@@ -132,12 +132,18 @@ HOLZARTEN = {"oak": "eiche, eichenholz", "spruce": "fichte, fichtenholz", "birch
              "jungle": "tropenholz, dschungelholz", "acacia": "akazie, akazienholz", "dark_oak": "schwarzeiche, dunkle eiche",
              "mangrove": "mangrove, mangrovenholz", "cherry": "kirsche, kirschholz"}
 HOLZ = {wort_: art for art, woerter in HOLZARTEN.items() for wort_ in woerter.split(", ")}
+ZAHLEN_WORT = "|".join(sorted(ZAHLEN, key=len, reverse=True))
+PERSONEN_WORT = r"(?:personen|person|leute|spieler|menschen|people|persons|players)"
 BAUEN = re.compile(r"(?:(?:kannst|könntest) du |bitte )*(?:(?P<verb>bau|baue|errichte)\s+)?(?:mir |uns |dir |mal |bitte )*"
                    r"(?:ein|eine|einen)?\s*(?:kleine?s? |neue?s? |schöne?s? )*(?P<was>haus|hütte|huette|unterkunft)"
-                   r"(?:\s+(?:für|fuer)\s+(?:(?P<wen>mich|uns)|(?P<zahl>\w+)\s+(?:personen|person|leute|spieler|menschen)))?"
+                   r"(?:\s+(?:für|fuer)\s+(?:(?P<wen>mich|uns)"
+                   r"|(?P<zahl>(?:-?\d+|" + ZAHLEN_WORT + r"))(?:\s+" + PERSONEN_WORT + r")?"
+                   r"|(?P<zahl2>\w+)\s+" + PERSONEN_WORT + r"))?"
                    r"(?:\s+aus\s+(?P<holz>[a-zäöü ]+?))?(?P<ende>\s+bauen)?(?: bitte)?")
 AUS_TRUHE = re.compile(r"(?P<rest>.+?) aus (?:der|dieser|deiner|meiner|einer) (?:truhe|kiste)(?: hier| da| neben mir)?")
-JA = re.compile(r"(?:ja|jo|jap|jep|jawohl|klar|ok|okay|gerne?|los|mach(?:e)? (?:das|es|mal)|bau(?:e)? (?:es|das|los))"
+JA = re.compile(r"(?:ja|jo|jap|jep|jawohl|klar|ok|okay|gerne?|los|mach(?:e)? (?:das|es|mal)|bau(?:e)? (?:es|das|los)"
+                r"|bau(?:e)? (?:es|das) (?:hier|da|dort)(?: wo du (?:gerade )?(?:bist|stehst))?"
+                r"|bau(?:e)? (?:es|das) wo du (?:gerade )?(?:bist|stehst))"
                 r"(?: bitte| gerne?| los| mach| klar)*")
 NEIN = re.compile(r"(?:nein|ne|nö|nee|lieber nicht|doch nicht|nicht bauen|lass (?:es|das)|bau (?:es|das) nicht)(?: danke| bitte)*")
 KANN = ("I can do things like: \"get me 64 wood\", \"come here\", \"follow me\", \"wait here\", \"protect me\", "
@@ -228,7 +234,8 @@ def _en_clause(s: str) -> str:
                r"leggings|boots|shield|bow|boat|bed|bucket|crafting table|furnace|chest|apple|bread|carrot|potato|egg)\b)", "1 ", s)
     s = " ".join(s.split())
     # Short intents
-    if re.fullmatch(r"(?:yes|yeah|yep|yup|sure|ok|okay|alright|go ahead|do it|build it|sounds good)(?: please)?", s):
+    if re.fullmatch(r"(?:yes|yeah|yep|yup|sure|ok|okay|alright|go ahead|do it|sounds good"
+                    r"|build it(?: (?:here|there|where you (?:are|stand)(?: standing)?))?)(?: please)?", s):
         return "ja"
     if re.fullmatch(r"(?:no|nope|nah|not now|never mind|forget it|cancel|abort|enough)(?: thanks)?", s):
         return "nein" if s.startswith(("no", "nope", "nah", "not")) else "stopp"
@@ -671,22 +678,31 @@ def _truhe(innen: Verstanden, spieler: str) -> Verstanden:
 
 def _bauen(bau: re.Match) -> Verstanden:
     """ "bau ein Haus fuer 2 Personen aus Fichte" """
-    holz = ""
-    if bau["holz"]:
-        holz = HOLZ.get(bau["holz"].strip(), "")
-        if not holz:
-            return Verstanden("unklar", antwort="Which wood? Oak, Spruce, Birch, Jungle, Acacia, Dark Oak, "
-                                                 "Mangrove or Cherry.")
-    if bau["zahl"]:
-        personen = _zahl(bau["zahl"])
+    was = bau["was"]
+    anfang = f"bau {'eine' if was in ('hütte', 'huette', 'unterkunft') else 'ein'} {was}"
+    holz_text = EN_WOOD.get((bau["holz"] or "").strip(), (bau["holz"] or "").strip())
+    holz = HOLZ.get(holz_text, "") if holz_text else ""
+    zahl_text = bau["zahl"] or bau["zahl2"]
+    if zahl_text:
+        personen = _zahl(zahl_text)
     elif bau["wen"]:
         personen = 1 if bau["wen"] == "mich" else 2
-    elif bau["was"] in ("hütte", "huette"):
+    elif was in ("hütte", "huette"):
         personen = 1
     else:
-        return Verstanden("unklar", antwort="For how many people? Say e.g. \"build a house for 2 people\".")
-    if personen is None or not 1 <= personen <= PERSONEN:
-        return Verstanden("unklar", antwort=f"I build houses for 1 to {PERSONEN} people. How many?")
+        personen = None
+    hat_angabe = bool(zahl_text or bau["wen"] or was in ("hütte", "huette"))
+    gueltig = personen is not None and 1 <= personen <= PERSONEN
+    if holz_text and not holz:
+        ziel = f"{anfang} für {personen}" if gueltig else anfang
+        return Verstanden("unklar", antwort="Which wood? Oak, Spruce, Birch, Jungle, Acacia, Dark Oak, "
+                                             "Mangrove or Cherry.", offen=f"{ziel} aus {{}}")
+    if not hat_angabe:
+        return Verstanden("unklar", antwort="For how many people? Say e.g. \"build a house for 2 people\".",
+                          offen=f"{anfang} für {{}}" + (f" aus {holz_text}" if holz_text else ""))
+    if not gueltig:
+        return Verstanden("unklar", antwort=f"I build houses for 1 to {PERSONEN} people. How many?",
+                          offen=f"{anfang} für {{}}" + (f" aus {holz_text}" if holz_text else ""))
     return Verstanden("bauen", was=f"for_{personen}", anzahl=personen, holz=holz)
 
 
