@@ -1,4 +1,5 @@
 import hashlib
+import socket
 import tempfile
 import unittest
 from pathlib import Path
@@ -62,6 +63,19 @@ class Einrichten(unittest.TestCase):
         cache.write_bytes(b"alt")
         jar = server.besorgen(self.ordner, [cache], self.sha1, lambda: self.inhalt)
         self.assertEqual(self.inhalt, jar.read_bytes())
+
+
+class Port(unittest.TestCase):
+    def test_a_busy_port_takes_the_next_free_one(self):
+        """Auf 25565 laeuft oft schon ein anderer Server, etwa eine neuere Version in Docker."""
+        with socket.socket() as fremd:
+            fremd.bind(("127.0.0.1", 0))
+            fremd.listen()
+            port = fremd.getsockname()[1]
+            self.assertTrue(server.belegt(port))
+            frei = server.freier_port(port)
+            self.assertNotEqual(port, frei)
+            self.assertFalse(server.belegt(frei))
 
 
 class Java(unittest.TestCase):

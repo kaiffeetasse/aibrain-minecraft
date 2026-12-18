@@ -4,8 +4,9 @@
   python3 scripts/server.py --eula      # beim ersten Mal: du stimmst der Minecraft-EULA zu
   python3 scripts/server.py             # danach. Strg+C oder "stop" beendet ihn, die Welt bleibt
 
-Dann im eigenen Minecraft (1.21.1) Mehrspieler, Adresse localhost. Blockmate dazuholen:
-  BLOCKMATE_CHEFS=DeinName python3 brain/blockmate.py     und in http://127.0.0.1:8421 "Neuer Agent", Server 127.0.0.1
+Dann im eigenen Minecraft (1.21.1) Mehrspieler, die Adresse sagt das Skript beim Start. Blockmate dazuholen:
+  BLOCKMATE_CHEFS=DeinName python3 brain/blockmate.py     und in http://127.0.0.1:8421 "Neuer Agent"
+Ist 25565 schon belegt, etwa von einem Server mit anderer Version, nimmt er den naechsten freien Port.
 
 Der Server kommt aus dem Gradle-Cache, sonst einmal von Mojang (50 MB, Pruefsumme wird verglichen). Ohne Anmeldung
 kann jeder mit jedem Namen hinein, darum hoert er nur auf diesen Rechner. --offen oeffnet ihn fuers Heimnetz.
@@ -19,6 +20,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import urllib.request
@@ -59,6 +61,22 @@ def einstellen(ordner: Path, port: int, flach: bool, offen: bool) -> None:
         werte.setdefault("motd", "Blockmate Testserver")
         werte.setdefault("difficulty", "easy")
     (ordner / "server.properties").write_text("".join(f"{k}={v}\n" for k, v in werte.items()), encoding="utf-8")
+
+
+def belegt(port: int) -> bool:
+    with socket.socket() as probe:
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+LABOR = range(25571, 25574)  # body/lab/world.py
+
+
+def freier_port(ab: int) -> int:
+    """Der naechste freie Port nach ab, ohne die des Labors."""
+    for port in range(ab + 1, ab + 100):
+        if port not in LABOR and not belegt(port):
+            return port
+    sys.exit(f"Zwischen {ab} und {ab + 99} ist kein Port frei.")
 
 
 def eula(ordner: Path, zugestimmt: bool) -> bool:
@@ -127,7 +145,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--eula", action="store_true", help=f"Ich stimme der Minecraft-EULA zu ({EULA})")
     parser.add_argument("--ordner", type=Path, default=ORDNER, help="Wo Server und Welt liegen")
-    parser.add_argument("--port", type=int, default=25565)
+    parser.add_argument("--port", type=int, help="Sonst der vom letzten Mal oder 25565, ist er belegt, der naechste freie")
     parser.add_argument("--flach", action="store_true", help="Flache Welt, nur wenn es noch keine gibt")
     parser.add_argument("--offen", action="store_true", help="Auch fuer andere Rechner im Netz. Ohne Anmeldung!")
     parser.add_argument("--speicher", default="2G", help="Arbeitsspeicher fuer den Server")
@@ -136,7 +154,14 @@ def main() -> int:
     ordner = args.ordner.expanduser().resolve()
     ordner.mkdir(parents=True, exist_ok=True)
     jar = besorgen(ordner, CACHE, SHA1, herunterladen)
-    einstellen(ordner, args.port, args.flach, args.offen)
+    port = args.port or int(lese(ordner / "server.properties").get("server-port") or 25565)
+    if belegt(port):
+        if args.port:
+            sys.exit(f"Port {port} ist belegt. Ein anderer Server? Anderen Port mit --port waehlen.")
+        frei = freier_port(port)
+        print(f"Auf Port {port} laeuft schon etwas, vielleicht ein anderer Minecraft-Server. Dieser nimmt {frei}.")
+        port = frei
+    einstellen(ordner, port, args.flach, args.offen)
     if not eula(ordner, args.eula):
         print(f"Minecraft-Server laufen nur nach Zustimmung zur EULA: {EULA}\n"
               f"Gelesen und einverstanden? Dann: python3 scripts/server.py --eula", file=sys.stderr)
@@ -144,8 +169,9 @@ def main() -> int:
     if args.nur_einrichten:
         print(f"Eingerichtet in {ordner}")
         return 0
-    adresse = f"{'0.0.0.0' if args.offen else '127.0.0.1'}:{args.port}"
-    print(f"Server startet in {ordner}, erreichbar unter {adresse}. Beenden: stop oder Strg+C", flush=True)
+    print(f"Server startet in {ordner}. Beenden: stop oder Strg+C\n"
+          f"  Im eigenen Minecraft (1.21.1): localhost:{port}\n"
+          f"  Fuer den Agenten in der Oberflaeche: 127.0.0.1:{port}", flush=True)
     try:
         return subprocess.call([java(), f"-Xmx{args.speicher}", "-jar", str(jar), "nogui"], cwd=ordner)
     except KeyboardInterrupt:
