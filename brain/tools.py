@@ -6,9 +6,10 @@ entries and wait for the worker/body to measure the result; no tool exposes raw 
 from __future__ import annotations
 
 import math
+import re
 import threading
 
-from understand import HOECHSTENS, Etappe, bestand
+from understand import HOECHSTENS, WELT, Etappe, bestand
 
 TOOL_TIMEOUT = 120.0
 
@@ -78,11 +79,65 @@ SCHEMAS = {
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
         },
     },
+    "go_to": {
+        "type": "function",
+        "function": {
+            "name": "go_to",
+            "description": "Go to coordinates (x and z, optional y), a remembered place, a height, a direction and distance, or another dimension. Give exactly one of those targets.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "x": {"type": "integer", "minimum": -30000000, "maximum": 30000000},
+                    "y": {"type": "integer", "minimum": -64, "maximum": 320},
+                    "z": {"type": "integer", "minimum": -30000000, "maximum": 30000000},
+                    "place": {"type": "string", "minLength": 1, "maxLength": 30},
+                    "height": {"type": "integer", "minimum": -64, "maximum": 320},
+                    "direction": {"type": "string", "enum": ["north", "south", "east", "west"]},
+                    "distance": {"type": "integer", "minimum": 1, "maximum": 100000},
+                    "dimension": {"type": "string", "enum": ["nether", "overworld", "end"]},
+                },
+                "additionalProperties": False,
+            },
+        },
+    },
+    "follow_player": {
+        "type": "function",
+        "function": {
+            "name": "follow_player",
+            "description": "Follow the player who asked (or another visible player) until a new order or stop arrives.",
+            "parameters": {
+                "type": "object",
+                "properties": {"player": {"type": "string", "minLength": 1, "maxLength": 16}},
+                "additionalProperties": False,
+            },
+        },
+    },
+    "wait_here": {
+        "type": "function",
+        "function": {
+            "name": "wait_here",
+            "description": "Hold the current spot until a new order or stop arrives; walks back if pushed away.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+    },
+    "protect_player": {
+        "type": "function",
+        "function": {
+            "name": "protect_player",
+            "description": "Stay with the player who asked (or another visible player) and fight what attacks them.",
+            "parameters": {
+                "type": "object",
+                "properties": {"player": {"type": "string", "minLength": 1, "maxLength": 16}},
+                "additionalProperties": False,
+            },
+        },
+    },
 }
 
 
 def schemas() -> list[dict]:
-    return [SCHEMAS[name] for name in ("get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here")]
+    return [SCHEMAS[name] for name in ("get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
+                                       "go_to", "follow_player", "wait_here", "protect_player")]
 
 
 def _pruefe(argumente, schema: dict) -> str:
@@ -103,6 +158,8 @@ def _pruefe(argumente, schema: dict) -> str:
         if typ == "string":
             if not isinstance(wert, str) or not regel.get("minLength", 0) <= len(wert) <= regel.get("maxLength", 100000):
                 return f"invalid {schluessel}"
+            if "enum" in regel and wert not in regel["enum"]:
+                return f"invalid {schluessel}: must be one of {', '.join(regel['enum'])}"
         elif typ == "integer":
             if type(wert) is not int or not regel.get("minimum", -10**9) <= wert <= regel.get("maximum", 10**9):
                 return f"invalid {schluessel}: must be an integer between {regel.get('minimum')} and {regel.get('maximum')}"
@@ -118,9 +175,8 @@ class Werkzeuge:
         self.abbruch, self.timeout = abbruch or threading.Event(), timeout
 
     def schemas(self) -> list[dict]:
-        """OpenAI-compatible schema list; for the first slice all tools are small and relevant."""
-        return [schema for schema in schemas() if schema["function"]["name"] in
-                ("get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here")]
+        """OpenAI-compatible schema list; the toolbox is still small enough for one request."""
+        return schemas()
 
     def kurzstatus(self) -> dict:
         """Compact state sent once as prompt context; never logs, player lists or server addresses."""
@@ -150,6 +206,14 @@ class Werkzeuge:
                 return self._get_item(argumente["item"], argumente["count"], timeout)
             if name == "come_here":
                 return self._come_here(timeout)
+            if name == "go_to":
+                return self._go_to(argumente, timeout)
+            if name == "follow_player":
+                return self._follow_player(argumente, timeout)
+            if name == "wait_here":
+                return self._wait_here(timeout)
+            if name == "protect_player":
+                return self._protect_player(argumente, timeout)
         except Exception as fehler:  # a broken body must become a short tool result, not a crash
             return _fehler(f"{type(fehler).__name__}: {fehler}", done=True)
         return _fehler("unknown tool", done=True)
@@ -179,8 +243,9 @@ class Werkzeuge:
             return None
         return math.dist([float(z) for z in pos], [float(z) for z in snap["position"]])
 
-    def _warten(self, nr: int, timeout: float | None) -> dict:
-        return self.umgebung.agent_warte(nr, timeout if timeout is not None else self.timeout, self.abbruch)
+    def _warten(self, nr: int, timeout: float | None, endlos: bool = False) -> dict:
+        return self.umgebung.agent_warte(nr, timeout if timeout is not None else self.timeout, self.abbruch,
+                                         endlos=endlos)
 
     @staticmethod
     def _ergebnis(status: dict, delta: int, erfolg: bool) -> dict:
@@ -219,3 +284,83 @@ class Werkzeuge:
         if abstand_vorher is not None and abstand_nachher is not None:
             delta = max(0, round(abstand_vorher - abstand_nachher))
         return self._ergebnis(status, delta, status.get("status") == "fertig")
+
+    @staticmethod
+    def _bewegung(vorher: dict, nachher: dict) -> int:
+        if not vorher.get("in_game") or not nachher.get("in_game"):
+            return 0
+        if vorher.get("dimension") != nachher.get("dimension"):
+            return 1
+        p1, p2 = vorher.get("position"), nachher.get("position")
+        if not p1 or not p2 or len(p1) < 3 or len(p2) < 3:
+            return 0
+        return round(math.dist([float(z) for z in p1], [float(z) for z in p2]))
+
+    def _go_to(self, argumente: dict, timeout: float | None) -> dict:
+        keys = set(argumente)
+        if keys <= {"x", "y", "z"} and {"x", "z"} <= keys:
+            ziel = [argumente["x"], argumente["y"], argumente["z"]] if "y" in keys else [argumente["x"], argumente["z"]]
+            etappe = Etappe("gehen", ziel=ziel)
+        elif keys == {"place"}:
+            orte = self.umgebung.agent_orte(self.von) or {}
+            gesucht = argumente["place"].strip().lower()
+            name = next((name for name in orte if name.lower() == gesucht), None)
+            if name is None:
+                return _fehler(f"unknown place: {argumente['place']}", done=True)
+            ort = orte[name]
+            etappe = Etappe("gehen", ziel=list(ort[:-1]), dim=ort[-1], was=name)
+        elif keys == {"height"}:
+            etappe = Etappe("gehen", ziel=[argumente["height"]])
+        elif keys == {"direction", "distance"}:
+            x, z = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}[argumente["direction"]]
+            etappe = Etappe("gehen", ziel=[x * argumente["distance"], z * argumente["distance"]], relativ=True)
+        elif keys == {"dimension"}:
+            etappe = Etappe("gehen", ziel=[], dim=WELT[argumente["dimension"]])
+        else:
+            return _fehler("give exactly one target: x/z, place, height, direction+distance or dimension", done=True)
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        nr = self.umgebung.agent_starte(self.text, self.von, self.weg, [etappe])
+        status = self._warten(nr, timeout)
+        nachher = self.umgebung.agent_snapshot(self.von) or {}
+        return self._ergebnis(status, self._bewegung(vorher, nachher), status.get("status") == "fertig")
+
+    def _spieler(self, argumente: dict) -> tuple[str | None, str]:
+        ziel = str(argumente.get("player") or self.von)
+        bekannt = {self.von}
+        if hasattr(self.umgebung, "agent_spieler"):
+            bekannt.update(self.umgebung.agent_spieler() or [])
+        if not re.fullmatch(r"[A-Za-z0-9_]{1,16}", ziel) or ziel not in bekannt:
+            return None, f"unknown or invisible player: {ziel[:20]}"
+        return ziel, ""
+
+    def _follow_player(self, argumente: dict, timeout: float | None) -> dict:
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        ziel, fehler = self._spieler(argumente)
+        if fehler:
+            return _fehler(fehler, done=True)
+        nr = self.umgebung.agent_starte(self.text, self.von, self.weg, [Etappe("folgen", ziel=ziel)])
+        status = self._warten(nr, timeout, endlos=True)
+        return self._ergebnis(status, 0, status.get("status") == "fertig")
+
+    def _wait_here(self, timeout: float | None) -> dict:
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        nr = self.umgebung.agent_starte(self.text, self.von, self.weg, [Etappe("warten")])
+        status = self._warten(nr, timeout, endlos=True)
+        return self._ergebnis(status, 0, status.get("status") == "fertig")
+
+    def _protect_player(self, argumente: dict, timeout: float | None) -> dict:
+        vorher = self.umgebung.agent_snapshot(self.von) or {}
+        if not vorher.get("in_game"):
+            return _fehler("not in the game right now", done=True)
+        ziel, fehler = self._spieler(argumente)
+        if fehler:
+            return _fehler(fehler, done=True)
+        nr = self.umgebung.agent_starte(self.text, self.von, self.weg, [Etappe("schuetzen", ziel=ziel)])
+        status = self._warten(nr, timeout, endlos=True)
+        return self._ergebnis(status, 0, status.get("status") == "fertig")

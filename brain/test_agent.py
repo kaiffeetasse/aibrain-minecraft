@@ -78,7 +78,7 @@ class AgentLoop(unittest.TestCase):
         self.assertIn("Never write server commands", system)
         self.assertIn("Request: mach das", user)
         self.assertIn("State:", user)
-        self.assertEqual(6, len(llm.aufrufe[0][2]))
+        self.assertEqual(10, len(llm.aufrufe[0][2]))
 
     def test_malformed_and_unknown_tool_calls_go_back_to_model(self):
         llm = LLM([antwort_tool("get_item", "{kaputt"), antwort_tool("run_command", {"cmd": "op Kai"}, "c2"),
@@ -177,7 +177,7 @@ class AgentLoop(unittest.TestCase):
 
     def test_cancellation_interrupts_tool_wait_quickly(self):
         class Wartend(Umgebung):
-            def agent_warte(self, nr, timeout, abbruch=None):
+            def agent_warte(self, nr, timeout, abbruch=None, endlos=False):
                 ende = time.monotonic() + timeout
                 while time.monotonic() < ende:
                     if abbruch is not None and abbruch.is_set():
@@ -309,6 +309,44 @@ class ArbeiterAgent(unittest.TestCase):
         self.assertEqual("abgebrochen", self.buch.liste()[-1]["status"])
         self.assertEqual(1, len(llm.aufrufe))
         self.assertFalse(any("Something went wrong" in text for _, text in self.k.gesagt))
+
+    def test_go_to_then_wait_here_changes_position_and_keeps_waiting_order(self):
+        llm = LLM([antwort_tool("go_to", {"x": 10, "z": 20}),
+                   antwort_tool("wait_here", {}, "c2"), antwort_text("Bin da.")])
+
+        def sim(k):
+            if k.auftrag_.get("status") != "laeuft":
+                return
+            if k.auftrag_.get("befehl") == "goto 10 20":
+                k.pos = [10.0, 64.0, 20.0]
+                k.auftrag_["status"] = "fertig"
+
+        a = Arbeiter(self.k, self.buch, ["Kai"], spuren=self.spuren, agent=self.agent_fn(llm), agent_timeout=5.0)
+        a.schritt()
+        self.k.sagt("Kai", "mach irgendwas mit holz")
+        self.assertTrue(self.treibe(a, lambda: any("Bin da." in text for _, text in self.k.gesagt), sim=sim))
+        self.assertEqual([10.0, 64.0, 20.0], self.k.pos)
+        self.assertEqual(["goto 10 20", "goto 10 64 20"], self.k.befehle)
+        self.assertEqual(["fertig", "laeuft"], [auftrag["status"] for auftrag in self.buch.liste()])
+        protokoll = " ".join(zeile["text"] for zeile in a.protokoll)
+        self.assertIn('"tool":"go_to"', protokoll)
+        self.assertIn('"tool":"wait_here"', protokoll)
+
+    def test_follow_and_protect_tools_start_running_orders(self):
+        for tool, args, befehl, art in (("follow_player", {"player": "Kai"}, "follow Kai", "folgen"),
+                                        ("protect_player", {"player": "Kai"}, "protect Kai", "schuetzen")):
+            with self.subTest(tool=tool), tempfile.TemporaryDirectory() as ordner:
+                self.k, self.buch = Attrappe(), Auftragsbuch(Path(ordner) / "buch.json")
+                self.spuren = Spuren(Path(ordner))
+                llm = LLM([antwort_tool(tool, args), antwort_text("Erledigt.")])
+                a = Arbeiter(self.k, self.buch, ["Kai"], spuren=self.spuren,
+                             agent=self.agent_fn(llm), agent_timeout=5.0)
+                a.schritt()
+                self.k.sagt("Kai", "mach irgendwas mit holz")
+                self.assertTrue(self.treibe(a, lambda: any("Erledigt." in text for _, text in self.k.gesagt)))
+                self.assertIn(befehl, self.k.befehle)
+                auftrag = self.buch.liste()[-1]
+                self.assertEqual((art, "laeuft"), (auftrag["etappen"][0]["art"], auftrag["status"]))
 
 
 if __name__ == "__main__":

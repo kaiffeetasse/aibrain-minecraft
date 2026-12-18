@@ -18,6 +18,8 @@ class Umgebung:
         self.nr = 0
         self.status = {"status": "fertig", "grund": None}
         self.bei_start = None
+        self.spieler = ["Kai", "Mia"]
+        self.warten = []
 
     def agent_snapshot(self, von=""):
         return copy.deepcopy(self.snapshot)
@@ -28,6 +30,9 @@ class Umgebung:
     def agent_orte(self, von):
         return dict(self.orte)
 
+    def agent_spieler(self):
+        return list(self.spieler)
+
     def agent_starte(self, text, von, weg, etappen):
         self.nr += 1
         self.gestartet.append((text, von, weg, etappen))
@@ -35,7 +40,8 @@ class Umgebung:
             self.bei_start(self)
         return self.nr
 
-    def agent_warte(self, nr, timeout, abbruch=None):
+    def agent_warte(self, nr, timeout, abbruch=None, endlos=False):
+        self.warten.append((nr, endlos))
         return dict(self.status)
 
     def agent_stopp(self, von, weg):
@@ -49,7 +55,8 @@ class Tools(unittest.TestCase):
 
     def test_schemas_are_small_openai_tools(self):
         namen = [s["function"]["name"] for s in schemas()]
-        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here"], namen)
+        self.assertEqual(["get_state", "list_capabilities", "list_places", "stop", "get_item", "come_here",
+                          "go_to", "follow_player", "wait_here", "protect_player"], namen)
         for schema in schemas():
             funktion = schema["function"]
             self.assertEqual("function", schema["type"])
@@ -66,7 +73,11 @@ class Tools(unittest.TestCase):
                            ("get_item", {"item": "log"}), ("get_item", {"item": "log", "count": 1, "extra": 1}),
                            ("get_item", {"item": "log", "count": 0}), ("get_item", {"item": "log", "count": HOECHSTENS + 1}),
                            ("get_item", {"item": "log", "count": True}), ("get_item", {"item": "log", "count": "2"}),
-                           ("get_item", {"item": "", "count": 1}), ("get_item", ["log", 2]), ("come_here", {"player": "Kai"})):
+                           ("get_item", {"item": "", "count": 1}), ("get_item", ["log", 2]), ("come_here", {"player": "Kai"}),
+                           ("go_to", {"x": 1}), ("go_to", {"place": "base", "height": 10}),
+                           ("go_to", {"direction": "up", "distance": 5}), ("go_to", {"dimension": "moon"}),
+                           ("go_to", {"x": 1, "z": 2, "extra": 1}), ("wait_here", {"x": 1}),
+                           ("follow_player", {"player": "Kai", "extra": 1}), ("protect_player", {"player": 2})):
             with self.subTest(name=name, args=args):
                 ergebnis = self.w.ausfuehren(name, args)
                 self.assertFalse(ergebnis["ok"])
@@ -139,6 +150,60 @@ class Tools(unittest.TestCase):
                          set(self.w.kurzstatus()))
         self.u.snapshot["in_game"] = False
         self.assertEqual({"in_game": False}, self.w.kurzstatus())
+
+    def test_go_to_supports_all_target_forms(self):
+        faelle = [
+            ({"x": 100, "z": -20}, Etappe("gehen", ziel=[100, -20])),
+            ({"x": 100, "y": 70, "z": -20}, Etappe("gehen", ziel=[100, 70, -20])),
+            ({"place": "BASE"}, Etappe("gehen", ziel=[1, 64, 2], dim="OVERWORLD", was="base")),
+            ({"height": 11}, Etappe("gehen", ziel=[11])),
+            ({"dimension": "nether"}, Etappe("gehen", ziel=[], dim="NETHER")),
+            ({"direction": "east", "distance": 10}, Etappe("gehen", ziel=[10, 0], relativ=True)),
+            ({"direction": "north", "distance": 5}, Etappe("gehen", ziel=[0, -5], relativ=True)),
+        ]
+        for argumente, erwartet in faelle:
+            with self.subTest(argumente):
+                self.u.gestartet.clear()
+                ergebnis = self.w.ausfuehren("go_to", argumente)
+                self.assertTrue(ergebnis["ok"], ergebnis)
+                self.assertEqual([erwartet], [u[3][0] for u in self.u.gestartet])
+
+    def test_go_to_rejects_bad_targets_and_measures_movement(self):
+        for argumente, teil in (({"place": "nirgendwo"}, "unknown place"), ({"x": 1}, "exactly one target"),
+                                ({"x": 1, "z": 2, "height": 3}, "exactly one target"),
+                                ({"direction": "east"}, "exactly one target"),
+                                ({"dimension": "moon"}, "invalid dimension")):
+            with self.subTest(argumente):
+                ergebnis = self.w.ausfuehren("go_to", argumente)
+                self.assertFalse(ergebnis["ok"])
+                self.assertTrue(ergebnis["done"])
+                self.assertIn(teil, ergebnis["reason"])
+        self.assertEqual([], self.u.gestartet)
+
+        def bewege(u):
+            u.snapshot["position"] = [3, 64, 4]
+        self.u.bei_start = bewege
+        self.assertEqual(5, self.w.ausfuehren("go_to", {"x": 3, "z": 4})["delta"])
+
+    def test_follow_wait_protect_create_existing_stages_and_wait_endless(self):
+        self.assertEqual([True], [self.w.ausfuehren("follow_player", {})["ok"]])
+        self.assertEqual([Etappe("folgen", ziel="Kai")], [u[3][0] for u in self.u.gestartet])
+        self.assertEqual([True], [self.w.ausfuehren("follow_player", {"player": "Mia"})["ok"]])
+        self.assertEqual([True], [self.w.ausfuehren("wait_here", {})["ok"]])
+        self.assertEqual([True], [self.w.ausfuehren("protect_player", {"player": "Kai"})["ok"]])
+        self.assertEqual(["folgen", "folgen", "warten", "schuetzen"], [u[3][0].art for u in self.u.gestartet])
+        self.assertEqual(["Mia", "Kai"], [u[3][0].ziel for u in self.u.gestartet[1:2] + self.u.gestartet[3:4]])
+        self.assertEqual([True, True, True, True], [endlos for _, endlos in self.u.warten])
+
+    def test_follow_and_protect_reject_unknown_or_injected_players(self):
+        for name in ("Gurke", "Kai /op", "Kai;stop"):
+            for tool in ("follow_player", "protect_player"):
+                with self.subTest(tool=tool, name=name):
+                    ergebnis = self.w.ausfuehren(tool, {"player": name})
+                    self.assertFalse(ergebnis["ok"])
+                    self.assertTrue(ergebnis["done"])
+                    self.assertIn("player", ergebnis["reason"])
+        self.assertEqual([], self.u.gestartet)
 
 
 if __name__ == "__main__":

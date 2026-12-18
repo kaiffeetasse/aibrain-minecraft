@@ -359,6 +359,11 @@ class Arbeiter:
         with self.lock:
             return self.buch.orte_fuer(von)
 
+    def agent_spieler(self) -> list[str]:
+        with self.lock:
+            z = self.zustand or {}
+            return sorted({*self.chefs, *((z.get("spieler") or {}).keys())})
+
     def agent_starte(self, text: str, von: str, weg: str, etappen: list[Etappe]) -> int:
         with self.lock:
             if not self._im_spiel():
@@ -367,7 +372,8 @@ class Arbeiter:
             self._sag("On it: " + self._plan(auftrag), von, weg)
             return auftrag["nr"]
 
-    def agent_warte(self, nr: int, timeout: float, abbruch: threading.Event | None = None) -> dict:
+    def agent_warte(self, nr: int, timeout: float, abbruch: threading.Event | None = None,
+                    endlos: bool = False) -> dict:
         ende = time.monotonic() + max(0.0, float(timeout))
         while True:
             if abbruch is not None and abbruch.is_set():
@@ -383,6 +389,18 @@ class Arbeiter:
                 auftrag = next((a for a in self.buch.auftraege if a["nr"] == nr), None)
                 if auftrag is None:
                     return {"status": "abgebrochen", "grund": "order disappeared"}
+                if endlos and auftrag["status"] == "laeuft":
+                    etappe = next((e for e in auftrag.get("etappen", []) if e.get("status") == "laeuft"), None)
+                    if etappe and etappe.get("befehl"):
+                        koerper = (self.zustand or {}).get("auftrag") or {}
+                        if koerper.get("id") == etappe["befehl"]:
+                            stand = koerper.get("status")
+                            if stand == "laeuft" or (etappe.get("art") == "warten" and stand == "fertig"):
+                                return {"status": "fertig", "grund": None}
+                            if stand == "fehler":
+                                return {"status": "gescheitert", "grund": koerper.get("grund") or "body error"}
+                            if stand != "laeuft" and etappe.get("art") != "warten":
+                                return {"status": "gescheitert", "grund": f"I lost {etappe.get('ziel') or 'target'}."}
                 if auftrag["status"] not in ("plant", "wartet", "laeuft"):
                     return {"status": auftrag["status"], "grund": auftrag.get("grund")}
             if time.monotonic() >= ende:
