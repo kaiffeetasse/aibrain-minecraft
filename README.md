@@ -124,6 +124,22 @@ Dem Bot fünf Minuten in einer frischen Welt zusehen:
 python3 body/lab/lauf.py --minutes 5
 ```
 
+Selbst mit ihm spielen, alles auf diesem Rechner. Ein Testserver 1.21.1 ohne Anmeldung, beim ersten Mal mit
+Zustimmung zur [Minecraft-EULA](https://aka.ms/MinecraftEULA):
+
+```bash
+python3 scripts/server.py --eula
+```
+
+Im eigenen Minecraft 1.21.1 auf `localhost` gehen. Dann das Gehirn starten, mit deinem Spielernamen:
+
+```bash
+BLOCKMATE_CHEFS=DeinName python3 brain/blockmate.py
+```
+
+In <http://127.0.0.1:8421> „Neuer Agent“, Server `127.0.0.1`. Er kommt als eigenes Minecraft-Fenster und steht
+kurz darauf neben dir. Zusammen mit deinem Spiel und dem Server braucht das 6 bis 8 GB.
+
 ## Wo steht was?
 
 | | |
