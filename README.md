@@ -19,7 +19,7 @@ Blockmate       █████░░░░░░░░░░░░░░░  26
 Mods            später
 ```
 
-**Als Nächstes:** B14 Gelände ausleuchten, M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
+**Als Nächstes:** B14 Gelände ausleuchten, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
 
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|
