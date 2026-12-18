@@ -40,10 +40,10 @@ Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
 Beweis im echten Spiel: 1000 Holz in der richtigen Kiste, jeder Baum nachgepflanzt
 
-Punkte: **0.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
+Punkte: **5.0 von 10**, geschafft in 0 der letzten 5 Läufe (0 gelaufen)
 
-- ⬜ `B4.1` T1 Menge in Touren aufteilen
-- ⬜ `B4.2` T2 64 Holz liefern und nachpflanzen
+- ✅ `B4.1` T1 Menge in Touren aufteilen (1 von 1, 2026-12-18)
+- ✅ `B4.2` T2 64 Holz liefern und nachpflanzen (8 von 8, 2026-12-18)
 
 ### B5 Dauerauftrag
 

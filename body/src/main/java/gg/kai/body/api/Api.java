@@ -285,6 +285,7 @@ public final class Api {
         state.put("leben", Math.round(player.getHealth() * 10) / 10.0);
         state.put("hunger", player.getHungerManager().getFoodLevel());
         state.put("essen", StorageHelper.calculateInventoryFoodScore());
+        state.put("stuempfe", gg.kai.body.Forester.open(mod.getWorld(), player.getPos()).size()); // B4: noch nachzupflanzen
         Map<String, Integer> inventory = new TreeMap<>();
         for (int i = 0; i < player.getInventory().size(); i++) count(inventory, player.getInventory().getStack(i));
         count(inventory, player.currentScreenHandler.getCursorStack()); // gerade mit der Maus gehalten

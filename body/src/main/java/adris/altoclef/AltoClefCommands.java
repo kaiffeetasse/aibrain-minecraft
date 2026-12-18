@@ -42,7 +42,8 @@ public class AltoClefCommands {
                 new ScanCommand(),
                 new GiveCommand(),
                 new TakeCommand(),
-                new ProtectCommand()
+                new ProtectCommand(),
+                new ReplantCommand()
         );
     }
 }

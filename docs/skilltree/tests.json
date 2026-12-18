@@ -232,5 +232,17 @@
     "of": 1,
     "date": "2026-12-18",
     "note": "body, TorchesTest, Blocklicht 0 reicht"
+  },
+  "B4.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: Birkenwald"
+  },
+  "B4.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-18",
+    "note": "brain/test_arbeiter.py, Touren"
   }
 }

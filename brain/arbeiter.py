@@ -25,6 +25,8 @@ ENDLOS = ("folgen", "warten", "schuetzen")
 HALTEN = 2             # B2: Bloecke, so weit darf er beim Warten von seiner Stelle weg sein
 SPRUNG, TEMPO = 16, 8  # Bloecke, dazu je Sekunde. Weiter kommt er zwischen zwei Blicken nur durch Tod oder ein Portal
 NICHT_IM_SPIEL = "Ich bin gerade nicht im Spiel."
+PLAETZE, STAPEL = 36, 64  # B4.1: Inventar ohne Ruestung und zweite Hand
+RESERVE = 2               # Plaetze frei fuer Setzlinge, Stoecke und was sonst beim Sammeln anfaellt
 
 
 @dataclass
@@ -176,8 +178,12 @@ class Arbeiter:
     def _annehmen(self, text: str, von: str, weg: str, etappen: list[Etappe], ersetzt: bool = False) -> None:
         if ersetzt and self.buch.abbrechen(f"{von} wollte lieber etwas anderes", von):
             self._anhalten()
-        auftrag = self.buch.neu(text, von, weg, etappen)
+        auftrag = self.buch.neu(text, von, weg, self._vorbereiten(etappen))
         self._sag("Mache ich: " + self._plan(auftrag), von, weg)
+
+    def _vorbereiten(self, etappen: list[Etappe]) -> list[Etappe]:
+        """B4: grosse Mengen in Touren, und wo Holz geschlagen wird, danach nachpflanzen."""
+        return nachpflanzen(aufteilen(etappen, freie_plaetze((self.zustand or {}).get("inventar") or {})))
 
     def _vorschlagen(self, text: str, verstanden: Verstanden, von: str, weg: str) -> None:
         """B12: Erst den Plan zeigen. Ort, Groesse und Holz stehen dann fest und werden genau so gebaut."""
@@ -258,7 +264,8 @@ class Arbeiter:
             if len({e.was for e in etappen if e.art in ("holen", "bringen")}) != 1 or not 1 <= verstanden.anzahl <= HOECHSTENS:
                 self._sag("Wovon genau, und wie viel?", von, weg)
                 return
-            etappen = [replace(e, anzahl=verstanden.anzahl) if e.art in ("holen", "bringen") else e for e in etappen]
+            etappen = [replace(e, anzahl=verstanden.anzahl) if e.art in ("holen", "bringen") else e
+                       for e in zusammenfassen(etappen)]
         elif not any(e.art == "holen" for e in etappen) and any(e.art == "bringen" for e in etappen):
             self._hoere(alt["text"], von, weg)  # "gib mir dein Eisen" haengt davon ab, was er jetzt hat
             return
@@ -344,7 +351,7 @@ class Arbeiter:
                 if etappe.art in ("bringen", "kommen", "folgen", "schuetzen"):
                     etappe.ziel = auftrag["von"]
             if etappen:
-                self.buch.planen(auftrag, etappen)
+                self.buch.planen(auftrag, self._vorbereiten(etappen))
                 self._sag("Mache ich: " + self._plan(auftrag), auftrag["von"], auftrag["weg"])
                 self.buch.sichern()
             else:
@@ -436,6 +443,10 @@ class Arbeiter:
         vorher, (etappe["ist"], geschafft) = etappe["ist"], self._messen(etappe)
         if geschafft:
             etappe["status"] = "fertig"
+            for folgende in auftrag["etappen"][auftrag["etappen"].index(etappe) + 1:]:
+                if folgende["art"] != "pflanzen" or not self._messen(folgende)[1]:
+                    break
+                folgende["status"] = "fertig"  # B4: kein Stumpf offen, da ist nichts zu tun
             if self.zustand["auftrag"]["status"] == "laeuft":
                 self.koerper.stopp()
             if all(e["status"] == "fertig" for e in auftrag["etappen"]):
@@ -497,7 +508,7 @@ class Arbeiter:
         return (jetzt - self.bewegt > STILL or jetzt - self.zuwachs > OHNE_ZUWACHS or jetzt - self.naeher > OHNE_ZIEL)
 
     def _bestand(self, etappe: dict) -> float:
-        if etappe["art"] == "bauen":
+        if etappe["art"] in ("bauen", "pflanzen"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -517,6 +528,9 @@ class Arbeiter:
             return ist, ist >= etappe["anzahl"]
         if art == "kommen":
             return None, math.dist(pos, self.zustand["spieler"][etappe["ziel"]]) <= 5
+        if art == "pflanzen":  # B4: der Koerper sieht nach, ob an jedem Stumpf ein Setzling steht
+            offen = self.zustand.get("stuempfe", 0)
+            return -offen, offen == 0  # jeder Stumpf weniger ist Fortschritt
         if art == "bauen":  # der Koerper meldet fertig erst, wenn er jeden Block des Plans in der Welt nachgesehen hat
             koerper = self.zustand["auftrag"]
             return None, koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
@@ -540,6 +554,7 @@ class Arbeiter:
                   "kommen": lambda: f"goto {ziel}",
                   "folgen": lambda: f"follow {etappe['ziel']}",
                   "schuetzen": lambda: f"protect {etappe['ziel']}",
+                  "pflanzen": lambda: "replant",
                   "warten": lambda: " ".join(["goto", *map(str, etappe["zu"])]),
                   "bauen": lambda: " ".join(["build", was, *map(str, etappe["ziel"]), etappe["holz"]]),
                   "essen": lambda: f"food {etappe['basis'] + etappe['anzahl']}",
@@ -559,6 +574,63 @@ class Arbeiter:
         self.buch.sichern()
         text = f"Fertig: {auftrag['text']}" if status == "fertig" else f"Nicht geschafft: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])
+
+
+def freie_plaetze(inventar: dict[str, int]) -> int:
+    """B4.1: Ungefaehr. Werkzeug zaehlt je Name einen Platz, alles andere stapelt sich zu 64."""
+    return max(0, PLAETZE - sum(math.ceil(zahl / STAPEL) for zahl in inventar.values() if zahl > 0))
+
+
+def touren(anzahl: int, frei: int, stapel: int = STAPEL) -> list[int]:
+    """B4.1: so viel je Tour, wie in die freien Plaetze passt. Mindestens ein Stapel, sonst kommt er nie an."""
+    je = max(1, frei - RESERVE) * stapel
+    return [min(je, anzahl - start) for start in range(0, anzahl, je)]
+
+
+def aufteilen(etappen: list[Etappe], frei: int) -> list[Etappe]:
+    """B4.1: "hol mir 1000 Holz" bei vollem Inventar wird holen, bringen, holen, bringen."""
+    neu: list[Etappe] = []
+    i = 0
+    while i < len(etappen):
+        etappe, danach = etappen[i], etappen[i + 1] if i + 1 < len(etappen) else None
+        if (etappe.art == "holen" and not etappe.vorhanden and danach and danach.art == "bringen"
+                and (danach.was, danach.anzahl) == (etappe.was, etappe.anzahl)):
+            for stueck in touren(etappe.anzahl, frei):
+                neu += [replace(etappe, anzahl=stueck), replace(danach, anzahl=stueck)]
+            i += 2
+            continue
+        neu.append(etappe)
+        i += 1
+    return neu
+
+
+def nachpflanzen(etappen: list[Etappe]) -> list[Etappe]:
+    """B4: nach dem Holz, und wenn er es bringt, erst danach. Gibt es schon, kommt kein zweites dazu."""
+    neu: list[Etappe] = []
+    for i, etappe in enumerate(etappen):
+        neu.append(etappe)
+        if etappe.art not in ("holen", "bringen") or not _holz(etappe.was):
+            continue
+        danach = etappen[i + 1] if i + 1 < len(etappen) else None
+        if danach and (danach.art == "pflanzen" or (etappe.art == "holen" and danach.art == "bringen" and danach.was == etappe.was)):
+            continue
+        if etappe.art == "holen" or any(e.art == "holen" and e.was == etappe.was for e in etappen[:i]):
+            neu.append(Etappe("pflanzen"))
+    return neu
+
+
+def zusammenfassen(etappen: list[Etappe]) -> list[Etappe]:
+    """Fuer "lieber 100": Touren und Nachpflanzen wieder weg, die kommen mit der neuen Menge neu dazu."""
+    neu: list[Etappe] = []
+    for etappe in etappen:
+        if etappe.art == "pflanzen" or (etappe.art in ("holen", "bringen") and any((e.art, e.was) == (etappe.art, etappe.was) for e in neu)):
+            continue
+        neu.append(etappe)
+    return neu
+
+
+def _holz(was: str) -> bool:
+    return was == "log" or (was.endswith("_log") and not was.startswith("stripped_"))
 
 
 def _baustoffe(material: dict[str, int]) -> str:

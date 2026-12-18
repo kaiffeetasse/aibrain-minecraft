@@ -228,6 +228,7 @@ public class AltoClef implements ModInitializer {
         // External mod initialization
         runEnqueuedPostInits();
 
+        gg.kai.body.Forester.watch();
         Api.start(this);
     }
 

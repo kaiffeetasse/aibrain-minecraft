@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from arbeiter import OHNE_ZUWACHS, STILL, Arbeiter
+from arbeiter import OHNE_ZUWACHS, STILL, Arbeiter, freie_plaetze, touren
 from auftragsbuch import Auftragsbuch
 from koerper import Abgelehnt, KoerperWeg
 from verstehen import Etappe
@@ -687,6 +687,100 @@ class Beschuetzen(Fall):
         self.weiter()
         self.weiter()
         self.assertEqual(["protect Kai", "get log 5"], self.k.befehle)
+
+
+class Nachpflanzen(Fall):
+    """B4: Wo er Holz geschlagen hat, pflanzt er nach. Fertig ist erst, wenn der Koerper keinen offenen Stumpf mehr meldet."""
+
+    def setUp(self):
+        super().setUp()
+        self.k.stuempfe = 0
+        zustand = self.k.zustand
+        self.k.zustand = lambda: {**zustand(), "stuempfe": self.k.stuempfe}
+
+    def test_delivers_then_replants(self):
+        self.sagt("hol mir 64 Holz")
+        self.assertIn("64 Holz zu Kai bringen, dann Bäume nachpflanzen", self.k.gesagt[-1][1])
+        self.weiter()
+        self.weiter(inventar={"oak_log": 64}, stuempfe=9)
+        self.weiter()
+        self.assertEqual("give Kai log 64", self.k.befehle[-1])
+        self.weiter(inventar={})
+        self.weiter()
+        self.assertEqual("replant", self.k.befehle[-1])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"], "der Koerper sagt fertig, aber 9 Stuempfe sind noch offen")
+        self.weiter(stuempfe=0)
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_each_planted_stump_is_progress(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.weiter(inventar={"oak_log": 5}, stuempfe=9)
+        self.weiter()
+        self.assertEqual("replant", self.k.befehle[-1])
+        for offen in (8, 7, 6, 5, 4):
+            self.k.auftrag_["status"] = "fertig"
+            self.weiter(stuempfe=offen)
+            self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"], "jeder neue Setzling ist Fortschritt, kein Fehlversuch")
+        for _ in range(3):
+            self.k.auftrag_["status"] = "fertig"
+            self.weiter()
+            self.weiter()
+        self.assertEqual("gescheitert", self.letzter["status"], "drei Runden ohne neuen Setzling")
+
+    def test_nothing_to_plant_is_done_at_once(self):
+        self.sagt("hol 5 Holz, dann komm her")
+        self.weiter()
+        self.weiter(inventar={"oak_log": 5})
+        self.weiter()
+        self.assertEqual(["get log 5", "goto 30 64 0"], self.k.befehle)
+
+    def test_only_after_wood(self):
+        self.sagt("hol mir 5 Erde")
+        self.assertNotIn("nachpflanzen", self.k.gesagt[-1][1])
+
+    def test_again_does_not_plant_twice(self):
+        self.sagt("hol 5 Holz")
+        self.weiter()
+        self.weiter(inventar={"oak_log": 5})
+        self.sagt("nochmal")
+        self.assertEqual(1, self.k.gesagt[-1][1].count("nachpflanzen"))
+
+
+class Touren(Fall):
+    """B4.1: Passt die Menge nicht ins Inventar, bringt er sie in mehreren Touren."""
+
+    def test_split_by_free_slots(self):
+        self.assertEqual([1000], touren(1000, 36))
+        self.assertEqual([512, 488], touren(1000, 10))
+        self.assertEqual([64, 36], touren(100, 2), "eine Tour ist mindestens ein Stapel")
+        self.assertEqual([5], touren(5, 0))
+
+    def test_free_slots(self):
+        self.assertEqual(36, freie_plaetze({}))
+        self.assertEqual(32, freie_plaetze({"dirt": 65, "iron_pickaxe": 1, "oak_log": 64}))
+
+    def test_full_inventory_means_tours(self):
+        self.k.inventar = {f"stein{i}": 64 for i in range(30)}
+        self.sagt("hol mir 500 Holz")
+        plan = self.k.gesagt[-1][1]
+        self.assertIn("256 Holz holen, dann 256 Holz zu Kai bringen, dann Bäume nachpflanzen, dann 244 Holz holen", plan)
+        self.weiter()
+        self.assertEqual(["get log 256"], self.k.befehle)
+
+    def test_room_enough_is_one_tour(self):
+        self.sagt("hol mir 500 Holz")
+        self.assertEqual(1, self.k.gesagt[-1][1].count("holen"))
+
+    def test_less_means_the_tours_again(self):
+        self.k.inventar = {f"stein{i}": 64 for i in range(30)}
+        self.sagt("hol mir 500 Holz")
+        self.sagt("lieber 100")
+        self.assertEqual(1, self.k.gesagt[-1][1].count("holen"))
+        self.assertIn("100 Holz zu Kai bringen", self.k.gesagt[-1][1])
 
 
 class Herkommen(Fall):

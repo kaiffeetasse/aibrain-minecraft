@@ -147,7 +147,7 @@ KEIN_ZUHAUSE = "Dein Zuhause kenne ich noch nicht. Stell dich hin und sag „mer
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -166,7 +166,8 @@ class Etappe:
         if self.art == "truhe":
             return f"{was} aus der Truhe" + (f" bei {' '.join(map(str, self.ziel))}" if self.ziel else "") + " holen"
         return {"holen": f"{was} holen", "bringen": f"{was} zu {self.ziel} bringen", "kommen": f"zu {self.ziel} kommen",
-                "folgen": f"{self.ziel} folgen", "warten": "hier warten", "schuetzen": f"{self.ziel} beschützen", "essen": "Essen besorgen"}[self.art]
+                "folgen": f"{self.ziel} folgen", "warten": "hier warten", "schuetzen": f"{self.ziel} beschützen", "essen": "Essen besorgen",
+                "pflanzen": "Bäume nachpflanzen"}[self.art]
 
     def _weg(self) -> str:
         ziel = self.ziel if isinstance(self.ziel, list) else []

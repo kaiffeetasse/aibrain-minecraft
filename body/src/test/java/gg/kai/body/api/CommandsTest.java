@@ -28,6 +28,11 @@ class CommandsTest {
     }
 
     @Test
+    void replantsTrees() {
+        assertTrue(Commands.allowed("replant")); // B4
+    }
+
+    @Test
     void refusesEverythingElse() {
         assertFalse(Commands.allowed("gamer"));
         assertFalse(Commands.allowed("get log 1; gamer")); // mehrere Befehle in einem

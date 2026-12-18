@@ -15,17 +15,17 @@ model only plans. Docs are in German. Contributing, also for AI agents: [CONTRIB
 ```
 Drachen-Run     ████████░░░░░░░░░░░░  41 %
 Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  16 %
-Blockmate       █████░░░░░░░░░░░░░░░  23 %
+Blockmate       █████░░░░░░░░░░░░░░░  26 %
 Mods            später
 ```
 
-**Als Nächstes:** B4 Menge liefern, B14 Gelände ausleuchten, M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
+**Als Nächstes:** B14 Gelände ausleuchten, M1 Bogenschießen, E9 Kristalle, U8 Genug Essen dabeihaben, U2 Bei wenig Leben in Sicherheit gehen, U3 Sich wehren, auch wenn er essen will
 
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 6 von 79 | 10 von 26 |
 | [Überleben](docs/skilltree/ueberleben.md) | 4 von 33 | zählt bei jedem Drachen-Run mit |
-| [Blockmate](docs/skilltree/blockmate.md) | 29 von 55 | 0 von 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 31 von 55 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |
 <!-- skilltree:end -->
 
@@ -83,6 +83,8 @@ Auch das geht, ohne Modell und damit kostenlos:
   „100 64 -20“ reicht
 - **Beschützen:** „beschütz mich“ oder „pass auf mich auf“. Er bleibt bei dir und greift an, was auf dich losgeht.
   Dich trifft er nie: Steht jemand neben dem Ziel, schlägt er so zu, dass das Schwert nicht rundum trifft
+- **Holz in Mengen:** „hol mir 500 Holz“. Wo er einen Baum gefällt hat, pflanzt er danach einen Setzling, auch wenn
+  er ihn erst aus dem Laub holen muss. Passt die Menge nicht ins Inventar, bringt er sie in mehreren Touren
 - **Bauen:** „bau ein Haus für 2 Personen aus Fichte“. Er zeigt erst den Plan mit Größe und Material und baut erst
   nach „ja“. Ohne „ja“ innerhalb von 5 Minuten baut er nichts
 - **Truhen:** „hol mir 3 Eisen aus der Truhe“ nimmt aus der Truhe neben dir genau so viele. Ist sie nicht seine, fragt
