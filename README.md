@@ -14,7 +14,7 @@ model only plans. Docs are in German. Contributing, also for AI agents: [CONTRIB
 <!-- skilltree:start -->
 ```
 Drachen-Run     ████████░░░░░░░░░░░░  41 %
-Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  16 %
+Vanilla gesamt  ███░░░░░░░░░░░░░░░░░  17 %
 Blockmate       █████░░░░░░░░░░░░░░░  26 %
 Mods            später
 ```
@@ -23,7 +23,7 @@ Mods            später
 
 | Bereich | Tests grün | Im echten Spiel geschafft |
 |---|---|---|
-| [Vanilla](docs/skilltree/vanilla.md) | 6 von 79 | 10 von 26 |
+| [Vanilla](docs/skilltree/vanilla.md) | 7 von 79 | 10 von 26 |
 | [Überleben](docs/skilltree/ueberleben.md) | 4 von 33 | zählt bei jedem Drachen-Run mit |
 | [Blockmate](docs/skilltree/blockmate.md) | 31 von 55 | 0 von 24 |
 | [Mods](docs/skilltree/mods.md) | später | später |

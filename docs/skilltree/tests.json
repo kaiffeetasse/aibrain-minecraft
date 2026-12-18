@@ -244,5 +244,11 @@
     "of": 1,
     "date": "2026-12-18",
     "note": "brain/test_arbeiter.py, Touren"
+  },
+  "M1.2": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-18",
+    "note": "body/lab, Lagen: 10 Blöcke, 20 Blöcke, 30 Blöcke"
   }
 }

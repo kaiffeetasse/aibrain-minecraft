@@ -43,7 +43,8 @@ public class AltoClefCommands {
                 new GiveCommand(),
                 new TakeCommand(),
                 new ProtectCommand(),
-                new ReplantCommand()
+                new ReplantCommand(),
+                new ShootCommand()
         );
     }
 }
