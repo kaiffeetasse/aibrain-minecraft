@@ -38,6 +38,8 @@ OPENCODE = Path.home() / ".local/share/opencode/auth.json"
 OPENROUTER_API = "https://openrouter.ai/api/v1/chat/completions"
 KOSTENLOS = ("z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "google/gemma-4-31b-it:free")
 NICHT_VERSTANDEN = "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+KEIN_MODELL = ("My model budget for today is used up, so I only understand simple sentences until tomorrow, "
+               "for example \"get me 64 wood\" or \"come here\".")
 AUFTRAG = """You plan for a Minecraft bot (Vanilla 1.21.1, survival). Break the player's wish into at most 8 stages. \
 The player may write in English or German. Only these kinds exist:
 {"art":"holen","was":"<item>","anzahl":<1 to 1000>}  collect or craft, getting ingredients and tools itself
@@ -112,6 +114,7 @@ def lesen_mit_todos(text: str, katalog: dict,
     try:
         plan = json.loads(text[text.index("{"):text.rindex("}") + 1])
         roh, antwort = plan["etappen"] or [], plan.get("antwort") or ""
+        roh = [_katalogname(e, katalog) for e in roh]
         etappen = [_etappe(teil, katalog) for e in roh for teil in _teile(e)]
         _pruefe_bringen(etappen, katalog, inventar or {})
     except Unbekannt as fehler:
@@ -122,6 +125,14 @@ def lesen_mit_todos(text: str, katalog: dict,
         return [], str(antwort)[:180] or NICHT_VERSTANDEN, []
     todos = todo_labels.bereinigen(plan.get("todos"), len(etappen))
     return etappen, "", todos
+
+
+def _katalogname(roh: dict, katalog: dict) -> dict:
+    """Das Modell sagt "milk_bucket", im Katalog steht es unter "milk"."""
+    was = roh.get("was")
+    if was in katalog or was in SETS:
+        return roh
+    return {**roh, "was": next((name for name, dinge in katalog.items() if dinge == [was]), was)}
 
 
 def _teile(roh: dict) -> list[dict]:
@@ -233,7 +244,10 @@ def planen(satz: str, katalog: dict, zustand: dict, modelle_: tuple[str, ...] | 
     """info wird fuer die Metrik gefuellt: Modell, Tokens und USD ueber alle Versuche."""
     info = info if info is not None else {}
     tokens, usd, letztes = 0, 0.0, None
-    for modell in reihenfolge() if modelle_ is None else modelle_:
+    auswahl = reihenfolge() if modelle_ is None else modelle_
+    if not auswahl:
+        return [], KEIN_MODELL if deepseek_schluessel() else NICHT_VERSTANDEN  # mit Schluessel liegt es am Geld
+    for modell in auswahl:
         letztes = modell
         try:
             inventar = zustand.get("inventar", {})

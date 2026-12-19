@@ -100,6 +100,12 @@ class Welt:
         self.inventar = {name: zahl for name, zahl in self.inventar.items() if zahl}
         return True
 
+    def _store(self, *_worte: str) -> bool:
+        """B20.3: In dieser Welt gibt es keine Truhen und keinen Platz dafuer. Er muss mit den Sachen warten.
+        Das Ablegen selbst pruefen test_worker.Uebergabe und im echten Spiel B20.3."""
+        self.auftrag_.update(status="fehler", grund="No chest here")
+        return False
+
     def _goto(self, *worte: str) -> bool:
         zahlen = [float(wort) for wort in worte if wort not in DIMENSION]
         self.dimension = next((DIMENSION[wort] for wort in worte if wort in DIMENSION), self.dimension)

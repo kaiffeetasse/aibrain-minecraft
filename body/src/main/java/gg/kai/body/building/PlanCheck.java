@@ -15,7 +15,8 @@ public final class PlanCheck {
     private PlanCheck() {
     }
 
-    public static List<String> problems(Blueprint plan) {
+    public static List<String> problems(Blueprint raw) {
+        Blueprint plan = raw.withWood("oak"); // "{holz}_log" ist kein Block, die Holzart steht erst beim Bauen fest
         Set<String> states = new LinkedHashSet<>();
         for (int y = 0; y < plan.height(); y++) {
             for (int z = 0; z < plan.length(); z++) {

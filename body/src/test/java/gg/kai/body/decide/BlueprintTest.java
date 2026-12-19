@@ -2,6 +2,7 @@ package gg.kai.body.decide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -130,6 +131,13 @@ class BlueprintTest {
         Blueprint web = Blueprint.load("web_tiny_starter_home");
         assertTrue(web.meta().path("curated").asBoolean());
         assertEquals("house", web.meta().path("kind").asText());
+    }
+
+    @Test
+    @DisplayName("Die index.json neben den heruntergeladenen Plaenen ist kein Plan und kippt den Katalog nicht")
+    void indexIsNoPlan() throws Exception {
+        var index = new ObjectMapper().readTree("{\"plans\": {\"abfielder_1\": {\"title\": \"Door\"}}}");
+        assertThrows(IllegalArgumentException.class, () -> Blueprint.parse(index));
     }
 
     @Test

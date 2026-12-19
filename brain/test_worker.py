@@ -18,6 +18,7 @@ class Attrappe:
         self.auftrag_, self.zeilen, self.befehle, self.gesagt, self.stopps = {"status": "frei", "id": None}, [], [], [], 0
         self.essen = 0
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
+        self.ablage, self.abgelegt = None, 0
 
     def _da(self):
         if self.weg:
@@ -27,7 +28,8 @@ class Attrappe:
         self._da()
         return {"imSpiel": self.im_spiel, "name": "Blockmate", "auftrag": dict(self.auftrag_), "pos": list(self.pos),
                 "dimension": "overworld", "leben": 20, "hunger": 20, "essen": self.essen,
-                "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"]}
+                "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
+                "ablage": self.ablage, "abgelegt": self.abgelegt}
 
     def gegenstaende(self):
         self._da()
@@ -839,7 +841,8 @@ class Touren(Fall):
 
 
 class Uebergabe(Fall):
-    """B2: Sieht er den Empfaenger nicht, wartet er wirklich dort, statt ihn mit dem Holz endlos zu suchen."""
+    """B20.3: Sieht er den Empfaenger nicht, legt er die Sachen in eine Truhe und sagt, wo sie steht.
+    Nur wenn das nicht geht, wartet er damit auf der Stelle."""
 
     def gesammelt(self, spieler):
         self.k.spieler = spieler
@@ -848,9 +851,55 @@ class Uebergabe(Fall):
         self.weiter(inventar={"oak_log": 5})
         self.weiter()
 
-    def test_waits_on_the_spot_until_the_player_is_there(self):
+    def scheitert(self):
+        for _ in range(3):
+            self.k.auftrag_.update(status="fehler", grund="Kein Platz")
+            self.weiter()
+
+    def test_stores_in_a_chest_and_says_where(self):
+        self.gesammelt({})
+        self.assertIn("I cannot see you. I will put it in a chest", self.k.gesagt[-1][1])
+        self.assertEqual("store log 5", self.k.befehle[-1])
+        self.k.ablage = [12, 64, -3]
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(inventar={})
+        self.assertEqual("fertig", self.letzter["status"])
+        gesagt = " | ".join(text for _, text in self.k.gesagt)
+        self.assertIn("5 Wood is in the chest at 12 64 -3", gesagt)
+        self.assertEqual([[12, 64, -3]], [t["pos"] for t in self.buch.gedaechtnis()["truhen"]])
+
+    def test_crafting_the_chest_is_not_storing(self):
+        """Fuer die Truhe braucht er selbst Holz. Weniger Holz heisst also nicht, dass es in der Truhe liegt."""
+        self.gesammelt({})
+        self.weiter(inventar={})
+        self.assertEqual("laeuft", self.letzter["status"])
+
+    def test_body_says_done_but_items_are_still_there(self):
+        self.gesammelt({})
+        self.k.ablage = [12, 64, -3]
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+
+    def test_collected_more_than_needed_on_the_way(self):
+        """Fuer die Truhe ging Holz drauf, er holte mehr nach als noetig. Es zaehlt, was der Koerper in die Truhe legte."""
+        self.gesammelt({})
+        self.k.ablage, self.k.abgelegt = [12, 64, -3], 5
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(inventar={"oak_log": 2})
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertTrue(any("5 Wood is in the chest at 12 64 -3" in text for _, text in self.k.gesagt))
+
+    def test_stops_searching_when_the_player_leaves(self):
+        self.gesammelt({"Kai": [0.0, 64.0, 0.0]})
+        self.assertEqual("give Kai log 5", self.k.befehle[-1])
+        self.weiter(spieler={}, pos=[4.0, 64.0, 4.0])
+        self.assertEqual("store log 5", self.k.befehle[-1])
+
+    def test_waits_with_the_items_when_storing_fails(self):
         self.k.pos = [-188.0, 119.0, -18.0]
         self.gesammelt({})
+        self.scheitert()
         self.assertIn("I will wait at -188 119 -18", self.k.gesagt[-1][1])
         self.assertEqual("goto -188 119 -18", self.k.befehle[-1])
         self.k.auftrag_["status"] = "fertig"
@@ -864,15 +913,10 @@ class Uebergabe(Fall):
         self.weiter(inventar={})
         self.assertEqual("fertig", self.letzter["status"])
 
-    def test_stops_searching_when_the_player_leaves(self):
-        self.gesammelt({"Kai": [0.0, 64.0, 0.0]})
-        self.assertEqual("give Kai log 5", self.k.befehle[-1])
-        self.weiter(spieler={}, pos=[4.0, 64.0, 4.0])
-        self.assertEqual("goto 4 64 4", self.k.befehle[-1])
-
     def test_goes_back_when_pushed_away(self):
         self.k.pos = [0.0, 64.0, 0.0]
         self.gesammelt({})
+        self.scheitert()
         self.k.auftrag_["status"] = "fertig"
         self.weiter(pos=[6.0, 64.0, 0.0])
         self.assertEqual("goto 0 64 0", self.k.befehle[-1])
@@ -880,6 +924,7 @@ class Uebergabe(Fall):
 
     def test_waiting_does_not_block_the_next_order(self):
         self.gesammelt({})
+        self.scheitert()
         self.sagt("geh zu 100 64 100")
         self.weiter()
         self.weiter()
@@ -888,6 +933,61 @@ class Uebergabe(Fall):
         self.assertIn("still have", erster["grund"])
         self.assertEqual("goto 100 64 100", self.k.befehle[-1])
         self.assertEqual("laeuft", zweiter["status"])
+
+    def test_several_items_one_report(self):
+        self.k.inventar, self.k.spieler = {"oak_log": 3, "dirt": 7}, {}
+        self.weiter()
+        self.sagt("gib mir alles")
+        self.weiter()
+        self.k.ablage = [1, 64, 1]
+        for rest in ({"dirt": 7}, {}) if self.k.befehle[-1] == "store log 3" else ({"oak_log": 3}, {}):
+            self.k.auftrag_["status"] = "fertig"
+            self.weiter(inventar=rest)
+            self.weiter()
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertEqual(1, sum("in the chest at 1 64 1" in text for _, text in self.k.gesagt))
+        self.assertEqual(1, sum("I cannot see you" in text for _, text in self.k.gesagt))
+
+
+class Einlagern(Fall):
+    """B20.3: "leg 5 Holz in die Truhe" """
+
+    def test_stores_what_it_has(self):
+        self.k.inventar = {"oak_log": 9}
+        self.weiter()
+        self.sagt("put 5 wood in the chest")
+        self.weiter()
+        self.assertEqual("store log 5", self.k.befehle[-1])
+        self.k.ablage = [12, 64, -3]
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(inventar={"oak_log": 4})
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertTrue(any("5 Wood is in the chest at 12 64 -3" in text for _, text in self.k.gesagt))
+
+    def test_takes_from_the_chest_it_remembers(self):
+        """Steht neben dem Spieler keine Truhe, ist "die Truhe" die, in die er selbst gelegt hat."""
+        self.buch.freigegeben([12, 64, -3], "Kai")
+        gefragt = []
+        def truhe(x, y, z):
+            gefragt.append((x, y, z))
+            if (x, y, z) != (12, 64, -3):
+                raise Abgelehnt("Keine Truhe in der Nähe")
+            return {"pos": [12, 64, -3], "frei": True}
+        self.k.truhe = truhe
+        for spieler in ({"Kai": [300.0, 64.0, 0.0]}, {}):
+            self.k.spieler = spieler
+            self.weiter()
+            self.sagt("get me 2 wood from the chest")
+            self.weiter()
+            self.assertEqual("take 12 64 -3 log 2", self.k.befehle[-1])
+            self.a.stopp()
+
+    def test_says_when_it_has_too_little(self):
+        self.k.inventar = {"oak_log": 2}
+        self.weiter()
+        self.sagt("leg 5 Holz in die Truhe")
+        self.assertIn("I only have 2 Wood", self.k.gesagt[-1][1])
+        self.assertEqual([], self.k.befehle)
 
 
 class TodBeimSammeln(Fall):
@@ -981,6 +1081,22 @@ class PlanSuche(Fall):
         self.warte()
         self.assertEqual(["bau was schönes", "bau was schönes mittelalterlich"], seen)
         self.assertIn("Found: Abfielder: Castle", self.k.gesagt[-1][1])
+
+    def test_other_orders_are_not_swallowed_by_an_open_search(self):
+        """Nach einer Suche ohne Treffer hing er jeden weiteren Satz an die Suche an und tat nichts anderes mehr."""
+        seen, gefragt = [], []
+        self.neu(planer=lambda satz, *_: gefragt.append(satz), sucher=lambda text: (seen.append(text), ("", "Which style?", True))[1])
+        self.sagt("build something nice")
+        self.warte()
+        self.sagt("get 5 wood")
+        self.weiter()
+        self.assertEqual("get log 5", self.k.befehle[-1])
+        self.sagt("stop")
+        self.sagt("build something nice")
+        self.warte()
+        self.sagt("smelt my iron ore")
+        self.assertEqual(["smelt my iron ore"], gefragt)
+        self.assertEqual(["build something nice"] * 2, seen)
 
     def test_curated_library_plan_is_chosen_without_network_or_model(self):
         self.k.plaene = lambda: [{"name": "web_tiny_starter_home", "titel": "Tiny Starter Home (Abfielder)", "art": "house",

@@ -38,8 +38,9 @@ def version() -> str:
 def _gueltig(etappen: list[Etappe], antwort: str) -> bool:
     if etappen:
         return True
-    return bool(antwort) and antwort != planner.NICHT_VERSTANDEN and not antwort.startswith("I cannot get that:") \
-        and "I am missing the model" not in antwort
+    if antwort in ("", planner.NICHT_VERSTANDEN, planner.KEIN_MODELL):
+        return False
+    return not antwort.startswith("I cannot get that:") and "I am missing the model" not in antwort
 
 
 def _roh_etappe(etappe: Etappe) -> dict | None:

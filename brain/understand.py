@@ -40,7 +40,8 @@ WOERTER = {
     "anvil": "amboss", "enchanting_table": "zaubertisch", "bookshelf": "bücherregal bücherregale",
     "brewing_stand": "braustand", "ender_chest": "endertruhe", "barrel": "fass fässer", "smoker": "räucherofen",
     "blast_furnace": "schmelzofen", "jukebox": "plattenspieler", "note_block": "notenblock", "painting": "gemälde bild",
-    "item_frame": "rahmen", "flower_pot": "blumentopf",
+    "item_frame": "rahmen", "flower_pot": "blumentopf", "door": "tür türen tuer", "stairs": "treppe treppen",
+    "fence": "zaun zäune", "trapdoor": "falltür falltüren", "poppy": "mohnblume mohnblumen", "dandelion": "löwenzahn",
 }
 STOFFE = {"wooden": "holz", "stone": "stein", "iron": "eisen", "golden": "gold", "diamond": "diamant"}
 WERKZEUGE = {"pickaxe": "spitzhacke spitzhacken", "axe": "axt äxte", "shovel": "schaufel schaufeln",
@@ -69,6 +70,7 @@ VERBEN = set("hol hole holen bring bringe bringen besorg besorge besorgen sammel
              "krieg kriege".split())
 FUELLWOERTER = set("bitte mal eben schnell kannst könntest du gerade jetzt doch dir stück stücke gern gerne pls "
                    "please danke hey".split())
+EINES = re.compile(r"\b(?:an?|eine?[nrs]?) ")
 FUER_SPIELER = {"mir", "uns", "ich", "wir"}
 # B2: steht vor STOPP. "warte" allein und "bleib stehen" bleiben Stopp.
 WARTEN = re.compile(r"(?:warte|bleib)(?: bitte| mal| kurz)* (?:(?:hier|da|dort)(?: bitte)?(?: auf mich)?|auf mich)(?: bitte)?")
@@ -107,9 +109,18 @@ HOEHE = re.compile(r"(?:" + GEH + r"|grab|grabe|buddel|buddle)\s+(?:(?:dich|runt
 RICHTUNGEN = {"norden": (0, -1), "süden": (0, 1), "osten": (1, 0), "westen": (-1, 0)}
 RICHTUNG = re.compile(GEH + r"\s+(\d{1,5})\s*(?:blöcke|block|schritte|meter|m)?\s*(?:weiter\s+)?(?:nach|richtung)\s+("
                       + "|".join(RICHTUNGEN) + ")")
+# B20.3: "leg 10 Holz in die Truhe", "lager dein Eisen ein". Welche Truhe, entscheidet der Koerper
+LEGEN = r"(?:lege?|packe?|tue?|stecke?|lagere?|räume?|verstaue?)"
+ABLEGEN = re.compile(LEGEN + r"\s+(?P<was>.+?)\s+(?:(?:in|zu)\s+(?:(?:1|die|der|eine|einer|ne|deine|deiner|unsere|unserer)\s+)?"
+                     r"(?:truhen?|kisten?)(?: rein| ein| hier)?|ein)")
+PROVIANT = re.compile(r"cooked_\w+|bread|(?:enchanted_)?(?:golden_)?(?:apple|carrot)|baked_potato|cookie|pumpkin_pie|"
+                      r"melon_slice|sweet_berries|dried_kelp|\w+_(?:stew|soup)")
+ES = {"es", "das", "sie", "die", "ihn", "alles davon"}
+ALLES_DAVON = re.compile(r"(?:(?:all(?:e|es|en)?|deine?n?|das|die|den|ganze[sn]?|gesamte[sn]?|restliche[sn]?)\s+)+(?P<was>.+)")
 # "hol 10 Holz, dann komm her": vor jedem neuen Verb faengt ein neuer Teil an
 TEILE = re.compile(r"\s*(?:[,;.]|\bund\b)?\s*\b(?:dann|danach|anschließend)\b\s*|"
-                   r"\s*(?:[,;]|\bund\b)\s+(?=(?:" + GEH + r"|folge?|hole?|bringe?|gib|besorge?|crafte?|mache?|samm(?:el|le))\b)")
+                   r"\s*(?:[,;]|\bund\b)\s+(?=(?:" + GEH + r"|folge?|hole?|bringe?|gib|besorge?|crafte?|mache?|samm(?:el|le)|"
+                   + LEGEN + r")\b)")
 BRING_ES = re.compile(r"(?:bringe?|gib) (?:sie|es|das|ihn|die|alles)(?: (?:mir|uns|her|zu mir))*(?: zu (\w{1,16}))?")
 GIB = r"(?:gib|bringe?|schenke?)\s+(?:mir\s+|uns\s+)?"
 ALLES = re.compile(GIB + r"alles(?: was (?:du )?(?:dabei )?hast| aus deinem inventar| her)?")
@@ -163,7 +174,7 @@ EN_WOOD = {"oak": "eiche", "spruce": "fichte", "birch": "birke", "jungle": "trop
 EN_DIR = {"north": "norden", "south": "süden", "east": "osten", "west": "westen"}
 EN_HINT = re.compile(r"\b(?:the|me|my|your|please|can|could|would|get|fetch|collect|gather|mine|chop|cut|craft|make|"
                      r"obtain|bring|give|deliver|take|come|follow|wait|protect|guard|defend|go|walk|run|travel|return|"
-                     r"remember|forget|what|where|how|yes|no|yeah|nope|sure|ok|okay|stop|halt|cancel|abort|enough|hi|"
+                     r"remember|forget|what|which|where|how|yes|no|yeah|nope|sure|ok|okay|stop|halt|cancel|abort|enough|hi|put|store|stash|deposit|"
                      r"hello|hey|thanks|thank|help|again|repeat|continue|keep|build|construct|from|with|out|and|then|"
                      r"blocks?|north|south|east|west|height|level|torch|torches|wood|logs?|planks?|sticks?|iron|"
                      r"diamond|stone|dirt|sand|bread|apples?|wheat|seeds|carrots?|potato(?:es)?|eggs?|buckets?|shield|"
@@ -285,7 +296,7 @@ def _en_clause(s: str) -> str:
         s = f"vergiss {m[1]}"
     # Building
     elif m := re.fullmatch(r"(?:build|construct|make) (me |us )?(?:a |an )?(house|home|hut|cabin|shelter)"
-                           r"(?: for (?:me|us|(\d+) (?:people|persons|players)))?"
+                           r"(?: for (?:me|us|(\d+) (?:people|persons?|players?)))?"
                            r"(?: (?:out of|from|of|with) (.+))?", s):
         kind = "hütte" if m[2] in ("hut", "cabin", "shelter") else "haus"
         article = "eine" if kind == "hütte" else "ein"
@@ -340,6 +351,18 @@ def _en_clause(s: str) -> str:
         s = "geh nach hause"
     elif m := re.fullmatch(r"(?:go|walk|run|travel|head|return|come) (?:back )?to (?:the )?(.+)", s):
         s = f"geh zu {m[1]}"
+    # Storing
+    elif m := (re.fullmatch(r"(?:put|store|stash|deposit|drop|place) (.+?) (?:away )?(?:in|into|inside) "
+                            r"(?:(?:the|1|your|my|our|this) )?(?:chests?|box)", s)
+               or re.fullmatch(r"(?:store|stash|deposit) (.+)", s)):
+        was = m[1]
+        if was in ("it", "them", "that", "those", "this"):
+            was = "es"
+        elif re.fullmatch(r"(?:everything|all)(?: (?:of )?(?:your |the )?(?:stuff|items|things|inventory))?(?: you have)?", was):
+            was = "alles"
+        elif viel := re.fullmatch(r"(?:all )?(?:of )?(?:the|your) (.+)|all (.+)", was):
+            was = "dein " + (viel[1] or viel[2])
+        s = f"leg {was} in die truhe"
     # Giving / bringing / getting
     elif re.fullmatch(r"(?:chop|cut) (?:down )?(?:a |one )?tree", s):
         s = "hol holz"
@@ -387,14 +410,14 @@ def _english_to_german(s: str) -> str:
     s = re.sub(r",?\s*\band\s+then\s+", " ,then ", s)
     s = re.sub(r",?\s*\bthen\s+", " ,then ", s)
     s = re.sub(r",?\s+\band\s+(?=(?:come|follow|wait|stay|protect|guard|defend|go|walk|run|travel|return|bring|"
-               r"give|get|fetch|collect|gather|mine|chop|cut|craft|make|stop)\b)", " ,then ", s)
+               r"give|get|fetch|collect|gather|mine|chop|cut|craft|make|stop|put|store|stash|deposit)\b)", " ,then ", s)
     parts = [p.strip(" ,") for p in s.split(" ,then ") if p.strip(" ,")]
     return ", dann ".join(_en_clause(part) for part in parts)
 
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -412,6 +435,8 @@ class Etappe:
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
+        if self.art == "ablegen":
+            return f"put {was} in a chest"
         return {"holen": f"get {was}", "bringen": f"bring {was} to {self.ziel}", "kommen": f"come to {self.ziel}",
                 "folgen": f"follow {self.ziel}", "warten": "wait here", "schuetzen": f"protect {self.ziel}", "essen": "get food",
                 "pflanzen": "replant trees"}[self.art]
@@ -450,9 +475,9 @@ def titel(etappen: list[Etappe]) -> str:
     for e in etappen:
         if e.art == "pflanzen":
             continue
-        if e.art == "bringen" and any(h.art == "holen" and h.was == e.was for h in haupt):
+        if e.art in ("bringen", "ablegen") and any(h.art == "holen" and h.was == e.was for h in haupt):
             continue  # gehoert zum Holen davor
-        gleich = next((h for h in haupt if (h.art, h.was, h.ziel) == (e.art, e.was, e.ziel) and e.art in ("holen", "bringen", "truhe")), None)
+        gleich = next((h for h in haupt if (h.art, h.was, h.ziel) == (e.art, e.was, e.ziel) and e.art in ("holen", "bringen", "truhe", "ablegen")), None)
         if gleich:
             gleich.anzahl += e.anzahl  # Touren
             continue
@@ -569,6 +594,36 @@ def _besitz(satz: str, spieler: str, katalog: dict, inventar: dict) -> Verstande
             Verstanden("antwort", antwort=f"I don't have any of that: no {wort(name)}."))
 
 
+def _ablegen(worte: str, katalog: dict, inventar: dict, geholt: list[Etappe]) -> Verstanden:
+    """B20.3: was in die Truhe soll. geholt: was er in diesem Satz schon holt, das hat er dann."""
+    def lege(*etappen: Etappe) -> Verstanden:
+        return Verstanden("auftrag", list(etappen))
+
+    if worte in ES and geholt:
+        return lege(*(Etappe("ablegen", e.was, e.anzahl) for e in geholt))
+    if worte == "alles":
+        mengen: dict[str, int] = {}
+        for ding, zahl in inventar.items():
+            name = ding if ding in katalog else next((name for name, dinge in katalog.items() if ding in dinge), None)
+            if name and zahl > 0 and not (EINZELN.fullmatch(name) or PROVIANT.fullmatch(name)):  # sonst jagt er erst wieder
+                mengen[name] = mengen.get(name, 0) + zahl
+        return lege(*(Etappe("ablegen", name, zahl) for name, zahl in mengen.items())) if mengen else \
+            Verstanden("antwort", antwort="I don't have anything to put away. I keep my tools, armor and food.")
+    alles = ALLES_DAVON.fullmatch(worte)
+    anzahl, stuecke = (None, alles["was"].split()) if alles else _menge(worte.split())
+    name = _gegenstand(" ".join(stuecke), katalog)
+    if not name:
+        return Verstanden("unklar", antwort="Put what in the chest? For example: \"put 10 wood in the chest\".")
+    if any(e.was == name for e in geholt):
+        return lege(Etappe("ablegen", name, anzahl or sum(e.anzahl for e in geholt if e.was == name)))
+    da = bestand(name, katalog, inventar)
+    if not da:
+        return Verstanden("antwort", antwort=f"I don't have any {wort(name)}.")
+    if anzahl is not None and not 1 <= anzahl <= da:
+        return Verstanden("antwort", antwort=f"I only have {da} {wort(name)}.")
+    return lege(Etappe("ablegen", name, anzahl or da))
+
+
 def bestand(name: str, katalog: dict, inventar: dict) -> int:
     return sum(inventar.get(einer, 0) for einer in katalog.get(name, []))
 
@@ -669,6 +724,10 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         if roh and not VERBEN.intersection(roh.split()) and _menge(roh.split())[0]:  # "lieber 5 Eisen"
             roh = "hol mir " + roh
     verstanden = _kette(roh, spieler, katalog, namen, inventar or {}, orte)
+    if verstanden.art == "unklar" and (eins := EINES.sub("1 ", roh)) != roh:  # "make me a door": genau eine
+        versuch = _kette(eins, spieler, katalog, namen, inventar or {}, orte)
+        if versuch.art == "auftrag":
+            verstanden = versuch
     verstanden.ersetzt = ersetzt and verstanden.art == "auftrag"
     return verstanden
 
@@ -727,7 +786,11 @@ def _kette(roh: str, spieler: str, katalog: dict, namen: dict, inventar: dict, o
                 return Verstanden("unklar", antwort=KANN)
             etappen += [Etappe("bringen", e.was, e.anzahl, namen[es[1] or "mir"]) for e in geholt]
             continue
-        eins = _einzeln(teil, spieler, katalog, namen, inventar, orte)
+        ohne_fuell = " ".join(wort_ for wort_ in teil.split() if wort_ not in FUELLWOERTER)
+        if ablegen := ABLEGEN.fullmatch(ohne_fuell):
+            eins = _ablegen(ablegen["was"], katalog, inventar, [e for e in etappen if e.art == "holen"])
+        else:
+            eins = _einzeln(teil, spieler, katalog, namen, inventar, orte)
         if eins.art != "auftrag":
             eins.offen = eins.offen if len(teile) == 1 else ""
             return eins

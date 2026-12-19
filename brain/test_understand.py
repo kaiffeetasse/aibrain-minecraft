@@ -176,6 +176,78 @@ class Gemein(unittest.TestCase):
         self.assertEqual("bring Gurkentruppe {} holz", fuer("bring gurkentruppe holz").offen)
 
 
+class EinStueck(unittest.TestCase):
+    """Ohne Zahl ist "a door" genau eine, und Tuer, Treppe, Zaun kennt er auch auf Deutsch."""
+
+    KATALOG = {name: [name] for name in ("door", "stairs", "sign", "fence", "hopper", "poppy", "log", "water_bucket")}
+
+    def test_one_piece(self):
+        for satz, was, anzahl in (("make me a door", "door", 1), ("make me a sign", "sign", 1), ("craft me a hopper", "hopper", 1),
+                                  ("mach mir eine Tür", "door", 1), ("craft mir 3 Zäune", "fence", 3),
+                                  ("mach mir 4 Treppen", "stairs", 4), ("get me a poppy", "poppy", 1)):
+            v = verstehe(satz, "Kai", self.KATALOG)
+            self.assertEqual([("holen", was, anzahl), ("bringen", was, anzahl)],
+                             [(e.art, e.was, e.anzahl) for e in v.etappen], satz)
+
+    def test_an_article_does_not_invent_orders(self):
+        for satz in ("tell me a joke", "a nice day", "i am a player"):
+            self.assertEqual("unklar", verstehe(satz, "Kai", self.KATALOG).art, satz)
+
+
+class ErstUnverstanden(unittest.TestCase):
+    """Beim Durchspielen von survey.py gefunden: auf Deutsch ging es, auf Englisch nicht."""
+
+    def test_house_for_one_person(self):
+        for satz in ("build me a house for 1 person", "build a house for one person"):
+            v = verstehe(satz, "Kai", KATALOG)
+            self.assertEqual(("bauen", "for_1"), (v.art, v.was), satz)
+
+    def test_places(self):
+        self.assertEqual("orte", verstehe("which places do you know?", "Kai", KATALOG).art)
+
+
+class InDieTruhe(unittest.TestCase):
+    """B20.3: Sachen in eine Truhe legen, deutsch und englisch."""
+    DABEI = {"oak_log": 9, "spruce_log": 1, "iron_ingot": 3, "diamond_pickaxe": 1, "bread": 4}
+
+    def v(self, satz, inventar=None):
+        return verstehe(satz, "Kai", KATALOG, ["Kai"], self.DABEI if inventar is None else inventar)
+
+    def test_counted(self):
+        for satz in ("leg 5 Holz in die Truhe", "pack bitte 5 holz in eine kiste", "lager 5 Holz ein",
+                     "put 5 wood in the chest", "store 5 logs in a chest", "please put 5 wood into your chest"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("ablegen", "log", 5)], self.v(satz).etappen)
+
+    def test_all_of_one_thing(self):
+        for satz in ("leg dein Holz in die Truhe", "leg das ganze Holz in die Kiste", "put your wood in the chest",
+                     "put all your wood in a chest", "store the wood"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("ablegen", "log", 10)], self.v(satz).etappen)
+
+    def test_everything_but_not_tools_and_food(self):
+        for satz in ("leg alles in die Truhe", "put everything in a chest", "store all your stuff"):
+            with self.subTest(satz):
+                self.assertEqual({("log", 10), ("iron_ingot", 3)},
+                                 {(e.was, e.anzahl) for e in self.v(satz).etappen})
+
+    def test_after_collecting(self):
+        for satz in ("hol 20 Holz und leg es in eine Kiste", "get 20 wood and put it in a chest",
+                     "get 20 wood then put it in the chest"):
+            with self.subTest(satz):
+                self.assertEqual([holen("log", 20), Etappe("ablegen", "log", 20)], self.v(satz, {}).etappen)
+
+    def test_too_little_or_unknown(self):
+        self.assertIn("only have 10", self.v("leg 50 Holz in die Truhe").antwort)
+        self.assertIn("don't have any", self.v("put your dirt in the chest").antwort)
+        self.assertEqual("unklar", self.v("leg den Quatsch in die Truhe").art)
+        self.assertEqual("unklar", self.v("leg es in die Truhe").art)
+        self.assertIn("don't have anything", self.v("leg alles in die Truhe", {"diamond_pickaxe": 1}).antwort)
+
+    def test_title(self):
+        self.assertEqual("put 5 Wood in a chest", titel(self.v("leg 5 Holz in die Truhe").etappen))
+
+
 if __name__ == "__main__":
     unittest.main()
 

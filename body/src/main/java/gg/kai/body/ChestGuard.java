@@ -62,6 +62,13 @@ public final class ChestGuard {
         if (changed) save();
     }
 
+    /** B20.3: wo er selbst eine Truhe gesetzt hat oder eine freigegeben ist. Nur geladene Stellen. */
+    public static List<BlockPos> ours(AltoClef mod) {
+        List<BlockPos> found = new ArrayList<>(BuildGuard.own(pos -> isChest(mod.getWorld(), pos)));
+        for (BlockPos pos : RELEASED) if (isChest(mod.getWorld(), pos) && !found.contains(pos)) found.add(pos);
+        return found;
+    }
+
     public static boolean isReleased(BlockPos pos) {
         return RELEASED.contains(pos);
     }

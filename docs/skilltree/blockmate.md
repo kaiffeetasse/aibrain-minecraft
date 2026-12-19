@@ -204,6 +204,7 @@ Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ✅ `B20.1` T1 check release (1 of 1, 2026-12-18)
 - ✅ `B20.2` T2 foreign chest stays shut, bot asks (16 of 16, 2026-12-18)
+- ✅ `B20.3` T2 receiver out of sight: items go into an own chest, a known one nearby or a new one (24 of 24, 2026-12-19)
 
 ## Reference
 

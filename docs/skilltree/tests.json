@@ -298,5 +298,11 @@
     "of": 8,
     "date": "2026-12-18",
     "note": "body/lab, scenarios: curated web plan via chat"
+  },
+  "B20.3": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: neue, dann bekannte Truhe, Holz, auf Wunsch"
   }
 }

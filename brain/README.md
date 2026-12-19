@@ -67,14 +67,14 @@ Every request needs the header `X-Blockmate-Token`.
 
 | Request | What |
 |---|---|
-| `GET /zustand` | position, health, hunger, inventory, players in sight, current order |
+| `GET /zustand` | position, health, hunger, inventory, players in sight, current order. `ablage` and `abgelegt`: in which chest he last stored something, and how many |
 | `GET /gegenstaende` | everything it can fetch |
 | `GET /plan?name=for_2&holz=` | blueprint with size, materials and blocks, chooses wood when none is named |
 | `GET /plaene` | built-in, generated and imported plan catalogue with title, size and materials |
 | `GET /truhe?x=&y=&z=` | chest near the spot: `{"pos": [x, y, z], "frei": true}`, 404 without a chest |
 | `POST /truhe` | `{"x": …, "y": …, "z": …, "frei": true}` releases a chest or locks it again |
 | `GET /ereignisse?seit=N` | chat and messages from number N |
-| `POST /auftrag` | `{"id": …, "befehl": "get oak_log 10"}`, allowed are get, give, goto, follow, food, build, take, protect, replant |
+| `POST /auftrag` | `{"id": …, "befehl": "get oak_log 10"}`, allowed are get, give, goto, follow, food, build, take, store, protect, replant (list in `gg.kai.body.api.Commands`) |
 | `POST /stopp` | stop immediately |
 | `POST /chat` | `{"text": …, "an": player}` |
 
@@ -90,5 +90,8 @@ python3 brain/test_scenarios.py --model
 `test_scenarios.py` plays 50 wild orders in an imaginary world to the end and checks what is really where afterwards.
 In the check, the model's answers come from `scenario_model.json`. With `--model` it asks the real model, for
 about 1 cent, and records again. Needed when the prompt in `planner.py` changes.
+
+What an ordinary player can ask for, played in the real game: [CAPABILITIES.md](../docs/CAPABILITIES.md),
+`python3 body/lab/survey.py --model`.
 
 In the real game: `python3 body/lab/lab.py B15.3` (likewise `B15.4`, `B16.2`, `B17.2` and `B18.2`).

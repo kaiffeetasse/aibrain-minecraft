@@ -29,6 +29,7 @@ import portal
 import protect
 import provisions
 import schematic
+import store
 import talk
 import wait
 import wounded
@@ -40,7 +41,7 @@ CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U1
           "E9.3": crystal.SHOOT, "E9.4": crystal.CLIMB,
           "B15.3": talk.DELIVER, "B16.2": talk.STOP, "B17.2": talk.IMPOSSIBLE, "B15.4": talk.WILD,
           "B18.2": talk.HOME, "B19.2": protect.SCENES,
-          "B11.2": build.HUT, "B11.4": build.HOUSE, "B12.2": describe.SCENES, "B20.2": chest.SCENES,
+          "B11.2": build.HUT, "B11.4": build.HOUSE, "B12.2": describe.SCENES, "B20.2": chest.SCENES, "B20.3": store.SCENES,
           "B22.2": schematic.SCENES, "B22.3": schematic.CHAT,
           "B2.1": wait.WAIT, "B2.2": wait.COME, "B3.2": guard.SCENES,
           "B4.2": forest.SCENES}

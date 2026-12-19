@@ -33,6 +33,12 @@ class CommandsTest {
     }
 
     @Test
+    void storesInAChest() {
+        assertTrue(Commands.allowed("store log 64")); // B20.3
+        assertFalse(Commands.allowed("deposit")); // legt alles ab, auch was er noch braucht
+    }
+
+    @Test
     void refusesEverythingElse() {
         assertFalse(Commands.allowed("gamer"));
         assertFalse(Commands.allowed("get log 1; gamer")); // mehrere Befehle in einem

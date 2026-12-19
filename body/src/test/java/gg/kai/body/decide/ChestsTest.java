@@ -30,4 +30,13 @@ class ChestsTest {
         assertFalse(Chests.mayOpen(false, false, false, true, true)); // Truhe im Haus
         assertFalse(Chests.mayOpen(false, false, true, false, true)); // Schutzgebiet
     }
+
+    @Test
+    @DisplayName("B20.3: eine Truhe in der Naehe nehmen, fuer eine weit weg nicht loslaufen")
+    void nearEnough() {
+        assertTrue(Chests.worthWalking(3, 0, -4));
+        assertTrue(Chests.worthWalking(Chests.WALK, 0, 0));
+        assertFalse(Chests.worthWalking(Chests.WALK + 1, 0, 0));
+        assertFalse(Chests.worthWalking(30, 30, 30)); // schraeg sind das 52 Bloecke
+    }
 }

@@ -12,7 +12,7 @@ import blueprints  # noqa: E402
 import planner  # noqa: E402
 
 BAUWUNSCH = re.compile(
-    r"^\s*(?:bitte\s+|please\s+)?(?:(?:kannst|könntest|can|could|would)\s+du\s+|you\s+)?"
+    r"^\s*(?:bitte\s+|please\s+)?(?:(?:kannst|könntest|can|could|would)\s+(?:du|you)\s+|you\s+)?"
     r"(?:bau(?:e|st|en)?|errichte(?:st)?|erstelle(?:st)?|build|construct|make|create)\b", re.I)
 
 STOPWORDS = {"ein", "eine", "einen", "einem", "der", "die", "das", "den", "dem", "mir", "uns", "ich", "wir",
@@ -40,12 +40,21 @@ WOERTER = {
 }
 
 
+# "make me a door" will ein Teil aus der Werkbank. Bei diesen Woertern zaehlt es nur mit einem Bauwerk dahinter.
+MACHEN = re.compile(r"\b(?:make|create|erstelle(?:st|n)?)\b", re.I)
+BAUWERK = re.compile(r"house|home|castle|tower|bridge|farm|\bhut\b|barn|ship|statue|temple|\bwall|\bbase\b|village|town|"
+                     r"mansion|cottage|cabin|garden|harbou?r|museum|lighthouse|portal|building|haus|häuser|hütte|schloss|burg|"
+                     r"turm|brücke|mauer|dorf|stadt|scheune|stall|tempel|schiff|garten|hafen|gebäude", re.I)
+
+
 def ist_bauwunsch(text: str) -> bool:
     value = text or ""
+    if MACHEN.search(value) and not BAUWERK.search(value):
+        return False
     if BAUWUNSCH.match(value):
         return True
     return bool(re.match(
-        r"^\s*(?:bitte\s+|please\s+)?(?:(?:kannst|könntest|can|could|would)\s+du\s+|you\s+).*"
+        r"^\s*(?:bitte\s+|please\s+)?(?:(?:kannst|könntest|can|could|would)\s+(?:du|you)\s+|you\s+).*"
         r"\b(?:bauen|errichten|erstellen|build|construct|make|create)\b", value, re.I))
 
 
@@ -72,7 +81,7 @@ def _base_request(text: str) -> dict:
         return {"queries": [], "url": url_match.group(0).rstrip(".,)"), "typ": "", "stil": "", "groesse": "",
                 "frage": "", "wish": raw}
     cleaned = BAUWUNSCH.sub("", raw).strip(" .!?")
-    cleaned = re.sub(r"^(?:(?:kannst|könntest|can|could|would)\s+du\s+|you\s+)", "", cleaned, flags=re.I)
+    cleaned = re.sub(r"^(?:(?:kannst|könntest|can|could|would)\s+(?:du|you)\s+|you\s+)", "", cleaned, flags=re.I)
     cleaned = re.sub(r"\s+\b(?:bauen|errichten|erstellen|build|construct|make|create)\b\s*$", "",
                      cleaned, flags=re.I).strip(" .!?")
     cleaned = re.sub(r"^(?:mir|uns|me|us|for me|for us)\s+", "", cleaned, flags=re.I)

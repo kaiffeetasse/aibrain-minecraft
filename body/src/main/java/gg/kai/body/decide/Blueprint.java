@@ -68,6 +68,7 @@ public final class Blueprint {
         json.path("symbols").fields().forEachRemaining(sign -> signs.put(sign.getKey().charAt(0),
                 "minecraft:" + sign.getValue().asText()));
         JsonNode layers = json.path("layers");
+        if (layers.isEmpty() || layers.get(0).isEmpty()) throw new IllegalArgumentException("Kein Bauplan: layers fehlt");
         int length = layers.get(0).size();
         int width = layers.get(0).get(0).asText().length();
         String[][][] cells = new String[layers.size()][length][width];

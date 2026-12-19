@@ -52,6 +52,11 @@ public final class BuildGuard {
         return inside;
     }
 
+    /** B20.3: was er selbst gesetzt hat und worauf das zutrifft. */
+    public static List<BlockPos> own(java.util.function.Predicate<BlockPos> wanted) {
+        return OWN.stream().filter(wanted).toList();
+    }
+
     public static void broken(BlockPos pos) {
         if (OWN.remove(pos)) save();
     }
@@ -65,14 +70,17 @@ public final class BuildGuard {
     static boolean human(BlockState state) {
         String id = Registries.BLOCK.getId(state.getBlock()).getPath();
         return id.endsWith("_planks") || id.equals("planks") || id.contains("glass")
-                || id.endsWith("_door") || id.endsWith("_bed") || id.endsWith("_chest");
+                || id.endsWith("_door") || id.endsWith("_bed") || id.endsWith("chest") || id.equals("barrel")
+                || id.endsWith("shulker_box"); // "chest" ohne Unterstrich: auch die normale Truhe
     }
 
     /** @return true, wenn der Bot diesen Block abbrechen darf. */
     public static boolean mayBreak(AltoClef mod, BlockPos pos) {
         if (building.test(pos)) return false;
-        if (OWN.contains(pos)) return Protect.mayBreak(false, false, false, true);
         ClientWorld world = mod.getWorld();
+        if (OWN.contains(pos)) { // B20.3: in seinen Truhen liegen Sachen von Spielern, die baut er nicht ab
+            return Protect.mayBreak(false, false, false, true) && (world == null || !ChestGuard.isChest(world, pos));
+        }
         if (world == null) return true;
         BlockState state = world.getBlockState(pos);
         boolean human = human(state);

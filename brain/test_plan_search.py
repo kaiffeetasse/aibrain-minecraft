@@ -29,6 +29,13 @@ class Analyse(unittest.TestCase):
         for text in ("hol mir holz", "komm her", "was baust du?"):
             self.assertFalse(plan_search.ist_bauwunsch(text), text)
 
+    def test_making_an_item_is_not_building(self):
+        """ "make me a door" will ein Teil aus der Werkbank und keinen Bauplan aus dem Netz."""
+        for text in ("make me a door", "make me 4 stairs", "make me a fishing rod", "create a sign", "can you make me red dye"):
+            self.assertFalse(plan_search.ist_bauwunsch(text), text)
+        for text in ("make me a house", "make a big castle", "create a wheat farm", "can you make me a tower"):
+            self.assertTrue(plan_search.ist_bauwunsch(text), text)
+
     def test_german_wish_becomes_english_query(self):
         criteria = plan_search.analysiere("bau ein mehrstöckiges haus", llm=lambda *_: "")
         self.assertIn("house", " ".join(criteria["queries"]).lower())

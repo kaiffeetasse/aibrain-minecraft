@@ -196,9 +196,11 @@ class Arbeiter:
         geplant = False
         if von in self.plan_offen and verstanden.art not in ("stopp", "status", "ja", "nein", "nochmal", "weiter", "menge"):
             basis = self.plan_offen.pop(von)
-            self._suche_bauplan(f"{basis} {text}".strip(), von, weg)
-            self._metrik("rule", start)
-            return
+            # Nur eine kurze Antwort wie "mittelalterlich" gehoert zur Suche. Alles andere ist ein neuer Wunsch.
+            if verstanden.art == "unklar" and len(text.split()) <= 3 and not ist_bauwunsch(text):
+                self._suche_bauplan(f"{basis} {text}".strip(), von, weg)
+                self._metrik("rule", start)
+                return
         if self.agent_force and self.agent and verstanden.art != "stopp" and self._im_spiel() \
                 and len(text) > 3 and not text.isdigit():
             self._unbekannt(text, "agent")
@@ -635,18 +637,22 @@ class Arbeiter:
             self._sag(NICHT_IM_SPIEL, von, weg)
             return {"fehler": NICHT_IM_SPIEL}
         wo = self.zustand["spieler"].get(von)
-        if wo is None:
-            grund = "I cannot see you. Stand next to the chest and say it again."
-            self._sag(grund, von, weg)
-            return {"fehler": grund}
-        try:
-            truhe = self.koerper.truhe(*(math.floor(zahl) for zahl in wo))
-        except Abgelehnt:
-            grund = "I do not see a chest next to you. Stand next to it and say it again."
-            self._sag(grund, von, weg)
-            return {"fehler": grund}
-        except KoerperWeg as fehler:
-            grund = f"I cannot inspect the chest right now: {fehler}"
+        hier = self.zustand["pos"]
+        gemerkt = sorted((t["pos"] for t in self.buch.gedaechtnis()["truhen"]), key=lambda pos: math.dist(pos, hier))
+        truhe = None
+        for stelle in [wo] * bool(wo) + gemerkt[:3]:  # erst die neben dem Spieler, dann die, die er kennt
+            try:
+                truhe = self.koerper.truhe(*(math.floor(zahl) for zahl in stelle))
+                break
+            except Abgelehnt:
+                continue
+            except KoerperWeg as fehler:
+                grund = f"I cannot inspect the chest right now: {fehler}"
+                self._sag(grund, von, weg)
+                return {"fehler": grund}
+        if truhe is None:
+            grund = ("I do not see a chest next to you. Stand next to it and say it again." if wo else
+                     "I cannot see you. Stand next to the chest and say it again.")
             self._sag(grund, von, weg)
             return {"fehler": grund}
         holen, *rest = verstanden.etappen
@@ -667,6 +673,7 @@ class Arbeiter:
             self._sag("What exactly? I do not have an order from you right now.", von, weg)
             return
         etappen = [Etappe(**{f.name: e[f.name] for f in fields(Etappe) if f.name in e}) for e in alt["etappen"]]
+        etappen = [replace(e, art="bringen") if e.art == "ablegen" and e.ziel else e for e in etappen]  # B20.3
         if verstanden.art == "weiter":
             if offen:
                 self._sag("Working on it: " + self.bericht(), von, weg)
@@ -865,10 +872,6 @@ class Arbeiter:
             if etappe.get("relativ"):
                 etappe["zu"] = [math.floor(self.zustand["pos"][0]) + etappe["ziel"][0],
                                 math.floor(self.zustand["pos"][2]) + etappe["ziel"][1]]
-            if etappe["art"] == "bringen" and etappe["ziel"] not in self.zustand["spieler"]:
-                wen = "you" if etappe["ziel"] == auftrag["von"] else etappe["ziel"]
-                self._sag(f"I have {etappe['anzahl']} {wort(etappe['was'])}, but I cannot see {wen}. "
-                          f"I will wait at {_ort(self.zustand['pos'])}.", auftrag["von"], auftrag["weg"])
             self._ruhe()
         # Inventar und Ort aendern sich nach einem Tod nicht unbedingt im selben Blick, darum die 3 Sekunden.
         if self.uhr() - self.gestorben <= 3 and etappe["art"] == "bringen" and self._bestand(etappe) < etappe["basis"] - (etappe["ist"] or 0):
@@ -877,6 +880,8 @@ class Arbeiter:
         vorher, (etappe["ist"], geschafft) = etappe["ist"], self._messen(etappe)
         if geschafft:
             etappe["status"] = "fertig"
+            if etappe["art"] == "ablegen":
+                self._abgelegt(auftrag, etappe)
             for folgende in auftrag["etappen"][auftrag["etappen"].index(etappe) + 1:]:
                 if folgende["art"] != "pflanzen" or not self._messen(folgende)[1]:
                     break
@@ -898,6 +903,8 @@ class Arbeiter:
         koerper = self.zustand["auftrag"]
         if koerper["id"] != etappe["befehl"] or etappe["befehl"] is None:  # neu, oder Minecraft wurde neu gestartet
             self._befehl(auftrag, etappe)
+        elif koerper["status"] == "fehler" and etappe["art"] == "ablegen" and etappe["ziel"]:
+            self._neue_runde(auftrag, etappe)
         elif koerper["status"] == "fehler":
             self._ende(auftrag, "gescheitert", koerper["grund"] or "The body reports an error")
         elif koerper["status"] != "laeuft":
@@ -915,26 +922,61 @@ class Arbeiter:
             self._neue_runde(auftrag, etappe)
 
     def _empfaenger_fehlt(self, auftrag: dict, etappe: dict) -> bool:
-        """Ohne sichtbaren Empfaenger wuerde der Koerper ihn endlos suchen. Darum wartet er mit den Sachen am Ort."""
+        """Ohne sichtbaren Empfaenger wuerde der Koerper ihn endlos suchen. Darum kommen die Sachen in eine Truhe (B20.3),
+        und wenn das nicht geht, wartet er damit am Ort."""
+        wen = "you" if etappe["ziel"] == auftrag["von"] else etappe["ziel"]
         if etappe["ziel"] in self.zustand["spieler"]:
             if etappe.get("wartet"):
                 etappe["wartet"] = False
                 self._befehl(auftrag, etappe)
                 return True
             return False
+        if not etappe.get("wartet"):
+            rest = etappe["anzahl"] - int(etappe["ist"] or 0)
+            if not auftrag.get("truhe_gesagt"):
+                auftrag["truhe_gesagt"] = True
+                self._sag(f"I have {rest} {wort(etappe['was'])}, but I cannot see {wen}. I will put it in a chest.",
+                          auftrag["von"], auftrag["weg"])
+            etappe.update(art="ablegen", anzahl=rest, basis=self._bestand(etappe), ist=None, runden=0, vorhanden=False)
+            etappe["text"] = f"put {rest} {wort(etappe['was'])} in a chest"
+            self._befehl(auftrag, etappe)
+            return True
         if self.buch.wartet_jemand():
-            wen = "you" if etappe["ziel"] == auftrag["von"] else etappe["ziel"]
             self._ende(auftrag, "gescheitert", f"I could not see {wen}. I still have the {wort(etappe['was'])}.")
             return True
         koerper = self.zustand["auftrag"]
-        if not etappe.get("wartet"):
-            etappe["wartet"], etappe["zu"] = True, [math.floor(zahl) for zahl in self.zustand["pos"]]
-            self._befehl(auftrag, etappe)
-        elif koerper["id"] != etappe["befehl"] or koerper["status"] != "laeuft" and math.dist(
+        if koerper["id"] != etappe["befehl"] or koerper["status"] != "laeuft" and math.dist(
                 self.zustand["pos"], [zahl + 0.5 for zahl in etappe["zu"]]) > HALTEN:
             self._befehl(auftrag, etappe)
         self._ruhe()  # Warten ist kein Stillstand
         return True
+
+    def _doch_warten(self, auftrag: dict, etappe: dict) -> None:
+        """B20.3: keine Truhe moeglich, etwa kein Holz in der Naehe. Dann behaelt er die Sachen und wartet."""
+        etappe.update(art="bringen", wartet=True, zu=[math.floor(zahl) for zahl in self.zustand["pos"]], runden=0,
+                      text=f"bring {etappe['anzahl']} {wort(etappe['was'])} to {etappe['ziel']}")
+        self._sag(f"I could not put the {wort(etappe['was'])} in a chest. I will wait at {_ort(self.zustand['pos'])}.",
+                  auftrag["von"], auftrag["weg"])
+        self._befehl(auftrag, etappe)
+
+    def _abgelegt(self, auftrag: dict, etappe: dict) -> None:
+        """B20.3: merken, wo es liegt, und es sagen. Bei mehreren Sachen einmal am Ende."""
+        wo = self.zustand.get("ablage")
+        liste = auftrag.setdefault("abgelegt", [])
+        liste.append([etappe["anzahl"], wort(etappe["was"]), wo])
+        if wo:
+            self.buch.freigegeben(wo, auftrag["von"])
+        if any(e["art"] in ("bringen", "ablegen") and e["status"] != "fertig" for e in auftrag["etappen"]):
+            return
+        self._sag_abgelegt(auftrag)
+
+    def _sag_abgelegt(self, auftrag: dict) -> None:
+        orte: dict[str, list[str]] = {}
+        for anzahl, was, wo in auftrag.pop("abgelegt", []):
+            orte.setdefault(" ".join(map(str, wo)) if wo else "", []).append(f"{anzahl} {was}")
+        for wo, dinge in orte.items():
+            self._sag(f"{', '.join(dinge)} is in the chest" + (f" at {wo}." if wo else " next to me."),
+                      auftrag["von"], auftrag["weg"])
 
     def _verloren(self, auftrag: dict) -> None:
         """Auf dem Weg zum Spieler gestorben. Dass die Sachen weg sind, heisst nicht, dass sie ankamen."""
@@ -951,7 +993,9 @@ class Arbeiter:
 
     def _neue_runde(self, auftrag: dict, etappe: dict) -> None:
         etappe["runden"] += 1
-        if etappe["runden"] >= RUNDEN:
+        if etappe["runden"] >= RUNDEN and etappe["art"] == "ablegen" and etappe["ziel"]:
+            self._doch_warten(auftrag, etappe)
+        elif etappe["runden"] >= RUNDEN:
             woran = self.zustand.get("kette") or []
             self._ende(auftrag, "gescheitert", f"{etappe['text']}: {RUNDEN} attempts without measurable progress."
                        + (f" Last: {woran[-1][:80]}" if woran else ""))
@@ -984,6 +1028,11 @@ class Arbeiter:
                 koerper = self.zustand["auftrag"]
                 return ist, ist >= etappe["anzahl"] and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
             return ist, ist >= etappe["anzahl"]
+        if art == "ablegen":  # B20.3: fuer Truhe und Werkbank geht selbst Holz weg, darum zaehlt erst "fertig"
+            ist, koerper = max(0, etappe["basis"] - self._bestand(etappe)), self.zustand["auftrag"]
+            fertig = koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
+            # Holt er unterwegs Holz nach, sinkt der Bestand zu wenig. Dann gilt, was der Koerper in den Truhenfaechern zaehlte.
+            return ist, fertig and max(ist, self.zustand.get("abgelegt") or 0) >= etappe["anzahl"]
         if art == "bringen":
             ist = max(0, etappe["basis"] - self._bestand(etappe))
             return ist, ist >= etappe["anzahl"]
@@ -1011,6 +1060,7 @@ class Arbeiter:
         befehl = {"holen": lambda: f"get {was} {etappe['basis'] + etappe['anzahl']}",
                   "bringen": lambda: (" ".join(["goto", *map(str, etappe["zu"])]) if etappe.get("wartet") else
                                       f"give {etappe['ziel']} {was} {rest}"),
+                  "ablegen": lambda: f"store {was} {etappe['anzahl']}",
                   "gehen": lambda: " ".join(["goto", *map(str, etappe["zu"] if etappe.get("relativ") else etappe["ziel"]),
                                              *filter(None, [etappe.get("dim")])]),
                   "kommen": lambda: f"goto {ziel}",
@@ -1034,6 +1084,7 @@ class Arbeiter:
             if status == "gescheitert" and etappe["status"] == "laeuft":
                 etappe["status"] = "gescheitert"
         self.buch.sichern()
+        self._sag_abgelegt(auftrag)
         text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])
 

@@ -31,6 +31,7 @@ class ProvisionsTest {
         assertFalse(Provisions.fillUpFirst("protect Kai", 0, 8));
         assertFalse(Provisions.fillUpFirst("protect Kai", 7, 8));
         assertFalse(Provisions.fillUpFirst("food 20", 0, 8));
+        assertFalse(Provisions.fillUpFirst("store log 64", 0, 8)); // B20.3
     }
 
     @Test

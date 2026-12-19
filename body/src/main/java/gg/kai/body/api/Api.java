@@ -344,6 +344,9 @@ public final class Api {
         state.put("hunger", player.getHungerManager().getFoodLevel());
         state.put("essen", StorageHelper.calculateInventoryFoodScore());
         state.put("stuempfe", gg.kai.body.Forester.open(mod.getWorld(), player.getPos()).size()); // B4: noch nachzupflanzen
+        state.put("ablage", gg.kai.body.StoreNearbyTask.lastStored() // B20.3: hier liegt, was er zuletzt ablegte
+                .map(pos -> List.of(pos.getX(), pos.getY(), pos.getZ())).orElse(null));
+        state.put("abgelegt", gg.kai.body.StoreNearbyTask.lastCount());
         Map<String, Integer> inventory = new TreeMap<>();
         for (int i = 0; i < player.getInventory().size(); i++) count(inventory, player.getInventory().getStack(i));
         count(inventory, player.currentScreenHandler.getCursorStack()); // gerade mit der Maus gehalten

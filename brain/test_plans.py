@@ -92,6 +92,12 @@ class Cache(unittest.TestCase):
         self.assertIsNotNone(self.plans.holen("hol mir 3 holz", KATALOG, {}))
 
 
+class BudgetLeer(unittest.TestCase):
+    def test_empty_budget_is_not_remembered(self):
+        """Sonst sagte er auch morgen noch, das Budget sei aufgebraucht."""
+        self.assertFalse(plans_mod._gueltig([], planner.KEIN_MODELL))
+
+
 class ArbeiterCache(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

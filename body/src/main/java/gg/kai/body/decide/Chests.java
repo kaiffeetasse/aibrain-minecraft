@@ -5,6 +5,9 @@ public final class Chests {
     /** So weit um die Truhe herum zaehlt Gebautes als ihr Haus. */
     public static final int NEAR = 2;
 
+    /** B20.3: Weiter laeuft er zum Einlagern nicht, dann stellt er lieber eine neue Truhe hin. */
+    public static final int WALK = 48;
+
     private Chests() {
     }
 
@@ -19,5 +22,10 @@ public final class Chests {
                                   boolean looting) {
         if (selfPlaced || released) return true;
         return looting && !inProtectedArea && !humanNearby;
+    }
+
+    /** B20.3: Lohnt der Weg zu einer Truhe, in die er darf? Hoehe zaehlt mit, sie kostet am meisten Zeit. */
+    public static boolean worthWalking(double dx, double dy, double dz) {
+        return dx * dx + dy * dy + dz * dz <= WALK * WALK;
     }
 }

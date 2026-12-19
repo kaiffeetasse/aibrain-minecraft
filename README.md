@@ -5,6 +5,7 @@ A companion you can invite to your server. It plays along and takes over what yo
 Vanilla first, mods later.
 
 Contributing, also for AI agents: [CONTRIBUTING.md](CONTRIBUTING.md).
+What it can and cannot do, and how to add something: [CAPABILITIES.md](docs/CAPABILITIES.md).
 
 ## Progress
 
@@ -22,7 +23,7 @@ Mods            later
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 9 of 79 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 8 of 33 | counts in every dragon run |
-| [Blockmate](docs/skilltree/blockmate.md) | 33 of 56 | 0 of 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 34 of 57 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
 
@@ -69,6 +70,8 @@ To keep it available all the time, also remotely and with authentication: [conti
 | get 10 wood, then come here · go to 100 64 -20 | find you without coordinates |
 | what are you doing? · stop | put beds inside a house |
 
+128 everyday wishes, each played in the real game: [what works and what does not](docs/CAPABILITIES.md).
+
 All of this also works without a model and therefore for free:
 
 - **Sets and ownership:** "get me full iron armor and tools", "give me all your iron", "bring Kai 5 wood"
@@ -95,7 +98,8 @@ All of this also works without a model and therefore for free:
   lanterns. Every plan is checked against the real 1.21.1 block registry before it is shown; newer-version and
   modded blocks are mapped or dropped with a visible conversion note, and forbidden blocks reject the plan
 - **Chests:** "get me 3 iron from the chest" takes exactly that many from the chest next to you. If it is not its own,
-  it asks first
+  it asks first. "put 20 dirt in a chest" or "put everything in a chest" uses a chest it placed itself nearby, otherwise it
+  builds one. The same happens when it has your items but cannot see you: it puts them in a chest and says where
 - **Food and combat:** before a new order it tops up its provisions (at least 8 in the overworld, 16 in the Nether,
   32 in the End). If a mob attacks while it wants to eat, it fights or flees instead of just chewing on
 - **Questions:** "what do you have?", "how much wood do you have?", "how are you?", "where is Kai?"

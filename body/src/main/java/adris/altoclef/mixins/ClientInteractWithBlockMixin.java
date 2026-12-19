@@ -21,6 +21,8 @@ public final class ClientInteractWithBlockMixin {
     private BlockPos buildmatePlacedPos;
     @Unique
     private boolean buildmateWasAir;
+    @Unique
+    private boolean buildmateWasChest;
 
     @Inject(
             method = "interactBlock",
@@ -37,6 +39,7 @@ public final class ClientInteractWithBlockMixin {
             EventBus.publish(new BlockInteractEvent(hitResult));
             buildmatePlacedPos = hitResult.getBlockPos().offset(hitResult.getSide());
             buildmateWasAir = !player.getWorld().getBlockState(buildmatePlacedPos).isSolidBlock(player.getWorld(), buildmatePlacedPos);
+            buildmateWasChest = gg.kai.body.ChestGuard.isChest(player.clientWorld, buildmatePlacedPos);
         } else {
             buildmatePlacedPos = null;
         }
@@ -53,7 +56,10 @@ public final class ClientInteractWithBlockMixin {
     //$$ private void onClientBlockPlaced(ClientPlayerEntity player, ClientWorld world, Hand hand, BlockHitResult hitResult, CallbackInfoReturnable<ActionResult> cir) {
     //#endif
         if (buildmatePlacedPos == null || ci.getReturnValue() != ActionResult.SUCCESS) return;
-        if (buildmateWasAir && player.getWorld().getBlockState(buildmatePlacedPos).isSolidBlock(player.getWorld(), buildmatePlacedPos)) {
+        // B20.3: eine Truhe ist fuer Minecraft kein voller Block. Ohne die zweite Frage war sie fuer ihn eine fremde.
+        boolean chest = gg.kai.body.ChestGuard.isChest(player.clientWorld, buildmatePlacedPos);
+        if (buildmateWasAir && (chest && !buildmateWasChest
+                || player.getWorld().getBlockState(buildmatePlacedPos).isSolidBlock(player.getWorld(), buildmatePlacedPos))) {
             gg.kai.body.BuildGuard.placed(buildmatePlacedPos);
         }
         buildmatePlacedPos = null;

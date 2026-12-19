@@ -136,5 +136,28 @@ class Modellwahl(unittest.TestCase):
                 self.assertFalse(planner.bereit())
 
 
+class Minecraftname(unittest.TestCase):
+    def test_item_id_finds_its_catalogue_entry(self):
+        """Im Katalog heisst der Milcheimer "milk". Das Modell sagt "milk_bucket" und bekam "I cannot get that"."""
+        etappen, antwort = lesen('{"etappen":[{"art":"holen","was":"milk_bucket","anzahl":1}]}', {"milk": ["milk_bucket"]})
+        self.assertEqual([("milk", 1)], [(e.was, e.anzahl) for e in etappen], antwort)
+
+
+class BudgetLeer(unittest.TestCase):
+    def test_says_that_the_budget_is_used_up(self):
+        """Ohne Modell liegt es nicht am Satz. "I did not understand" schickte den Spieler auf die falsche Faehrte."""
+        with mock.patch.object(planner, "deepseek_schluessel", lambda: "x"), \
+                mock.patch.object(planner, "_openrouter_schluessel", lambda: ""), \
+                mock.patch.object(planner.models, "spent", lambda: 1.0):
+            etappen, antwort = planner.planen("tell me about creepers", {}, {})
+        self.assertEqual([], etappen)
+        self.assertIn("budget", antwort)
+
+    def test_without_a_key_it_is_not_the_budget(self):
+        with mock.patch.object(planner, "deepseek_schluessel", lambda: ""), \
+                mock.patch.object(planner, "_openrouter_schluessel", lambda: ""):
+            self.assertEqual(([], planner.NICHT_VERSTANDEN), planner.planen("tell me about creepers", {}, {}))
+
+
 if __name__ == "__main__":
     unittest.main()

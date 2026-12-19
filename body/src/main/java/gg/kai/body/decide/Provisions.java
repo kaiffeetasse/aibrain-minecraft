@@ -26,6 +26,7 @@ public final class Provisions {
     public static boolean fillUpFirst(String command, int foodScore, int need) {
         if (command == null) return false;
         if (command.equals("food") || command.startsWith("food ")) return false;
+        if (command.startsWith("store ")) return false; // B20.3: erst die Sachen in Sicherheit bringen
         if (command.equals("protect") || command.startsWith("protect ")) return false;
         return foodScore < need;
     }

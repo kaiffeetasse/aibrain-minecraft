@@ -72,6 +72,11 @@ public class StoreInContainerTask extends AbstractDoToStorageContainerTask {
 
     @Override
     protected Task onContainerOpenSubtask(AltoClef mod, ContainerCache containerCache) {
+        if (mod.getPlayer().currentScreenHandler.getRevision() == 0) {
+            // Buildmate B20.3: Fenster offen, Inhalt noch nicht da. Alles sieht leer aus, ein Klick wuerde tauschen.
+            setDebugState("Waiting for the container contents");
+            return null;
+        }
         // Move all items that aren't in the container
         for (ItemTarget target : storedItems.getUnstoredItemTargetsYouCanStore(mod, toStore)) {
             setDebugState("Dumping " + target);
