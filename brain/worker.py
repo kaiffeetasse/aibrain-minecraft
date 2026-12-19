@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen", "dorf", "erkunden", "zuechten", "fuettern", "zahmen", "angeln"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen", "dorf", "erkunden", "zuechten", "fuettern", "zahmen", "angeln", "licht"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1151,6 +1151,9 @@ class Arbeiter:
             count = int(info.get("count") or 0) if info.get("item") == etappe["was"] else 0
             return count, (count >= int(etappe.get("anzahl") or 1)
                            and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "licht":
+            koerper = self.zustand["auftrag"]
+            return None, koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
         if art in ("mauer", "bruecke"):
             info, koerper = self.zustand.get("gebaut") or {}, self.zustand["auftrag"]
             soll = "wall" if art == "mauer" else "bridge"
@@ -1241,6 +1244,7 @@ class Arbeiter:
                   "fuettern": lambda: f"feed {etappe['was']}",
                   "zahmen": lambda: f"tame {etappe['was']}",
                   "angeln": lambda: "fish",
+                  "licht": lambda: f"light {int(etappe['anzahl'] or 16)}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.

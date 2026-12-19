@@ -1544,19 +1544,22 @@
   "date": "2026-12-19"
  },
  "place-light": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "light up the area"
+  ],
   "said": [
-   "I can't place torches or blocks to light up an area yet. I could only gather torches for you (you already have 16) and bring them to you — tell me if that helps."
+   "Completed: light up this area"
   ],
   "why": [],
   "measured": [
-   "bot has 16 torch"
+   "torch at 3 -60 -5",
+   "torch at -10 -60 -19"
   ],
-  "seconds": 5,
+  "seconds": 34,
   "date": "2026-12-19"
  },
  "place-chest": {

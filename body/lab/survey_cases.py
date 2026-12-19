@@ -145,7 +145,7 @@ CASES = [
     C("farm-feed", "Farming", "feed the chickens", "fütter die hühner", "lost wheat_seeds", ("summon minecraft:chicken 5 -60 5", "summon minecraft:chicken 6 -60 5", *give("wheat_seeds 2"))),
     # ---------------------------------------------------------------- building and placing
     C("place-torch", "Building", "place a torch here", "stell hier eine fackel hin", "lost torch", give("torch 1")),
-    C("place-light", "Building", "light up this area", "leuchte die gegend aus", "lost torch", (*NIGHT, *give("torch 16")), limit=90),
+    C("place-light", "Building", "light up this area", "leuchte die gegend aus", "block 3 -60 -5 torch;block -10 -60 -19 torch", (*NIGHT, *give("torch 16")), limit=120),
     C("place-chest", "Building", "place a chest", "stell eine truhe hin", "lost chest", give("chest 1")),
     C("place-table", "Building", "put down the crafting table", "stell die werkbank hin", "lost crafting_table", give("crafting_table 1")),
     C("build-house", "Building", "build me a house for 1 person", "bau mir ein haus für 1 person", "reply (?i)should i build"),

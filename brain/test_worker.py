@@ -727,6 +727,19 @@ class Angeln(Fall):
         self.assertEqual("fertig", self.letzter["status"])
 
 
+class Licht(Fall):
+    """B14.2: Licht machen heisst light <radius>, fertig erst wenn der Koerper den Auftrag fertig meldet."""
+
+    def test_light_up_the_area(self):
+        self.sagt("light up this area")
+        self.weiter()
+        self.assertEqual(["light 16"], self.k.befehle)
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("fertig", self.letzter["status"])
+
+
 class Wege(Fall):
     def test_come_here(self):
         self.sagt("komm her")

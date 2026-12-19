@@ -16,7 +16,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, milking cows, walking to animals, jumping, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, lighting up an area with torches, planting saplings, milking cows, walking to animals, jumping, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, exploring the area, finding a nearby village, breeding cows, feeding chickens, taming wolves, going fishing, the Nether, nether portals, doors and levers, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling, simple walls and bridges,
@@ -31,7 +31,6 @@ That is good news for you: for many of these the body already has the task, it o
 
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
-| "light up this area" | `place-light` | the decision exists: `decide/Torches.java` (`B14.1`) | Hermes is on it, see [IN_PROGRESS](IN_PROGRESS.md) | M | B14 |
 | "ride the horse", "get in the boat" | `go-horse`, `go-boat` | no | path finding (Baritone) does not know mounts, so only getting on and off at first | L | new |
 | trade, enchant, brew, repair | `late-*` | partly: `container/CraftInAnvilTask` | one window each, model `container/SmeltInFurnaceTask` | L | M5, M6, M8 |
 | "beat the ender dragon" | `late-dragon` | yes: command `gamer` | deliberately not allowed from chat. It runs for hours, see `body/lab/run.py` | - | E10 |
@@ -140,7 +139,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 120 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 8 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 121 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 7 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -152,7 +151,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 120 ✅ 
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
 | [Farming](#farming) | 9 |  |  |  |
-| [Building](#building) | 11 |  |  | 1 |
+| [Building](#building) | 12 |  |  |  |
 | [Chests](#chests) | 4 |  |  |  |
 | [Moving](#moving) | 12 |  |  | 2 |
 | [Later game](#later-game) |  |  |  | 5 |
@@ -286,7 +285,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 120 ✅ 
 | Wish | Result | Understood by | German | What happened | Id |
 |---|---|---|---|---|---|
 | "place a torch here" | ✅ works | rules | yes | bot has 0 torch | `place-torch` |
-| "light up this area" | ❌ cannot | - | no | I can't place torches or blocks to light up an area yet. I could only gather torches for you (you already have 16) and bring them to you — tell me if that helps. | `place-light` |
+| "light up this area" | ✅ works | rules | yes | torch at 3 -60 -5; torch at -10 -60 -19 | `place-light` |
 | "place a chest" | ✅ works | rules | yes | bot has 0 chest | `place-chest` |
 | "put down the crafting table" | ✅ works | rules | yes | bot has 0 crafting_table | `place-table` |
 | "build me a house for 1 person" | ✅ works | rules | yes | reply | `build-house` |
