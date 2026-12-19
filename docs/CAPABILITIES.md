@@ -151,13 +151,13 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 98 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 30 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 99 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 29 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
 | [Talking](#talking) | 16 |  |  |  |
 | [Gathering](#gathering) | 17 |  |  | 2 |
-| [Crafting](#crafting) | 22 |  |  | 1 |
+| [Crafting](#crafting) | 23 |  |  |  |
 | [Food](#food) | 4 |  |  |  |
 | [Fighting](#fighting) | 4 |  |  |  |
 | [Equipment](#equipment) | 6 |  |  |  |
@@ -236,7 +236,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 98 ✅ w
 | "craft me a hopper" | ✅ works | rules | yes | Kai has 1 hopper | `craft-hopper` |
 | "make me a fishing rod" | ✅ works | rules | yes | Kai has 1 fishing_rod | `craft-rod` |
 | "craft me a bookshelf" | ✅ works | rules | yes | Kai has 1 bookshelf | `craft-book` |
-| "make me red dye" | ❌ cannot | - | no | I cannot get that: red dye. | `craft-dye` |
+| "make me red dye" | ✅ works | rules | yes | Kai has 1 red_dye | `craft-dye` |
 | "craft me iron boots" | ✅ works | rules | yes | Kai has 1 iron_boots | `craft-armor` |
 | "smelt 3 sand into glass" | ✅ works | model | no | Kai and bot have 3 glass | `smelt-glass` |
 | "smelt my iron ore" | ✅ works | model | no | Kai and bot have 2 iron_ingot | `smelt-iron` |

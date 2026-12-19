@@ -21,12 +21,13 @@ Points: **6.7 of 10**, reached in 5 of the last 5 runs (5 played)
 
 Proof in real game: Stone pickaxe in the inventory
 
-Points: **6.6 of 10**, reached in 5 of the last 5 runs (5 played)
+Points: **6.7 of 10**, reached in 5 of the last 5 runs (5 played)
 
 - ⬜ `E2.1` T2 mine stone without digging straight down
 - ⬜ `E2.2` T2 craft stone pickaxe, sword and axe
 - ⬜ `E2.3` T2 build a furnace and smelt something
 - ✅ `E2.4` T2 smelt charcoal with wood as fuel when there is no coal (8 of 8, 2026-12-19)
+- ✅ `E2.5` T2 craft red dye from a poppy (16 of 16, 2026-12-19)
 
 ### E3 Iron
 

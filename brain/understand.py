@@ -14,6 +14,7 @@ WOERTER = {
     "log": "holz baumstamm baumstämme stamm stämme", "planks": "bretter brett holzbretter", "stick": "stock stöcke",
     "cobblestone": "bruchstein bruchsteine cobble pflasterstein", "stone": "stein steine", "dirt": "erde",
     "sand": "sand", "gravel": "kies", "clay_ball": "ton", "glass": "glas", "coal": "kohle", "charcoal": "holzkohle",
+    "red_dye": "rotfarbstoff rotfarbe rotefarbe",
     "iron_ingot": "eisen eisenbarren", "gold_ingot": "gold goldbarren", "copper_ingot": "kupfer kupferbarren",
     "diamond": "diamant diamanten", "emerald": "smaragd smaragde", "redstone": "redstone", "obsidian": "obsidian",
     "lapis_lazuli": "lapis lapislazuli", "flint": "feuerstein", "torch": "fackel fackeln",
@@ -58,7 +59,7 @@ SLANG = {"dia": "diamant", "dias": "diamant", "diamanten": "diamant", "eiserne":
 SET = re.compile(r"(?:(?:full|volle?|komplette?s?|ganze?s?|alle)\s+)*(?:(?P<stoff>" + "|".join(STOFFE.values()) + r")\s?)?"
                  r"(?:(?P<armor>rüstung(?:en)?)|(?P<tools>werkzeuge?))(?:\s+aus\s+(?P<aus>" + "|".join(STOFFE.values()) + "))?")
 NAME = {wort: name for name, woerter in WOERTER.items() for wort in woerter.split()}
-EINZELN = re.compile(r".*_(?:pickaxe|axe|shovel|sword|hoe|helmet|chestplate|leggings|boots)|crafting_table|furnace|bed|"
+EINZELN = re.compile(r".*_(?:pickaxe|axe|shovel|sword|hoe|helmet|chestplate|leggings|boots|dye)|crafting_table|furnace|bed|"
                      r"shield|bow|boat|shears|flint_and_steel|(?:water_|lava_)?bucket|fishing_rod|crossbow|compass|clock|"
                      r"map|anvil|enchanting_table|brewing_stand|cake|smoker|blast_furnace|jukebox")
 ZAHLEN = {wort: zahl for zahl, woerter in enumerate(
@@ -262,6 +263,7 @@ def _en_items(s: str) -> str:
         (r"\b(?:water|lava) buckets?\b", lambda m: "wassereimer" if m[0].startswith("water") else "lavaeimer"),
         (r"\bflint and steel\b", "feuerzeug"),
         (r"\bsugar cane\b", "zuckerrohr"),
+        (r"\bred dye\b", "rotfarbstoff"),
         (r"\bwheat seeds\b", "weizensamen"),
         (r"\bseeds\b", "weizensamen"),
         (r"\bbuckets\b", "eimer"),
@@ -779,6 +781,7 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("antwort", antwort=GREETING_ANTWORT)
     if EN_HINT.search(roh):
         roh = _english_to_german(roh)
+    roh = re.sub(r"\broter? farbe\b|\broter? farbstoff\b", "rotfarbstoff", roh)
     if WARTEN.fullmatch(roh):
         return Verstanden("auftrag", [Etappe("warten")], ersetzt=True)
     if STOPP.match(roh):

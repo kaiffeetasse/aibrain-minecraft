@@ -974,19 +974,22 @@
   "date": "2026-12-19"
  },
  "craft-dye": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Red dye",
+   "bring 1 Red dye to Kai"
+  ],
   "said": [
-   "I cannot get that: red dye."
+   "Completed: make me red dye"
   ],
   "why": [],
   "measured": [
-   "Kai has 0 red_dye"
+   "Kai has 1 red_dye"
   ],
-  "seconds": 6,
+  "seconds": 7,
   "date": "2026-12-19"
  },
  "craft-armor": {
