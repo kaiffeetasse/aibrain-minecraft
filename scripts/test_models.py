@@ -2,6 +2,7 @@
 """Tests fuer die Decision-Modelle. Offline: _post wird ersetzt."""
 from __future__ import annotations
 
+import math
 import tempfile
 import unittest
 import urllib.error
@@ -46,12 +47,42 @@ class Models(unittest.TestCase):
         with self.assertRaises(models.NoModel):
             models.choose("x", "?", {"U3": "defend"})
 
-    def test_budget_is_a_hard_limit(self):
+    def test_budget_is_a_hard_limit_when_set(self):
         post = self.post(answer(cost=1.0), answer())
-        models.choose("x", "?", {"U3": "defend"})
-        with self.assertRaises(models.NoModel):
+        with mock.patch.object(models, "BUDGET", 0.05):
             models.choose("x", "?", {"U3": "defend"})
+            with self.assertRaises(models.NoModel):
+                models.choose("x", "?", {"U3": "defend"})
         self.assertEqual(post.call_count, 1)
+
+    def test_default_budget_is_unlimited_but_spend_is_still_counted(self):
+        self.assertTrue(math.isinf(models.BUDGET))
+        self.assertIsNone(models.daily_limit())
+        post = self.post(answer(cost=1.0), answer(cost=2.0))
+        models.choose("x", "?", {"U3": "defend"})
+        models.choose("x", "?", {"U3": "defend"})
+        self.assertEqual(post.call_count, 2)
+        self.assertAlmostEqual(3.0, models.spent())
+
+    def test_budget_can_be_switched_off_or_limited(self):
+        for value in (None, "", "unlimited", "off", "inf", "kaputt", "-1"):
+            self.assertTrue(math.isinf(models._budget(value)), value)
+        self.assertEqual(0.05, models._budget("0.05"))
+        self.assertEqual(0.0, models._budget("0"))
+        with mock.patch.object(models, "BUDGET", 0.05):
+            self.assertEqual(0.05, models.daily_limit())
+
+    def test_spent_cli_shows_unlimited_as_information(self):
+        with mock.patch.object(models, "spent", return_value=0.05027), \
+                mock.patch.object(models, "BUDGET", float("inf")), \
+                mock.patch("builtins.print") as out:
+            self.assertEqual(models.main(["spent"]), 0)
+        self.assertEqual("today 0.05027 USD (no daily limit)", out.call_args.args[0])
+        with mock.patch.object(models, "spent", return_value=0.02), \
+                mock.patch.object(models, "BUDGET", 0.05), \
+                mock.patch("builtins.print") as out:
+            self.assertEqual(models.main(["spent"]), 0)
+        self.assertEqual("today 0.02000 USD of 0.05 USD", out.call_args.args[0])
 
     def test_missing_price_of_a_paid_model_is_not_free(self):
         self.post(urllib.error.URLError("weg"), answer(cost=None))

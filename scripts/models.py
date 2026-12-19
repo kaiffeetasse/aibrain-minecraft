@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Small judgments from decision models: free first, with a hard daily budget.
+"""Small judgments from decision models: free first, with spend tracked and an optional daily cap.
 
 Only for questions with fixed answers that cannot be written as a rule. If no model answers or it is unsure,
 None is returned: never guess. Which model for what: docs/MODELS.md
 
   python3 scripts/models.py classify body/run/full/report.md   # what made the run fail?
   python3 scripts/models.py probe                              # every model on three known cases
-  python3 scripts/models.py spent                              # spent today
+  python3 scripts/models.py spent                              # spent today (information only unless a cap is set)
 
 Key: OPENROUTER_API_KEY from the environment or from ~/.hermes/.env
 """
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import os
 import re
 import sys
@@ -24,7 +25,20 @@ from pathlib import Path
 
 API = "https://openrouter.ai/api/v1/decisions"
 MODELS = ("morph/reflex", "liquid/d1.3-ultra")
-BUDGET = float(os.environ.get("BLOCKMATE_BUDGET_USD", "0.05"))  # je Tag
+
+
+def _budget(value: str | None) -> float:
+    """Tagesgrenze aus der Umgebung; leer, "unlimited" oder ungueltig heisst unbegrenzt."""
+    if value is None or value.strip().lower() in ("", "unlimited", "unbegrenzt", "inf", "infinity", "off", "none"):
+        return float("inf")
+    try:
+        limit = float(value)
+    except ValueError:
+        return float("inf")
+    return limit if math.isfinite(limit) and limit >= 0 else float("inf")
+
+
+BUDGET = _budget(os.environ.get("BLOCKMATE_BUDGET_USD"))  # je Tag, inf = unbegrenzt
 LEDGER = Path.home() / ".cache/blockmate/cost.jsonl"
 SURE_TOP, SURE_GAP = 0.6, 0.35  # measured on 15.12.2026
 SAMPLES = {  # trimmed real cases, known answer
@@ -49,6 +63,11 @@ def _key() -> str:
     if not key:
         raise NoModel("OPENROUTER_API_KEY missing")
     return key
+
+
+def daily_limit() -> float | None:
+    """Tagesgrenze in USD, oder None wenn unbegrenzt."""
+    return BUDGET if math.isfinite(BUDGET) else None
 
 
 def spent(day: str | None = None) -> float:
@@ -127,7 +146,9 @@ def main(argv: list[str]) -> int:
     if argv == ["probe"]:
         return probe()
     if argv == ["spent"]:
-        print(f"today {spent():.5f} of {BUDGET} USD")
+        limit = daily_limit()
+        cap = f" of {limit} USD" if limit is not None else " (no daily limit)"
+        print(f"today {spent():.5f} USD{cap}")
         return 0
     if len(argv) == 2 and argv[0] == "classify":
         try:

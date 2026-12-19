@@ -46,7 +46,7 @@ In the lab there is no list: someone else starts Minecraft there, and the brain 
 | `BLOCKMATE_FOLDER` | game folder, default `~/.local/share/blockmate/game` |
 | `DEEPSEEK_API_KEY` | key for DeepSeek. If missing, the one from opencode is used (`~/.local/share/opencode/auth.json`) |
 | `OPENROUTER_API_KEY` | key for the free models, and for DeepSeek Flash if its own key is missing |
-| `BLOCKMATE_BUDGET_USD` | maximum per day, default 0.05. Afterwards only free models |
+| `BLOCKMATE_BUDGET_USD` | optional daily cap in USD, default unlimited. Spend is always shown as information. With a cap, only free models are used once it is reached |
 | `BLOCKMATE_MODEL=off` | never ask a model |
 | `BLOCKMATE_AGENT` | `off` (default), `on` (unknown sentences go to the agent before the planner) or `force` (test switch: all non-stop messages) |
 | `BLOCKMATE_AGENT_TIMEOUT` | seconds per agent request, default 120 |

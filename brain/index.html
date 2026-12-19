@@ -317,7 +317,7 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
       <div>
         <div class="kasten"><h2>Doing</h2><p id="gerade" style="margin:0"></p>
           <h2>Nearby players</h2><p id="spieler" style="margin:0"></p>
-          <h2>Model budget</h2><p id="budget" class="klein" style="margin:0"></p>
+          <h2>Model spend</h2><p id="budget" class="klein" style="margin:0"></p>
           <progress id="budgetbalken" max="1" value="0" aria-label="Model budget used today" hidden></progress></div>
         <div class="kasten" style="margin-top:16px"><h2>Inventory</h2><ul id="inventar"></ul></div>
       </div>
@@ -967,14 +967,16 @@ async function chefs(liste) {
 function zeigeBudget() {
   const k = stand.kosten;
   const text = !stand.modell ? "No model: it only understands fixed phrases and costs nothing."
-    : k ? `Today ${(k.heute * 100).toFixed(2)} cents of ${(k.budget * 100).toFixed(0)} cents per day`
-        + ` (${k.budget > 0 ? Math.round(Math.min(1, k.heute / k.budget) * 100) : 0}%).`
+    : k ? (k.budget != null
+        ? `Today ${(k.heute * 100).toFixed(2)} cents of ${(k.budget * 100).toFixed(0)} cents per day`
+          + ` (${k.budget > 0 ? Math.round(Math.min(1, k.heute / k.budget) * 100) : 0}%).`
+        : `Today ${(k.heute * 100).toFixed(2)} cents spent. No daily limit.`)
     : "A model helps when fixed phrases are not enough.";
   $("kosten").textContent = text;
   if ($("budget")) $("budget").textContent = text;
   const balken = $("budgetbalken");
   if (balken) {
-    const an = !!(stand.modell && k && k.budget > 0);
+    const an = !!(stand.modell && k && k.budget != null && k.budget > 0);
     balken.hidden = !an;
     if (an) { balken.max = k.budget; balken.value = Math.min(k.budget, Math.max(0, k.heute)); }
   }

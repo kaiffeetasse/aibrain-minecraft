@@ -3,8 +3,9 @@
 
 Es darf nur waehlen, was der Koerper kann, und alles wird geprueft. Ein falscher Schritt verwirft den ganzen Plan.
 Ans Modell gehen der Satz und das Inventar, keine Spielernamen und keine Serveradresse.
-Zuerst DeepSeek Flash, direkt (DEEPSEEK_API_KEY oder der Schluessel aus opencode) oder ueber OpenRouter, bis zum
-Tagesbudget aus scripts/models.py. Danach kostenlose Modelle ueber OpenRouter.
+Zuerst DeepSeek Flash, direkt (DEEPSEEK_API_KEY oder der Schluessel aus opencode) oder ueber OpenRouter, bis zu
+einem optionalen Tageslimit aus scripts/models.py (standardmaessig unbegrenzt). Danach kostenlose Modelle ueber
+OpenRouter.
 
   python3 brain/planner.py "ich brauche Licht für meine Höhle"    # ausprobieren, ohne Minecraft
 """

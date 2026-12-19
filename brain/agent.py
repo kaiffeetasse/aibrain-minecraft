@@ -1,6 +1,7 @@
 """Bounded tool-calling agent loop. The LLM plans and chooses tools; deterministic tools do the work.
 
-DeepSeek Flash comes first, then OpenRouter fallback, all within the daily budget from scripts/models.py.
+DeepSeek Flash comes first, then OpenRouter fallback; spend is tracked in scripts/models.py and only capped when
+BLOCKMATE_BUDGET_USD is set.
 Every message is bounded by max steps, a wall-clock timeout and cancellation; no tool exposes raw commands.
 """
 from __future__ import annotations

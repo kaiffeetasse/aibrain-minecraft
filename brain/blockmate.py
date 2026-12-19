@@ -63,7 +63,7 @@ def main() -> int:
                   ) if modell.bereit() else None
         beschreiber = ((lambda satz, stufen, info: modell.todos_fuer(satz, stufen, info=info))
                        if modell.bereit() else None)
-        kosten = lambda: {"heute": modell.models.spent(), "budget": modell.models.BUDGET}  # noqa: E731
+        kosten = lambda: {"heute": modell.models.spent(), "budget": modell.models.daily_limit()}  # noqa: E731
         modus = setting("BLOCKMATE_AGENT", "").strip().lower()
         if modus not in ("", "off", "aus", "0", "nein", "false") and agent_modul.bereit():
             agent_force = modus == "force"

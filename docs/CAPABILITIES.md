@@ -123,7 +123,7 @@ either way, but how the model would answer is not known. To catch up on a day wi
 | What happens | Where to look |
 |---|---|
 | **He sometimes answers an English sentence in German** when the model answers (5 of 35 times here) | `AUFTRAG` in `brain/planner.py` says "Reply in the language the player used", the model ignores it. Better: detect the language in code and name it in the request |
-| **Without model budget he is much less clever.** The limit is 5 cents a day, about 90 sentences. After that he now says so; before he claimed not to understand the sentence | `reihenfolge()` in `brain/planner.py`, `BLOCKMATE_BUDGET_USD`. An `OPENROUTER_API_KEY` adds free models |
+| **With a model budget cap he is much less clever.** The default is unlimited and spend is only shown as information. If `BLOCKMATE_BUDGET_USD` sets a daily cap (e.g. 0.05 USD, about 90 sentences), he says so once it is reached; before he claimed not to understand the sentence | `reihenfolge()` in `brain/planner.py`, `BLOCKMATE_BUDGET_USD`. An `OPENROUTER_API_KEY` adds free models |
 | **"get me 6 wood" stays open after the delivery** while he looks for saplings to replant. On the test meadow there are none | stage `pflanzen` in `brain/worker.py`, `ReplantTask` |
 | **"build a tower" proposes a redstone machine** called "Tower Of Luck" | `lokale_wahl` in `brain/plan_search.py` matches single words of the title |
 | **Many internet blueprints cannot be loaded**, MineSchematic asks for a CAPTCHA. He names that as the reason | [external blueprint plan](superpowers/plans/2026-12-18-schematics-and-blueprints.md) |

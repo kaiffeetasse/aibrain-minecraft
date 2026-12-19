@@ -17,6 +17,8 @@ class Oberflaeche(unittest.TestCase):
         self.assertIn('id="budgetbalken"', SEITE)
         self.assertIn("function zeigeBudget", SEITE)
         self.assertIn("cents per day", SEITE)
+        self.assertIn("No daily limit.", SEITE)
+        self.assertIn("k.budget != null", SEITE)
 
 
 if __name__ == "__main__":

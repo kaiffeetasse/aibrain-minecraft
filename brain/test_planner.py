@@ -120,7 +120,7 @@ class Fragen(unittest.TestCase):
 
 
 class Modellwahl(unittest.TestCase):
-    """DeepSeek zuerst, hoechstens bis zum Tagesbudget, sonst die kostenlosen."""
+    """DeepSeek zuerst, bei gesetztem Tageslimit nur bis dahin, sonst die kostenlosen."""
 
     def setUp(self):
         self.ordner = Path(tempfile.mkdtemp())
@@ -163,6 +163,10 @@ class Modellwahl(unittest.TestCase):
             planner.planen("x", KATALOG, {})
         self.assertEqual([planner.KOSTENLOS[0]], [a[2] for a in self.anfragen])
 
+    def test_paid_model_stays_available_past_the_old_cap_by_default(self):
+        with mock.patch.object(planner.models, "spent", return_value=5.0):
+            self.assertIn("deepseek-flash", planner.reihenfolge()[:2])
+
     def test_key_from_opencode(self):
         with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": ""}):
             self.assertEqual("", planner.deepseek_schluessel())
@@ -191,6 +195,7 @@ class BudgetLeer(unittest.TestCase):
         """Ohne Modell liegt es nicht am Satz. "I did not understand" schickte den Spieler auf die falsche Faehrte."""
         with mock.patch.object(planner, "deepseek_schluessel", lambda: "x"), \
                 mock.patch.object(planner, "_openrouter_schluessel", lambda: ""), \
+                mock.patch.object(planner.models, "BUDGET", 0.05), \
                 mock.patch.object(planner.models, "spent", lambda: 1.0):
             etappen, antwort = planner.planen("tell me about creepers", {}, {})
         self.assertEqual([], etappen)

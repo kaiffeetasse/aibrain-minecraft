@@ -30,7 +30,7 @@ Not suitable were `antdigital/lingdt-decision-fast-1.0:free` (wanted to keep wor
 `perplexity/pplx-decider-v1.3:free` and `perplexity/pplx-decider-flash-v1.3:free` (16.12.2026).
 
 - **Unsafe means no answer.** Below 60 % or with a narrow gap, `None` comes back. It never guesses.
-- **Daily budget 0.05 USD**, then it stops. Change with `BLOCKMATE_BUDGET_USD`.
+- **No daily limit by default.** Spend is still counted and shown in the UI as information. Set `BLOCKMATE_BUDGET_USD` to cap it; then it stops at that cap and only free models are used.
 - **Never for danger.** A call takes as long as a hit.
 
 This command shows how the models handle our questions (needs `OPENROUTER_API_KEY`):
@@ -50,7 +50,7 @@ sentences, 4 times each, including 6 wishes it has to decline:
 | without thinking | 53 of 59 | 0.7 s | 17.1 s |
 
 - One sentence costs about 430 input and 300 output tokens, so at most 0.0005 USD.
-- Counted against the same daily budget as above. When it is empty, only free models are used.
+- Spend is counted like the other model costs and shown as information. Only when an explicit `BLOCKMATE_BUDGET_USD` cap is reached are paid models skipped.
 - Then checked again against the body's real catalogue: 59 of 60. Once it declined a bed instead of fetching it.
 - Since then it may plan whole sets and dimensions, the prompt is longer. Checked once with the new prompt: 12 of
   12 scenarios from `brain/test_scenarios.py`, for 0.006 USD. The 60 runs above were not repeated.
