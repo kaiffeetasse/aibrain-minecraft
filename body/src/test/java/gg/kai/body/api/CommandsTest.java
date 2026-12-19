@@ -38,6 +38,14 @@ class CommandsTest {
     }
 
     @Test
+    void wearsAndHoldsEquipment() {
+        assertTrue(Commands.allowed("wear")); // U12.5
+        assertTrue(Commands.allowed("hold iron_sword"));
+        assertTrue(Commands.allowed("takeoff helmet"));
+        assertTrue(Commands.allowed("equip iron_chestplate"));
+    }
+
+    @Test
     void storesInAChest() {
         assertTrue(Commands.allowed("store log 64")); // B20.3
         assertFalse(Commands.allowed("deposit")); // legt alles ab, auch was er noch braucht

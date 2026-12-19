@@ -18,6 +18,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import gg.kai.body.building.PlanCheck;
 import gg.kai.body.decide.Blueprint;
+import gg.kai.body.decide.Gear;
 import gg.kai.body.decide.Provisions;
 import gg.kai.body.decide.Wood;
 import java.io.IOException;
@@ -39,6 +40,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.Vec3d;
@@ -343,6 +345,18 @@ public final class Api {
         state.put("leben", Math.round(player.getHealth() * 10) / 10.0);
         state.put("hunger", player.getHungerManager().getFoodLevel());
         state.put("schlaeft", player.isSleeping());
+        Map<String, String> getragen = new LinkedHashMap<>();
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack stack = player.getEquippedStack(slot);
+            if (!stack.isEmpty()) {
+                String id = Registries.ITEM.getId(stack.getItem()).getPath();
+                getragen.put(Gear.piece(id), id);
+            }
+        }
+        state.put("getragen", getragen);
+        ItemStack hand = player.getInventory().getStack(player.getInventory().selectedSlot);
+        state.put("hand", hand.isEmpty() ? "" : Registries.ITEM.getId(hand.getItem()).getPath());
         state.put("essen", StorageHelper.calculateInventoryFoodScore());
         state.put("stuempfe", gg.kai.body.Forester.open(mod.getWorld(), player.getPos()).size()); // B4: noch nachzupflanzen
         state.put("ablage", gg.kai.body.StoreNearbyTask.lastStored() // B20.3: hier liegt, was er zuletzt ablegte

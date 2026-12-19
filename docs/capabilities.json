@@ -1202,45 +1202,51 @@
   "date": "2026-12-19"
  },
  "wear-armor": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "wear armor"
+  ],
   "said": [
-   "Equipping armor isn't something I can do yet — I can only collect, craft and bring you items. Want me to bring you iron armor pieces instead?"
+   "Completed: put on your armor"
   ],
   "why": [],
   "measured": [
-   "iron_chestplate in slot [2]"
+   "iron_chestplate in slot [102]"
   ],
   "seconds": 5,
   "date": "2026-12-19"
  },
  "wear-hold": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "hold Iron sword"
+  ],
   "said": [
-   "I can't hold or equip items yet — that isn't possible for me right now. I can collect things, bring you items, walk to you or follow you instead."
+   "Completed: hold your sword"
   ],
   "why": [],
   "measured": [
-   "iron_sword in slot [2]"
+   "iron_sword in slot [1]"
   ],
   "seconds": 5,
   "date": "2026-12-19"
  },
  "wear-off": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "take off helmet"
+  ],
   "said": [
-   "Das geht noch nicht – ich kann Rüstung weder an- noch ablegen. Der Iron-Helmet liegt aktuell nur in meinem Inventar."
+   "Took off your helmet."
   ],
   "why": [],
   "measured": [

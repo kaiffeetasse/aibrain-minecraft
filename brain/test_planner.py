@@ -29,6 +29,12 @@ class Lesen(unittest.TestCase):
         etappen, text = lesen(antwort(etappen=[{"art": "schlafen"}]), KATALOG)
         self.assertEqual([Etappe("schlafen")], etappen, text)
 
+    def test_equipment_stages_are_valid(self):
+        etappen, text = lesen(antwort(etappen=[{"art": "anziehen"}, {"art": "halten", "was": "torch"},
+                                               {"art": "ausziehen", "was": "helmet"}]), KATALOG)
+        self.assertEqual([Etappe("anziehen"), Etappe("halten", "torch"), Etappe("ausziehen", "helmet")], etappen, text)
+        self.assertEqual([], lesen(antwort(etappen=[{"art": "ausziehen", "was": "sword"}]), KATALOG)[0])
+
     def test_one_wrong_step_spoils_the_plan(self):
         for falsch in ({"art": "bauen", "was": "haus"}, {"art": "holen", "was": "haus", "anzahl": 1},
                        {"art": "holen", "was": "log", "anzahl": 0}, {"art": "holen", "was": "log", "anzahl": 9999},

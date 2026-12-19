@@ -211,6 +211,21 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("auftrag", verstanden.art, satz)
                 self.assertEqual([Etappe("schlafen")], verstanden.etappen, satz)
 
+    def test_equipment_orders(self):
+        for satz in ("put on your armor", "wear your armor", "zieh deine rüstung an", "rüste dich aus"):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG, inventar={"iron_chestplate": 1, "iron_boots": 1})
+                self.assertEqual([Etappe("anziehen")], verstanden.etappen, satz)
+        for satz, teil in (("take off your helmet", "helmet"), ("zieh deinen helm aus", "helmet"),
+                           ("put off your boots", "boots"), ("zieh deine stiefel aus", "boots")):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("ausziehen", was=teil)],
+                                 verstehe(satz, "Kai", KATALOG, inventar={"iron_sword": 1}).etappen, satz)
+        for satz in ("hold your sword", "nimm dein schwert in die hand", "halte deinen schwert"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("halten", was="iron_sword")],
+                                 verstehe(satz, "Kai", KATALOG, inventar={"iron_sword": 1}).etappen, satz)
+
     def test_house_for_one_person(self):
         for satz in ("build me a house for 1 person", "build a house for one person"):
             v = verstehe(satz, "Kai", KATALOG)

@@ -1021,7 +1021,7 @@ class Arbeiter:
         return (jetzt - self.bewegt > STILL or jetzt - self.zuwachs > OHNE_ZUWACHS or jetzt - self.naeher > OHNE_ZIEL)
 
     def _bestand(self, etappe: dict) -> float:
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1054,6 +1054,15 @@ class Arbeiter:
             return None, koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
         if art == "schlafen":
             return None, bool(self.zustand.get("schlaeft"))
+        if art == "anziehen":
+            getragen, koerper = self.zustand.get("getragen") or {}, self.zustand["auftrag"]
+            return len(getragen), bool(getragen) and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
+        if art == "ausziehen":
+            getragen, koerper = self.zustand.get("getragen") or {}, self.zustand["auftrag"]
+            return None, (etappe["was"] not in getragen and koerper["id"] == etappe["befehl"]
+                          and koerper["status"] == "fertig")
+        if art == "halten":
+            return None, (self.zustand.get("hand") or "") == etappe["was"]
         if art == "gehen":
             ziel, dim = etappe["zu"] if etappe.get("relativ") else etappe["ziel"], etappe.get("dim")
             if dim and self.zustand["dimension"] != DIMENSIONEN[dim][0]:
@@ -1081,6 +1090,9 @@ class Arbeiter:
                   "bauen": lambda: " ".join(["build", was, *map(str, etappe["ziel"]), etappe["holz"]]),
                   "essen": lambda: f"food {etappe['basis'] + etappe['anzahl']}",
                   "schlafen": lambda: "sleep",
+                  "anziehen": lambda: "wear",
+                  "ausziehen": lambda: f"takeoff {was}",
+                  "halten": lambda: f"hold {was}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
@@ -1096,7 +1108,10 @@ class Arbeiter:
                 etappe["status"] = "gescheitert"
         self.buch.sichern()
         self._sag_abgelegt(auftrag)
-        text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
+        if status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "ausziehen":
+            text = f"Took off your {auftrag['etappen'][0]['was']}."
+        else:
+            text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])
 
 

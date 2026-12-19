@@ -16,10 +16,10 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
-**Does not work:** everything where he should *use* something instead of *getting* it. He can craft armor but not put it on, bring torches but not place one. Also missing: fields, animals, digging and filling,
+**Does not work:** everything where he should *use* something instead of *getting* it. He can bring torches but not place one. Also missing: fields, animals, digging and filling,
 doors and levers, riding, trading, enchanting, brewing.
 
 That is good news for you: for many of these the body already has the task, it only lacks the way from the sentence to it.
@@ -31,7 +31,6 @@ That is good news for you: for many of these the body already has the task, it o
 
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
-| "put on your armor" | `wear-armor` | yes: command `equip` with `misc/EquipArmorTask` | allow `equip` in `Commands.java`, add the worn items to `Api.state`. Careful: in `EquipCommand.java` the aliases `iron` and `gold` are swapped | S | U12 |
 | "place a torch here", "place a chest" | `place-torch`, `place-chest`, `place-table` | yes: `construction/PlaceBlockNearbyTask` | new command `place <item>`. Model: `StoreNearbyTask.java` places a chest and remembers the spot | S | B14 |
 | "kill 2 cows", "kill the zombie" | `kill-cows`, `kill-zombie` | yes: `entity/KillEntitiesTask` | new command `kill <mob> <count>`; never accept players. Today the model turns it into "get 4 rotten flesh" | S | U3 |
 | "plant a tree" | `farm-tree` | partly: `resources/ReplantTask` plants only where he cut one down | extend `ReplantTask` to a free spot | S | B4 |
@@ -157,7 +156,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 87 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 41 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 90 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 38 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -166,7 +165,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 87 ✅ w
 | [Crafting](#crafting) | 22 |  |  | 1 |
 | [Food](#food) | 4 |  |  |  |
 | [Fighting](#fighting) | 3 |  |  | 1 |
-| [Equipment](#equipment) | 3 |  |  | 3 |
+| [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
 | [Farming](#farming) | 1 |  |  | 8 |
 | [Building](#building) | 2 |  |  | 10 |
@@ -270,9 +269,9 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 87 ✅ w
 
 | Wish | Result | Understood by | German | What happened | Id |
 |---|---|---|---|---|---|
-| "put on your armor" | ❌ cannot | - | no | Equipping armor isn't something I can do yet — I can only collect, craft and bring you items. Want me to bring you iron armor pieces instead? | `wear-armor` |
-| "hold your sword" | ❌ cannot | - | no | I can't hold or equip items yet — that isn't possible for me right now. I can collect things, bring you items, walk to you or follow you instead. | `wear-hold` |
-| "take off your helmet" | ❌ cannot | - | no | Das geht noch nicht – ich kann Rüstung weder an- noch ablegen. Der Iron-Helmet liegt aktuell nur in meinem Inventar. | `wear-off` |
+| "put on your armor" | ✅ works | rules | yes | iron_chestplate in slot [102] | `wear-armor` |
+| "hold your sword" | ✅ works | rules | yes | iron_sword in slot [1] | `wear-hold` |
+| "take off your helmet" | ✅ works | rules | yes | bot has 1 iron_helmet; reply | `wear-off` |
 | "drop your dirt" | ✅ works | model | no | bot has 0 dirt | `drop` |
 | "give me everything you have" | ✅ works | rules | yes | Kai has 5 dirt; Kai has 2 iron_ingot | `give-all` |
 | "give me half of your dirt" | ✅ works | rules | yes | Kai has 4 dirt; bot has 4 dirt | `give-half` |

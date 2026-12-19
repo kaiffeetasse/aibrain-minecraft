@@ -4,7 +4,7 @@ import java.util.Set;
 
 /** Was ueber die Schnittstelle in den Koerper darf. */
 public final class Commands {
-    private static final Set<String> KNOWN = Set.of("get", "give", "goto", "follow", "food", "build", "take", "store", "protect", "replant", "sleep");
+    private static final Set<String> KNOWN = Set.of("get", "give", "goto", "follow", "food", "build", "take", "store", "protect", "replant", "sleep", "wear", "hold", "takeoff", "equip");
 
     private Commands() {
     }

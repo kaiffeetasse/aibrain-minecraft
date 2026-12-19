@@ -11,8 +11,8 @@ What it can and cannot do, and how to add something: [CAPABILITIES.md](docs/CAPA
 
 <!-- skilltree:start -->
 ```
-Dragon Run      ██████████░░░░░░░░░░  48 %
-Vanilla total   ████░░░░░░░░░░░░░░░░  20 %
+Dragon Run      ██████████░░░░░░░░░░  49 %
+Vanilla total   ████░░░░░░░░░░░░░░░░  21 %
 Blockmate       █████░░░░░░░░░░░░░░░  27 %
 Mods            later
 ```
@@ -22,7 +22,7 @@ Mods            later
 | Area | Tests green | Achieved in real game |
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 10 of 80 | 10 of 26 |
-| [Survival](docs/skilltree/survival.md) | 10 of 35 | counts in every dragon run |
+| [Survival](docs/skilltree/survival.md) | 11 of 36 | counts in every dragon run |
 | [Blockmate](docs/skilltree/blockmate.md) | 34 of 57 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
@@ -66,7 +66,8 @@ To keep it available all the time, also remotely and with authentication: [conti
 | Understands today | Cannot do yet |
 |---|---|
 | get me 20 iron · bring me 3 bread · get food | fields, sorting chests, animals |
-| come here · follow me · wait here · protect me · sleep | attack a named mob on command, equip armor on command |
+| come here · follow me · wait here · protect me · sleep | attack a named mob on command |
+| put on your armor · hold your sword · take off your helmet | |
 | get 10 wood, then come here · go to 100 64 -20 | find you without coordinates |
 | what are you doing? · stop | put beds inside a house |
 

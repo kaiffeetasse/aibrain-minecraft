@@ -322,5 +322,11 @@
     "of": 16,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: eigenes Bett, Bett daneben"
+  },
+  "U12.5": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Rüstung an, Schwert in der Hand, Helm aus"
   }
 }

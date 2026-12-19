@@ -17,6 +17,7 @@ class Attrappe:
         self.im_spiel, self.weg, self.start = True, False, "a"
         self.auftrag_, self.zeilen, self.befehle, self.gesagt, self.stopps = {"status": "frei", "id": None}, [], [], [], 0
         self.essen, self.hunger, self.schlaeft = 0, 20, False
+        self.getragen, self.hand = {}, ""
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -28,7 +29,7 @@ class Attrappe:
         self._da()
         return {"imSpiel": self.im_spiel, "name": "Blockmate", "auftrag": dict(self.auftrag_), "pos": list(self.pos),
                 "dimension": "overworld", "leben": 20, "hunger": self.hunger, "essen": self.essen,
-                "schlaeft": self.schlaeft,
+                "schlaeft": self.schlaeft, "getragen": self.getragen, "hand": self.hand,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -361,6 +362,42 @@ class Schlafen(Fall):
         self.weiter(schlaeft=True)
         self.assertEqual("fertig", self.letzter["status"])
         self.assertIn("Completed", self.k.gesagt[-1][1])
+
+
+class Ausruesten(Fall):
+    """U12.5: Rüstung an, Schwert in der Hand, Helm aus - immer am gemessenen Zustand."""
+
+    def test_wear_armor_needs_worn_and_body_done(self):
+        self.sagt("put on your armor")
+        self.weiter()
+        self.assertEqual(["wear"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"], "ohne getragene Rüstung kein Haken")
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(getragen={"chestplate": "iron_chestplate"})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_hold_needs_it_in_hand(self):
+        self.k.inventar = {"iron_sword": 1}
+        self.sagt("hold your sword")
+        self.weiter()
+        self.assertEqual(["hold iron_sword"], self.k.befehle)
+        self.weiter(hand="iron_sword")
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_take_off_needs_slot_empty_and_says_so(self):
+        self.k.getragen = {"helmet": "iron_helmet"}
+        self.sagt("take off your helmet")
+        self.weiter()
+        self.assertEqual(["takeoff helmet"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(getragen={})
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("Took off", self.k.gesagt[-1][1])
 
 
 class Wege(Fall):

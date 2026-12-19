@@ -46,6 +46,9 @@ public class AltoClefCommands {
                 new ProtectCommand(),
                 new ReplantCommand(),
                 new SleepCommand(),
+                new WearCommand(),
+                new HoldCommand(),
+                new TakeOffCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );

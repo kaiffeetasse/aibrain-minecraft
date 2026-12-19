@@ -23,8 +23,8 @@ public class EquipCommand extends Command {
         super("equip", "Equips items",
                 new ListArg<>(new EquipmentItemArg("equipment"), "[equippable_items]")
                         .addAlias("leather", Arrays.stream(ItemHelper.LEATHER_ARMORS).map(Item::toString).toList())
-                        .addAlias("iron",Arrays.stream(ItemHelper.GOLDEN_ARMORS).map(Item::toString).toList())
-                        .addAlias("gold", Arrays.stream(ItemHelper.IRON_ARMORS).map(Item::toString).toList())
+                        .addAlias("iron",Arrays.stream(ItemHelper.IRON_ARMORS).map(Item::toString).toList())
+                        .addAlias("gold", Arrays.stream(ItemHelper.GOLDEN_ARMORS).map(Item::toString).toList())
                         .addAlias("diamond", Arrays.stream(ItemHelper.DIAMOND_ARMORS).map(Item::toString).toList())
                         .addAlias("netherite", Arrays.stream(ItemHelper.NETHERITE_ARMORS).map(Item::toString).toList())
         );

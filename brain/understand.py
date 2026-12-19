@@ -94,6 +94,16 @@ HILFE = re.compile(r"was kannst du(?: alles| so| denn)*|hilfe|help|befehle")
 ESSEN = re.compile(r"(?:iss|iß|esse|friss)(?: bitte)? (?:was|etwas)")
 SCHLAFEN = re.compile(r"(?:geh(?:e)? )?(?:schlafen(?: gehen)?|ins bett(?: gehen)?|zu bett(?: gehen)?)|"
                       r"schlaf(?:e)?(?: (?:im|in dem|in deinem|in dein) bett)?|leg dich(?: ins bett)?(?: schlafen)?")
+ANZIEHEN = re.compile(r"(?:(?:zieh|ziehe|setz|setze) (?:dir )?(?:deine? |die |ne )?(?:rüstung|armor)(?: an)?|"
+                      r"rüste dich aus|leg (?:deine? |die )?rüstung an)")
+AUSZIEHEN = re.compile(r"(?:zieh|ziehe|nimm|nehme) (?:deine?n? |den |die |das )?"
+                       r"(helm|brustplatte|brustpanzer|hose|beinschutz|stiefel)(?: aus| ab)?")
+HALTEN = re.compile(r"(?:halte?|nimm|nimmst) (?:deine?n? |das |die |den )?"
+                    r"(schwert|spitzhacke|axt|schaufel|hacke|schild)(?: in (?:die|der) hand)?")
+RUESTUNGSTEILE = {"helm": "helmet", "brustplatte": "chestplate", "brustpanzer": "chestplate",
+                 "hose": "leggings", "beinschutz": "leggings", "stiefel": "boots"}
+WERKZEUG_ENDUNG = {"schwert": "sword", "spitzhacke": "pickaxe", "axt": "axe", "schaufel": "shovel",
+                   "hacke": "hoe", "schild": "shield"}
 ORTE = re.compile(r"(?:welche orte|was für orte) kennst du(?: alles| so)*|(?:deine )?orte")
 # Orte, Richtungen und Dimensionen
 ZAHLEN_ORT = r"-?\d{1,7}[\s,/]+(?:-?\d{1,4}[\s,/]+)?-?\d{1,7}"
@@ -317,6 +327,16 @@ def _en_clause(s: str) -> str:
             if wo not in ("wood", "wooden", "any"):
                 holz = " aus " + EN_WOOD.get(wo, wo)
         s = f"bau {'mir ' if m[1] else ''}{article} {kind}{personen}{holz}"
+    # Equipment
+    elif re.fullmatch(r"(?:put on|wear|equip) (?:your |the |some )?(?:armou?r|armor)", s):
+        s = "zieh deine rüstung an"
+    elif m := re.fullmatch(r"(?:take|pull|put) off (?:your |the )?(helmet|chestplate|leggings|boots)", s):
+        deutsch = {"helmet": "helm", "chestplate": "brustplatte", "leggings": "hose", "boots": "stiefel"}[m[1]]
+        s = f"zieh deinen {deutsch} aus"
+    elif m := re.fullmatch(r"(?:hold|wield) (?:your |the |a )?(sword|pickaxe|axe|shovel|hoe|shield)(?: in (?:your )?hand)?", s):
+        deutsch = {"sword": "schwert", "pickaxe": "spitzhacke", "axe": "axt", "shovel": "schaufel",
+                   "hoe": "hacke", "shield": "schild"}[m[1]]
+        s = f"halte dein {deutsch}"
     # Sleeping
     elif re.fullmatch(r"(?:go to|get some|have some) sleep|sleep(?: in (?:the|your) bed| in bed| now| here)?|"
                       r"go to bed|get in(?:to)? bed", s):
@@ -427,7 +447,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -442,6 +462,12 @@ class Etappe:
             return self._weg()
         if self.art == "bauen":
             return f"build {self.titel or 'house'} at {' '.join(map(str, self.ziel))}"
+        if self.art == "anziehen":
+            return "wear armor"
+        if self.art == "ausziehen":
+            return f"take off {self.was}"
+        if self.art == "halten":
+            return f"hold {wort(self.was)}"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -692,6 +718,17 @@ def _gehen(roh: str, namen: dict, orte: dict) -> Verstanden | None:
     return None
 
 
+def _am_koerper(inventar: dict[str, int], katalog: dict[str, list[str]], endung: str) -> str:
+    """Welcher Gegenstand mit dieser Endung ist im Inventar, sonst im Katalog?"""
+    for name, zahl in inventar.items():
+        if zahl > 0 and name.endswith(endung):
+            return name
+    for name in katalog:
+        if name.endswith(endung):
+            return name
+    return ""
+
+
 def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: Iterable[str] = (),
              inventar: dict[str, int] | None = None, orte: dict[str, list] | None = None) -> Verstanden:
     """spieler: wer spricht. katalog: was der Koerper besorgen kann, aus /gegenstaend. bekannte: Spieler, die es gibt.
@@ -716,6 +753,15 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("hunger")
     if SCHLAFEN.fullmatch(roh):
         return Verstanden("auftrag", [Etappe("schlafen")])
+    if ANZIEHEN.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("anziehen")])
+    if treffer := AUSZIEHEN.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("ausziehen", was=RUESTUNGSTEILE[treffer[1]])])
+    if treffer := HALTEN.fullmatch(kurz):
+        ding = _am_koerper(inventar or {}, katalog, "_" + WERKZEUG_ENDUNG[treffer[1]])
+        if not ding:
+            return Verstanden("antwort", antwort=f"I don't have a {treffer[1]} with me.")
+        return Verstanden("auftrag", [Etappe("halten", was=ding)])
     if JA.fullmatch(roh):
         return Verstanden("ja")
     if NEIN.fullmatch(roh):
