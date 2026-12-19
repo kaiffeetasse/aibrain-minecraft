@@ -340,5 +340,11 @@
     "of": 16,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: zwei Kühe, Benannte bleibt"
+  },
+  "B21.3": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Tag und Nacht, Wer ist online"
   }
 }

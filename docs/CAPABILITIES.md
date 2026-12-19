@@ -16,7 +16,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, killing requested mobs, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling,
@@ -32,7 +32,6 @@ That is good news for you: for many of these the body already has the task, it o
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
 | "plant a tree" | `farm-tree` | partly: `resources/ReplantTask` plants only where he cut one down | extend `ReplantTask` to a free spot | S | B4 |
-| "is it day or night?", "who is online?" | `say-time`, `say-who` | no | add `zeit` and the player list to `Api.state`, answer in `worker.py` (`ANTWORTEN`) | S | B21 |
 | "what is in the chest?" | `chest-look` | partly: `take` opens a chest and AltoClef caches the contents | return the contents from `GET /truhe` | M | B9 |
 | "sort the chest" | `chest-sort` | no | after `chest-look` | M | B8 |
 | "harvest the wheat", "plant the seeds" | `farm-harvest`, `farm-plant` | partly: `resources/CollectCropTask` harvests and can replant | new command `harvest`; planting separately | M | B6 |
@@ -154,11 +153,11 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 94 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 34 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 96 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 32 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
-| [Talking](#talking) | 14 |  |  | 2 |
+| [Talking](#talking) | 16 |  |  |  |
 | [Gathering](#gathering) | 16 |  |  | 3 |
 | [Crafting](#crafting) | 22 |  |  | 1 |
 | [Food](#food) | 4 |  |  |  |
@@ -186,8 +185,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 94 ✅ w
 | "what are you doing?" | ✅ works | rules | yes | moved 0; reply | `say-doing` |
 | "thank you" | ✅ works | rules | yes | moved 0; reply | `say-thanks` |
 | "asdf qwer blub" | ✅ works | - | no | moved 0; reply | `say-nonsense` |
-| "is it day or night?" | ❌ cannot | - | no | I can't see the sky from here, so I honestly don't know whether it's day or night right now — check the sun or press F3 for the in-game time. Want me to bring you something while y | `say-time` |
-| "who is online?" | ❌ cannot | - | no | Das kann ich leider nicht herausfinden – ich sehe nicht, wer auf dem Server online ist. Wenn du magst, kann ich dir stattdessen etwas holen oder zu dir kommen. | `say-who` |
+| "is it day or night?" | ✅ works | rules | yes | moved 0; reply | `say-time` |
+| "who is online?" | ✅ works | rules | yes | moved 0; reply | `say-who` |
 | "how do i craft a piston?" | ✅ works | - | no | moved 0; reply | `say-recipe` |
 | "where do i find diamonds?" | ✅ works | - | no | moved 0; reply | `say-ore-height` |
 | "get me 5 drit" | ✅ works | model | no | Kai has 8 dirt | `say-typo` |

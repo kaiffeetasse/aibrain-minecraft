@@ -217,6 +217,7 @@ Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ✅ `B21.1` T1 find page, read section, cite source (1 of 1, 2026-12-15)
 - ✅ `B21.2` T1 report errors and missing pages cleanly (1 of 1, 2026-12-15)
+- ✅ `B21.3` T2 answer time of day and who is online from measured state (16 of 16, 2026-12-19)
 
 ### B22 Follow instructions
 

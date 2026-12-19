@@ -91,6 +91,10 @@ WIE_VIEL = re.compile(r"wie ?viele? (.+?) hast du(?: noch| dabei| schon)*|"
                       r"hast du (?:noch |schon |genug |etwas |ein(?:e|en)? )*(.+?)(?: dabei)?")
 WO = re.compile(r"wo (?:ist|steckt|liegt) (.+)|wo (bin ich)")
 HILFE = re.compile(r"was kannst du(?: alles| so| denn)*|hilfe|help|befehle")
+UHRZEIT = re.compile(r"(?:is it(?: now| currently)? )?(?:day or night|night or day)|"
+                     r"(?:is it(?: now| currently)?|ist es(?: jetzt| gerade)?) "
+                     r"(?:day or night|night or day|day|night|tag oder nacht|nacht oder tag|tag|nacht)")
+ONLINE = re.compile(r"who(?:'s| is) online|who else is online|wer ist online|wer spielt(?: gerade)?(?: noch)? mit")
 ESSEN = re.compile(r"(?:iss|iß|esse|friss)(?: bitte)? (?:was|etwas)")
 SCHLAFEN = re.compile(r"(?:geh(?:e)? )?(?:schlafen(?: gehen)?|ins bett(?: gehen)?|zu bett(?: gehen)?)|"
                       r"schlaf(?:e)?(?: (?:im|in dem|in deinem|in dein) bett)?|leg dich(?: ins bett)?(?: schlafen)?")
@@ -527,7 +531,7 @@ class Etappe:
 @dataclass
 class Verstanden:
     art: str  # auftrag, stopp, status, frage, unklar, antwort, nochmal, weiter, menge, merken, vergessen und Fragen:
-    #           inventar, wie_viel, befinden, hunger, wo, hilfe, orte
+    #           inventar, wie_viel, befinden, hunger, wo, hilfe, orte, uhrzeit, online
     etappen: list[Etappe] = field(default_factory=list)
     antwort: str = ""
     offen: str = ""  # bei einer Rueckfrage: der Satz mit einer Luecke {} fuer die Zahl
@@ -699,7 +703,8 @@ def bestand(name: str, katalog: dict, inventar: dict) -> int:
 
 def _frage(roh: str, katalog: dict, namen: dict, orte: dict) -> Verstanden | None:
     """Fragen an ihn selbst, sie aendern nichts."""
-    for art, muster in (("inventar", INVENTAR), ("befinden", BEFINDEN), ("hilfe", HILFE), ("orte", ORTE)):
+    for art, muster in (("inventar", INVENTAR), ("befinden", BEFINDEN), ("hilfe", HILFE), ("orte", ORTE),
+                        ("uhrzeit", UHRZEIT), ("online", ONLINE)):
         if muster.fullmatch(roh):
             return Verstanden(art)
     if treffer := WIE_VIEL.fullmatch(roh):

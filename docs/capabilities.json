@@ -170,13 +170,13 @@
   "date": "2026-12-19"
  },
  "say-time": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
   "plan": [],
   "said": [
-   "I can't see the sky from here, so I honestly don't know whether it's day or night right now — check the sun or press F3 for the in-game time. Want me to bring you something while y"
+   "It is night."
   ],
   "why": [],
   "measured": [
@@ -187,13 +187,13 @@
   "date": "2026-12-19"
  },
  "say-who": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
   "plan": [],
   "said": [
-   "Das kann ich leider nicht herausfinden – ich sehe nicht, wer auf dem Server online ist. Wenn du magst, kann ich dir stattdessen etwas holen oder zu dir kommen."
+   "Online: Kai, LabBot."
   ],
   "why": [],
   "measured": [

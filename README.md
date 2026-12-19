@@ -23,7 +23,7 @@ Mods            later
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 10 of 80 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 12 of 37 | counts in every dragon run |
-| [Blockmate](docs/skilltree/blockmate.md) | 35 of 58 | 0 of 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 36 of 59 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
 
@@ -105,7 +105,7 @@ All of this also works without a model and therefore for free:
 - **Food and combat:** before a new order it tops up its provisions (at least 8 in the overworld, 16 in the Nether,
   32 in the End). Asked to eat, it answers how hungry it is. Smelting falls back to spare wood when there is no coal.
   If a mob attacks while it wants to eat, it fights or flees instead of just chewing on
-- **Questions:** "what do you have?", "how much wood do you have?", "how are you?", "where is Kai?"
+- **Questions:** "what do you have?", "how much wood do you have?", "how are you?", "where is Kai?", "is it day or night?", "who is online?"
 
 It only walks to other players if it can see them. 50 wild orders to read and replay are in
 [`brain/test_scenarios.py`](brain/test_scenarios.py).

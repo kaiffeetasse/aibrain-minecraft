@@ -713,6 +713,18 @@ class Arbeiter:
             return NICHT_IM_SPIEL
         return f"Health {self.zustand['leben']:g} of 20, food {self.zustand['hunger']:g} of 20."
 
+    def _uhrzeit(self, _was: Verstanden, _von: str) -> str:
+        if not self._im_spiel():
+            return NICHT_IM_SPIEL
+        zeit = int(self.zustand.get("zeit", 0)) % 24000
+        return "It is night." if 13000 <= zeit < 23000 else "It is day."
+
+    def _online(self, _was: Verstanden, _von: str) -> str:
+        if not self._im_spiel():
+            return NICHT_IM_SPIEL
+        namen = sorted(self.zustand.get("online") or self.zustand.get("spieler") or {})
+        return "Online: " + ", ".join(namen) + "." if namen else "I cannot see who is online."
+
     def _hunger(self, _was: Verstanden, _von: str) -> str:
         if not self._im_spiel():
             return NICHT_IM_SPIEL
@@ -1198,7 +1210,7 @@ def _ort(pos: list[float]) -> str:
 
 ANTWORTEN = {"inventar": Arbeiter._inventar, "wie_viel": Arbeiter._wie_viel, "befinden": Arbeiter._befinden,
              "hunger": Arbeiter._hunger, "wo": Arbeiter._wo, "orte": Arbeiter._orte, "merken": Arbeiter._merken,
-             "vergessen": Arbeiter._vergessen, "hilfe": lambda *_: KANN,
-             "antwort": lambda _, verstanden, __: verstanden.antwort}
+             "vergessen": Arbeiter._vergessen, "uhrzeit": Arbeiter._uhrzeit, "online": Arbeiter._online,
+             "hilfe": lambda *_: KANN, "antwort": lambda _, verstanden, __: verstanden.antwort}
 
 __all__ = ["Arbeiter", "Etappe", "STILL", "OHNE_ZUWACHS", "wort"]

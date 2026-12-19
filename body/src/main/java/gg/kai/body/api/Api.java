@@ -28,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -377,6 +378,14 @@ public final class Api {
             getoetet.put("count", gg.kai.body.KillLog.lastCount());
         }
         state.put("getoetet", getoetet);
+        state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
+        List<String> online = new ArrayList<>();
+        if (MinecraftClient.getInstance().getNetworkHandler() != null) {
+            MinecraftClient.getInstance().getNetworkHandler().getPlayerList()
+                    .forEach(entry -> online.add(entry.getProfile().getName()));
+        }
+        Collections.sort(online);
+        state.put("online", online);
         state.put("abgelegt", gg.kai.body.StoreNearbyTask.lastCount());
         Map<String, Integer> inventory = new TreeMap<>();
         for (int i = 0; i < player.getInventory().size(); i++) count(inventory, player.getInventory().getStack(i));

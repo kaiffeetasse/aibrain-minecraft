@@ -204,6 +204,18 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_time_and_online_questions(self):
+        for satz in ("is it day or night?", "ist es tag oder nacht?", "ist es jetzt nacht?"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("uhrzeit", v.art, satz)
+                self.assertEqual([], v.etappen, satz)
+        for satz in ("who is online?", "wer ist online?"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("online", v.art, satz)
+                self.assertEqual([], v.etappen, satz)
+
     def test_kill_orders(self):
         for satz, mob, zahl in (("kill 2 cows", "cow", 2), ("kill the zombie", "zombie", 1),
                                 ("töte 2 kühe", "cow", 2), ("töte den zombie", "zombie", 1),

@@ -67,7 +67,7 @@ Every request needs the header `X-Blockmate-Token`.
 
 | Request | What |
 |---|---|
-| `GET /zustand` | position, health, hunger, inventory, players in sight, current order. `ablage` and `abgelegt`: in which chest he last stored something, and how many |
+| `GET /zustand` | position, health, hunger, time of day, online players, inventory, players in sight, current order. `ablage` and `abgelegt`: in which chest he last stored something, and how many |
 | `GET /gegenstaende` | everything it can fetch |
 | `GET /plan?name=for_2&holz=` | blueprint with size, materials and blocks, chooses wood when none is named |
 | `GET /plaene` | built-in, generated and imported plan catalogue with title, size and materials |

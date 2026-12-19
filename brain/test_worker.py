@@ -19,6 +19,7 @@ class Attrappe:
         self.essen, self.hunger, self.schlaeft = 0, 20, False
         self.getragen, self.hand, self.gestellt = {}, "", None
         self.getoetet = None
+        self.zeit, self.online = 6000, ["Kai", "LabBot"]
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -32,6 +33,7 @@ class Attrappe:
                 "dimension": "overworld", "leben": 20, "hunger": self.hunger, "essen": self.essen,
                 "schlaeft": self.schlaeft, "getragen": self.getragen, "hand": self.hand,
                 "gestellt": self.gestellt, "getoetet": self.getoetet,
+                "zeit": self.zeit, "online": self.online,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -433,6 +435,25 @@ class Toeten(Fall):
         self.weiter(getoetet={"mob": "cow", "count": 2})
         self.assertEqual("fertig", self.letzter["status"])
         self.assertIn("Completed", self.k.gesagt[-1][1])
+
+
+class FragenZeitOnline(Fall):
+    """B21.3: Tag/Nacht und Online-Liste kommen aus dem gemessenen Zustand."""
+
+    def test_night_and_day(self):
+        self.k.zeit = 18000
+        self.sagt("is it day or night?")
+        self.assertIn("It is night", self.k.gesagt[-1][1])
+        self.k.zeit = 6000
+        self.sagt("ist es tag oder nacht?")
+        self.assertIn("It is day", self.k.gesagt[-1][1])
+        self.assertEqual([], self.k.befehle)
+
+    def test_who_is_online(self):
+        self.sagt("wer ist online?")
+        self.assertIn("Kai", self.k.gesagt[-1][1])
+        self.assertIn("LabBot", self.k.gesagt[-1][1])
+        self.assertEqual([], self.k.befehle)
 
 
 class Wege(Fall):
