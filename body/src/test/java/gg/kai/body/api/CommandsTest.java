@@ -38,6 +38,11 @@ class CommandsTest {
     }
 
     @Test
+    void goesFishing() {
+        assertTrue(Commands.allowed("fish")); // M3.3
+    }
+
+    @Test
     void caresForAnimals() {
         assertTrue(Commands.allowed("breed cow")); // B7.4
         assertTrue(Commands.allowed("feed chicken"));

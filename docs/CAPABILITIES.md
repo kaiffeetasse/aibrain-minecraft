@@ -17,7 +17,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 ## In one minute
 
 **Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, milking cows, walking to animals, jumping, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
-protecting, going to coordinates and remembered places, exploring the area, finding a nearby village, breeding cows, feeding chickens, taming wolves, the Nether, nether portals, doors and levers, houses from a description, stop / again / "make it 4".
+protecting, going to coordinates and remembered places, exploring the area, finding a nearby village, breeding cows, feeding chickens, taming wolves, going fishing, the Nether, nether portals, doors and levers, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling, simple walls and bridges,
 doors and levers, riding, trading, enchanting, brewing.
@@ -32,7 +32,6 @@ That is good news for you: for many of these the body already has the task, it o
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
 | "light up this area" | `place-light` | the decision exists: `decide/Torches.java` (`B14.1`) | Hermes is on it, see [IN_PROGRESS](IN_PROGRESS.md) | M | B14 |
-| "go fishing" | `farm-fish` | no | new task | M | M3 |
 | "ride the horse", "get in the boat" | `go-horse`, `go-boat` | no | path finding (Baritone) does not know mounts, so only getting on and off at first | L | new |
 | trade, enchant, brew, repair | `late-*` | partly: `container/CraftInAnvilTask` | one window each, model `container/SmeltInFurnaceTask` | L | M5, M6, M8 |
 | "beat the ender dragon" | `late-dragon` | yes: command `gamer` | deliberately not allowed from chat. It runs for hours, see `body/lab/run.py` | - | E10 |
@@ -141,7 +140,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 119 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 9 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 120 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 8 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -152,7 +151,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 119 ✅ 
 | [Fighting](#fighting) | 4 |  |  |  |
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
-| [Farming](#farming) | 8 |  |  | 1 |
+| [Farming](#farming) | 9 |  |  |  |
 | [Building](#building) | 11 |  |  | 1 |
 | [Chests](#chests) | 4 |  |  |  |
 | [Moving](#moving) | 12 |  |  | 2 |
@@ -279,7 +278,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 119 ✅ 
 | "tame the wolf" | ✅ works | rules | yes | wolf tamed; reply | `farm-tame` |
 | "shear the sheep" | ✅ works | model | no | bot has 1 white_wool; 1 sheep | `farm-shear` |
 | "milk the cow" | ✅ works | rules | yes | bot has 1 milk_bucket | `farm-milk` |
-| "go fishing" | ❌ cannot | - | no | Going fishing isn’t possible yet. I can instead collect and bring you fish or other food if you want. | `farm-fish` |
+| "go fishing" | ✅ works | rules | yes | bot has 1 cod | `farm-fish` |
 | "feed the chickens" | ✅ works | rules | yes | bot has 0 wheat_seeds | `farm-feed` |
 
 ### Building

@@ -138,10 +138,11 @@ Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: 10 fish caught (stat fish_caught)
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `M3.1` T2 craft a fishing rod and cast at water
 - ⬜ `M3.2` T2 reel in on the bite, 3 catches in a row
+- ✅ `M3.3` T2 go fishing on request and catch a cod (8 of 8, 2026-12-19)
 
 ### M4 Large field
 

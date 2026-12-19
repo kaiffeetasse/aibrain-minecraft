@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen", "dorf", "erkunden", "zuechten", "fuettern", "zahmen"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen", "dorf", "erkunden", "zuechten", "fuettern", "zahmen", "angeln"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1144,6 +1144,11 @@ class Arbeiter:
             soll = {"zuechten": "breed", "fuettern": "feed", "zahmen": "tame"}[art]
             info, koerper = self.zustand.get("tierarbeit") or {}, self.zustand["auftrag"]
             count = int(info.get("count") or 0) if (info.get("art") == soll and info.get("mob") == etappe["was"]) else 0
+            return count, (count >= int(etappe.get("anzahl") or 1)
+                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "angeln":
+            info, koerper = self.zustand.get("geangelt") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if info.get("item") == etappe["was"] else 0
             return count, (count >= int(etappe.get("anzahl") or 1)
                            and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art in ("mauer", "bruecke"):
@@ -1235,6 +1240,7 @@ class Arbeiter:
                   "zuechten": lambda: f"breed {etappe['was']}",
                   "fuettern": lambda: f"feed {etappe['was']}",
                   "zahmen": lambda: f"tame {etappe['was']}",
+                  "angeln": lambda: "fish",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.

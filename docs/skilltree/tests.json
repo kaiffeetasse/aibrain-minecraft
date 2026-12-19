@@ -436,5 +436,11 @@
     "of": 24,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Züchten, Füttern, Zähmen"
+  },
+  "M3.3": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Angeln"
   }
 }

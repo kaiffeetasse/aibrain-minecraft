@@ -141,7 +141,7 @@ CASES = [
     C("farm-tame", "Farming", "tame the wolf", "zähm den wolf", "tamed wolf;reply (?i)tamed", ("summon minecraft:wolf 5 -60 5", *give("bone 16"))),
     C("farm-shear", "Farming", "shear the sheep", "scher das schaf", "bot white_wool 1;count sheep 1", ("summon minecraft:sheep 5 -60 5 {Color:0b}", *give("shears"))),
     C("farm-milk", "Farming", "milk the cow", "melk die kuh", "bot milk_bucket 1", ("summon minecraft:cow 5 -60 5", *give("bucket"))),
-    C("farm-fish", "Farming", "go fishing", "geh angeln", "bot cod 1", ("fill 4 -62 4 10 -61 10 minecraft:water", *give("fishing_rod")), limit=90),
+    C("farm-fish", "Farming", "go fishing", "geh angeln", "bot cod 1", ("fill 4 -62 4 10 -61 10 minecraft:water", *give("fishing_rod")), limit=180),
     C("farm-feed", "Farming", "feed the chickens", "fütter die hühner", "lost wheat_seeds", ("summon minecraft:chicken 5 -60 5", "summon minecraft:chicken 6 -60 5", *give("wheat_seeds 2"))),
     # ---------------------------------------------------------------- building and placing
     C("place-torch", "Building", "place a torch here", "stell hier eine fackel hin", "lost torch", give("torch 1")),

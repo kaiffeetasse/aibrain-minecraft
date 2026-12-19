@@ -477,6 +477,15 @@ public final class Api {
             careMap.put("pos", List.of(carePos.getX(), carePos.getY(), carePos.getZ()));
         }
         state.put("tierarbeit", careMap);
+        Map<String, Object> fishMap = null;
+        net.minecraft.util.math.BlockPos fishPos = gg.kai.body.FishingLog.pos(); // M3.3
+        if (fishPos != null) {
+            fishMap = new LinkedHashMap<>();
+            fishMap.put("item", gg.kai.body.FishingLog.item());
+            fishMap.put("count", gg.kai.body.FishingLog.count());
+            fishMap.put("pos", List.of(fishPos.getX(), fishPos.getY(), fishPos.getZ()));
+        }
+        state.put("geangelt", fishMap);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

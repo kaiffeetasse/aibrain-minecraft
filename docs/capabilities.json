@@ -1490,19 +1490,21 @@
   "date": "2026-12-19"
  },
  "farm-fish": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "go fishing"
+  ],
   "said": [
-   "Going fishing isn’t possible yet. I can instead collect and bring you fish or other food if you want."
+   "Completed: go fishing"
   ],
   "why": [],
   "measured": [
-   "bot has 0 cod"
+   "bot has 1 cod"
   ],
-  "seconds": 5,
+  "seconds": 23,
   "date": "2026-12-19"
  },
  "farm-feed": {

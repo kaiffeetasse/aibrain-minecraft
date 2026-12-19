@@ -30,6 +30,7 @@ class Attrappe:
         self.benutzt = None
         self.dorf = self.erkundet = None
         self.tierarbeit = None
+        self.geangelt = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -48,6 +49,7 @@ class Attrappe:
                 "geerntet": self.geerntet, "gepflanzt": self.gepflanzt, "gearbeitet": self.gearbeitet,
                 "gebaut": self.gebaut, "portal": self.portal, "benutzt": self.benutzt,
                 "dorf": self.dorf, "erkundet": self.erkundet, "tierarbeit": self.tierarbeit,
+                "geangelt": self.geangelt,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -708,6 +710,21 @@ class Tierpflege(Fall):
         self.weiter(tierarbeit={"art": "tame", "mob": "wolf", "count": 1, "pos": [4, 64, 6]})
         self.assertEqual("fertig", self.letzter["status"])
         self.assertIn("Tamed", self.k.gesagt[-1][1])
+
+
+class Angeln(Fall):
+    """M3.3: Angeln zaehlt nur mit gefangenem Fisch aus dem Koerper."""
+
+    def test_go_fishing_needs_cod(self):
+        self.sagt("go fishing")
+        self.weiter()
+        self.assertEqual(["fish"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(geangelt={"item": "salmon", "count": 1, "pos": [3, 64, 4]})
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(geangelt={"item": "cod", "count": 1, "pos": [3, 64, 4]}, inventar={"cod": 1})
+        self.assertEqual("fertig", self.letzter["status"])
 
 
 class Wege(Fall):

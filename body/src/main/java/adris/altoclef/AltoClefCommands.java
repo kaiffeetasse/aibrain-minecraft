@@ -70,6 +70,7 @@ public class AltoClefCommands {
                 new BreedCommand(),
                 new FeedCommand(),
                 new TameCommand(),
+                new FishCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );
