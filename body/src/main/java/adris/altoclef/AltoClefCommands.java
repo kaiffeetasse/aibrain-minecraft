@@ -53,6 +53,8 @@ public class AltoClefCommands {
                 new KillCommand(),
                 new GotoMobCommand(),
                 new JumpCommand(),
+                new LookChestCommand(),
+                new SortChestCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );

@@ -13,7 +13,7 @@ What it can and cannot do, and how to add something: [CAPABILITIES.md](docs/CAPA
 ```
 Dragon Run      ██████████░░░░░░░░░░  50 %
 Vanilla total   ████░░░░░░░░░░░░░░░░  21 %
-Blockmate       ██████░░░░░░░░░░░░░░  28 %
+Blockmate       ██████░░░░░░░░░░░░░░  29 %
 Mods            later
 ```
 
@@ -23,7 +23,7 @@ Mods            later
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 12 of 82 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 12 of 37 | counts in every dragon run |
-| [Blockmate](docs/skilltree/blockmate.md) | 40 of 63 | 0 of 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 42 of 65 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
 
@@ -101,7 +101,8 @@ All of this also works without a model and therefore for free:
   modded blocks are mapped or dropped with a visible conversion note, and forbidden blocks reject the plan
 - **Chests:** "get me 3 iron from the chest" takes exactly that many from the chest next to you. If it is not its own,
   it asks first. "put 20 dirt in a chest" or "put everything in a chest" uses a chest it placed itself nearby, otherwise it
-  builds one. The same happens when it has your items but cannot see you: it puts them in a chest and says where
+  builds one. The same happens when it has your items but cannot see you: it puts them in a chest and says where.
+  "what is in the chest?" reads the contents out, "sort the chest" stacks equal items together
 - **Food and combat:** before a new order it tops up its provisions (at least 8 in the overworld, 16 in the Nether,
   32 in the End). Asked to eat, it answers how hungry it is. Smelting falls back to spare wood when there is no coal.
   If a mob attacks while it wants to eat, it fights or flees instead of just chewing on

@@ -31,8 +31,6 @@ That is good news for you: for many of these the body already has the task, it o
 
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
-| "what is in the chest?" | `chest-look` | partly: `take` opens a chest and AltoClef caches the contents | return the contents from `GET /truhe` | M | B9 |
-| "sort the chest" | `chest-sort` | no | after `chest-look` | M | B8 |
 | "harvest the wheat", "plant the seeds" | `farm-harvest`, `farm-plant` | partly: `resources/CollectCropTask` harvests and can replant | new command `harvest`; planting separately | M | B6 |
 | "light up this area" | `place-light` | the decision exists: `decide/Torches.java` (`B14.1`) | Hermes is on it, see [IN_PROGRESS](IN_PROGRESS.md) | M | B14 |
 | "dig a 3x3 hole", "remove the stone", "fill the hole" | `dig-hole`, `clear-area`, `build-fill` | yes: `construction/ClearRegionTask`, `construction/PlaceBlockTask` | hard part is *where*: ask for coordinates or use the spot next to the player. `BuildGuard` must still say no to builds | M | new |
@@ -150,7 +148,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 102 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 26 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 104 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 24 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -163,7 +161,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 102 ✅ 
 | [Sleeping](#sleeping) | 2 |  |  |  |
 | [Farming](#farming) | 3 |  |  | 6 |
 | [Building](#building) | 5 |  |  | 7 |
-| [Chests](#chests) | 2 |  |  | 2 |
+| [Chests](#chests) | 4 |  |  |  |
 | [Moving](#moving) | 10 |  |  | 4 |
 | [Later game](#later-game) |  |  |  | 5 |
 | [Control](#control) | 10 |  |  |  |
@@ -314,8 +312,6 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 102 ✅ 
 |---|---|---|---|---|---|
 | "put your dirt in a chest" | ✅ works | rules | yes | bot has 0 dirt; reply | `chest-put` |
 | "get me 2 iron from the chest" → yes | ✅ works | rules | yes | Kai has 2 iron_ingot | `chest-take` |
-| "what is in the chest?" | ❌ cannot | - | no | My model budget for today is used up, so I only understand simple sentences until tomorrow, for example "get me 64 wood" or "come here". | `chest-look` |
-| "sort the chest" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `chest-sort` |
 
 ### Moving
 

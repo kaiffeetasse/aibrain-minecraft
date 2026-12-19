@@ -388,6 +388,16 @@ public final class Api {
         }
         state.put("tier", tier);
         state.put("spruenge", gg.kai.body.JumpLog.count()); // B2.4: gemessene Spruenge
+        Map<String, Object> truheInhalt = null;
+        String chestKind = gg.kai.body.ChestLog.lastKind(); // B9.3/B8.3: zuletzt gelesene oder sortierte Truhe
+        net.minecraft.util.math.BlockPos chestPos = gg.kai.body.ChestLog.lastPos();
+        if (!chestKind.isEmpty() && chestPos != null) {
+            truheInhalt = new LinkedHashMap<>();
+            truheInhalt.put("pos", List.of(chestPos.getX(), chestPos.getY(), chestPos.getZ()));
+            truheInhalt.put("art", chestKind);
+            truheInhalt.put("items", gg.kai.body.ChestLog.lastItems());
+        }
+        state.put("truhe_inhalt", truheInhalt);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

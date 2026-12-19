@@ -84,19 +84,21 @@ Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: every item is in the chest with its sign
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `B8.1` T1 assign an item to a sign
 - ⬜ `B8.2` T2 sort a mixed chest into 4 labelled ones, nothing missing
+- ✅ `B8.3` T2 sort a mixed chest into stacked slots on request (16 of 16, 2026-12-19)
 
 ### B9 Find things again
 
 Proof in real game: "where are my diamonds?": right chest, right amount
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `B9.1` T1 update stock list after taking items
 - ⬜ `B9.2` T2 find 3 items in 6 chests
+- ✅ `B9.3` T2 report what is in a nearby chest (16 of 16, 2026-12-19)
 
 ## Building
 

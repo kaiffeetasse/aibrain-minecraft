@@ -38,6 +38,12 @@ class CommandsTest {
     }
 
     @Test
+    void looksInAndSortsAChest() {
+        assertTrue(Commands.allowed("lookchest 1 -60 2")); // B9.3
+        assertTrue(Commands.allowed("sortchest 1 -60 2")); // B8.3
+    }
+
+    @Test
     void jumpsOnRequest() {
         assertTrue(Commands.allowed("jump")); // B2.4
     }

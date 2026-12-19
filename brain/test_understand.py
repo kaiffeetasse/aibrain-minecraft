@@ -204,6 +204,18 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_chest_questions_and_sorting(self):
+        for satz in ("what is in the chest?", "was ist in der truhe?"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("truhe_inhalt", v.art, satz)
+                self.assertEqual([], v.etappen, satz)
+        for satz in ("sort the chest", "sortier die truhe", "sortiere die kiste"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("truhe_sortieren", v.art, satz)
+                self.assertEqual([], v.etappen, satz)
+
     def test_jump_orders(self):
         for satz in ("jump", "jump once", "spring", "springe", "hüpf"):
             with self.subTest(satz):

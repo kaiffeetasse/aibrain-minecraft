@@ -96,6 +96,10 @@ UHRZEIT = re.compile(r"(?:is it(?: now| currently)? )?(?:day or night|night or d
                      r"(?:is it(?: now| currently)?|ist es(?: jetzt| gerade)?) "
                      r"(?:day or night|night or day|day|night|tag oder nacht|nacht oder tag|tag|nacht)")
 ONLINE = re.compile(r"who(?:'s| is) online|who else is online|wer ist online|wer spielt(?: gerade)?(?: noch)? mit")
+TRUHE_INHALT = re.compile(r"what(?:'s| is) in (?:(?:the|this|that) )?(?:chest|box)|"
+                          r"was ist in (?:der|dieser|deren|meiner) (?:truhe|kiste)")
+TRUHE_SORTIEREN = re.compile(r"(?:sort|tidy) (?:the |this |that )?(?:chest|box)|"
+                             r"sortier(?:e)? (?:die |diese |deine )?(?:truhe|kiste)")
 ESSEN = re.compile(r"(?:iss|iß|esse|friss)(?: bitte)? (?:was|etwas)")
 SCHLAFEN = re.compile(r"(?:geh(?:e)? )?(?:schlafen(?: gehen)?|ins bett(?: gehen)?|zu bett(?: gehen)?)|"
                       r"schlaf(?:e)?(?: (?:im|in dem|in deinem|in dein) bett)?|leg dich(?: ins bett)?(?: schlafen)?")
@@ -492,7 +496,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -521,6 +525,10 @@ class Etappe:
             return f"go to the {self.was}"
         if self.art == "springen":
             return "jump"
+        if self.art == "truhe_lesen":
+            return f"look in the chest at {' '.join(map(str, self.ziel))}"
+        if self.art == "truhe_sortieren":
+            return f"sort the chest at {' '.join(map(str, self.ziel))}"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -720,7 +728,8 @@ def bestand(name: str, katalog: dict, inventar: dict) -> int:
 def _frage(roh: str, katalog: dict, namen: dict, orte: dict) -> Verstanden | None:
     """Fragen an ihn selbst, sie aendern nichts."""
     for art, muster in (("inventar", INVENTAR), ("befinden", BEFINDEN), ("hilfe", HILFE), ("orte", ORTE),
-                        ("uhrzeit", UHRZEIT), ("online", ONLINE)):
+                        ("uhrzeit", UHRZEIT), ("online", ONLINE), ("truhe_inhalt", TRUHE_INHALT),
+                        ("truhe_sortieren", TRUHE_SORTIEREN)):
         if muster.fullmatch(roh):
             return Verstanden(art)
     if treffer := WIE_VIEL.fullmatch(roh):

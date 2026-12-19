@@ -382,5 +382,17 @@
     "of": 16,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Deutsch, Englisch"
+  },
+  "B9.3": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Deutsch, Englisch"
+  },
+  "B8.3": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Deutsch, Englisch"
   }
 }

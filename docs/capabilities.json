@@ -1752,35 +1752,39 @@
   "date": "2026-12-19"
  },
  "chest-look": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "look in the chest at 13 -60 -3"
+  ],
   "said": [
-   "My model budget for today is used up, so I only understand simple sentences until tomorrow, for example \"get me 64 wood\" or \"come here\"."
+   "The chest contains 5 iron_ingot."
   ],
   "why": [],
   "measured": [
    "reply"
   ],
-  "seconds": 5,
+  "seconds": 6,
   "date": "2026-12-19"
  },
  "chest-sort": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "sort the chest at 14 -60 2"
+  ],
   "said": [
-   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+   "Sorted the chest."
   ],
   "why": [],
   "measured": [
    "reply"
   ],
-  "seconds": 5,
+  "seconds": 6,
   "date": "2026-12-19"
  },
  "go-come": {

@@ -226,6 +226,8 @@ class Arbeiter:
             if verstanden.offen:
                 self.offen[von] = verstanden.offen
             self._sag(verstanden.antwort, von, weg)
+        elif verstanden.art in ("truhe_inhalt", "truhe_sortieren"):
+            self._truhe_sehen(text, verstanden, von, weg)
         elif verstanden.art in ANTWORTEN:
             self._sag(ANTWORTEN[verstanden.art](self, verstanden, von), von, weg)
         elif self.zustand is None or not self.katalog:
@@ -665,6 +667,29 @@ class Arbeiter:
                   "Say yes or no.", von, weg)
         return {"vorschlag": True, "grund": "waiting for yes to open the chest"}
 
+    def _truhe_sehen(self, text: str, verstanden: Verstanden, von: str, weg: str) -> None:
+        if not self._im_spiel():
+            self._sag(NICHT_IM_SPIEL, von, weg)
+            return
+        wo = self.zustand["spieler"].get(von)
+        hier = self.zustand["pos"]
+        gemerkt = sorted((t["pos"] for t in self.buch.gedaechtnis()["truhen"]), key=lambda pos: math.dist(pos, hier))
+        truhe = None
+        for stelle in [wo] * bool(wo) + gemerkt[:3]:
+            try:
+                truhe = self.koerper.truhe(*(math.floor(zahl) for zahl in stelle))
+                break
+            except Abgelehnt:
+                continue
+            except KoerperWeg as fehler:
+                self._sag(f"I cannot inspect the chest right now: {fehler}", von, weg)
+                return
+        if truhe is None:
+            self._sag("I do not see a chest next to you. Stand next to it and say it again.", von, weg)
+            return
+        art = "truhe_lesen" if verstanden.art == "truhe_inhalt" else "truhe_sortieren"
+        self._annehmen(text, von, weg, [Etappe(art, ziel=truhe["pos"])])
+
     def _wieder(self, verstanden: Verstanden, von: str, weg: str) -> None:
         """ "nochmal", "mach weiter" und "lieber 20" meinen den letzten Auftrag dieses Spielers."""
         alt = self.buch.letzter(von)
@@ -1035,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1092,6 +1117,14 @@ class Arbeiter:
             return None, (ziel.get("mob") == etappe["was"]
                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
                           and math.dist(pos, dort) <= 6)
+        if art in ("truhe_lesen", "truhe_sortieren"):
+            info, koerper = self.zustand.get("truhe_inhalt") or {}, self.zustand["auftrag"]
+            soll = "look" if art == "truhe_lesen" else "sort"
+            ok = (info.get("pos") == list(etappe["ziel"]) and info.get("art") == soll
+                  and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+            if ok:
+                etappe["inhalt"] = info.get("items") or {}
+            return None, ok
         if art == "springen":
             ist = max(0, int(self.zustand.get("spruenge", 0)) - int(etappe["basis"] or 0))
             koerper = self.zustand["auftrag"]
@@ -1130,6 +1163,8 @@ class Arbeiter:
                   "toeten": lambda: f"kill {was} {etappe['anzahl']}",
                   "hintier": lambda: f"gotomob {was}",
                   "springen": lambda: "jump",
+                  "truhe_lesen": lambda: " ".join(["lookchest", *map(str, etappe["ziel"])]),
+                  "truhe_sortieren": lambda: " ".join(["sortchest", *map(str, etappe["ziel"])]),
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
@@ -1149,6 +1184,12 @@ class Arbeiter:
             text = f"Took off your {auftrag['etappen'][0]['was']}."
         elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "springen":
             text = "Jumped."
+        elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "truhe_lesen":
+            inhalt = auftrag["etappen"][0].get("inhalt") or {}
+            dinge = ", ".join(f"{zahl} {name}" for name, zahl in sorted(inhalt.items()) if zahl)
+            text = f"The chest contains {dinge}." if dinge else "The chest is empty."
+        elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "truhe_sortieren":
+            text = "Sorted the chest."
         else:
             text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])

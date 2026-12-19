@@ -22,6 +22,7 @@ class Attrappe:
         self.zeit, self.online = 6000, ["Kai", "LabBot"]
         self.tier = None
         self.spruenge = 0
+        self.truhe_inhalt = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -36,6 +37,7 @@ class Attrappe:
                 "schlaeft": self.schlaeft, "getragen": self.getragen, "hand": self.hand,
                 "gestellt": self.gestellt, "getoetet": self.getoetet,
                 "zeit": self.zeit, "online": self.online, "tier": self.tier, "spruenge": self.spruenge,
+                "truhe_inhalt": self.truhe_inhalt,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -508,6 +510,31 @@ class Springen(Fall):
         self.k.auftrag_["status"] = "fertig"
         self.weiter(spruenge=1)
         self.assertEqual("fertig", self.letzter["status"])
+
+
+class TruheLesen(Fall):
+    """B9/B8: Truhe ansehen und sortieren, mit Messung am Koerperzustand."""
+
+    def test_look_in_chest(self):
+        self.sagt("what is in the chest?")
+        self.weiter()
+        self.assertEqual(["lookchest 31 64 1"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(truhe_inhalt={"pos": [31, 64, 1], "art": "look", "items": {"iron_ingot": 5}})
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("iron_ingot", self.k.gesagt[-1][1])
+
+    def test_sort_chest(self):
+        self.sagt("sort the chest")
+        self.weiter()
+        self.assertEqual(["sortchest 31 64 1"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(truhe_inhalt={"pos": [31, 64, 1], "art": "sort", "items": {"dirt": 10}})
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("Sorted", self.k.gesagt[-1][1])
 
 
 class Wege(Fall):
