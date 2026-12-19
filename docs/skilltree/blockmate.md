@@ -150,10 +150,10 @@ Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: nothing hostile can spawn within 32 blocks
 
-Points: **2.5 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ✅ `B14.1` T1 as few torches as possible for an area (1 of 1, 2026-12-18)
-- ⬜ `B14.2` T2 find dark spots and light them
+- ✅ `B14.2` T2 find dark spots and light them (8 of 8, 2026-12-19)
 
 ## Talking
 

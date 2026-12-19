@@ -72,7 +72,8 @@ public class AltoClefCommands {
                 new TameCommand(),
                 new FishCommand(),
                 new ShootCommand(),
-                new ShootMobCommand()
+                new ShootMobCommand(),
+                new LightCommand()
         );
     }
 }

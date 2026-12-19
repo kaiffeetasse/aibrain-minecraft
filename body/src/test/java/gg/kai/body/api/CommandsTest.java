@@ -23,6 +23,12 @@ class CommandsTest {
     }
 
     @Test
+    void lightsAnArea() {
+        assertTrue(Commands.allowed("light 16")); // B14.2
+        assertFalse(Commands.allowed("light 16; gamer"));
+    }
+
+    @Test
     void protectsAPlayer() {
         assertTrue(Commands.allowed("protect Kai")); // B3
     }

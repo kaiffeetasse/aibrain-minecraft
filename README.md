@@ -13,7 +13,7 @@ What it can and cannot do, and how to add something: [CAPABILITIES.md](docs/CAPA
 ```
 Dragon Run      ██████████░░░░░░░░░░  50 %
 Vanilla total   ████░░░░░░░░░░░░░░░░  22 %
-Blockmate       ██████░░░░░░░░░░░░░░  31 %
+Blockmate       ██████░░░░░░░░░░░░░░  32 %
 Mods            later
 ```
 
@@ -23,7 +23,7 @@ Mods            later
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 13 of 83 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 12 of 37 | counts in every dragon run |
-| [Blockmate](docs/skilltree/blockmate.md) | 49 of 72 | 0 of 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 50 of 72 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
 
