@@ -16,7 +16,7 @@ class Attrappe:
         self.inventar, self.pos, self.spieler = {}, [0.0, 64.0, 0.0], {"Kai": [30.0, 64.0, 0.0]}
         self.im_spiel, self.weg, self.start = True, False, "a"
         self.auftrag_, self.zeilen, self.befehle, self.gesagt, self.stopps = {"status": "frei", "id": None}, [], [], [], 0
-        self.essen = 0
+        self.essen, self.hunger = 0, 20
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -27,7 +27,7 @@ class Attrappe:
     def zustand(self):
         self._da()
         return {"imSpiel": self.im_spiel, "name": "Blockmate", "auftrag": dict(self.auftrag_), "pos": list(self.pos),
-                "dimension": "overworld", "leben": 20, "hunger": 20, "essen": self.essen,
+                "dimension": "overworld", "leben": 20, "hunger": self.hunger, "essen": self.essen,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -325,6 +325,25 @@ class Reden(Fall):
         for _, text in self.k.gesagt:
             self.assertLessEqual(len(text), 200)
             self.assertNotIn(text[0], "@/#")
+
+
+class Essen(Fall):
+    """U8.3: "eat something" ist eine Antwort auf seinen Hunger, kein Auftrag, der Essen wirft."""
+
+    def test_hungry_reports_the_value(self):
+        self.k.hunger = 6
+        self.sagt("eat something")
+        self.assertEqual([], self.buch.liste())
+        self.assertEqual([], self.k.befehle)
+        self.assertIn("hungry", self.k.gesagt[-1][1])
+        self.assertIn("6", self.k.gesagt[-1][1])
+
+    def test_full_says_full(self):
+        self.k.hunger = 20
+        self.sagt("iss was")
+        self.assertEqual([], self.buch.liste())
+        self.assertEqual([], self.k.befehle)
+        self.assertIn("full", self.k.gesagt[-1][1])
 
 
 class Wege(Fall):

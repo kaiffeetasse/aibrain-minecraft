@@ -13,12 +13,14 @@ import adris.altoclef.tasksystem.Task;
 import adris.altoclef.util.ItemTarget;
 import adris.altoclef.util.MiningRequirement;
 import adris.altoclef.util.SmeltTarget;
+import gg.kai.body.decide.Fuel;
 import adris.altoclef.util.helpers.ItemHelper;
 import adris.altoclef.util.helpers.StorageHelper;
 import adris.altoclef.util.slots.BlastFurnaceSlot;
 import adris.altoclef.util.slots.Slot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import net.minecraft.screen.BlastFurnaceScreenHandler;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.math.BlockPos;
@@ -201,7 +203,7 @@ public class SmeltInBlastFurnaceTask extends ResourceTask {
             }
 
             // We don't have enough fuel...
-            if (_blastFurnaceCache.burningFuelCount <= 0 && StorageHelper.calculateInventoryFuelCount(mod) < fuelNeeded) {
+            if (_blastFurnaceCache.burningFuelCount <= 0 && !Fuel.enough(fuelAvailable(mod), fuelNeeded)) {
                 setDebugState("Getting Fuel");
                 return new CollectFuelTask(fuelNeeded + 1);
             }
@@ -219,6 +221,22 @@ public class SmeltInBlastFurnaceTask extends ResourceTask {
         // virtual
         protected Task getMaterialTask(ItemTarget target) {
             return TaskCatalogue.getItemTask(target);
+        }
+
+        private boolean usableFuel(AltoClef mod, Item item) {
+            if (_allMaterials.matches(item)) return false;
+            return mod.getModSettings().isSupportedFuel(item)
+                    || (ItemHelper.isFuel(item) && Fuel.isWood(Registries.ITEM.getId(item).getPath()));
+        }
+
+        private double fuelAvailable(AltoClef mod) {
+            double result = 0;
+            for (ItemStack stack : mod.getItemStorage().getItemStacksPlayerInventory(true)) {
+                if (usableFuel(mod, stack.getItem())) {
+                    result += ItemHelper.getFuelAmount(stack.getItem()) * stack.getCount();
+                }
+            }
+            return result;
         }
 
         @Override
@@ -308,26 +326,18 @@ public class SmeltInBlastFurnaceTask extends ResourceTask {
                 double currentlyCached = StorageHelper.getBlastFurnaceFuel() + StorageHelper.getBlastFurnaceCookPercent();
                 double needs = material.getCount() - currentlyCached;
                 if (needs > 0) {
-                    // Get best fuel to fill
-                    double closestDelta = Double.NEGATIVE_INFINITY;
-                    ItemStack bestStack = null;
+                    // Get best fuel to fill: coal first, otherwise spare wood that is not the material itself
+                    List<ItemStack> stacks = new ArrayList<>();
+                    List<Fuel.Stack> candidates = new ArrayList<>();
                     for (ItemStack stack : mod.getItemStorage().getItemStacksPlayerInventory(true)) {
-                        if (mod.getModSettings().isSupportedFuel(stack.getItem())) {
-                            double fuelAmount = ItemHelper.getFuelAmount(stack.getItem()) * stack.getCount();
-                            double delta = needs - fuelAmount;
-                            if (
-                                    (bestStack == null) ||
-                                            // If our best is above, prioritize lower values
-                                            (closestDelta > 0 && delta < closestDelta) ||
-                                            // If our best is below, prioritize higher below values
-                                            (closestDelta < 0 && delta < 0 && delta > closestDelta)
-                            ) {
-                                bestStack = stack;
-                                closestDelta = delta;
-                            }
-                        }
+                        if (!usableFuel(mod, stack.getItem())) continue;
+                        stacks.add(stack);
+                        candidates.add(new Fuel.Stack(Registries.ITEM.getId(stack.getItem()).getPath(), stack.getCount(),
+                                ItemHelper.getFuelAmount(stack.getItem())));
                     }
-                    if (bestStack != null) {
+                    int chosen = Fuel.pick(candidates, needs);
+                    if (chosen >= 0) {
+                        ItemStack bestStack = stacks.get(chosen);
                         setDebugState("Filling fuel");
                         return new MoveItemToSlotFromInventoryTask(new ItemTarget(bestStack.getItem(), bestStack.getCount()), BlastFurnaceSlot.INPUT_SLOT_FUEL);
                     }

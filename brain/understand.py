@@ -91,6 +91,7 @@ WIE_VIEL = re.compile(r"wie ?viele? (.+?) hast du(?: noch| dabei| schon)*|"
                       r"hast du (?:noch |schon |genug |etwas |ein(?:e|en)? )*(.+?)(?: dabei)?")
 WO = re.compile(r"wo (?:ist|steckt|liegt) (.+)|wo (bin ich)")
 HILFE = re.compile(r"was kannst du(?: alles| so| denn)*|hilfe|help|befehle")
+ESSEN = re.compile(r"(?:iss|iß|esse|friss)(?: bitte)? (?:was|etwas)")
 ORTE = re.compile(r"(?:welche orte|was für orte) kennst du(?: alles| so)*|(?:deine )?orte")
 # Orte, Richtungen und Dimensionen
 ZAHLEN_ORT = r"-?\d{1,7}[\s,/]+(?:-?\d{1,4}[\s,/]+)?-?\d{1,7}"
@@ -181,7 +182,7 @@ EN_HINT = re.compile(r"\b(?:the|me|my|your|please|can|could|would|get|fetch|coll
                      r"bow|arrows?|boats?|beds?|chests?|furnace|cobblestone|coal|gold|copper|obsidian|leather|wool|"
                      r"feathers?|string|bones?|flint|shears|paper|books?|cake|cookie|milk|glass|lantern|campfire|"
                      r"compass|clock|map|lead|tnt|piston|anvil|barrel|smoker|painting|armor|armour|tools|"
-                     r"pickaxes?|swords?|axes?|shovels?|hoes?|helmets?|chestplates?|leggings|boots)\b")
+                     r"pickaxes?|swords?|axes?|shovels?|hoes?|helmets?|chestplates?|leggings|boots|eat|eating)\b")
 
 def _en_numbers(s: str) -> str:
     s = re.sub(r"\bhalf (?:a |an )?stack\b", "halber stack", s)
@@ -366,6 +367,8 @@ def _en_clause(s: str) -> str:
     # Giving / bringing / getting
     elif re.fullmatch(r"(?:chop|cut) (?:down )?(?:a |one )?tree", s):
         s = "hol holz"
+    elif re.fullmatch(r"eat(?: something| sth| something to eat)?|have something to eat", s):
+        s = "iss was"
     elif re.fullmatch(r"(?:get|fetch|find|grab|bring)(?: me| us)? (?:some |something to )?food", s):
         s = "besorg essen"
     elif re.fullmatch(r"(?:give|hand) (?:me|us) (?:all|everything)(?: (?:you have|you got|of it|that you have))?", s):
@@ -458,7 +461,7 @@ class Etappe:
 @dataclass
 class Verstanden:
     art: str  # auftrag, stopp, status, frage, unklar, antwort, nochmal, weiter, menge, merken, vergessen und Fragen:
-    #           inventar, wie_viel, befinden, wo, hilfe, orte
+    #           inventar, wie_viel, befinden, hunger, wo, hilfe, orte
     etappen: list[Etappe] = field(default_factory=list)
     antwort: str = ""
     offen: str = ""  # bei einer Rueckfrage: der Satz mit einer Luecke {} fuer die Zahl
@@ -702,6 +705,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
     kurz = " ".join(w for w in roh.split() if w.strip(",") not in FUELLWOERTER)
     if DANKE.fullmatch(roh):
         return Verstanden("antwort", antwort="You're welcome.")
+    if ESSEN.fullmatch(roh):
+        return Verstanden("hunger")
     if JA.fullmatch(roh):
         return Verstanden("ja")
     if NEIN.fullmatch(roh):

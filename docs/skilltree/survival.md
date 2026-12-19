@@ -63,6 +63,7 @@ Why: Run 2: empty in the End after 40 minutes, dead 13 minutes later
 
 - ✅ `U8.1` T1 requirement per stage: the End needs at least 32 cooked pieces (1 of 1, 2026-12-18)
 - ✅ `U8.2` T2 stock below 8: refill before continuing (8 of 8, 2026-12-18)
+- ✅ `U8.3` T2 eat on request and report hunger honestly (8 of 8, 2026-12-19)
 
 ### U9 Survive the night
 

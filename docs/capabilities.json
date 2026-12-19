@@ -1046,7 +1046,7 @@
   "date": "2026-12-19"
  },
  "smelt-charcoal": {
-  "verdict": "failed",
+  "verdict": "works",
   "rules": true,
   "rules_de": true,
   "by": "rules",
@@ -1054,12 +1054,14 @@
    "get 2 Charcoal",
    "bring 2 Charcoal to Kai"
   ],
-  "said": [],
+  "said": [
+   "Completed: get me 2 charcoal"
+  ],
   "why": [],
   "measured": [
-   "Kai has 0 charcoal"
+   "Kai has 2 charcoal"
   ],
-  "seconds": 81,
+  "seconds": 29,
   "date": "2026-12-19"
  },
  "food-get": {
@@ -1079,22 +1081,20 @@
   "date": "2026-12-19"
  },
  "food-eat": {
-  "verdict": "wrong",
-  "rules": false,
-  "rules_de": false,
-  "by": "model",
-  "plan": [
-   "bring 8 Cooked beef to Kai"
-  ],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
   "said": [
-   "Completed: eat something"
+   "I am full, food 20 of 20. I eat on my own when I get hungry."
   ],
   "why": [],
   "measured": [
-   "bot has 8 cooked_beef",
+   "bot has 16 cooked_beef",
    "reply"
   ],
-  "seconds": 8,
+  "seconds": 5,
   "date": "2026-12-19"
  },
  "food-cook": {

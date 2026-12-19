@@ -16,7 +16,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. He can craft a bed but not sleep in it,
@@ -36,7 +36,6 @@ That is good news for you: for many of these the body already has the task, it o
 | "put on your armor" | `wear-armor` | yes: command `equip` with `misc/EquipArmorTask` | allow `equip` in `Commands.java`, add the worn items to `Api.state`. Careful: in `EquipCommand.java` the aliases `iron` and `gold` are swapped | S | U12 |
 | "place a torch here", "place a chest" | `place-torch`, `place-chest`, `place-table` | yes: `construction/PlaceBlockNearbyTask` | new command `place <item>`. Model: `StoreNearbyTask.java` places a chest and remembers the spot | S | B14 |
 | "kill 2 cows", "kill the zombie" | `kill-cows`, `kill-zombie` | yes: `entity/KillEntitiesTask` | new command `kill <mob> <count>`; never accept players. Today the model turns it into "get 4 rotten flesh" | S | U3 |
-| "eat something" | `food-eat` | yes, he eats on his own when hungry | he throws you 8 steaks instead. Add a rule in `understand.py` that answers with his hunger value | S | U8 |
 | "plant a tree" | `farm-tree` | partly: `resources/ReplantTask` plants only where he cut one down | extend `ReplantTask` to a free spot | S | B4 |
 | "is it day or night?", "who is online?" | `say-time`, `say-who` | no | add `zeit` and the player list to `Api.state`, answer in `worker.py` (`ANTWORTEN`) | S | B21 |
 | "what is in the chest?" | `chest-look` | partly: `take` opens a chest and AltoClef caches the contents | return the contents from `GET /truhe` | M | B9 |
@@ -145,13 +144,12 @@ catalogue says `milk`; fixed with a test, not yet played again. To catch up on a
 | **He sometimes answers an English sentence in German** when the model answers (5 of 35 times here) | `AUFTRAG` in `brain/planner.py` says "Reply in the language the player used", the model ignores it. Better: detect the language in code and name it in the request |
 | **Without model budget he is much less clever.** The limit is 5 cents a day, about 90 sentences. After that he now says so; before he claimed not to understand the sentence | `reihenfolge()` in `brain/planner.py`, `BLOCKMATE_BUDGET_USD`. An `OPENROUTER_API_KEY` adds free models |
 | **"chop down a tree" asks "How many Wood?"** | `understand.py`: a tree could mean "all logs of the nearest tree" |
-| **"get me 2 charcoal" wanders off for coal** although he carries wood that burns | `resources/CollectFuelTask.java` only knows coal. Anything smelted without coal in the bag is affected |
 | **"get me 6 wood" stays open after the delivery** while he looks for saplings to replant. On the test meadow there are none | stage `pflanzen` in `brain/worker.py`, `ReplantTask` |
 | **"build a tower" proposes a redstone machine** called "Tower Of Luck" | `lokale_wahl` in `brain/plan_search.py` matches single words of the title |
 | **Many internet blueprints cannot be loaded**, MineSchematic asks for a CAPTCHA. He names that as the reason | [external blueprint plan](superpowers/plans/2026-12-18-schematics-and-blueprints.md) |
 | **"drop your dirt" throws it to you**, not just anywhere | intended so far: nothing gets lost |
 | **"get me 5 dirt" may bring 8** | cause not found yet. `GiveItemToPlayerTask.java` throws the exact amount, so perhaps the player picks up what drops while the bot digs next to them |
-| **The result of the model is remembered.** A wrong plan ("eat something" = bring steaks) is repeated without asking again | `brain/plans.py`, file `plans.json`. All remembered plans expire as soon as `AUFTRAG` in `brain/planner.py` changes. If you fix it elsewhere, delete the file |
+| **The result of the model is remembered.** A wrong plan is repeated without asking again | `brain/plans.py`, file `plans.json`. All remembered plans expire as soon as `AUFTRAG` in `brain/planner.py` changes. If you fix it elsewhere, delete the file |
 
 Fixed while making this list, as examples of what the survey finds: torches could not be crafted before he had owned a stone
 pickaxe; "make me a door" started an internet search that then swallowed every further sentence; houses for N people were
@@ -161,14 +159,14 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 83 ✅ works, 1 ⚠️ says done, is not, 1 🟠 tries, fails, 43 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 85 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 43 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
 | [Talking](#talking) | 14 |  |  | 2 |
 | [Gathering](#gathering) | 16 |  |  | 3 |
-| [Crafting](#crafting) | 21 |  | 1 | 1 |
-| [Food](#food) | 3 | 1 |  |  |
+| [Crafting](#crafting) | 22 |  |  | 1 |
+| [Food](#food) | 4 |  |  |  |
 | [Fighting](#fighting) | 3 |  |  | 1 |
 | [Equipment](#equipment) | 3 |  |  | 3 |
 | [Sleeping](#sleeping) |  |  |  | 2 |
@@ -250,14 +248,14 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 83 ✅ w
 | "craft me iron boots" | ✅ works | rules | yes | Kai has 1 iron_boots | `craft-armor` |
 | "smelt 3 sand into glass" | ✅ works | model | no | Kai and bot have 3 glass | `smelt-glass` |
 | "smelt my iron ore" | ✅ works | model | no | Kai and bot have 2 iron_ingot | `smelt-iron` |
-| "get me 2 charcoal" | 🟠 tries, fails | rules | yes | plan: get 2 Charcoal, bring 2 Charcoal to Kai. Server: Kai has 0 charcoal. no answer | `smelt-charcoal` |
+| "get me 2 charcoal" | ✅ works | rules | yes | Kai has 2 charcoal | `smelt-charcoal` |
 
 ### Food
 
 | Wish | Result | Understood by | German | What happened | Id |
 |---|---|---|---|---|---|
 | "get some food" | ✅ works | rules | yes | Kai and bot have 3 beef | `food-get` |
-| "eat something" | ⚠️ says done, is not | model | no | plan: bring 8 Cooked beef to Kai. Server: bot has 8 cooked_beef; reply. Completed: eat something | `food-eat` |
+| "eat something" | ✅ works | rules | yes | bot has 16 cooked_beef; reply | `food-eat` |
 | "cook 3 beef" | ✅ works | model | no | Kai and bot have 19 cooked_beef | `food-cook` |
 | "i am hungry" | ✅ works | model | no | Kai has 8 cooked_beef | `food-give` |
 

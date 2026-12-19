@@ -197,6 +197,13 @@ class EinStueck(unittest.TestCase):
 class ErstUnverstanden(unittest.TestCase):
     """Beim Durchspielen von survey.py gefunden: auf Deutsch ging es, auf Englisch nicht."""
 
+    def test_eat_something_reports_hunger(self):
+        for satz in ("eat something", "eat", "have something to eat", "iss was", "iss etwas", "iß was", "esse was"):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("hunger", verstanden.art, satz)
+                self.assertEqual([], verstanden.etappen, satz)
+
     def test_house_for_one_person(self):
         for satz in ("build me a house for 1 person", "build a house for one person"):
             v = verstehe(satz, "Kai", KATALOG)

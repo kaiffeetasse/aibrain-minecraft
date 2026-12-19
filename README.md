@@ -11,8 +11,8 @@ What it can and cannot do, and how to add something: [CAPABILITIES.md](docs/CAPA
 
 <!-- skilltree:start -->
 ```
-Dragon Run      █████████░░░░░░░░░░░  46 %
-Vanilla total   ████░░░░░░░░░░░░░░░░  19 %
+Dragon Run      █████████░░░░░░░░░░░  47 %
+Vanilla total   ████░░░░░░░░░░░░░░░░  20 %
 Blockmate       █████░░░░░░░░░░░░░░░  27 %
 Mods            later
 ```
@@ -21,8 +21,8 @@ Mods            later
 
 | Area | Tests green | Achieved in real game |
 |---|---|---|
-| [Vanilla](docs/skilltree/vanilla.md) | 9 of 79 | 10 of 26 |
-| [Survival](docs/skilltree/survival.md) | 8 of 33 | counts in every dragon run |
+| [Vanilla](docs/skilltree/vanilla.md) | 10 of 80 | 10 of 26 |
+| [Survival](docs/skilltree/survival.md) | 9 of 34 | counts in every dragon run |
 | [Blockmate](docs/skilltree/blockmate.md) | 34 of 57 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
@@ -101,7 +101,8 @@ All of this also works without a model and therefore for free:
   it asks first. "put 20 dirt in a chest" or "put everything in a chest" uses a chest it placed itself nearby, otherwise it
   builds one. The same happens when it has your items but cannot see you: it puts them in a chest and says where
 - **Food and combat:** before a new order it tops up its provisions (at least 8 in the overworld, 16 in the Nether,
-  32 in the End). If a mob attacks while it wants to eat, it fights or flees instead of just chewing on
+  32 in the End). Asked to eat, it answers how hungry it is. Smelting falls back to spare wood when there is no coal.
+  If a mob attacks while it wants to eat, it fights or flees instead of just chewing on
 - **Questions:** "what do you have?", "how much wood do you have?", "how are you?", "where is Kai?"
 
 It only walks to other players if it can see them. 50 wild orders to read and replay are in

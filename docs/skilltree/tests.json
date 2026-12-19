@@ -304,5 +304,17 @@
     "of": 24,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: neue, dann bekannte Truhe, Holz, auf Wunsch"
+  },
+  "U8.3": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Essen auf Zuruf"
+  },
+  "E2.4": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Holzkohle mit Holz"
   }
 }

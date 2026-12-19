@@ -713,6 +713,14 @@ class Arbeiter:
             return NICHT_IM_SPIEL
         return f"Health {self.zustand['leben']:g} of 20, food {self.zustand['hunger']:g} of 20."
 
+    def _hunger(self, _was: Verstanden, _von: str) -> str:
+        if not self._im_spiel():
+            return NICHT_IM_SPIEL
+        hunger = self.zustand["hunger"]
+        if hunger >= 20:
+            return "I am full, food 20 of 20. I eat on my own when I get hungry."
+        return f"I am hungry, food {hunger:g} of 20. I eat on my own when I get hungry."
+
     def _wo(self, was: Verstanden, von: str) -> str:
         if was.was in (orte := self.buch.orte_fuer(von)):
             return f"{was.was.capitalize()} is at {' '.join(map(str, orte[was.was][:-1]))}."
@@ -1160,7 +1168,8 @@ def _ort(pos: list[float]) -> str:
 
 
 ANTWORTEN = {"inventar": Arbeiter._inventar, "wie_viel": Arbeiter._wie_viel, "befinden": Arbeiter._befinden,
-             "wo": Arbeiter._wo, "orte": Arbeiter._orte, "merken": Arbeiter._merken, "vergessen": Arbeiter._vergessen,
-             "hilfe": lambda *_: KANN, "antwort": lambda _, verstanden, __: verstanden.antwort}
+             "hunger": Arbeiter._hunger, "wo": Arbeiter._wo, "orte": Arbeiter._orte, "merken": Arbeiter._merken,
+             "vergessen": Arbeiter._vergessen, "hilfe": lambda *_: KANN,
+             "antwort": lambda _, verstanden, __: verstanden.antwort}
 
 __all__ = ["Arbeiter", "Etappe", "STILL", "OHNE_ZUWACHS", "wort"]

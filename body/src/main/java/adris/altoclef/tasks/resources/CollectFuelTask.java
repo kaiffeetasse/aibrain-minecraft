@@ -5,6 +5,10 @@ import adris.altoclef.TaskCatalogue;
 import adris.altoclef.tasks.movement.DefaultGoToDimensionTask;
 import adris.altoclef.tasksystem.Task;
 import adris.altoclef.util.Dimension;
+import adris.altoclef.util.helpers.ItemHelper;
+import gg.kai.body.decide.Fuel;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import adris.altoclef.util.helpers.WorldHelper;
 import net.minecraft.item.Items;
 
@@ -59,7 +63,16 @@ public class CollectFuelTask extends Task {
 
     @Override
     public boolean isFinished() {
-        return AltoClef.getInstance().getItemStorage().getItemCountInventoryOnly(Items.COAL) >= targetFuel;
+        AltoClef mod = AltoClef.getInstance();
+        double fuel = 0;
+        for (ItemStack stack : mod.getItemStorage().getItemStacksPlayerInventory(true)) {
+            if (mod.getModSettings().isSupportedFuel(stack.getItem())
+                    || (ItemHelper.isFuel(stack.getItem())
+                    && Fuel.isWood(Registries.ITEM.getId(stack.getItem()).getPath()))) {
+                fuel += ItemHelper.getFuelAmount(stack.getItem()) * stack.getCount();
+            }
+        }
+        return Fuel.enough(fuel, targetFuel);
     }
 
     @Override
