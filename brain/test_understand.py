@@ -204,6 +204,19 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_dig_clear_fill(self):
+        for satz, n in (("dig a 3x3 hole here", 3), ("grab hier ein 3x3 loch", 3)):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("loch", anzahl=n)], verstehe(satz, "Kai", KATALOG).etappen, satz)
+        for satz in ("remove the stone blocks over there", "räum die steine da weg"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("wegraeumen", was="stone", anzahl=1)], verstehe(satz, "Kai", KATALOG).etappen, satz)
+        for satz in ("fill the hole", "mach das loch zu"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG, inventar={"dirt": 8})
+                self.assertEqual([Etappe("fuellen", was="dirt", anzahl=1)], v.etappen, satz)
+        self.assertIn("blocks", verstehe("fill the hole", "Kai", KATALOG).antwort)
+
     def test_harvest_and_sow(self):
         for satz in ("harvest the wheat", "ernte den weizen", "ernte das feld"):
             with self.subTest(satz):

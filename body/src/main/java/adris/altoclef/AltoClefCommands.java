@@ -57,6 +57,9 @@ public class AltoClefCommands {
                 new SortChestCommand(),
                 new HarvestCommand(),
                 new PlantSeedsCommand(),
+                new DigAreaCommand(),
+                new ClearStoneCommand(),
+                new FillHoleCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );

@@ -414,6 +414,15 @@ public final class Api {
             gepflanzt.put("count", gg.kai.body.PflanzLog.lastCount());
         }
         state.put("gepflanzt", gepflanzt);
+        Map<String, Object> gearbeitet = null;
+        String workKind = gg.kai.body.WorkLog.lastKind(); // B19.4
+        if (!workKind.isEmpty()) {
+            gearbeitet = new LinkedHashMap<>();
+            gearbeitet.put("kind", workKind);
+            gearbeitet.put("item", gg.kai.body.WorkLog.lastItem());
+            gearbeitet.put("count", gg.kai.body.WorkLog.lastCount());
+        }
+        state.put("gearbeitet", gearbeitet);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

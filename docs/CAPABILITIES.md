@@ -32,7 +32,6 @@ That is good news for you: for many of these the body already has the task, it o
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
 | "light up this area" | `place-light` | the decision exists: `decide/Torches.java` (`B14.1`) | Hermes is on it, see [IN_PROGRESS](IN_PROGRESS.md) | M | B14 |
-| "dig a 3x3 hole", "remove the stone", "fill the hole" | `dig-hole`, `clear-area`, `build-fill` | yes: `construction/ClearRegionTask`, `construction/PlaceBlockTask` | hard part is *where*: ask for coordinates or use the spot next to the player. `BuildGuard` must still say no to builds | M | new |
 | "build a wall 5 long", "build a bridge" | `build-wall`, `build-bridge` | building yes (`BuildTask`), the plan no | generate the plan like `decide/Design.java` does for houses, instead of searching the internet | M | B12 |
 | "build a nether portal" | `build-portal` | yes: `construction/compound/ConstructNetherPortalObsidianTask` | new command, and catch the sentence before the blueprint search | M | B10 |
 | "open the door", "pull the lever" | `use-door`, `use-lever` | yes: `InteractWithBlockTask` | which door? nearest one to the player | M | new |
@@ -147,19 +146,19 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 106 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 22 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 109 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 19 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
 | [Talking](#talking) | 16 |  |  |  |
-| [Gathering](#gathering) | 17 |  |  | 2 |
+| [Gathering](#gathering) | 19 |  |  |  |
 | [Crafting](#crafting) | 23 |  |  |  |
 | [Food](#food) | 4 |  |  |  |
 | [Fighting](#fighting) | 4 |  |  |  |
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
 | [Farming](#farming) | 5 |  |  | 4 |
-| [Building](#building) | 5 |  |  | 7 |
+| [Building](#building) | 6 |  |  | 6 |
 | [Chests](#chests) | 4 |  |  |  |
 | [Moving](#moving) | 10 |  |  | 4 |
 | [Later game](#later-game) |  |  |  | 5 |
@@ -207,8 +206,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 106 ✅ 
 | "get me a water bucket" | ✅ works | rules | yes | Kai has 1 water_bucket | `get-water` |
 | "get me 3 sugar cane" | ✅ works | rules | yes | Kai has 5 sugar_cane | `get-cane` |
 | "get me 3 dirt and 3 sand" | ✅ works | rules | yes | Kai has 3 dirt; Kai has 3 sand | `get-two` |
-| "dig a 3x3 hole here" | ❌ cannot | - | no | Sorry, digging holes or destroying blocks isn't possible yet. | `dig-hole` |
-| "remove the stone blocks over there" | ❌ cannot | - | no | Sorry, I can't break or remove blocks yet — destroying blocks isn't something I can do. | `clear-area` |
+| "dig a 3x3 hole here" | ✅ works | rules | yes | air at 12 -61 1; air at 11 -61 0 | `dig-hole` |
+| "remove the stone blocks over there" | ✅ works | rules | yes | air at 5 -60 5; air at 6 -60 5 | `clear-area` |
 
 ### Crafting
 
@@ -300,7 +299,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 106 ✅ 
 | "build a wall 5 long and 2 high" | ❌ cannot | - | no | I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me… | `build-wall` |
 | "build a tower" | ✅ works | - | no | reply | `build-tower` |
 | "build a bridge over the water" | ❌ cannot | - | no | I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me… | `build-bridge` |
-| "fill the hole" | ❌ cannot | - | no | I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me… | `build-fill` |
+| "fill the hole" | ✅ works | rules | yes | dirt at 6 -61 5 | `build-fill` |
 | "build a nether portal" | ❌ cannot | - | no | I cannot get the plan: Plan Nether Portal: no item for block: nether_portal | `build-portal` |
 | "open the door" | ❌ cannot | - | no | I cannot get the plan: Plan Nether Portal: no item for block: nether_portal | `use-door` |
 | "pull the lever" | ❌ cannot | - | no | Pulling a lever is not possible yet. | `use-lever` |

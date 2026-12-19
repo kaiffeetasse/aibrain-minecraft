@@ -38,6 +38,13 @@ class CommandsTest {
     }
 
     @Test
+    void digsAndFills() {
+        assertTrue(Commands.allowed("digarea 1 -61 1 3 -61 3")); // B19.4
+        assertTrue(Commands.allowed("clearstone"));
+        assertTrue(Commands.allowed("fillhole dirt"));
+    }
+
+    @Test
     void worksTheField() {
         assertTrue(Commands.allowed("harvest")); // B6.3
         assertTrue(Commands.allowed("plantseeds wheat_seeds"));

@@ -124,6 +124,15 @@ ERNTE = re.compile(r"(?:harvest|reap|collect) (?:the |some |ripe )?(?:wheat|crop
                    r"ernt(?:e)? (?:den |die |das |reifen )?(?:weizen|pflanzen|feld|feldfrucht|ernte)")
 SAEN = re.compile(r"plant (?:the |some |a )?(?:seeds?|wheat seeds?|weizensamen)|"
                   r"pflanz(?:e)? (?:die |ein paar |etwas )?(?:samen|weizensamen)(?: ein| aus)?")
+LOCH = re.compile(r"(?:dig|grab|grabe|buddel|buddle) (?:hier |da |dort )?(?:a |an |ein |eine |einen )?"
+                  r"(\d)x(\d) (?:hole|loch|grube)(?: hier| da| dort| here| there)?")
+WEGRAEUMEN = re.compile(r"(?:remove|clear|break) (?:the |those |these |some )?(?:stone|cobblestone)(?: blocks?)?"
+                        r"(?: over there| there| here)?|"
+                        r"räum(?:e)? (?:die |den |das )?(?:steine?|bruchstein)(?: da| dort| hier)?(?: weg)?|"
+                        r"entfern(?:e)? (?:die )?(?:steine?|bruchstein)")
+FUELLEN = re.compile(r"fill (?:the |this |that )?(?:hole|pit)|"
+                     r"füll(?:e)? (?:das |die |den )?(?:loch|grube)(?: zu| auf)?|"
+                     r"mach(?:e)? (?:das |die )?(?:loch|grube) zu")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
                      r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
@@ -347,6 +356,9 @@ def _en_clause(s: str) -> str:
         s = "merk dir das" + (f" als {m[1]}" if m[1] else "")
     elif m := re.fullmatch(r"(?:remember|save|mark) (-?\d+) (-?\d+) (-?\d+) as (?:the )?(.+)", s):
         s = f"merk dir {m[1]} {m[2]} {m[3]} als {m[4]}"
+    elif re.fullmatch(r"(?:remove|clear|break) (?:the |those |these |some )?(?:stone|cobblestone)(?: blocks?)?"
+                      r"(?: over there| there| here)?", s):
+        s = "räum die steine weg"
     elif m := re.fullmatch(r"(?:forget|delete|remove) (?:about )?(?:the )?(.+)", s):
         s = f"vergiss {m[1]}"
     # Building
@@ -500,7 +512,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -537,6 +549,12 @@ class Etappe:
             return f"harvest {self.was}"
         if self.art == "saen":
             return f"plant {wort(self.was)}"
+        if self.art == "loch":
+            return f"dig a {self.anzahl}x{self.anzahl} hole here"
+        if self.art == "wegraeumen":
+            return f"clear {self.was} blocks"
+        if self.art == "fuellen":
+            return f"fill the hole with {wort(self.was)}"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -855,6 +873,18 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         if not seeds:
             return Verstanden("antwort", antwort="I don't have seeds with me.")
         return Verstanden("auftrag", [Etappe("saen", was=seeds, anzahl=1)])
+    if treffer := LOCH.fullmatch(kurz):
+        n = int(treffer[1])
+        if 1 <= n <= 8:
+            return Verstanden("auftrag", [Etappe("loch", anzahl=n)])
+    if WEGRAEUMEN.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("wegraeumen", was="stone", anzahl=1)])
+    if FUELLEN.fullmatch(kurz):
+        filler = next((name for name in ("dirt", "cobblestone", "stone", "sand", "gravel", "oak_planks")
+                       if (inventar or {}).get(name, 0) > 0), "")
+        if not filler:
+            return Verstanden("antwort", antwort="I don't have any blocks to fill it with.")
+        return Verstanden("auftrag", [Etappe("fuellen", was=filler, anzahl=1)])
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])

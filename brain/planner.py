@@ -58,6 +58,9 @@ The player may write in English or German. Only these kinds exist:
 {"art":"springen"}  jump once
 {"art":"ernten","was":"wheat","anzahl":1}  harvest ripe wheat nearby
 {"art":"saen","was":"wheat_seeds","anzahl":1}  plant seeds on empty farmland nearby
+{"art":"loch","anzahl":3}  dig a square hole next to the player
+{"art":"wegraeumen"}  remove nearby stone blocks
+{"art":"fuellen","was":"dirt"}  fill the hole nearby with that block
 <item> is the English Minecraft ID without "minecraft:", for any wood "log", for planks "planks".
 Sets work in one stage: "iron_armor" (4 armor pieces), "iron_tools" (5 tools including sword), likewise with \
 golden_ and diamond_, plus "wooden_tools" and "stone_tools".
@@ -203,6 +206,18 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
         if was not in katalog:
             raise Unbekannt(str(was))
         return Etappe("saen", was, 1)
+    if art == "loch":
+        anzahl = roh.get("anzahl", 3)
+        if type(anzahl) is not int or not 1 <= anzahl <= 8:
+            raise ValueError("anzahl")
+        return Etappe("loch", anzahl=anzahl)
+    if art == "wegraeumen":
+        return Etappe("wegraeumen", "stone", 1)
+    if art == "fuellen":
+        was = roh.get("was")
+        if was not in katalog:
+            raise Unbekannt(str(was))
+        return Etappe("fuellen", was, 1)
     if art == "gehen" and not roh.get("ziel"):
         return Etappe("gehen", ziel=[], dim=WELT[roh["dimension"]])
     if art == "gehen":

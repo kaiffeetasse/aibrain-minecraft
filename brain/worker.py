@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1117,6 +1117,19 @@ class Arbeiter:
             return None, (ziel.get("mob") == etappe["was"]
                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
                           and math.dist(pos, dort) <= 6)
+        if art == "loch":
+            info, koerper = self.zustand.get("gearbeitet") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if info.get("kind") == "dig" else 0
+            return count, (count >= int(etappe["anzahl"] or 1) ** 2
+                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "wegraeumen":
+            info, koerper = self.zustand.get("gearbeitet") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if (info.get("kind") == "clear" and info.get("item") == etappe["was"]) else 0
+            return count, (count >= 1 and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "fuellen":
+            info, koerper = self.zustand.get("gearbeitet") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if (info.get("kind") == "fill" and info.get("item") == etappe["was"]) else 0
+            return count, (count >= 1 and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art == "ernten":
             info, koerper = self.zustand.get("geerntet") or {}, self.zustand["auftrag"]
             count = int(info.get("count") or 0) if info.get("item") == etappe["was"] else 0
@@ -1175,6 +1188,9 @@ class Arbeiter:
                   "truhe_sortieren": lambda: " ".join(["sortchest", *map(str, etappe["ziel"])]),
                   "ernten": lambda: "harvest",
                   "saen": lambda: f"plantseeds {was}",
+                  "loch": lambda: self._befehl_loch(auftrag, etappe),
+                  "wegraeumen": lambda: "clearstone",
+                  "fuellen": lambda: f"fillhole {was}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
@@ -1182,6 +1198,13 @@ class Arbeiter:
         self.koerper.auftrag(etappe["befehl"], befehl)
         self._ruhe()
         self.buch.sichern()
+
+    def _befehl_loch(self, auftrag: dict, etappe: dict) -> str:
+        n = int(etappe.get("anzahl") or 3)
+        wo = self.zustand["spieler"].get(auftrag["von"]) or self.zustand["pos"]
+        cx, cz, y = math.floor(wo[0]), math.floor(wo[2]), math.floor(wo[1]) - 1
+        x0, z0 = cx - n // 2, cz - n // 2
+        return f"digarea {x0} {y} {z0} {x0 + n - 1} {y} {z0 + n - 1}"
 
     def _ende(self, auftrag: dict, status: str, grund: str | None = None) -> None:
         auftrag.update(status=status, grund=grund)

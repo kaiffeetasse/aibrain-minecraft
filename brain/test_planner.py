@@ -35,6 +35,12 @@ class Lesen(unittest.TestCase):
         self.assertEqual([Etappe("anziehen"), Etappe("halten", "torch"), Etappe("ausziehen", "helmet")], etappen, text)
         self.assertEqual([], lesen(antwort(etappen=[{"art": "ausziehen", "was": "sword"}]), KATALOG)[0])
 
+    def test_dig_fill_stages_are_valid(self):
+        ver = {"dirt": ["dirt"]}
+        etappen, text = lesen(antwort(etappen=[{"art": "loch", "anzahl": 3}, {"art": "wegraeumen"},
+                                               {"art": "fuellen", "was": "dirt"}]), ver)
+        self.assertEqual([Etappe("loch", anzahl=3), Etappe("wegraeumen", "stone", 1), Etappe("fuellen", "dirt", 1)], etappen, text)
+
     def test_field_stages_are_valid(self):
         ver = {"wheat": ["wheat"], "wheat_seeds": ["wheat_seeds"]}
         etappen, text = lesen(antwort(etappen=[{"art": "ernten", "was": "wheat", "anzahl": 1},

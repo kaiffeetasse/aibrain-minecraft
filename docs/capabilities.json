@@ -598,37 +598,41 @@
   "date": "2026-12-19"
  },
  "dig-hole": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "dig a 3x3 hole here"
+  ],
   "said": [
-   "Sorry, digging holes or destroying blocks isn't possible yet."
+   "Completed: dig a 3x3 hole here"
   ],
   "why": [],
   "measured": [
    "air at 12 -61 1",
    "air at 11 -61 0"
   ],
-  "seconds": 5,
+  "seconds": 10,
   "date": "2026-12-19"
  },
  "clear-area": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "clear stone blocks"
+  ],
   "said": [
-   "Sorry, I can't break or remove blocks yet — destroying blocks isn't something I can do."
+   "Completed: remove the stone blocks over there"
   ],
   "why": [],
   "measured": [
    "air at 5 -60 5",
    "air at 6 -60 5"
   ],
-  "seconds": 5,
+  "seconds": 6,
   "date": "2026-12-19"
  },
  "craft-table": {
@@ -1649,14 +1653,15 @@
   "date": "2026-12-19"
  },
  "build-fill": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "fill the hole with Dirt"
+  ],
   "said": [
-   "I can't fill holes or place blocks yet, and I would need the exact coordinates and block type.",
-   "I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me another style/size or a direct .litematic/.schem URL."
+   "Completed: fill the hole"
   ],
   "why": [],
   "measured": [

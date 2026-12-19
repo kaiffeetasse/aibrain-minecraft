@@ -400,5 +400,11 @@
     "of": 16,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Weizen ernten, Samen saeen"
+  },
+  "B19.4": {
+    "passed": 24,
+    "of": 24,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: 3x3 Loch, Steine weg, Loch zu"
   }
 }

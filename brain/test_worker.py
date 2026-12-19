@@ -24,6 +24,7 @@ class Attrappe:
         self.spruenge = 0
         self.truhe_inhalt = None
         self.geerntet = self.gepflanzt = None
+        self.gearbeitet = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -39,7 +40,7 @@ class Attrappe:
                 "gestellt": self.gestellt, "getoetet": self.getoetet,
                 "zeit": self.zeit, "online": self.online, "tier": self.tier, "spruenge": self.spruenge,
                 "truhe_inhalt": self.truhe_inhalt,
-                "geerntet": self.geerntet, "gepflanzt": self.gepflanzt,
+                "geerntet": self.geerntet, "gepflanzt": self.gepflanzt, "gearbeitet": self.gearbeitet,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -557,6 +558,28 @@ class Feld(Fall):
         self.assertEqual(["plantseeds wheat_seeds"], self.k.befehle)
         self.k.auftrag_["status"] = "fertig"
         self.weiter(gepflanzt={"item": "wheat_seeds", "count": 3})
+        self.assertEqual("fertig", self.letzter["status"])
+
+
+class Graben(Fall):
+    """B19.4: Graben, Wegraeumen und Fuellen brauchen messbare Arbeit."""
+
+    def test_dig_hole_needs_cleared_cells(self):
+        self.sagt("dig a 3x3 hole here")
+        self.weiter()
+        self.assertEqual(1, len(self.k.befehle))
+        self.assertTrue(self.k.befehle[0].startswith("digarea "))
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(gearbeitet={"kind": "dig", "item": "", "count": 9})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_fill_hole_needs_placed_block(self):
+        self.k.inventar = {"dirt": 8}
+        self.sagt("fill the hole")
+        self.weiter()
+        self.assertEqual(["fillhole dirt"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(gearbeitet={"kind": "fill", "item": "dirt", "count": 1})
         self.assertEqual("fertig", self.letzter["status"])
 
 
