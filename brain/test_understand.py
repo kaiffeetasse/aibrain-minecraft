@@ -204,6 +204,13 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_plant_a_tree(self):
+        for satz in ("plant a tree", "plant the sapling", "pflanz einen baum", "pflanze einen baum ein"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG, inventar={"oak_sapling": 1})
+                self.assertEqual([Etappe("platzieren", was="oak_sapling")], v.etappen, satz)
+        self.assertIn("sapling", verstehe("plant a tree", "Kai", KATALOG).antwort)
+
     def test_chop_down_a_tree(self):
         for satz in ("chop down a tree", "cut down a tree", "fäll einen baum", "fälle einen baum", "hau einen baum um"):
             with self.subTest(satz):

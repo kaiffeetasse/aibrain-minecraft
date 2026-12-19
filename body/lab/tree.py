@@ -27,3 +27,39 @@ def chop(sentence: str):
 
 
 SCENES = {"Deutsch": chop("fäll einen baum"), "Englisch": chop("chop down a tree")}
+
+
+# B4.3: Sapling auf Zuruf in einen freien Platz setzen.
+import json
+import urllib.request
+from world import API_PORT
+
+
+def _gestellt(lab) -> tuple[int, int, int] | None:
+    request = urllib.request.Request(f"http://127.0.0.1:{API_PORT}/zustand",
+                                     headers={"X-Blockmate-Token": lab.api_token})
+    with urllib.request.urlopen(request, timeout=10) as answer:
+        state = json.load(answer)
+    placed = state.get("gestellt")
+    return tuple(placed["pos"]) if placed and placed.get("block") == "oak_sapling" else None
+
+
+def plant(sentence: str):
+    def run(lab) -> dict:
+        kai = prepare(lab)
+        lab.rc(f"give {BOT} minecraft:oak_sapling 1")
+        time.sleep(1)
+        heard, start = len(kai.heard), time.time()
+        accepted = ask(kai, sentence, "On it")
+        done = kai.wait_for("Completed", 60, heard)
+        pos = _gestellt(lab)
+        there = bool(pos) and "passed" in lab.rc(
+            f"execute if block {pos[0]} {pos[1]} {pos[2]} minecraft:oak_sapling")[0]
+        left = amount(lab, BOT, "oak_sapling")
+        return {"ok": accepted is not None and done and there and left == 0,
+                "accepted": accepted, "done": done, "pos": pos, "sapling": there, "left": left,
+                "seconds": round(time.time() - start, 1)}
+    return run
+
+
+PLANT = {"Deutsch": plant("pflanz einen baum"), "Englisch": plant("plant a tree")}

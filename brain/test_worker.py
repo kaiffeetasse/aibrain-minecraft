@@ -413,6 +413,12 @@ class Ausruesten(Fall):
 class Platzieren(Fall):
     """B19.3: Platzieren ist fertig, wenn der Körper fertig meldet und der Block dort steht."""
 
+    def test_plant_sapling_uses_place(self):
+        self.k.inventar = {"oak_sapling": 1}
+        self.sagt("plant a tree")
+        self.weiter()
+        self.assertEqual(["place oak_sapling"], self.k.befehle)
+
     def test_place_needs_measured_block(self):
         self.k.inventar = {"torch": 1}
         self.sagt("place a torch here")

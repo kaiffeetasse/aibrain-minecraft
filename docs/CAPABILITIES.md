@@ -16,7 +16,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling,
@@ -31,7 +31,6 @@ That is good news for you: for many of these the body already has the task, it o
 
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
-| "plant a tree" | `farm-tree` | partly: `resources/ReplantTask` plants only where he cut one down | extend `ReplantTask` to a free spot | S | B4 |
 | "what is in the chest?" | `chest-look` | partly: `take` opens a chest and AltoClef caches the contents | return the contents from `GET /truhe` | M | B9 |
 | "sort the chest" | `chest-sort` | no | after `chest-look` | M | B8 |
 | "harvest the wheat", "plant the seeds" | `farm-harvest`, `farm-plant` | partly: `resources/CollectCropTask` harvests and can replant | new command `harvest`; planting separately | M | B6 |
@@ -152,7 +151,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 97 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 31 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 98 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 30 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -163,7 +162,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 97 ✅ w
 | [Fighting](#fighting) | 4 |  |  |  |
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
-| [Farming](#farming) | 1 |  |  | 8 |
+| [Farming](#farming) | 2 |  |  | 7 |
 | [Building](#building) | 5 |  |  | 7 |
 | [Chests](#chests) | 2 |  |  | 2 |
 | [Moving](#moving) | 8 |  |  | 6 |
@@ -285,7 +284,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 97 ✅ w
 |---|---|---|---|---|---|
 | "plant the seeds" | ❌ cannot | - | no | Felder anlegen und Samen pflanzen kann ich leider noch nicht. Ich kann dir die Samen aber bringen oder welche sammeln – sag einfach Bescheid. | `farm-plant` |
 | "harvest the wheat" | ❌ cannot | - | no | Harvesting wheat isn't possible yet — farming fields (planting or harvesting crops) isn't something I can do at the moment. | `farm-harvest` |
-| "plant a tree" | ❌ cannot | - | no | Planting saplings or trees isn't possible yet — I can only collect, craft, bring items, come to you, follow you or travel. You already have an oak_sapling in your inventory, so you | `farm-tree` |
+| "plant a tree" | ✅ works | rules | yes | bot has 0 dirt; bot has 0 oak_sapling | `farm-tree` |
 | "breed the cows" | ❌ cannot | - | no | Sorry, I can't breed or keep animals yet — I have no way to feed cows wheat and lead them together. I could bring you wheat (I have 4) or cooked beef instead if you like. | `farm-breed` |
 | "tame the wolf" | ❌ cannot | - | no | Taming or keeping animals isn't possible for me yet, so I can't tame the wolf. I could bring you bones — but they'd only be for you to use yourself. | `farm-tame` |
 | "shear the sheep" | ✅ works | model | no | bot has 1 white_wool; 1 sheep | `farm-shear` |

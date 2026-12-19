@@ -44,6 +44,7 @@ Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ✅ `B4.1` T1 split quantity into trips (1 of 1, 2026-12-18)
 - ✅ `B4.2` T2 deliver 64 wood and replant (8 of 8, 2026-12-18)
+- ✅ `B4.3` T2 plant a sapling on request in a free spot (16 of 16, 2026-12-19)
 
 ### B5 Standing order
 

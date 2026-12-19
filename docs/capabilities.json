@@ -1386,18 +1386,20 @@
   "date": "2026-12-19"
  },
  "farm-tree": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "place Oak sapling"
+  ],
   "said": [
-   "Planting saplings or trees isn't possible yet — I can only collect, craft, bring items, come to you, follow you or travel. You already have an oak_sapling in your inventory, so you"
+   "Completed: plant a tree"
   ],
   "why": [],
   "measured": [
    "bot has 0 dirt",
-   "bot has 1 oak_sapling"
+   "bot has 0 oak_sapling"
   ],
   "seconds": 5,
   "date": "2026-12-19"
