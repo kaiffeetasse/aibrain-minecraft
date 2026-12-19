@@ -116,6 +116,8 @@ BAUM = re.compile(r"(?:chop|cut) (?:down )?(?:a |one |the )?tree|"
                   r"(?:fäll|fälle|falle|hau|haue) (?:einen |den )?baum(?: um)?")
 PFLANZEN = re.compile(r"plant (?:a |the |some )?(?:tree|sapling)|pflanz(?:e)? (?:einen )?baum(?: ein)?")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
+ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
+                     r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
 MOB_WOERTER = {
     "cow": "cow", "cows": "cow", "kuh": "cow", "kühe": "cow", "kuehe": "cow", "rind": "cow", "rinder": "cow",
     "zombie": "zombie", "zombies": "zombie",
@@ -486,7 +488,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -511,6 +513,8 @@ class Etappe:
             return f"place {wort(self.was)}"
         if self.art == "toeten":
             return f"kill {self.anzahl} {self.was}"
+        if self.art == "hintier":
+            return f"go to the {self.was}"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -809,6 +813,9 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("auftrag", [Etappe("halten", was=ding)])
     if BAUM.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("holen", was="log", anzahl=8)])
+    if treffer := ZU_TIER.fullmatch(kurz):
+        if mob := MOB_WOERTER.get(treffer["was"]):
+            return Verstanden("auftrag", [Etappe("hintier", was=mob)])
     if MELKEN.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("holen", was="milk", anzahl=1)])
     if PFLANZEN.fullmatch(kurz):

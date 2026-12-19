@@ -1033,7 +1033,7 @@ class Arbeiter:
         return (jetzt - self.bewegt > STILL or jetzt - self.zuwachs > OHNE_ZUWACHS or jetzt - self.naeher > OHNE_ZIEL)
 
     def _bestand(self, etappe: dict) -> float:
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1084,6 +1084,12 @@ class Arbeiter:
             count = int(got.get("count") or 0) if got.get("mob") == etappe["was"] else 0
             return count, (got.get("mob") == etappe["was"] and count >= etappe["anzahl"]
                            and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "hintier":
+            ziel, koerper = self.zustand.get("tier") or {}, self.zustand["auftrag"]
+            dort = ziel.get("pos") or [1e9, 1e9, 1e9]
+            return None, (ziel.get("mob") == etappe["was"]
+                          and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
+                          and math.dist(pos, dort) <= 6)
         if art == "gehen":
             ziel, dim = etappe["zu"] if etappe.get("relativ") else etappe["ziel"], etappe.get("dim")
             if dim and self.zustand["dimension"] != DIMENSIONEN[dim][0]:
@@ -1116,6 +1122,7 @@ class Arbeiter:
                   "halten": lambda: f"hold {was}",
                   "platzieren": lambda: f"place {was}",
                   "toeten": lambda: f"kill {was} {etappe['anzahl']}",
+                  "hintier": lambda: f"gotomob {was}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.

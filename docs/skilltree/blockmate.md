@@ -24,6 +24,7 @@ Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ✅ `B2.1` T2 wait without walking away (16 of 16, 2026-12-18)
 - ✅ `B2.2` T2 come here from 200 blocks away (8 of 8, 2026-12-18)
+- ✅ `B2.3` T2 walk to a nearby animal by name (16 of 16, 2026-12-19)
 
 ### B3 Protect
 

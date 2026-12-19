@@ -1924,19 +1924,21 @@
   "date": "2026-12-19"
  },
  "go-animal": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "go to the cow"
+  ],
   "said": [
-   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+   "Completed: go to the cow"
   ],
   "why": [],
   "measured": [
-   "bot at 0 0"
+   "bot at -7 8"
   ],
-  "seconds": 5,
+  "seconds": 6,
   "date": "2026-12-19"
  },
  "go-boat": {

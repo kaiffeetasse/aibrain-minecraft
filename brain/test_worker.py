@@ -20,6 +20,7 @@ class Attrappe:
         self.getragen, self.hand, self.gestellt = {}, "", None
         self.getoetet = None
         self.zeit, self.online = 6000, ["Kai", "LabBot"]
+        self.tier = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -33,7 +34,7 @@ class Attrappe:
                 "dimension": "overworld", "leben": 20, "hunger": self.hunger, "essen": self.essen,
                 "schlaeft": self.schlaeft, "getragen": self.getragen, "hand": self.hand,
                 "gestellt": self.gestellt, "getoetet": self.getoetet,
-                "zeit": self.zeit, "online": self.online,
+                "zeit": self.zeit, "online": self.online, "tier": self.tier,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -476,6 +477,21 @@ class FragenZeitOnline(Fall):
         self.assertIn("Kai", self.k.gesagt[-1][1])
         self.assertIn("LabBot", self.k.gesagt[-1][1])
         self.assertEqual([], self.k.befehle)
+
+
+class ZumTier(Fall):
+    """B2.3: Zum Tier gehen ist erst fertig, wenn er wirklich dort angekommen ist."""
+
+    def test_go_to_cow_needs_arrival(self):
+        self.sagt("go to the cow")
+        self.weiter()
+        self.assertEqual(["gotomob cow"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"], "ohne gemessene Ankunft kein Haken")
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(pos=[-10.0, 64.0, 10.0], tier={"mob": "cow", "pos": [-10, 64, 10]})
+        self.assertEqual("fertig", self.letzter["status"])
 
 
 class Wege(Fall):

@@ -378,6 +378,15 @@ public final class Api {
             getoetet.put("count", gg.kai.body.KillLog.lastCount());
         }
         state.put("getoetet", getoetet);
+        Map<String, Object> tier = null;
+        String reachedMob = gg.kai.body.TargetLog.lastMob(); // B2.3: welches Tier er zuletzt erreicht hat
+        net.minecraft.util.math.BlockPos reachedPos = gg.kai.body.TargetLog.lastPos();
+        if (reachedMob != null && !reachedMob.isEmpty() && reachedPos != null) {
+            tier = new LinkedHashMap<>();
+            tier.put("mob", reachedMob);
+            tier.put("pos", List.of(reachedPos.getX(), reachedPos.getY(), reachedPos.getZ()));
+        }
+        state.put("tier", tier);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

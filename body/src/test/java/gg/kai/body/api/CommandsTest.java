@@ -38,6 +38,11 @@ class CommandsTest {
     }
 
     @Test
+    void walksToAnAnimal() {
+        assertTrue(Commands.allowed("gotomob cow")); // B2.3
+    }
+
+    @Test
     void killsARequestedMob() {
         assertTrue(Commands.allowed("kill cow 2")); // U3.3
     }
