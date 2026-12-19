@@ -1021,7 +1021,7 @@ class Arbeiter:
         return (jetzt - self.bewegt > STILL or jetzt - self.zuwachs > OHNE_ZUWACHS or jetzt - self.naeher > OHNE_ZIEL)
 
     def _bestand(self, etappe: dict) -> float:
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1063,6 +1063,10 @@ class Arbeiter:
                           and koerper["status"] == "fertig")
         if art == "halten":
             return None, (self.zustand.get("hand") or "") == etappe["was"]
+        if art == "platzieren":
+            gestellt, koerper = self.zustand.get("gestellt") or {}, self.zustand["auftrag"]
+            return None, (gestellt.get("block") == etappe["was"] and koerper["id"] == etappe["befehl"]
+                          and koerper["status"] == "fertig")
         if art == "gehen":
             ziel, dim = etappe["zu"] if etappe.get("relativ") else etappe["ziel"], etappe.get("dim")
             if dim and self.zustand["dimension"] != DIMENSIONEN[dim][0]:
@@ -1093,6 +1097,7 @@ class Arbeiter:
                   "anziehen": lambda: "wear",
                   "ausziehen": lambda: f"takeoff {was}",
                   "halten": lambda: f"hold {was}",
+                  "platzieren": lambda: f"place {was}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.

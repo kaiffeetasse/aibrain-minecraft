@@ -328,5 +328,11 @@
     "of": 24,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Rüstung an, Schwert in der Hand, Helm aus"
+  },
+  "B19.3": {
+    "passed": 32,
+    "of": 32,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Fackel, Truhe, Werkbank, Wand bleibt"
   }
 }

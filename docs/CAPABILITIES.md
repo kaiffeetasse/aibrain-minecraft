@@ -16,10 +16,10 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
-**Does not work:** everything where he should *use* something instead of *getting* it. He can bring torches but not place one. Also missing: fields, animals, digging and filling,
+**Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling,
 doors and levers, riding, trading, enchanting, brewing.
 
 That is good news for you: for many of these the body already has the task, it only lacks the way from the sentence to it.
@@ -31,7 +31,6 @@ That is good news for you: for many of these the body already has the task, it o
 
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
-| "place a torch here", "place a chest" | `place-torch`, `place-chest`, `place-table` | yes: `construction/PlaceBlockNearbyTask` | new command `place <item>`. Model: `StoreNearbyTask.java` places a chest and remembers the spot | S | B14 |
 | "kill 2 cows", "kill the zombie" | `kill-cows`, `kill-zombie` | yes: `entity/KillEntitiesTask` | new command `kill <mob> <count>`; never accept players. Today the model turns it into "get 4 rotten flesh" | S | U3 |
 | "plant a tree" | `farm-tree` | partly: `resources/ReplantTask` plants only where he cut one down | extend `ReplantTask` to a free spot | S | B4 |
 | "is it day or night?", "who is online?" | `say-time`, `say-who` | no | add `zeit` and the player list to `Api.state`, answer in `worker.py` (`ANTWORTEN`) | S | B21 |
@@ -156,7 +155,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 90 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 38 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 93 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 35 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -168,7 +167,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 90 ✅ w
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
 | [Farming](#farming) | 1 |  |  | 8 |
-| [Building](#building) | 2 |  |  | 10 |
+| [Building](#building) | 5 |  |  | 7 |
 | [Chests](#chests) | 2 |  |  | 2 |
 | [Moving](#moving) | 8 |  |  | 6 |
 | [Later game](#later-game) |  |  |  | 5 |
@@ -301,10 +300,10 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 90 ✅ w
 
 | Wish | Result | Understood by | German | What happened | Id |
 |---|---|---|---|---|---|
-| "place a torch here" | ❌ cannot | - | no | Sorry, I can't place blocks like torches yet — I can only collect, craft, bring items, come to you, follow you, or walk to coordinates/dimensions. I could bring you torches instead | `place-torch` |
+| "place a torch here" | ✅ works | rules | yes | bot has 0 torch | `place-torch` |
 | "light up this area" | ❌ cannot | - | no | I can't place torches or blocks to light up an area yet. I could only gather torches for you (you already have 16) and bring them to you — tell me if that helps. | `place-light` |
-| "place a chest" | ❌ cannot | - | no | Placing blocks like a chest isn't possible for me yet — I can only gather items, craft them, bring them to you, follow you, or walk to coordinates/dimensions you name. I can craft | `place-chest` |
-| "put down the crafting table" | ❌ cannot | - | no | Placing blocks like a crafting table is not possible yet. | `place-table` |
+| "place a chest" | ✅ works | rules | yes | bot has 0 chest | `place-chest` |
+| "put down the crafting table" | ✅ works | rules | yes | bot has 0 crafting_table | `place-table` |
 | "build me a house for 1 person" | ✅ works | rules | yes | reply | `build-house` |
 | "build a wall 5 long and 2 high" | ❌ cannot | - | no | I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me… | `build-wall` |
 | "build a tower" | ✅ works | - | no | reply | `build-tower` |

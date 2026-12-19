@@ -17,7 +17,7 @@ class Attrappe:
         self.im_spiel, self.weg, self.start = True, False, "a"
         self.auftrag_, self.zeilen, self.befehle, self.gesagt, self.stopps = {"status": "frei", "id": None}, [], [], [], 0
         self.essen, self.hunger, self.schlaeft = 0, 20, False
-        self.getragen, self.hand = {}, ""
+        self.getragen, self.hand, self.gestellt = {}, "", None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -30,12 +30,13 @@ class Attrappe:
         return {"imSpiel": self.im_spiel, "name": "Blockmate", "auftrag": dict(self.auftrag_), "pos": list(self.pos),
                 "dimension": "overworld", "leben": 20, "hunger": self.hunger, "essen": self.essen,
                 "schlaeft": self.schlaeft, "getragen": self.getragen, "hand": self.hand,
+                "gestellt": self.gestellt,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
     def gegenstaende(self):
         self._da()
-        return {"log": ["oak_log", "spruce_log"], "dirt": ["dirt"]}
+        return {"log": ["oak_log", "spruce_log"], "dirt": ["dirt"], "torch": ["torch"]}
 
     def ereignisse(self, seit):
         self._da()
@@ -398,6 +399,22 @@ class Ausruesten(Fall):
         self.weiter(getragen={})
         self.assertEqual("fertig", self.letzter["status"])
         self.assertIn("Took off", self.k.gesagt[-1][1])
+
+
+class Platzieren(Fall):
+    """B19.3: Platzieren ist fertig, wenn der Körper fertig meldet und der Block dort steht."""
+
+    def test_place_needs_measured_block(self):
+        self.k.inventar = {"torch": 1}
+        self.sagt("place a torch here")
+        self.weiter()
+        self.assertEqual(["place torch"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"], "ohne gemessenen Block kein Haken")
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(gestellt={"pos": [1, 64, 0], "block": "torch"})
+        self.assertEqual("fertig", self.letzter["status"])
 
 
 class Wege(Fall):

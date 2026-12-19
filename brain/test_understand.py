@@ -6,7 +6,7 @@ from understand import Etappe, titel, verstehe
 
 KATALOG = {name: [name] for name in (
     "cobblestone", "dirt", "diamond", "iron_ingot", "torch", "diamond_pickaxe", "stone_pickaxe", "coal", "bread",
-    "crafting_table", "stick", "sand", "iron_sword", "bucket", "wheat")}
+    "crafting_table", "stick", "sand", "iron_sword", "bucket", "wheat", "chest")}
 KATALOG |= {"log": ["oak_log", "spruce_log"], "planks": ["oak_planks"], "bed": ["white_bed"]}
 
 
@@ -203,6 +203,15 @@ class ErstUnverstanden(unittest.TestCase):
                 verstanden = verstehe(satz, "Kai", KATALOG)
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
+
+    def test_place_orders(self):
+        for satz, was in (("place a torch here", "torch"), ("place a chest", "chest"),
+                          ("put down the crafting table", "crafting_table"),
+                          ("stell hier eine fackel hin", "torch"), ("stell eine truhe hin", "chest"),
+                          ("stell die werkbank hin", "crafting_table")):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG, inventar={was: 1})
+                self.assertEqual([Etappe("platzieren", was=was)], verstanden.etappen, satz)
 
     def test_sleep_orders(self):
         for satz in ("go to sleep", "sleep in the bed", "go to bed", "geh schlafen", "schlaf in dem bett", "leg dich schlafen"):

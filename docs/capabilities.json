@@ -1500,17 +1500,19 @@
   "date": "2026-12-19"
  },
  "place-torch": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "place Torch"
+  ],
   "said": [
-   "Sorry, I can't place blocks like torches yet — I can only collect, craft, bring items, come to you, follow you, or walk to coordinates/dimensions. I could bring you torches instead"
+   "Completed: place a torch here"
   ],
   "why": [],
   "measured": [
-   "bot has 1 torch"
+   "bot has 0 torch"
   ],
   "seconds": 5,
   "date": "2026-12-19"
@@ -1532,33 +1534,37 @@
   "date": "2026-12-19"
  },
  "place-chest": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "place Chest"
+  ],
   "said": [
-   "Placing blocks like a chest isn't possible for me yet — I can only gather items, craft them, bring them to you, follow you, or walk to coordinates/dimensions you name. I can craft"
+   "Completed: place a chest"
   ],
   "why": [],
   "measured": [
-   "bot has 1 chest"
+   "bot has 0 chest"
   ],
   "seconds": 5,
   "date": "2026-12-19"
  },
  "place-table": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "place Crafting table"
+  ],
   "said": [
-   "Placing blocks like a crafting table is not possible yet."
+   "Completed: put down the crafting table"
   ],
   "why": [],
   "measured": [
-   "bot has 1 crafting_table"
+   "bot has 0 crafting_table"
   ],
   "seconds": 5,
   "date": "2026-12-19"

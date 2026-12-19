@@ -361,6 +361,14 @@ public final class Api {
         state.put("stuempfe", gg.kai.body.Forester.open(mod.getWorld(), player.getPos()).size()); // B4: noch nachzupflanzen
         state.put("ablage", gg.kai.body.StoreNearbyTask.lastStored() // B20.3: hier liegt, was er zuletzt ablegte
                 .map(pos -> List.of(pos.getX(), pos.getY(), pos.getZ())).orElse(null));
+        Map<String, Object> gestellt = null;
+        BlockPos placed = gg.kai.body.PlaceLog.lastPos(); // B19.3: was er zuletzt hingesetzt hat
+        if (placed != null) {
+            gestellt = new LinkedHashMap<>();
+            gestellt.put("pos", List.of(placed.getX(), placed.getY(), placed.getZ()));
+            gestellt.put("block", gg.kai.body.PlaceLog.lastBlock());
+        }
+        state.put("gestellt", gestellt);
         state.put("abgelegt", gg.kai.body.StoreNearbyTask.lastCount());
         Map<String, Integer> inventory = new TreeMap<>();
         for (int i = 0; i < player.getInventory().size(); i++) count(inventory, player.getInventory().getStack(i));

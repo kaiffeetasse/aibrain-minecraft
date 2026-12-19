@@ -38,6 +38,12 @@ class CommandsTest {
     }
 
     @Test
+    void placesABlockNextToIt() {
+        assertTrue(Commands.allowed("place torch")); // B19.3
+        assertTrue(Commands.allowed("place crafting_table"));
+    }
+
+    @Test
     void wearsAndHoldsEquipment() {
         assertTrue(Commands.allowed("wear")); // U12.5
         assertTrue(Commands.allowed("hold iron_sword"));

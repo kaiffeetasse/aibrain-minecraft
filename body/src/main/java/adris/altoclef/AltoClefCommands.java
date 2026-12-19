@@ -49,6 +49,7 @@ public class AltoClefCommands {
                 new WearCommand(),
                 new HoldCommand(),
                 new TakeOffCommand(),
+                new PlaceCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );

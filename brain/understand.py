@@ -104,6 +104,9 @@ RUESTUNGSTEILE = {"helm": "helmet", "brustplatte": "chestplate", "brustpanzer": 
                  "hose": "leggings", "beinschutz": "leggings", "stiefel": "boots"}
 WERKZEUG_ENDUNG = {"schwert": "sword", "spitzhacke": "pickaxe", "axt": "axe", "schaufel": "shovel",
                    "hacke": "hoe", "schild": "shield"}
+PLATZIEREN = re.compile(r"(?:stell|stelle|setz|setze|leg|lege|pack|packe) (?:hier |da |dort )?"
+                        r"(?:(?:eine?n?|die|der|das|deine?n?|meine?n?)\s+)?(?P<was>.+?)"
+                        r"(?:\s+(?:hier|da|dort|hin|ab))*")
 ORTE = re.compile(r"(?:welche orte|was für orte) kennst du(?: alles| so)*|(?:deine )?orte")
 # Orte, Richtungen und Dimensionen
 ZAHLEN_ORT = r"-?\d{1,7}[\s,/]+(?:-?\d{1,4}[\s,/]+)?-?\d{1,7}"
@@ -391,6 +394,11 @@ def _en_clause(s: str) -> str:
         elif viel := re.fullmatch(r"(?:all )?(?:of )?(?:the|your) (.+)|all (.+)", was):
             was = "dein " + (viel[1] or viel[2])
         s = f"leg {was} in die truhe"
+    # Placing one block
+    elif m := re.fullmatch(r"(?:place|put down|set down|put) (?:a |an |1 |the |your |my )?(.+?)(?: (?:here|there|down))?", s):
+        item = {"torch": "fackel", "chest": "truhe", "crafting table": "werkbank",
+                "crafting_table": "werkbank"}.get(m[1], m[1])
+        s = f"stell {item} hin"
     # Giving / bringing / getting
     elif re.fullmatch(r"(?:chop|cut) (?:down )?(?:a |one )?tree", s):
         s = "hol holz"
@@ -447,7 +455,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -468,6 +476,8 @@ class Etappe:
             return f"take off {self.was}"
         if self.art == "halten":
             return f"hold {wort(self.was)}"
+        if self.art == "platzieren":
+            return f"place {wort(self.was)}"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -762,6 +772,9 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         if not ding:
             return Verstanden("antwort", antwort=f"I don't have a {treffer[1]} with me.")
         return Verstanden("auftrag", [Etappe("halten", was=ding)])
+    if treffer := PLATZIEREN.fullmatch(kurz):
+        if was := _gegenstand(treffer["was"], katalog):
+            return Verstanden("auftrag", [Etappe("platzieren", was=was)])
     if JA.fullmatch(roh):
         return Verstanden("ja")
     if NEIN.fullmatch(roh):
