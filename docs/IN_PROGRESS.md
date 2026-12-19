@@ -6,3 +6,4 @@ Finished or abandoned: delete the line again. A line older than 2 days is no lon
 | Number | Who | Since |
 |---|---|---|
 | U2 | Hermes | 19.12.2026 |
+| M6 | Claude | 19.12.2026 |
