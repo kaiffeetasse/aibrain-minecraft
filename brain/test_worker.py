@@ -28,6 +28,7 @@ class Attrappe:
         self.gebaut = None
         self.portal = None
         self.benutzt = None
+        self.dorf = self.erkundet = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -45,6 +46,7 @@ class Attrappe:
                 "truhe_inhalt": self.truhe_inhalt,
                 "geerntet": self.geerntet, "gepflanzt": self.gepflanzt, "gearbeitet": self.gearbeitet,
                 "gebaut": self.gebaut, "portal": self.portal, "benutzt": self.benutzt,
+                "dorf": self.dorf, "erkundet": self.erkundet,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -645,6 +647,34 @@ class Benutzen(Fall):
         self.k.auftrag_["status"] = "fertig"
         self.weiter(benutzt={"art": "lever", "pos": [5, 64, 5]})
         self.assertEqual("fertig", self.letzter["status"])
+
+
+class Entdecken(Fall):
+    """B2.5: Dorf finden und Gegend erkunden brauchen gemessene Wege."""
+
+    def test_find_village(self):
+        self.sagt("find a village")
+        self.weiter()
+        self.assertEqual(["findvillage"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(dorf={"pos": [16, 64, 10]}, pos=[16.0, 64.0, 10.0])
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("Found a village at 16 64 10", self.k.gesagt[-1][1])
+
+    def test_explore_area_needs_distance(self):
+        self.sagt("explore the area")
+        self.weiter()
+        self.assertEqual(["explore"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(erkundet={"pos": [5, 64, 0], "strecke": 5})
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(erkundet={"pos": [25, 64, 0], "strecke": 25}, pos=[25.0, 64.0, 0.0])
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("Explored", self.k.gesagt[-1][1])
 
 
 class Wege(Fall):

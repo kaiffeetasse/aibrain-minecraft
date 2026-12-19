@@ -66,6 +66,8 @@ The player may write in English or German. Only these kinds exist:
 {"art":"portal"}  build and light a nether portal nearby
 {"art":"benutzen","was":"door"}  open a nearby door
 {"art":"benutzen","was":"lever"}  pull a nearby lever
+{"art":"dorf"}  find a nearby village and report its coordinates
+{"art":"erkunden"}  explore the area around the player and report what was found
 <item> is the English Minecraft ID without "minecraft:", for any wood "log", for planks "planks".
 Sets work in one stage: "iron_armor" (4 armor pieces), "iron_tools" (5 tools including sword), likewise with \
 golden_ and diamond_, plus "wooden_tools" and "stone_tools".
@@ -243,6 +245,10 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
         if was not in ("door", "lever"):
             raise ValueError("was")
         return Etappe("benutzen", was, 1)
+    if art == "dorf":
+        return Etappe("dorf", anzahl=1)
+    if art == "erkunden":
+        return Etappe("erkunden", anzahl=1)
     if art == "gehen" and not roh.get("ziel"):
         return Etappe("gehen", ziel=[], dim=WELT[roh["dimension"]])
     if art == "gehen":

@@ -141,6 +141,9 @@ PORTAL = re.compile(r"(?:build|make|construct) (?:a |me |us )?(?:nether )?portal
                     r"(?:bau|baue|baust) (?:mir |uns )?(?:ein )?(?:netherportal|nether portal|portal)")
 TUER = re.compile(r"(?:open|öffne|oeffne|mach(?:e)?) (?:die |eine )?tür(?: auf)?")
 HEBEL = re.compile(r"(?:zieh|ziehe|leg|lege|drück|druecke|betätige) (?:den )?hebel(?: um)?")
+DORF = re.compile(r"(?:find|look for|search for|locate) (?:a |the )?village|such(?:e)? (?:ein |das )?dorf")
+ERKUNDEN = re.compile(r"(?:explore|scout) (?:the |this |the whole )?(?:area|surroundings)|"
+                      r"erkund(?:e)? (?:die |mal die )?gegend")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
                      r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
@@ -467,6 +470,10 @@ def _en_clause(s: str) -> str:
             was = "dein " + (viel[1] or viel[2])
         s = f"leg {was} in die truhe"
     # Placing one block
+    elif re.fullmatch(r"(?:find|look for|search for|locate) (?:a |the )?village", s):
+        s = "such ein dorf"
+    elif re.fullmatch(r"(?:explore|scout)(?: (?:the |this )?(?:area|surroundings))?", s):
+        s = "erkunde die gegend"
     elif re.fullmatch(r"open (?:the )?door", s):
         s = "mach die tür auf"
     elif re.fullmatch(r"(?:pull|flip|toggle) (?:the )?lever", s):
@@ -531,7 +538,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal, benutzen
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal, benutzen, dorf, erkunden
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -582,6 +589,10 @@ class Etappe:
             return "build a nether portal"
         if self.art == "benutzen":
             return "open the door" if self.was == "door" else "pull the lever"
+        if self.art == "dorf":
+            return "find a village"
+        if self.art == "erkunden":
+            return "explore the area"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -946,6 +957,10 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("auftrag", [Etappe("benutzen", was="door")])
     if HEBEL.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("benutzen", was="lever")])
+    if DORF.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("dorf", anzahl=1)])
+    if ERKUNDEN.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("erkunden", anzahl=1)])
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])

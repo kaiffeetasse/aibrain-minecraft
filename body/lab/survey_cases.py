@@ -176,8 +176,9 @@ CASES = [
     C("go-animal", "Moving", "go to the cow", "geh zur kuh", "at -10 10", ("summon minecraft:cow -10 -60 10 {NoAI:1b}",)),
     C("go-boat", "Moving", "get in the boat", "steig ins boot", "reply (?i)boat", ("summon minecraft:oak_boat 5 -60 5",)),
     C("go-horse", "Moving", "ride the horse", "reite auf dem pferd", "reply (?i)riding", ("summon minecraft:horse 5 -60 5 {Tame:1b}",)),
-    C("go-village", "Moving", "find a village", "such ein dorf", "reply (?i)village.*-?\\d+"),
-    C("go-explore", "Moving", "explore the area", "erkunde die gegend", "reply (?i)(found|explor)"),
+    C("go-village", "Moving", "find a village", "such ein dorf", "at 16 10;reply (?i)village.*-?\\d+",
+      ("summon minecraft:villager 15 -60 10 {NoAI:1b}", "summon minecraft:villager 17 -60 10 {NoAI:1b}")),
+    C("go-explore", "Moving", "explore the area", "erkunde die gegend", "away 15;reply (?i)(found|explor)"),
     C("go-nether", "Moving", "go to the nether", "geh in den nether", "dim the_nether",
       ("fill 5 -60 8 8 -56 8 minecraft:obsidian", "fill 6 -59 8 7 -57 8 minecraft:nether_portal[axis=x]"), limit=120),
     # ---------------------------------------------------------------- later game

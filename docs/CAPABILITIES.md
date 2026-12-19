@@ -17,7 +17,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 ## In one minute
 
 **Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, milking cows, walking to animals, jumping, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
-protecting, going to coordinates and remembered places, the Nether, nether portals, doors and levers, houses from a description, stop / again / "make it 4".
+protecting, going to coordinates and remembered places, exploring the area, finding a nearby village, the Nether, nether portals, doors and levers, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling, simple walls and bridges,
 doors and levers, riding, trading, enchanting, brewing.
@@ -32,7 +32,6 @@ That is good news for you: for many of these the body already has the task, it o
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
 | "light up this area" | `place-light` | the decision exists: `decide/Torches.java` (`B14.1`) | Hermes is on it, see [IN_PROGRESS](IN_PROGRESS.md) | M | B14 |
-| "find a village", "explore" | `go-village`, `go-explore` | partly: `movement/SearchChunksExploreTask` | search and return the found place | M | new |
 | "breed the cows", "tame the wolf", "feed the chickens" | `farm-breed`, `farm-tame`, `farm-feed` | no, only `entity/AbstractDoToEntityTask` to build on | one task "use item on animal" covers all three | M | B7, M2 |
 | "go fishing" | `farm-fish` | no | new task | M | M3 |
 | "ride the horse", "get in the boat" | `go-horse`, `go-boat` | no | path finding (Baritone) does not know mounts, so only getting on and off at first | L | new |
@@ -143,7 +142,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 114 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 14 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 116 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 12 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -157,7 +156,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 114 ✅ 
 | [Farming](#farming) | 5 |  |  | 4 |
 | [Building](#building) | 11 |  |  | 1 |
 | [Chests](#chests) | 4 |  |  |  |
-| [Moving](#moving) | 10 |  |  | 4 |
+| [Moving](#moving) | 12 |  |  | 2 |
 | [Later game](#later-game) |  |  |  | 5 |
 | [Control](#control) | 10 |  |  |  |
 
@@ -325,8 +324,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 114 ✅ 
 | "go to the cow" | ✅ works | rules | yes | bot at -7 8 | `go-animal` |
 | "get in the boat" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-boat` |
 | "ride the horse" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-horse` |
-| "find a village" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-village` |
-| "explore the area" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-explore` |
+| "find a village" | ✅ works | rules | yes | bot at 14 8; reply | `go-village` |
+| "explore the area" | ✅ works | rules | yes | bot moved 20 blocks; reply | `go-explore` |
 | "go to the nether" | ✅ works | rules | yes | in the_nether | `go-nether` |
 
 ### Later game

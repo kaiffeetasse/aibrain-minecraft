@@ -65,6 +65,8 @@ public class AltoClefCommands {
                 new BuildPortalCommand(),
                 new UseDoorCommand(),
                 new UseLeverCommand(),
+                new FindVillageCommand(),
+                new ExploreCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );

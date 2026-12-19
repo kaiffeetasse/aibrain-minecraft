@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen", "dorf", "erkunden"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1125,6 +1125,21 @@ class Arbeiter:
             info, koerper = self.zustand.get("benutzt") or {}, self.zustand["auftrag"]
             return None, (info.get("art") == etappe["was"]
                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "dorf":
+            info, koerper = self.zustand.get("dorf") or {}, self.zustand["auftrag"]
+            dort = info.get("pos") or [1e9, 1e9, 1e9]
+            ok = (bool(info.get("pos")) and koerper["id"] == etappe["befehl"]
+                  and koerper["status"] == "fertig" and math.dist(pos, dort) <= 8)
+            if ok:
+                etappe["dorf"] = list(dort)
+            return None, ok
+        if art == "erkunden":
+            info, koerper = self.zustand.get("erkundet") or {}, self.zustand["auftrag"]
+            strecke = int(info.get("strecke") or 0)
+            ok = (strecke >= 15 and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+            if ok:
+                etappe["ort"] = list(info.get("pos") or pos)
+            return strecke, ok
         if art in ("mauer", "bruecke"):
             info, koerper = self.zustand.get("gebaut") or {}, self.zustand["auftrag"]
             soll = "wall" if art == "mauer" else "bridge"
@@ -1209,6 +1224,8 @@ class Arbeiter:
                   "bruecke": lambda: self._befehl_bruecke(auftrag, etappe),
                   "portal": lambda: self._befehl_portal(auftrag, etappe),
                   "benutzen": lambda: f"use{etappe['was']}",
+                  "dorf": lambda: "findvillage",
+                  "erkunden": lambda: "explore",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
@@ -1261,6 +1278,12 @@ class Arbeiter:
             text = f"The chest contains {dinge}." if dinge else "The chest is empty."
         elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "truhe_sortieren":
             text = "Sorted the chest."
+        elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "dorf":
+            ort = auftrag["etappen"][0].get("dorf") or [0, 0, 0]
+            text = f"Found a village at {' '.join(map(str, ort))}."
+        elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "erkunden":
+            ort = auftrag["etappen"][0].get("ort") or [0, 0, 0]
+            text = f"Explored the area around {' '.join(map(str, ort))}."
         else:
             text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])

@@ -100,6 +100,9 @@ def check(lab, part: str, said: list[str], orders: list[dict], before: list[floa
     if kind == "near":
         distance = math.dist(where(lab, BOT), where(lab, KAI))
         return distance <= float(words[0]), f"{distance:.0f} blocks from Kai"
+    if kind == "away":
+        distance = math.dist(where(lab, BOT), before)
+        return distance >= float(words[0]), f"bot moved {distance:.0f} blocks"
     if kind == "at":
         x, _, z = where(lab, BOT)
         return math.dist((x, z), (float(words[0]) + 0.5, float(words[1]) + 0.5)) <= 4, f"bot at {x:.0f} {z:.0f}"

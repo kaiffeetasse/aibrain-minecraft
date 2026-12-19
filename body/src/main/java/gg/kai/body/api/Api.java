@@ -452,6 +452,21 @@ public final class Api {
             usedMap.put("pos", List.of(used.getX(), used.getY(), used.getZ()));
         }
         state.put("benutzt", usedMap);
+        Map<String, Object> villageMap = null;
+        net.minecraft.util.math.BlockPos village = gg.kai.body.DiscoveryLog.village(); // B2.5
+        if (village != null) {
+            villageMap = new LinkedHashMap<>();
+            villageMap.put("pos", List.of(village.getX(), village.getY(), village.getZ()));
+        }
+        state.put("dorf", villageMap);
+        Map<String, Object> exploreMap = null;
+        net.minecraft.util.math.BlockPos explored = gg.kai.body.DiscoveryLog.explored();
+        if (explored != null) {
+            exploreMap = new LinkedHashMap<>();
+            exploreMap.put("pos", List.of(explored.getX(), explored.getY(), explored.getZ()));
+            exploreMap.put("strecke", gg.kai.body.DiscoveryLog.distance());
+        }
+        state.put("erkundet", exploreMap);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

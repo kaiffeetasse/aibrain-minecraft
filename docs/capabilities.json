@@ -1997,35 +1997,41 @@
   "date": "2026-12-19"
  },
  "go-village": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "find a village"
+  ],
   "said": [
-   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+   "Found a village at 16 -60 10."
   ],
   "why": [],
   "measured": [
+   "bot at 14 8",
    "reply"
   ],
-  "seconds": 5,
+  "seconds": 7,
   "date": "2026-12-19"
  },
  "go-explore": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "explore the area"
+  ],
   "said": [
-   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+   "Explored the area around -17 -60 11."
   ],
   "why": [],
   "measured": [
+   "bot moved 20 blocks",
    "reply"
   ],
-  "seconds": 5,
+  "seconds": 10,
   "date": "2026-12-19"
  },
  "go-nether": {
