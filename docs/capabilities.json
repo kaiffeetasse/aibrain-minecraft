@@ -1357,35 +1357,39 @@
   "date": "2026-12-19"
  },
  "farm-plant": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "plant Wheat seeds"
+  ],
   "said": [
-   "Felder anlegen und Samen pflanzen kann ich leider noch nicht. Ich kann dir die Samen aber bringen oder welche sammeln – sag einfach Bescheid."
+   "Completed: plant the seeds"
   ],
   "why": [],
   "measured": [
    "wheat at 5 -60 5"
   ],
-  "seconds": 5,
+  "seconds": 6,
   "date": "2026-12-19"
  },
  "farm-harvest": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "harvest wheat"
+  ],
   "said": [
-   "Harvesting wheat isn't possible yet — farming fields (planting or harvesting crops) isn't something I can do at the moment."
+   "Completed: harvest the wheat"
   ],
   "why": [],
   "measured": [
-   "bot has 0 wheat"
+   "bot has 3 wheat"
   ],
-  "seconds": 6,
+  "seconds": 7,
   "date": "2026-12-19"
  },
  "farm-tree": {

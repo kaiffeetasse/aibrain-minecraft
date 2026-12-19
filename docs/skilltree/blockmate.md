@@ -63,10 +63,11 @@ Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: 3 harvests without a gap in the field
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `B6.1` T2 harvest a mixed field and replant matching seeds
 - ⬜ `B6.2` T2 repair trampled farmland
+- ✅ `B6.3` T2 harvest ripe wheat and plant seeds on request (16 of 16, 2026-12-19)
 
 ### B7 Keep livestock
 

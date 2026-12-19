@@ -38,6 +38,12 @@ class CommandsTest {
     }
 
     @Test
+    void worksTheField() {
+        assertTrue(Commands.allowed("harvest")); // B6.3
+        assertTrue(Commands.allowed("plantseeds wheat_seeds"));
+    }
+
+    @Test
     void looksInAndSortsAChest() {
         assertTrue(Commands.allowed("lookchest 1 -60 2")); // B9.3
         assertTrue(Commands.allowed("sortchest 1 -60 2")); // B8.3

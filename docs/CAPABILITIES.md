@@ -31,7 +31,6 @@ That is good news for you: for many of these the body already has the task, it o
 
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
-| "harvest the wheat", "plant the seeds" | `farm-harvest`, `farm-plant` | partly: `resources/CollectCropTask` harvests and can replant | new command `harvest`; planting separately | M | B6 |
 | "light up this area" | `place-light` | the decision exists: `decide/Torches.java` (`B14.1`) | Hermes is on it, see [IN_PROGRESS](IN_PROGRESS.md) | M | B14 |
 | "dig a 3x3 hole", "remove the stone", "fill the hole" | `dig-hole`, `clear-area`, `build-fill` | yes: `construction/ClearRegionTask`, `construction/PlaceBlockTask` | hard part is *where*: ask for coordinates or use the spot next to the player. `BuildGuard` must still say no to builds | M | new |
 | "build a wall 5 long", "build a bridge" | `build-wall`, `build-bridge` | building yes (`BuildTask`), the plan no | generate the plan like `decide/Design.java` does for houses, instead of searching the internet | M | B12 |
@@ -148,7 +147,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 104 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 24 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 106 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 22 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -159,7 +158,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 104 ✅ 
 | [Fighting](#fighting) | 4 |  |  |  |
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
-| [Farming](#farming) | 3 |  |  | 6 |
+| [Farming](#farming) | 5 |  |  | 4 |
 | [Building](#building) | 5 |  |  | 7 |
 | [Chests](#chests) | 4 |  |  |  |
 | [Moving](#moving) | 10 |  |  | 4 |
@@ -279,8 +278,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 104 ✅ 
 
 | Wish | Result | Understood by | German | What happened | Id |
 |---|---|---|---|---|---|
-| "plant the seeds" | ❌ cannot | - | no | Felder anlegen und Samen pflanzen kann ich leider noch nicht. Ich kann dir die Samen aber bringen oder welche sammeln – sag einfach Bescheid. | `farm-plant` |
-| "harvest the wheat" | ❌ cannot | - | no | Harvesting wheat isn't possible yet — farming fields (planting or harvesting crops) isn't something I can do at the moment. | `farm-harvest` |
+| "plant the seeds" | ✅ works | rules | yes | wheat at 5 -60 5 | `farm-plant` |
+| "harvest the wheat" | ✅ works | rules | yes | bot has 3 wheat | `farm-harvest` |
 | "plant a tree" | ✅ works | rules | yes | bot has 0 dirt; bot has 0 oak_sapling | `farm-tree` |
 | "breed the cows" | ❌ cannot | - | no | Sorry, I can't breed or keep animals yet — I have no way to feed cows wheat and lead them together. I could bring you wheat (I have 4) or cooked beef instead if you like. | `farm-breed` |
 | "tame the wolf" | ❌ cannot | - | no | Taming or keeping animals isn't possible for me yet, so I can't tame the wolf. I could bring you bones — but they'd only be for you to use yourself. | `farm-tame` |
@@ -312,6 +311,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 104 ✅ 
 |---|---|---|---|---|---|
 | "put your dirt in a chest" | ✅ works | rules | yes | bot has 0 dirt; reply | `chest-put` |
 | "get me 2 iron from the chest" → yes | ✅ works | rules | yes | Kai has 2 iron_ingot | `chest-take` |
+| "what is in the chest?" | ✅ works | rules | yes | reply | `chest-look` |
+| "sort the chest" | ✅ works | rules | yes | reply | `chest-sort` |
 
 ### Moving
 

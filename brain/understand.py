@@ -120,6 +120,10 @@ PLATZIEREN = re.compile(r"(?:stell|stelle|setz|setze|leg|lege|pack|packe) (?:hie
 BAUM = re.compile(r"(?:chop|cut) (?:down )?(?:a |one |the )?tree|"
                   r"(?:fäll|fälle|falle|hau|haue) (?:einen |den )?baum(?: um)?")
 PFLANZEN = re.compile(r"plant (?:a |the |some )?(?:tree|sapling)|pflanz(?:e)? (?:einen )?baum(?: ein)?")
+ERNTE = re.compile(r"(?:harvest|reap|collect) (?:the |some |ripe )?(?:wheat|crops)|"
+                   r"ernt(?:e)? (?:den |die |das |reifen )?(?:weizen|pflanzen|feld|feldfrucht|ernte)")
+SAEN = re.compile(r"plant (?:the |some |a )?(?:seeds?|wheat seeds?|weizensamen)|"
+                  r"pflanz(?:e)? (?:die |ein paar |etwas )?(?:samen|weizensamen)(?: ein| aus)?")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
                      r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
@@ -496,7 +500,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -529,6 +533,10 @@ class Etappe:
             return f"look in the chest at {' '.join(map(str, self.ziel))}"
         if self.art == "truhe_sortieren":
             return f"sort the chest at {' '.join(map(str, self.ziel))}"
+        if self.art == "ernten":
+            return f"harvest {self.was}"
+        if self.art == "saen":
+            return f"plant {wort(self.was)}"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -840,6 +848,13 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         if not sapling:
             return Verstanden("antwort", antwort="I don't have a sapling with me.")
         return Verstanden("auftrag", [Etappe("platzieren", was=sapling)])
+    if ERNTE.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("ernten", was="wheat", anzahl=1)])
+    if SAEN.fullmatch(kurz):
+        seeds = next((name for name, zahl in (inventar or {}).items() if zahl > 0 and name.endswith("_seeds")), "")
+        if not seeds:
+            return Verstanden("antwort", antwort="I don't have seeds with me.")
+        return Verstanden("auftrag", [Etappe("saen", was=seeds, anzahl=1)])
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])

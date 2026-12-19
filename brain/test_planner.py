@@ -35,6 +35,12 @@ class Lesen(unittest.TestCase):
         self.assertEqual([Etappe("anziehen"), Etappe("halten", "torch"), Etappe("ausziehen", "helmet")], etappen, text)
         self.assertEqual([], lesen(antwort(etappen=[{"art": "ausziehen", "was": "sword"}]), KATALOG)[0])
 
+    def test_field_stages_are_valid(self):
+        ver = {"wheat": ["wheat"], "wheat_seeds": ["wheat_seeds"]}
+        etappen, text = lesen(antwort(etappen=[{"art": "ernten", "was": "wheat", "anzahl": 1},
+                                               {"art": "saen", "was": "wheat_seeds", "anzahl": 1}]), ver)
+        self.assertEqual([Etappe("ernten", "wheat", 1), Etappe("saen", "wheat_seeds", 1)], etappen, text)
+
     def test_jump_is_a_valid_stage(self):
         etappen, text = lesen(antwort(etappen=[{"art": "springen"}]), KATALOG)
         self.assertEqual([Etappe("springen")], etappen, text)

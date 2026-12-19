@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1117,6 +1117,14 @@ class Arbeiter:
             return None, (ziel.get("mob") == etappe["was"]
                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
                           and math.dist(pos, dort) <= 6)
+        if art == "ernten":
+            info, koerper = self.zustand.get("geerntet") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if info.get("item") == etappe["was"] else 0
+            return count, (count >= 1 and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "saen":
+            info, koerper = self.zustand.get("gepflanzt") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if info.get("item") == etappe["was"] else 0
+            return count, (count >= 1 and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art in ("truhe_lesen", "truhe_sortieren"):
             info, koerper = self.zustand.get("truhe_inhalt") or {}, self.zustand["auftrag"]
             soll = "look" if art == "truhe_lesen" else "sort"
@@ -1165,6 +1173,8 @@ class Arbeiter:
                   "springen": lambda: "jump",
                   "truhe_lesen": lambda: " ".join(["lookchest", *map(str, etappe["ziel"])]),
                   "truhe_sortieren": lambda: " ".join(["sortchest", *map(str, etappe["ziel"])]),
+                  "ernten": lambda: "harvest",
+                  "saen": lambda: f"plantseeds {was}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.

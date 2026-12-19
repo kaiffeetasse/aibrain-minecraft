@@ -398,6 +398,22 @@ public final class Api {
             truheInhalt.put("items", gg.kai.body.ChestLog.lastItems());
         }
         state.put("truhe_inhalt", truheInhalt);
+        Map<String, Object> geerntet = null;
+        String harvestedItem = gg.kai.body.ErnteLog.lastItem(); // B6.3
+        if (harvestedItem != null && !harvestedItem.isEmpty()) {
+            geerntet = new LinkedHashMap<>();
+            geerntet.put("item", harvestedItem);
+            geerntet.put("count", gg.kai.body.ErnteLog.lastCount());
+        }
+        state.put("geerntet", geerntet);
+        Map<String, Object> gepflanzt = null;
+        String plantedItem = gg.kai.body.PflanzLog.lastItem(); // B6.3
+        if (plantedItem != null && !plantedItem.isEmpty()) {
+            gepflanzt = new LinkedHashMap<>();
+            gepflanzt.put("item", plantedItem);
+            gepflanzt.put("count", gg.kai.body.PflanzLog.lastCount());
+        }
+        state.put("gepflanzt", gepflanzt);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

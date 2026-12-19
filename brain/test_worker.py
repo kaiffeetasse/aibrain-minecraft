@@ -23,6 +23,7 @@ class Attrappe:
         self.tier = None
         self.spruenge = 0
         self.truhe_inhalt = None
+        self.geerntet = self.gepflanzt = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -38,12 +39,13 @@ class Attrappe:
                 "gestellt": self.gestellt, "getoetet": self.getoetet,
                 "zeit": self.zeit, "online": self.online, "tier": self.tier, "spruenge": self.spruenge,
                 "truhe_inhalt": self.truhe_inhalt,
+                "geerntet": self.geerntet, "gepflanzt": self.gepflanzt,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
     def gegenstaende(self):
         self._da()
-        return {"log": ["oak_log", "spruce_log"], "dirt": ["dirt"], "torch": ["torch"], "red_dye": ["red_dye"], "milk": ["milk"]}
+        return {"log": ["oak_log", "spruce_log"], "dirt": ["dirt"], "torch": ["torch"], "red_dye": ["red_dye"], "milk": ["milk"], "wheat": ["wheat"], "wheat_seeds": ["wheat_seeds"]}
 
     def ereignisse(self, seit):
         self._da()
@@ -535,6 +537,27 @@ class TruheLesen(Fall):
         self.weiter(truhe_inhalt={"pos": [31, 64, 1], "art": "sort", "items": {"dirt": 10}})
         self.assertEqual("fertig", self.letzter["status"])
         self.assertIn("Sorted", self.k.gesagt[-1][1])
+
+
+class Feld(Fall):
+    """B6.3: Ernten und Saeen zaehlen nur mit gemessener Arbeit im Feld."""
+
+    def test_harvest_needs_measured_crops(self):
+        self.sagt("harvest the wheat")
+        self.weiter()
+        self.assertEqual(["harvest"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(geerntet={"item": "wheat", "count": 3})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_plant_needs_measured_seed(self):
+        self.k.inventar = {"wheat_seeds": 3}
+        self.sagt("plant the seeds")
+        self.weiter()
+        self.assertEqual(["plantseeds wheat_seeds"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(gepflanzt={"item": "wheat_seeds", "count": 3})
+        self.assertEqual("fertig", self.letzter["status"])
 
 
 class Wege(Fall):

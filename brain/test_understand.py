@@ -6,7 +6,7 @@ from understand import Etappe, titel, verstehe
 
 KATALOG = {name: [name] for name in (
     "cobblestone", "dirt", "diamond", "iron_ingot", "torch", "diamond_pickaxe", "stone_pickaxe", "coal", "bread",
-    "crafting_table", "stick", "sand", "iron_sword", "bucket", "wheat", "chest", "red_dye", "poppy")}
+    "crafting_table", "stick", "sand", "iron_sword", "bucket", "wheat", "chest", "red_dye", "poppy", "wheat_seeds")}
 KATALOG |= {"log": ["oak_log", "spruce_log"], "planks": ["oak_planks"], "bed": ["white_bed"]}
 
 
@@ -203,6 +203,16 @@ class ErstUnverstanden(unittest.TestCase):
                 verstanden = verstehe(satz, "Kai", KATALOG)
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
+
+    def test_harvest_and_sow(self):
+        for satz in ("harvest the wheat", "ernte den weizen", "ernte das feld"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("ernten", was="wheat", anzahl=1)], verstehe(satz, "Kai", KATALOG).etappen, satz)
+        for satz in ("plant the seeds", "pflanz die samen ein"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG, inventar={"wheat_seeds": 3})
+                self.assertEqual([Etappe("saen", was="wheat_seeds", anzahl=1)], v.etappen, satz)
+        self.assertIn("seeds", verstehe("plant the seeds", "Kai", KATALOG).antwort)
 
     def test_chest_questions_and_sorting(self):
         for satz in ("what is in the chest?", "was ist in der truhe?"):
