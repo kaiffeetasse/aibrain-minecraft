@@ -13,7 +13,7 @@ What it can and cannot do, and how to add something: [CAPABILITIES.md](docs/CAPA
 ```
 Dragon Run      ██████████░░░░░░░░░░  50 %
 Vanilla total   ████░░░░░░░░░░░░░░░░  21 %
-Blockmate       █████░░░░░░░░░░░░░░░  27 %
+Blockmate       ██████░░░░░░░░░░░░░░  28 %
 Mods            later
 ```
 
@@ -23,7 +23,7 @@ Mods            later
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 12 of 82 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 12 of 37 | counts in every dragon run |
-| [Blockmate](docs/skilltree/blockmate.md) | 37 of 60 | 0 of 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 38 of 61 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
 
@@ -65,7 +65,7 @@ To keep it available all the time, also remotely and with authentication: [conti
 
 | Understands today | Cannot do yet |
 |---|---|
-| get me 20 iron · bring me 3 bread · get food · kill 2 cows | fields, sorting chests, animals |
+| get me 20 iron · bring me 3 bread · get food · kill 2 cows · milk the cow | fields, sorting chests, animals |
 | come here · follow me · wait here · protect me · sleep | attack a named mob on command |
 | put on your armor · hold your sword · take off your helmet | |
 | place a torch · place a chest · put down the crafting table | |

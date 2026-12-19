@@ -115,6 +115,7 @@ PLATZIEREN = re.compile(r"(?:stell|stelle|setz|setze|leg|lege|pack|packe) (?:hie
 BAUM = re.compile(r"(?:chop|cut) (?:down )?(?:a |one |the )?tree|"
                   r"(?:fäll|fälle|falle|hau|haue) (?:einen |den )?baum(?: um)?")
 PFLANZEN = re.compile(r"plant (?:a |the |some )?(?:tree|sapling)|pflanz(?:e)? (?:einen )?baum(?: ein)?")
+MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 MOB_WOERTER = {
     "cow": "cow", "cows": "cow", "kuh": "cow", "kühe": "cow", "kuehe": "cow", "rind": "cow", "rinder": "cow",
     "zombie": "zombie", "zombies": "zombie",
@@ -808,6 +809,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("auftrag", [Etappe("halten", was=ding)])
     if BAUM.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("holen", was="log", anzahl=8)])
+    if MELKEN.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("holen", was="milk", anzahl=1)])
     if PFLANZEN.fullmatch(kurz):
         sapling = _am_koerper(inventar or {}, katalog, "_sapling")
         if not sapling:

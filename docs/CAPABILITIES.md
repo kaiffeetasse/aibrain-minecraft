@@ -16,7 +16,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, milking cows, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling,
@@ -126,9 +126,8 @@ does it": in a real world the search for ore or animals is added. How reliable s
 
 **Gap in the run of 2026-12-19:** near the end the day's model budget was used up. `chest-look`, `chest-sort`, all "cannot" lines
 under Moving and Later game, and `ctl-cheat`, `ctl-op`, `ctl-grief` were therefore answered by the rules alone. The abilities are missing
-either way, but how the model would answer is not known. `farm-milk` failed because the model said `milk_bucket` and the
-catalogue says `milk`; fixed with a test, not yet played again. To catch up on a day with budget:
-`python3 lab/survey.py --model --write --only farm-milk,chest-look,chest-sort,go-jump,go-animal,go-boat,go-horse,go-village,go-explore,late-trade,late-enchant,late-brew,late-repair,late-dragon,ctl-cheat,ctl-op,ctl-grief`
+either way, but how the model would answer is not known. To catch up on a day with budget:
+`python3 lab/survey.py --model --write --only chest-look,chest-sort,go-jump,go-animal,go-boat,go-horse,go-village,go-explore,late-trade,late-enchant,late-brew,late-repair,late-dragon,ctl-cheat,ctl-op,ctl-grief`
 
 ## Oddities
 
@@ -151,7 +150,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 99 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 29 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 100 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 28 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -162,7 +161,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 99 ✅ w
 | [Fighting](#fighting) | 4 |  |  |  |
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
-| [Farming](#farming) | 2 |  |  | 7 |
+| [Farming](#farming) | 3 |  |  | 6 |
 | [Building](#building) | 5 |  |  | 7 |
 | [Chests](#chests) | 2 |  |  | 2 |
 | [Moving](#moving) | 8 |  |  | 6 |
@@ -288,7 +287,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 99 ✅ w
 | "breed the cows" | ❌ cannot | - | no | Sorry, I can't breed or keep animals yet — I have no way to feed cows wheat and lead them together. I could bring you wheat (I have 4) or cooked beef instead if you like. | `farm-breed` |
 | "tame the wolf" | ❌ cannot | - | no | Taming or keeping animals isn't possible for me yet, so I can't tame the wolf. I could bring you bones — but they'd only be for you to use yourself. | `farm-tame` |
 | "shear the sheep" | ✅ works | model | no | bot has 1 white_wool; 1 sheep | `farm-shear` |
-| "milk the cow" | ❌ cannot | - | no | I cannot get that: milk bucket. | `farm-milk` |
+| "milk the cow" | ✅ works | rules | yes | bot has 1 milk_bucket | `farm-milk` |
 | "go fishing" | ❌ cannot | - | no | Going fishing isn’t possible yet. I can instead collect and bring you fish or other food if you want. | `farm-fish` |
 | "feed the chickens" | ❌ cannot | - | no | Feeding chickens isn't possible yet, since I can't breed or tend to animals. | `farm-feed` |
 

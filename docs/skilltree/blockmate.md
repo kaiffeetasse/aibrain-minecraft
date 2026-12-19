@@ -70,10 +70,11 @@ Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: 10 of each species in the pen, surplus processed
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `B7.1` T1 breed or slaughter?
 - ⬜ `B7.2` T2 reduce stock from 14 to 10, spare the young
+- ✅ `B7.3` T2 milk a cow on request (16 of 16, 2026-12-19)
 
 ## Storage
 

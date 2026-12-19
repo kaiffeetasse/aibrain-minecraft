@@ -1459,19 +1459,21 @@
   "date": "2026-12-19"
  },
  "farm-milk": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Milk"
+  ],
   "said": [
-   "I cannot get that: milk bucket."
+   "Completed: milk the cow"
   ],
   "why": [],
   "measured": [
-   "bot has 0 milk_bucket"
+   "bot has 1 milk_bucket"
   ],
-  "seconds": 8,
+  "seconds": 6,
   "date": "2026-12-19"
  },
  "farm-fish": {

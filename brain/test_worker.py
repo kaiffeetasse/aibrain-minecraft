@@ -39,7 +39,7 @@ class Attrappe:
 
     def gegenstaende(self):
         self._da()
-        return {"log": ["oak_log", "spruce_log"], "dirt": ["dirt"], "torch": ["torch"], "red_dye": ["red_dye"]}
+        return {"log": ["oak_log", "spruce_log"], "dirt": ["dirt"], "torch": ["torch"], "red_dye": ["red_dye"], "milk": ["milk"]}
 
     def ereignisse(self, seit):
         self._da()
@@ -297,6 +297,11 @@ class Reden(Fall):
         self.sagt("12")
         self.weiter()
         self.assertEqual(["get log 12"], self.k.befehle)
+
+    def test_milk_order(self):
+        self.sagt("milk the cow")
+        self.weiter()
+        self.assertEqual(["get milk 1"], self.k.befehle)
 
     def test_red_dye_order(self):
         self.sagt("hol mir 1 rote farbe")
