@@ -5,3 +5,4 @@ Finished or abandoned: delete the line again. A line older than 2 days is no lon
 
 | Number | Who | Since |
 |---|---|---|
+| M8 | Claude | 19.12.2026 |
