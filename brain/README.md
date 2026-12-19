@@ -9,6 +9,7 @@ no packages. Started by [`scripts/play.py`](../scripts/play.py) or as a [service
 | `planner.py` | only when rules are not enough: DeepSeek Flash, then free models via OpenRouter; plans stages or answers chat directly |
 | `plans.py` | versioned cache for successful planner results; repeats cost 0 tokens and invalid entries are replanned |
 | `todos.py` | visible task checklist labels from the LLM; statuses are derived strictly from measured stages |
+| `verlauf.py` | bounded per-player conversation memory (last 4 turns, sanitized, no logs/secrets); cleared on leave |
 | `agent.py` | bounded OpenAI-compatible tool-calling loop; LLM plans and chooses tools, deterministic layer acts |
 | `tools.py` | schema-validated tools for state, items, movement/protection, building/chests, food/replanting, places, plan labels and read-only wiki research (20 tools; agent prompts receive only relevant categories) |
 | `plan_search.py` | searches schematic sites, rates candidates (small model calls allowed), imports the best plan and asks follow-up questions in chat if needed |

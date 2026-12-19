@@ -22,6 +22,7 @@ from telemetry import Spuren
 import todos as todo_labels
 from tools import Werkzeuge
 from understand import DIMENSIONEN, HOECHSTENS, KANN, Etappe, Verstanden, bestand, verstehe, wort
+from verlauf import Verlauf
 import plan_search
 from plan_search import ist_bauwunsch, lokale_wahl
 
@@ -77,6 +78,7 @@ class Arbeiter:
         self.agent_fertig: queue.Queue = queue.Queue()
         self.agent_plaene: dict[str, list[str]] = {}
         self.todo_ergebnisse: queue.Queue = queue.Queue()
+        self.verlauf = Verlauf()
         self.start, self.seit = None, 0
         self.offen: dict[str, str] = {}      # Spieler -> Satz mit Luecke, nach einer Rueckfrage
         self.plan_offen: dict[str, str] = {}  # Spieler -> Bauwunsch, nach einer Rueckfrage zur Planauswahl
@@ -175,6 +177,8 @@ class Arbeiter:
                 self._sag("I only take orders from approved players.", von, weg)
             self._metrik("rule", start)
             return
+        verlauf = self.verlauf.fuer(von)
+        self.verlauf.add(von, "user", text)
         luecke = self.offen.pop(von, "")
         # Wen er sieht, zuletzt: dort steht der Name so, wie der Koerper ihn braucht.
         bekannte = [*self.chefs, *((self.zustand or {}).get("spieler") or {})]
@@ -198,7 +202,7 @@ class Arbeiter:
         if self.agent_force and self.agent and verstanden.art != "stopp" and self._im_spiel() \
                 and len(text) > 3 and not text.isdigit():
             self._unbekannt(text, "agent")
-            self._agent_starten(text, von, weg, start)
+            self._agent_starten(text, von, weg, start, verlauf)
             return
         if vorschlag and verstanden.art in ("stopp", "nein") and self.buch.aktuell() is None:
             self._sag(vorschlag.nein, von, weg)
@@ -248,7 +252,7 @@ class Arbeiter:
         elif self.agent and len(text) > 3 and not text.isdigit() and self._im_spiel():
             geplant = True
             self._unbekannt(text, "agent")
-            self._agent_starten(text, von, weg, start)
+            self._agent_starten(text, von, weg, start, verlauf)
         elif self.planer and len(text) > 3 and not text.isdigit():
             geplant = True
             self._unbekannt(text, "planner")
@@ -273,7 +277,8 @@ class Arbeiter:
 
     # ---------------------------------------------------------------- Agent
 
-    def _agent_starten(self, text: str, von: str, weg: str, start: float | None = None) -> None:
+    def _agent_starten(self, text: str, von: str, weg: str, start: float | None = None,
+                       verlauf: list[dict] | None = None) -> None:
         if not self.agent:
             return
         self._agent_abbrechen()
@@ -282,7 +287,7 @@ class Arbeiter:
         abbruch = threading.Event()
         self.agent_events[nr] = abbruch
         self.agent_starts[nr] = self.uhr() if start is None else start
-        werkzeuge = Werkzeuge(self, von, weg, text, abbruch, timeout=self.agent_timeout)
+        werkzeuge = Werkzeuge(self, von, weg, text, abbruch, timeout=self.agent_timeout, verlauf=verlauf)
 
         def spur(zeile: dict) -> None:
             self._agent_spur(zeile)
@@ -740,6 +745,7 @@ class Arbeiter:
         """Offenes gilt nur fuer diesen Server."""
         with self.lock:
             self._agent_abbrechen()
+            self.verlauf.loeschen()
             self.buch.abbrechen("Left the server")
             self.zustand = None
 
@@ -785,6 +791,8 @@ class Arbeiter:
     def _sag(self, text: str, an: str, weg: str) -> None:
         text = re.sub(r"[\x00-\x1f\x7f§]+", " ", text).strip()[:1000]
         self._notiz("Blockmate", text)  # die Oberflaeche zeigt alles, der Chat nur 200 Zeichen
+        if an and (an == "Web" or an.lower() in {chef.lower() for chef in self.chefs}):
+            self.verlauf.add(an, "bot", text)
         if len(text) > 200:
             text = text[:197] + "..."
         if weg == "chat":

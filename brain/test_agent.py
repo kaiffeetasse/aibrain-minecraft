@@ -288,6 +288,29 @@ class ArbeiterAgent(unittest.TestCase):
         self.assertEqual(1, sum(zeile["route"] == "agent" for zeile in
                                 [json.loads(z) for z in (self.ordner / "metrics.jsonl").read_text().splitlines() if z]))
 
+    def test_agent_prompt_gets_bounded_history_without_current_request(self):
+        llm = LLM([antwort_text("Erledigt.")])
+        a = self.arbeit_mit_agent(llm)
+        a.schritt()
+        self.k.sagt("Kai", "wie geht es dir?")
+        a.schritt()
+        self.k.sagt("Kai", "mach irgendwas mit holz")
+        self.assertTrue(self.treibe(a, lambda: any("Erledigt." in text for _, text in self.k.gesagt)))
+        user = llm.aufrufe[0][1][1]["content"]
+        state = json.loads(user.split("\n", 1)[0].removeprefix("State: "))
+        self.assertEqual(["wie geht es dir?", "Health 20 of 20, food 20 of 20."],
+                         [t["text"] for t in state["history"]])
+        self.assertEqual(["user", "bot"], [t["role"] for t in state["history"]])
+        self.assertNotIn("mach irgendwas mit holz", json.dumps(state["history"]))
+        self.assertEqual(4, len(a.verlauf.fuer("Kai")))
+        self.assertEqual(["wie geht es dir?", "Health 20 of 20, food 20 of 20.",
+                          "mach irgendwas mit holz", "Erledigt."],
+                         [t["text"] for t in a.verlauf.fuer("Kai")])
+
+    def arbeit_mit_agent(self, llm):
+        self.spuren = Spuren(self.ordner)
+        return Arbeiter(self.k, self.buch, ["Kai"], spuren=self.spuren, agent=self.agent_fn(llm), agent_timeout=5.0)
+
     def test_unknown_sentence_uses_agent_before_planner_when_enabled(self):
         llm = LLM([antwort_text("Vom Agenten.")])
 

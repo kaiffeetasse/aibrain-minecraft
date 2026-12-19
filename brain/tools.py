@@ -375,9 +375,10 @@ class Werkzeuge:
     """Tool registry bound to one agent session. `umgebung` is the worker (or a fake in tests)."""
 
     def __init__(self, umgebung, von: str, weg: str, text: str, abbruch: threading.Event | None = None,
-                 timeout: float = TOOL_TIMEOUT) -> None:
+                 timeout: float = TOOL_TIMEOUT, verlauf: list[dict] | None = None) -> None:
         self.umgebung, self.von, self.weg, self.text = umgebung, von, weg, text
         self.abbruch, self.timeout = abbruch or threading.Event(), timeout
+        self.verlauf = list(verlauf or [])
 
     def schemas(self) -> list[dict]:
         """Only core tools plus the categories the sentence needs, to keep prompts small."""
@@ -389,8 +390,11 @@ class Werkzeuge:
         snap = self.umgebung.agent_snapshot(self.von) or {}
         if not snap.get("in_game"):
             return {"in_game": False}
-        return {name: snap.get(name) for name in
-                ("position", "health", "food", "dimension", "inventory", "active_order", "places")}
+        status = {name: snap.get(name) for name in
+                  ("position", "health", "food", "dimension", "inventory", "active_order", "places", "chests")}
+        if self.verlauf:
+            status["history"] = list(self.verlauf)
+        return status
 
     def ausfuehren(self, name: str, argumente, timeout: float | None = None) -> dict:
         if not isinstance(name, str) or name not in SCHEMAS:

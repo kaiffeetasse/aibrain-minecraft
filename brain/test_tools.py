@@ -219,8 +219,12 @@ class Tools(unittest.TestCase):
         self.assertEqual(1, self.u.gestoppt)
 
     def test_kurzstatus_is_compact_for_the_prompt(self):
-        self.assertEqual({"position", "health", "food", "dimension", "inventory", "active_order", "places"},
+        self.assertEqual({"position", "health", "food", "dimension", "inventory", "active_order", "places", "chests"},
                          set(self.w.kurzstatus()))
+        verlauf = [{"role": "user", "text": "früher"}]
+        werkzeuge = Werkzeuge(self.u, "Kai", "web", "jetzt", verlauf=verlauf)
+        self.assertEqual(verlauf, werkzeuge.kurzstatus()["history"])
+        self.assertEqual(1, len(verlauf))
         self.u.snapshot["in_game"] = False
         self.assertEqual({"in_game": False}, self.w.kurzstatus())
 
