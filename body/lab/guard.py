@@ -27,7 +27,7 @@ def two_zombies(lab) -> dict:
     kai = prepare(lab)  # Kai steht bei 12 -60 0
     lab.rc(f"give {BOT} minecraft:iron_sword", "gamerule naturalRegeneration false",
            f"effect give {KAI} minecraft:instant_health 1 4 true")
-    asked = ask(kai, "beschütz mich", "Mache ich")
+    asked = ask(kai, "beschütz mich", "On it")
     time.sleep(4)  # er kommt zu Kai
     before = health(lab)
     lab.rc("difficulty easy", "summon minecraft:cow 12 -60 -3",

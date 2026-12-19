@@ -56,7 +56,7 @@ def ask(kai: Player, sentence: str, answer: str, seconds: float = 10) -> float |
 
 def prepare(lab, distance: int = 12) -> Player:
     kai = team(lab)
-    ask(kai, "stopp", "Ich mache gerade nichts", 3) or ask(kai, "stopp", "Ich mache gerade nichts", 3)
+    ask(kai, "stopp", "I am not doing anything", 3) or ask(kai, "stopp", "I am not doing anything", 3)
     lab.rc("difficulty peaceful", "kill @e[type=!player]", "time set day", f"clear {BOT}", f"clear {KAI}",
            f"gamemode survival {KAI}", f"tp {BOT} 0 -60 0 0 0", f"tp {KAI} {distance} -60 0 90 0",
            "fill -20 -61 -20 20 -61 20 minecraft:grass_block", "fill -20 -63 -20 20 -62 20 minecraft:dirt",
@@ -79,8 +79,8 @@ def place(lab) -> str:
 def deliver(lab) -> dict:
     kai = prepare(lab)
     heard, start = len(kai.heard), time.time()
-    accepted = ask(kai, "hol mir 5 Erde", "Mache ich")
-    done = kai.wait_for("Fertig", 90, heard)
+    accepted = ask(kai, "hol mir 5 Erde", "On it")
+    done = kai.wait_for("Completed", 90, heard)
     time.sleep(3)  # Geworfenes laesst sich erst nach 2 Sekunden aufheben
     got = amount(lab, KAI, "dirt")
     return {"ok": accepted is not None and done and got >= 5, "accepted": accepted, "done": done, "kai_has": got,
@@ -90,7 +90,7 @@ def deliver(lab) -> dict:
 
 def stop_digging(lab) -> dict:
     kai = prepare(lab)
-    ask(kai, "hol 200 Erde", "Mache ich")
+    ask(kai, "hol 200 Erde", "On it")
     lab.wait(lambda: amount(lab, BOT, "dirt") >= 3, 60, "Der Bot graebt nicht")
     doing = ask(kai, "was machst du?", "200 Erde holen", FAST)
     stopped = ask(kai, "stopp", "Gestoppt", FAST)
@@ -112,8 +112,8 @@ def whole_set(lab) -> dict:
     kai = prepare(lab)
     lab.rc(f"give {BOT} minecraft:iron_ingot 40", f"give {BOT} minecraft:stick 16", f"give {BOT} minecraft:crafting_table")
     heard, start = len(kai.heard), time.time()
-    ask(kai, "hol mir full eisen rüstung und werkzeuge", "Mache ich")
-    done = kai.wait_for("Fertig", 300, heard)
+    ask(kai, "hol mir full eisen rüstung und werkzeuge", "On it")
+    done = kai.wait_for("Completed", 300, heard)
     time.sleep(3)
     got = {part: amount(lab, KAI, f"iron_{part}") for part in
            ("helmet", "chestplate", "leggings", "boots", "pickaxe", "axe", "shovel", "sword", "hoe")}
@@ -124,9 +124,9 @@ def whole_set(lab) -> dict:
 def chain(lab) -> dict:
     kai = prepare(lab)
     heard, north = len(kai.heard), 0.0
-    ask(kai, "hol 3 erde, dann geh 10 blöcke nach norden und komm dann her", "Mache ich")
+    ask(kai, "hol 3 erde, dann geh 10 blöcke nach norden und komm dann her", "On it")
     end = time.time() + 90
-    while time.time() < end and not kai.wait_for("Fertig", 0.2, heard):
+    while time.time() < end and not kai.wait_for("Completed", 0.2, heard):
         north = min(north, lab.number(BOT, "Pos[2]"))
     distance = abs(lab.number(BOT, "Pos[0]") - 12) + abs(lab.number(BOT, "Pos[2]"))
     dirt = amount(lab, BOT, "dirt")
@@ -138,8 +138,8 @@ def everything(lab) -> dict:
     lab.rc(f"give {BOT} minecraft:iron_ingot 3")
     time.sleep(1)
     heard = len(kai.heard)
-    ask(kai, "gib mir alles was du hast", "Mache ich")
-    done = kai.wait_for("Fertig", 90, heard)
+    ask(kai, "gib mir alles was du hast", "On it")
+    done = kai.wait_for("Completed", 90, heard)
     time.sleep(3)
     got = {item: amount(lab, KAI, item) for item in ("iron_ingot", "iron_shovel", "cooked_beef")}
     return {"ok": done and got == {"iron_ingot": 3, "iron_shovel": 1, "cooked_beef": 16}, "done": done, "kai_has": got}
@@ -152,8 +152,8 @@ def home(lab) -> dict:
     lab.rc(f"tp {BOT} -15 -60 8", f"tp {KAI} 0 -60 -15")
     time.sleep(2)
     heard = len(kai.heard)
-    ask(kai, "geh nach hause", "Mache ich")
-    done = kai.wait_for("Fertig", 60, heard)
+    ask(kai, "geh nach hause", "On it")
+    done = kai.wait_for("Completed", 60, heard)
     distance = abs(lab.number(BOT, "Pos[0]") - 12) + abs(lab.number(BOT, "Pos[2]"))
     return {"ok": saved is not None and done and distance <= 5, "saved": saved, "done": done, "distance": round(distance, 1)}
 

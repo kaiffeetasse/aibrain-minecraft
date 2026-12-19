@@ -41,10 +41,10 @@ def stays(lab, spot: list[float], seconds: float) -> bool:
 def kai_leaves(lab) -> dict:
     """Erst folgt er, dann wartet er. Kai geht weit weg, der Bot bleibt."""
     kai = prepare(lab)
-    follows = ask(kai, "folge mir", "Mache ich")
+    follows = ask(kai, "folge mir", "On it")
     lab.rc(f"tp {KAI} 16 -60 10")
     near = soon(lambda: math.dist(where(lab, BOT), where(lab, KAI)) <= 4, 30)
-    waits = ask(kai, "warte hier", "Mache ich")
+    waits = ask(kai, "warte hier", "On it")
     time.sleep(2)
     spot = where(lab, BOT)
     lab.rc(f"tp {KAI} 50 -60 30")
@@ -56,7 +56,7 @@ def kai_leaves(lab) -> dict:
 def pushed(lab) -> dict:
     """Weggeschoben, hier mit tp. Er geht von selbst zurueck und bleibt dann dort."""
     kai = prepare(lab)
-    waits = ask(kai, "warte hier", "Mache ich")
+    waits = ask(kai, "warte hier", "On it")
     time.sleep(2)
     spot = where(lab, BOT)
     lab.rc(f"tp {BOT} {spot[0] + 6} {spot[1]} {spot[2] + 4}")
@@ -69,8 +69,8 @@ def from_far(lab) -> dict:
     kai = prepare(lab, distance=FAR)
     heard, start = len(kai.heard), time.time()
     asked = ask(kai, "komm her", "Koordinaten")
-    answered = ask(kai, f"{FAR} -60 0", "Mache ich")
-    done = kai.wait_for("Fertig", 180, heard)
+    answered = ask(kai, f"{FAR} -60 0", "On it")
+    done = kai.wait_for("Completed", 180, heard)
     distance = round(math.dist(where(lab, BOT), where(lab, KAI)), 1)
     return {"ok": asked is not None and answered is not None and done and distance <= 5,
             "asked": asked, "answered": answered, "done": done, "distance": distance,

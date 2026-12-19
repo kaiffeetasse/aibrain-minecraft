@@ -33,7 +33,7 @@ def refill_before_digging(lab) -> dict:
     time.sleep(2)
     start_food = food_score(lab)
     deaths, heard, start = lab.deaths(BOT), len(kai.heard), time.time()
-    accepted = ask(kai, "hol 5 Erde", "Mache ich")
+    accepted = ask(kai, "hol 5 Erde", "On it")
     first = None
     died = done = False
     while time.time() - start < TIMEOUT:
@@ -41,7 +41,7 @@ def refill_before_digging(lab) -> dict:
         dirt, food = amount(lab, BOT, "dirt"), food_score(lab)
         if dirt > 0 and first is None:
             first = food
-        if any("Fertig" in line for line in kai.heard[heard:]):
+        if any("Completed" in line for line in kai.heard[heard:]):
             done = True
             break
         if lab.deaths(BOT) > deaths:

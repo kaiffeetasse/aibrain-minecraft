@@ -58,14 +58,14 @@ def closed(lab) -> dict:
 def ask_first(lab):
     kai = prepare(lab)
     chest_house(lab)
-    return kai, ask(kai, WISH, "Darf ich")
+    return kai, ask(kai, WISH, "May I")
 
 
 def said_no(lab) -> dict:
     kai, asked = ask_first(lab)
     time.sleep(WAIT)
     waiting = closed(lab)
-    answered = ask(kai, "nein", "bleibt zu")
+    answered = ask(kai, "nein", "stays closed")
     time.sleep(10)
     after = closed(lab)
     return {"ok": asked is not None and waiting["ok"] and answered is not None and after["ok"],
@@ -77,8 +77,8 @@ def said_yes(lab) -> dict:
     time.sleep(WAIT)
     waiting = closed(lab)
     heard, start = len(kai.heard), time.time()
-    yes = ask(kai, "ja", "Mache ich")
-    done = kai.wait_for("Fertig", 180, heard)
+    yes = ask(kai, "ja", "On it")
+    done = kai.wait_for("Completed", 180, heard)
     time.sleep(3)  # Geworfenes laesst sich erst nach 2 Sekunden aufheben
     got, left = amount(lab, KAI, "iron_ingot"), in_chest(lab)
     return {"ok": asked is not None and waiting["ok"] and yes is not None and done and got >= 3 and left == 2,

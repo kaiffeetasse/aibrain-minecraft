@@ -11,7 +11,7 @@ from talk import BOT, ask, prepare
 from world import API_PORT
 
 WISH = "bau ein haus für 2 personen"
-SHOWN = "Soll ich bauen"
+SHOWN = "Should I build"
 WAIT = 30  # Sekunden ohne Ja, in denen nichts passieren darf
 AREA = "-20 -60 -20 20 -50 20"
 
@@ -19,7 +19,7 @@ AREA = "-20 -60 -20 20 -50 20"
 def shown_plan(kai, heard: int) -> tuple[list[int], str] | None:
     """Ecke und Titel aus der Antwort, so wie Kai sie gelesen hat."""
     for line in kai.heard[heard:]:
-        if SHOWN in line and (match := re.search(r"Plan: (.+?) aus .*? bei (-?\d+) (-?\d+) (-?\d+)\.", line)):
+        if SHOWN in line and (match := re.search(r"Plan: (.+?) made of .*? at (-?\d+) (-?\d+) (-?\d+)\.", line)):
             return [int(match[2]), int(match[3]), int(match[4])], match[1]
     return None
 
@@ -79,8 +79,8 @@ def then_yes(lab) -> dict:
     time.sleep(WAIT)
     before = untouched(lab)
     start, heard = time.time(), len(kai.heard)
-    yes = ask(kai, "ja", "Mache ich")
-    done = kai.wait_for("Fertig", 15 * 60, heard)
+    yes = ask(kai, "ja", "On it")
+    done = kai.wait_for("Completed", 15 * 60, heard)
     seconds = round(time.time() - start)
     wrong, right = [], 0
     if shown:

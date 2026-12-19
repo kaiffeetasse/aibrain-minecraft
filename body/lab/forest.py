@@ -33,7 +33,7 @@ def wood(lab) -> dict:
     try:
         heard, start = len(kai.heard), time.time()
         accepted = ask(kai, "hol mir 64 Holz", "Bäume nachpflanzen")
-        done = kai.wait_for("Fertig", LIMIT, heard)
+        done = kai.wait_for("Completed", LIMIT, heard)
         seconds = round(time.time() - start, 1)
         time.sleep(3)  # Geworfenes laesst sich erst nach 2 Sekunden aufheben
         got = amount(lab, KAI, "birch_log")
