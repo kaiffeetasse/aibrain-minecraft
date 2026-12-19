@@ -454,5 +454,11 @@
     "of": 8,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Handeln"
+  },
+  "M6.4": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Verzaubern"
   }
 }

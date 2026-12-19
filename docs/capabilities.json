@@ -2083,19 +2083,22 @@
   "date": "2026-12-19"
  },
  "late-enchant": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "enchant iron_sword"
+  ],
   "said": [
-   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+   "Enchanted the iron sword."
   ],
   "why": [],
   "measured": [
+   "iron_sword enchanted",
    "reply"
   ],
-  "seconds": 5,
+  "seconds": 7,
   "date": "2026-12-19"
  },
  "late-brew": {

@@ -171,11 +171,12 @@ Points: **1.2 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: Table with 15 bookshelves, diamond tool enchanted at level 30 (advancement story/enchant_item)
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.2 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `M6.1` T1 layout of the 15 bookshelves
 - ⬜ `M6.2` T2 build the table until level 30 is offered
 - ⬜ `M6.3` T2 enchant a tool with lapis
+- ✅ `M6.4` T2 enchant a sword at a nearby table on request (8 of 8, 2026-12-19)
 
 ### M7 Redstone door
 

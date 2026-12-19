@@ -204,6 +204,14 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_enchant_my_sword(self):
+        for satz in ("enchant my sword", "verzauber mein schwert"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("verzaubern", was="iron_sword", anzahl=1)],
+                                 verstehe(satz, "Kai", KATALOG, inventar={"iron_sword": 1}).etappen, satz)
+        antwort = verstehe("enchant my sword", "Kai", KATALOG, inventar={})
+        self.assertEqual("antwort", antwort.art)
+
     def test_trade_with_villager(self):
         for satz in ("trade with the villager", "handel mit dem dorfbewohner"):
             with self.subTest(satz):

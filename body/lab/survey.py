@@ -114,6 +114,11 @@ def check(lab, part: str, said: list[str], orders: list[dict], before: list[floa
         return any(slot >= 100 or slot < 0 or slot == selected for slot in slots), f"{words[0]} in slot {slots or 'none'}"
     if kind == "asleep":
         return "has the following" in lab.rc(f"data get entity {BOT} SleepingX")[0], "SleepingX on the server"
+    if kind == "enchanted":
+        data = lab.rc(f"data get entity {BOT} Inventory")[0]
+        has_item = re.search(r'id: "minecraft:' + words[0] + '"', data)
+        has_ench = "minecraft:enchantments" in data
+        return bool(has_item and has_ench), f"{words[0]} enchanted"
     if kind == "tamed":
         data = lab.rc(f"data get entity @e[type=minecraft:{words[0]},limit=1]")[0]
         return bool(re.search(r"Owner|Tame", data)), f"{words[0]} tamed"

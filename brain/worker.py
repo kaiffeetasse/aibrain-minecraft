@@ -1156,6 +1156,11 @@ class Arbeiter:
             count = int(info.get("count") or 0)
             return count, (count >= int(etappe.get("anzahl") or 1)
                            and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "verzaubern":
+            info, koerper = self.zustand.get("verzaubert") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if info.get("item") == etappe["was"] else 0
+            return count, (count >= int(etappe.get("anzahl") or 1)
+                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art == "licht":
             koerper = self.zustand["auftrag"]
             return None, koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
@@ -1250,6 +1255,7 @@ class Arbeiter:
                   "zahmen": lambda: f"tame {etappe['was']}",
                   "angeln": lambda: "fish",
                   "handeln": lambda: "trade",
+                  "verzaubern": lambda: f"enchant {etappe['was']}",
                   "licht": lambda: f"light {int(etappe['anzahl'] or 16)}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
@@ -1311,6 +1317,9 @@ class Arbeiter:
             text = f"Explored the area around {' '.join(map(str, ort))}."
         elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "zahmen":
             text = f"Tamed the {auftrag['etappen'][0]['was']}."
+        elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "verzaubern":
+            ding = auftrag["etappen"][0]["was"].replace("_", " ")
+            text = f"Enchanted the {ding}."
         else:
             text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])

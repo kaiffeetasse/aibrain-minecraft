@@ -44,6 +44,11 @@ class CommandsTest {
     }
 
     @Test
+    void enchantsATool() {
+        assertTrue(Commands.allowed("enchant iron_sword")); // M6.4
+    }
+
+    @Test
     void tradesWithAVillager() {
         assertTrue(Commands.allowed("trade")); // M5.4
     }

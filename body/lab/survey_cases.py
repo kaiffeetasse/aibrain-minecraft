@@ -184,7 +184,7 @@ CASES = [
     # ---------------------------------------------------------------- later game
     C("late-trade", "Later game", "trade with the villager", "handel mit dem dorfbewohner", "bot emerald 1",
       ('summon minecraft:villager 5 -60 5 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:20},sell:{id:"minecraft:emerald",count:1},maxUses:16}]}}', *give("wheat 20"))),
-    C("late-enchant", "Later game", "enchant my sword", "verzauber mein schwert", "reply (?i)enchanted",
+    C("late-enchant", "Later game", "enchant my sword", "verzauber mein schwert", "enchanted iron_sword;reply (?i)enchanted",
       ("setblock 5 -60 5 minecraft:enchanting_table", "xp set LabBot 30 levels", *give("iron_sword", "lapis_lazuli 6"))),
     C("late-brew", "Later game", "brew a healing potion", "brau einen heiltrank", "bot potion 1",
       ("setblock 5 -60 5 minecraft:brewing_stand", *give("nether_wart 1", "glistering_melon_slice 1", "blaze_powder 1", "glass_bottle 3"))),

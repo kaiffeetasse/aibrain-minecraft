@@ -495,6 +495,15 @@ public final class Api {
             tradeMap.put("pos", List.of(tradePos.getX(), tradePos.getY(), tradePos.getZ()));
         }
         state.put("gehandelt", tradeMap);
+        Map<String, Object> enchantMap = null;
+        net.minecraft.util.math.BlockPos enchantPos = gg.kai.body.EnchantLog.pos(); // M6.4
+        if (enchantPos != null) {
+            enchantMap = new LinkedHashMap<>();
+            enchantMap.put("item", gg.kai.body.EnchantLog.item());
+            enchantMap.put("count", gg.kai.body.EnchantLog.count());
+            enchantMap.put("pos", List.of(enchantPos.getX(), enchantPos.getY(), enchantPos.getZ()));
+        }
+        state.put("verzaubert", enchantMap);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {
