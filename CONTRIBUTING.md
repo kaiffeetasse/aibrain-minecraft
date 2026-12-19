@@ -25,4 +25,7 @@ IN_PROGRESS.md is gone. Report in three sentences: what works now, which test pr
 and whether WACKLIG occurred), what is open. Numbers, times and commits only from command output, never from memory.
 ```
 
+New to the code? [CAPABILITIES.md](docs/CAPABILITIES.md) lists what a player can ask for, what is missing, and shows with one
+example every file you touch to add an ability.
+
 Requires: Python 3.10 or newer, `ruff`, Java 21, about 6 GB of free memory, on Linux without a display `xvfb`.

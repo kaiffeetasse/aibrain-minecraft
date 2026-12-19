@@ -57,6 +57,12 @@ On the right is the test from the [skilltree](skilltree/survival.md) that guards
 | Never put scaffolding in plan cells or in the interior: Baritone places it on the next path or locks itself out. At the end the bot removes it itself from the ground | `B11.4` |
 | Protection rules for Baritone belong in the default behaviour state. Set only in settings, they are gone after the first `pop()` | `B19.2` |
 | Never break other people's builds. What the bot built itself it must still know after a restart | `B19.1` |
+| The server ignores a recipe-book click for a recipe the player has not unlocked yet. No error, it just waits forever ("make me 8 torches" without ever having had a stone pickaxe). Then craft by hand | `survey.py --only craft-torch` |
+| A chest window opens empty, its contents arrive later. Until then every slot looks free and a click swaps items instead of adding them. Wait until the server has sent the contents | `B20.3` |
+| When counting what went into a chest, count only chest slots. Wood laid into the crafting grid counted too, and the order was "done" before anything was in the chest | `B20.3` |
+| For Minecraft a chest is not a full block. Code that remembers "what I placed" via `isSolidBlock` forgets chests, and the bot then treats its own chest as someone else's | `B20.3` |
+| If he crafts something on the way, the stock changes for other reasons. Measure the result itself (what is in the chest), not what is missing from the inventory | `test_worker.py` |
+| An open question must not swallow the next sentence. After a blueprint search without a match every further order was added to the search, and the bot did nothing else | `test_worker.py` |
 | Danger comes before work, in the same moment. Code in the body decides that, never a model on the network | `U3.1` |
 
 Knowledge about ores, light, building style, redstone, potions and farms: [GAME_KNOWLEDGE.md](GAME_KNOWLEDGE.md).

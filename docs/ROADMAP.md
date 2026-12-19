@@ -99,8 +99,13 @@ the real chat, preview and yes flow 8 of 8 times (144 of 144 blocks each).
 
 - **Most chat tests in the lab still wait for German answers** ("Mache ich", "Fertig", "Gestoppt"), the bot has answered
   in English since 18.12.2026. They go red although the bot does the job: `B15.3` was red while Kai got the dirt every time.
-- **Delivery to someone out of sight**: it now really waits on the spot with the items and hands them over when the player
-  comes (3 of 3 in the real game, player 900 blocks away). On the real server it had wandered off at night with 64 wood.
+  The same holds for `B19.2`, `B20.2` and `B12.2`: red as written, all green on 19.12.2026 when only the expected chat texts
+  were translated (2 of 2, 4 of 4, 3 of 3). The expected texts in `body/lab/` need to be changed to English.
+- **What an ordinary player asks for** was played through once in the real game, 128 wishes. What works, what does not and
+  where to start is in [CAPABILITIES.md](CAPABILITIES.md). Good place to pick the next small task.
+- **Delivery to someone out of sight** (B20.3): the items go into a chest, a known one within 48 blocks or a new one, and the
+  bot says where. Only if that fails he waits on the spot. Open: he does not bring them later by himself when the player
+  comes back; "get me 5 wood from the chest" does it.
 - **Waiting and coming** (B2) works: "wait here" holds the spot within 2 blocks, "come here" from far away asks for
   coordinates. Open: it only sees players up to about 100 blocks away. Farther away it cannot find anyone who gives
   no coordinates.
@@ -127,7 +132,7 @@ the real chat, preview and yes flow 8 of 8 times (144 of 144 blocks each).
   state.
 - **Wild orders that still fail at the body:** taming animals (B7), attacking a specific animal on command. Also
   equipping armor and sleeping: AltoClef can do both, the interface does not pass them through yet and does not report
-  what it wears.
+  what it wears. The full list with starting points: [CAPABILITIES.md](CAPABILITIES.md#good-next-tasks).
 - **From the End back to the overworld** does not work, the body has no way for it. It reports after 9 minutes.
 - **"Bring" is only half proven:** The brain sees that items are gone, not that they arrived. In the lab the server
   checks (B15.3, 8 of 8).

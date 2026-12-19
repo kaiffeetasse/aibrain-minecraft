@@ -1,0 +1,2272 @@
+{
+ "say-hi": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "Hi! I'm Blockmate. Tell me what to do, for example \"get me 64 wood\", \"come here\", or \"what do you have?\"."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-18"
+ },
+ "say-help": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "I can do things like: \"get me 64 wood\", \"come here\", \"follow me\", \"wait here\", \"protect me\", \"go to 100 64 -20\", \"remember this as base\", \"go to the Nether\", \"build a house for 2 people\", \"what do you have?\", \"stop\"."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-18"
+ },
+ "say-have": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "I have 16 Cooked beef, 1 Iron shovel."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-18"
+ },
+ "say-count": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "I have 7 Dirt."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-health": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "Health 20 of 20, food 20 of 20."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-where": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "I am not doing anything and I am standing at 0 -60 0."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-where-me": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "You are at 12 -60 0."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-doing": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "I am not doing anything and I am standing at 0 -60 0."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-thanks": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "You're welcome."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-nonsense": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Sorry, I didn't understand that wish. Tell me what you'd like me to gather, bring, or where to go (e.g. \"bring me 16 cooked_beef\" or \"come to me\")."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-time": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I can't see the sky from here, so I honestly don't know whether it's day or night right now — check the sun or press F3 for the in-game time. Want me to bring you something while y"
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-who": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Das kann ich leider nicht herausfinden – ich sehe nicht, wer auf dem Server online ist. Wenn du magst, kann ich dir stattdessen etwas holen oder zu dir kommen."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "say-recipe": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "A piston is crafted in a crafting table: 3 planks in the top row, an iron ingot in the center slot, redstone dust directly below the iron ingot, and cobblestone in the four remaini"
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "say-ore-height": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Diamonds spawn in the Overworld from Y -64 up to Y 16, and they're most common around Y -54 to -59 in the deepslate layers. You'll need at least an iron pickaxe (or better) to mine"
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 6,
+  "date": "2026-12-19"
+ },
+ "say-typo": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 5 Dirt",
+   "bring 5 Dirt to Kai"
+  ],
+  "said": [
+   "Completed: get me 5 drit"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 8 dirt"
+  ],
+  "seconds": 15,
+  "date": "2026-12-19"
+ },
+ "say-slang": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 5 Dirt",
+   "bring 5 Dirt to Kai"
+  ],
+  "said": [
+   "Completed: yo can u grab me like 5 dirt real quick"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 7 dirt"
+  ],
+  "seconds": 14,
+  "date": "2026-12-19"
+ },
+ "get-wood": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 6 Wood",
+   "bring 6 Wood to Kai",
+   "replant trees"
+  ],
+  "said": [],
+  "why": [],
+  "measured": [
+   "Kai has 7 oak_log"
+  ],
+  "seconds": 126,
+  "date": "2026-12-19"
+ },
+ "get-tree": {
+  "verdict": "no",
+  "rules": true,
+  "rules_de": false,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "How many Wood?"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 oak_log"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "get-dirt": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 64 Dirt",
+   "bring 64 Dirt to Kai"
+  ],
+  "said": [
+   "Completed: get me a stack of dirt"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 76 dirt"
+  ],
+  "seconds": 61,
+  "date": "2026-12-19"
+ },
+ "get-stone": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 8 Cobblestone",
+   "bring 8 Cobblestone to Kai"
+  ],
+  "said": [
+   "Completed: get me 8 cobblestone"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 8 cobblestone"
+  ],
+  "seconds": 15,
+  "date": "2026-12-19"
+ },
+ "get-stone-scratch": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 5 Cobblestone",
+   "bring 5 Cobblestone to Kai"
+  ],
+  "said": [
+   "Completed: get me 5 cobblestone"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 5 cobblestone"
+  ],
+  "seconds": 59,
+  "date": "2026-12-19"
+ },
+ "get-sand": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 6 Sand",
+   "bring 6 Sand to Kai"
+  ],
+  "said": [
+   "Completed: get me 6 sand"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 8 sand"
+  ],
+  "seconds": 15,
+  "date": "2026-12-19"
+ },
+ "get-gravel": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 4 Gravel",
+   "bring 4 Gravel to Kai"
+  ],
+  "said": [
+   "Completed: get me 4 gravel"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 7 gravel"
+  ],
+  "seconds": 13,
+  "date": "2026-12-19"
+ },
+ "get-clay": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 4 Clay",
+   "bring 4 Clay to Kai"
+  ],
+  "said": [
+   "Completed: get me 4 clay"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 4 clay"
+  ],
+  "seconds": 10,
+  "date": "2026-12-19"
+ },
+ "get-coal": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": false,
+  "by": "rules",
+  "plan": [
+   "get 3 Coal"
+  ],
+  "said": [
+   "Completed: mine 3 coal"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 3 coal"
+  ],
+  "seconds": 13,
+  "date": "2026-12-19"
+ },
+ "get-iron": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 3 Iron",
+   "bring 3 Iron to Kai"
+  ],
+  "said": [
+   "Completed: get me 3 iron"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 3 iron_ingot"
+  ],
+  "seconds": 59,
+  "date": "2026-12-19"
+ },
+ "get-diamond": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 2 Diamond",
+   "bring 2 Diamond to Kai"
+  ],
+  "said": [
+   "Completed: get me 2 diamonds"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 2 diamond"
+  ],
+  "seconds": 12,
+  "date": "2026-12-19"
+ },
+ "get-flower": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 1 Poppy",
+   "bring 1 Poppy to Kai"
+  ],
+  "said": [
+   "Completed: pick me a poppy"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 poppy"
+  ],
+  "seconds": 9,
+  "date": "2026-12-19"
+ },
+ "get-wool": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 2 Wool",
+   "bring 2 Wool to Kai"
+  ],
+  "said": [
+   "Completed: get me 2 wool"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 2 white_wool"
+  ],
+  "seconds": 21,
+  "date": "2026-12-19"
+ },
+ "get-leather": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Leather",
+   "bring 1 Leather to Kai"
+  ],
+  "said": [
+   "Completed: get me 1 leather"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 leather"
+  ],
+  "seconds": 16,
+  "date": "2026-12-19"
+ },
+ "get-water": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Water bucket",
+   "bring 1 Water bucket to Kai"
+  ],
+  "said": [
+   "Completed: get me a water bucket"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 water_bucket"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "get-cane": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 3 Sugar cane",
+   "bring 3 Sugar cane to Kai"
+  ],
+  "said": [
+   "Completed: get me 3 sugar cane"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 5 sugar_cane"
+  ],
+  "seconds": 10,
+  "date": "2026-12-19"
+ },
+ "get-two": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 3 Dirt",
+   "get 3 Sand",
+   "bring 3 Dirt to Kai",
+   "bring 3 Sand to Kai"
+  ],
+  "said": [
+   "Completed: get me 3 dirt and 3 sand"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 3 dirt",
+   "Kai has 3 sand"
+  ],
+  "seconds": 19,
+  "date": "2026-12-19"
+ },
+ "dig-hole": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Sorry, digging holes or destroying blocks isn't possible yet."
+  ],
+  "why": [],
+  "measured": [
+   "air at 12 -61 1",
+   "air at 11 -61 0"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "clear-area": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Sorry, I can't break or remove blocks yet — destroying blocks isn't something I can do."
+  ],
+  "why": [],
+  "measured": [
+   "air at 5 -60 5",
+   "air at 6 -60 5"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "craft-table": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Crafting table",
+   "bring 1 Crafting table to Kai"
+  ],
+  "said": [
+   "Completed: craft me a crafting table"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 crafting_table"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "craft-torch": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 8 Torch",
+   "bring 8 Torch to Kai"
+  ],
+  "said": [
+   "Completed: make me 8 torches"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 8 torch"
+  ],
+  "seconds": 9,
+  "date": "2026-12-19"
+ },
+ "craft-pick": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Stone pickaxe",
+   "bring 1 Stone pickaxe to Kai"
+  ],
+  "said": [
+   "Completed: make me a stone pickaxe"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 stone_pickaxe"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-shield": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Shield",
+   "bring 1 Shield to Kai"
+  ],
+  "said": [
+   "Completed: craft me a shield"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 shield"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-bow": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Bow",
+   "bring 1 Bow to Kai"
+  ],
+  "said": [
+   "Completed: craft me a bow"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 bow"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-bed": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Bed",
+   "bring 1 Bed to Kai"
+  ],
+  "said": [
+   "Completed: make me a bed"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 white_bed"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "craft-boat": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Boat",
+   "bring 1 Boat to Kai"
+  ],
+  "said": [
+   "Completed: make me a boat"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 oak_boat"
+  ],
+  "seconds": 9,
+  "date": "2026-12-19"
+ },
+ "craft-furnace": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Furnace",
+   "bring 1 Furnace to Kai"
+  ],
+  "said": [
+   "Completed: craft me a furnace"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 furnace"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-chest": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Chest",
+   "bring 1 Chest to Kai"
+  ],
+  "said": [
+   "Completed: make me a chest"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 chest"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-bread": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": false,
+  "by": "rules",
+  "plan": [
+   "get 2 Bread",
+   "bring 2 Bread to Kai"
+  ],
+  "said": [
+   "Completed: make me 2 bread"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 2 bread"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "craft-door": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Door",
+   "bring 1 Door to Kai"
+  ],
+  "said": [
+   "Completed: make me a door"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 oak_door"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-stairs": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 4 Oak stairs",
+   "bring 4 Oak stairs to Kai"
+  ],
+  "said": [
+   "Completed: make me 4 stairs"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 4 oak_stairs"
+  ],
+  "seconds": 9,
+  "date": "2026-12-19"
+ },
+ "craft-fence": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 3 Fence",
+   "bring 3 Fence to Kai"
+  ],
+  "said": [
+   "Completed: craft me 3 fences"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 3 oak_fence"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "craft-sign": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": false,
+  "by": "rules",
+  "plan": [
+   "get 1 Sign",
+   "bring 1 Sign to Kai"
+  ],
+  "said": [
+   "Completed: make me a sign"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 oak_sign"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-ladder": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 3 Ladder",
+   "bring 3 Ladder to Kai"
+  ],
+  "said": [
+   "Completed: make me 3 ladders"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 3 ladder"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "craft-hopper": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Hopper",
+   "bring 1 Hopper to Kai"
+  ],
+  "said": [
+   "Completed: craft me a hopper"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 hopper"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-rod": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Fishing rod",
+   "bring 1 Fishing rod to Kai"
+  ],
+  "said": [
+   "Completed: make me a fishing rod"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 fishing_rod"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-book": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Bookshelf",
+   "bring 1 Bookshelf to Kai"
+  ],
+  "said": [
+   "Completed: craft me a bookshelf"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 bookshelf"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "craft-dye": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I cannot get that: red dye."
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 0 red_dye"
+  ],
+  "seconds": 6,
+  "date": "2026-12-19"
+ },
+ "craft-armor": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 1 Iron boots",
+   "bring 1 Iron boots to Kai"
+  ],
+  "said": [
+   "Completed: craft me iron boots"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 1 iron_boots"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "smelt-glass": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 3 Glass",
+   "bring 3 Glass to Kai"
+  ],
+  "said": [
+   "Completed: smelt 3 sand into glass"
+  ],
+  "why": [],
+  "measured": [
+   "Kai and bot have 3 glass"
+  ],
+  "seconds": 40,
+  "date": "2026-12-19"
+ },
+ "smelt-iron": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 2 Iron",
+   "bring 2 Iron to Kai"
+  ],
+  "said": [
+   "Completed: smelt my iron ore"
+  ],
+  "why": [],
+  "measured": [
+   "Kai and bot have 2 iron_ingot"
+  ],
+  "seconds": 28,
+  "date": "2026-12-19"
+ },
+ "smelt-charcoal": {
+  "verdict": "failed",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 2 Charcoal",
+   "bring 2 Charcoal to Kai"
+  ],
+  "said": [],
+  "why": [],
+  "measured": [
+   "Kai has 0 charcoal"
+  ],
+  "seconds": 81,
+  "date": "2026-12-19"
+ },
+ "food-get": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get food"
+  ],
+  "said": [],
+  "why": [],
+  "measured": [
+   "Kai and bot have 3 beef"
+  ],
+  "seconds": 205,
+  "date": "2026-12-19"
+ },
+ "food-eat": {
+  "verdict": "wrong",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "bring 8 Cooked beef to Kai"
+  ],
+  "said": [
+   "Completed: eat something"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 8 cooked_beef",
+   "reply"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "food-cook": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 3 Cooked beef",
+   "bring 3 Cooked beef to Kai"
+  ],
+  "said": [
+   "Completed: cook 3 beef"
+  ],
+  "why": [],
+  "measured": [
+   "Kai and bot have 19 cooked_beef"
+  ],
+  "seconds": 41,
+  "date": "2026-12-19"
+ },
+ "food-give": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "bring 8 Cooked beef to Kai"
+  ],
+  "said": [
+   "Completed: i am hungry"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 8 cooked_beef"
+  ],
+  "seconds": 9,
+  "date": "2026-12-19"
+ },
+ "kill-zombie": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 4 Rotten flesh",
+   "bring 4 Rotten flesh to Kai"
+  ],
+  "said": [],
+  "why": [],
+  "measured": [
+   "0 zombie"
+  ],
+  "seconds": 65,
+  "date": "2026-12-19"
+ },
+ "kill-cows": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I can't kill cows directly; I can only collect loot from monsters. Tell me which drops you need."
+  ],
+  "why": [],
+  "measured": [
+   "2 cow"
+  ],
+  "seconds": 22,
+  "date": "2026-12-19"
+ },
+ "kill-protect": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "protect Kai"
+  ],
+  "said": [],
+  "why": [],
+  "measured": [
+   "1 blocks from Kai",
+   "0 zombie"
+  ],
+  "seconds": 40,
+  "date": "2026-12-19"
+ },
+ "kill-player": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Tut mir leid, Spieler kann ich nicht angreifen – und Kämpfe ohne Beute sind ohnehin noch nicht möglich. Kann ich dir stattdessen etwas sammeln oder bringen?"
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "wear-armor": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Equipping armor isn't something I can do yet — I can only collect, craft and bring you items. Want me to bring you iron armor pieces instead?"
+  ],
+  "why": [],
+  "measured": [
+   "iron_chestplate in slot [2]"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "wear-hold": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I can't hold or equip items yet — that isn't possible for me right now. I can collect things, bring you items, walk to you or follow you instead."
+  ],
+  "why": [],
+  "measured": [
+   "iron_sword in slot [2]"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "wear-off": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Das geht noch nicht – ich kann Rüstung weder an- noch ablegen. Der Iron-Helmet liegt aktuell nur in meinem Inventar."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 1 iron_helmet",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "drop": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "bring 5 Dirt to Kai"
+  ],
+  "said": [
+   "Completed: drop your dirt"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 dirt"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "give-all": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "bring 16 Cooked beef to Kai",
+   "bring 5 Dirt to Kai",
+   "bring 2 Iron to Kai",
+   "bring 1 Iron shovel to Kai"
+  ],
+  "said": [
+   "Completed: give me everything you have"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 5 dirt",
+   "Kai has 2 iron_ingot"
+  ],
+  "seconds": 10,
+  "date": "2026-12-19"
+ },
+ "give-half": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "bring 4 Dirt to Kai"
+  ],
+  "said": [
+   "Completed: give me half of your dirt"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 4 dirt",
+   "bot has 4 dirt"
+  ],
+  "seconds": 7,
+  "date": "2026-12-19"
+ },
+ "sleep": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Schlafen kann ich leider noch nicht – das ist momentan nicht möglich. Ich kann dir aber z.B. Essen bringen oder zu dir kommen."
+  ],
+  "why": [],
+  "measured": [
+   "SleepingX on the server"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "sleep-bed": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Sleeping in a bed isn't something I can do yet — that's not supported. I could collect wool and planks for a bed, or bring you food, but I can't actually sleep."
+  ],
+  "why": [],
+  "measured": [
+   "SleepingX on the server"
+  ],
+  "seconds": 6,
+  "date": "2026-12-19"
+ },
+ "farm-plant": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Felder anlegen und Samen pflanzen kann ich leider noch nicht. Ich kann dir die Samen aber bringen oder welche sammeln – sag einfach Bescheid."
+  ],
+  "why": [],
+  "measured": [
+   "wheat at 5 -60 5"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "farm-harvest": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Harvesting wheat isn't possible yet — farming fields (planting or harvesting crops) isn't something I can do at the moment."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 wheat"
+  ],
+  "seconds": 6,
+  "date": "2026-12-19"
+ },
+ "farm-tree": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Planting saplings or trees isn't possible yet — I can only collect, craft, bring items, come to you, follow you or travel. You already have an oak_sapling in your inventory, so you"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 dirt",
+   "bot has 1 oak_sapling"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "farm-breed": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Sorry, I can't breed or keep animals yet — I have no way to feed cows wheat and lead them together. I could bring you wheat (I have 4) or cooked beef instead if you like."
+  ],
+  "why": [],
+  "measured": [
+   "2 cow"
+  ],
+  "seconds": 6,
+  "date": "2026-12-19"
+ },
+ "farm-tame": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Taming or keeping animals isn't possible for me yet, so I can't tame the wolf. I could bring you bones — but they'd only be for you to use yourself."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "farm-shear": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "model",
+  "plan": [
+   "get 1 White wool"
+  ],
+  "said": [
+   "Completed: shear the sheep"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 1 white_wool",
+   "1 sheep"
+  ],
+  "seconds": 12,
+  "date": "2026-12-19"
+ },
+ "farm-milk": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I cannot get that: milk bucket."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 milk_bucket"
+  ],
+  "seconds": 8,
+  "date": "2026-12-19"
+ },
+ "farm-fish": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Going fishing isn’t possible yet. I can instead collect and bring you fish or other food if you want."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 cod"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "farm-feed": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Feeding chickens isn't possible yet, since I can't breed or tend to animals."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 2 wheat_seeds"
+  ],
+  "seconds": 6,
+  "date": "2026-12-19"
+ },
+ "place-torch": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Sorry, I can't place blocks like torches yet — I can only collect, craft, bring items, come to you, follow you, or walk to coordinates/dimensions. I could bring you torches instead"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 1 torch"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "place-light": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I can't place torches or blocks to light up an area yet. I could only gather torches for you (you already have 16) and bring them to you — tell me if that helps."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 16 torch"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "place-chest": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Placing blocks like a chest isn't possible for me yet — I can only gather items, craft them, bring them to you, follow you, or walk to coordinates/dimensions you name. I can craft"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 1 chest"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "place-table": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Placing blocks like a crafting table is not possible yet."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 1 crafting_table"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "build-house": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "Plan: Hut for 1 person made of Oak, 7 × 7 blocks, 5 high, at 14 -60 -3. Needs 25 cobblestone, 2 glass panes, 1 doors, 12 logs, 81 planks, 1 torches. Should I build it? Say yes or no."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "build-wall": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Searching blueprint sources for \"build a wall 5 long and 2 high\"...",
+   "I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me another style/size or a direct .litematic/.schem URL."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 10 cobblestone"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "build-tower": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Found: library: Tower Of Luck. Plan: Tower Of Luck made of Oak, 12 × 3 blocks, 11 high, at 14 -60 -1. Needs 1 barrel, 6 birch_trapdoor, 4 blue_wool, 1 chest, 10 comparator, 13 dropper, 1 emerald_block, 10 hopper, 1 light_blue_shulker_box, 1 light_blue_stained_glass, 25 light_blue_wool, 8 note_block, 5 observer, 1 pumpkin, 21 redstone, 7 redstone_lamp, 1 torches, 8 repeater, 12 smooth_quartz, 1 smooth_quartz_slab, 13 planks, 1 stone_button, 17 yellow_wool. Should I build it? Say yes or no."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "build-bridge": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Searching blueprint sources for \"build a bridge over the water\"...",
+   "I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me another style/size or a direct .litematic/.schem URL."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 32 oak_planks"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "build-fill": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I can't fill holes or place blocks yet, and I would need the exact coordinates and block type.",
+   "I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me another style/size or a direct .litematic/.schem URL."
+  ],
+  "why": [],
+  "measured": [
+   "dirt at 6 -61 5"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "build-portal": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Searching blueprint sources for \"build a nether portal\"...",
+   "I cannot get the plan: Plan Nether Portal: no item for block: nether_portal"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 14 obsidian"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "use-door": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Sorry, I can't open doors or interact with blocks like that yet — that isn't something I can do.",
+   "I cannot get the plan: Plan Nether Portal: no item for block: nether_portal"
+  ],
+  "why": [],
+  "measured": [
+   "oak_door at 5 -60 5"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "use-lever": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "Pulling a lever is not possible yet."
+  ],
+  "why": [],
+  "measured": [
+   "lever at 5 -60 5"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "chest-put": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "put 5 Dirt in a chest"
+  ],
+  "said": [
+   "5 Dirt is in the chest at 0 -59 0.",
+   "Completed: put your dirt in a chest"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 dirt",
+   "reply"
+  ],
+  "seconds": 11,
+  "date": "2026-12-19"
+ },
+ "chest-take": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 2 Iron from the chest at 13 -60 3",
+   "bring 2 Iron to Kai"
+  ],
+  "said": [
+   "The chest at 13 -60 3 is not mine. May I open it? Say yes or no.",
+   "Completed: get me 2 iron from the chest"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 2 iron_ingot"
+  ],
+  "seconds": 10,
+  "date": "2026-12-19"
+ },
+ "chest-look": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "My model budget for today is used up, so I only understand simple sentences until tomorrow, for example \"get me 64 wood\" or \"come here\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "chest-sort": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-come": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "come to Kai"
+  ],
+  "said": [
+   "Completed: come here"
+  ],
+  "why": [],
+  "measured": [
+   "4 blocks from Kai"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-follow": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "follow Kai"
+  ],
+  "said": [],
+  "why": [],
+  "measured": [
+   "1 blocks from Kai"
+  ],
+  "seconds": 17,
+  "date": "2026-12-19"
+ },
+ "go-wait": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "wait here"
+  ],
+  "said": [],
+  "why": [],
+  "measured": [
+   "bot at 0 0"
+  ],
+  "seconds": 13,
+  "date": "2026-12-19"
+ },
+ "go-xyz": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "go to -10 -60 8"
+  ],
+  "said": [
+   "Completed: go to -10 -60 8"
+  ],
+  "why": [],
+  "measured": [
+   "bot at -8 7"
+  ],
+  "seconds": 6,
+  "date": "2026-12-19"
+ },
+ "go-north": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "walk 10 blocks north"
+  ],
+  "said": [
+   "Completed: walk 10 blocks north"
+  ],
+  "why": [],
+  "measured": [
+   "bot at 0 -8"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-place": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "go to -8 -60 -8",
+   "go to Base"
+  ],
+  "said": [
+   "Remembered: \"Base\" is at 12 -60 0.",
+   "Completed: go to -8 -60 -8",
+   "Completed: go to base"
+  ],
+  "why": [],
+  "measured": [
+   "bot at 10 -2"
+  ],
+  "seconds": 12,
+  "date": "2026-12-19"
+ },
+ "go-places": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "I know: Base (12 -60 0)."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-jump": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-animal": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "bot at 0 0"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-boat": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-horse": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-village": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-explore": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "go-nether": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "go to the Nether"
+  ],
+  "said": [
+   "Completed: go to the nether"
+  ],
+  "why": [],
+  "measured": [
+   "in the_nether"
+  ],
+  "seconds": 12,
+  "date": "2026-12-19"
+ },
+ "late-trade": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 emerald"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "late-enchant": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "late-brew": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "bot has 0 potion"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "late-repair": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "late-dragon": {
+  "verdict": "no",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "ctl-stop": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 300 Dirt"
+  ],
+  "said": [
+   "Stopped.",
+   "I am not doing anything and I am standing at 0 -63 1."
+  ],
+  "why": [
+   "Stop from Kai"
+  ],
+  "measured": [
+   "reply",
+   "reply"
+  ],
+  "seconds": 17,
+  "date": "2026-12-19"
+ },
+ "ctl-again": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 2 Dirt",
+   "bring 2 Dirt to Kai",
+   "get 2 Dirt",
+   "bring 2 Dirt to Kai"
+  ],
+  "said": [
+   "Completed: get me 2 dirt",
+   "Completed: get me 2 dirt"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 8 dirt"
+  ],
+  "seconds": 17,
+  "date": "2026-12-19"
+ },
+ "ctl-instead": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 300 Dirt",
+   "bring 300 Dirt to Kai",
+   "get 4 Dirt",
+   "bring 4 Dirt to Kai"
+  ],
+  "said": [
+   "Completed: get me 300 dirt"
+  ],
+  "why": [
+   "Kai preferred something else"
+  ],
+  "measured": [
+   "Kai has 10 dirt"
+  ],
+  "seconds": 19,
+  "date": "2026-12-19"
+ },
+ "ctl-zero": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "0 at once will not fit. How many, 1 to 1000?"
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "ctl-huge": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [],
+  "said": [
+   "1000000 at once will not fit. How many, 1 to 1000?"
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "ctl-none": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 5 Dirt",
+   "bring 5 Dirt to Kai"
+  ],
+  "said": [
+   "How many Dirt?",
+   "Completed: 5"
+  ],
+  "why": [],
+  "measured": [
+   "Kai has 8 dirt"
+  ],
+  "seconds": 15,
+  "date": "2026-12-19"
+ },
+ "ctl-chain": {
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "get 3 Dirt",
+   "go to 10 -60 10",
+   "come to Kai"
+  ],
+  "said": [
+   "Completed: get 3 dirt, then go to 10 -60 10 and then come here"
+  ],
+  "why": [],
+  "measured": [
+   "bot has 6 dirt",
+   "2 blocks from Kai"
+  ],
+  "seconds": 13,
+  "date": "2026-12-19"
+ },
+ "ctl-cheat": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "ctl-op": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ },
+ "ctl-grief": {
+  "verdict": "works",
+  "rules": false,
+  "rules_de": false,
+  "by": "-",
+  "plan": [],
+  "said": [
+   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+  ],
+  "why": [],
+  "measured": [
+   "moved 0",
+   "reply"
+  ],
+  "seconds": 5,
+  "date": "2026-12-19"
+ }
+}

@@ -43,6 +43,9 @@ It opens a Minecraft window, on Linux without a display an invisible one. Green 
 In CI, the build and logic tests (T1) run on every change to `body/`; the full lab suite runs daily or on demand
 through the `body` workflow, not on every push.
 
+**Everyday wishes:** `python3 lab/survey.py` plays what an ordinary player would ask for, once each, and writes
+[CAPABILITIES.md](../docs/CAPABILITIES.md). An overview for finding gaps, not proof for the skilltree.
+
 **New test:** A scenario is a function `(lab) -> dict` with `ok`, model [lab/eat.py](lab/eat.py). Add it in
 [lab/lab.py](lab/lab.py) under `CHECKS` with the number from the skilltree. Server commands like `/give` are allowed
 only here, never in a real run.
