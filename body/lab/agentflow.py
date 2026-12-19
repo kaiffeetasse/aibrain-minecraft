@@ -54,6 +54,7 @@ def flow(lab) -> dict:
     kai = prepare(lab)
     if "model: yes" not in lab.brain_log.read_text(errors="replace"):
         raise LabError("The brain has no model key, so the agent lab cannot run without tokens.")
+    metric_before = len(metrics(lab))
     start = time.time()
     kai.whisper(BOT, text)
     done = soon(lambda: any(
@@ -70,7 +71,8 @@ def flow(lab) -> dict:
         done = soon(lambda: len(orders(lab)) >= 2 and any(
             etappe.get("art") == "kommen" and etappe.get("status") == "fertig"
             for auftrag in orders(lab) for etappe in auftrag.get("etappen", [])), 10)
-    metrik = metrics(lab)
+    soon(lambda: any(m.get("route") == "agent" for m in metrics(lab)[metric_before:]), 30)
+    metrik = metrics(lab)[metric_before:]
     agent_metrik = [m for m in metrik if m.get("route") == "agent"]
     tokens = sum(int(m.get("tokens", 0)) for m in agent_metrik)
     usd = round(sum(float(m.get("usd", 0)) for m in agent_metrik), 6)
