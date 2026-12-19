@@ -423,6 +423,20 @@ public final class Api {
             gearbeitet.put("count", gg.kai.body.WorkLog.lastCount());
         }
         state.put("gearbeitet", gearbeitet);
+        Map<String, Object> gebautMap = null;
+        String builtArt = gg.kai.body.BuiltLog.lastKind(); // B12.3
+        if (!builtArt.isEmpty()) {
+            gebautMap = new LinkedHashMap<>();
+            gebautMap.put("art", builtArt);
+            gebautMap.put("item", gg.kai.body.BuiltLog.lastItem());
+            List<List<Integer>> blocks = new ArrayList<>();
+            for (net.minecraft.util.math.BlockPos p : gg.kai.body.BuiltLog.lastBlocks()) {
+                blocks.add(List.of(p.getX(), p.getY(), p.getZ()));
+            }
+            gebautMap.put("count", blocks.size());
+            gebautMap.put("blocks", blocks);
+        }
+        state.put("gebaut", gebautMap);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

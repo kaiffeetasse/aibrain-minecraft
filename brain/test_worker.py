@@ -25,6 +25,7 @@ class Attrappe:
         self.truhe_inhalt = None
         self.geerntet = self.gepflanzt = None
         self.gearbeitet = None
+        self.gebaut = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -41,6 +42,7 @@ class Attrappe:
                 "zeit": self.zeit, "online": self.online, "tier": self.tier, "spruenge": self.spruenge,
                 "truhe_inhalt": self.truhe_inhalt,
                 "geerntet": self.geerntet, "gepflanzt": self.gepflanzt, "gearbeitet": self.gearbeitet,
+                "gebaut": self.gebaut,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -580,6 +582,28 @@ class Graben(Fall):
         self.assertEqual(["fillhole dirt"], self.k.befehle)
         self.k.auftrag_["status"] = "fertig"
         self.weiter(gearbeitet={"kind": "fill", "item": "dirt", "count": 1})
+        self.assertEqual("fertig", self.letzter["status"])
+
+
+class BauenForm(Fall):
+    """B12.3: Mauer und Bruecke zaehlen nur mit gemessenen Bloecken."""
+
+    def test_wall(self):
+        self.k.inventar = {"cobblestone": 10}
+        self.sagt("build a wall 5 long and 2 high")
+        self.weiter()
+        self.assertTrue(self.k.befehle[0].startswith("buildwall 5 2 cobblestone "))
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(gebaut={"art": "wall", "item": "cobblestone", "count": 10})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_bridge(self):
+        self.k.inventar = {"oak_planks": 32}
+        self.sagt("build a bridge over the water")
+        self.weiter()
+        self.assertTrue(self.k.befehle[0].startswith("buildbridge oak_planks "))
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(gebaut={"art": "bridge", "item": "oak_planks", "count": 4})
         self.assertEqual("fertig", self.letzter["status"])
 
 

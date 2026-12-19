@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1117,6 +1117,12 @@ class Arbeiter:
             return None, (ziel.get("mob") == etappe["was"]
                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
                           and math.dist(pos, dort) <= 6)
+        if art in ("mauer", "bruecke"):
+            info, koerper = self.zustand.get("gebaut") or {}, self.zustand["auftrag"]
+            soll = "wall" if art == "mauer" else "bridge"
+            count = int(info.get("count") or 0) if (info.get("art") == soll and info.get("item") == etappe["was"]) else 0
+            return count, (count >= int(etappe["anzahl"] or 1)
+                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art == "loch":
             info, koerper = self.zustand.get("gearbeitet") or {}, self.zustand["auftrag"]
             count = int(info.get("count") or 0) if info.get("kind") == "dig" else 0
@@ -1191,6 +1197,8 @@ class Arbeiter:
                   "loch": lambda: self._befehl_loch(auftrag, etappe),
                   "wegraeumen": lambda: "clearstone",
                   "fuellen": lambda: f"fillhole {was}",
+                  "mauer": lambda: self._befehl_mauer(auftrag, etappe),
+                  "bruecke": lambda: self._befehl_bruecke(auftrag, etappe),
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
@@ -1198,6 +1206,21 @@ class Arbeiter:
         self.koerper.auftrag(etappe["befehl"], befehl)
         self._ruhe()
         self.buch.sichern()
+
+    def _sprecher(self, auftrag: dict) -> list[float]:
+        return self.zustand["spieler"].get(auftrag["von"]) or self.zustand["pos"]
+
+    def _befehl_mauer(self, auftrag: dict, etappe: dict) -> str:
+        laenge, hoehe = etappe["ziel"]
+        wo = self._sprecher(auftrag)
+        x = math.floor(wo[0]) - laenge // 2
+        y = math.floor(wo[1])
+        z = math.floor(wo[2]) - 2
+        return f"buildwall {laenge} {hoehe} {etappe['was']} {x} {y} {z}"
+
+    def _befehl_bruecke(self, auftrag: dict, etappe: dict) -> str:
+        wo = self._sprecher(auftrag)
+        return f"buildbridge {etappe['was']} {math.floor(wo[0])} {math.floor(wo[1]) - 1} {math.floor(wo[2])}"
 
     def _befehl_loch(self, auftrag: dict, etappe: dict) -> str:
         n = int(etappe.get("anzahl") or 3)

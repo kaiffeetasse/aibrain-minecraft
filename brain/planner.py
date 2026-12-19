@@ -61,6 +61,8 @@ The player may write in English or German. Only these kinds exist:
 {"art":"loch","anzahl":3}  dig a square hole next to the player
 {"art":"wegraeumen"}  remove nearby stone blocks
 {"art":"fuellen","was":"dirt"}  fill the hole nearby with that block
+{"art":"mauer","was":"cobblestone","laenge":5,"hoehe":2}  build a wall of that block next to the player
+{"art":"bruecke","was":"oak_planks"}  build a bridge over nearby water
 <item> is the English Minecraft ID without "minecraft:", for any wood "log", for planks "planks".
 Sets work in one stage: "iron_armor" (4 armor pieces), "iron_tools" (5 tools including sword), likewise with \
 golden_ and diamond_, plus "wooden_tools" and "stone_tools".
@@ -218,6 +220,19 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
         if was not in katalog:
             raise Unbekannt(str(was))
         return Etappe("fuellen", was, 1)
+    if art == "mauer":
+        was = roh.get("was")
+        if was not in katalog:
+            raise Unbekannt(str(was))
+        laenge, hoehe = roh.get("laenge", 5), roh.get("hoehe", 2)
+        if type(laenge) is not int or type(hoehe) is not int or not 1 <= laenge <= 12 or not 1 <= hoehe <= 6:
+            raise ValueError("laenge")
+        return Etappe("mauer", was, laenge * hoehe, ziel=[laenge, hoehe])
+    if art == "bruecke":
+        was = roh.get("was")
+        if was not in katalog:
+            raise Unbekannt(str(was))
+        return Etappe("bruecke", was, 1)
     if art == "gehen" and not roh.get("ziel"):
         return Etappe("gehen", ziel=[], dim=WELT[roh["dimension"]])
     if art == "gehen":

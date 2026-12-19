@@ -133,6 +133,10 @@ WEGRAEUMEN = re.compile(r"(?:remove|clear|break) (?:the |those |these |some )?(?
 FUELLEN = re.compile(r"fill (?:the |this |that )?(?:hole|pit)|"
                      r"füll(?:e)? (?:das |die |den )?(?:loch|grube)(?: zu| auf)?|"
                      r"mach(?:e)? (?:das |die )?(?:loch|grube) zu")
+MAUER = re.compile(r"(?:bau|baue|baust) (?:mir |uns )?(?:eine |einen |ein )?(?:mauer|wand) (\d+) "
+                   r"(?:blöcke |block )?(?:lang) (?:und )?(\d+) (?:blöcke |block )?(?:hoch)")
+BRUECKE = re.compile(r"(?:bau|baue|baust) (?:mir |uns )?(?:eine |einen |ein )?(?:brücke|bruecke)"
+                     r"(?: über (?:das |den |die )?wasser)?")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
                      r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
@@ -361,6 +365,13 @@ def _en_clause(s: str) -> str:
         s = "räum die steine weg"
     elif m := re.fullmatch(r"(?:forget|delete|remove) (?:about )?(?:the )?(.+)", s):
         s = f"vergiss {m[1]}"
+    # Building a wall or bridge
+    elif m := re.fullmatch(r"(?:build|make|construct) (?:me |us |a |an )?(?:wall|mauer) (\d+) "
+                           r"(?:blocks? )?(?:long) (?:and )?(\d+) (?:blocks? )?(?:high)", s):
+        s = f"bau eine mauer {m[1]} lang und {m[2]} hoch"
+    elif re.fullmatch(r"(?:build|make|construct) (?:me |us |a |an )?(?:bridge|brücke|bruecke)"
+                      r"(?: over (?:the )?water)?", s):
+        s = "bau eine brücke über das wasser"
     # Building
     elif m := re.fullmatch(r"(?:build|construct|make) (me |us )?(?:a |an )?(house|home|hut|cabin|shelter)"
                            r"(?: for (?:me|us|(\d+) (?:people|persons?|players?)))?"
@@ -512,7 +523,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -555,6 +566,10 @@ class Etappe:
             return f"clear {self.was} blocks"
         if self.art == "fuellen":
             return f"fill the hole with {wort(self.was)}"
+        if self.art == "mauer":
+            return f"build a {self.ziel[0]}x{self.ziel[1]} wall"
+        if self.art == "bruecke":
+            return "build a bridge over the water"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -807,6 +822,21 @@ def _gehen(roh: str, namen: dict, orte: dict) -> Verstanden | None:
     return None
 
 
+def _baustoff(inventar: dict[str, int], art: str) -> str:
+    """Welcher Block im Inventar eignet sich fuer Mauer oder Bruecke?"""
+    if art == "bridge":
+        for name, zahl in sorted(inventar.items()):
+            if zahl > 0 and (name.endswith("_planks") or name == "planks"):
+                return name
+    for name in ("cobblestone", "stone_bricks", "stone", "oak_planks", "dirt", "sand"):
+        if inventar.get(name, 0) > 0:
+            return name
+    for name, zahl in sorted(inventar.items()):
+        if zahl > 0 and name.endswith("_planks"):
+            return name
+    return ""
+
+
 def _am_koerper(inventar: dict[str, int], katalog: dict[str, list[str]], endung: str) -> str:
     """Welcher Gegenstand mit dieser Endung ist im Inventar, sonst im Katalog?"""
     for name, zahl in inventar.items():
@@ -885,6 +915,19 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         if not filler:
             return Verstanden("antwort", antwort="I don't have any blocks to fill it with.")
         return Verstanden("auftrag", [Etappe("fuellen", was=filler, anzahl=1)])
+    if treffer := MAUER.fullmatch(kurz):
+        filler = _baustoff(inventar or {}, "wall")
+        if not filler:
+            return Verstanden("antwort", antwort="I don't have blocks to build a wall.")
+        laenge, hoehe = int(treffer[1]), int(treffer[2])
+        if not 1 <= laenge <= 12 or not 1 <= hoehe <= 6:
+            return Verstanden("antwort", antwort="A wall can be 1 to 12 long and 1 to 6 high.")
+        return Verstanden("auftrag", [Etappe("mauer", was=filler, anzahl=laenge * hoehe, ziel=[laenge, hoehe])])
+    if BRUECKE.fullmatch(kurz):
+        filler = _baustoff(inventar or {}, "bridge")
+        if not filler:
+            return Verstanden("antwort", antwort="I don't have blocks to build a bridge.")
+        return Verstanden("auftrag", [Etappe("bruecke", was=filler, anzahl=1)])
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])

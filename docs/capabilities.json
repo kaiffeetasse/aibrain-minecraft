@@ -1603,20 +1603,21 @@
   "date": "2026-12-19"
  },
  "build-wall": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "build a 5x2 wall"
+  ],
   "said": [
-   "Searching blueprint sources for \"build a wall 5 long and 2 high\"...",
-   "I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me another style/size or a direct .litematic/.schem URL."
+   "Completed: build a wall 5 long and 2 high"
   ],
   "why": [],
   "measured": [
-   "bot has 10 cobblestone"
+   "bot has 0 cobblestone"
   ],
-  "seconds": 5,
+  "seconds": 10,
   "date": "2026-12-19"
  },
  "build-tower": {
@@ -1636,20 +1637,21 @@
   "date": "2026-12-19"
  },
  "build-bridge": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "build a bridge over the water"
+  ],
   "said": [
-   "Searching blueprint sources for \"build a bridge over the water\"...",
-   "I found plans, but none could be downloaded and built automatically (MineSchematic: MineSchematic requires a browser CAPTCHA for downloads; MineSchematic: MineSchematic requires a browser CAPTCHA for downloads). Send me another style/size or a direct .litematic/.schem URL."
+   "Completed: build a bridge over the water"
   ],
   "why": [],
   "measured": [
-   "bot has 32 oak_planks"
+   "bot has 0 oak_planks"
   ],
-  "seconds": 5,
+  "seconds": 23,
   "date": "2026-12-19"
  },
  "build-fill": {

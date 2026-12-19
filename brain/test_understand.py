@@ -204,6 +204,16 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_wall_and_bridge(self):
+        for satz in ("build a wall 5 long and 2 high", "bau eine mauer 5 lang und 2 hoch"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG, inventar={"cobblestone": 10})
+                self.assertEqual([Etappe("mauer", was="cobblestone", anzahl=10, ziel=[5, 2])], v.etappen, satz)
+        for satz in ("build a bridge over the water", "bau eine brücke über das wasser"):
+            with self.subTest(satz):
+                v = verstehe(satz, "Kai", KATALOG, inventar={"oak_planks": 32})
+                self.assertEqual([Etappe("bruecke", was="oak_planks", anzahl=1)], v.etappen, satz)
+
     def test_dig_clear_fill(self):
         for satz, n in (("dig a 3x3 hole here", 3), ("grab hier ein 3x3 loch", 3)):
             with self.subTest(satz):
