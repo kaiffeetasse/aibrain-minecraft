@@ -204,6 +204,11 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_chop_down_a_tree(self):
+        for satz in ("chop down a tree", "cut down a tree", "fäll einen baum", "fälle einen baum", "hau einen baum um"):
+            with self.subTest(satz):
+                self.assertEqual([holen("log", 8)], verstehe(satz, "Kai", KATALOG).etappen, satz)
+
     def test_time_and_online_questions(self):
         for satz in ("is it day or night?", "ist es tag oder nacht?", "ist es jetzt nacht?"):
             with self.subTest(satz):

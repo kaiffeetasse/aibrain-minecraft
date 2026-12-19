@@ -346,5 +346,11 @@
     "of": 16,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Tag und Nacht, Wer ist online"
+  },
+  "E1.4": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Deutsch, Englisch"
   }
 }

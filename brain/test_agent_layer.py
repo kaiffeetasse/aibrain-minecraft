@@ -123,12 +123,11 @@ class RegelLuecken(unittest.TestCase):
                 self.assertEqual("auftrag", verstanden.art, verstanden.antwort)
                 self.assertEqual(erwartet, verstanden.etappen)
 
-    def test_some_and_tree_ask_for_an_amount_for_free(self):
-        for satz in ("collect some wood", "chop down a tree"):
-            with self.subTest(satz):
-                verstanden = verstehe(satz, "Kai", KATALOG)
-                self.assertEqual("frage", verstanden.art)
-                self.assertIn("How many Wood", verstanden.antwort)
+    def test_some_asks_for_an_amount_but_a_tree_is_an_order(self):
+        verstanden = verstehe("collect some wood", "Kai", KATALOG)
+        self.assertEqual("frage", verstanden.art)
+        self.assertIn("How many Wood", verstanden.antwort)
+        self.assertEqual([Etappe("holen", "log", 8)], verstehe("chop down a tree", "Kai", KATALOG).etappen)
         self.assertEqual([Etappe("essen", anzahl=20)], verstehe("get me some food", "Kai", KATALOG).etappen)
 
 

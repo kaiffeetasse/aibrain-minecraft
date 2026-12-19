@@ -294,19 +294,20 @@
   "date": "2026-12-19"
  },
  "get-tree": {
-  "verdict": "no",
+  "verdict": "works",
   "rules": true,
-  "rules_de": false,
+  "rules_de": true,
   "by": "rules",
-  "plan": [],
-  "said": [
-   "How many Wood?"
+  "plan": [
+   "get 8 Wood",
+   "replant trees"
   ],
+  "said": [],
   "why": [],
   "measured": [
-   "bot has 0 oak_log"
+   "bot has 9 oak_log"
   ],
-  "seconds": 5,
+  "seconds": 96,
   "date": "2026-12-19"
  },
  "get-dirt": {

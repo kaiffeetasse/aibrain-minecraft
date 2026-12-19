@@ -111,6 +111,8 @@ WERKZEUG_ENDUNG = {"schwert": "sword", "spitzhacke": "pickaxe", "axt": "axe", "s
 PLATZIEREN = re.compile(r"(?:stell|stelle|setz|setze|leg|lege|pack|packe) (?:hier |da |dort )?"
                         r"(?:(?:eine?n?|die|der|das|deine?n?|meine?n?)\s+)?(?P<was>.+?)"
                         r"(?:\s+(?:hier|da|dort|hin|ab))*")
+BAUM = re.compile(r"(?:chop|cut) (?:down )?(?:a |one |the )?tree|"
+                  r"(?:fäll|fälle|falle|hau|haue) (?:einen |den )?baum(?: um)?")
 MOB_WOERTER = {
     "cow": "cow", "cows": "cow", "kuh": "cow", "kühe": "cow", "kuehe": "cow", "rind": "cow", "rinder": "cow",
     "zombie": "zombie", "zombies": "zombie",
@@ -425,8 +427,8 @@ def _en_clause(s: str) -> str:
                 "crafting_table": "werkbank"}.get(m[1], m[1])
         s = f"stell {item} hin"
     # Giving / bringing / getting
-    elif re.fullmatch(r"(?:chop|cut) (?:down )?(?:a |one )?tree", s):
-        s = "hol holz"
+    elif re.fullmatch(r"(?:chop|cut) (?:down )?(?:a |one |the )?tree", s):
+        s = "fäll einen baum"
     elif re.fullmatch(r"eat(?: something| sth| something to eat)?|have something to eat", s):
         s = "iss was"
     elif re.fullmatch(r"(?:get|fetch|find|grab|bring)(?: me| us)? (?:some |something to )?food", s):
@@ -800,6 +802,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         if not ding:
             return Verstanden("antwort", antwort=f"I don't have a {treffer[1]} with me.")
         return Verstanden("auftrag", [Etappe("halten", was=ding)])
+    if BAUM.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("holen", was="log", anzahl=8)])
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])

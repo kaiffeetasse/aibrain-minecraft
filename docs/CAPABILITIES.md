@@ -137,7 +137,6 @@ catalogue says `milk`; fixed with a test, not yet played again. To catch up on a
 |---|---|
 | **He sometimes answers an English sentence in German** when the model answers (5 of 35 times here) | `AUFTRAG` in `brain/planner.py` says "Reply in the language the player used", the model ignores it. Better: detect the language in code and name it in the request |
 | **Without model budget he is much less clever.** The limit is 5 cents a day, about 90 sentences. After that he now says so; before he claimed not to understand the sentence | `reihenfolge()` in `brain/planner.py`, `BLOCKMATE_BUDGET_USD`. An `OPENROUTER_API_KEY` adds free models |
-| **"chop down a tree" asks "How many Wood?"** | `understand.py`: a tree could mean "all logs of the nearest tree" |
 | **"get me 6 wood" stays open after the delivery** while he looks for saplings to replant. On the test meadow there are none | stage `pflanzen` in `brain/worker.py`, `ReplantTask` |
 | **"build a tower" proposes a redstone machine** called "Tower Of Luck" | `lokale_wahl` in `brain/plan_search.py` matches single words of the title |
 | **Many internet blueprints cannot be loaded**, MineSchematic asks for a CAPTCHA. He names that as the reason | [external blueprint plan](superpowers/plans/2026-12-18-schematics-and-blueprints.md) |
@@ -153,12 +152,12 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 96 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 32 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 97 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 31 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
 | [Talking](#talking) | 16 |  |  |  |
-| [Gathering](#gathering) | 16 |  |  | 3 |
+| [Gathering](#gathering) | 17 |  |  | 2 |
 | [Crafting](#crafting) | 22 |  |  | 1 |
 | [Food](#food) | 4 |  |  |  |
 | [Fighting](#fighting) | 4 |  |  |  |
@@ -197,7 +196,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 96 ✅ w
 | Wish | Result | Understood by | German | What happened | Id |
 |---|---|---|---|---|---|
 | "get me 6 wood" | ✅ works | rules | yes | Kai has 7 oak_log | `get-wood` |
-| "chop down a tree" | ❌ cannot | rules | no | How many Wood? | `get-tree` |
+| "chop down a tree" | ✅ works | rules | yes | bot has 9 oak_log | `get-tree` |
 | "get me a stack of dirt" | ✅ works | rules | yes | Kai has 76 dirt | `get-dirt` |
 | "get me 8 cobblestone" | ✅ works | rules | yes | Kai has 8 cobblestone | `get-stone` |
 | "get me 5 cobblestone" | ✅ works | rules | yes | Kai has 5 cobblestone | `get-stone-scratch` |

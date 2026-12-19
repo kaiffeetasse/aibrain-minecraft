@@ -298,6 +298,12 @@ class Reden(Fall):
         self.weiter()
         self.assertEqual(["get log 12"], self.k.befehle)
 
+    def test_chop_tree_starts_without_question(self):
+        self.sagt("chop down a tree")
+        self.weiter()
+        self.assertEqual(["get log 8"], self.k.befehle)
+        self.assertEqual(1, len(self.buch.liste()))
+
     def test_number_without_question_is_no_order(self):
         self.sagt("12")
         self.assertEqual([], self.buch.liste())
