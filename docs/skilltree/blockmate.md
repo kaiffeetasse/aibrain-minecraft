@@ -206,6 +206,7 @@ Points: **5.0 of 10**, reached in 0 of the last 5 runs (0 played)
 - ✅ `B19.2` T2 path goes around the house, not through it (8 of 8, 2026-12-17)
 - ✅ `B19.3` T2 place torch, chest or table next to the player without damaging builds (32 of 32, 2026-12-19)
 - ✅ `B19.4` T2 dig a 3x3 hole, clear stone and fill a hole on request (24 of 24, 2026-12-19)
+- ✅ `B19.5` T2 open a door and pull a lever on request (16 of 16, 2026-12-19)
 
 ### B20 Respect other chests
 

@@ -418,5 +418,11 @@
     "of": 8,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Netherportal"
+  },
+  "B19.5": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Tür, Hebel"
   }
 }

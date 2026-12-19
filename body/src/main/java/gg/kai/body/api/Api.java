@@ -444,6 +444,14 @@ public final class Api {
             portalMap.put("pos", List.of(portal.getX(), portal.getY(), portal.getZ()));
         }
         state.put("portal", portalMap);
+        Map<String, Object> usedMap = null;
+        net.minecraft.util.math.BlockPos used = gg.kai.body.UseLog.pos(); // B19.5
+        if (used != null) {
+            usedMap = new LinkedHashMap<>();
+            usedMap.put("art", gg.kai.body.UseLog.art());
+            usedMap.put("pos", List.of(used.getX(), used.getY(), used.getZ()));
+        }
+        state.put("benutzt", usedMap);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1120,6 +1120,10 @@ class Arbeiter:
         if art == "portal":
             koerper = self.zustand["auftrag"]
             return None, (bool(self.zustand.get("portal"))
+                          and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "benutzen":
+            info, koerper = self.zustand.get("benutzt") or {}, self.zustand["auftrag"]
+            return None, (info.get("art") == etappe["was"]
                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art in ("mauer", "bruecke"):
             info, koerper = self.zustand.get("gebaut") or {}, self.zustand["auftrag"]
@@ -1204,6 +1208,7 @@ class Arbeiter:
                   "mauer": lambda: self._befehl_mauer(auftrag, etappe),
                   "bruecke": lambda: self._befehl_bruecke(auftrag, etappe),
                   "portal": lambda: self._befehl_portal(auftrag, etappe),
+                  "benutzen": lambda: f"use{etappe['was']}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.

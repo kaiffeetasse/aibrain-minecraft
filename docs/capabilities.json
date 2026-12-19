@@ -1692,14 +1692,15 @@
   "date": "2026-12-19"
  },
  "use-door": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "open the door"
+  ],
   "said": [
-   "Sorry, I can't open doors or interact with blocks like that yet — that isn't something I can do.",
-   "I cannot get the plan: Plan Nether Portal: no item for block: nether_portal"
+   "Completed: open the door"
   ],
   "why": [],
   "measured": [
@@ -1709,13 +1710,15 @@
   "date": "2026-12-19"
  },
  "use-lever": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "pull the lever"
+  ],
   "said": [
-   "Pulling a lever is not possible yet."
+   "Completed: pull the lever"
   ],
   "why": [],
   "measured": [

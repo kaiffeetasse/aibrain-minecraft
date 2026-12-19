@@ -139,6 +139,8 @@ BRUECKE = re.compile(r"(?:bau|baue|baust) (?:mir |uns )?(?:eine |einen |ein )?(?
                      r"(?: über (?:das |den |die )?wasser)?")
 PORTAL = re.compile(r"(?:build|make|construct) (?:a |me |us )?(?:nether )?portal|"
                     r"(?:bau|baue|baust) (?:mir |uns )?(?:ein )?(?:netherportal|nether portal|portal)")
+TUER = re.compile(r"(?:open|öffne|oeffne|mach(?:e)?) (?:die |eine )?tür(?: auf)?")
+HEBEL = re.compile(r"(?:zieh|ziehe|leg|lege|drück|druecke|betätige) (?:den )?hebel(?: um)?")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
                      r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
@@ -465,6 +467,10 @@ def _en_clause(s: str) -> str:
             was = "dein " + (viel[1] or viel[2])
         s = f"leg {was} in die truhe"
     # Placing one block
+    elif re.fullmatch(r"open (?:the )?door", s):
+        s = "mach die tür auf"
+    elif re.fullmatch(r"(?:pull|flip|toggle) (?:the )?lever", s):
+        s = "leg den hebel um"
     elif m := re.fullmatch(r"(?:place|put down|set down|put) (?:a |an |1 |the |your |my )?(.+?)(?: (?:here|there|down))?", s):
         item = {"torch": "fackel", "chest": "truhe", "crafting table": "werkbank",
                 "crafting_table": "werkbank"}.get(m[1], m[1])
@@ -525,7 +531,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal, benutzen
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -574,6 +580,8 @@ class Etappe:
             return "build a bridge over the water"
         if self.art == "portal":
             return "build a nether portal"
+        if self.art == "benutzen":
+            return "open the door" if self.was == "door" else "pull the lever"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -934,6 +942,10 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("auftrag", [Etappe("bruecke", was=filler, anzahl=1)])
     if PORTAL.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("portal", anzahl=1)])
+    if TUER.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("benutzen", was="door")])
+    if HEBEL.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("benutzen", was="lever")])
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])

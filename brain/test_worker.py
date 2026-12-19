@@ -27,6 +27,7 @@ class Attrappe:
         self.gearbeitet = None
         self.gebaut = None
         self.portal = None
+        self.benutzt = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -43,7 +44,7 @@ class Attrappe:
                 "zeit": self.zeit, "online": self.online, "tier": self.tier, "spruenge": self.spruenge,
                 "truhe_inhalt": self.truhe_inhalt,
                 "geerntet": self.geerntet, "gepflanzt": self.gepflanzt, "gearbeitet": self.gearbeitet,
-                "gebaut": self.gebaut, "portal": self.portal,
+                "gebaut": self.gebaut, "portal": self.portal, "benutzt": self.benutzt,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -620,6 +621,29 @@ class Portal(Fall):
         self.assertEqual("laeuft", self.letzter["status"])
         self.k.auftrag_["status"] = "fertig"
         self.weiter(portal={"pos": [1, 64, 1]})
+        self.assertEqual("fertig", self.letzter["status"])
+
+
+class Benutzen(Fall):
+    """B19.5: Tür und Hebel zaehlen erst, wenn der Koerper sie wirklich benutzt hat."""
+
+    def test_open_door(self):
+        self.sagt("open the door")
+        self.weiter()
+        self.assertEqual(["usedoor"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(benutzt={"art": "door", "pos": [5, 64, 5]})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_pull_lever(self):
+        self.sagt("leg den hebel um")
+        self.weiter()
+        self.assertEqual(["uselever"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(benutzt={"art": "door", "pos": [5, 64, 5]})
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(benutzt={"art": "lever", "pos": [5, 64, 5]})
         self.assertEqual("fertig", self.letzter["status"])
 
 

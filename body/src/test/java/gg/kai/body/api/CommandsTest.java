@@ -38,6 +38,12 @@ class CommandsTest {
     }
 
     @Test
+    void opensADoorAndPullsALever() {
+        assertTrue(Commands.allowed("usedoor")); // B19.5
+        assertTrue(Commands.allowed("uselever"));
+    }
+
+    @Test
     void buildsANetherPortal() {
         assertTrue(Commands.allowed("buildportal 1 -59 -3")); // B10.3
     }
