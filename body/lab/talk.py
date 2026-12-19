@@ -16,12 +16,18 @@ FAST = 2.0  # Sekunden, so schnell muss eine Antwort da sein
 
 def start_brain(lab) -> None:
     lab.brain_log = lab.client / "brain.log"
+    env = {"BODY_API_PORT": str(API_PORT), "BODY_API_TOKEN": lab.api_token,
+           "BLOCKMATE_OWNERS": KAI, "BLOCKMATE_WEB": f"127.0.0.1:{WEB_PORT}",
+           "BLOCKMATE_BOOK": str(lab.client / "book.json"),
+           "BLOCKMATE_CACHE": str(lab.client / "cache"),
+           "BLOCKMATE_MODEL": "" if getattr(lab, "model", False) else "off"}
+    if getattr(lab, "agent", ""):
+        env["BLOCKMATE_AGENT"] = str(lab.agent)
+        env["BLOCKMATE_AGENT_TIMEOUT"] = str(getattr(lab, "agent_timeout", 60))
+    if getattr(lab, "agent_budget", ""):
+        env["BLOCKMATE_BUDGET_USD"] = str(lab.agent_budget)
     lab._start({"command": [sys.executable, str(Path(BODY.parent / "brain/blockmate.py"))], "dir": str(lab.client)},
-               lab.brain_log, {"BODY_API_PORT": str(API_PORT), "BODY_API_TOKEN": lab.api_token,
-                               "BLOCKMATE_OWNERS": KAI, "BLOCKMATE_WEB": f"127.0.0.1:{WEB_PORT}",
-                               "BLOCKMATE_BOOK": str(lab.client / "book.json"),
-                               "BLOCKMATE_CACHE": str(lab.client / "cache"),
-                               "BLOCKMATE_MODEL": "" if getattr(lab, "model", False) else "off"})
+               lab.brain_log, env)
     lab.brain = lab.started[-1]
     lab.wait(lambda: "Blockmate: http" in lab.brain_log.read_text(), 20, "Gehirn startet nicht")
 

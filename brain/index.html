@@ -108,6 +108,16 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .plan progress::-moz-progress-bar { background: var(--blau); }
 .plan .fuss { font-size: 12px; color: var(--leise); margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; } .plan .fuss span + span { white-space: nowrap; }
 .plan.gescheitert .fuss, .plan.abgebrochen .fuss { color: var(--rot); }
+.agentsteps { align-self: flex-start; width: min(100%, 620px); border: 1px solid var(--linie); background: var(--karte);
+  border-radius: 10px; padding: 8px 12px; color: var(--leise); font-size: 12.5px; }
+.agentsteps summary { cursor: pointer; user-select: none; }
+.agentsteps ol { margin: 8px 0 0; padding-left: 20px; }
+.agentsteps li { font: 11.5px var(--mono); overflow-wrap: anywhere; padding: 2px 0; }
+#budgetbalken { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 9px; overflow: hidden; background: var(--flaeche); display: block; margin-top: 6px; }
+#budgetbalken::-webkit-progress-bar { background: var(--flaeche); }
+#budgetbalken::-webkit-progress-value { background: var(--blau); border-radius: 9px; }
+#budgetbalken::-moz-progress-bar { background: var(--blau); }
+#budgetbalken[hidden] { display: none; }
 #eingabe { display: flex; gap: 8px; padding: 10px 0 18px; }
 #eingabe input { border-radius: 10px; padding: 11px 14px; } #eingabe button { border-radius: 10px; padding: 0 16px; }
 .leer { color: var(--leise); text-align: center; padding: 40px 0; }
@@ -306,7 +316,9 @@ form.felder .tasten { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap
           <button type="button" id="vollbild" aria-label="Large map" title="Large map (Esc closes)">⛶</button></div></div>
       <div>
         <div class="kasten"><h2>Doing</h2><p id="gerade" style="margin:0"></p>
-          <h2>Nearby players</h2><p id="spieler" style="margin:0"></p></div>
+          <h2>Nearby players</h2><p id="spieler" style="margin:0"></p>
+          <h2>Model budget</h2><p id="budget" class="klein" style="margin:0"></p>
+          <progress id="budgetbalken" max="1" value="0" aria-label="Model budget used today" hidden></progress></div>
         <div class="kasten" style="margin-top:16px"><h2>Inventory</h2><ul id="inventar"></ul></div>
       </div>
     </div></div>
@@ -495,6 +507,7 @@ function zeigeDetail() {
   letzteWerte = schluessel;
   $("satz").disabled = !da; $("eingabe").querySelector("button").disabled = !da;
   $("satz").placeholder = da ? "get me 64 wood" : unterwegs ? "One moment, still connecting" : "Join a server first";
+  zeigeBudget();
   zeigeSpalten();
   const vorn = vorne();
   if (vorn === "gespraech") zeigeGespraech();
@@ -564,6 +577,18 @@ function leerstelle(text) {
     : `${stand.agent.name} is not on the server.`),
     !unterwegs && liste.beitreten ? knopf("Join", "haupt", () => beitreten(false)) : null);
 }
+function agentZeile(p) {
+  const roh = p.text.replace(/^Agent:\s*/, "");
+  try {
+    const z = JSON.parse(roh);
+    if (z && z.tool) {
+      const args = z.args && Object.keys(z.args).length ? JSON.stringify(z.args) : "";
+      const erg = `${z.ok ? "ok" : "error"}${z.delta ? ` +${z.delta}` : ""}${z.reason ? ` (${z.reason})` : ""}`;
+      return `${z.tool}${args ? " " + args : ""} → ${erg}`.replace(/\s+/g, " ").trim();
+    }
+  } catch {}
+  return roh;
+}
 function zeigeGespraech() {
   const s = stand, chefs = s.chefs.map(c => c.toLowerCase());
   const anker = a => {  // der Satz, aus dem der Auftrag wurde: der Plan steht direkt darunter
@@ -575,9 +600,10 @@ function zeigeGespraech() {
   };
   const reihe = [...s.protokoll.map((p, i) => ({t: p.zeit, i, p})), ...s.auftraege.map(a => ({...anker(a), a}))];
   reihe.sort((x, y) => x.t - y.t || x.i - y.i);
-  const teile = [];
+  const teile = [], agentSpur = [];
   let zuletzt = -Infinity;
   for (const r of reihe) {
+    if (!r.a && r.p.von === "Blockmate" && r.p.text.startsWith("Agent: ")) { agentSpur.push(r.p); continue; }
     if (r.t - zuletzt > PAUSE) teile.push(el("div", "zeitmarke", wann(r.t)));  // Uhrzeit nur nach einer Pause
     zuletzt = r.t;
     if (r.a) { teile.push(plan(r.a, s.zustand)); continue; }
@@ -587,6 +613,18 @@ function zeigeGespraech() {
     const blase = el("div", "blase " + (bot ? "er" : "ich"), !bot && chefs.length > 1 || !bot && !ich ? el("small", "", p.von) : null, p.text);
     blase.title = uhr(p.zeit);
     teile.push(blase);
+  }
+  if (agentSpur.length) {
+    const details = el("details", "agentsteps");
+    details.append(el("summary", "", `Agent steps (${agentSpur.length})`));
+    const liste = el("ol", "");
+    for (const p of agentSpur) {
+      const li = el("li", "", agentZeile(p));
+      li.title = uhr(p.zeit);
+      liste.append(li);
+    }
+    details.append(liste);
+    teile.push(details);
   }
   const platte = $("r-gespraech"), unten = platte.scrollHeight - platte.scrollTop - platte.clientHeight < 60;
   $("gespraech").replaceChildren(...(teile.length ? teile : [leerstelle(stand.koerper
@@ -926,6 +964,21 @@ async function chefs(liste) {
   } catch (f) { melde("gfehler", f.message); }
 }
 
+function zeigeBudget() {
+  const k = stand.kosten;
+  const text = !stand.modell ? "No model: it only understands fixed phrases and costs nothing."
+    : k ? `Today ${(k.heute * 100).toFixed(2)} cents of ${(k.budget * 100).toFixed(0)} cents per day`
+        + ` (${k.budget > 0 ? Math.round(Math.min(1, k.heute / k.budget) * 100) : 0}%).`
+    : "A model helps when fixed phrases are not enough.";
+  $("kosten").textContent = text;
+  if ($("budget")) $("budget").textContent = text;
+  const balken = $("budgetbalken");
+  if (balken) {
+    const an = !!(stand.modell && k && k.budget > 0);
+    balken.hidden = !an;
+    if (an) { balken.max = k.budget; balken.value = Math.min(k.budget, Math.max(0, k.heute)); }
+  }
+}
 // ------------------------------------------------------------------ Einstellungen
 let einstellungenGeladen = null;
 function zeigeEinstellungen() {
@@ -935,10 +988,7 @@ function zeigeEinstellungen() {
     $("e-name").value = a.name; $("e-server").value = a.server; $("e-chefs").value = a.chefs.join(", ");
     rollen($("e-rolle"), a.rolle); melde("e-fehler");
   }
-  const k = stand.kosten;
-  $("kosten").textContent = !stand.modell ? "No model: it only understands fixed phrases and costs nothing."
-    : k ? `Today ${(k.heute * 100).toFixed(2)} cents of ${(k.budget * 100).toFixed(0)} cents per day.`
-    : "A model helps when fixed phrases are not enough.";
+  zeigeBudget();
 }
 $("einstellung").onsubmit = async e => {
   e.preventDefault();

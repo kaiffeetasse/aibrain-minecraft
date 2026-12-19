@@ -46,6 +46,12 @@ through the `body` workflow, not on every push.
 **Everyday wishes:** `python3 lab/survey.py` plays what an ordinary player would ask for, once each, and writes
 [CAPABILITIES.md](../docs/CAPABILITIES.md). An overview for finding gaps, not proof for the skilltree.
 
+**Agent loop with a real model (costs tokens):**
+`BLOCKMATE_AGENT_LAB=1 python3 lab/lab.py A1 --runs 1` runs a real two-tool request (`bring_item` then `come_here`)
+and checks server state, the saved orders, and the agent token/cost metrics. Without `BLOCKMATE_AGENT_LAB=1` it
+aborts before starting anything, so normal CI and the daily lab suite stay at 0 tokens.
+`BLOCKMATE_AGENT_LAB_BUDGET` (default `0.02` USD) caps the spend.
+
 **New test:** A scenario is a function `(lab) -> dict` with `ok`, model [lab/eat.py](lab/eat.py). Add it in
 [lab/lab.py](lab/lab.py) under `CHECKS` with the number from the skilltree. Server commands like `/give` are allowed
 only here, never in a real run.
