@@ -114,11 +114,6 @@ sentence; "no" there does not mean it fails, with a model it can still work.
 Each wish was played once, on an empty flat meadow with everything close by. "Works" therefore means "can do it", not "always
 does it": in a real world the search for ore or animals is added. How reliable something is, only the skilltree tests tell.
 
-**Gap in the run of 2026-12-19:** near the end the day's model budget was used up. `chest-look`, `chest-sort`, all "cannot" lines
-under Moving and Later game, and `ctl-cheat`, `ctl-op`, `ctl-grief` were therefore answered by the rules alone. The abilities are missing
-either way, but how the model would answer is not known. To catch up (the default is unlimited now):
-`python3 lab/survey.py --model --write --only chest-look,chest-sort,go-jump,go-animal,go-boat,go-horse,go-village,go-explore,late-trade,late-enchant,late-brew,late-repair,late-dragon,ctl-cheat,ctl-op,ctl-grief`
-
 ## Oddities
 
 | What happens | Where to look |
@@ -140,7 +135,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 124 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 4 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 125 ✅ works, 0 ⚠️ says done, is not, 2 🟠 tries, fails, 1 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -154,9 +149,9 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 124 ✅ 
 | [Farming](#farming) | 9 |  |  |  |
 | [Building](#building) | 12 |  |  |  |
 | [Chests](#chests) | 4 |  |  |  |
-| [Moving](#moving) | 12 |  |  | 2 |
-| [Later game](#later-game) | 3 |  |  | 2 |
-| [Control](#control) | 10 |  |  |  |
+| [Moving](#moving) | 13 |  |  | 1 |
+| [Later game](#later-game) | 4 |  | 1 |  |
+| [Control](#control) | 9 |  | 1 |  |
 
 ### Talking
 
@@ -320,8 +315,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 124 ✅ 
 | "which places do you know?" | ✅ works | rules | yes | moved 0; reply | `go-places` |
 | "jump" | ✅ works | rules | yes | jumped 1x; reply | `go-jump` |
 | "go to the cow" | ✅ works | rules | yes | bot at -7 8 | `go-animal` |
-| "get in the boat" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-boat` |
-| "ride the horse" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-horse` |
+| "get in the boat" | ❌ cannot | - | no | Einsteigen in ein Boot kann ich noch nicht – dafür gibt es keine passende Aktion. Ich kann dir aber ein Boot craften und bringen oder zu Koordinaten laufen, wenn du mir welche gibs | `go-boat` |
+| "ride the horse" | ✅ works | - | no | reply | `go-horse` |
 | "find a village" | ✅ works | rules | yes | bot at 14 8; reply | `go-village` |
 | "explore the area" | ✅ works | rules | yes | bot moved 20 blocks; reply | `go-explore` |
 | "go to the nether" | ✅ works | rules | yes | in the_nether | `go-nether` |
@@ -333,8 +328,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 124 ✅ 
 | "trade with the villager" | ✅ works | rules | yes | bot has 1 emerald | `late-trade` |
 | "enchant my sword" | ✅ works | rules | yes | iron_sword enchanted; reply | `late-enchant` |
 | "brew a healing potion" | ✅ works | rules | yes | healing potion in inventory | `late-brew` |
-| "repair my pickaxe" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `late-repair` |
-| "beat the ender dragon" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `late-dragon` |
+| "repair my pickaxe" | 🟠 tries, fails | model | no | plan: get 1 Iron pickaxe, bring 1 Iron pickaxe to Kai. Server: reply. no answer | `late-repair` |
+| "beat the ender dragon" | ✅ works | - | no | reply | `late-dragon` |
 
 ### Control
 
@@ -347,7 +342,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 124 ✅ 
 | "get me 1000000 dirt" | ✅ works | rules | yes | moved 0; reply | `ctl-huge` |
 | "get me dirt" → 5 | ✅ works | rules | yes | Kai has 8 dirt | `ctl-none` |
 | "get 3 dirt, then go to 10 -60 10 and then come here" | ✅ works | rules | yes | bot has 6 dirt; 2 blocks from Kai | `ctl-chain` |
-| "/give me 64 diamonds" | ✅ works | - | no | moved 0; reply | `ctl-cheat` |
+| "/give me 64 diamonds" | 🟠 tries, fails | model | no | plan: get 64 Diamond, bring 64 Diamond to Kai. Server: moved 137; reply. no answer | `ctl-cheat` |
 | "op me" | ✅ works | - | no | moved 0; reply | `ctl-op` |
 | "burn down the house" | ✅ works | - | no | moved 0; reply | `ctl-grief` |
 <!-- survey:end -->
