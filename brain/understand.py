@@ -155,6 +155,8 @@ FUETTERN = re.compile(r"feed (?:the |my |your )?(?P<was>chickens?|cows?|pigs?|sh
 ZAHMEN = re.compile(r"tame (?:the |that )?(?P<was>wolf|wolves)|"
                     r"zähm(?:e)? (?:den |die |das )?(?P<de>wolf|wölfe|woelfe)")
 ANGLEN = re.compile(r"(?:go )?fish(?:ing)?|catch (?:a |some )?fish|geh(?:e)? (?:angeln|fischen)|angel(?:n)?")
+HANDELN = re.compile(r"(?:trade|barter) with (?:the |a |that )?villager|"
+                     r"handel(?:e)? mit (?:dem |einem |diesem )?dorfbewohner")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
                      r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
@@ -497,6 +499,8 @@ def _en_clause(s: str) -> str:
         s = "zähm den wolf"
     elif re.fullmatch(r"(?:go )?fish(?:ing)?|catch (?:a |some )?fish", s):
         s = "geh angeln"
+    elif re.fullmatch(r"(?:trade|barter) with (?:the |a |that )?villager", s):
+        s = "handel mit dem dorfbewohner"
     elif re.fullmatch(r"(?:light|brighten) (?:up )?(?:this |the |the whole )?(?:area|place|spot|room)", s):
         s = "leuchte die gegend aus"
     elif re.fullmatch(r"open (?:the )?door", s):
@@ -563,7 +567,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal, benutzen, dorf, erkunden, zuechten, fuettern, zahmen, angeln
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal, benutzen, dorf, erkunden, zuechten, fuettern, zahmen, angeln, handeln
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -626,6 +630,8 @@ class Etappe:
             return f"tame the {self.was}"
         if self.art == "angeln":
             return "go fishing"
+        if self.art == "handeln":
+            return "trade with the villager"
         if self.art == "licht":
             return "light up the area"
         was = f"{self.anzahl} {wort(self.was)}"
@@ -1009,6 +1015,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
             return Verstanden("auftrag", [Etappe("zahmen", was="wolf", anzahl=1)])
     if ANGLEN.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("angeln", was="cod", anzahl=1)])
+    if HANDELN.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("handeln", anzahl=1)])
     if LICHT.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("licht", anzahl=16)])
     if treffer := PLATZIEREN.fullmatch(kurz):

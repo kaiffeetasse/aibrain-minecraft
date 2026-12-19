@@ -2065,19 +2065,21 @@
   "date": "2026-12-19"
  },
  "late-trade": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "trade with the villager"
+  ],
   "said": [
-   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+   "Completed: trade with the villager"
   ],
   "why": [],
   "measured": [
-   "bot has 0 emerald"
+   "bot has 1 emerald"
   ],
-  "seconds": 5,
+  "seconds": 6,
   "date": "2026-12-19"
  },
  "late-enchant": {

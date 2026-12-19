@@ -72,6 +72,7 @@ The player may write in English or German. Only these kinds exist:
 {"art":"fuettern","was":"chicken"}  feed nearby chickens
 {"art":"zahmen","was":"wolf"}  tame a nearby wolf
 {"art":"angeln"}  go fishing and catch a cod
+{"art":"handeln"}  trade with a nearby villager
 {"art":"licht"}  light up the area around the player with torches
 <item> is the English Minecraft ID without "minecraft:", for any wood "log", for planks "planks".
 Sets work in one stage: "iron_armor" (4 armor pieces), "iron_tools" (5 tools including sword), likewise with \
@@ -266,6 +267,8 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
         return Etappe("zahmen", "wolf", 1)
     if art == "angeln":
         return Etappe("angeln", "cod", 1)
+    if art == "handeln":
+        return Etappe("handeln", anzahl=1)
     if art == "licht":
         return Etappe("licht", anzahl=16)
     if art == "gehen" and not roh.get("ziel"):

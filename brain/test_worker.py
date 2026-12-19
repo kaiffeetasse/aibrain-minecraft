@@ -31,6 +31,7 @@ class Attrappe:
         self.dorf = self.erkundet = None
         self.tierarbeit = None
         self.geangelt = None
+        self.gehandelt = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -49,7 +50,7 @@ class Attrappe:
                 "geerntet": self.geerntet, "gepflanzt": self.gepflanzt, "gearbeitet": self.gearbeitet,
                 "gebaut": self.gebaut, "portal": self.portal, "benutzt": self.benutzt,
                 "dorf": self.dorf, "erkundet": self.erkundet, "tierarbeit": self.tierarbeit,
-                "geangelt": self.geangelt,
+                "geangelt": self.geangelt, "gehandelt": self.gehandelt,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -737,6 +738,21 @@ class Licht(Fall):
         self.assertEqual("laeuft", self.letzter["status"])
         self.k.auftrag_["status"] = "fertig"
         self.weiter()
+        self.assertEqual("fertig", self.letzter["status"])
+
+
+class Handeln(Fall):
+    """M5.4: Handel zaehlt erst, wenn der Koerper wirklich getauscht hat."""
+
+    def test_trade_needs_measured_trade(self):
+        self.sagt("trade with the villager")
+        self.weiter()
+        self.assertEqual(["trade"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(gehandelt={"item": "emerald", "count": 1, "pos": [5, 64, 5]}, inventar={"emerald": 1})
         self.assertEqual("fertig", self.letzter["status"])
 
 

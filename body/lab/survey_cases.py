@@ -183,7 +183,7 @@ CASES = [
       ("fill 5 -60 8 8 -56 8 minecraft:obsidian", "fill 6 -59 8 7 -57 8 minecraft:nether_portal[axis=x]"), limit=120),
     # ---------------------------------------------------------------- later game
     C("late-trade", "Later game", "trade with the villager", "handel mit dem dorfbewohner", "bot emerald 1",
-      ('summon minecraft:villager 5 -60 5 {VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:20},sell:{id:"minecraft:emerald",count:1},maxUses:16}]}}', *give("wheat 20"))),
+      ('summon minecraft:villager 5 -60 5 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:20},sell:{id:"minecraft:emerald",count:1},maxUses:16}]}}', *give("wheat 20"))),
     C("late-enchant", "Later game", "enchant my sword", "verzauber mein schwert", "reply (?i)enchanted",
       ("setblock 5 -60 5 minecraft:enchanting_table", "xp set LabBot 30 levels", *give("iron_sword", "lapis_lazuli 6"))),
     C("late-brew", "Later game", "brew a healing potion", "brau einen heiltrank", "bot potion 1",

@@ -160,11 +160,12 @@ Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: 10 trades, emeralds earned and spent (stat traded_with_villager)
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.2 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `M5.1` T1 pick a worthwhile offer
 - ⬜ `M5.2` T2 assign a profession via workstation
 - ⬜ `M5.3` T2 sell and buy, inventory matches afterwards
+- ✅ `M5.4` T2 trade with a nearby villager on request (8 of 8, 2026-12-19)
 
 ### M6 Enchanting
 

@@ -448,5 +448,11 @@
     "of": 8,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: dunkle Wiese"
+  },
+  "M5.4": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Handeln"
   }
 }

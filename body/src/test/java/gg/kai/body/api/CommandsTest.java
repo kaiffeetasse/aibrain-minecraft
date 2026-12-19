@@ -44,6 +44,11 @@ class CommandsTest {
     }
 
     @Test
+    void tradesWithAVillager() {
+        assertTrue(Commands.allowed("trade")); // M5.4
+    }
+
+    @Test
     void goesFishing() {
         assertTrue(Commands.allowed("fish")); // M3.3
     }
