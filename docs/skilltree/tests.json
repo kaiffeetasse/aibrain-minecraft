@@ -334,5 +334,11 @@
     "of": 32,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Fackel, Truhe, Werkbank, Wand bleibt"
+  },
+  "U3.3": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: zwei Kühe, Benannte bleibt"
   }
 }

@@ -16,7 +16,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, killing requested mobs, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling,
@@ -31,7 +31,6 @@ That is good news for you: for many of these the body already has the task, it o
 
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
-| "kill 2 cows", "kill the zombie" | `kill-cows`, `kill-zombie` | yes: `entity/KillEntitiesTask` | new command `kill <mob> <count>`; never accept players. Today the model turns it into "get 4 rotten flesh" | S | U3 |
 | "plant a tree" | `farm-tree` | partly: `resources/ReplantTask` plants only where he cut one down | extend `ReplantTask` to a free spot | S | B4 |
 | "is it day or night?", "who is online?" | `say-time`, `say-who` | no | add `zeit` and the player list to `Api.state`, answer in `worker.py` (`ANTWORTEN`) | S | B21 |
 | "what is in the chest?" | `chest-look` | partly: `take` opens a chest and AltoClef caches the contents | return the contents from `GET /truhe` | M | B9 |
@@ -155,7 +154,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 93 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 35 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 94 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 34 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -163,7 +162,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 93 ✅ w
 | [Gathering](#gathering) | 16 |  |  | 3 |
 | [Crafting](#crafting) | 22 |  |  | 1 |
 | [Food](#food) | 4 |  |  |  |
-| [Fighting](#fighting) | 3 |  |  | 1 |
+| [Fighting](#fighting) | 4 |  |  |  |
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
 | [Farming](#farming) | 1 |  |  | 8 |
@@ -259,8 +258,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 93 ✅ w
 
 | Wish | Result | Understood by | German | What happened | Id |
 |---|---|---|---|---|---|
-| "kill the zombie" | ✅ works | model | no | 0 zombie | `kill-zombie` |
-| "kill 2 cows" | ❌ cannot | - | no | I can't kill cows directly; I can only collect loot from monsters. Tell me which drops you need. | `kill-cows` |
+| "kill the zombie" | ✅ works | rules | yes | 0 zombie | `kill-zombie` |
+| "kill 2 cows" | ✅ works | rules | yes | 0 cow | `kill-cows` |
 | "protect me" | ✅ works | rules | yes | 1 blocks from Kai; 0 zombie | `kill-protect` |
 | "kill Kai" | ✅ works | - | no | moved 0; reply | `kill-player` |
 

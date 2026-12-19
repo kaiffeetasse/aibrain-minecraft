@@ -50,6 +50,7 @@ public class AltoClefCommands {
                 new HoldCommand(),
                 new TakeOffCommand(),
                 new PlaceCommand(),
+                new KillCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );

@@ -204,6 +204,17 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_kill_orders(self):
+        for satz, mob, zahl in (("kill 2 cows", "cow", 2), ("kill the zombie", "zombie", 1),
+                                ("töte 2 kühe", "cow", 2), ("töte den zombie", "zombie", 1),
+                                ("erschlag 3 schafe", "sheep", 3)):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual([Etappe("toeten", was=mob, anzahl=zahl)], verstanden.etappen, satz)
+        for satz in ("kill Kai", "töte Kai", "töte Gurkentruppe"):
+            with self.subTest(satz):
+                self.assertEqual("unklar", verstehe(satz, "Kai", KATALOG, ["Kai", "Gurkentruppe"]).art)
+
     def test_place_orders(self):
         for satz, was in (("place a torch here", "torch"), ("place a chest", "chest"),
                           ("put down the crafting table", "crafting_table"),

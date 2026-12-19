@@ -38,6 +38,11 @@ class CommandsTest {
     }
 
     @Test
+    void killsARequestedMob() {
+        assertTrue(Commands.allowed("kill cow 2")); // U3.3
+    }
+
+    @Test
     void placesABlockNextToIt() {
         assertTrue(Commands.allowed("place torch")); // B19.3
         assertTrue(Commands.allowed("place crafting_table"));

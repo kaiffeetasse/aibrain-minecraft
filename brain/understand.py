@@ -107,6 +107,23 @@ WERKZEUG_ENDUNG = {"schwert": "sword", "spitzhacke": "pickaxe", "axt": "axe", "s
 PLATZIEREN = re.compile(r"(?:stell|stelle|setz|setze|leg|lege|pack|packe) (?:hier |da |dort )?"
                         r"(?:(?:eine?n?|die|der|das|deine?n?|meine?n?)\s+)?(?P<was>.+?)"
                         r"(?:\s+(?:hier|da|dort|hin|ab))*")
+MOB_WOERTER = {
+    "cow": "cow", "cows": "cow", "kuh": "cow", "kühe": "cow", "kuehe": "cow", "rind": "cow", "rinder": "cow",
+    "zombie": "zombie", "zombies": "zombie",
+    "sheep": "sheep", "schaf": "sheep", "schafe": "sheep",
+    "pig": "pig", "pigs": "pig", "schwein": "pig", "schweine": "pig",
+    "chicken": "chicken", "chickens": "chicken", "huhn": "chicken", "hühner": "chicken", "huehner": "chicken",
+    "rabbit": "rabbit", "rabbits": "rabbit", "hase": "rabbit", "hasen": "rabbit", "kaninchen": "rabbit",
+    "horse": "horse", "horses": "horse", "pferd": "horse", "pferde": "horse",
+    "skeleton": "skeleton", "skeletons": "skeleton", "skelett": "skeleton", "skelette": "skeleton",
+    "creeper": "creeper", "creepers": "creeper",
+    "spider": "spider", "spiders": "spider", "spinne": "spider", "spinnen": "spider",
+    "enderman": "enderman", "endermen": "enderman",
+    "villager": "villager", "villagers": "villager", "dorfbewohner": "villager",
+}
+MOB_IDS = set(MOB_WOERTER.values())
+TOETEN = re.compile(r"(?:töte?|toete?|erschlag(?:e)?) (?:(?:den|die|das|einen|eine|ein)\s+)?"
+                    r"(?:(?P<zahl>\d+)\s+)?(?P<was>[a-zäöüß]+)")
 ORTE = re.compile(r"(?:welche orte|was für orte) kennst du(?: alles| so)*|(?:deine )?orte")
 # Orte, Richtungen und Dimensionen
 ZAHLEN_ORT = r"-?\d{1,7}[\s,/]+(?:-?\d{1,4}[\s,/]+)?-?\d{1,7}"
@@ -198,7 +215,7 @@ EN_HINT = re.compile(r"\b(?:the|me|my|your|please|can|could|would|get|fetch|coll
                      r"feathers?|string|bones?|flint|shears|paper|books?|cake|cookie|milk|glass|lantern|campfire|"
                      r"compass|clock|map|lead|tnt|piston|anvil|barrel|smoker|painting|armor|armour|tools|"
                      r"pickaxes?|swords?|axes?|shovels?|hoes?|helmets?|chestplates?|leggings|boots|eat|eating|"
-                     r"sleep|sleeping)\b")
+                     r"sleep|sleeping|kill|slay|hunt)\b")
 
 def _en_numbers(s: str) -> str:
     s = re.sub(r"\bhalf (?:a |an )?stack\b", "halber stack", s)
@@ -330,6 +347,10 @@ def _en_clause(s: str) -> str:
             if wo not in ("wood", "wooden", "any"):
                 holz = " aus " + EN_WOOD.get(wo, wo)
         s = f"bau {'mir ' if m[1] else ''}{article} {kind}{personen}{holz}"
+    # Killing
+    elif m := re.fullmatch(r"(?:kill|slay|hunt) (?:(?:the|a|an|some) )?(?:(\d+) )?([a-z]+)", s):
+        zahl = f"{m[1]} " if m[1] else ""
+        s = f"töte {zahl}{m[2]}"
     # Equipment
     elif re.fullmatch(r"(?:put on|wear|equip) (?:your |the |some )?(?:armou?r|armor)", s):
         s = "zieh deine rüstung an"
@@ -455,7 +476,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -478,6 +499,8 @@ class Etappe:
             return f"hold {wort(self.was)}"
         if self.art == "platzieren":
             return f"place {wort(self.was)}"
+        if self.art == "toeten":
+            return f"kill {self.anzahl} {self.was}"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -775,6 +798,14 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])
+    if treffer := TOETEN.fullmatch(kurz):
+        mob = MOB_WOERTER.get(treffer["was"])
+        if not mob:
+            return Verstanden("unklar", antwort=KANN)
+        zahl = int(treffer["zahl"]) if treffer["zahl"] else 1
+        if not 1 <= zahl <= 100:
+            return Verstanden("frage", antwort="How many, 1 to 100?")
+        return Verstanden("auftrag", [Etappe("toeten", was=mob, anzahl=zahl)])
     if JA.fullmatch(roh):
         return Verstanden("ja")
     if NEIN.fullmatch(roh):

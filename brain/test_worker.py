@@ -18,6 +18,7 @@ class Attrappe:
         self.auftrag_, self.zeilen, self.befehle, self.gesagt, self.stopps = {"status": "frei", "id": None}, [], [], [], 0
         self.essen, self.hunger, self.schlaeft = 0, 20, False
         self.getragen, self.hand, self.gestellt = {}, "", None
+        self.getoetet = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -30,7 +31,7 @@ class Attrappe:
         return {"imSpiel": self.im_spiel, "name": "Blockmate", "auftrag": dict(self.auftrag_), "pos": list(self.pos),
                 "dimension": "overworld", "leben": 20, "hunger": self.hunger, "essen": self.essen,
                 "schlaeft": self.schlaeft, "getragen": self.getragen, "hand": self.hand,
-                "gestellt": self.gestellt,
+                "gestellt": self.gestellt, "getoetet": self.getoetet,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -415,6 +416,23 @@ class Platzieren(Fall):
         self.k.auftrag_["status"] = "fertig"
         self.weiter(gestellt={"pos": [1, 64, 0], "block": "torch"})
         self.assertEqual("fertig", self.letzter["status"])
+
+
+class Toeten(Fall):
+    """U3.3: Kills zaehlen nur mit gemeldeter Zahl toter Tiere."""
+
+    def test_kill_needs_dead_count(self):
+        self.k.inventar = {"iron_sword": 1}
+        self.sagt("kill 2 cows")
+        self.weiter()
+        self.assertEqual(["kill cow 2"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"], "ohne gemessene Kills kein Haken")
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(getoetet={"mob": "cow", "count": 2})
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("Completed", self.k.gesagt[-1][1])
 
 
 class Wege(Fall):

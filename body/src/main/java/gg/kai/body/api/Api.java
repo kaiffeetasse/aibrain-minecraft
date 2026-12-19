@@ -369,6 +369,14 @@ public final class Api {
             gestellt.put("block", gg.kai.body.PlaceLog.lastBlock());
         }
         state.put("gestellt", gestellt);
+        Map<String, Object> getoetet = null;
+        String killedMob = gg.kai.body.KillLog.lastMob(); // U3.3: was der letzte Toete-Befehl schaffte
+        if (killedMob != null && !killedMob.isEmpty()) {
+            getoetet = new LinkedHashMap<>();
+            getoetet.put("mob", killedMob);
+            getoetet.put("count", gg.kai.body.KillLog.lastCount());
+        }
+        state.put("getoetet", getoetet);
         state.put("abgelegt", gg.kai.body.StoreNearbyTask.lastCount());
         Map<String, Integer> inventory = new TreeMap<>();
         for (int i = 0; i < player.getInventory().size(); i++) count(inventory, player.getInventory().getStack(i));

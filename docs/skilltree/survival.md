@@ -27,6 +27,7 @@ Why: Defense was completely off while eating
 
 - ✅ `U3.1` T1 fight, eat or flee first? (1 of 1, 2026-12-18)
 - ✅ `U3.2` T2 zombie attacks while eating, bot survives (8 of 8, 2026-12-18)
+- ✅ `U3.3` T2 kill requested mobs, spare players, tamed and named animals (16 of 16, 2026-12-19)
 
 ### U4 Avoid lava, even in combat
 
