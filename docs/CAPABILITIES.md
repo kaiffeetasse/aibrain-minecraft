@@ -94,7 +94,8 @@ python3 lab/survey.py --table                     # only rebuild the tables from
 
 It starts its own server and its own Minecraft window and stops both again. It needs the same as the [lab](../body/README.md#testing)
 and must not run at the same time. Without `--model` it costs nothing and shows what the rules alone can do.
-With `--model` it uses up the day's model budget (5 cents) and from then on gets no more answers from the model.
+With `--model` it asks the models and shows the spend as information. There is no daily limit by default; set
+`BLOCKMATE_BUDGET_USD` if you want a cap.
 
 A new wish is one line in [`body/lab/survey_cases.py`](../body/lab/survey_cases.py): the sentence in English and German, the server
 commands that prepare the meadow, and what must be true afterwards. The check must look at the server, not at what he says: he
@@ -115,7 +116,7 @@ does it": in a real world the search for ore or animals is added. How reliable s
 
 **Gap in the run of 2026-12-19:** near the end the day's model budget was used up. `chest-look`, `chest-sort`, all "cannot" lines
 under Moving and Later game, and `ctl-cheat`, `ctl-op`, `ctl-grief` were therefore answered by the rules alone. The abilities are missing
-either way, but how the model would answer is not known. To catch up on a day with budget:
+either way, but how the model would answer is not known. To catch up (the default is unlimited now):
 `python3 lab/survey.py --model --write --only chest-look,chest-sort,go-jump,go-animal,go-boat,go-horse,go-village,go-explore,late-trade,late-enchant,late-brew,late-repair,late-dragon,ctl-cheat,ctl-op,ctl-grief`
 
 ## Oddities

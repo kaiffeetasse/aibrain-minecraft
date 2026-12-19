@@ -85,7 +85,7 @@ It follows:
 2. **Measure progress.** If inventory, position and goal do not change three times, abort and report (`B17.3`).
 3. **At most 15 tools** for small models, otherwise they choose wrong.
 4. **Waiting needs its own tool.** Otherwise the model asks every two seconds whether the wheat is ripe.
-5. **Budget with a hard limit.** Which model for what is in [MODELS.md](MODELS.md).
+5. **Track spend; cap only if wanted.** Budget is information by default, `BLOCKMATE_BUDGET_USD` sets a hard limit. Which model for what is in [MODELS.md](MODELS.md).
 
 ## Agents working alone
 
