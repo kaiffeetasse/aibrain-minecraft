@@ -437,6 +437,13 @@ public final class Api {
             gebautMap.put("blocks", blocks);
         }
         state.put("gebaut", gebautMap);
+        Map<String, Object> portalMap = null;
+        net.minecraft.util.math.BlockPos portal = gg.kai.body.PortalLog.lastPos(); // B10.3
+        if (portal != null) {
+            portalMap = new LinkedHashMap<>();
+            portalMap.put("pos", List.of(portal.getX(), portal.getY(), portal.getZ()));
+        }
+        state.put("portal", portalMap);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

@@ -80,6 +80,11 @@ public class ConstructNetherPortalObsidianTask extends Task {
 
     private BlockPos origin;
 
+    /** B10.3: wo das Portal entsteht, fuer den Wrapper. */
+    public BlockPos getOrigin() {
+        return origin;
+    }
+
     private BlockPos _destroyTarget;
 
     private static BlockPos getBuildableAreaNearby(AltoClef mod) {

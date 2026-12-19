@@ -412,5 +412,11 @@
     "of": 16,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Mauer, Bruecke"
+  },
+  "B10.3": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Netherportal"
   }
 }

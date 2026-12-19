@@ -1673,20 +1673,22 @@
   "date": "2026-12-19"
  },
  "build-portal": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "build a nether portal"
+  ],
   "said": [
-   "Searching blueprint sources for \"build a nether portal\"...",
-   "I cannot get the plan: Plan Nether Portal: no item for block: nether_portal"
+   "Completed: build a nether portal"
   ],
   "why": [],
   "measured": [
-   "bot has 14 obsidian"
+   "bot has 0 obsidian",
+   "nether_portal at 0 -60 -3"
   ],
-  "seconds": 5,
+  "seconds": 13,
   "date": "2026-12-19"
  },
  "use-door": {

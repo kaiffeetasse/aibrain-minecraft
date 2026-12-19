@@ -107,10 +107,11 @@ Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: portal burns, at most 10 blocks from the house, house intact
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.7 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `B10.1` T1 find a free building spot
 - ⬜ `B10.2` T2 build and light the portal
+- ✅ `B10.3` T2 build and light a nether portal on request (8 of 8, 2026-12-19)
 
 ### B11 Build from a blueprint
 

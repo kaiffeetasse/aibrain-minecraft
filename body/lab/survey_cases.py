@@ -153,7 +153,7 @@ CASES = [
     C("build-tower", "Building", "build a tower", "bau einen turm", "reply (?i)should i build"),
     C("build-bridge", "Building", "build a bridge over the water", "bau eine brücke über das wasser", "lost oak_planks", ("fill 4 -61 -20 7 -61 20 minecraft:water", *give("oak_planks 32"))),
     C("build-fill", "Building", "fill the hole", "mach das loch zu", "block 6 -61 5 dirt", ("setblock 6 -61 5 minecraft:air", "setblock 6 -62 5 minecraft:air", *give("dirt 8"))),
-    C("build-portal", "Building", "build a nether portal", "bau ein netherportal", "lost obsidian", give("obsidian 14", "flint_and_steel"), limit=90),
+    C("build-portal", "Building", "build a nether portal", "bau ein netherportal", "lost obsidian;block 0 -60 -3 nether_portal", give("obsidian 14", "flint_and_steel"), limit=120),
     C("use-door", "Building", "open the door", "mach die tür auf", "block 5 -60 5 oak_door[open=true]", ("setblock 5 -60 5 minecraft:oak_door[half=lower]", "setblock 5 -59 5 minecraft:oak_door[half=upper]")),
     C("use-lever", "Building", "pull the lever", "leg den hebel um", "block 5 -60 5 lever[powered=true]", ("setblock 5 -60 5 minecraft:lever[face=floor]",)),
     # ---------------------------------------------------------------- chests

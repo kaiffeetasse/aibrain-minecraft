@@ -26,6 +26,7 @@ class Attrappe:
         self.geerntet = self.gepflanzt = None
         self.gearbeitet = None
         self.gebaut = None
+        self.portal = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -42,7 +43,7 @@ class Attrappe:
                 "zeit": self.zeit, "online": self.online, "tier": self.tier, "spruenge": self.spruenge,
                 "truhe_inhalt": self.truhe_inhalt,
                 "geerntet": self.geerntet, "gepflanzt": self.gepflanzt, "gearbeitet": self.gearbeitet,
-                "gebaut": self.gebaut,
+                "gebaut": self.gebaut, "portal": self.portal,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -604,6 +605,21 @@ class BauenForm(Fall):
         self.assertTrue(self.k.befehle[0].startswith("buildbridge oak_planks "))
         self.k.auftrag_["status"] = "fertig"
         self.weiter(gebaut={"art": "bridge", "item": "oak_planks", "count": 4})
+        self.assertEqual("fertig", self.letzter["status"])
+
+
+class Portal(Fall):
+    """B10.3: Portal ist erst fertig, wenn der Koerper es wirklich gebaut hat."""
+
+    def test_build_portal_needs_measured_portal(self):
+        self.sagt("build a nether portal")
+        self.weiter()
+        self.assertTrue(self.k.befehle[0].startswith("buildportal "))
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(portal={"pos": [1, 64, 1]})
         self.assertEqual("fertig", self.letzter["status"])
 
 

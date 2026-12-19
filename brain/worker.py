@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1117,6 +1117,10 @@ class Arbeiter:
             return None, (ziel.get("mob") == etappe["was"]
                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
                           and math.dist(pos, dort) <= 6)
+        if art == "portal":
+            koerper = self.zustand["auftrag"]
+            return None, (bool(self.zustand.get("portal"))
+                          and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art in ("mauer", "bruecke"):
             info, koerper = self.zustand.get("gebaut") or {}, self.zustand["auftrag"]
             soll = "wall" if art == "mauer" else "bridge"
@@ -1199,6 +1203,7 @@ class Arbeiter:
                   "fuellen": lambda: f"fillhole {was}",
                   "mauer": lambda: self._befehl_mauer(auftrag, etappe),
                   "bruecke": lambda: self._befehl_bruecke(auftrag, etappe),
+                  "portal": lambda: self._befehl_portal(auftrag, etappe),
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
@@ -1217,6 +1222,11 @@ class Arbeiter:
         y = math.floor(wo[1])
         z = math.floor(wo[2]) - 2
         return f"buildwall {laenge} {hoehe} {etappe['was']} {x} {y} {z}"
+
+    def _befehl_portal(self, auftrag: dict, etappe: dict) -> str:
+        wo = self.zustand["pos"]
+        x, y, z = math.floor(wo[0]), math.floor(wo[1]), math.floor(wo[2]) - 3
+        return f"buildportal {x} {y} {z}"
 
     def _befehl_bruecke(self, auftrag: dict, etappe: dict) -> str:
         wo = self._sprecher(auftrag)

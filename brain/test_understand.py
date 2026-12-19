@@ -204,6 +204,11 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_build_portal(self):
+        for satz in ("build a nether portal", "bau ein netherportal"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("portal", anzahl=1)], verstehe(satz, "Kai", KATALOG).etappen, satz)
+
     def test_wall_and_bridge(self):
         for satz in ("build a wall 5 long and 2 high", "bau eine mauer 5 lang und 2 hoch"):
             with self.subTest(satz):

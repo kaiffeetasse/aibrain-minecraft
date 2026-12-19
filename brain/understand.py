@@ -137,6 +137,8 @@ MAUER = re.compile(r"(?:bau|baue|baust) (?:mir |uns )?(?:eine |einen |ein )?(?:m
                    r"(?:blöcke |block )?(?:lang) (?:und )?(\d+) (?:blöcke |block )?(?:hoch)")
 BRUECKE = re.compile(r"(?:bau|baue|baust) (?:mir |uns )?(?:eine |einen |ein )?(?:brücke|bruecke)"
                      r"(?: über (?:das |den |die )?wasser)?")
+PORTAL = re.compile(r"(?:build|make|construct) (?:a |me |us )?(?:nether )?portal|"
+                    r"(?:bau|baue|baust) (?:mir |uns )?(?:ein )?(?:netherportal|nether portal|portal)")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
                      r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
@@ -523,7 +525,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -570,6 +572,8 @@ class Etappe:
             return f"build a {self.ziel[0]}x{self.ziel[1]} wall"
         if self.art == "bruecke":
             return "build a bridge over the water"
+        if self.art == "portal":
+            return "build a nether portal"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -928,6 +932,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         if not filler:
             return Verstanden("antwort", antwort="I don't have blocks to build a bridge.")
         return Verstanden("auftrag", [Etappe("bruecke", was=filler, anzahl=1)])
+    if PORTAL.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("portal", anzahl=1)])
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])

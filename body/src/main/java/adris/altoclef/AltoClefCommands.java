@@ -62,6 +62,7 @@ public class AltoClefCommands {
                 new FillHoleCommand(),
                 new BuildWallCommand(),
                 new BuildBridgeCommand(),
+                new BuildPortalCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );

@@ -63,6 +63,7 @@ The player may write in English or German. Only these kinds exist:
 {"art":"fuellen","was":"dirt"}  fill the hole nearby with that block
 {"art":"mauer","was":"cobblestone","laenge":5,"hoehe":2}  build a wall of that block next to the player
 {"art":"bruecke","was":"oak_planks"}  build a bridge over nearby water
+{"art":"portal"}  build and light a nether portal nearby
 <item> is the English Minecraft ID without "minecraft:", for any wood "log", for planks "planks".
 Sets work in one stage: "iron_armor" (4 armor pieces), "iron_tools" (5 tools including sword), likewise with \
 golden_ and diamond_, plus "wooden_tools" and "stone_tools".
@@ -233,6 +234,8 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
         if was not in katalog:
             raise Unbekannt(str(was))
         return Etappe("bruecke", was, 1)
+    if art == "portal":
+        return Etappe("portal", anzahl=1)
     if art == "gehen" and not roh.get("ziel"):
         return Etappe("gehen", ziel=[], dim=WELT[roh["dimension"]])
     if art == "gehen":

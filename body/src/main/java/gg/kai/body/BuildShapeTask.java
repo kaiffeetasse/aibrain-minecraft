@@ -55,8 +55,10 @@ public class BuildShapeTask extends Task {
             }
             if (!mod.getWorld().getBlockState(pos).isAir()
                     && !mod.getWorld().getBlockState(pos).isOf(Blocks.WATER)) {
-                todo.remove(0);
-                continue;
+                if (!BuildGuard.mayBreak(mod, pos)) {
+                    todo.remove(0);
+                    continue;
+                }
             }
             if (mod.getItemStorage().getItemCount(item) < 1) {
                 done = true;

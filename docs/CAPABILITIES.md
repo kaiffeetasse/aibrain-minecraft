@@ -17,7 +17,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 ## In one minute
 
 **Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, milking cows, walking to animals, jumping, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
-protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
+protecting, going to coordinates and remembered places, the Nether, nether portals, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling, simple walls and bridges,
 doors and levers, riding, trading, enchanting, brewing.
@@ -32,7 +32,6 @@ That is good news for you: for many of these the body already has the task, it o
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
 | "light up this area" | `place-light` | the decision exists: `decide/Torches.java` (`B14.1`) | Hermes is on it, see [IN_PROGRESS](IN_PROGRESS.md) | M | B14 |
-| "build a nether portal" | `build-portal` | yes: `construction/compound/ConstructNetherPortalObsidianTask` | new command, and catch the sentence before the blueprint search | M | B10 |
 | "open the door", "pull the lever" | `use-door`, `use-lever` | yes: `InteractWithBlockTask` | which door? nearest one to the player | M | new |
 | "find a village", "explore" | `go-village`, `go-explore` | partly: `movement/SearchChunksExploreTask` | search and return the found place | M | new |
 | "breed the cows", "tame the wolf", "feed the chickens" | `farm-breed`, `farm-tame`, `farm-feed` | no, only `entity/AbstractDoToEntityTask` to build on | one task "use item on animal" covers all three | M | B7, M2 |
@@ -145,7 +144,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 111 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 17 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 112 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 16 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -157,7 +156,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 111 ✅ 
 | [Equipment](#equipment) | 6 |  |  |  |
 | [Sleeping](#sleeping) | 2 |  |  |  |
 | [Farming](#farming) | 5 |  |  | 4 |
-| [Building](#building) | 8 |  |  | 4 |
+| [Building](#building) | 9 |  |  | 3 |
 | [Chests](#chests) | 4 |  |  |  |
 | [Moving](#moving) | 10 |  |  | 4 |
 | [Later game](#later-game) |  |  |  | 5 |
@@ -299,7 +298,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 111 ✅ 
 | "build a tower" | ✅ works | - | no | reply | `build-tower` |
 | "build a bridge over the water" | ✅ works | rules | yes | bot has 0 oak_planks | `build-bridge` |
 | "fill the hole" | ✅ works | rules | yes | dirt at 6 -61 5 | `build-fill` |
-| "build a nether portal" | ❌ cannot | - | no | I cannot get the plan: Plan Nether Portal: no item for block: nether_portal | `build-portal` |
+| "build a nether portal" | ✅ works | rules | yes | bot has 0 obsidian; nether_portal at 0 -60 -3 | `build-portal` |
 | "open the door" | ❌ cannot | - | no | I cannot get the plan: Plan Nether Portal: no item for block: nether_portal | `use-door` |
 | "pull the lever" | ❌ cannot | - | no | Pulling a lever is not possible yet. | `use-lever` |
 
