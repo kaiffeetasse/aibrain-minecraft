@@ -11,8 +11,8 @@ What it can and cannot do, and how to add something: [CAPABILITIES.md](docs/CAPA
 
 <!-- skilltree:start -->
 ```
-Dragon Run      ███████████░░░░░░░░░  53 %
-Vanilla total   █████░░░░░░░░░░░░░░░  24 %
+Dragon Run      ██████████░░░░░░░░░░  48 %
+Vanilla total   ████░░░░░░░░░░░░░░░░  22 %
 Blockmate       ██████░░░░░░░░░░░░░░  32 %
 Mods            later
 ```
