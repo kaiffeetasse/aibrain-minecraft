@@ -30,6 +30,7 @@ import portal
 import protect
 import provisions
 import schematic
+import sleep
 import smelt
 import store
 import talk
@@ -46,7 +47,7 @@ CHECKS = {"U1.2": eat.SCENES, "U2.3": wounded.SCENES, "E8.4": portal.SCENES, "U1
           "B11.2": build.HUT, "B11.4": build.HOUSE, "B12.2": describe.SCENES, "B20.2": chest.SCENES, "B20.3": store.SCENES,
           "B22.2": schematic.SCENES, "B22.3": schematic.CHAT,
           "B2.1": wait.WAIT, "B2.2": wait.COME, "B3.2": guard.SCENES,
-          "B4.2": forest.SCENES, "U8.3": hunger.SCENES, "E2.4": smelt.SCENES}
+          "B4.2": forest.SCENES, "U8.3": hunger.SCENES, "E2.4": smelt.SCENES, "U9.3": sleep.SCENES}
 FULL = 8              # runs per scenario needed for a green test
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 

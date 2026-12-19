@@ -25,6 +25,10 @@ class Lesen(unittest.TestCase):
         self.assertEqual([Etappe("holen", "log", 8), Etappe("bringen", "log", 8, "Spieler"),
                           Etappe("gehen", ziel=[1, 64, -3]), Etappe("kommen", ziel="Spieler")], etappen)
 
+    def test_sleep_is_a_valid_stage(self):
+        etappen, text = lesen(antwort(etappen=[{"art": "schlafen"}]), KATALOG)
+        self.assertEqual([Etappe("schlafen")], etappen, text)
+
     def test_one_wrong_step_spoils_the_plan(self):
         for falsch in ({"art": "bauen", "was": "haus"}, {"art": "holen", "was": "haus", "anzahl": 1},
                        {"art": "holen", "was": "log", "anzahl": 0}, {"art": "holen", "was": "log", "anzahl": 9999},

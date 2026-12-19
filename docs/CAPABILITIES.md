@@ -16,11 +16,10 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
-**Does not work:** everything where he should *use* something instead of *getting* it. He can craft a bed but not sleep in it,
-craft armor but not put it on, bring torches but not place one. Also missing: fields, animals, digging and filling,
+**Does not work:** everything where he should *use* something instead of *getting* it. He can craft armor but not put it on, bring torches but not place one. Also missing: fields, animals, digging and filling,
 doors and levers, riding, trading, enchanting, brewing.
 
 That is good news for you: for many of these the body already has the task, it only lacks the way from the sentence to it.
@@ -32,7 +31,6 @@ That is good news for you: for many of these the body already has the task, it o
 
 | What the player says | Ids | In the body? | Where to start | Size | Skilltree |
 |---|---|---|---|---|---|
-| "go to sleep", "sleep in the bed" | `sleep`, `sleep-bed` | yes: `misc/SleepThroughNightTask`, `misc/PlaceBedAndSetSpawnTask` | new command `sleep`, see [the example](#add-an-ability-step-by-step) | S | U9 |
 | "put on your armor" | `wear-armor` | yes: command `equip` with `misc/EquipArmorTask` | allow `equip` in `Commands.java`, add the worn items to `Api.state`. Careful: in `EquipCommand.java` the aliases `iron` and `gold` are swapped | S | U12 |
 | "place a torch here", "place a chest" | `place-torch`, `place-chest`, `place-table` | yes: `construction/PlaceBlockNearbyTask` | new command `place <item>`. Model: `StoreNearbyTask.java` places a chest and remembers the spot | S | B14 |
 | "kill 2 cows", "kill the zombie" | `kill-cows`, `kill-zombie` | yes: `entity/KillEntitiesTask` | new command `kill <mob> <count>`; never accept players. Today the model turns it into "get 4 rotten flesh" | S | U3 |
@@ -159,7 +157,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 85 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 43 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 87 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 41 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -169,7 +167,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 85 ✅ w
 | [Food](#food) | 4 |  |  |  |
 | [Fighting](#fighting) | 3 |  |  | 1 |
 | [Equipment](#equipment) | 3 |  |  | 3 |
-| [Sleeping](#sleeping) |  |  |  | 2 |
+| [Sleeping](#sleeping) | 2 |  |  |  |
 | [Farming](#farming) | 1 |  |  | 8 |
 | [Building](#building) | 2 |  |  | 10 |
 | [Chests](#chests) | 2 |  |  | 2 |
@@ -283,8 +281,8 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 85 ✅ w
 
 | Wish | Result | Understood by | German | What happened | Id |
 |---|---|---|---|---|---|
-| "go to sleep" | ❌ cannot | - | no | Schlafen kann ich leider noch nicht – das ist momentan nicht möglich. Ich kann dir aber z.B. Essen bringen oder zu dir kommen. | `sleep` |
-| "sleep in the bed" | ❌ cannot | - | no | Sleeping in a bed isn't something I can do yet — that's not supported. I could collect wool and planks for a bed, or bring you food, but I can't actually sleep. | `sleep-bed` |
+| "go to sleep" | ✅ works | rules | yes | SleepingX on the server | `sleep` |
+| "sleep in the bed" | ✅ works | rules | yes | SleepingX on the server | `sleep-bed` |
 
 ### Farming
 

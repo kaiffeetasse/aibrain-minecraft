@@ -92,6 +92,8 @@ WIE_VIEL = re.compile(r"wie ?viele? (.+?) hast du(?: noch| dabei| schon)*|"
 WO = re.compile(r"wo (?:ist|steckt|liegt) (.+)|wo (bin ich)")
 HILFE = re.compile(r"was kannst du(?: alles| so| denn)*|hilfe|help|befehle")
 ESSEN = re.compile(r"(?:iss|iß|esse|friss)(?: bitte)? (?:was|etwas)")
+SCHLAFEN = re.compile(r"(?:geh(?:e)? )?(?:schlafen(?: gehen)?|ins bett(?: gehen)?|zu bett(?: gehen)?)|"
+                      r"schlaf(?:e)?(?: (?:im|in dem|in deinem|in dein) bett)?|leg dich(?: ins bett)?(?: schlafen)?")
 ORTE = re.compile(r"(?:welche orte|was für orte) kennst du(?: alles| so)*|(?:deine )?orte")
 # Orte, Richtungen und Dimensionen
 ZAHLEN_ORT = r"-?\d{1,7}[\s,/]+(?:-?\d{1,4}[\s,/]+)?-?\d{1,7}"
@@ -182,7 +184,8 @@ EN_HINT = re.compile(r"\b(?:the|me|my|your|please|can|could|would|get|fetch|coll
                      r"bow|arrows?|boats?|beds?|chests?|furnace|cobblestone|coal|gold|copper|obsidian|leather|wool|"
                      r"feathers?|string|bones?|flint|shears|paper|books?|cake|cookie|milk|glass|lantern|campfire|"
                      r"compass|clock|map|lead|tnt|piston|anvil|barrel|smoker|painting|armor|armour|tools|"
-                     r"pickaxes?|swords?|axes?|shovels?|hoes?|helmets?|chestplates?|leggings|boots|eat|eating)\b")
+                     r"pickaxes?|swords?|axes?|shovels?|hoes?|helmets?|chestplates?|leggings|boots|eat|eating|"
+                     r"sleep|sleeping)\b")
 
 def _en_numbers(s: str) -> str:
     s = re.sub(r"\bhalf (?:a |an )?stack\b", "halber stack", s)
@@ -314,6 +317,10 @@ def _en_clause(s: str) -> str:
             if wo not in ("wood", "wooden", "any"):
                 holz = " aus " + EN_WOOD.get(wo, wo)
         s = f"bau {'mir ' if m[1] else ''}{article} {kind}{personen}{holz}"
+    # Sleeping
+    elif re.fullmatch(r"(?:go to|get some|have some) sleep|sleep(?: in (?:the|your) bed| in bed| now| here)?|"
+                      r"go to bed|get in(?:to)? bed", s):
+        s = "geh schlafen"
     # Movement
     elif re.fullmatch(r"come(?: here| to me| back| back here)?", s):
         s = "komm her"
@@ -420,7 +427,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -442,7 +449,7 @@ class Etappe:
             return f"put {was} in a chest"
         return {"holen": f"get {was}", "bringen": f"bring {was} to {self.ziel}", "kommen": f"come to {self.ziel}",
                 "folgen": f"follow {self.ziel}", "warten": "wait here", "schuetzen": f"protect {self.ziel}", "essen": "get food",
-                "pflanzen": "replant trees"}[self.art]
+                "pflanzen": "replant trees", "schlafen": "sleep"}[self.art]
 
     def _weg(self) -> str:
         ziel = self.ziel if isinstance(self.ziel, list) else []
@@ -707,6 +714,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("antwort", antwort="You're welcome.")
     if ESSEN.fullmatch(roh):
         return Verstanden("hunger")
+    if SCHLAFEN.fullmatch(roh):
+        return Verstanden("auftrag", [Etappe("schlafen")])
     if JA.fullmatch(roh):
         return Verstanden("ja")
     if NEIN.fullmatch(roh):

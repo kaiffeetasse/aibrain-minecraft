@@ -316,5 +316,11 @@
     "of": 8,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Holzkohle mit Holz"
+  },
+  "U9.3": {
+    "passed": 16,
+    "of": 16,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: eigenes Bett, Bett daneben"
   }
 }

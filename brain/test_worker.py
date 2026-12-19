@@ -16,7 +16,7 @@ class Attrappe:
         self.inventar, self.pos, self.spieler = {}, [0.0, 64.0, 0.0], {"Kai": [30.0, 64.0, 0.0]}
         self.im_spiel, self.weg, self.start = True, False, "a"
         self.auftrag_, self.zeilen, self.befehle, self.gesagt, self.stopps = {"status": "frei", "id": None}, [], [], [], 0
-        self.essen, self.hunger = 0, 20
+        self.essen, self.hunger, self.schlaeft = 0, 20, False
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -28,6 +28,7 @@ class Attrappe:
         self._da()
         return {"imSpiel": self.im_spiel, "name": "Blockmate", "auftrag": dict(self.auftrag_), "pos": list(self.pos),
                 "dimension": "overworld", "leben": 20, "hunger": self.hunger, "essen": self.essen,
+                "schlaeft": self.schlaeft,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -344,6 +345,22 @@ class Essen(Fall):
         self.assertEqual([], self.buch.liste())
         self.assertEqual([], self.k.befehle)
         self.assertIn("full", self.k.gesagt[-1][1])
+
+
+class Schlafen(Fall):
+    """U9.3: Schlafen ist erst fertig, wenn der Koerper im Bett liegt und das meldet."""
+
+    def test_sleep_only_done_when_sleeping(self):
+        self.sagt("geh schlafen")
+        self.weiter()
+        self.assertEqual(["sleep"], self.k.befehle)
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"], "ohne gemessenes Schlafen kein Haken")
+        self.weiter(schlaeft=True)
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("Completed", self.k.gesagt[-1][1])
 
 
 class Wege(Fall):

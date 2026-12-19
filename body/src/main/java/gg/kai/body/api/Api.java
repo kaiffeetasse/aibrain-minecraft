@@ -342,6 +342,7 @@ public final class Api {
         state.put("dimension", mod.getWorld().getRegistryKey().getValue().getPath());
         state.put("leben", Math.round(player.getHealth() * 10) / 10.0);
         state.put("hunger", player.getHungerManager().getFoodLevel());
+        state.put("schlaeft", player.isSleeping());
         state.put("essen", StorageHelper.calculateInventoryFoodScore());
         state.put("stuempfe", gg.kai.body.Forester.open(mod.getWorld(), player.getPos()).size()); // B4: noch nachzupflanzen
         state.put("ablage", gg.kai.body.StoreNearbyTask.lastStored() // B20.3: hier liegt, was er zuletzt ablegte

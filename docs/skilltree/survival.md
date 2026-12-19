@@ -71,6 +71,7 @@ Why: almost all monsters come at night
 
 - ⬜ `U9.1` T1 sleep, wall in or keep working underground?
 - ⬜ `U9.2` T2 one night outdoors without damage
+- ✅ `U9.3` T2 sleep on request in a nearby bed or one it places (16 of 16, 2026-12-19)
 
 ### U10 Keep distance from creepers
 

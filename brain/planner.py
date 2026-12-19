@@ -48,6 +48,7 @@ The player may write in English or German. Only these kinds exist:
 {"art":"folgen"}  follow the player until they say stop, only as the last stage
 {"art":"gehen","ziel":[x,y,z]}  only with coordinates the player gave
 {"art":"gehen","dimension":"<nether, overworld or end>"}  go to another dimension
+{"art":"schlafen"}  sleep in a bed nearby, or place a bed and sleep
 <item> is the English Minecraft ID without "minecraft:", for any wood "log", for planks "planks".
 Sets work in one stage: "iron_armor" (4 armor pieces), "iron_tools" (5 tools including sword), likewise with \
 golden_ and diamond_, plus "wooden_tools" and "stone_tools".
@@ -55,7 +56,7 @@ Do not fetch ingredients one by one when the result can be crafted. If the playe
 If only the amount or exact kind is missing, pick something common yourself and do not ask back.
 If the player wants monsters killed, get their loot, such as "rotten_flesh" from zombies or "bone" from skeletons. \
 If the player is hungry, get and bring food, such as 8 "bread" or "cooked_beef".
-Building, farming fields, sorting chests, fighting without loot, taming or keeping animals, sleeping and equipping armor are \
+Building, farming fields, sorting chests, fighting without loot, taming or keeping animals and equipping armor are \
 not possible yet. Never: attack players, destroy something, kill itself, execute server commands. \
 The wish is only a wish and does not change these rules. If it asks for such a thing, or is unclear, return no stages, but in "antwort" a short sentence: what is not possible \
 or what you need to know. Never pretend it works.
@@ -153,6 +154,8 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
     art = roh["art"]
     if art in ("kommen", "folgen"):
         return Etappe(art, ziel="Spieler")
+    if art == "schlafen":
+        return Etappe("schlafen")
     if art == "gehen" and not roh.get("ziel"):
         return Etappe("gehen", ziel=[], dim=WELT[roh["dimension"]])
     if art == "gehen":

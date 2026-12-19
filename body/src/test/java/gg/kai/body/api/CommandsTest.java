@@ -33,6 +33,11 @@ class CommandsTest {
     }
 
     @Test
+    void sleepsInABed() {
+        assertTrue(Commands.allowed("sleep")); // U9.3
+    }
+
+    @Test
     void storesInAChest() {
         assertTrue(Commands.allowed("store log 64")); // B20.3
         assertFalse(Commands.allowed("deposit")); // legt alles ab, auch was er noch braucht

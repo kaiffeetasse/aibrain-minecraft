@@ -204,6 +204,13 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_sleep_orders(self):
+        for satz in ("go to sleep", "sleep in the bed", "go to bed", "geh schlafen", "schlaf in dem bett", "leg dich schlafen"):
+            with self.subTest(satz):
+                verstanden = verstehe(satz, "Kai", KATALOG)
+                self.assertEqual("auftrag", verstanden.art, satz)
+                self.assertEqual([Etappe("schlafen")], verstanden.etappen, satz)
+
     def test_house_for_one_person(self):
         for satz in ("build me a house for 1 person", "build a house for one person"):
             v = verstehe(satz, "Kai", KATALOG)

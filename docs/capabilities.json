@@ -1310,13 +1310,15 @@
   "date": "2026-12-19"
  },
  "sleep": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "sleep"
+  ],
   "said": [
-   "Schlafen kann ich leider noch nicht – das ist momentan nicht möglich. Ich kann dir aber z.B. Essen bringen oder zu dir kommen."
+   "Completed: go to sleep"
   ],
   "why": [],
   "measured": [
@@ -1326,19 +1328,21 @@
   "date": "2026-12-19"
  },
  "sleep-bed": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "sleep"
+  ],
   "said": [
-   "Sleeping in a bed isn't something I can do yet — that's not supported. I could collect wool and planks for a bed, or bring you food, but I can't actually sleep."
+   "Completed: sleep in the bed"
   ],
   "why": [],
   "measured": [
    "SleepingX on the server"
   ],
-  "seconds": 6,
+  "seconds": 5,
   "date": "2026-12-19"
  },
  "farm-plant": {
