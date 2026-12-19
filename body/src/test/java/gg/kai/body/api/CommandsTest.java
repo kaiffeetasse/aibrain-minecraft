@@ -44,6 +44,11 @@ class CommandsTest {
     }
 
     @Test
+    void brewsAPotion() {
+        assertTrue(Commands.allowed("brew healing_potion")); // M8.4
+    }
+
+    @Test
     void enchantsATool() {
         assertTrue(Commands.allowed("enchant iron_sword")); // M6.4
     }

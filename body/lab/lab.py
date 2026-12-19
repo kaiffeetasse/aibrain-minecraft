@@ -31,6 +31,7 @@ import eat
 import farm
 import fight
 import milk
+import brew
 import enchant
 import trade
 import fishing
@@ -71,7 +72,7 @@ CHECKS = {"U1.2": eat.SCENES, "U2.2": retreat.SCENES, "U2.3": wounded.SCENES, "E
           "B22.2": schematic.SCENES, "B22.3": schematic.CHAT,
           "B2.1": wait.WAIT, "B2.2": wait.COME, "B3.2": guard.SCENES,
           "B4.2": forest.SCENES, "U8.3": hunger.SCENES, "E2.4": smelt.SCENES, "U9.3": sleep.SCENES, "U12.5": wear.SCENES, "B19.3": place.SCENES, "U3.3": kill.SCENES, "B21.3": answers.SCENES, "E1.4": tree.SCENES, "B4.3": tree.PLANT, "E2.5": dye.SCENES, "B7.3": milk.SCENES, "B2.3": animal.SCENES, "B2.4": jump.SCENES, "B9.3": chestlook.LOOK, "B8.3": chestlook.SORT, "B6.3": farm.SCENES, "B19.4": dig.SCENES, "B12.3": shape.SCENES, "B10.3": netherportal.SCENES, "B19.5": doorlever.SCENES, "B2.5": discover.SCENES, "B7.4": animalcare.SCENES, "M3.3": fishing.SCENES, "M5.4": trade.SCENES, "B14.2": light.SCENES,
-          "M6.4": enchant.SCENES, "A1": agentflow.SCENES}
+          "M6.4": enchant.SCENES, "M8.4": brew.SCENES, "A1": agentflow.SCENES}
 FULL = 8              # runs per scenario needed for a green test
 TESTS = BODY.parent / "docs/skilltree/tests.json"
 

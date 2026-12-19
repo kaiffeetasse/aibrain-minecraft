@@ -192,11 +192,12 @@ Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
 
 Proof in real game: 3 potions of fire resistance and 3 of healing (advancement nether/brew_potion)
 
-Points: **0.0 of 10**, reached in 0 of the last 5 runs (0 played)
+Points: **1.2 of 10**, reached in 0 of the last 5 runs (0 played)
 
 - ⬜ `M8.1` T1 ingredients and order per potion
 - ⬜ `M8.2` T2 operate brewing stand: 3 bottles, blaze powder, ingredient
 - ⬜ `M8.3` T2 drink potion at the right moment
+- ✅ `M8.4` T2 brew a healing potion at a nearby brewing stand on request (8 of 8, 2026-12-19)
 
 ### M9 Automatic sugar cane farm
 

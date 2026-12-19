@@ -204,6 +204,12 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_brew_healing_potion(self):
+        for satz in ("brew a healing potion", "brau einen heiltrank"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("brauen", was="healing_potion", anzahl=1)],
+                                 verstehe(satz, "Kai", KATALOG).etappen, satz)
+
     def test_enchant_my_sword(self):
         for satz in ("enchant my sword", "verzauber mein schwert"):
             with self.subTest(satz):

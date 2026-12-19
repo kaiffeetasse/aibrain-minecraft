@@ -186,8 +186,10 @@ CASES = [
       ('summon minecraft:villager 5 -60 5 {NoAI:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:wheat",count:20},sell:{id:"minecraft:emerald",count:1},maxUses:16}]}}', *give("wheat 20"))),
     C("late-enchant", "Later game", "enchant my sword", "verzauber mein schwert", "enchanted iron_sword;reply (?i)enchanted",
       ("setblock 5 -60 5 minecraft:enchanting_table", "xp set LabBot 30 levels", *give("iron_sword", "lapis_lazuli 6"))),
-    C("late-brew", "Later game", "brew a healing potion", "brau einen heiltrank", "bot potion 1",
-      ("setblock 5 -60 5 minecraft:brewing_stand", *give("nether_wart 1", "glistering_melon_slice 1", "blaze_powder 1", "glass_bottle 3"))),
+    C("late-brew", "Later game", "brew a healing potion", "brau einen heiltrank", "potion healing",
+      ("setblock 5 -60 5 minecraft:brewing_stand",
+       'give LabBot minecraft:potion[potion_contents={potion:"minecraft:water"}] 3',
+       *give("nether_wart 1", "glistering_melon_slice 1", "blaze_powder 1"))),
     C("late-repair", "Later game", "repair my pickaxe", "reparier meine spitzhacke", "reply (?i)repaired", ("setblock 5 -60 5 minecraft:anvil", *give("iron_pickaxe[damage=200]", "iron_ingot 4"))),
     C("late-dragon", "Later game", "beat the ender dragon", "besieg den enderdrachen", "reply (?i)(dragon|on it)"),
     # ---------------------------------------------------------------- control

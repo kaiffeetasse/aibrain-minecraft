@@ -73,6 +73,7 @@ public class AltoClefCommands {
                 new FishCommand(),
                 new TradeCommand(),
                 new EnchantCommand(),
+                new BrewCommand(),
                 new ShootCommand(),
                 new ShootMobCommand(),
                 new LightCommand()

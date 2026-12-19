@@ -1161,6 +1161,11 @@ class Arbeiter:
             count = int(info.get("count") or 0) if info.get("item") == etappe["was"] else 0
             return count, (count >= int(etappe.get("anzahl") or 1)
                            and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
+        if art == "brauen":
+            info, koerper = self.zustand.get("gebraut") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if info.get("item") == etappe["was"] else 0
+            return count, (count >= int(etappe.get("anzahl") or 1)
+                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art == "licht":
             koerper = self.zustand["auftrag"]
             return None, koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
@@ -1256,6 +1261,7 @@ class Arbeiter:
                   "angeln": lambda: "fish",
                   "handeln": lambda: "trade",
                   "verzaubern": lambda: f"enchant {etappe['was']}",
+                  "brauen": lambda: f"brew {etappe['was']}",
                   "licht": lambda: f"light {int(etappe['anzahl'] or 16)}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()

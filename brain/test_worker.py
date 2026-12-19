@@ -33,6 +33,7 @@ class Attrappe:
         self.geangelt = None
         self.gehandelt = None
         self.verzaubert = None
+        self.gebraut = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -52,6 +53,7 @@ class Attrappe:
                 "gebaut": self.gebaut, "portal": self.portal, "benutzt": self.benutzt,
                 "dorf": self.dorf, "erkundet": self.erkundet, "tierarbeit": self.tierarbeit,
                 "geangelt": self.geangelt, "gehandelt": self.gehandelt, "verzaubert": self.verzaubert,
+                "gebraut": self.gebraut,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -772,6 +774,21 @@ class Verzaubern(Fall):
         self.weiter(verzaubert={"item": "iron_sword", "count": 1, "pos": [5, 64, 5]})
         self.assertEqual("fertig", self.letzter["status"])
         self.assertIn("Enchanted", self.k.gesagt[-1][1])
+
+
+class Brauen(Fall):
+    """M8.4: Brauen zaehlt erst, wenn der Koerper den Trank gemessen hat."""
+
+    def test_brew_needs_measured_potion(self):
+        self.sagt("brew a healing potion")
+        self.weiter()
+        self.assertEqual(["brew healing_potion"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(gebraut={"item": "healing_potion", "count": 3, "pos": [5, 64, 5]})
+        self.assertEqual("fertig", self.letzter["status"])
 
 
 class Wege(Fall):

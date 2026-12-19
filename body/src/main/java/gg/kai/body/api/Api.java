@@ -504,6 +504,15 @@ public final class Api {
             enchantMap.put("pos", List.of(enchantPos.getX(), enchantPos.getY(), enchantPos.getZ()));
         }
         state.put("verzaubert", enchantMap);
+        Map<String, Object> brewMap = null;
+        net.minecraft.util.math.BlockPos brewPos = gg.kai.body.BrewLog.pos(); // M8.4
+        if (brewPos != null) {
+            brewMap = new LinkedHashMap<>();
+            brewMap.put("item", gg.kai.body.BrewLog.item());
+            brewMap.put("count", gg.kai.body.BrewLog.count());
+            brewMap.put("pos", List.of(brewPos.getX(), brewPos.getY(), brewPos.getZ()));
+        }
+        state.put("gebraut", brewMap);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

@@ -21,7 +21,7 @@ Mods            later
 
 | Area | Tests green | Achieved in real game |
 |---|---|---|
-| [Vanilla](docs/skilltree/vanilla.md) | 15 of 85 | 10 of 26 |
+| [Vanilla](docs/skilltree/vanilla.md) | 16 of 86 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 14 of 37 | counts in every dragon run |
 | [Blockmate](docs/skilltree/blockmate.md) | 50 of 72 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
