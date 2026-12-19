@@ -55,6 +55,7 @@ The player may write in English or German. Only these kinds exist:
 {"art":"platzieren","was":"<block item>"}  place one block next to the player
 {"art":"toeten","was":"<mob>","anzahl":<1 to 100>}  kill that mob, never players
 {"art":"hintier","was":"<mob>"}  go to the nearest animal of that kind
+{"art":"springen"}  jump once
 <item> is the English Minecraft ID without "minecraft:", for any wood "log", for planks "planks".
 Sets work in one stage: "iron_armor" (4 armor pieces), "iron_tools" (5 tools including sword), likewise with \
 golden_ and diamond_, plus "wooden_tools" and "stone_tools".
@@ -191,6 +192,8 @@ def _etappe(roh: dict, katalog: dict) -> Etappe:
         if was not in MOB_IDS:
             raise ValueError("was")
         return Etappe("hintier", was=was)
+    if art == "springen":
+        return Etappe("springen")
     if art == "gehen" and not roh.get("ziel"):
         return Etappe("gehen", ziel=[], dim=WELT[roh["dimension"]])
     if art == "gehen":

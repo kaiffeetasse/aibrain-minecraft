@@ -387,6 +387,7 @@ public final class Api {
             tier.put("pos", List.of(reachedPos.getX(), reachedPos.getY(), reachedPos.getZ()));
         }
         state.put("tier", tier);
+        state.put("spruenge", gg.kai.body.JumpLog.count()); // B2.4: gemessene Spruenge
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

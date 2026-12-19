@@ -38,6 +38,11 @@ class CommandsTest {
     }
 
     @Test
+    void jumpsOnRequest() {
+        assertTrue(Commands.allowed("jump")); // B2.4
+    }
+
+    @Test
     void walksToAnAnimal() {
         assertTrue(Commands.allowed("gotomob cow")); // B2.3
     }

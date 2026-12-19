@@ -204,6 +204,11 @@ class ErstUnverstanden(unittest.TestCase):
                 self.assertEqual("hunger", verstanden.art, satz)
                 self.assertEqual([], verstanden.etappen, satz)
 
+    def test_jump_orders(self):
+        for satz in ("jump", "jump once", "spring", "springe", "hüpf"):
+            with self.subTest(satz):
+                self.assertEqual([Etappe("springen")], verstehe(satz, "Kai", KATALOG).etappen, satz)
+
     def test_go_to_animal(self):
         for satz in ("go to the cow", "geh zur kuh", "geh zu der kuh", "lauf zum rind"):
             with self.subTest(satz):

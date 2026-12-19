@@ -21,6 +21,7 @@ class Attrappe:
         self.getoetet = None
         self.zeit, self.online = 6000, ["Kai", "LabBot"]
         self.tier = None
+        self.spruenge = 0
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -34,7 +35,7 @@ class Attrappe:
                 "dimension": "overworld", "leben": 20, "hunger": self.hunger, "essen": self.essen,
                 "schlaeft": self.schlaeft, "getragen": self.getragen, "hand": self.hand,
                 "gestellt": self.gestellt, "getoetet": self.getoetet,
-                "zeit": self.zeit, "online": self.online, "tier": self.tier,
+                "zeit": self.zeit, "online": self.online, "tier": self.tier, "spruenge": self.spruenge,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -491,6 +492,21 @@ class ZumTier(Fall):
         self.assertEqual("laeuft", self.letzter["status"], "ohne gemessene Ankunft kein Haken")
         self.k.auftrag_["status"] = "fertig"
         self.weiter(pos=[-10.0, 64.0, 10.0], tier={"mob": "cow", "pos": [-10, 64, 10]})
+        self.assertEqual("fertig", self.letzter["status"])
+
+
+class Springen(Fall):
+    """B2.4: Springen zaehlt erst mit einem gemessenen Sprung im Koerperzustand."""
+
+    def test_jump_needs_measured_jump(self):
+        self.sagt("jump")
+        self.weiter()
+        self.assertEqual(["jump"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter()
+        self.assertEqual("laeuft", self.letzter["status"], "ohne gemessenen Sprung kein Haken")
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(spruenge=1)
         self.assertEqual("fertig", self.letzter["status"])
 
 

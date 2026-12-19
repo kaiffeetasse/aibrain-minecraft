@@ -172,7 +172,7 @@ CASES = [
     C("go-north", "Moving", "walk 10 blocks north", "geh 10 blöcke nach norden", "at 0 -10"),
     C("go-place", "Moving", "remember this as base", "merk dir das als basis", "at 12 0", then=("go to -8 -60 -8", "go to base"), limit=60),
     C("go-places", "Moving", "which places do you know?", "welche orte kennst du?", "idle;reply (?i)(know|place)"),
-    C("go-jump", "Moving", "jump", "spring", "reply (?i)jump"),
+    C("go-jump", "Moving", "jump", "spring", "jumped;reply (?i)jump"),
     C("go-animal", "Moving", "go to the cow", "geh zur kuh", "at -10 10", ("summon minecraft:cow -10 -60 10 {NoAI:1b}",)),
     C("go-boat", "Moving", "get in the boat", "steig ins boot", "reply (?i)boat", ("summon minecraft:oak_boat 5 -60 5",)),
     C("go-horse", "Moving", "ride the horse", "reite auf dem pferd", "reply (?i)riding", ("summon minecraft:horse 5 -60 5 {Tame:1b}",)),

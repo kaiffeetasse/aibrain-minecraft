@@ -16,7 +16,7 @@ A line here is **not** a skilltree checkmark. Those come only from `lab.py` with
 
 ## In one minute
 
-**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, milking cows, walking to animals, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
+**Works:** talking about himself, gathering, crafting, smelting (also with wood as fuel), eating on request, sleeping, wearing and taking off equipment, placing blocks, planting saplings, milking cows, walking to animals, jumping, killing requested mobs, answering time and who is online, bringing, chests (put in, take out), following, waiting,
 protecting, going to coordinates and remembered places, the Nether, houses from a description, stop / again / "make it 4".
 
 **Does not work:** everything where he should *use* something instead of *getting* it. Also missing: fields, animals, digging and filling,
@@ -150,7 +150,7 @@ rejected because of an unreplaced wood name; one downloaded blueprint broke the 
 ## All results
 
 <!-- survey:begin, written by body/lab/survey.py -->
-Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 101 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 27 ❌ cannot.
+Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 102 ✅ works, 0 ⚠️ says done, is not, 0 🟠 tries, fails, 26 ❌ cannot.
 
 | Area | ✅ works | ⚠️ says done, is not | 🟠 tries, fails | ❌ cannot |
 |---|---|---|---|---|
@@ -164,7 +164,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 101 ✅ 
 | [Farming](#farming) | 3 |  |  | 6 |
 | [Building](#building) | 5 |  |  | 7 |
 | [Chests](#chests) | 2 |  |  | 2 |
-| [Moving](#moving) | 9 |  |  | 5 |
+| [Moving](#moving) | 10 |  |  | 4 |
 | [Later game](#later-game) |  |  |  | 5 |
 | [Control](#control) | 10 |  |  |  |
 
@@ -328,7 +328,7 @@ Measured on 2026-12-19 in the real game (Minecraft 1.21.1), 128 wishes: 101 ✅ 
 | "walk 10 blocks north" | ✅ works | rules | yes | bot at 0 -8 | `go-north` |
 | "remember this as base" → go to -8 -60 -8 → go to base | ✅ works | rules | yes | bot at 10 -2 | `go-place` |
 | "which places do you know?" | ✅ works | rules | yes | moved 0; reply | `go-places` |
-| "jump" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-jump` |
+| "jump" | ✅ works | rules | yes | jumped 1x; reply | `go-jump` |
 | "go to the cow" | ✅ works | rules | yes | bot at -7 8 | `go-animal` |
 | "get in the boat" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-boat` |
 | "ride the horse" | ❌ cannot | - | no | I did not understand that. Please say it more simply, for example "get me 64 wood". | `go-horse` |

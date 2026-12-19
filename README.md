@@ -23,7 +23,7 @@ Mods            later
 |---|---|---|
 | [Vanilla](docs/skilltree/vanilla.md) | 12 of 82 | 10 of 26 |
 | [Survival](docs/skilltree/survival.md) | 12 of 37 | counts in every dragon run |
-| [Blockmate](docs/skilltree/blockmate.md) | 39 of 62 | 0 of 24 |
+| [Blockmate](docs/skilltree/blockmate.md) | 40 of 63 | 0 of 24 |
 | [Mods](docs/skilltree/mods.md) | later | later |
 <!-- skilltree:end -->
 

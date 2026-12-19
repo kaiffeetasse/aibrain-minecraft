@@ -1908,16 +1908,19 @@
   "date": "2026-12-19"
  },
  "go-jump": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "jump"
+  ],
   "said": [
-   "I did not understand that. Please say it more simply, for example \"get me 64 wood\"."
+   "Jumped."
   ],
   "why": [],
   "measured": [
+   "jumped 1x",
    "reply"
   ],
   "seconds": 5,

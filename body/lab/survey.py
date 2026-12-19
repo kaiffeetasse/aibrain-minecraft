@@ -65,6 +65,7 @@ def meadow(lab, setup: tuple[str, ...]) -> None:
            "fill -20 -60 -20 20 -54 20 minecraft:air", "fill -20 -63 -20 20 -62 20 minecraft:dirt",
            "fill -20 -61 -20 20 -61 20 minecraft:grass_block", "kill @e[type=item]",
            f"give {BOT} minecraft:iron_shovel", f"give {BOT} minecraft:cooked_beef 16", *setup)
+    lab.rc("scoreboard objectives add labJumps minecraft.custom:minecraft.jump")
     time.sleep(2)
 
 
@@ -74,7 +75,14 @@ def passed(lab, condition: str) -> tuple[bool, int]:
     return "passed" in answer, int(count[1]) if count else 0
 
 
-def check(lab, part: str, said: list[str], orders: list[dict], before: list[float]) -> tuple[bool, str]:
+def jumps(lab) -> int:
+    answer = lab.rc(f"scoreboard players get {BOT} labJumps")[0]
+    match = re.search(r"has (\d+)", answer)
+    return int(match[1]) if match else 0
+
+
+def check(lab, part: str, said: list[str], orders: list[dict], before: list[float],
+          before_jumps: int = 0) -> tuple[bool, str]:
     """(holds, what the server says)"""
     kind, _, rest = part.partition(" ")
     words = rest.split()
@@ -106,6 +114,9 @@ def check(lab, part: str, said: list[str], orders: list[dict], before: list[floa
     if kind == "dim":
         dimension = re.search(r'"minecraft:(\w+)"', lab.rc(f"data get entity {BOT} Dimension")[0])
         return bool(dimension) and dimension[1] == rest, f"in {dimension[1] if dimension else '?'}"
+    if kind == "jumped":
+        now = jumps(lab)
+        return now > before_jumps, f"jumped {now - before_jumps}x"
     if kind == "reply":
         # "Completed: eat something" only repeats the wish
         return any(re.search(rest, text) for text in said if not text.startswith("Completed: ")), "reply"
@@ -132,6 +143,7 @@ def play(lab, case: Case) -> dict:
     english, german = rules(lab, case.en), rules(lab, case.de)
     start, first = time.time(), page("/api/stand")
     seen, number, before = len(first["protokoll"]), max([a["nr"] for a in first["auftraege"]] or [0]), where(lab, BOT)
+    before_jumps = jumps(lab)
     for position, sentence in enumerate((case.en, *case.then)):
         page("/api/auftrag", {"text": sentence})
         time.sleep(2)
@@ -144,7 +156,7 @@ def play(lab, case: Case) -> dict:
     said = [entry["text"] for entry in now["protokoll"][seen:] if entry["von"] == "Blockmate"] if len(now["protokoll"]) < 200 \
         else [entry["text"] for entry in now["protokoll"] if entry["von"] == "Blockmate" and entry["zeit"] >= start - 1]
     orders = [a for a in now["auftraege"] if a["nr"] > number]
-    results = [check(lab, part.strip(), said, orders, before) for part in case.check.split(";")]
+    results = [check(lab, part.strip(), said, orders, before, before_jumps) for part in case.check.split(";")]
     page("/api/stopp", {})
     good, planned = all(ok for ok, _ in results), [a for a in orders if a["etappen"]]
     finished = bool(planned) and all(a["status"] == "fertig" for a in planned)

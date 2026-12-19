@@ -35,6 +35,10 @@ class Lesen(unittest.TestCase):
         self.assertEqual([Etappe("anziehen"), Etappe("halten", "torch"), Etappe("ausziehen", "helmet")], etappen, text)
         self.assertEqual([], lesen(antwort(etappen=[{"art": "ausziehen", "was": "sword"}]), KATALOG)[0])
 
+    def test_jump_is_a_valid_stage(self):
+        etappen, text = lesen(antwort(etappen=[{"art": "springen"}]), KATALOG)
+        self.assertEqual([Etappe("springen")], etappen, text)
+
     def test_go_to_animal_is_a_valid_stage(self):
         etappen, text = lesen(antwort(etappen=[{"art": "hintier", "was": "cow"}]), KATALOG)
         self.assertEqual([Etappe("hintier", "cow")], etappen, text)

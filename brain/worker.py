@@ -1033,6 +1033,8 @@ class Arbeiter:
         return (jetzt - self.bewegt > STILL or jetzt - self.zuwachs > OHNE_ZUWACHS or jetzt - self.naeher > OHNE_ZIEL)
 
     def _bestand(self, etappe: dict) -> float:
+        if etappe["art"] == "springen":
+            return int(self.zustand.get("spruenge", 0))
         if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier"):
             return 0
         if etappe["art"] == "essen":
@@ -1090,6 +1092,10 @@ class Arbeiter:
             return None, (ziel.get("mob") == etappe["was"]
                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
                           and math.dist(pos, dort) <= 6)
+        if art == "springen":
+            ist = max(0, int(self.zustand.get("spruenge", 0)) - int(etappe["basis"] or 0))
+            koerper = self.zustand["auftrag"]
+            return ist, ist >= 1 and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig"
         if art == "gehen":
             ziel, dim = etappe["zu"] if etappe.get("relativ") else etappe["ziel"], etappe.get("dim")
             if dim and self.zustand["dimension"] != DIMENSIONEN[dim][0]:
@@ -1123,6 +1129,7 @@ class Arbeiter:
                   "platzieren": lambda: f"place {was}",
                   "toeten": lambda: f"kill {was} {etappe['anzahl']}",
                   "hintier": lambda: f"gotomob {was}",
+                  "springen": lambda: "jump",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
@@ -1140,6 +1147,8 @@ class Arbeiter:
         self._sag_abgelegt(auftrag)
         if status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "ausziehen":
             text = f"Took off your {auftrag['etappen'][0]['was']}."
+        elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "springen":
+            text = "Jumped."
         else:
             text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])

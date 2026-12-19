@@ -109,6 +109,7 @@ RUESTUNGSTEILE = {"helm": "helmet", "brustplatte": "chestplate", "brustpanzer": 
                  "hose": "leggings", "beinschutz": "leggings", "stiefel": "boots"}
 WERKZEUG_ENDUNG = {"schwert": "sword", "spitzhacke": "pickaxe", "axt": "axe", "schaufel": "shovel",
                    "hacke": "hoe", "schild": "shield"}
+SPRINGEN = re.compile(r"jump(?: once)?|spring(?:e)?|hüpf(?:e)?")
 PLATZIEREN = re.compile(r"(?:stell|stelle|setz|setze|leg|lege|pack|packe) (?:hier |da |dort )?"
                         r"(?:(?:eine?n?|die|der|das|deine?n?|meine?n?)\s+)?(?P<was>.+?)"
                         r"(?:\s+(?:hier|da|dort|hin|ab))*")
@@ -363,6 +364,9 @@ def _en_clause(s: str) -> str:
     elif m := re.fullmatch(r"(?:kill|slay|hunt) (?:(?:the|a|an|some) )?(?:(\d+) )?([a-z]+)", s):
         zahl = f"{m[1]} " if m[1] else ""
         s = f"töte {zahl}{m[2]}"
+    # Jumping
+    elif re.fullmatch(r"jump(?: once)?|spring", s):
+        s = "spring"
     # Equipment
     elif re.fullmatch(r"(?:put on|wear|equip) (?:your |the |some )?(?:armou?r|armor)", s):
         s = "zieh deine rüstung an"
@@ -488,7 +492,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -515,6 +519,8 @@ class Etappe:
             return f"kill {self.anzahl} {self.was}"
         if self.art == "hintier":
             return f"go to the {self.was}"
+        if self.art == "springen":
+            return "jump"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -802,6 +808,8 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("hunger")
     if SCHLAFEN.fullmatch(roh):
         return Verstanden("auftrag", [Etappe("schlafen")])
+    if SPRINGEN.fullmatch(kurz):
+        return Verstanden("auftrag", [Etappe("springen")])
     if ANZIEHEN.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("anziehen")])
     if treffer := AUSZIEHEN.fullmatch(kurz):
