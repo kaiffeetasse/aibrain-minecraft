@@ -29,6 +29,7 @@ class Attrappe:
         self.portal = None
         self.benutzt = None
         self.dorf = self.erkundet = None
+        self.tierarbeit = None
         self.truhe_, self.truhe_frei, self.freigaben = [31, 64, 1], False, []
         self.ablage, self.abgelegt = None, 0
 
@@ -46,7 +47,7 @@ class Attrappe:
                 "truhe_inhalt": self.truhe_inhalt,
                 "geerntet": self.geerntet, "gepflanzt": self.gepflanzt, "gearbeitet": self.gearbeitet,
                 "gebaut": self.gebaut, "portal": self.portal, "benutzt": self.benutzt,
-                "dorf": self.dorf, "erkundet": self.erkundet,
+                "dorf": self.dorf, "erkundet": self.erkundet, "tierarbeit": self.tierarbeit,
                 "inventar": dict(self.inventar), "spieler": dict(self.spieler), "kette": ["Sammelt Holz"],
                 "ablage": self.ablage, "abgelegt": self.abgelegt}
 
@@ -675,6 +676,38 @@ class Entdecken(Fall):
         self.weiter(erkundet={"pos": [25, 64, 0], "strecke": 25}, pos=[25.0, 64.0, 0.0])
         self.assertEqual("fertig", self.letzter["status"])
         self.assertIn("Explored", self.k.gesagt[-1][1])
+
+
+class Tierpflege(Fall):
+    """B7.4: Zuechten, Fuettern und Zaehmen nur mit gemessener Tierarbeit."""
+
+    def test_breed_cows(self):
+        self.sagt("breed the cows")
+        self.weiter()
+        self.assertEqual(["breed cow"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(tierarbeit={"art": "tame", "mob": "cow", "count": 1, "pos": [4, 64, 6]})
+        self.assertEqual("laeuft", self.letzter["status"])
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(tierarbeit={"art": "breed", "mob": "cow", "count": 1, "pos": [4, 64, 6]})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_feed_chickens(self):
+        self.sagt("fütter die hühner")
+        self.weiter()
+        self.assertEqual(["feed chicken"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(tierarbeit={"art": "feed", "mob": "chicken", "count": 2, "pos": [4, 64, 6]})
+        self.assertEqual("fertig", self.letzter["status"])
+
+    def test_tame_wolf(self):
+        self.sagt("tame the wolf")
+        self.weiter()
+        self.assertEqual(["tame wolf"], self.k.befehle)
+        self.k.auftrag_["status"] = "fertig"
+        self.weiter(tierarbeit={"art": "tame", "mob": "wolf", "count": 1, "pos": [4, 64, 6]})
+        self.assertEqual("fertig", self.letzter["status"])
+        self.assertIn("Tamed", self.k.gesagt[-1][1])
 
 
 class Wege(Fall):

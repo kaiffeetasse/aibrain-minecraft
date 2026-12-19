@@ -1416,32 +1416,37 @@
   "date": "2026-12-19"
  },
  "farm-breed": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "breed the cow"
+  ],
   "said": [
-   "Sorry, I can't breed or keep animals yet — I have no way to feed cows wheat and lead them together. I could bring you wheat (I have 4) or cooked beef instead if you like."
+   "Completed: breed the cows"
   ],
   "why": [],
   "measured": [
-   "2 cow"
+   "3 cow"
   ],
-  "seconds": 6,
+  "seconds": 9,
   "date": "2026-12-19"
  },
  "farm-tame": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "tame the wolf"
+  ],
   "said": [
-   "Taming or keeping animals isn't possible for me yet, so I can't tame the wolf. I could bring you bones — but they'd only be for you to use yourself."
+   "Tamed the wolf."
   ],
   "why": [],
   "measured": [
+   "wolf tamed",
    "reply"
   ],
   "seconds": 5,
@@ -1501,19 +1506,21 @@
   "date": "2026-12-19"
  },
  "farm-feed": {
-  "verdict": "no",
-  "rules": false,
-  "rules_de": false,
-  "by": "-",
-  "plan": [],
+  "verdict": "works",
+  "rules": true,
+  "rules_de": true,
+  "by": "rules",
+  "plan": [
+   "feed the chicken"
+  ],
   "said": [
-   "Feeding chickens isn't possible yet, since I can't breed or tend to animals."
+   "Completed: feed the chickens"
   ],
   "why": [],
   "measured": [
-   "bot has 2 wheat_seeds"
+   "bot has 0 wheat_seeds"
   ],
-  "seconds": 6,
+  "seconds": 5,
   "date": "2026-12-19"
  },
  "place-torch": {

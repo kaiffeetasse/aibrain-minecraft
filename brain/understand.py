@@ -144,6 +144,12 @@ HEBEL = re.compile(r"(?:zieh|ziehe|leg|lege|drück|druecke|betätige) (?:den )?h
 DORF = re.compile(r"(?:find|look for|search for|locate) (?:a |the )?village|such(?:e)? (?:ein |das )?dorf")
 ERKUNDEN = re.compile(r"(?:explore|scout) (?:the |this |the whole )?(?:area|surroundings)|"
                       r"erkund(?:e)? (?:die |mal die )?gegend")
+ZUECHTEN = re.compile(r"(?:breed|mate) (?:the |my |your )?(?P<was>cows?|sheep|pigs?|chickens?|rabbits?)|"
+                      r"zücht(?:e)? (?:die |meine |deine )?(?P<de>kühe|kuehe|schafe|schweine|hühner|huehner|hasen|kaninchen)")
+FUETTERN = re.compile(r"feed (?:the |my |your )?(?P<was>chickens?|cows?|pigs?|sheep)|"
+                      r"fütter(?:e)? (?:die |meine |deine )?(?P<de>hühner|huehner|kühe|kuehe|schweine|schafe)")
+ZAHMEN = re.compile(r"tame (?:the |that )?(?P<was>wolf|wolves)|"
+                    r"zähm(?:e)? (?:den |die |das )?(?P<de>wolf|wölfe|woelfe)")
 MELKEN = re.compile(r"(?:milk|milch|melk|melke) (?:die |eine |den )?(?:kuh|kühe|kuehe|cow|cows)")
 ZU_TIER = re.compile(r"(?:geh|gehe|lauf|laufe|reise|renn) (?:zu|zum|zur|nach) "
                      r"(?:dem |der |den |die |das )?(?P<was>[a-zäöüß]+)")
@@ -474,6 +480,16 @@ def _en_clause(s: str) -> str:
         s = "such ein dorf"
     elif re.fullmatch(r"(?:explore|scout)(?: (?:the |this )?(?:area|surroundings))?", s):
         s = "erkunde die gegend"
+    elif m := re.fullmatch(r"(?:breed|mate) (?:the |my |your )?(cows?|sheep|pigs?|chickens?|rabbits?)", s):
+        deutsch = {"cow": "kühe", "cows": "kühe", "sheep": "schafe", "pig": "schweine", "pigs": "schweine",
+                   "chicken": "hühner", "chickens": "hühner", "rabbit": "hasen", "rabbits": "hasen"}[m[1]]
+        s = f"züchte die {deutsch}"
+    elif m := re.fullmatch(r"feed (?:the |my |your )?(chickens?|cows?|pigs?|sheep)", s):
+        deutsch = {"cow": "kühe", "cows": "kühe", "sheep": "schafe", "pig": "schweine", "pigs": "schweine",
+                   "chicken": "hühner", "chickens": "hühner"}[m[1]]
+        s = f"fütter die {deutsch}"
+    elif re.fullmatch(r"tame (?:the |that )?(wolf|wolves)", s):
+        s = "zähm den wolf"
     elif re.fullmatch(r"open (?:the )?door", s):
         s = "mach die tür auf"
     elif re.fullmatch(r"(?:pull|flip|toggle) (?:the )?lever", s):
@@ -538,7 +554,7 @@ def _english_to_german(s: str) -> str:
 
 @dataclass
 class Etappe:
-    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal, benutzen, dorf, erkunden
+    art: str  # holen, bringen, gehen, kommen, folgen, warten, schuetzen, essen, bauen, truhe, pflanzen, ablegen, schlafen, anziehen, ausziehen, halten, platzieren, toeten, hintier, springen, truhe_lesen, truhe_sortieren, ernten, saen, loch, wegraeumen, fuellen, mauer, bruecke, portal, benutzen, dorf, erkunden, zuechten, fuettern, zahmen
     was: str = ""
     anzahl: int = 0
     ziel: str | list[int] | None = None
@@ -593,6 +609,12 @@ class Etappe:
             return "find a village"
         if self.art == "erkunden":
             return "explore the area"
+        if self.art == "zuechten":
+            return f"breed the {self.was}"
+        if self.art == "fuettern":
+            return f"feed the {self.was}"
+        if self.art == "zahmen":
+            return f"tame the {self.was}"
         was = f"{self.anzahl} {wort(self.was)}"
         if self.art == "truhe":
             return f"get {was} from the chest" + (f" at {' '.join(map(str, self.ziel))}" if self.ziel else "")
@@ -961,6 +983,17 @@ def verstehe(satz: str, spieler: str, katalog: dict[str, list[str]], bekannte: I
         return Verstanden("auftrag", [Etappe("dorf", anzahl=1)])
     if ERKUNDEN.fullmatch(kurz):
         return Verstanden("auftrag", [Etappe("erkunden", anzahl=1)])
+    if treffer := ZUECHTEN.fullmatch(kurz):
+        mob = MOB_WOERTER.get(treffer["was"] or treffer["de"])
+        if mob in ("cow", "sheep", "pig", "chicken", "rabbit"):
+            return Verstanden("auftrag", [Etappe("zuechten", was=mob, anzahl=1)])
+    if treffer := FUETTERN.fullmatch(kurz):
+        mob = MOB_WOERTER.get(treffer["was"] or treffer["de"])
+        if mob in ("cow", "sheep", "pig", "chicken"):
+            return Verstanden("auftrag", [Etappe("fuettern", was=mob, anzahl=1)])
+    if treffer := ZAHMEN.fullmatch(kurz):
+        if (treffer["was"] or treffer["de"]) in ("wolf", "wolves", "wölfe", "woelfe"):
+            return Verstanden("auftrag", [Etappe("zahmen", was="wolf", anzahl=1)])
     if treffer := PLATZIEREN.fullmatch(kurz):
         if was := _gegenstand(treffer["was"], katalog):
             return Verstanden("auftrag", [Etappe("platzieren", was=was)])

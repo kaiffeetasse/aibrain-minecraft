@@ -467,6 +467,16 @@ public final class Api {
             exploreMap.put("strecke", gg.kai.body.DiscoveryLog.distance());
         }
         state.put("erkundet", exploreMap);
+        Map<String, Object> careMap = null;
+        net.minecraft.util.math.BlockPos carePos = gg.kai.body.AnimalLog.pos(); // B7.4
+        if (carePos != null) {
+            careMap = new LinkedHashMap<>();
+            careMap.put("art", gg.kai.body.AnimalLog.art());
+            careMap.put("mob", gg.kai.body.AnimalLog.mob());
+            careMap.put("count", gg.kai.body.AnimalLog.count());
+            careMap.put("pos", List.of(carePos.getX(), carePos.getY(), carePos.getZ()));
+        }
+        state.put("tierarbeit", careMap);
         state.put("zeit", (int) (mod.getWorld().getTimeOfDay() % 24000)); // B21.3: Tageszeit
         List<String> online = new ArrayList<>();
         if (MinecraftClient.getInstance().getNetworkHandler() != null) {

@@ -138,7 +138,7 @@ CASES = [
       ("fill 5 -61 5 7 -61 5 minecraft:farmland[moisture=7]", "setblock 5 -61 4 minecraft:water", "fill 5 -60 5 7 -60 5 minecraft:wheat[age=7]")),
     C("farm-tree", "Farming", "plant a tree", "pflanz einen baum", "bot dirt 0;lost oak_sapling", give("oak_sapling 1")),
     C("farm-breed", "Farming", "breed the cows", "züchte die kühe", "count cow 3", ("summon minecraft:cow 4 -60 6", "summon minecraft:cow 5 -60 6", *give("wheat 4"))),
-    C("farm-tame", "Farming", "tame the wolf", "zähm den wolf", "reply (?i)tamed", ("summon minecraft:wolf 5 -60 5", *give("bone 16"))),
+    C("farm-tame", "Farming", "tame the wolf", "zähm den wolf", "tamed wolf;reply (?i)tamed", ("summon minecraft:wolf 5 -60 5", *give("bone 16"))),
     C("farm-shear", "Farming", "shear the sheep", "scher das schaf", "bot white_wool 1;count sheep 1", ("summon minecraft:sheep 5 -60 5 {Color:0b}", *give("shears"))),
     C("farm-milk", "Farming", "milk the cow", "melk die kuh", "bot milk_bucket 1", ("summon minecraft:cow 5 -60 5", *give("bucket"))),
     C("farm-fish", "Farming", "go fishing", "geh angeln", "bot cod 1", ("fill 4 -62 4 10 -61 10 minecraft:water", *give("fishing_rod")), limit=90),

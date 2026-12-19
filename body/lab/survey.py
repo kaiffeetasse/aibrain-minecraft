@@ -114,6 +114,9 @@ def check(lab, part: str, said: list[str], orders: list[dict], before: list[floa
         return any(slot >= 100 or slot < 0 or slot == selected for slot in slots), f"{words[0]} in slot {slots or 'none'}"
     if kind == "asleep":
         return "has the following" in lab.rc(f"data get entity {BOT} SleepingX")[0], "SleepingX on the server"
+    if kind == "tamed":
+        data = lab.rc(f"data get entity @e[type=minecraft:{words[0]},limit=1]")[0]
+        return bool(re.search(r"Owner|Tame", data)), f"{words[0]} tamed"
     if kind == "dim":
         dimension = re.search(r'"minecraft:(\w+)"', lab.rc(f"data get entity {BOT} Dimension")[0])
         return bool(dimension) and dimension[1] == rest, f"in {dimension[1] if dimension else '?'}"

@@ -67,6 +67,9 @@ public class AltoClefCommands {
                 new UseLeverCommand(),
                 new FindVillageCommand(),
                 new ExploreCommand(),
+                new BreedCommand(),
+                new FeedCommand(),
+                new TameCommand(),
                 new ShootCommand(),
                 new ShootMobCommand()
         );

@@ -1060,7 +1060,7 @@ class Arbeiter:
     def _bestand(self, etappe: dict) -> float:
         if etappe["art"] == "springen":
             return int(self.zustand.get("spruenge", 0))
-        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen", "dorf", "erkunden"):
+        if etappe["art"] in ("bauen", "pflanzen", "schlafen", "anziehen", "ausziehen", "platzieren", "toeten", "hintier", "truhe_lesen", "truhe_sortieren", "ernten", "saen", "loch", "wegraeumen", "fuellen", "mauer", "bruecke", "portal", "benutzen", "dorf", "erkunden", "zuechten", "fuettern", "zahmen"):
             return 0
         if etappe["art"] == "essen":
             return self.zustand["essen"]
@@ -1140,6 +1140,12 @@ class Arbeiter:
             if ok:
                 etappe["ort"] = list(info.get("pos") or pos)
             return strecke, ok
+        if art in ("zuechten", "fuettern", "zahmen"):
+            soll = {"zuechten": "breed", "fuettern": "feed", "zahmen": "tame"}[art]
+            info, koerper = self.zustand.get("tierarbeit") or {}, self.zustand["auftrag"]
+            count = int(info.get("count") or 0) if (info.get("art") == soll and info.get("mob") == etappe["was"]) else 0
+            return count, (count >= int(etappe.get("anzahl") or 1)
+                           and koerper["id"] == etappe["befehl"] and koerper["status"] == "fertig")
         if art in ("mauer", "bruecke"):
             info, koerper = self.zustand.get("gebaut") or {}, self.zustand["auftrag"]
             soll = "wall" if art == "mauer" else "bridge"
@@ -1226,6 +1232,9 @@ class Arbeiter:
                   "benutzen": lambda: f"use{etappe['was']}",
                   "dorf": lambda: "findvillage",
                   "erkunden": lambda: "explore",
+                  "zuechten": lambda: f"breed {etappe['was']}",
+                  "fuettern": lambda: f"feed {etappe['was']}",
+                  "zahmen": lambda: f"tame {etappe['was']}",
                   "truhe": lambda: " ".join(["take", *map(str, etappe["ziel"]), was,
                                              str(etappe["basis"] + etappe["anzahl"])])}[art]()
         # Die Zeit macht die Nummer eindeutig, auch nach einem Neustart des Gehirns.
@@ -1284,6 +1293,8 @@ class Arbeiter:
         elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "erkunden":
             ort = auftrag["etappen"][0].get("ort") or [0, 0, 0]
             text = f"Explored the area around {' '.join(map(str, ort))}."
+        elif status == "fertig" and len(auftrag["etappen"]) == 1 and auftrag["etappen"][0].get("art") == "zahmen":
+            text = f"Tamed the {auftrag['etappen'][0]['was']}."
         else:
             text = f"Completed: {auftrag['text']}" if status == "fertig" else f"Failed: {grund}"
         self._sag(text, auftrag["von"], auftrag["weg"])
