@@ -460,5 +460,17 @@
     "of": 8,
     "date": "2026-12-19",
     "note": "body/lab, scenarios: Verzaubern"
+  },
+  "U2.1": {
+    "passed": 1,
+    "of": 1,
+    "date": "2026-12-19",
+    "note": "body, RetreatTest, health, enemies and food"
+  },
+  "U2.2": {
+    "passed": 8,
+    "of": 8,
+    "date": "2026-12-19",
+    "note": "body/lab, scenarios: Rueckzug und heilen"
   }
 }

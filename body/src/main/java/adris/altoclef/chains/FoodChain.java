@@ -109,7 +109,7 @@ public class FoodChain extends SingleTaskChain {
                 || mod.getMobDefenseChain().isShielding()
                 || mod.getPlayer().isBlocking()
                 || mod.getMobDefenseChain().isDoingAcrobatics()
-                || mod.getMobDefenseChain().isDefending()
+                || (mod.getMobDefenseChain().isDefending() && !mod.getMobDefenseChain().isWalledIn())
         ) {
             stopEat();
             return Float.NEGATIVE_INFINITY;

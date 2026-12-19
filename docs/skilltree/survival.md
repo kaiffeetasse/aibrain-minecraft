@@ -17,8 +17,8 @@ Why: Death 1 in run 1
 
 Why: Run 1: stood around for 90 seconds at 8.5 health, then died
 
-- ⬜ `U2.1` T1 when to retreat, depending on enemies and food
-- ⬜ `U2.2` T2 retreat, wall in, heal, continue
+- ✅ `U2.1` T1 when to retreat, depending on enemies and food (1 of 1, 2026-12-19)
+- ✅ `U2.2` T2 retreat, wall in, heal, continue (8 of 8, 2026-12-19)
 - ✅ `U2.3` T2 continue while hurt as long as no enemy is in sight (24 of 24, 2026-12-16)
 
 ### U3 Defend yourself even when eating

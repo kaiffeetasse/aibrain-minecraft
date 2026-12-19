@@ -1,5 +1,7 @@
 package adris.altoclef.chains;
 
+import gg.kai.body.RetreatTask;
+import gg.kai.body.decide.Retreat;
 import gg.kai.body.decide.Shield;
 import gg.kai.body.decide.Threat;
 import gg.kai.body.decide.Wounded;
@@ -67,6 +69,7 @@ public class MobDefenseChain extends SingleTaskChain {
     private boolean doingFunkyStuff = false;
     private boolean wasPuttingOutFire = false;
     private CustomBaritoneGoalTask runAwayTask;
+    private RetreatTask retreatTask;
     private float prevHealth = 20;
     private boolean needsChangeOnAttack = false;
     private Entity lockedOnEntity = null;
@@ -251,7 +254,9 @@ public class MobDefenseChain extends SingleTaskChain {
         boolean close = closeThreat(mod);
         Threat.Action whileEating = Threat.choose(close, mod.getFoodChain().needsToEat(),
                 mod.getPlayer().getHealth(), getBestSword(mod) != null);
-        if ((mod.getFoodChain().needsToEat() && whileEating == Threat.Action.EAT)
+        // U2.2: Waehrend des Rueckzugs laeuft er nicht weg, um zu essen; eingemauert isst er in Ruhe.
+        boolean retreating = retreatTask != null && !retreatTask.isFinished();
+        if ((mod.getFoodChain().needsToEat() && whileEating == Threat.Action.EAT && !retreating)
                 || mod.getMLGBucketChain().isFalling(mod)
                 || !mod.getMLGBucketChain().doneMLG() || mod.getMLGBucketChain().isChorusFruiting()) {
             killAura.stopShielding(mod);
@@ -284,6 +289,22 @@ public class MobDefenseChain extends SingleTaskChain {
             lockedOnEntity = null;
             setTask(null);
             return 0;
+        }
+        // U2.2: Ein begonnener Rueckzug laeuft zu Ende: weg, einmauern, heilen, heraus.
+        if (retreatTask != null) {
+            if (!retreatTask.isFinished()) {
+                setTask(retreatTask);
+                return 72;
+            }
+            retreatTask = null;
+        }
+        if (!protecting && Retreat.now(mod.getPlayer().getHealth(),
+                mod.getEntityTracker().getHostiles().size(), mod.getFoodChain().hasFood())
+                && !mod.getEntityTracker().entityFound(WitchEntity.class)
+                && !escapeDragonBreath(mod) && !mod.getFoodChain().isShouldStop()) {
+            retreatTask = new RetreatTask();
+            setTask(retreatTask);
+            return 72;
         }
         // Dodge all mobs cause we boutta die son
         if (isInDanger(mod) && !escapeDragonBreath(mod) && !mod.getFoodChain().isShouldStop()) {
@@ -409,6 +430,11 @@ public class MobDefenseChain extends SingleTaskChain {
 
     public boolean isDefending() {
         return mainTask != null && !mainTask.isFinished();
+    }
+
+    /** U2.2: eingemauert und am Heilen — dann darf das Essen laufen. */
+    public boolean isWalledIn() {
+        return retreatTask != null && !retreatTask.isFinished() && retreatTask.isWalled();
     }
 
     private static boolean hasShield(AltoClef mod) {
@@ -613,7 +639,8 @@ public class MobDefenseChain extends SingleTaskChain {
         boolean witchNearby = mod.getEntityTracker().entityFound(WitchEntity.class);
 
         float health = mod.getPlayer().getHealth();
-        if (Wounded.flee(health, !mod.getEntityTracker().getHostiles().isEmpty()) && !witchNearby) {
+        int enemies = mod.getEntityTracker().getHostiles().size();
+        if (Retreat.now(health, enemies, mod.getFoodChain().hasFood()) && !witchNearby) {
             return true;
         }
         if (mod.getPlayer().hasStatusEffect(StatusEffects.WITHER) ||

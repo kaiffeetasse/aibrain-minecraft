@@ -53,16 +53,14 @@ Also see the generated **Next up** line in the [README](../README.md#progress) f
 `B14.1` (T1) is green: as few torches as possible for an area. `B14.2` (T2) is still open: find dark spots and
 light them.
 
-### U2 Get to safety at low health (free)
+### U2 Get to safety at low health (done in tests)
 
 **Problem:** Run 1 stood around for 90 seconds with 8.5 health and then died. Run 3 died after 90 seconds with 8.5
 health. `U2.3` is green: continue while hurt as long as no enemy is in sight.
 
-**Suggestion, in this order:**
-
-1. `U2.1` (T1): pure function in `gg/kai/body/decide/`, model `Wounded.java`: when to retreat, depending on health,
-   enemies and food.
-2. `U2.2` (T2): scenario in the lab: retreat, wall in, heal, continue.
+**Done:** `U2.1` (T1) is green: `decide/Retreat.java` decides when to retreat by health, enemies and food.
+`U2.2` (T2) is green: `RetreatTask` runs away, walls itself in with cobblestone, eats and heals, then breaks out and
+continues (lab scene "Rueckzug und heilen", 8 of 8). Real-game proof still open.
 
 ## Longer-term proposals
 
